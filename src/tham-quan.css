@@ -61,7 +61,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0f172a; fon
 
 #mo-nhan-vat, #chup-anh { position: absolute; top: 0.5rem; padding: 0.3rem 0.7rem; border-radius: 0.3rem; border: 0; background: rgb(15 23 42 / 0.72); color: #f8fafc; font: inherit; cursor: pointer; }
 #mo-nhan-vat { right: 15.2rem; }
-#chup-anh { right: 20.6rem; }
+#chup-anh { right: 21.3rem; }
 #cai-dat label { margin-top: 0.7rem; }
 #cai-dat label.dong { display: flex; gap: 0.4rem; align-items: center; }
 #cai-dat input[type="range"] { width: 100%; }
@@ -77,10 +77,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0f172a; fon
   #mo-dich-chuyen { right: 3.4rem; }
   #mo-cai-dat { right: 8rem; }
   #mo-nhan-vat { right: 12.2rem; }
-  #chup-anh { right: 17rem; }
+  #chup-anh { right: 17.5rem; }
   #tao-nhan-vat { margin: auto auto 0.5rem; }
 }
 
 #dia-danh-mo-ta { margin-top: 0.4rem; white-space: pre-line; max-height: 9rem; overflow-y: auto; user-select: text; -webkit-user-select: text; }
 #dia-danh-mo-ta[hidden], #dia-danh-lien-ket[hidden], #dia-danh-tam[hidden] { display: none; }
 #dia-danh a { color: #93c5fd; }
+
+#thanh-duoi { position: absolute; left: 0.5rem; bottom: 0.5rem; display: flex; gap: 0.4rem; align-items: center; }
+#thanh-duoi button, #tour-tien-do { padding: 0.35rem 0.7rem; border-radius: 0.3rem; border: 0; background: rgb(15 23 42 / 0.72); color: #f8fafc; font: inherit; }
+#thanh-duoi button { cursor: pointer; }
+#tour[hidden], #tour-tien-do[hidden] { display: none; }
+@media (pointer: coarse) { #thanh-duoi { left: 9.6rem; bottom: 0.6rem; flex-direction: column; align-items: flex-start; } }

@@ -19,6 +19,11 @@
       <button type="button" id="mo-cai-dat">Cài đặt</button>
       <button type="button" id="mo-nhan-vat">Nhân vật</button>
       <button type="button" id="chup-anh">Chụp ảnh</button>
+      <div id="thanh-duoi">
+        <button type="button" id="doi-xe" title="Đổi phương tiện (phím F)">Đi bộ</button>
+        <button type="button" id="tour">Tham quan tự động</button>
+        <span id="tour-tien-do" role="status" hidden></span>
+      </div>
       <canvas id="ban-do" width="236" height="130" role="button" tabindex="0" aria-label="Bản đồ nhỏ của xã - bấm để mở bản đồ lớn"></canvas>
       <p id="trang-thai" role="status" hidden>Đang bơi</p>
       <section id="dia-danh" aria-live="polite" hidden>
@@ -42,6 +47,8 @@
         <label for="gio">Giờ trong ngày: <span id="gio-nhan">08:00</span></label>
         <input type="range" id="gio" min="0" max="24" step="0.05" value="8" />
         <label class="dong"><input type="checkbox" id="gio-tu-chay" checked /> Thời gian tự trôi (một ngày = 24 phút)</label>
+        <label for="thoi-tiet">Thời tiết</label>
+        <select id="thoi-tiet"></select>
         <label class="dong"><input type="checkbox" id="am-thanh" /> Âm thanh môi trường (gió, nước)</label>
         <button type="button" id="dong-cai-dat">Đóng</button>
       </dialog>

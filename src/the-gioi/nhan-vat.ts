@@ -12,6 +12,8 @@ export interface NhanVat {
   nhom: THREE.Group;
   /** Vung tay chân theo pha bước; `boi` = tư thế bơi. Gọi mỗi khung hình. */
   hoatAnh: (pha: number, bienDo: number, boi: boolean) => void;
+  /** Tư thế NGỒI XE (chân co, tay đưa ra ghi-đông); `false` trả về đứng. */
+  ngoiXe: (co: boolean) => void;
   /** Giải phóng hình học + vật liệu khi đổi nhân vật. */
   huy: () => void;
 }
@@ -117,9 +119,19 @@ export const dungNhanVat = (c: CauHinhNhanVat): NhanVat => {
     khoi(new THREE.ConeGeometry(0.34, 0.2, 18), vl('#e9dcb4'), than, 0, 1.8);
   }
 
+  let dangNgoi = false;
   return {
     nhom,
+    ngoiXe(co) { dangNgoi = co; },
     hoatAnh(pha, bienDo, boi) {
+      if (dangNgoi && !boi) {
+        // Đạp xe: hai chân co, đạp lệch pha nhỏ; tay đưa ra trước.
+        chan[0].rotation.x = -1.0 + Math.sin(pha) * 0.25 * Math.min(1, bienDo * 2);
+        chan[1].rotation.x = -1.0 - Math.sin(pha) * 0.25 * Math.min(1, bienDo * 2);
+        tay[0].rotation.x = -0.9;
+        tay[1].rotation.x = -0.9;
+        return;
+      }
       if (boi) {
         // Bơi sải: hai tay quay lệch pha, chân đập nhẹ.
         tay[0].rotation.x = Math.PI + Math.sin(pha) * 1.1;
@@ -141,4 +153,35 @@ export const dungNhanVat = (c: CauHinhNhanVat): NhanVat => {
       }
     },
   };
+};
+
+/** XE TẠM (Giai đoạn 3): hai bánh + khung, dựng bằng khối. `may` = xe máy (thân dày, có yên dài). Gốc ở mặt đất, đầu xe hướng -Z. */
+export const dungXe = (may: boolean): THREE.Group => {
+  const xe = new THREE.Group();
+  xe.name = may ? 'xe-may' : 'xe-dap';
+  const den = new THREE.MeshLambertMaterial({ color: 0x1f2937 });
+  const khung = new THREE.MeshLambertMaterial({ color: may ? 0xb91c1c : 0x2563eb });
+  const banh = (z: number) => {
+    const b = new THREE.Mesh(new THREE.TorusGeometry(may ? 0.3 : 0.33, may ? 0.08 : 0.035, 6, 16), den);
+    b.rotation.y = Math.PI / 2;
+    b.position.set(0, may ? 0.38 : 0.37, z);
+    xe.add(b);
+  };
+  banh(-0.6);
+  banh(0.6);
+  const than = new THREE.Mesh(new THREE.BoxGeometry(may ? 0.28 : 0.06, may ? 0.3 : 0.06, 1.15), khung);
+  than.position.set(0, may ? 0.62 : 0.72, 0);
+  xe.add(than);
+  const yen = new THREE.Mesh(new THREE.BoxGeometry(may ? 0.3 : 0.16, 0.07, may ? 0.6 : 0.26), den);
+  yen.position.set(0, 0.86, 0.22);
+  xe.add(yen);
+  const ghiDong = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.56, 6), den);
+  ghiDong.rotation.z = Math.PI / 2;
+  ghiDong.position.set(0, 1.02, -0.5);
+  xe.add(ghiDong);
+  const co = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.66, 6), khung);
+  co.rotation.x = 0.3;
+  co.position.set(0, 0.7, -0.54);
+  xe.add(co);
+  return xe;
 };

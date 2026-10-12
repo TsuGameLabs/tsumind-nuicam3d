@@ -23,7 +23,8 @@ const CHAN_DUOI_NUOC = CAO_NHAN_VAT - 0.35;
 const LUC_NHAY = 7.5;
 
 export interface TheGioiVatLy {
-  buoc: (dt: number, huong: { x: number; z: number }, chay: boolean, nhay: boolean) => void;
+  /** `heSoToc`: hệ số nhân tốc độ trên cạn (phương tiện) - mặc định 1. */
+  buoc: (dt: number, huong: { x: number; z: number }, chay: boolean, nhay: boolean, heSoToc?: number) => void;
   viTri: () => { x: number; y: number; z: number };
   /** Chân nhân vật (đáy viên nang). */
   chan: () => number;
@@ -74,7 +75,7 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
   };
 
   return {
-    buoc(dt, huong, chay, nhay) {
+    buoc(dt, huong, chay, nhay, heSoToc = 1) {
       // Bước thời gian ÂM hoặc không hữu hạn (đồng hồ trình duyệt nhảy lùi) thì coi như 0 - xem chú thích ở `main.ts`.
       const t = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 1 / 20) : 0;
       if (t === 0) return;
@@ -97,7 +98,7 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
         world.step();
         return;
       }
-      const toc = chay ? TOC_DO_CHAY : TOC_DO_DI;
+      const toc = (chay ? TOC_DO_CHAY : TOC_DO_DI) * Math.min(4, Math.max(0.2, heSoToc));
       const dai = Math.hypot(huong.x, huong.z);
       const hx = dai > 1 ? huong.x / dai : huong.x;
       const hz = dai > 1 ? huong.z / dai : huong.z;
