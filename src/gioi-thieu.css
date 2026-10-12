@@ -1,0 +1,11 @@
+:root { color-scheme: light dark; --nen: #f1f5f9; --chu: #0f172a; --phu: #475569; --nhan: #b45309; --nut: #1d4ed8; }
+@media (prefers-color-scheme: dark) { :root { --nen: #0f172a; --chu: #e2e8f0; --phu: #94a3b8; --nhan: #fbbf24; --nut: #3b82f6; } }
+body { margin: 0; background: var(--nen); color: var(--chu); font: 16px/1.6 system-ui, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 44rem; margin: 0 auto; padding: 2.5rem 1rem 4rem; }
+h1 { font-size: 1.9rem; line-height: 1.25; margin: 0.25rem 0 1rem; }
+h2 { font-size: 1.15rem; margin: 2rem 0 0.5rem; }
+.nhan { color: var(--nhan); font-weight: 600; font-size: 0.9rem; margin: 0; }
+.nut { display: inline-block; background: var(--nut); color: #fff; padding: 0.7rem 1.2rem; border-radius: 0.4rem; font-weight: 600; text-decoration: none; }
+.nut:focus-visible { outline: 3px solid var(--chu); outline-offset: 2px; }
+.chu-thich { color: var(--phu); font-size: 0.9rem; margin-top: 2rem; }
+ul { padding-left: 1.2rem; }

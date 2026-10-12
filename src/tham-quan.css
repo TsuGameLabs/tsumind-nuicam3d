@@ -1,0 +1,21 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0f172a; font: 14px/1.4 system-ui, "Segoe UI", Roboto, sans-serif; }
+#vung { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+#canh { width: 100%; height: 100%; display: block; }
+#hud, #nhan-thu, #canh-bao, #ve { position: absolute; margin: 0; padding: 0.3rem 0.6rem; border-radius: 0.3rem; background: rgb(15 23 42 / 0.72); color: #f8fafc; }
+#hud { left: 0.5rem; top: 0.5rem; font-variant-numeric: tabular-nums; }
+#nhan-thu { left: 50%; bottom: 0.5rem; transform: translateX(-50%); background: rgb(180 83 9 / 0.9); font-weight: 600; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+#canh-bao { left: 50%; top: 2.8rem; transform: translateX(-50%); background: rgb(185 28 28 / 0.92); font-weight: 600; }
+#ve { right: 0.5rem; top: 0.5rem; text-decoration: none; }
+#ve:focus-visible, button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#tai { position: absolute; inset: 0; display: grid; place-items: center; background: #0f172a; color: #e2e8f0; font-size: 1rem; text-align: center; padding: 1rem; }
+#tai[hidden] { display: none; }
+[data-can], [data-nut] { position: absolute; display: none; }
+@media (pointer: coarse) {
+  #nhan-thu { bottom: auto; top: 2.6rem; font-size: 0.75rem; }
+  #canh-bao { top: 5rem; }
+  [data-can] { display: block; left: 1.2rem; bottom: 1.6rem; width: 7.5rem; height: 7.5rem; border-radius: 50%; background: rgb(248 250 252 / 0.18); border: 2px solid rgb(248 250 252 / 0.5); }
+  [data-can-num] { position: absolute; left: 50%; top: 50%; width: 3rem; height: 3rem; margin: -1.5rem 0 0 -1.5rem; border-radius: 50%; background: rgb(248 250 252 / 0.75); }
+  [data-nut] { display: block; right: 1.2rem; width: 4.4rem; height: 4.4rem; border-radius: 50%; border: 2px solid rgb(248 250 252 / 0.5); background: rgb(15 23 42 / 0.6); color: #f8fafc; font: inherit; font-weight: 600; }
+  [data-nut="nhay"] { bottom: 1.6rem; }
+  [data-nut="chay"] { bottom: 6.6rem; }
+}

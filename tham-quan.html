@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Tham quan 3D - xã Núi Cấm (bản thử)</title>
+    <link rel="stylesheet" href="/src/tham-quan.css" />
+  </head>
+  <body>
+    <div id="vung">
+      <canvas id="canh" aria-label="Cảnh 3D xã Núi Cấm"></canvas>
+      <p id="nhan-thu">BẢN THỬ KỸ THUẬT · ranh giới tạm từ OpenStreetMap, CHƯA DUYỆT</p>
+      <p id="hud" aria-live="off"></p>
+      <p id="canh-bao" role="status" hidden>Bạn đã tới ranh giới xã Núi Cấm.</p>
+      <a id="ve" href="/">Thoát</a>
+      <div data-can aria-hidden="true"><span data-can-num></span></div>
+      <button type="button" data-nut="chay" aria-label="Chạy">Chạy</button>
+      <button type="button" data-nut="nhay" aria-label="Nhảy">Nhảy</button>
+      <div id="tai" role="status"><p id="tai-chu">Đang tải...</p></div>
+    </div>
+    <noscript><p style="padding:2rem;font-family:sans-serif">Trang tham quan 3D cần JavaScript và WebGL 2.</p></noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
