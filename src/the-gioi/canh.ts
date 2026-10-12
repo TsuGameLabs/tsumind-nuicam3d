@@ -94,6 +94,14 @@ const hinhO = (d: DiaHinh, c0: number, r0: number, c1: number, r1: number, buoc:
  * Mỗi ô là một `THREE.LOD`: gần dùng lưới gốc, xa dần thưa đi 2/4/8 lần; three.js tự loại ô ngoài tầm nhìn.
  * `anh` = ảnh vệ tinh; chưa có (đang tải / tải hỏng) thì tô màu theo độ cao như Giai đoạn 0.
  */
+/** Đổi hệ số khoảng cách của MỌI ô địa hình (mức đồ hoạ) - khoảng cách gốc giữ ở `userData`. */
+export const datHeSoLod = (nhom: THREE.Group, heSo: number): void => {
+  for (const con of nhom.children) {
+    if (!(con instanceof THREE.LOD)) continue;
+    con.levels.forEach((m, i) => { m.distance = MUC[i][1] * heSo; });
+  }
+};
+
 export const dungDiaHinh = (d: DiaHinh, anh: THREE.Texture | null): THREE.Group => {
   const nhom = new THREE.Group();
   nhom.name = 'dia-hinh';

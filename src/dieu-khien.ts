@@ -37,7 +37,9 @@ export const ganDieuKhien = (vung: HTMLElement): TrangThaiDieuKhien => {
   let px = 0;
   let py = 0;
   vung.addEventListener('pointerdown', (e) => {
-    if ((e.target as HTMLElement).closest('[data-can],[data-nut]')) return;
+    // CHỈ bắt kéo khi bấm THẲNG lên cảnh 3D. `setPointerCapture` chuyển mọi sự kiện sau đó về `vung`, nên bắt cả khi bấm lên
+    // một nút của giao diện thì nút đó không bao giờ nhận được `click` (lỗi thật: Cài đặt / Địa danh / Thoát bấm không ăn).
+    if (!(e.target instanceof HTMLCanvasElement) || e.target.id !== 'canh') return;
     dangKeo = e.pointerId; px = e.clientX; py = e.clientY;
     vung.setPointerCapture(e.pointerId);
   });

@@ -20,6 +20,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0f172a; fon
   [data-nut="chay"] { bottom: 6.6rem; }
 }
 
+#mo-cai-dat { position: absolute; right: 10.2rem; top: 0.5rem; padding: 0.3rem 0.7rem; border-radius: 0.3rem; border: 0; background: rgb(15 23 42 / 0.72); color: #f8fafc; font: inherit; cursor: pointer; }
 #mo-dich-chuyen { position: absolute; right: 4.6rem; top: 0.5rem; padding: 0.3rem 0.7rem; border-radius: 0.3rem; border: 0; background: rgb(15 23 42 / 0.72); color: #f8fafc; font: inherit; cursor: pointer; }
 #ban-do { position: absolute; right: 0.5rem; top: 2.6rem; border-radius: 0.3rem; background: rgb(15 23 42 / 0.72); box-shadow: 0 0 0 1px rgb(248 250 252 / 0.35); }
 #trang-thai { position: absolute; left: 0.5rem; top: 2.6rem; margin: 0; padding: 0.3rem 0.6rem; border-radius: 0.3rem; background: rgb(3 105 161 / 0.9); color: #f8fafc; font-weight: 600; }
@@ -40,3 +41,20 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0f172a; fon
   #trang-thai { top: 5rem; }
   #dia-danh { bottom: 10.5rem; }
 }
+
+#ban-do { cursor: pointer; }
+#cai-dat, #ban-do-lon { padding: 1rem; border: 0; border-radius: 0.5rem; background: #0f172a; color: #f8fafc; }
+#cai-dat { width: min(22rem, 92vw); }
+#ban-do-lon { width: min(64rem, 96vw); }
+#cai-dat::backdrop, #ban-do-lon::backdrop { background: rgb(2 6 23 / 0.6); }
+#cai-dat h2, #ban-do-lon h2 { margin: 0 0 0.6rem; font-size: 1.1rem; }
+#cai-dat label { display: block; margin-bottom: 0.3rem; }
+#cai-dat select { width: 100%; padding: 0.45rem; border-radius: 0.3rem; border: 1px solid #475569; background: #1e293b; color: #f8fafc; font: inherit; }
+#cai-dat .tam, #ban-do-lon .tam { margin: 0.5rem 0 0; font-size: 0.85rem; color: #cbd5e1; }
+#ban-do-lon-anh { display: block; width: 100%; height: auto; border-radius: 0.3rem; cursor: crosshair; }
+#dong-cai-dat, #dong-ban-do-lon { margin-top: 0.8rem; padding: 0.45rem 1rem; border: 0; border-radius: 0.3rem; background: #1d4ed8; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+#du-phong { position: absolute; inset: 0; overflow-y: auto; padding: 1.5rem 1rem 3rem; background: #0f172a; color: #e2e8f0; user-select: text; -webkit-user-select: text; }
+#du-phong[hidden] { display: none; }
+#du-phong > * { max-width: 60rem; margin-left: auto; margin-right: auto; }
+#du-phong canvas { display: block; width: 100%; height: auto; border-radius: 0.3rem; }
+#du-phong a { color: #93c5fd; }

@@ -6,7 +6,6 @@
 import * as THREE from 'three';
 import { MAU_LOAI, type Poi } from '../loi/poi';
 
-const TAM_NHAN = 2500;
 
 const veNhan = (ten: string, mau: string): THREE.Sprite => {
   const o = document.createElement('canvas');
@@ -37,8 +36,8 @@ const veNhan = (ten: string, mau: string): THREE.Sprite => {
 
 export interface LopDiaDanh {
   nhom: THREE.Group;
-  /** Gọi mỗi khung hình: ẩn/hiện nhãn theo khoảng cách tới camera. */
-  capNhat: (may: THREE.Vector3) => void;
+  /** Gọi mỗi khung hình: ẩn/hiện nhãn theo khoảng cách tới camera (`tam` mét - theo mức đồ hoạ). */
+  capNhat: (may: THREE.Vector3, tam: number) => void;
 }
 
 export const dungDiaDanh = (ds: Poi[]): LopDiaDanh => {
@@ -60,8 +59,8 @@ export const dungDiaDanh = (ds: Poi[]): LopDiaDanh => {
   }
   return {
     nhom,
-    capNhat(may) {
-      for (const n of nhan) n.s.visible = Math.hypot(n.x - may.x, n.z - may.z) < TAM_NHAN;
+    capNhat(may, tam) {
+      for (const n of nhan) n.s.visible = Math.hypot(n.x - may.x, n.z - may.z) < tam;
     },
   };
 };

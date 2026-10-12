@@ -11,7 +11,7 @@ npm run geo        # (tuỳ chọn) dựng lại địa hình từ dữ liệu m
 npm run anh        # (tuỳ chọn) dựng lại ảnh vệ tinh Sentinel-2
 npm run osm        # (tuỳ chọn) lấy lại hồ + địa danh từ OpenStreetMap (máy chủ Overpass hay quá tải - script tự thử lại)
 npm run dev        # http://localhost:3008  (trang giới thiệu) -> "Vào tham quan 3D"
-npm test           # 11 phép thử trên dữ liệu thật
+npm test           # 14 phép thử (11 trên dữ liệu thật + 3 cho mức đồ hoạ)
 npm run build      # tsc + vite build -> dist/
 ```
 
@@ -34,6 +34,11 @@ npm run build      # tsc + vite build -> dist/
   nhãn tên, bảng thông tin khi tới gần 30 m, hộp "Địa danh" để dịch chuyển nhanh. ⚠️ Danh sách TẠM, chưa ai duyệt.
 - **Bản đồ nhỏ** tự vẽ từ dữ liệu của dự án (độ cao tô bóng, ranh giới, hồ, địa danh, mũi tên vị trí).
 - Bắt đầu ở cổng KDL Lâm Viên Núi Cấm, nhìn về phía núi.
+- **Mức đồ hoạ** Thấp / Vừa / Cao / Tự động (hộp "Cài đặt", lưu ở máy người dùng). Tự động đoán theo cấu hình máy rồi tự hạ
+  một bậc khi dưới 24 khung/giây suốt 4 giây. Mức quyết định tỉ lệ điểm ảnh, khoảng cách đổi mức chi tiết, tầm nhìn, tầm nhãn.
+- **Bản đồ lớn**: bấm bản đồ nhỏ để mở; bấm một điểm trong ranh giới để dịch chuyển tới đó.
+- **Phương án dự phòng** (mục 10.3): trình duyệt không có WebGL 2 thì hiện bản đồ 2D + danh sách địa danh, không để trang trắng.
+- Lỗi đã sửa trong lúc thử: bộ kéo-xoay camera giành quyền con trỏ trên cả màn hình nên mọi nút giao diện bấm không ăn.
 
 ## Kết quả đo (12/10/2026)
 
@@ -43,13 +48,12 @@ npm run build      # tsc + vite build -> dist/
 | Gói JS tải đầu | 2,55 MB (889 kB gzip) | 526 kB (137 kB gzip) + Rapier nạp sau | |
 | Dữ liệu | 384 kB | 384 kB + ảnh vệ tinh 285 kB + hồ/địa danh 8 kB | chưa tính nén của Pages |
 | Tốc độ khung hình | 2-3 | 1-3 | ⚠️ Chromium không đầu dựng hình bằng PHẦN MỀM - KHÔNG đại diện cho máy thật |
-| Phép thử | 6 | 11 | trên dữ liệu thật: địa hình, ranh giới, đi/nhảy, khoét hồ, bơi rồi lên bờ, địa danh |
+| Phép thử | 6 | 14 | trên dữ liệu thật: địa hình, ranh giới, đi/nhảy, khoét hồ, bơi rồi lên bờ, địa danh |
 
 ## Việc còn lại
 
-**Giai đoạn 1 chưa làm**: đo trên thiết bị THẬT (một máy văn phòng, một điện thoại tầm trung, một điện thoại cũ) và tự chọn mức
-đồ hoạ theo máy; chế độ nhẹ + phương án dự phòng khi không có WebGL 2; bản đồ lớn; cài đặt; đường và nhà từ OSM; ảnh vệ tinh
-không mây (ghép nhiều ngày).
+**Giai đoạn 1 chưa làm**: đo trên thiết bị THẬT (một máy văn phòng, một điện thoại tầm trung, một điện thoại cũ) để chỉnh
+ngưỡng của ba mức đồ hoạ; đường và nhà từ OSM; ảnh vệ tinh không mây (ghép nhiều ngày).
 
 **Giai đoạn 2-4** (theo kế hoạch): tạo nhân vật nam/nữ + tủ đồ; chất liệu mặt đất chi tiết khi nhìn gần (ảnh 10 m bị nhoè ở
 cự ly gần), cỏ cây tự sinh, ngày/đêm, thời tiết, âm thanh; module `quantri./cms/map-3d` để quản lý địa danh thay cho danh sách
@@ -66,7 +70,7 @@ tools/geo/reproject.mjs         MỘT nơi chuyển toạ độ
 tools/geo/dung-dia-hinh.mjs     DEM -> public/data/dia-hinh.{bin,json} + ranh-gioi.json
 tools/geo/dung-anh-ve-tinh.mjs  Sentinel-2 -> public/data/ve-tinh.webp
 tools/geo/dung-osm.mjs          OSM -> public/data/nuoc.json + poi.json
-src/loi/                        lõi thuần: dia-hinh, ranh-gioi, nuoc, poi, vat-ly (+ __tests__)
+src/loi/                        lõi thuần: dia-hinh, ranh-gioi, nuoc, poi, chat-luong, vat-ly (+ __tests__)
 src/the-gioi/                   three.js: cảnh, địa hình chia ô, mặt hồ, cột mốc địa danh, nhân vật tạm
 src/ban-do-nho.ts               bản đồ nhỏ (canvas 2D)
 src/dieu-khien.ts, src/main.ts  điều khiển + vòng lặp

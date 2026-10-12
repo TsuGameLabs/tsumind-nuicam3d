@@ -16,7 +16,8 @@
       <p id="canh-bao" role="status" hidden>Bạn đã tới ranh giới xã Núi Cấm.</p>
       <a id="ve" href="/">Thoát</a>
       <button type="button" id="mo-dich-chuyen">Địa danh</button>
-      <canvas id="ban-do" width="236" height="130" aria-label="Bản đồ nhỏ của xã"></canvas>
+      <button type="button" id="mo-cai-dat">Cài đặt</button>
+      <canvas id="ban-do" width="236" height="130" role="button" tabindex="0" aria-label="Bản đồ nhỏ của xã - bấm để mở bản đồ lớn"></canvas>
       <p id="trang-thai" role="status" hidden>Đang bơi</p>
       <section id="dia-danh" aria-live="polite" hidden>
         <h2 id="dia-danh-ten"></h2>
@@ -28,6 +29,29 @@
         <ul id="dich-chuyen-ds"></ul>
         <button type="button" id="dong-dich-chuyen">Đóng</button>
       </dialog>
+      <dialog id="cai-dat" aria-labelledby="cai-dat-td">
+        <h2 id="cai-dat-td">Cài đặt</h2>
+        <label for="chon-muc">Chất lượng đồ hoạ</label>
+        <select id="chon-muc"></select>
+        <p id="muc-dang-dung" class="tam"></p>
+        <p class="tam">"Tự động" chọn theo cấu hình máy và tự hạ xuống khi hình bị giật.</p>
+        <button type="button" id="dong-cai-dat">Đóng</button>
+      </dialog>
+      <dialog id="ban-do-lon" aria-labelledby="ban-do-lon-td">
+        <h2 id="ban-do-lon-td">Bản đồ xã Núi Cấm</h2>
+        <canvas id="ban-do-lon-anh" width="1180" height="650" aria-label="Bản đồ lớn - bấm một điểm trong xã để dịch chuyển tới đó"></canvas>
+        <p id="ban-do-lon-bao" role="status" class="tam"></p>
+        <p class="tam">Bấm một điểm trong ranh giới để dịch chuyển tới đó. Chấm màu là địa danh.</p>
+        <button type="button" id="dong-ban-do-lon">Đóng</button>
+      </dialog>
+      <section id="du-phong" hidden>
+        <h1>Bản đồ xã Núi Cấm</h1>
+        <p>Trình duyệt này không hỗ trợ đồ hoạ 3D (WebGL 2) nên trang hiện bản đồ 2D thay cho cảnh tham quan.</p>
+        <canvas id="du-phong-ban-do" width="1180" height="650" aria-label="Bản đồ 2D của xã"></canvas>
+        <h2>Địa danh</h2>
+        <ul id="du-phong-ds"></ul>
+        <p><a href="/">Về trang giới thiệu</a></p>
+      </section>
       <div data-can aria-hidden="true"><span data-can-num></span></div>
       <button type="button" data-nut="chay" aria-label="Chạy">Chạy</button>
       <button type="button" data-nut="nhay" aria-label="Nhảy">Nhảy</button>

@@ -9,6 +9,8 @@ import { MAU_LOAI, type Poi } from './loi/poi';
 
 export interface BanDoNho {
   ve: (x: number, z: number, huong: number) => void;
+  /** Toạ độ điểm ảnh của canvas (đã tính tỉ lệ hiển thị) -> toạ độ cảnh. Dùng cho bản đồ lớn: bấm để dịch chuyển. */
+  tuDiemAnh: (px: number, py: number) => [number, number];
 }
 
 export const taoBanDoNho = (khung: HTMLCanvasElement, d: DiaHinh, ranh: RanhGioi, ho: Ho[], poi: Poi[]): BanDoNho => {
@@ -68,6 +70,7 @@ export const taoBanDoNho = (khung: HTMLCanvasElement, d: DiaHinh, ranh: RanhGioi
 
   const ctx = khung.getContext('2d') as CanvasRenderingContext2D;
   return {
+    tuDiemAnh: (px, py) => [(px - lx) / tl + d.x0, (py - lz) / tl + d.z0],
     ve(x, z, huong) {
       ctx.clearRect(0, 0, W, H);
       ctx.drawImage(nen, 0, 0);
