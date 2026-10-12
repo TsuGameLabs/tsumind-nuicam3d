@@ -12,7 +12,13 @@ import { taoVatLy } from './loi/vat-ly';
 import { NHAN_MUC, THAM_SO, doanMuc, hopLe, taoBoTuDong, type LuaChon, type MucDoHoa } from './loi/chat-luong';
 import { datHeSoLod, dungCanh, dungDiaHinh, dungMatNuoc, dungRanhGioi, napAnhVeTinh } from './the-gioi/canh';
 import { dungDiaDanh } from './the-gioi/dia-danh';
-import { dungNhanVatTam } from './the-gioi/nhan-vat';
+import { dungNhanVat, type NhanVat } from './the-gioi/nhan-vat';
+import { taoBauTroi } from './the-gioi/troi';
+import {
+  MAC_DINH, MAU_AO, MAU_DA, MAU_TOC, NHAN_DANG, NHAN_GIOI_TINH, NHAN_TOC, NHAN_TRANG_PHUC, chuanHoa, docNhanVat, luuNhanVat,
+  type CauHinhNhanVat,
+} from './loi/nhan-vat';
+import { chuGio, chuanGio } from './loi/thoi-gian';
 import { taoBanDoNho } from './ban-do-nho';
 import { ganDieuKhien } from './dieu-khien';
 
@@ -75,7 +81,8 @@ const khoiDong = async (): Promise<void> => {
   const khung = hoi<HTMLCanvasElement>('#canh');
   // Khử răng cưa chỉ chọn được lúc TẠO bộ dựng hình: bật trừ khi mức khởi đầu là "thấp".
   const ve = new THREE.WebGLRenderer({ canvas: khung, antialias: muc !== 'thap', powerPreference: 'high-performance' });
-  const { canh } = dungCanh();
+  const { canh, matTroi, moiTruong } = dungCanh();
+  const bauTroi = taoBauTroi(canh, matTroi, moiTruong);
   const diaHinh = dungDiaHinh(d, anh);
   canh.add(diaHinh);
   const apMuc = (m: MucDoHoa) => {
@@ -90,8 +97,24 @@ const khoiDong = async (): Promise<void> => {
   canh.add(dungRanhGioi(ranh, d));
   const diaDanh = dungDiaDanh(poi);
   canh.add(diaDanh.nhom);
-  const nv = dungNhanVatTam();
+  // Nhân vật: cấu hình đã lưu ở máy, chưa có thì dùng mặc định và mở màn tạo nhân vật sau khi cảnh sẵn sàng.
+  const daLuu = docNhanVat(window.localStorage);
+  let cauHinhNv: CauHinhNhanVat = daLuu ?? MAC_DINH;
+  let nhanVat: NhanVat = dungNhanVat(cauHinhNv);
+  let nv = nhanVat.nhom;
   canh.add(nv);
+  const doiNhanVat = (c: CauHinhNhanVat) => {
+    const vt = nv.position.clone();
+    const xoay = nv.rotation.y;
+    canh.remove(nv);
+    nhanVat.huy();
+    cauHinhNv = chuanHoa(c);
+    nhanVat = dungNhanVat(cauHinhNv);
+    nv = nhanVat.nhom;
+    nv.position.copy(vt);
+    nv.rotation.y = xoay;
+    canh.add(nv);
+  };
 
   const xp = diemXuatPhat(poi);
   // Lùi 12 m về phía đông của cột mốc: đứng TRONG cột thì cả màn hình phủ màu của nó.
@@ -158,6 +181,55 @@ const khoiDong = async (): Promise<void> => {
   hoi('#mo-cai-dat').addEventListener('click', () => hopCaiDat.showModal());
   hoi('#dong-cai-dat').addEventListener('click', () => hopCaiDat.close());
 
+  // ---- Giờ trong ngày: tự chạy (một ngày trong game = 24 phút thật) hoặc cố định bằng thanh trượt.
+  let gio = 8;
+  const oGio = hoi<HTMLInputElement>('#gio');
+  const oTuChay = hoi<HTMLInputElement>('#gio-tu-chay');
+  const nhanGio = hoi('#gio-nhan');
+  oGio.addEventListener('input', () => { gio = Number(oGio.value); oTuChay.checked = false; });
+
+  // ---- Tạo / đổi nhân vật: các ô chọn dựng từ bảng lựa chọn ở `loi/nhan-vat.ts`; đổi ô nào là nhân vật đổi ngay.
+  const hopNv = hoi<HTMLDialogElement>('#tao-nhan-vat');
+  const them = (id: string, ds: Record<string, string>) => {
+    const o = hoi<HTMLSelectElement>(id);
+    for (const [k, n] of Object.entries(ds)) o.add(new Option(n, k));
+    return o;
+  };
+  const mauO = (id: string, ds: string[], ten: string) => {
+    const o = hoi<HTMLSelectElement>(id);
+    ds.forEach((_, i) => o.add(new Option(`${ten} ${i + 1}`, String(i))));
+    return o;
+  };
+  const o = {
+    gioiTinh: them('#nv-gioi-tinh', NHAN_GIOI_TINH), dang: them('#nv-dang', NHAN_DANG), toc: them('#nv-toc', NHAN_TOC),
+    trangPhuc: them('#nv-trang-phuc', NHAN_TRANG_PHUC), da: mauO('#nv-da', MAU_DA, 'Tông da'), mauToc: mauO('#nv-mau-toc', MAU_TOC, 'Màu tóc'),
+    mauAo: mauO('#nv-mau-ao', MAU_AO, 'Màu áo'), cao: hoi<HTMLInputElement>('#nv-cao'),
+  };
+  const nhanCao = hoi('#nv-cao-nhan');
+  const doVaoO = () => {
+    o.gioiTinh.value = cauHinhNv.gioiTinh; o.dang.value = cauHinhNv.dang; o.toc.value = cauHinhNv.toc; o.trangPhuc.value = cauHinhNv.trangPhuc;
+    o.da.value = String(cauHinhNv.da); o.mauToc.value = String(cauHinhNv.mauToc); o.mauAo.value = String(cauHinhNv.mauAo);
+    o.cao.value = String(Math.round(cauHinhNv.cao * 100));
+    nhanCao.textContent = `${Math.round(cauHinhNv.cao * 100)} cm`;
+  };
+  const docTuO = () => {
+    doiNhanVat({
+      gioiTinh: o.gioiTinh.value, dang: o.dang.value, toc: o.toc.value, trangPhuc: o.trangPhuc.value,
+      da: Number(o.da.value), mauToc: Number(o.mauToc.value), mauAo: Number(o.mauAo.value), cao: Number(o.cao.value) / 100,
+    } as CauHinhNhanVat);
+    nhanCao.textContent = `${Math.round(cauHinhNv.cao * 100)} cm`;
+  };
+  for (const x of Object.values(o)) x.addEventListener('input', docTuO);
+  let kcTruocKhiTao = dk.khoangCach;
+  const moTaoNv = () => { doVaoO(); kcTruocKhiTao = dk.khoangCach; dk.khoangCach = 4.2; dk.ngang90 = 0.2; hopNv.showModal(); };
+  hoi('#mo-nhan-vat').addEventListener('click', moTaoNv);
+  hopNv.addEventListener('close', () => { luuNhanVat(window.localStorage, cauHinhNv); dk.khoangCach = kcTruocKhiTao; });
+  hoi('#xong-nhan-vat').addEventListener('click', () => hopNv.close());
+
+  // ---- Chụp ảnh (mục 7.6): ẩn giao diện, dựng một khung hình rồi lưu NGAY trong cùng lượt (bộ đệm vẽ chưa bị xoá).
+  let chupAnh = false;
+  hoi('#chup-anh').addEventListener('click', () => { chupAnh = true; });
+
   // Bản đồ lớn: bấm vào bản đồ nhỏ để mở; bấm một điểm TRONG xã để dịch chuyển tới đó.
   const hopBanDo = hoi<HTMLDialogElement>('#ban-do-lon');
   const khungLon = hoi<HTMLCanvasElement>('#ban-do-lon-anh');
@@ -178,6 +250,8 @@ const khoiDong = async (): Promise<void> => {
   let moc1s = truoc;
   let trongLanCuoi = { x: bx, z: bz };
   let poiDangHien: Poi | null = null;
+  let phaBuoc = 0;
+  let bienDoBuoc = 0;
 
   const vong = (bayGio: number) => {
     const dt = Math.min(0.1, (bayGio - truoc) / 1000);
@@ -186,7 +260,9 @@ const khoiDong = async (): Promise<void> => {
     // Hướng đi theo CAMERA: tiến = hướng camera đang nhìn (chiếu xuống mặt đất). Hộp dịch chuyển mở thì đứng yên.
     const sin = Math.sin(dk.xoay);
     const cos = Math.cos(dk.xoay);
-    const dung = hop.open || hopCaiDat.open || hopBanDo.open;
+    const dung = hop.open || hopCaiDat.open || hopBanDo.open || hopNv.open;
+    if (oTuChay.checked) { gio = chuanGio(gio + dt / 60); oGio.value = gio.toFixed(2); }
+    nhanGio.textContent = chuGio(gio);
     const huong = dung ? { x: 0, z: 0 } : { x: dk.ngang * cos - dk.doc * sin, z: -dk.ngang * sin - dk.doc * cos };
     vl.buoc(dt, huong, dk.chay, !dung && dk.nhay);
     let p = vl.viTri();
@@ -202,11 +278,18 @@ const khoiDong = async (): Promise<void> => {
     }
 
     nv.position.set(p.x, vl.chan(), p.z);
-    const huongNv = Math.hypot(huong.x, huong.z) > 0.05 ? Math.atan2(-huong.x, -huong.z) : nv.rotation.y;
+    const dangDi = Math.hypot(huong.x, huong.z) > 0.05;
+    // Mở màn tạo nhân vật thì quay mặt về phía camera để người dùng thấy mặt trước.
+    const huongNv = hopNv.open ? dk.xoay + Math.PI : dangDi ? Math.atan2(-huong.x, -huong.z) : nv.rotation.y;
+    nv.rotation.order = 'YXZ';
     nv.rotation.y = huongNv;
     // Bơi: thân ngả về trước.
     nv.rotation.x = vl.dangBoi() ? -1.1 : 0;
-    nv.rotation.order = 'YXZ';
+    // Hoạt ảnh: pha bước tăng theo tốc độ; đứng yên thì tay chân về thẳng.
+    phaBuoc += dt * (vl.dangBoi() ? 5 : dk.chay ? 13 : 8.5) * (dangDi || vl.dangBoi() ? 1 : 0);
+    bienDoBuoc += ((dangDi ? (dk.chay ? 0.95 : 0.6) : 0) - bienDoBuoc) * Math.min(1, dt * 10);
+    nhanVat.hoatAnh(phaBuoc, bienDoBuoc, vl.dangBoi());
+    bauTroi.dat(gio, nv.position);
 
     // Camera góc nhìn thứ ba, không chui xuống đất / xuống nước.
     const kc = dk.khoangCach;
@@ -231,6 +314,18 @@ const khoiDong = async (): Promise<void> => {
     trangThai.hidden = !vl.dangBoi();
 
     ve.render(canh, may);
+    if (chupAnh) {
+      chupAnh = false;
+      khung.toBlob((tep) => {
+        if (!tep) return;
+        const url = URL.createObjectURL(tep);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `nui-cam-3d-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
+        a.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+      }, 'image/png');
+    }
     banDo.ve(p.x, p.z, huongNv);
     if (hopBanDo.open) banDoLon.ve(p.x, p.z, huongNv);
 
@@ -249,6 +344,7 @@ const khoiDong = async (): Promise<void> => {
       (window as any).__do = {
         fps, tamGiac: tt.triangles, luotVe: tt.calls, cao: vl.chan(), x: p.x, z: p.z, dungDat: vl.dangDungDat(), boi: vl.dangBoi(),
         coAnh: Boolean(anh), soHo: dlNuoc.ho.length, soPoi: poi.length, poiGan: gan?.ten ?? null, muc, luaChon,
+        gio, nhanVat: cauHinhNv, soKhoiNhanVat: nv.children[0]?.children.length ?? 0,
       };
     }
     requestAnimationFrame(vong);
@@ -259,6 +355,8 @@ const khoiDong = async (): Promise<void> => {
 
   hoi('#tai').hidden = true;
   requestAnimationFrame(vong);
+  // Lần đầu vào (chưa từng lưu nhân vật): mở màn tạo nhân vật (mục 5.1).
+  if (!daLuu) moTaoNv();
 };
 
 khoiDong().catch((e) => {

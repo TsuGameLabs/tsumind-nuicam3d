@@ -17,6 +17,8 @@
       <a id="ve" href="/">Thoát</a>
       <button type="button" id="mo-dich-chuyen">Địa danh</button>
       <button type="button" id="mo-cai-dat">Cài đặt</button>
+      <button type="button" id="mo-nhan-vat">Nhân vật</button>
+      <button type="button" id="chup-anh">Chụp ảnh</button>
       <canvas id="ban-do" width="236" height="130" role="button" tabindex="0" aria-label="Bản đồ nhỏ của xã - bấm để mở bản đồ lớn"></canvas>
       <p id="trang-thai" role="status" hidden>Đang bơi</p>
       <section id="dia-danh" aria-live="polite" hidden>
@@ -35,7 +37,25 @@
         <select id="chon-muc"></select>
         <p id="muc-dang-dung" class="tam"></p>
         <p class="tam">"Tự động" chọn theo cấu hình máy và tự hạ xuống khi hình bị giật.</p>
+        <label for="gio">Giờ trong ngày: <span id="gio-nhan">08:00</span></label>
+        <input type="range" id="gio" min="0" max="24" step="0.05" value="8" />
+        <label class="dong"><input type="checkbox" id="gio-tu-chay" checked /> Thời gian tự trôi (một ngày = 24 phút)</label>
         <button type="button" id="dong-cai-dat">Đóng</button>
+      </dialog>
+      <dialog id="tao-nhan-vat" aria-labelledby="tao-nhan-vat-td">
+        <h2 id="tao-nhan-vat-td">Nhân vật của bạn</h2>
+        <div class="luoi">
+          <label for="nv-gioi-tinh">Giới tính</label><select id="nv-gioi-tinh"></select>
+          <label for="nv-dang">Dáng người</label><select id="nv-dang"></select>
+          <label for="nv-cao">Chiều cao: <span id="nv-cao-nhan"></span></label><input type="range" id="nv-cao" min="150" max="185" step="1" />
+          <label for="nv-da">Màu da</label><select id="nv-da"></select>
+          <label for="nv-toc">Kiểu tóc</label><select id="nv-toc"></select>
+          <label for="nv-mau-toc">Màu tóc</label><select id="nv-mau-toc"></select>
+          <label for="nv-trang-phuc">Trang phục</label><select id="nv-trang-phuc"></select>
+          <label for="nv-mau-ao">Màu trang phục</label><select id="nv-mau-ao"></select>
+        </div>
+        <p class="tam">Nhân vật chỉ lưu trên thiết bị này. Hình hiện là bản dựng tạm; mô hình chi tiết sẽ được thay sau.</p>
+        <button type="button" id="xong-nhan-vat">Xong</button>
       </dialog>
       <dialog id="ban-do-lon" aria-labelledby="ban-do-lon-td">
         <h2 id="ban-do-lon-td">Bản đồ xã Núi Cấm</h2>

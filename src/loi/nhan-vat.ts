@@ -1,0 +1,77 @@
+/**
+ * CẤU HÌNH NHÂN VẬT (Giai đoạn 2, mục 5) - phần THUẦN: các lựa chọn, giá trị mặc định, kiểm hợp lệ, lưu/đọc.
+ *
+ * Nhân vật chỉ lưu TRÊN THIẾT BỊ (nguyên tắc N5 - không thu thập dữ liệu cá nhân). Người dùng chốt 12/10/2026: phong cách chân
+ * thực + 4 bộ trang phục làm trước (du khách, trekking, áo bà ba, áo dài); trang phục dân tộc chờ người am hiểu tư vấn.
+ * Hình dựng hiện là TẠM bằng khối cơ bản (`the-gioi/nhan-vat.ts`); mô hình glTF thật thay vào sau mà cấu hình này giữ nguyên.
+ */
+export type GioiTinh = 'nam' | 'nu';
+export type Dang = 'gay' | 'vua' | 'dam';
+export type KieuToc = 'ngan' | 'dai' | 'bui' | 'duoi-ngua';
+export type TrangPhuc = 'du-khach' | 'trekking' | 'ao-ba-ba' | 'ao-dai';
+
+export interface CauHinhNhanVat {
+  gioiTinh: GioiTinh;
+  dang: Dang;
+  /** Chiều cao (mét), 1,50 - 1,85. */
+  cao: number;
+  /** Chỉ số trong `MAU_DA`. */
+  da: number;
+  toc: KieuToc;
+  /** Chỉ số trong `MAU_TOC`. */
+  mauToc: number;
+  trangPhuc: TrangPhuc;
+  /** Chỉ số trong `MAU_AO` - màu chính của bộ trang phục. */
+  mauAo: number;
+}
+
+export const MAU_DA = ['#f3d2b3', '#e8b98f', '#d19a6b', '#b07a4f', '#8a5a3a'];
+export const MAU_TOC = ['#1b1b1f', '#3a2a1e', '#6b4a2e', '#8d8d93', '#e6e6ea'];
+export const MAU_AO = ['#2f6fb7', '#c2410c', '#15803d', '#7c3aed', '#be185d', '#f8fafc', '#7a4a2a', '#111827'];
+
+export const NHAN_GIOI_TINH: Record<GioiTinh, string> = { nam: 'Nam', nu: 'Nữ' };
+export const NHAN_DANG: Record<Dang, string> = { gay: 'Gầy', vua: 'Vừa', dam: 'Đậm' };
+export const NHAN_TOC: Record<KieuToc, string> = { ngan: 'Tóc ngắn', dai: 'Tóc dài', bui: 'Tóc búi', 'duoi-ngua': 'Đuôi ngựa' };
+export const NHAN_TRANG_PHUC: Record<TrangPhuc, string> = {
+  'du-khach': 'Du khách hiện đại', trekking: 'Trekking / leo núi', 'ao-ba-ba': 'Áo bà ba', 'ao-dai': 'Áo dài',
+};
+
+export const MAC_DINH: CauHinhNhanVat = { gioiTinh: 'nam', dang: 'vua', cao: 1.68, da: 1, toc: 'ngan', mauToc: 0, trangPhuc: 'du-khach', mauAo: 0 };
+
+const trong = <T extends string>(x: unknown, ds: Record<T, string>, md: T): T => (typeof x === 'string' && x in ds ? (x as T) : md);
+const chiSo = (x: unknown, dai: number, md: number): number => {
+  const n = Math.trunc(Number(x));
+  return Number.isInteger(n) && n >= 0 && n < dai ? n : md;
+};
+
+/** Chuẩn hoá một cấu hình bất kỳ (dữ liệu cũ trong localStorage, người dùng sửa tay) về cấu hình hợp lệ. */
+export const chuanHoa = (tho: unknown): CauHinhNhanVat => {
+  const t = (tho && typeof tho === 'object' ? tho : {}) as Record<string, unknown>;
+  const cao = Number(t.cao);
+  return {
+    gioiTinh: trong(t.gioiTinh, NHAN_GIOI_TINH, MAC_DINH.gioiTinh),
+    dang: trong(t.dang, NHAN_DANG, MAC_DINH.dang),
+    cao: Number.isFinite(cao) ? Math.min(1.85, Math.max(1.5, Math.round(cao * 100) / 100)) : MAC_DINH.cao,
+    da: chiSo(t.da, MAU_DA.length, MAC_DINH.da),
+    toc: trong(t.toc, NHAN_TOC, MAC_DINH.toc),
+    mauToc: chiSo(t.mauToc, MAU_TOC.length, MAC_DINH.mauToc),
+    trangPhuc: trong(t.trangPhuc, NHAN_TRANG_PHUC, MAC_DINH.trangPhuc),
+    mauAo: chiSo(t.mauAo, MAU_AO.length, MAC_DINH.mauAo),
+  };
+};
+
+export const KHOA_NHAN_VAT = 'ban-do-3d.nhan-vat';
+
+/** Đọc nhân vật đã lưu. `null` = chưa từng tạo (lần đầu vào -> mở màn tạo nhân vật). */
+export const docNhanVat = (kho: Pick<Storage, 'getItem'> | null): CauHinhNhanVat | null => {
+  try {
+    const tho = kho?.getItem(KHOA_NHAN_VAT);
+    return tho ? chuanHoa(JSON.parse(tho)) : null;
+  } catch {
+    return null;
+  }
+};
+
+export const luuNhanVat = (kho: Pick<Storage, 'setItem'> | null, c: CauHinhNhanVat): void => {
+  try { kho?.setItem(KHOA_NHAN_VAT, JSON.stringify(chuanHoa(c))); } catch { /* chế độ riêng tư: bỏ qua */ }
+};

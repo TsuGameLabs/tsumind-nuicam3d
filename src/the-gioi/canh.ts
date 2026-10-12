@@ -184,14 +184,16 @@ export const dungRanhGioi = (r: RanhGioi, d: DiaHinh): THREE.Group => {
   return nhom;
 };
 
-export const dungCanh = (): { canh: THREE.Scene; matTroi: THREE.DirectionalLight } => {
+export const dungCanh = (): { canh: THREE.Scene; matTroi: THREE.DirectionalLight; moiTruong: THREE.HemisphereLight } => {
   const canh = new THREE.Scene();
   const troi = new THREE.Color('#9fc7e8');
-  canh.background = troi;
-  canh.fog = new THREE.Fog(troi, 900, 9000);
-  canh.add(new THREE.HemisphereLight(0xdfeeff, 0x566b3f, 1.1));
+  canh.background = troi.clone();
+  canh.fog = new THREE.Fog(troi.clone(), 900, 9000);
+  const moiTruong = new THREE.HemisphereLight(0xdfeeff, 0x566b3f, 1.1);
+  canh.add(moiTruong);
   const matTroi = new THREE.DirectionalLight(0xfff2d6, 1.6);
   matTroi.position.set(-3000, 4000, 2000);
   canh.add(matTroi);
-  return { canh, matTroi };
+  canh.add(matTroi.target);
+  return { canh, matTroi, moiTruong };
 };
