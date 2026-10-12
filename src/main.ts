@@ -10,7 +10,11 @@ import { khoetLongHo, taoLopNuoc, type Ho } from './loi/nuoc';
 import { NHAN_LOAI, diemXuatPhat, poiGanNhat, type Poi } from './loi/poi';
 import { taoVatLy } from './loi/vat-ly';
 import { NHAN_MUC, THAM_SO, doanMuc, hopLe, taoBoTuDong, type LuaChon, type MucDoHoa } from './loi/chat-luong';
-import { datHeSoLod, dungCanh, dungDiaHinh, dungMatNuoc, dungRanhGioi, napAnhVeTinh } from './the-gioi/canh';
+import { datHeSoLod, dungCanh, dungDiaHinh, dungMatNuoc, dungRanhGioi, napAnhVeTinh, taoBoLayMau } from './the-gioi/canh';
+import { dungCay } from './the-gioi/cay';
+import { dungDuong, dungNha, type Duong, type Nha } from './the-gioi/duong-nha';
+import { doRung } from './loi/cay';
+import { taoAmThanh } from './am-thanh';
 import { dungDiaDanh } from './the-gioi/dia-danh';
 import { dungNhanVat, type NhanVat } from './the-gioi/nhan-vat';
 import { taoBauTroi } from './the-gioi/troi';
@@ -40,7 +44,7 @@ const coWebgl2 = (): boolean => {
 
 const khoiDong = async (): Promise<void> => {
   baoTai('Đang tải địa hình xã Núi Cấm...');
-  const [mt, bin, ranh, dlNuoc, dlPoi, anh] = await Promise.all([
+  const [mt, bin, ranh, dlNuoc, dlPoi, anh, dlDuong, dlNha] = await Promise.all([
     fetch('/data/dia-hinh.json').then((r) => r.json() as Promise<MoTaDiaHinh>),
     fetch('/data/dia-hinh.bin').then((r) => r.arrayBuffer()),
     fetch('/data/ranh-gioi.json').then((r) => r.json() as Promise<RanhGioi>),
@@ -48,6 +52,8 @@ const khoiDong = async (): Promise<void> => {
     layJson<{ ho: Ho[] }>('/data/nuoc.json', { ho: [] }),
     layJson<{ diem: Poi[] }>('/data/poi.json', { diem: [] }),
     napAnhVeTinh('/data/ve-tinh.webp'),
+    layJson<{ duong: Duong[] }>('/data/duong.json', { duong: [] }),
+    layJson<{ nha: Nha[] }>('/data/nha.json', { nha: [] }),
   ]);
   const d = taoDiaHinh(mt, new Int16Array(bin));
   khoetLongHo(d, dlNuoc.ho);
@@ -95,6 +101,18 @@ const khoiDong = async (): Promise<void> => {
   apMuc(muc);
   canh.add(dungMatNuoc(dlNuoc.ho));
   canh.add(dungRanhGioi(ranh, d));
+  if (dlDuong.duong.length) canh.add(dungDuong(dlDuong.duong, d));
+  if (dlNha.nha.length) canh.add(dungNha(dlNha.nha, d));
+  // Cây tự sinh theo ảnh vệ tinh (không có ảnh / không đọc được điểm ảnh thì không có cây - cảnh vẫn chạy).
+  const layMau = anh ? taoBoLayMau(anh, d) : null;
+  const cay = layMau ? dungCay({
+    d,
+    trongXa: (x, z) => trongXa(ranh, x, z),
+    trongNuoc: (x, z) => nuoc.mucTai(x, z) !== null,
+    rung: (x, z) => { const [r, g, b] = layMau(x, z); return doRung(r, g, b); },
+  }) : null;
+  if (cay) canh.add(cay.nhom);
+  const amThanh = taoAmThanh();
   const diaDanh = dungDiaDanh(poi);
   canh.add(diaDanh.nhom);
   // Nhân vật: cấu hình đã lưu ở máy, chưa có thì dùng mặc định và mở màn tạo nhân vật sau khi cảnh sẵn sàng.
@@ -178,6 +196,7 @@ const khoiDong = async (): Promise<void> => {
     doiCo();
     capNhatGhiChu();
   });
+  hoi<HTMLInputElement>('#am-thanh').addEventListener('change', (e) => amThanh.bat((e.target as HTMLInputElement).checked));
   hoi('#mo-cai-dat').addEventListener('click', () => hopCaiDat.showModal());
   hoi('#dong-cai-dat').addEventListener('click', () => hopCaiDat.close());
 
@@ -245,16 +264,21 @@ const khoiDong = async (): Promise<void> => {
     hopBanDo.close();
   });
 
-  let truoc = performance.now();
+  // Mốc khung hình trước: lấy ở KHUNG ĐẦU TIÊN, không lấy `performance.now()` ở đây. Mốc `requestAnimationFrame` truyền vào là
+  // lúc BẮT ĐẦU khung hình - trên máy chậm nó SỚM hơn `performance.now()` lấy lúc khởi động, cho bước thời gian ÂM (đo thật:
+  // -290 ms) và nhân vật bị đẩy xuyên mặt đất ngay khung đầu.
+  let truoc = -1;
   let khung1s = 0;
-  let moc1s = truoc;
+  let moc1s = performance.now();
   let trongLanCuoi = { x: bx, z: bz };
   let poiDangHien: Poi | null = null;
+  /** 40 khung hình đầu: [dt, chân, mặt đất] - cho phép thử dò lỗi lúc khởi động. */
+  const nhatKy: Array<[number, number, number]> = [];
   let phaBuoc = 0;
   let bienDoBuoc = 0;
 
   const vong = (bayGio: number) => {
-    const dt = Math.min(0.1, (bayGio - truoc) / 1000);
+    const dt = truoc < 0 ? 0 : Math.min(0.1, Math.max(0, (bayGio - truoc) / 1000));
     truoc = bayGio;
 
     // Hướng đi theo CAMERA: tiến = hướng camera đang nhìn (chiếu xuống mặt đất). Hộp dịch chuyển mở thì đứng yên.
@@ -266,6 +290,7 @@ const khoiDong = async (): Promise<void> => {
     const huong = dung ? { x: 0, z: 0 } : { x: dk.ngang * cos - dk.doc * sin, z: -dk.ngang * sin - dk.doc * cos };
     vl.buoc(dt, huong, dk.chay, !dung && dk.nhay);
     let p = vl.viTri();
+    if (nhatKy.length < 40) nhatKy.push([Math.round(dt * 1000), Math.round(vl.chan() * 100) / 100, Math.round(caoTai(d, p.x, p.z) * 100) / 100]);
 
     // Rời xã (mục 3.1): đưa về điểm cuối cùng còn trong ranh giới + cảnh báo.
     if (trongXa(ranh, p.x, p.z)) {
@@ -300,6 +325,9 @@ const khoiDong = async (): Promise<void> => {
     may.position.set(cx, cy, cz);
     may.lookAt(p.x, p.y + 0.5, p.z);
     diaDanh.capNhat(may.position, THAM_SO[muc].tamNhan);
+    cay?.capNhat(may.position, THAM_SO[muc].tamCay);
+    // Gần nước: đang bơi = 1; đứng trong tầm 60 m quanh hồ thì nghe nhỏ dần.
+    amThanh.capNhat(p.y, vl.dangBoi() ? 1 : dlNuoc.ho.some((h) => Math.hypot(h.tam[0] - p.x, h.tam[1] - p.z) < 160) ? 0.4 : 0);
 
     // Tới gần một địa danh (30 m) thì hiện bảng thông tin.
     const gan = poiGanNhat(poi, p.x, p.z, 30);
@@ -344,6 +372,7 @@ const khoiDong = async (): Promise<void> => {
       (window as any).__do = {
         fps, tamGiac: tt.triangles, luotVe: tt.calls, cao: vl.chan(), x: p.x, z: p.z, dungDat: vl.dangDungDat(), boi: vl.dangBoi(),
         coAnh: Boolean(anh), soHo: dlNuoc.ho.length, soPoi: poi.length, poiGan: gan?.ten ?? null, muc, luaChon,
+        soCay: cay?.tongCay ?? 0, soDuong: dlDuong.duong.length, soNha: dlNha.nha.length,
         gio, nhanVat: cauHinhNv, soKhoiNhanVat: nv.children[0]?.children.length ?? 0,
       };
     }
@@ -352,6 +381,7 @@ const khoiDong = async (): Promise<void> => {
 
   // Lối cho phép thử tự động và cho gỡ lỗi: dịch chuyển tới một toạ độ cảnh.
   (window as any).__den = (x: number, z: number) => vl.dichChuyen(x, caoTai(d, x, z), z);
+  (window as any).__vl = { chan: () => vl.chan(), dat: () => { const q = vl.viTri(); return caoTai(d, q.x, q.z); }, dungDat: () => vl.dangDungDat(), nhatKy };
 
   hoi('#tai').hidden = true;
   requestAnimationFrame(vong);

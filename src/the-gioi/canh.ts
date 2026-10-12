@@ -108,6 +108,7 @@ export const dungDiaHinh = (d: DiaHinh, anh: THREE.Texture | null): THREE.Group 
   const vl = anh
     ? new THREE.MeshLambertMaterial({ map: anh })
     : new THREE.MeshLambertMaterial({ vertexColors: true });
+  if (anh) themChiTietGan(vl);
   // Váy nhìn từ dưới lên phải thấy được.
   vl.side = THREE.DoubleSide;
   for (let r0 = 0; r0 < d.hang - 1; r0 += CANH_O) {
@@ -126,6 +127,69 @@ export const dungDiaHinh = (d: DiaHinh, anh: THREE.Texture | null): THREE.Group 
     }
   }
   return nhom;
+};
+
+/**
+ * CHI TIẾT MẶT ĐẤT KHI NHÌN GẦN (Giai đoạn 2, mục 8.1): ảnh vệ tinh 10 m/điểm ảnh nhoè thành mảng màu phẳng khi đứng sát.
+ * Nhân màu ảnh với một hoạ tiết nhiễu lát lặp theo toạ độ thế giới - đậm ở gần, tắt dần ngoài 260 m - để mặt đất có "hạt"
+ * mà không tốn thêm ảnh nào. Chất liệu thật theo từng loại đất (mục 6.4) thay vào sau.
+ */
+const themChiTietGan = (vl: THREE.MeshLambertMaterial): void => {
+  const co = 128;
+  const o = document.createElement('canvas');
+  o.width = co;
+  o.height = co;
+  const b = o.getContext('2d') as CanvasRenderingContext2D;
+  const anh = b.createImageData(co, co);
+  for (let i = 0; i < co * co; i += 1) {
+    const v = 90 + Math.random() * 165;
+    anh.data.set([v, v, v, 255], i * 4);
+  }
+  b.putImageData(anh, 0, 0);
+  // Làm mềm một lượt để hạt không gắt như nhiễu tivi.
+  b.filter = 'blur(0.6px)';
+  b.drawImage(o, 0, 0);
+  const nhieu = new THREE.CanvasTexture(o);
+  nhieu.wrapS = THREE.RepeatWrapping;
+  nhieu.wrapT = THREE.RepeatWrapping;
+  vl.onBeforeCompile = (sh) => {
+    sh.uniforms.chiTiet = { value: nhieu };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vTheGioi;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTheGioi = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D chiTiet;\nvarying vec3 vTheGioi;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float kcGan = distance(vTheGioi, cameraPosition);
+        float gan = 1.0 - smoothstep(60.0, 260.0, kcGan);
+        float hatMin = texture2D(chiTiet, vTheGioi.xz * 0.11).r;
+        float hatTo = texture2D(chiTiet, vTheGioi.xz * 0.013).r;
+        diffuseColor.rgb *= mix(1.0, 0.72 + 0.56 * hatMin, gan) * (0.9 + 0.2 * hatTo);`);
+  };
+};
+
+/**
+ * Bộ lấy mẫu màu ảnh vệ tinh theo toạ độ cảnh (cho luật sinh cây). Trả `null` nếu trình duyệt không cho đọc điểm ảnh.
+ * Ảnh phủ đúng khung lưới độ cao: u = tây -> đông, hàng 0 của ảnh = BẮC.
+ */
+export const taoBoLayMau = (anh: THREE.Texture, d: DiaHinh): ((x: number, z: number) => [number, number, number]) | null => {
+  try {
+    const hinh = anh.image as HTMLImageElement;
+    const o = document.createElement('canvas');
+    o.width = hinh.width;
+    o.height = hinh.height;
+    const b = o.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
+    b.drawImage(hinh, 0, 0);
+    const dl = b.getImageData(0, 0, o.width, o.height).data;
+    return (x, z) => {
+      const px = Math.min(o.width - 1, Math.max(0, Math.floor(((x - d.x0) / d.rong) * o.width)));
+      const py = Math.min(o.height - 1, Math.max(0, Math.floor(((z - d.z0) / d.dai) * o.height)));
+      const i = (py * o.width + px) * 4;
+      return [dl[i], dl[i + 1], dl[i + 2]];
+    };
+  } catch {
+    return null;
+  }
 };
 
 /** Nạp ảnh vệ tinh; hỏng (mạng, định dạng) thì trả `null` để cảnh lùi về tô màu theo độ cao - không treo trang. */

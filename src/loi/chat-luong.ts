@@ -16,12 +16,14 @@ export interface ThamSoDoHoa {
   tamNhin: number;
   /** Tầm hiện nhãn địa danh (mét). */
   tamNhan: number;
+  /** Tầm vẽ cây (mét) - tính từ tâm ô địa hình. */
+  tamCay: number;
 }
 
 export const THAM_SO: Record<MucDoHoa, ThamSoDoHoa> = {
-  thap: { tiLeDiemAnh: 1, heSoLod: 0.45, tamNhin: 5000, tamNhan: 1200 },
-  vua: { tiLeDiemAnh: 1.5, heSoLod: 1, tamNhin: 9000, tamNhan: 2500 },
-  cao: { tiLeDiemAnh: 2, heSoLod: 1.7, tamNhin: 14000, tamNhan: 4000 },
+  thap: { tiLeDiemAnh: 1, heSoLod: 0.45, tamNhin: 5000, tamNhan: 1200, tamCay: 220 },
+  vua: { tiLeDiemAnh: 1.5, heSoLod: 1, tamNhin: 9000, tamNhan: 2500, tamCay: 520 },
+  cao: { tiLeDiemAnh: 2, heSoLod: 1.7, tamNhin: 14000, tamNhan: 4000, tamCay: 1200 },
 };
 
 export const NHAN_MUC: Record<LuaChon, string> = { 'tu-dong': 'Tự động', thap: 'Thấp', vua: 'Vừa', cao: 'Cao' };

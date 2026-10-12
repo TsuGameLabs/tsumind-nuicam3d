@@ -56,3 +56,53 @@ describe('ngày / đêm', () => {
     expect(laBanNgay(22)).toBe(false);
   });
 });
+
+import { readFileSync } from 'node:fs';
+import { taoDiaHinh, type MoTaDiaHinh } from '../dia-hinh';
+import { CAC_LOAI, bam, doRung, sinhCay } from '../cay';
+
+describe('cây tự sinh', () => {
+  const mt = JSON.parse(readFileSync('public/data/dia-hinh.json', 'utf8')) as MoTaDiaHinh;
+  const bin = readFileSync('public/data/dia-hinh.bin');
+  const d = taoDiaHinh(mt, new Int16Array(bin.buffer, bin.byteOffset, bin.byteLength / 2));
+  const vao = (rung: number, trongNuoc = false, trongXa = true) => ({ d, trongXa: () => trongXa, trongNuoc: () => trongNuoc, rung: () => rung });
+
+  it('băm tất định, trải đều trong [0, 1)', () => {
+    expect(bam(3, 7, 1)).toBe(bam(3, 7, 1));
+    expect(bam(3, 7, 1)).not.toBe(bam(3, 7, 2));
+    let tong = 0;
+    for (let i = 0; i < 2000; i += 1) { const v = bam(i, i * 31, 5); expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThan(1); tong += v; }
+    expect(tong / 2000).toBeGreaterThan(0.42);
+    expect(tong / 2000).toBeLessThan(0.58);
+  });
+
+  it('độ rừng: tán rừng tối xanh > 0; ruộng lúa sáng, nhà, mây, nước = 0', () => {
+    expect(doRung(40, 80, 35)).toBeGreaterThan(0.4);
+    expect(doRung(120, 200, 90)).toBe(0);
+    expect(doRung(200, 200, 200)).toBe(0);
+    expect(doRung(150, 110, 90)).toBe(0);
+    expect(doRung(40, 60, 110)).toBe(0);
+  });
+
+  it('rừng kín thì nhiều cây, lặp lại y hệt; ngoài xã / trong hồ thì không có; cây đứng đúng mặt đất', () => {
+    const a = sinhCay(vao(1), 100, 100, 164, 164);
+    const b = sinhCay(vao(1), 100, 100, 164, 164);
+    expect(a.length).toBeGreaterThan(1000);
+    expect(a).toEqual(b);
+    for (const c of a.slice(0, 50)) {
+      expect(CAC_LOAI).toContain(c.loai);
+      expect(c.tiLe).toBeGreaterThan(0.7);
+      expect(c.x).toBeGreaterThanOrEqual(d.x0 + 100 * d.buoc);
+      expect(c.x).toBeLessThan(d.x0 + 164 * d.buoc);
+    }
+    expect(sinhCay(vao(1, true), 100, 100, 164, 164)).toHaveLength(0);
+    expect(sinhCay(vao(1, false, false), 100, 100, 164, 164)).toHaveLength(0);
+  });
+
+  it('không rừng: chỉ còn thốt nốt thưa trên đồng thấp', () => {
+    const dong = sinhCay(vao(0), 400, 150, 464, 214);
+    expect(dong.length).toBeGreaterThan(3);
+    expect(dong.length).toBeLessThan(300);
+    expect(new Set(dong.map((c) => c.loai))).toEqual(new Set(['thot-not']));
+  });
+});

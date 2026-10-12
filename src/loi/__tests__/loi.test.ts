@@ -83,4 +83,23 @@ describe('vật lý - nhân vật trên địa hình thật', () => {
     for (let i = 0; i < 180; i += 1) vl.buoc(1 / 60, { x: 0, z: 0 }, false, false);
     expect(vl.dangDungDat()).toBe(true);
   });
+
+  it('bước thời gian ÂM / NaN không đẩy nhân vật xuyên đất (lỗi thật 13/10/2026: khung hình đầu có dt = -290 ms)', async () => {
+    const [x, z] = tamXa(ranh);
+    const vl = await taoVatLy(d, { x, z, cao: caoTai(d, x, z) });
+    vl.buoc(-0.29, { x: 0, z: 0 }, false, false);
+    vl.buoc(Number.NaN, { x: 0, z: 0 }, false, false);
+    for (let i = 0; i < 120; i += 1) vl.buoc(0.1, { x: 0, z: 0 }, false, false);
+    expect(vl.dangDungDat()).toBe(true);
+    expect(Math.abs(vl.chan() - caoTai(d, x, z))).toBeLessThan(0.6);
+  });
+
+  it('lưới an toàn: bị đặt xuống dưới mặt đất thì được đưa trở lại lên trên', async () => {
+    const [x, z] = tamXa(ranh);
+    const vl = await taoVatLy(d, { x, z, cao: caoTai(d, x, z) });
+    vl.dichChuyen(x, caoTai(d, x, z) - 20, z);
+    for (let i = 0; i < 120; i += 1) vl.buoc(1 / 60, { x: 0, z: 0 }, false, false);
+    expect(vl.chan()).toBeGreaterThan(caoTai(d, x, z) - 0.6);
+    expect(vl.dangDungDat()).toBe(true);
+  });
 });

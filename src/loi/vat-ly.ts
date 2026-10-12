@@ -59,10 +59,25 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
   let vY = 0;
   let dungDat = false;
   let boi = false;
+  // Dựng bộ dò va chạm NGAY: thiếu bước này thì lượt di chuyển đầu tiên của bộ điều khiển không thấy địa hình.
+  world.timestep = 1 / 60;
+  world.step();
+
+  /** Lưới an toàn: vì lý do gì đó nhân vật lọt xuống dưới mặt đất hơn 1,5 m thì đưa trở lại lên trên. */
+  const cuuNeuLot = () => {
+    const p = than.translation();
+    const dat = caoTai(d, p.x, p.z);
+    if (p.y - CAO_NHAN_VAT / 2 < dat - 1.5) {
+      than.setTranslation({ x: p.x, y: dat + CAO_NHAN_VAT / 2 + 0.3, z: p.z }, true);
+      vY = 0;
+    }
+  };
 
   return {
     buoc(dt, huong, chay, nhay) {
-      const t = Math.min(dt, 1 / 20);
+      // Bước thời gian ÂM hoặc không hữu hạn (đồng hồ trình duyệt nhảy lùi) thì coi như 0 - xem chú thích ở `main.ts`.
+      const t = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 1 / 20) : 0;
+      if (t === 0) return;
       const p0 = than.translation();
       const muc = nuoc?.mucTai(p0.x, p0.z) ?? null;
       boi = muc !== null && muc - caoTai(d, p0.x, p0.z) > SAU_BOI;
@@ -96,6 +111,7 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       than.setNextKinematicTranslation({ x: p.x + m.x, y: p.y + m.y, z: p.z + m.z });
       world.timestep = t;
       world.step();
+      cuuNeuLot();
     },
     viTri: () => than.translation(),
     chan: () => than.translation().y - CAO_NHAN_VAT / 2,

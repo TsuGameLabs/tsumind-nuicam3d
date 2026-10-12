@@ -11,7 +11,7 @@ npm run geo        # (tuỳ chọn) dựng lại địa hình từ dữ liệu m
 npm run anh        # (tuỳ chọn) dựng lại ảnh vệ tinh Sentinel-2
 npm run osm        # (tuỳ chọn) lấy lại hồ + địa danh từ OpenStreetMap (máy chủ Overpass hay quá tải - script tự thử lại)
 npm run dev        # http://localhost:3008  (trang giới thiệu) -> "Vào tham quan 3D"
-npm test           # 14 phép thử (11 trên dữ liệu thật + 3 cho mức đồ hoạ)
+npm test           # 25 phép thử, phần lớn chạy trên dữ liệu thật của xã
 npm run build      # tsc + vite build -> dist/
 ```
 
@@ -40,24 +40,35 @@ npm run build      # tsc + vite build -> dist/
 - **Phương án dự phòng** (mục 10.3): trình duyệt không có WebGL 2 thì hiện bản đồ 2D + danh sách địa danh, không để trang trắng.
 - Lỗi đã sửa trong lúc thử: bộ kéo-xoay camera giành quyền con trỏ trên cả màn hình nên mọi nút giao diện bấm không ăn.
 
-## Kết quả đo (12/10/2026)
+**Giai đoạn 2 (13/10/2026)**
+- **Tạo nhân vật** (mở tự động ở lần đầu, nút "Nhân vật" về sau): nam/nữ, dáng, chiều cao, màu da, kiểu và màu tóc, 4 bộ trang
+  phục đã chốt (du khách, trekking, áo bà ba, áo dài) + màu. Lưu trên thiết bị. Hình là bản dựng TẠM bằng khối.
+- **Hoạt ảnh** bước đi / chạy / bơi; **ngày đêm** (tự trôi, một ngày = 24 phút, hoặc đặt giờ bằng thanh trượt).
+- **Cây tự sinh** theo ảnh vệ tinh (rừng tối xanh -> cây rừng, tre; chân núi -> xoài, dừa; thốt nốt rải trên đồng): 71.600 cây,
+  vẽ theo ô 480 m trong tầm của mức đồ hoạ.
+- **Đường** (215 đoạn, 97 km) và **nhà** (14 công trình) từ OSM - khối đơn giản. `npm run duong`.
+- **Chi tiết mặt đất khi nhìn gần** (hoạ tiết nhiễu nhân vào ảnh vệ tinh), **âm thanh môi trường** tổng hợp (gió, nước; bật ở
+  Cài đặt), **chụp ảnh** (lưu PNG).
+- Lỗi đã sửa: khung hình đầu có bước thời gian ÂM trên máy chậm làm nhân vật rơi xuyên mặt đất ở điểm xuất phát.
+
+## Kết quả đo (13/10/2026)
 
 | Chỉ số | Giai đoạn 0 | Giai đoạn 1 | Ghi chú |
 |---|---|---|---|
-| Tam giác mỗi khung hình | 383.420 | 39.000 - 50.000 | đạt mục tiêu dưới ~80 nghìn |
+| Tam giác mỗi khung hình | 383.420 | 39.000 - 50.000 (chưa cây); 87.000 - 91.000 có cây, mức Vừa | sát ngân sách ~80 nghìn; mức Thấp vẽ cây gần hơn |
 | Gói JS tải đầu | 2,55 MB (889 kB gzip) | 526 kB (137 kB gzip) + Rapier nạp sau | |
 | Dữ liệu | 384 kB | 384 kB + ảnh vệ tinh 285 kB + hồ/địa danh 8 kB | chưa tính nén của Pages |
 | Tốc độ khung hình | 2-3 | 1-3 | ⚠️ Chromium không đầu dựng hình bằng PHẦN MỀM - KHÔNG đại diện cho máy thật |
-| Phép thử | 6 | 14 | trên dữ liệu thật: địa hình, ranh giới, đi/nhảy, khoét hồ, bơi rồi lên bờ, địa danh |
+| Phép thử | 6 | 25 | trên dữ liệu thật: địa hình, ranh giới, đi/nhảy, khoét hồ, bơi rồi lên bờ, địa danh |
 
 ## Việc còn lại
 
-**Giai đoạn 1 chưa làm**: đo trên thiết bị THẬT (một máy văn phòng, một điện thoại tầm trung, một điện thoại cũ) để chỉnh
-ngưỡng của ba mức đồ hoạ; đường và nhà từ OSM; ảnh vệ tinh không mây (ghép nhiều ngày).
+**Còn lại trong phần mã**: đo trên thiết bị THẬT để chỉnh ngưỡng ba mức đồ hoạ; ảnh vệ tinh không mây; cỏ và cây bụi; thời
+tiết; module `quantri./cms/map-3d` để quản lý địa danh thay cho danh sách tạm; phương tiện, NPC, tour tự động; đa ngôn ngữ; tối ưu
+và kiểm thử trên nhiều máy; nghiệm thu theo mục 13 của kế hoạch.
 
-**Giai đoạn 2-4** (theo kế hoạch): tạo nhân vật nam/nữ + tủ đồ; chất liệu mặt đất chi tiết khi nhìn gần (ảnh 10 m bị nhoè ở
-cự ly gần), cỏ cây tự sinh, ngày/đêm, thời tiết, âm thanh; module `quantri./cms/map-3d` để quản lý địa danh thay cho danh sách
-tạm; tài nguyên thật từ đội dựng mô hình; phương tiện, NPC, tour tự động, chụp ảnh; tối ưu, kiểm thử nhiều máy, nghiệm thu.
+**Thay tài nguyên tạm bằng tài nguyên thật** (cần đội dựng mô hình, quy chuẩn mục 6): nhân vật chân thực có khung xương, cây,
+nhà, công trình trọng điểm (Tượng Phật Di Lặc, chùa Vạn Linh...).
 
 **Chờ người quản lý dự án**: tệp ranh giới chính thức; duyệt danh sách địa danh + nội dung giới thiệu; kiểm tra pháp lý bay
 flycam; đội dựng mô hình (nhân vật chân thực, nhà, cây) theo quy chuẩn mục 6; người có thẩm quyền duyệt bản đồ trước khi công bố.
@@ -78,11 +89,18 @@ index.html / tham-quan.html     trang giới thiệu tĩnh / trang tham quan
 assets/_placeholder/            tài nguyên TẠM (mục 1.3) - hiện trống, nhân vật tạm dựng bằng mã
 ```
 
-## Triển khai (việc người dùng, chưa làm)
+## Triển khai
 
-1. Tạo repo riêng tư `xanuicam/ban-do-3d` trên GitHub rồi đẩy thư mục này lên.
-2. Cloudflare Pages: project `ubnd-3d`, build `npm ci && npm run build`, output `dist`, `NODE_VERSION=20`; gắn tên miền
-   `3d.xanuicam.vn` + bản ghi `CNAME 3d -> ubnd-3d.pages.dev` (proxied).
+Đã có: repo riêng tư `xanuicam/ban-do-3d`; Pages project `ubnd-3d` (kiểu TẢI THẲNG, không nối Git); tên miền `3d.xanuicam.vn`
+đã gắn vào project. Phát hành một bản mới:
+
+```bash
+npm run build && npx wrangler pages deploy dist --project-name ubnd-3d --branch main
+```
+
+1. **CÒN THIẾU (việc người dùng)**: bản ghi DNS `CNAME 3d -> ubnd-3d.pages.dev` (Proxied) trong zone `xanuicam.vn` - thiếu nó
+   thì `3d.xanuicam.vn` chưa mở được; trong lúc đó dùng `https://ubnd-3d.pages.dev`.
+2. Mọi trang đang mang `noindex` + `robots.txt` chặn. Gỡ CHỈ khi bản đồ đã được người có thẩm quyền duyệt (`QUYET_DINH.md`).
 3. Ở repo `xanuicam/ubnd`: thêm mục `3d` vào `assets/app-urls/app-urls.json` khi muốn đặt liên kết sang (chỉ sau khi bản
    đồ được duyệt công bố).
 
