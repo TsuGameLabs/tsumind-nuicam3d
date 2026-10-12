@@ -1,6 +1,6 @@
 # Bản đồ 3D kiểu game - xã Núi Cấm (`3d.xanuicam.vn`)
 
-Webapp độc lập, tách khỏi repo `xanuicam/ubnd`. Hiện ở **Giai đoạn 0 - thử nghiệm kỹ thuật** (mục 12 của kế hoạch).
+Webapp độc lập, tách khỏi repo `xanuicam/ubnd`. Đã xong **Giai đoạn 0** và phần lõi của **Giai đoạn 1** (mục 12 của kế hoạch).
 Quyết định đã chốt: `QUYET_DINH.md`. **CHƯA được công bố**: ranh giới còn là dữ liệu tạm, mọi trang mang `noindex`.
 
 ## Chạy
@@ -8,42 +8,55 @@ Quyết định đã chốt: `QUYET_DINH.md`. **CHƯA được công bố**: ran
 ```bash
 npm install
 npm run geo        # (tuỳ chọn) dựng lại địa hình từ dữ liệu mở - kết quả đã có sẵn trong public/data/
+npm run anh        # (tuỳ chọn) dựng lại ảnh vệ tinh Sentinel-2
+npm run osm        # (tuỳ chọn) lấy lại hồ + địa danh từ OpenStreetMap (máy chủ Overpass hay quá tải - script tự thử lại)
 npm run dev        # http://localhost:3008  (trang giới thiệu) -> "Vào tham quan 3D"
-npm test           # 6 phép thử trên dữ liệu thật: lưới độ cao, ranh giới, nhân vật đứng/đi/nhảy trên địa hình
+npm test           # 11 phép thử trên dữ liệu thật
 npm run build      # tsc + vite build -> dist/
 ```
 
-## Đã có (Giai đoạn 0)
+## Đã có
 
-- **Địa hình thật** toàn xã từ Copernicus DEM GLO-30: lưới 590 x 325 điểm, bước 30 m, hệ UTM 48N, đỉnh núi Cấm 703 m.
-- **Ranh giới** (tạm, OSM): viền đỏ nét đứt bám địa hình; nhân vật không ra khỏi xã, có cảnh báo.
-- **Nhân vật mẫu** (tạm, dựng bằng khối) điều khiển bằng Rapier: đi, chạy, nhảy, leo dốc tới 45 độ, trượt khi dốc hơn 50 độ.
-- **Điều khiển** bàn phím + chuột; cần điều khiển ảo và nút Nhảy / Chạy trên màn cảm ứng.
-- **Trang giới thiệu tĩnh** có chữ + JSON-LD (mục 4.3); tiêu đề bảo mật `public/_headers`.
+**Giai đoạn 0**
+- Địa hình thật toàn xã từ Copernicus DEM GLO-30: lưới 590 x 325 điểm, bước 30 m, hệ UTM 48N, đỉnh núi Cấm 703 m.
+- Ranh giới (tạm, OSM): viền đỏ nét đứt bám địa hình; nhân vật không ra khỏi xã, có cảnh báo.
+- Nhân vật mẫu (tạm, dựng bằng khối) điều khiển bằng Rapier: đi, chạy, nhảy, leo dốc tới 45 độ, trượt khi dốc hơn 50 độ.
+- Điều khiển bàn phím + chuột; cần điều khiển ảo và nút Nhảy / Chạy trên màn cảm ứng.
+- Trang giới thiệu tĩnh có chữ + JSON-LD; tiêu đề bảo mật `public/_headers`.
 
-## Kết quả đo Giai đoạn 0 (12/10/2026)
+**Giai đoạn 1 (12/10/2026 đêm)**
+- **Ảnh vệ tinh** Sentinel-2 (03/02/2026, 10 m) phủ lên địa hình - `npm run anh`. Còn vài cụm mây nhỏ trên núi.
+- **Địa hình chia ô + 4 mức chi tiết** (ô 1,9 km, có váy che khe): 383 nghìn -> 39-50 nghìn tam giác mỗi khung hình.
+- **Rapier nạp động**, tách khỏi gói đầu: gói chính 526 kB (137 kB gzip), Rapier 2,06 MB (762 kB gzip) nạp song song.
+- **Hồ nước + BƠI**: Hồ Thuỷ Liêm (OSM, mực 511,5 m lấy từ trung vị DEM bên trong hồ). Lòng hồ GIẢ ĐỊNH (không có dữ liệu đo
+  sâu mở): sâu dần từ bờ, tối đa 4 m. Nước sâu hơn 1,3 m thì nhân vật nổi và bơi; lên bờ tự đứng lại.
+- **26 địa danh SƠ BỘ từ OSM** (Tượng Phật Di Lặc, Chùa Vạn Linh, Thiền viện Trúc Lâm, các vồ...) - `npm run osm`: cột mốc +
+  nhãn tên, bảng thông tin khi tới gần 30 m, hộp "Địa danh" để dịch chuyển nhanh. ⚠️ Danh sách TẠM, chưa ai duyệt.
+- **Bản đồ nhỏ** tự vẽ từ dữ liệu của dự án (độ cao tô bóng, ranh giới, hồ, địa danh, mũi tên vị trí).
+- Bắt đầu ở cổng KDL Lâm Viên Núi Cấm, nhìn về phía núi.
 
-| Chỉ số | Giá trị | Ghi chú |
-|---|---|---|
-| Dữ liệu địa hình | 375 kB (`dia-hinh.bin`, Int16) + 9 kB ranh giới | chưa nén; nén của Pages còn giảm nữa |
-| Gói JS trang tham quan | 2,55 MB (889 kB gzip) | phần lớn là Rapier WASM nhúng base64 (~1,5 MB) + three.js |
-| Tam giác mỗi khung hình | 383.420 | MỘT lưới cho cả xã, chưa có LOD |
-| Tốc độ khung hình | 2-3 khung/giây | ⚠️ đo bằng Chromium không đầu, dựng hình bằng PHẦN MỀM (SwiftShader) - KHÔNG đại diện cho máy thật |
-| Vật lý | nhân vật đứng đúng mặt đất (lệch < 0,6 m), đi/nhảy đúng | `npm test`, Rapier heightfield khớp lưới hiển thị |
+## Kết quả đo (12/10/2026)
 
-### Báo cáo khả thi
+| Chỉ số | Giai đoạn 0 | Giai đoạn 1 | Ghi chú |
+|---|---|---|---|
+| Tam giác mỗi khung hình | 383.420 | 39.000 - 50.000 | đạt mục tiêu dưới ~80 nghìn |
+| Gói JS tải đầu | 2,55 MB (889 kB gzip) | 526 kB (137 kB gzip) + Rapier nạp sau | |
+| Dữ liệu | 384 kB | 384 kB + ảnh vệ tinh 285 kB + hồ/địa danh 8 kB | chưa tính nén của Pages |
+| Tốc độ khung hình | 2-3 | 1-3 | ⚠️ Chromium không đầu dựng hình bằng PHẦN MỀM - KHÔNG đại diện cho máy thật |
+| Phép thử | 6 | 11 | trên dữ liệu thật: địa hình, ranh giới, đi/nhảy, khoét hồ, bơi rồi lên bờ, địa danh |
 
-1. **Khả thi về kỹ thuật**: toàn bộ thế giới là tệp tĩnh, chi phí vận hành 0 đồng; dữ liệu mở đủ dựng hình thể thật của xã.
-2. **Việc PHẢI làm đầu Giai đoạn 1** (con số trên chỉ ra):
-   - **LOD + chia ô địa hình**: 383 nghìn tam giác cho một lưới là quá nặng với điện thoại yếu (nguyên tắc N4). Mục tiêu
-     dưới ~80 nghìn tam giác trong tầm nhìn.
-   - **Tách Rapier khỏi gói chính** (bản không nhúng base64, nạp `.wasm` riêng, có nén) để giảm ~1 MB tải ban đầu.
-   - **Đo trên thiết bị THẬT** (một máy tính văn phòng, một điện thoại tầm trung, một điện thoại cũ) - con số 2-3 khung/giây
-     ở trên là dựng hình phần mềm, không dùng để kết luận.
-3. **Chưa có ở Giai đoạn 0** (tài liệu xếp vào giai đoạn sau): ảnh vệ tinh Sentinel-2 phủ lên địa hình (hiện tô màu theo độ
-   cao + độ dốc), mặt nước và bơi, cây cỏ, đường/nhà từ OSM, điểm tham quan, bản đồ nhỏ, âm thanh, tạo nhân vật.
-4. **Chờ người quản lý dự án**: tệp ranh giới chính thức; danh sách điểm tham quan sơ bộ; kiểm tra pháp lý bay flycam;
-   đội dựng mô hình (nhân vật chân thực, nhà, cây) theo quy chuẩn mục 6 của kế hoạch.
+## Việc còn lại
+
+**Giai đoạn 1 chưa làm**: đo trên thiết bị THẬT (một máy văn phòng, một điện thoại tầm trung, một điện thoại cũ) và tự chọn mức
+đồ hoạ theo máy; chế độ nhẹ + phương án dự phòng khi không có WebGL 2; bản đồ lớn; cài đặt; đường và nhà từ OSM; ảnh vệ tinh
+không mây (ghép nhiều ngày).
+
+**Giai đoạn 2-4** (theo kế hoạch): tạo nhân vật nam/nữ + tủ đồ; chất liệu mặt đất chi tiết khi nhìn gần (ảnh 10 m bị nhoè ở
+cự ly gần), cỏ cây tự sinh, ngày/đêm, thời tiết, âm thanh; module `quantri./cms/map-3d` để quản lý địa danh thay cho danh sách
+tạm; tài nguyên thật từ đội dựng mô hình; phương tiện, NPC, tour tự động, chụp ảnh; tối ưu, kiểm thử nhiều máy, nghiệm thu.
+
+**Chờ người quản lý dự án**: tệp ranh giới chính thức; duyệt danh sách địa danh + nội dung giới thiệu; kiểm tra pháp lý bay
+flycam; đội dựng mô hình (nhân vật chân thực, nhà, cây) theo quy chuẩn mục 6; người có thẩm quyền duyệt bản đồ trước khi công bố.
 
 ## Cấu trúc
 
@@ -51,8 +64,11 @@ npm run build      # tsc + vite build -> dist/
 data/boundary/nui-cam.geojson   ranh giới gốc (WGS84) + trạng thái pháp lý
 tools/geo/reproject.mjs         MỘT nơi chuyển toạ độ
 tools/geo/dung-dia-hinh.mjs     DEM -> public/data/dia-hinh.{bin,json} + ranh-gioi.json
-src/loi/                        lõi thuần: dia-hinh, ranh-gioi, vat-ly (+ __tests__)
-src/the-gioi/                   three.js: cảnh, địa hình, viền ranh giới, nhân vật tạm
+tools/geo/dung-anh-ve-tinh.mjs  Sentinel-2 -> public/data/ve-tinh.webp
+tools/geo/dung-osm.mjs          OSM -> public/data/nuoc.json + poi.json
+src/loi/                        lõi thuần: dia-hinh, ranh-gioi, nuoc, poi, vat-ly (+ __tests__)
+src/the-gioi/                   three.js: cảnh, địa hình chia ô, mặt hồ, cột mốc địa danh, nhân vật tạm
+src/ban-do-nho.ts               bản đồ nhỏ (canvas 2D)
 src/dieu-khien.ts, src/main.ts  điều khiển + vòng lặp
 index.html / tham-quan.html     trang giới thiệu tĩnh / trang tham quan
 assets/_placeholder/            tài nguyên TẠM (mục 1.3) - hiện trống, nhân vật tạm dựng bằng mã
@@ -70,5 +86,6 @@ assets/_placeholder/            tài nguyên TẠM (mục 1.3) - hiện trống,
 
 - Copernicus DEM GLO-30 - © DLR e.V. 2010-2014 và © Airbus Defence and Space GmbH 2014-2018, cung cấp theo chương trình
   COPERNICUS bởi Liên minh châu Âu và ESA; mọi quyền được bảo lưu.
-- OpenStreetMap - © những người đóng góp OpenStreetMap, ODbL 1.0.
-- three.js (MIT), Rapier (Apache-2.0), proj4js (MIT), geotiff.js (MIT).
+- OpenStreetMap (ranh giới tạm, hồ, địa danh sơ bộ) - © những người đóng góp OpenStreetMap, ODbL 1.0.
+- Ảnh vệ tinh: chứa dữ liệu Copernicus Sentinel đã chỉnh sửa (2026), Sentinel-2 L2A.
+- three.js (MIT), Rapier (Apache-2.0), proj4js (MIT), geotiff.js (MIT), sharp (Apache-2.0).

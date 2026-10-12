@@ -15,6 +15,19 @@
       <p id="hud" aria-live="off"></p>
       <p id="canh-bao" role="status" hidden>Bạn đã tới ranh giới xã Núi Cấm.</p>
       <a id="ve" href="/">Thoát</a>
+      <button type="button" id="mo-dich-chuyen">Địa danh</button>
+      <canvas id="ban-do" width="236" height="130" aria-label="Bản đồ nhỏ của xã"></canvas>
+      <p id="trang-thai" role="status" hidden>Đang bơi</p>
+      <section id="dia-danh" aria-live="polite" hidden>
+        <h2 id="dia-danh-ten"></h2>
+        <p id="dia-danh-loai"></p>
+        <p class="tam">Nội dung giới thiệu sẽ do quản trị cập nhật. Danh sách địa danh hiện lấy tạm từ OpenStreetMap.</p>
+      </section>
+      <dialog id="dich-chuyen" aria-labelledby="dich-chuyen-td">
+        <h2 id="dich-chuyen-td">Dịch chuyển tới địa danh</h2>
+        <ul id="dich-chuyen-ds"></ul>
+        <button type="button" id="dong-dich-chuyen">Đóng</button>
+      </dialog>
       <div data-can aria-hidden="true"><span data-can-num></span></div>
       <button type="button" data-nut="chay" aria-label="Chạy">Chạy</button>
       <button type="button" data-nut="nhay" aria-label="Nhảy">Nhảy</button>

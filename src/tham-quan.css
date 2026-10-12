@@ -19,3 +19,24 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0f172a; fon
   [data-nut="nhay"] { bottom: 1.6rem; }
   [data-nut="chay"] { bottom: 6.6rem; }
 }
+
+#mo-dich-chuyen { position: absolute; right: 4.6rem; top: 0.5rem; padding: 0.3rem 0.7rem; border-radius: 0.3rem; border: 0; background: rgb(15 23 42 / 0.72); color: #f8fafc; font: inherit; cursor: pointer; }
+#ban-do { position: absolute; right: 0.5rem; top: 2.6rem; border-radius: 0.3rem; background: rgb(15 23 42 / 0.72); box-shadow: 0 0 0 1px rgb(248 250 252 / 0.35); }
+#trang-thai { position: absolute; left: 0.5rem; top: 2.6rem; margin: 0; padding: 0.3rem 0.6rem; border-radius: 0.3rem; background: rgb(3 105 161 / 0.9); color: #f8fafc; font-weight: 600; }
+#dia-danh { position: absolute; left: 50%; bottom: 3rem; transform: translateX(-50%); width: min(26rem, 92vw); padding: 0.7rem 0.9rem; border-radius: 0.4rem; background: rgb(15 23 42 / 0.86); color: #f8fafc; }
+#dia-danh[hidden], #trang-thai[hidden], #mo-dich-chuyen[hidden] { display: none; }
+#dia-danh h2 { margin: 0 0 0.2rem; font-size: 1.1rem; }
+#dia-danh p { margin: 0; }
+#dia-danh .tam { margin-top: 0.4rem; font-size: 0.8rem; color: #cbd5e1; }
+#dich-chuyen { width: min(28rem, 92vw); max-height: 80vh; padding: 1rem; border: 0; border-radius: 0.5rem; background: #0f172a; color: #f8fafc; }
+#dich-chuyen::backdrop { background: rgb(2 6 23 / 0.6); }
+#dich-chuyen h2 { margin: 0 0 0.6rem; font-size: 1.1rem; }
+#dich-chuyen ul { list-style: none; margin: 0 0 0.8rem; padding: 0; max-height: 55vh; overflow-y: auto; }
+#dich-chuyen li button { display: block; width: 100%; text-align: left; padding: 0.5rem 0.6rem; margin-bottom: 0.25rem; border: 0; border-radius: 0.3rem; background: #1e293b; color: #f8fafc; font: inherit; cursor: pointer; }
+#dich-chuyen li button:hover, #dich-chuyen li button:focus-visible { background: #334155; }
+#dong-dich-chuyen { padding: 0.45rem 1rem; border: 0; border-radius: 0.3rem; background: #1d4ed8; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+@media (pointer: coarse) {
+  #ban-do { top: 5.2rem; width: 150px; height: auto; }
+  #trang-thai { top: 5rem; }
+  #dia-danh { bottom: 10.5rem; }
+}

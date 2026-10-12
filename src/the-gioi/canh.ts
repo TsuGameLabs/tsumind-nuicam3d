@@ -1,8 +1,7 @@
 /**
  * DỰNG CẢNH (three.js): lưới địa hình từ lưới độ cao, bầu trời, sương mù, ánh sáng, viền ranh giới.
  *
- * Giai đoạn 0 dùng MỘT lưới cho cả xã (590 x 325 đỉnh, ~380 nghìn tam giác) và tô màu theo độ cao + độ dốc. LOD/streaming
- * theo ô và ảnh vệ tinh Sentinel-2 là việc của Giai đoạn 1 - con số đo ở README quyết định có cần sớm hơn không.
+ * Giai đoạn 1: địa hình chia ô nhiều mức chi tiết, phủ ảnh vệ tinh Sentinel-2; mặt hồ; cột mốc địa danh.
  */
 import * as THREE from 'three';
 import { caoTai, type DiaHinh } from '../loi/dia-hinh';
@@ -17,7 +16,6 @@ const BAC_MAU: Array<[number, THREE.Color]> = [
   [600, new THREE.Color('#4f7a52')],
   [720, new THREE.Color('#8a8f7c')],
 ];
-const DA = new THREE.Color('#857f72');
 
 const mauTheoCao = (h: number, ra: THREE.Color): THREE.Color => {
   for (let i = 1; i < BAC_MAU.length; i += 1) {
@@ -30,27 +28,124 @@ const mauTheoCao = (h: number, ra: THREE.Color): THREE.Color => {
   return ra.copy(BAC_MAU[BAC_MAU.length - 1][1]);
 };
 
-export const dungDiaHinh = (d: DiaHinh): THREE.Mesh => {
-  const hinh = new THREE.PlaneGeometry(d.rong, d.dai, d.cot - 1, d.hang - 1);
-  hinh.rotateX(-Math.PI / 2); // mặt phẳng XY -> XZ; hàng 0 (v = 1) nằm ở z âm = BẮC, khớp thứ tự của lưới độ cao
-  const vt = hinh.attributes.position as THREE.BufferAttribute;
-  const mau = new Float32Array(vt.count * 3);
+/** Cạnh một Ô địa hình tính bằng số ô lưới (64 ô x 30 m = 1.920 m). */
+const CANH_O = 64;
+/** Các mức chi tiết: [bước lấy mẫu, khoảng cách bắt đầu dùng (mét)]. Mức đầu là lưới gốc 30 m. */
+const MUC: Array<[number, number]> = [[1, 0], [2, 2600], [4, 5200], [8, 9000]];
+/** Váy rủ quanh mép ô (mét) - che khe hở giữa hai ô đang ở hai mức chi tiết khác nhau. */
+const VAY = 40;
+
+/**
+ * Lưới của MỘT ô ở một bước lấy mẫu. Đỉnh lấy THẲNG từ lưới độ cao (không nội suy) nên mép hai ô kề nhau trùng khít ở cùng
+ * mức; khác mức thì váy che. UV theo toàn xã (u: tây -> đông, v: 1 ở BẮC) để ảnh vệ tinh phủ liền mạch qua mọi ô.
+ */
+const hinhO = (d: DiaHinh, c0: number, r0: number, c1: number, r1: number, buoc: number, coMau: boolean): THREE.BufferGeometry => {
+  const cs: number[] = [];
+  for (let c = c0; c < c1; c += buoc) cs.push(c);
+  cs.push(c1);
+  const rs: number[] = [];
+  for (let r = r0; r < r1; r += buoc) rs.push(r);
+  rs.push(r1);
+  const nc = cs.length;
+  const nr = rs.length;
+  const vt: number[] = [];
+  const uv: number[] = [];
+  const mau: number[] = [];
+  const chiSo: number[] = [];
   const m = new THREE.Color();
-  for (let i = 0; i < vt.count; i += 1) vt.setY(i, d.cao[i]);
-  hinh.computeVertexNormals();
-  const phap = hinh.attributes.normal as THREE.BufferAttribute;
-  for (let i = 0; i < vt.count; i += 1) {
-    mauTheoCao(d.cao[i], m);
-    // Sườn dốc lộ đá: pháp tuyến càng nghiêng càng ngả về màu đá.
-    const doc = 1 - phap.getY(i);
-    m.lerp(DA, Math.min(1, Math.max(0, (doc - 0.12) * 3)));
-    mau.set([m.r, m.g, m.b], i * 3);
+  const day = (c: number, r: number, ha: number) => {
+    const h = d.cao[r * d.cot + c];
+    vt.push(d.x0 + c * d.buoc, h - ha, d.z0 + r * d.buoc);
+    uv.push(c / (d.cot - 1), 1 - r / (d.hang - 1));
+    if (coMau) { mauTheoCao(h, m); mau.push(m.r, m.g, m.b); }
+  };
+  for (let j = 0; j < nr; j += 1) for (let i = 0; i < nc; i += 1) day(cs[i], rs[j], 0);
+  for (let j = 0; j < nr - 1; j += 1) {
+    for (let i = 0; i < nc - 1; i += 1) {
+      const a = j * nc + i;
+      chiSo.push(a, a + nc, a + 1, a + 1, a + nc, a + nc + 1);
+    }
   }
-  hinh.setAttribute('color', new THREE.BufferAttribute(mau, 3));
-  const luoi = new THREE.Mesh(hinh, new THREE.MeshLambertMaterial({ vertexColors: true }));
-  luoi.name = 'dia-hinh';
-  luoi.receiveShadow = true;
-  return luoi;
+  // Váy: lặp lại vòng đỉnh mép, hạ xuống VAY mét, nối với mép bằng một dải tam giác.
+  const mep: Array<[number, number, number]> = [];
+  for (let i = 0; i < nc; i += 1) mep.push([cs[i], rs[0], i]);
+  for (let j = 1; j < nr; j += 1) mep.push([cs[nc - 1], rs[j], j * nc + nc - 1]);
+  for (let i = nc - 2; i >= 0; i -= 1) mep.push([cs[i], rs[nr - 1], (nr - 1) * nc + i]);
+  for (let j = nr - 2; j >= 1; j -= 1) mep.push([cs[0], rs[j], j * nc]);
+  const goc = vt.length / 3;
+  for (const [c, r] of mep) day(c, r, VAY);
+  for (let k = 0; k < mep.length; k += 1) {
+    const k2 = (k + 1) % mep.length;
+    const a = mep[k][2];
+    const b2 = mep[k2][2];
+    chiSo.push(a, goc + k, b2, b2, goc + k, goc + k2);
+  }
+  const hinh = new THREE.BufferGeometry();
+  hinh.setAttribute('position', new THREE.Float32BufferAttribute(vt, 3));
+  hinh.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  if (coMau) hinh.setAttribute('color', new THREE.Float32BufferAttribute(mau, 3));
+  hinh.setIndex(chiSo);
+  hinh.computeVertexNormals();
+  return hinh;
+};
+
+/**
+ * ĐỊA HÌNH CHIA Ô + NHIỀU MỨC CHI TIẾT (Giai đoạn 1 - báo cáo Giai đoạn 0 chỉ ra một lưới 383 nghìn tam giác là quá nặng).
+ * Mỗi ô là một `THREE.LOD`: gần dùng lưới gốc, xa dần thưa đi 2/4/8 lần; three.js tự loại ô ngoài tầm nhìn.
+ * `anh` = ảnh vệ tinh; chưa có (đang tải / tải hỏng) thì tô màu theo độ cao như Giai đoạn 0.
+ */
+export const dungDiaHinh = (d: DiaHinh, anh: THREE.Texture | null): THREE.Group => {
+  const nhom = new THREE.Group();
+  nhom.name = 'dia-hinh';
+  const vl = anh
+    ? new THREE.MeshLambertMaterial({ map: anh })
+    : new THREE.MeshLambertMaterial({ vertexColors: true });
+  // Váy nhìn từ dưới lên phải thấy được.
+  vl.side = THREE.DoubleSide;
+  for (let r0 = 0; r0 < d.hang - 1; r0 += CANH_O) {
+    for (let c0 = 0; c0 < d.cot - 1; c0 += CANH_O) {
+      const c1 = Math.min(d.cot - 1, c0 + CANH_O);
+      const r1 = Math.min(d.hang - 1, r0 + CANH_O);
+      const lod = new THREE.LOD();
+      for (const [buoc, xa] of MUC) lod.addLevel(new THREE.Mesh(hinhO(d, c0, r0, c1, r1, buoc, !anh), vl), xa);
+      // LOD đo khoảng cách tới GỐC của nó: đặt gốc ở tâm ô, đẩy ngược các lưới con về toạ độ cảnh.
+      const tx = d.x0 + ((c0 + c1) / 2) * d.buoc;
+      const tz = d.z0 + ((r0 + r1) / 2) * d.buoc;
+      const ty = d.cao[Math.round((r0 + r1) / 2) * d.cot + Math.round((c0 + c1) / 2)];
+      lod.position.set(tx, ty, tz);
+      for (const con of lod.children) con.position.set(-tx, -ty, -tz);
+      nhom.add(lod);
+    }
+  }
+  return nhom;
+};
+
+/** Nạp ảnh vệ tinh; hỏng (mạng, định dạng) thì trả `null` để cảnh lùi về tô màu theo độ cao - không treo trang. */
+export const napAnhVeTinh = (duong: string): Promise<THREE.Texture | null> =>
+  new Promise((xong) => {
+    new THREE.TextureLoader().load(duong, (t) => {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      xong(t);
+    }, undefined, () => xong(null));
+  });
+
+/** Mặt hồ: đa giác phẳng ở đúng mực nước, trong mờ. Nhô 5 cm trên bờ để không nhấp nháy với mặt đất. */
+export const dungMatNuoc = (ho: Array<{ muc: number; vong: Array<[number, number]> }>): THREE.Group => {
+  const nhom = new THREE.Group();
+  nhom.name = 'mat-nuoc';
+  const vl = new THREE.MeshLambertMaterial({ color: 0x2f7fb8, transparent: true, opacity: 0.78, side: THREE.DoubleSide });
+  for (const h of ho) {
+    if (h.vong.length < 3) continue;
+    // Shape nằm trên mặt phẳng XY; đặt (x, -z) rồi xoay -90 độ quanh X để về đúng (x, y, z) của cảnh.
+    const hinh = new THREE.ShapeGeometry(new THREE.Shape(h.vong.map(([x, z]) => new THREE.Vector2(x, -z))));
+    hinh.rotateX(-Math.PI / 2);
+    const luoi = new THREE.Mesh(hinh, vl);
+    luoi.position.y = h.muc + 0.05;
+    luoi.renderOrder = 1;
+    nhom.add(luoi);
+  }
+  return nhom;
 };
 
 /** Viền ranh giới: nét đứt đỏ bám địa hình, nâng 6 m để không chìm vào sườn núi (mục 3.1). */
