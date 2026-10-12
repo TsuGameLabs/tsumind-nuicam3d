@@ -80,3 +80,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0f172a; fon
   #chup-anh { right: 17rem; }
   #tao-nhan-vat { margin: auto auto 0.5rem; }
 }
+
+#dia-danh-mo-ta { margin-top: 0.4rem; white-space: pre-line; max-height: 9rem; overflow-y: auto; user-select: text; -webkit-user-select: text; }
+#dia-danh-mo-ta[hidden], #dia-danh-lien-ket[hidden], #dia-danh-tam[hidden] { display: none; }
+#dia-danh a { color: #93c5fd; }

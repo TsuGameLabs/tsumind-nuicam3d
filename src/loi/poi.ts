@@ -10,6 +10,9 @@ export interface Poi {
   /** Độ cao địa hình tại điểm (mét). */
   cao: number;
   doCao: number | null;
+  /** Đoạn giới thiệu (chữ trơn) và liên kết bài viết - chỉ có ở danh sách chính thức từ máy chủ. */
+  moTa?: string | null;
+  lienKet?: string | null;
 }
 
 export const NHAN_LOAI: Record<LoaiPoi, string> = {

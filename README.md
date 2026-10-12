@@ -49,6 +49,9 @@ npm run build      # tsc + vite build -> dist/
 - **Đường** (215 đoạn, 97 km) và **nhà** (14 công trình) từ OSM - khối đơn giản. `npm run duong`.
 - **Chi tiết mặt đất khi nhìn gần** (hoạ tiết nhiễu nhân vào ảnh vệ tinh), **âm thanh môi trường** tổng hợp (gió, nước; bật ở
   Cài đặt), **chụp ảnh** (lưu PNG).
+- **Địa danh từ máy chủ**: danh sách chính thức do cán bộ quản lý ở `quantri./cms/map-3d` (repo `xanuicam/ubnd`, migration 223),
+  đọc qua `GET /api/ban-do-3d/public` - Pages Function `functions/api/[[path]].js` chuyển tiếp ĐÚNG một tuyến đó sang
+  `api.xanuicam.vn`. Bảng thông tin hiện đoạn giới thiệu + liên kết bài viết. Máy chủ hỏng / rỗng thì lùi về `poi.json`.
 - Lỗi đã sửa: khung hình đầu có bước thời gian ÂM trên máy chậm làm nhân vật rơi xuyên mặt đất ở điểm xuất phát.
 
 ## Kết quả đo (13/10/2026)
@@ -64,7 +67,7 @@ npm run build      # tsc + vite build -> dist/
 ## Việc còn lại
 
 **Còn lại trong phần mã**: đo trên thiết bị THẬT để chỉnh ngưỡng ba mức đồ hoạ; ảnh vệ tinh không mây; cỏ và cây bụi; thời
-tiết; module `quantri./cms/map-3d` để quản lý địa danh thay cho danh sách tạm; phương tiện, NPC, tour tự động; đa ngôn ngữ; tối ưu
+tiết; phương tiện, NPC, tour tự động; đa ngôn ngữ; tối ưu
 và kiểm thử trên nhiều máy; nghiệm thu theo mục 13 của kế hoạch.
 
 **Thay tài nguyên tạm bằng tài nguyên thật** (cần đội dựng mô hình, quy chuẩn mục 6): nhân vật chân thực có khung xương, cây,

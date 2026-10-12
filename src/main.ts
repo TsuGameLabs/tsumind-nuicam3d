@@ -15,6 +15,7 @@ import { dungCay } from './the-gioi/cay';
 import { dungDuong, dungNha, type Duong, type Nha } from './the-gioi/duong-nha';
 import { doRung } from './loi/cay';
 import { taoAmThanh } from './am-thanh';
+import { tuMayChu } from './loi/dia-danh-may-chu';
 import { dungDiaDanh } from './the-gioi/dia-danh';
 import { dungNhanVat, type NhanVat } from './the-gioi/nhan-vat';
 import { taoBauTroi } from './the-gioi/troi';
@@ -44,7 +45,7 @@ const coWebgl2 = (): boolean => {
 
 const khoiDong = async (): Promise<void> => {
   baoTai('Đang tải địa hình xã Núi Cấm...');
-  const [mt, bin, ranh, dlNuoc, dlPoi, anh, dlDuong, dlNha] = await Promise.all([
+  const [mt, bin, ranh, dlNuoc, dlPoi, anh, dlDuong, dlNha, dlMayChu] = await Promise.all([
     fetch('/data/dia-hinh.json').then((r) => r.json() as Promise<MoTaDiaHinh>),
     fetch('/data/dia-hinh.bin').then((r) => r.arrayBuffer()),
     fetch('/data/ranh-gioi.json').then((r) => r.json() as Promise<RanhGioi>),
@@ -54,11 +55,15 @@ const khoiDong = async (): Promise<void> => {
     napAnhVeTinh('/data/ve-tinh.webp'),
     layJson<{ duong: Duong[] }>('/data/duong.json', { duong: [] }),
     layJson<{ nha: Nha[] }>('/data/nha.json', { nha: [] }),
+    // Danh sách CHÍNH THỨC do cán bộ quản lý (quantri./cms/map-3d). Hỏng / rỗng thì dùng tệp tạm `poi.json` ở trên.
+    layJson<unknown>('/api/ban-do-3d/public', null),
   ]);
   const d = taoDiaHinh(mt, new Int16Array(bin));
   khoetLongHo(d, dlNuoc.ho);
   const nuoc = taoLopNuoc(dlNuoc.ho);
-  const poi = dlPoi.diem;
+  const tuMay = tuMayChu(dlMayChu, { goc: mt.gocUtm, caoTai: (x, z) => caoTai(d, x, z), trongXa: (x, z) => trongXa(ranh, x, z) });
+  const poi = tuMay.length ? tuMay : dlPoi.diem;
+  const nguonPoi = tuMay.length ? 'may-chu' : 'tep-tam';
 
   // ---- PHƯƠNG ÁN DỰ PHÒNG (mục 10.3): máy không có WebGL 2 thì KHÔNG để trang trắng - hiện bản đồ 2D + danh sách địa danh.
   if (!coWebgl2()) {
@@ -160,6 +165,10 @@ const khoiDong = async (): Promise<void> => {
   const bang = hoi('#dia-danh');
   const bangTen = hoi('#dia-danh-ten');
   const bangLoai = hoi('#dia-danh-loai');
+  const bangMoTa = hoi('#dia-danh-mo-ta');
+  const bangLienKet = hoi<HTMLAnchorElement>('#dia-danh-lien-ket');
+  const bangTam = hoi('#dia-danh-tam');
+  bangTam.hidden = nguonPoi === 'may-chu';
   const trangThai = hoi('#trang-thai');
   const banDo = taoBanDoNho(hoi<HTMLCanvasElement>('#ban-do'), d, ranh, dlNuoc.ho, poi);
   const hop = hoi<HTMLDialogElement>('#dich-chuyen');
@@ -337,6 +346,11 @@ const khoiDong = async (): Promise<void> => {
       if (gan) {
         bangTen.textContent = gan.ten;
         bangLoai.textContent = `${NHAN_LOAI[gan.loai]} · độ cao khoảng ${Math.round(gan.doCao ?? gan.cao)} m`;
+        // Chữ trơn qua `textContent` - nội dung do cán bộ nhập không bao giờ được dựng thành HTML.
+        bangMoTa.textContent = gan.moTa ?? '';
+        bangMoTa.hidden = !gan.moTa;
+        bangLienKet.hidden = !gan.lienKet;
+        if (gan.lienKet) bangLienKet.href = gan.lienKet;
       }
     }
     trangThai.hidden = !vl.dangBoi();
@@ -371,7 +385,7 @@ const khoiDong = async (): Promise<void> => {
       hud.textContent = `${fps} khung/giây · ${tt.triangles.toLocaleString('vi')} tam giác · cao ${vl.chan().toFixed(0)} m`;
       (window as any).__do = {
         fps, tamGiac: tt.triangles, luotVe: tt.calls, cao: vl.chan(), x: p.x, z: p.z, dungDat: vl.dangDungDat(), boi: vl.dangBoi(),
-        coAnh: Boolean(anh), soHo: dlNuoc.ho.length, soPoi: poi.length, poiGan: gan?.ten ?? null, muc, luaChon,
+        coAnh: Boolean(anh), soHo: dlNuoc.ho.length, soPoi: poi.length, nguonPoi, poiGan: gan?.ten ?? null, muc, luaChon,
         soCay: cay?.tongCay ?? 0, soDuong: dlDuong.duong.length, soNha: dlNha.nha.length,
         gio, nhanVat: cauHinhNv, soKhoiNhanVat: nv.children[0]?.children.length ?? 0,
       };

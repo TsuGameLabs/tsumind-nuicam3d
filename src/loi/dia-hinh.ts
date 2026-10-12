@@ -15,6 +15,8 @@ export interface MoTaDiaHinh {
   caoMin: number;
   caoMax: number;
   nguon: string;
+  /** Gốc cảnh (0, 0) trong UTM 48N - để đổi kinh/vĩ độ từ máy chủ về toạ độ cảnh. */
+  gocUtm: { e: number; n: number; epsg: number };
 }
 
 export interface DiaHinh extends MoTaDiaHinh {
