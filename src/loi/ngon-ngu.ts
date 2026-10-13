@@ -49,8 +49,8 @@ export const TU_DIEN_EN: Record<string, string> = {
   // --- Nhân vật
   'Nhân vật của bạn': 'Your character', 'Giới tính': 'Gender', 'Dáng người': 'Build', 'Chiều cao:': 'Height:', 'Màu da': 'Skin tone',
   'Kiểu tóc': 'Hairstyle', 'Màu tóc': 'Hair colour', 'Trang phục': 'Outfit', 'Màu trang phục': 'Outfit colour', 'Xong': 'Done',
-  'Nhân vật chỉ lưu trên thiết bị này. Hình hiện là bản dựng tạm; mô hình chi tiết sẽ được thay sau.':
-    'Your character is stored only on this device. The figure is a placeholder; a detailed model will replace it later.',
+  'Nhân vật chỉ lưu trên thiết bị này. Trang phục là mẫu minh hoạ.':
+    'Your character is stored only on this device. Outfits are illustrative.',
   'Nam': 'Male', 'Nữ': 'Female', 'Gầy': 'Slim', 'Đậm': 'Sturdy', 'Tóc ngắn': 'Short hair', 'Tóc dài': 'Long hair', 'Tóc búi': 'Bun', 'Đuôi ngựa': 'Ponytail',
   'Du khách hiện đại': 'Modern visitor', 'Trekking / leo núi': 'Trekking', 'Áo bà ba': 'Áo bà ba', 'Áo dài': 'Áo dài',
   'Tông da': 'Skin tone', 'Màu áo': 'Colour',

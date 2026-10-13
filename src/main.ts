@@ -13,7 +13,7 @@ import { NHAN_MUC, THAM_SO, doanMuc, hopLe, taoBoTuDong, type LuaChon, type MucD
 import { datHeSoLod, dungCanh, dungDiaHinh, dungMatNuoc, dungRanhGioi, napAnhVeTinh, taoBoLayMau } from './the-gioi/canh';
 import { dungCay } from './the-gioi/cay';
 import { dungDuong, dungNha, type Duong, type Nha } from './the-gioi/duong-nha';
-import { doRung } from './loi/cay';
+import { doRung, type LoaiCay } from './loi/cay';
 import { taoAmThanh } from './am-thanh';
 import { tuMayChu } from './loi/dia-danh-may-chu';
 import { dungDiaDanh } from './the-gioi/dia-danh';
@@ -21,9 +21,13 @@ import { dungNhanVat, dungOTo, dungXe, type NhanVat } from './the-gioi/nhan-vat'
 import { HE_SO_TOC, NHAN_PT, hieuLuc, keTiep, type PhuongTien } from './loi/phuong-tien';
 import { taoTour, xepTuyen, type Tour } from './loi/tour';
 import { NHAN_THOI_TIET, taoThoiTiet, type ThoiTiet } from './the-gioi/thoi-tiet';
-import { dungNguoiQuaLai } from './the-gioi/nguoi-qua-lai';
+import { dungNguoiQuaLai, type LopNguoi } from './the-gioi/nguoi-qua-lai';
+import type { NhanVatThat } from './the-gioi/mo-hinh';
+import { trangThaiNv } from './loi/nhan-vat-that';
 import { dungThamCo } from './the-gioi/tham-co';
 import { dungXeCo } from './the-gioi/xe-co';
+import { dungKhuDanCu } from './the-gioi/khu-dan-cu';
+import { CAC_MAU_NHA, laDatXayDung, sinhNhaVenDuong, type MauNha } from './loi/khu-dan-cu';
 import { docTai } from './loi/dia-hinh';
 import { taoBauTroi } from './the-gioi/troi';
 import {
@@ -124,26 +128,36 @@ const khoiDong = async (): Promise<void> => {
   if (dlDuong.duong.length) canh.add(dungDuong(dlDuong.duong, d));
   if (dlNha.nha.length) canh.add(dungNha(dlNha.nha, d));
   // Cây tự sinh theo ảnh vệ tinh (không có ảnh / không đọc được điểm ảnh thì không có cây - cảnh vẫn chạy).
-  // ĐỢT THỬ MÔ HÌNH THẬT (`?mau-moi=1`): cây thốt nốt, nhà phố, nhân vật dựng bằng Blender. Tắt cờ thì không tải tệp nào.
-  const mauMoi = new URLSearchParams(window.location.search).get('mau-moi') === '1';
-  // Bộ nạp .glb (~100 kB) nạp ĐỘNG: người không bật cờ không phải tải nó.
-  const [hinhThotNot, hinhNha, nvThat] = mauMoi
-    ? await import('./the-gioi/mo-hinh').then(({ napHinh, napNhanVat }) =>
-      Promise.all([napHinh('/models/thot-not.glb'), napHinh('/models/nha-pho.glb'), napNhanVat('/models/nhan-vat-nu.glb')]))
-    : [null, null, null];
-  if (nvThat) canh.add(nvThat.nhom);
+  // MÔ HÌNH THẬT (.glb dựng bằng Blender, `tools/blender/`): cây, nhà mẫu, nhân vật có khung xương. Tệp nào nạp hỏng thì thứ đó
+  // dùng lại hình khối. `?mau-moi=0` tắt hẳn (so sánh / gỡ lỗi). Bộ nạp .glb nạp ĐỘNG, song song với phần còn lại.
+  const mauMoi = new URLSearchParams(window.location.search).get('mau-moi') !== '0';
+  const moHinh = mauMoi ? await import('./the-gioi/mo-hinh').catch(() => null) : null;
+  const TEN_CAY: LoaiCay[] = ['thot-not', 'dua', 'xoai', 'tre', 'cay-rung'];
+  const [hinhCayDs, hinhNhaDs, boNv] = moHinh
+    ? await Promise.all([
+      Promise.all(TEN_CAY.map((l) => moHinh.napHinh(`/models/${l}.glb`))),
+      Promise.all(CAC_MAU_NHA.map((m) => moHinh.napHinh(`/models/${m}.glb`))),
+      moHinh.napBoNhanVat(),
+    ])
+    : [[], [], null];
+  const hinhCay: Partial<Record<LoaiCay, THREE.BufferGeometry>> = {};
+  TEN_CAY.forEach((l, i) => { const h = hinhCayDs[i]; if (h) hinhCay[l] = h; });
+  const hinhNha: Partial<Record<MauNha, THREE.BufferGeometry>> = {};
+  CAC_MAU_NHA.forEach((m, i) => { const h = hinhNhaDs[i]; if (h) hinhNha[m] = h; });
   const layMau = anh ? taoBoLayMau(anh, d) : null;
   const cay = layMau ? dungCay({
     d,
     trongXa: (x, z) => trongXa(ranh, x, z),
     trongNuoc: (x, z) => nuoc.mucTai(x, z) !== null,
     rung: (x, z) => { const [r, g, b] = layMau(x, z); return doRung(r, g, b); },
-  }, hinhThotNot ? { 'thot-not': hinhThotNot } : {}) : null;
+  }, hinhCay) : null;
   if (cay) canh.add(cay.nhom);
   const amThanh = taoAmThanh();
   const thoiTiet = taoThoiTiet(canh, matTroi, moiTruong);
-  const nguoi = dungNguoiQuaLai(poi);
-  canh.add(nguoi.nhom);
+  // Người qua lại: có bộ nhân vật thật thì CHỜ nạp xong cả hai giới rồi mới dựng (không dựng hình khối rồi đổi giữa chừng).
+  let nguoi: LopNguoi | null = null;
+  const dungNguoi = () => { nguoi = dungNguoiQuaLai(poi, 2, 24, boNv ? (c) => boNv.tao(c) : undefined); canh.add(nguoi.nhom); };
+  if (boNv) void Promise.all([boNv.nap('nam'), boNv.nap('nu')]).then(dungNguoi); else dungNguoi();
   const xeCo = dungXeCo(dlDuong.duong);
   canh.add(xeCo.nhom);
   const thamCo = dungThamCo({
@@ -155,6 +169,7 @@ const khoiDong = async (): Promise<void> => {
   canh.add(thamCo.nhom);
   /** Cỏ / cây bụi theo mức đồ hoạ; mức Thấp tắt cả cỏ, người qua lại và xe (mục 10.1). */
   const SO_CO: Record<MucDoHoa, number> = { thap: 0, vua: 600, cao: 1600 };
+  const CAY_GAN: Record<MucDoHoa, number> = { thap: 0, vua: 70, cao: 130 };
   // Phương tiện: hai mô hình xe tạm, gắn theo nhân vật khi đang dùng.
   const xe: Record<Exclude<PhuongTien, 'di-bo'>, THREE.Group> = { 'xe-dap': dungXe(false), 'xe-may': dungXe(true), 'o-to': dungOTo() };
   for (const x of Object.values(xe)) { x.visible = false; canh.add(x); }
@@ -168,6 +183,21 @@ const khoiDong = async (): Promise<void> => {
   let nhanVat: NhanVat = dungNhanVat(cauHinhNv);
   let nv = nhanVat.nhom;
   canh.add(nv);
+  // Nhân vật THẬT (có khung xương) đứng thay hình khối khi tệp của giới tính đang chọn đã nạp; chưa nạp / nạp hỏng thì hình khối.
+  let nvThat: NhanVatThat | null = null;
+  const dungNvThat = () => {
+    if (nvThat) { canh.remove(nvThat.nhom); nvThat.huy(); nvThat = null; }
+    if (!boNv) return;
+    const c = cauHinhNv;
+    void boNv.nap(c.gioiTinh).then((ok) => {
+      // Trong lúc chờ tải người chơi có thể đã đổi tiếp: chỉ dựng khi cấu hình vẫn là cái vừa hỏi.
+      if (!ok || c !== cauHinhNv) return;
+      if (nvThat) { canh.remove(nvThat.nhom); nvThat.huy(); }
+      nvThat = boNv.tao(c);
+      if (nvThat) canh.add(nvThat.nhom);
+    });
+  };
+  dungNvThat();
   const doiNhanVat = (c: CauHinhNhanVat) => {
     const vt = nv.position.clone();
     const xoay = nv.rotation.y;
@@ -179,24 +209,20 @@ const khoiDong = async (): Promise<void> => {
     nv.position.copy(vt);
     nv.rotation.y = xoay;
     canh.add(nv);
+    dungNvThat();
   };
 
   const xp = diemXuatPhat(poi);
-  // Dãy 5 nhà phố mẫu, cách điểm xuất phát 30 m về phía nam, mặt tiền quay ra chỗ người chơi đứng (chỉ ở đợt thử).
-  if (hinhNha && xp) {
-    const day = new THREE.InstancedMesh(hinhNha, new THREE.MeshLambertMaterial({ vertexColors: true }), 5);
-    const mt4 = new THREE.Matrix4();
-    for (let i = 0; i < 5; i += 1) {
-      const [hx, hz] = [xp.x - 4 + i * 6.2, xp.z + 30];
-      mt4.makeRotationY(Math.PI).setPosition(hx, caoTai(d, hx, hz) - 0.1, hz);
-      day.setMatrixAt(i, mt4);
-      // Mỗi căn một màu sơn (nhân vào màu đỉnh): vàng, xanh ngọc, hồng đất, kem, xanh lơ.
-      day.setColorAt(i, new THREE.Color(['#ffffff', '#b8e0d2', '#f2b8a8', '#fff3d6', '#bcd7f0'][i]));
-    }
-    day.frustumCulled = false;
-    canh.add(day);
-  }
-  // Lùi 12 m về phía đông của cột mốc: đứng TRONG cột thì cả màn hình phủ màu của nó.
+  // Khu dân cư ven đường: nhà mẫu đặt theo đường OSM + ảnh vệ tinh (xem `loi/khu-dan-cu.ts`).
+  const khuDanCu = Object.keys(hinhNha).length ? dungKhuDanCu(sinhNhaVenDuong({
+    duong: dlDuong.duong,
+    trongXa: (x, z) => trongXa(ranh, x, z),
+    trongNuoc: (x, z) => nuoc.mucTai(x, z) !== null,
+    doc: (x, z) => docTai(d, x, z),
+    xayDung: layMau ? (x, z) => { const [r, g, b] = layMau(x, z); return laDatXayDung(r, g, b); } : () => false,
+    tranh: [...poi.map((p): [number, number] => [p.x, p.z]), ...dlNha.nha.map((n): [number, number] => n.vong[0])],
+  }, 900), hinhNha, (x, z) => caoTai(d, x, z)) : null;
+  if (khuDanCu) canh.add(khuDanCu.nhom);
   // Mở bằng liên kết chia sẻ vị trí (?x=&z=): bắt đầu ĐÚNG chỗ đó nếu nó nằm trong xã; số từ URL không tin được nên kiểm lại.
   const tuLienKet = docLienKet(window.location.search);
   const [bx, bz] = tuLienKet && trongXa(ranh, tuLienKet.x, tuLienKet.z) ? [tuLienKet.x, tuLienKet.z] : xp ? [xp.x + 12, xp.z] : tamXa(ranh);
@@ -566,14 +592,13 @@ const khoiDong = async (): Promise<void> => {
     // Ô tô tạm chưa có ghế cho mô hình người: ngồi trong xe thì ẩn nhân vật.
     nv.visible = cheDo !== 'thu-nhat' && ptDung !== 'o-to';
     if (nvThat) {
-      // Mô hình thật đứng thay chỗ hình khối: cùng vị trí, hướng, độ nghiêng khi bơi; co giãn theo chiều cao đã chọn.
+      // Mô hình thật đứng thay chỗ hình khối: cùng vị trí, hướng, độ nghiêng khi bơi. Co giãn đã đặt lúc dựng.
       nvThat.nhom.visible = nv.visible;
       nv.visible = false;
       nvThat.nhom.position.copy(nv.position);
       nvThat.nhom.rotation.order = 'YXZ';
       nvThat.nhom.rotation.set(nv.rotation.x, nv.rotation.y, 0);
-      nvThat.nhom.scale.setScalar(cauHinhNv.cao / nvThat.cao);
-      nvThat.capNhat(dt, dangDi || vl.dangBoi() ? (vao.chay || vl.dangBoi() ? 'chay' : 'di') : 'dung');
+      nvThat.capNhat(dt, trangThaiNv({ boi: vl.dangBoi(), ngoiXe: ptDung === 'xe-dap' || ptDung === 'xe-may', dangDi, chay: vao.chay }));
     }
     if (cheDo === 'thu-ba') {
       // Camera góc nhìn thứ ba, không chui xuống đất / xuống nước.
@@ -597,12 +622,14 @@ const khoiDong = async (): Promise<void> => {
       may.lookAt(may.position.x + f.x, may.position.y + f.y, may.position.z + f.z);
     }
     diaDanh.capNhat(may.position, THAM_SO[muc].tamNhan);
-    cay?.capNhat(may.position, THAM_SO[muc].tamCay);
+    // Cây mô hình thật quanh NGƯỜI CHƠI (không phải quanh camera - camera bay xa thì không cần): Thấp 0, Vừa 70 m, Cao 130 m.
+    cay?.capNhat(may.position, THAM_SO[muc].tamCay, CAY_GAN[muc], nv.position);
+    khuDanCu?.capNhat(may.position, THAM_SO[muc].tamCay * 1.8);
     thoiTiet.capNhat(dt, may.position, THAM_SO[muc].tamNhin);
-    nguoi.nhom.visible = muc !== 'thap';
+    if (nguoi) nguoi.nhom.visible = muc !== 'thap';
     xeCo.nhom.visible = muc !== 'thap';
     if (muc !== 'thap') {
-      nguoi.capNhat(dt, nv.position, (x, z) => caoTai(d, x, z), (x, z) => nuoc.mucTai(x, z) !== null);
+      nguoi?.capNhat(dt, nv.position, (x, z) => caoTai(d, x, z), (x, z) => nuoc.mucTai(x, z) !== null);
       xeCo.capNhat(dt, nv.position, (x, z) => caoTai(d, x, z));
     }
     thamCo.capNhat(nv.position, SO_CO[muc], (x, z) => caoTai(d, x, z));
@@ -684,9 +711,9 @@ const khoiDong = async (): Promise<void> => {
         coAnh: Boolean(anh), soHo: dlNuoc.ho.length, soPoi: poi.length, nguonPoi, poiGan: gan?.ten ?? null, muc, luaChon,
         kiosk, mauMoi, nvThat: Boolean(nvThat), camera: cheDo, mayY: may.position.y, anGd: vung.classList.contains('an-gd'), ngonNgu: document.documentElement.lang,
         daGhe: docTap(kho, KHOA_DA_GHE).size,
-        phuongTien: ptDung, thoiTiet: thoiTiet.dang(), tour: tour ? tour.viTri() : null, soNguoi: nguoi.soNguoi, soXe: xeCo.soXe, soCo: thamCo.dangVe(),
+        phuongTien: ptDung, thoiTiet: thoiTiet.dang(), tour: tour ? tour.viTri() : null, soNguoi: nguoi?.soNguoi ?? 0, soNhaMau: khuDanCu?.soNha ?? 0, soXe: xeCo.soXe, soCo: thamCo.dangVe(),
         soHinh: ve.info.memory.geometries, soKetCau: ve.info.memory.textures,
-        soCay: cay?.tongCay ?? 0, soDuong: dlDuong.duong.length, soNha: dlNha.nha.length,
+        soCay: cay?.tongCay ?? 0, soCayThat: cay?.dangVeThat() ?? 0, soDuong: dlDuong.duong.length, soNha: dlNha.nha.length,
         gio, nhanVat: cauHinhNv, soKhoiNhanVat: nv.children[0]?.children.length ?? 0,
       };
     }

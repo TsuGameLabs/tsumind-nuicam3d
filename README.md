@@ -68,6 +68,17 @@ npm run build      # tsc + vite build -> dist/
 - **Riêng tư và trợ năng**: hướng dẫn nhanh lần đầu, nút Thoát kẹt, nút Xoá dữ liệu của tôi, tôn trọng "giảm chuyển động".
 - **Bộ đệm ngoại tuyến** (`public/sw.js`): lần vào thứ hai không tải lại dữ liệu; mất mạng vẫn mở được.
 
+**Mô hình thật dựng bằng Blender chạy ngầm (13/10/2026)** - `tools/blender/`, `npm run mo-hinh`, không ai phải mở Blender
+- **Nhân vật nam / nữ có khung xương** (MakeHuman qua MPFB2, tài nguyên CC0): nối với màn tạo nhân vật - giới tính, chiều cao,
+  dáng, 5 tông da, 4 kiểu tóc + màu, 4 trang phục (áo thun, trekking, áo bà ba, áo dài có tà) + màu. Quần áo dựng từ chính lưới
+  thân nên không lòi da khi cử động. Hoạt ảnh viết bằng mã: đứng, đi, chạy, bơi, ngồi xe. Người qua lại cũng dùng bộ này.
+- **Cây**: thốt nốt, dừa, xoài, tre, cây rừng (460-830 tam giác). Chỉ cây quanh người chơi (Vừa 70 m, Cao 130 m) là mô hình thật;
+  cây xa và mức Thấp vẫn là hình khối - vẽ mô hình thật cho mọi cây trong tầm là 818 nghìn tam giác mỗi khung hình.
+- **Khu dân cư**: 900 nhà mẫu (nhà phố, nhà cấp 4, nhà tôn, nhà sàn kiểu Khmer, quán ven đường) đặt dọc đường OSM ở chỗ ảnh vệ
+  tinh cho thấy đất xây dựng, quay mặt ra đường, mỗi căn một màu sơn. ⚠️ Là MINH HOẠ khu dân cư, không phải bản đồ nhà thật.
+- Tệp nào nạp hỏng thì thứ đó dùng lại hình khối; `?mau-moi=0` tắt hẳn để so sánh. Tam giác mức Vừa: 94 -> 145 nghìn.
+- CHƯA có mô hình thật: tượng Phật Di Lặc, chùa, cổng khu du lịch (cần quét tại chỗ - không dựng tượng thờ bằng phỏng đoán); xe.
+
 ## Kết quả đo (13/10/2026)
 
 | Chỉ số | Giai đoạn 0 | Giai đoạn 1-2 | Giai đoạn 3 | Chỉ tiêu (mục 10.1) |
@@ -109,7 +120,8 @@ tham quan soạn tay và vùng cấm ở quantri. (tour đang tự xếp theo kh
 2. Rà soát 26 địa danh và viết giới thiệu ở `quantri./cms/map-3d`.
 3. Tệp ranh giới chính thức + người có thẩm quyền duyệt bản đồ -> mới gỡ `noindex` (HUONG_DAN.md mục 5).
 4. Đo trên thiết bị thật (mục 13.5) để chỉnh ngưỡng ba mức đồ hoạ.
-5. Đội dựng mô hình giao nhân vật có khung xương, cây, nhà, công trình trọng điểm (quy chuẩn mục 6) để thay hình tạm.
+5. Quét 3D tại chỗ các công trình trọng điểm (Tượng Phật Di Lặc, chùa Vạn Linh, cổng khu du lịch) bằng điện thoại để thay cột mốc.
+   Nhân vật, cây, nhà đã có mô hình dựng bằng Blender.
 6. Tư vấn trang phục dân tộc; kiểm tra pháp lý bay flycam.
 
 Hướng dẫn sử dụng, kiosk, quản trị, phát hành: `HUONG_DAN.md`. Nguồn và giấy phép: `LICENSES.md`.

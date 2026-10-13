@@ -3,7 +3,7 @@
 Mỗi mô hình là MỘT kịch bản Python; chạy lại lúc nào cũng ra đúng tệp `.glb` đó. Không ai phải mở Blender.
 
 ```bash
-npm run mo-hinh        # dựng lại cả ba tệp trong public/models/
+npm run mo-hinh        # dựng lại MỌI tệp trong public/models/ (5 cây, 5 nhà, 2 nhân vật; khoảng 4 phút)
 ~/tools/blender/blender.sh -b --python tools/blender/thot-not.py -- public/models /tmp/xem.png   # kèm ảnh xem thử
 ```
 
@@ -20,10 +20,19 @@ npm run mo-hinh        # dựng lại cả ba tệp trong public/models/
 
 - Mét, gốc ở chân mô hình, mặt trước hướng -Y của Blender. Vật tĩnh tô bằng MÀU THEO ĐỈNH, gộp thành một lưới - bản đồ vẽ
   hàng nghìn bản sao bằng `InstancedMesh` nên mỗi mô hình chỉ được là một lượt vẽ.
-- Ngân sách: cây dưới 900 tam giác, nhà dưới 700, nhân vật khoảng 11 nghìn (thân 6 nghìn; tóc, áo, giày 1,6 nghìn mỗi thứ).
+- Ngân sách: cây dưới 900 tam giác, nhà dưới 700, nhân vật khoảng 11 nghìn ĐANG HIỆN (thân 6 nghìn; mỗi kiểu tóc 1,3 nghìn; áo, quần
+  1-1,5 nghìn mỗi thứ; giày 1,1 nghìn). Tệp nhân vật chứa sẵn mọi lựa chọn, bản đồ bật / tắt lưới theo tên - tên lưới là HỢP ĐỒNG
+  với `src/loi/nhan-vat-that.ts`.
 - Ảnh xem thử kết xuất bằng Cycles trên CPU (máy không có card đồ hoạ rời), mỗi ảnh 10-40 giây.
 
 ## Bẫy đã gặp
+
+- **Lớp màu của bmesh là kiểu BYTE = sRGB**: ghi giá trị đã đổi sang tuyến tính vào đó là đổi HAI lần khi xuất - cây đen thui, tường
+  vàng thành cam. `mau()` trong `chung.py` giữ nguyên sRGB.
+- **Mô hình thật cho MỌI cây trong tầm = 818 nghìn tam giác mỗi khung hình** (mức Vừa, ngân sách ~100 nghìn). Bản đồ chỉ đổi vài chục
+  cây quanh người chơi sang mô hình thật (`dungCay` trong `src/the-gioi/cay.ts`), cây xa vẫn là hình khối ~40 tam giác.
+- **Quần áo dựng từ lưới thân**: lọc mặt theo xương trội phải CHỈ xét nhóm đỉnh là xương - thân còn mang nhóm phụ của MPFB có trọng số 1,
+  không lọc thì không mặt nào được nhận. Áo phải phồng hơn quần rõ rệt (0,034 so với 0,014 m), không thì hai lớp đan vào nhau ở hông.
 
 - **`create_human(feet_on_ground=True)` kèm bảng macro làm khung xương lệch 0,82 m so với thân**: lưới được nâng lên, xương
   thì không. Mọi phép xoay quay quanh sai điểm - người lùn đi, tay chân bè ra, trông như lỗi trọng số. Dùng `False` rồi tự nâng.

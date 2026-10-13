@@ -5,11 +5,14 @@
  */
 import * as THREE from 'three';
 import { bam } from '../loi/cay';
-import { chuanHoa } from '../loi/nhan-vat';
+import { chuanHoa, type CauHinhNhanVat } from '../loi/nhan-vat';
 import type { Poi } from '../loi/poi';
 import { dungNhanVat, type NhanVat } from './nhan-vat';
 
-interface Nguoi { nv: NhanVat; nhaX: number; nhaZ: number; huong: number; doi: number; pha: number }
+interface Nguoi { nv: NhanVat | null; that: HinhThat | null; nhom: THREE.Object3D; nhaX: number; nhaZ: number; huong: number; doi: number; pha: number }
+
+/** Nhân vật thật (có khung xương) nếu bản đồ nạp được; không thì hình khối. */
+export interface HinhThat { nhom: THREE.Group; capNhat: (dt: number, trangThai: 'dung' | 'di') => void }
 
 export interface LopNguoi {
   nhom: THREE.Group;
@@ -19,21 +22,24 @@ export interface LopNguoi {
 
 const TRANG_PHUC = ['du-khach', 'trekking', 'ao-ba-ba', 'ao-dai'] as const;
 
-export const dungNguoiQuaLai = (poi: Poi[], moiDiem = 2, toiDa = 24): LopNguoi => {
+export const dungNguoiQuaLai = (poi: Poi[], moiDiem = 2, toiDa = 24, taoThat?: (c: CauHinhNhanVat) => HinhThat | null): LopNguoi => {
   const nhom = new THREE.Group();
   nhom.name = 'nguoi-qua-lai';
   const ds: Nguoi[] = [];
   poi.slice(0, Math.ceil(toiDa / moiDiem)).forEach((p, i) => {
     for (let k = 0; k < moiDiem; k += 1) {
       const h = (n: number) => bam(i, k, n);
-      const nv = dungNhanVat(chuanHoa({
+      const cauHinh = chuanHoa({
         gioiTinh: h(1) < 0.5 ? 'nam' : 'nu', dang: h(2) < 0.3 ? 'gay' : h(2) < 0.8 ? 'vua' : 'dam', cao: 1.52 + h(3) * 0.3,
         da: Math.floor(h(4) * 5), toc: ['ngan', 'dai', 'bui', 'duoi-ngua'][Math.floor(h(5) * 4)], mauToc: Math.floor(h(6) * 3),
         trangPhuc: TRANG_PHUC[Math.floor(h(7) * 4)], mauAo: Math.floor(h(8) * 8),
-      }));
-      nv.nhom.position.set(p.x + (h(9) - 0.5) * 30, p.cao, p.z + (h(10) - 0.5) * 30);
-      nhom.add(nv.nhom);
-      ds.push({ nv, nhaX: p.x, nhaZ: p.z, huong: h(11) * Math.PI * 2, doi: 1 + h(12) * 4, pha: h(13) * 6 });
+      });
+      const that = taoThat?.(cauHinh) ?? null;
+      const nv = that ? null : dungNhanVat(cauHinh);
+      const hinh: THREE.Object3D = that ? that.nhom : nv!.nhom;
+      hinh.position.set(p.x + (h(9) - 0.5) * 30, p.cao, p.z + (h(10) - 0.5) * 30);
+      nhom.add(hinh);
+      ds.push({ nv, that, nhom: hinh, nhaX: p.x, nhaZ: p.z, huong: h(11) * Math.PI * 2, doi: 1 + h(12) * 4, pha: h(13) * 6 });
     }
   });
   return {
@@ -41,9 +47,10 @@ export const dungNguoiQuaLai = (poi: Poi[], moiDiem = 2, toiDa = 24): LopNguoi =
     soNguoi: ds.length,
     capNhat(dt, tam, caoTai, trongNuoc) {
       for (const n of ds) {
-        const p = n.nv.nhom.position;
-        const gan = Math.hypot(p.x - tam.x, p.z - tam.z) < 300;
-        n.nv.nhom.visible = gan;
+        const p = n.nhom.position;
+        // Nhân vật thật nặng hơn hình khối nhiều lần (khoảng 10 nghìn tam giác, có xương): chỉ vẽ trong 110 m.
+        const gan = Math.hypot(p.x - tam.x, p.z - tam.z) < (n.that ? 110 : 300);
+        n.nhom.visible = gan;
         if (!gan) continue;
         n.doi -= dt;
         // Ra quá xa nhà thì quay về; hết giờ thì đổi hướng (một phần ba thời gian đứng nghỉ).
@@ -58,8 +65,8 @@ export const dungNguoiQuaLai = (poi: Poi[], moiDiem = 2, toiDa = 24): LopNguoi =
         }
         p.y = caoTai(p.x, p.z);
         // Mặt hướng -Z của mô hình: hướng đi (sin, cos) ứng với góc quay y = huong + PI.
-        n.nv.nhom.rotation.y = n.huong + Math.PI;
-        n.nv.hoatAnh(n.pha, dangDi ? 0.5 : 0, false);
+        n.nhom.rotation.y = n.huong + Math.PI;
+        if (n.that) n.that.capNhat(dt, dangDi ? 'di' : 'dung'); else n.nv?.hoatAnh(n.pha, dangDi ? 0.5 : 0, false);
       }
     },
   };

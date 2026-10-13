@@ -162,3 +162,46 @@ describe('xe chạy dọc tuyến đường', () => {
     expect(quangQuaLai(5, 0)).toEqual({ s: 0, chieu: 1 });
   });
 });
+
+describe('khu dân cư ven đường', () => {
+  it('tất định; nhà nằm hai bên đường, quay mặt ra đường, không chồng nhau, chừa chỗ công trình thật', async () => {
+    const { laDatXayDung, sinhNhaVenDuong } = await import('../khu-dan-cu');
+    expect(laDatXayDung(200, 195, 185)).toBe(true);
+    expect(laDatXayDung(40, 110, 45)).toBe(false);
+    expect(laDatXayDung(40, 40, 40)).toBe(false);
+    const v = {
+      duong: [{ rong: 6, diem: [[0, 0], [600, 0]] as Array<[number, number]> }, { rong: 2, diem: [[0, 300], [600, 300]] as Array<[number, number]> }],
+      trongXa: () => true, trongNuoc: () => false, doc: () => 2, xayDung: (x: number) => x < 400, tranh: [[100, 12]] as Array<[number, number]>,
+    };
+    const a = sinhNhaVenDuong(v, 900);
+    expect(a).toEqual(sinhNhaVenDuong(v, 900));
+    expect(a.length).toBeGreaterThan(15);
+    // Đường mòn rộng 2 m không có nhà; mọi nhà cách tim đường rộng 6 m từ 11 đến 16 m.
+    expect(a.every((n) => Math.abs(n.z) >= 11 && Math.abs(n.z) <= 16.01)).toBe(true);
+    // Mặt tiền (+Z của mô hình sau khi quay `huong`) chĩa về phía đường (z = 0).
+    expect(a.every((n) => Math.sign(Math.cos(n.huong)) === -Math.sign(n.z))).toBe(true);
+    // Vùng không phải đất xây dựng (x >= 400) thưa hơn hẳn.
+    expect(a.filter((n) => n.x >= 400).length).toBeLessThan(a.filter((n) => n.x < 400).length / 3);
+    expect(a.some((n) => Math.hypot(n.x - 100, n.z - 12) < 15)).toBe(false);
+    const o = new Set(a.map((n) => `${Math.floor(n.x / 15)}|${Math.floor(n.z / 15)}`));
+    expect(o.size).toBe(a.length);
+    expect(sinhNhaVenDuong(v, 5).length).toBe(5);
+    expect(sinhNhaVenDuong({ ...v, doc: () => 30 }, 900)).toEqual([]);
+  });
+});
+
+describe('nhân vật thật - lưới hiện theo cấu hình', () => {
+  it('mỗi cấu hình hiện đúng một kiểu tóc; áo dài = áo dài tay + tà; trạng thái hoạt ảnh đúng thứ tự ưu tiên', async () => {
+    const { luoiHien, mauQuan, trangThaiNv } = await import('../nhan-vat-that');
+    const a = luoiHien({ toc: 'bui', trangPhuc: 'ao-dai' });
+    expect([...a.bat].filter((x) => x.startsWith('toc-'))).toEqual(['toc-bui']);
+    expect(a.bat.has('ao-dai-tay') && a.bat.has('ta-ao-dai') && !a.bat.has('ao-ngan-tay')).toBe(true);
+    expect(luoiHien({ toc: 'ngan', trangPhuc: 'du-khach' }).bat.has('ta-ao-dai')).toBe(false);
+    for (const t of ['than', 'mat', 'giay', 'quan']) expect(a.bat.has(t)).toBe(true);
+    expect(mauQuan('ao-ba-ba')).not.toBe(mauQuan('ao-dai'));
+    expect(trangThaiNv({ boi: true, ngoiXe: true, dangDi: true, chay: true })).toBe('boi');
+    expect(trangThaiNv({ boi: false, ngoiXe: true, dangDi: true, chay: false })).toBe('ngoi');
+    expect(trangThaiNv({ boi: false, ngoiXe: false, dangDi: true, chay: true })).toBe('chay');
+    expect(trangThaiNv({ boi: false, ngoiXe: false, dangDi: false, chay: true })).toBe('dung');
+  });
+});

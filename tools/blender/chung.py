@@ -16,12 +16,11 @@ def don_canh():
 
 
 def mau(hex_):
+    """Ma mau #rrggbb -> bo bon 0..1 GIU NGUYEN sRGB. Lop mau cua bmesh (`loops.layers.color`) la kieu BYTE, Blender coi gia tri
+    trong do la sRGB va bo xuat glTF tu doi sang tuyen tinh. Doi san sang tuyen tinh o day la doi HAI lan: cay den thui, tuong
+    vang thanh cam (do 13/10/2026 tren ban do)."""
     h = hex_.lstrip('#')
-    # sRGB -> tuyen tinh (mau dinh cua glTF la tuyen tinh).
-    def tt(c):
-        c = int(c, 16) / 255
-        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-    return (tt(h[0:2]), tt(h[2:4]), tt(h[4:6]), 1.0)
+    return (int(h[0:2], 16) / 255, int(h[2:4], 16) / 255, int(h[4:6], 16) / 255, 1.0)
 
 
 class Luoi:
@@ -61,6 +60,45 @@ class Luoi:
             self.mat([a[i], a[j], b[j], b[i]], mau_)
         if nap:
             self.mat(list(reversed(b))[::-1], mau_)
+
+    def khoi_la(self, tam, bk, mau_toi, mau_sang, det=(1.0, 0.8, 1.0), chia=2, nhieu=0.18, hat=0):
+        """Khoi tan la: cau da dien bi nan meo ngau nhien (tat dinh theo `hat`), mat tren sang hon mat duoi."""
+        import random
+        r = random.Random(hat)
+        kq = bmesh.ops.create_icosphere(self.bm, subdivisions=chia, radius=1.0)
+        vs = kq['verts']
+        tam = Vector(tam)
+        for v in vs:
+            k = 1.0 + (r.random() - 0.5) * 2 * nhieu
+            v.co = Vector((v.co.x * det[0] * bk * k, v.co.y * det[2] * bk * k, v.co.z * det[1] * bk * k)) + tam
+        tap = set(vs)
+        for f in {f for v in vs for f in v.link_faces if all(x in tap for x in f.verts)}:
+            f.normal_update()
+            t = max(0.0, min(1.0, f.normal.z * 0.5 + 0.5 + (r.random() - 0.5) * 0.25))
+            c = tuple(mau_toi[i] + (mau_sang[i] - mau_toi[i]) * t for i in range(3)) + (1.0,)
+            for l in f.loops:
+                l[self.lop] = c
+
+    def dai(self, diem, rong, mau_, vong=0.0):
+        """Dai la mong di qua cac `diem` (Vector), rong `rong` (so hoac ham theo t 0..1); `vong` > 0 thi gap chu V doc song la."""
+        ds = [Vector(p) for p in diem]
+        n = len(ds)
+        trai, phai = [], []
+        for i, p in enumerate(ds):
+            t = i / (n - 1)
+            huong = (ds[min(n - 1, i + 1)] - ds[max(0, i - 1)]).normalized()
+            ngang = huong.cross(Vector((0, 0, 1)))
+            ngang = ngang.normalized() if ngang.length > 1e-4 else Vector((1, 0, 0))
+            w = (rong(t) if callable(rong) else rong) / 2
+            len_ = Vector((0, 0, -vong * w))
+            trai.append(p - ngang * w + len_)
+            phai.append(p + ngang * w + len_)
+        for i in range(n - 1):
+            if vong:
+                self.mat([trai[i], ds[i], ds[i + 1], trai[i + 1]], mau_)
+                self.mat([ds[i], phai[i], phai[i + 1], ds[i + 1]], mau_)
+            else:
+                self.mat([trai[i], phai[i], phai[i + 1], trai[i + 1]], mau_)
 
     def thanh_doi_tuong(self, ten, hai_mat=False):
         me = bpy.data.meshes.new(ten)

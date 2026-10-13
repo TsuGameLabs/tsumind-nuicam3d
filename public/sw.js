@@ -1,7 +1,7 @@
 /*
  * BO DEM NGOAI TUYEN (muc 10.1 "lan vao thu hai nhanh ro ret, chay duoc khi mang yeu").
  *  - /assets/* (ten tep co ma bam, bat bien): lay tu bo dem truoc.
- *  - /data/* (dia hinh, anh ve tinh...): tra ban trong bo dem NGAY, dong thoi tai ban moi cho lan sau.
+ *  - /data/* va /models/* (dia hinh, anh ve tinh, mo hinh .glb): tra ban trong bo dem NGAY, dong thoi tai ban moi cho lan sau.
  *  - Trang HTML va /api/*: LUON hoi mang truoc, mat mang moi dung ban da luu - khong bao gio de HTML cu troi ve ban JS da go.
  * Doi PHIEN_BAN la bo dem cu bi xoa o lan kich hoat ke tiep.
  */
@@ -25,7 +25,7 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(caches.match(yc).then((co) => co || fetch(yc).then((r) => luu(yc, r))));
     return;
   }
-  if (url.pathname.startsWith('/data/')) {
+  if (url.pathname.startsWith('/data/') || url.pathname.startsWith('/models/')) {
     e.respondWith(caches.match(yc).then((co) => {
       const moi = fetch(yc).then((r) => luu(yc, r)).catch(() => co);
       return co || moi;
