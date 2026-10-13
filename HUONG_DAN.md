@@ -43,6 +43,16 @@ Mọi thứ người dân đọc được về địa danh nằm ở **quantri.x
 3. Thêm địa danh mới: nhập vĩ độ / kinh độ (lấy bằng điện thoại tại chỗ là chính xác nhất).
 4. Thay đổi hiện trên bản đồ 3D ở lượt tải trang kế tiếp, không cần phát hành lại. Nếu máy chủ hỏng, bản đồ tự lùi về danh
    sách dự phòng trong kho (`public/data/poi.json`).
+5. **Cơ quan, đơn vị** (thẻ "Cơ quan, đơn vị (từ Bản đồ)" của cùng trang, từ 13/10/2026): danh sách lấy thẳng từ **Bản đồ đơn vị**
+   (`/cms/ban-do`) - sửa tên, địa chỉ, toạ độ, giờ làm việc, danh bạ ở ĐÓ, không nhập lại. Ở thẻ này mỗi đơn vị có ba công tắc:
+   - *Hiện trên bản đồ 3D*: tắt thì đơn vị rút khỏi 3D (vẫn còn trên bản đồ 2D).
+   - *Hiện số điện thoại*: mặc định TẮT. Bật thì số điện thoại của đơn vị hiện công khai trên 3d.xanuicam.vn.
+   - *Hiện danh bạ*: mặc định TẮT. Bật thì hiện tên, chức vụ, số của NHỮNG NGƯỜI ĐÃ TÍCH "công khai" ở Bản đồ đơn vị - người chưa
+     tích không bao giờ hiện, dù công tắc này bật.
+   Chọn **kiểu công trình** (trụ sở, công an, y tế, trường học, chợ, chùa Khmer, chùa, khác) để bản đồ dựng đúng mẫu nhà; để "Tự
+   đoán" thì máy chủ đoán theo tên. Đơn vị đang ẩn ở Bản đồ đơn vị hoặc chưa có toạ độ không lên 3D - trang ghi rõ lý do.
+6. Các dòng địa danh trước đây nhập tay cho trụ sở, công an, trạm y tế, ban ấp... nay TRÙNG với đơn vị: bản đồ tự chỉ hiện đơn vị.
+   Có thể xoá các dòng nhập tay đó ở thẻ "Địa danh du lịch" cho gọn (không bắt buộc).
 
 ## 4. Người phát triển
 

@@ -3,7 +3,7 @@
 Mỗi mô hình là MỘT kịch bản Python; chạy lại lúc nào cũng ra đúng tệp `.glb` đó. Không ai phải mở Blender.
 
 ```bash
-npm run mo-hinh        # dựng lại MỌI tệp trong public/models/ (5 cây, 4 nhà, 2 nhân vật; khoảng 4 phút)
+npm run mo-hinh        # dựng lại MỌI tệp trong public/models/ (5 cây, 4 nhà, 7 xe, 9 công trình, 2 nhân vật; khoảng 5 phút)
 ~/tools/blender/blender.sh -b --python tools/blender/thot-not.py -- public/models /tmp/xem.png   # kèm ảnh xem thử
 ```
 
@@ -26,6 +26,17 @@ npm run mo-hinh        # dựng lại MỌI tệp trong public/models/ (5 cây, 
 - Ảnh xem thử kết xuất bằng Cycles trên CPU (máy không có card đồ hoạ rời), mỗi ảnh 10-40 giây.
 
 ## Bẫy đã gặp
+
+- ⚠️ **`HumanService.create_human(detailed_helpers=False)` làm KHUNG XƯƠNG KHÔNG KHỚP LƯỚI** (tìm ra 13/10/2026, gốc rễ của "tay
+  cong"): cờ đó bỏ luôn các nhóm đỉnh `joint-*`, `add_builtin_rig` không còn mốc nào nên đặt khớp ở VỊ TRÍ MẶC ĐỊNH của một người
+  1,67 m. Lưới người Việt thấp hơn ~12% mặc khung xương đó thì khớp vai nằm ngang tầm mắt, khuỷu lệch 15-20 cm - mọi phép xoay tay
+  quay quanh sai điểm, áo rách ở vai. Phải để `True` (hình trợ giúp vẫn bị mặt nạ ẩn). Phép thử `dot-13-10.test.ts` đọc thẳng tệp
+  `.glb` và so độ cao khớp với lưới để lỗi này không quay lại.
+- Tay của mọi hoạt ảnh tính từ tư thế XUÔI SÁT THÂN (`xoay_tay`), không từ tư thế nghỉ chữ A của khung xương; cẳng tay tính trong hệ
+  "tay xuôi" nên không phụ thuộc vung / nâng.
+- Xe và công trình: mô hình tĩnh, hai lưới (`son` trắng để nhân màu + `khac`) cho xe, một lưới cho công trình; công trình có bệ
+  móng chìm 3 m để đặt trên sườn dốc không hở chân. Mốc của xe (`yen`, `tay-trai`...) là nút rỗng - tên là HỢP ĐỒNG với
+  `src/the-gioi/mo-hinh-xe.ts`.
 
 - **Lớp màu của bmesh là kiểu BYTE = sRGB**: ghi giá trị đã đổi sang tuyến tính vào đó là đổi HAI lần khi xuất - cây đen thui, tường
   vàng thành cam. `mau()` trong `chung.py` giữ nguyên sRGB.

@@ -11,7 +11,7 @@ npm run geo        # (tuỳ chọn) dựng lại địa hình từ dữ liệu m
 npm run anh        # (tuỳ chọn) dựng lại ảnh vệ tinh Sentinel-2
 npm run osm        # (tuỳ chọn) lấy lại hồ + địa danh từ OpenStreetMap (máy chủ Overpass hay quá tải - script tự thử lại)
 npm run dev        # http://localhost:3008  (trang giới thiệu) -> "Vào tham quan 3D"
-npm test           # 25 phép thử, phần lớn chạy trên dữ liệu thật của xã
+npm test           # 102 phép thử, phần lớn chạy trên dữ liệu thật của xã
 npm run build      # tsc + vite build -> dist/
 ```
 
@@ -80,7 +80,33 @@ npm run build      # tsc + vite build -> dist/
 - **Khu dân cư**: 900 nhà mẫu (nhà phố, nhà cấp 4, nhà tôn, quán ven đường; nhà sàn đã bỏ 13/10/2026) đặt dọc đường OSM ở chỗ ảnh vệ
   tinh cho thấy đất xây dựng, quay mặt ra đường, mỗi căn một màu sơn. ⚠️ Là MINH HOẠ khu dân cư, không phải bản đồ nhà thật.
 - Tệp nào nạp hỏng thì thứ đó dùng lại hình khối; `?mau-moi=0` tắt hẳn để so sánh. Tam giác mức Vừa: 94 -> 145 nghìn.
-- CHƯA có mô hình thật: tượng Phật Di Lặc, chùa, cổng khu du lịch (cần quét tại chỗ - không dựng tượng thờ bằng phỏng đoán); xe.
+- CHƯA có mô hình thật: tượng Phật Di Lặc, điện thờ, tháp (cần quét tại chỗ - không dựng tượng thờ bằng phỏng đoán). Xe, chùa, cổng
+  chào đã có mẫu chung từ đợt 13/10 (xem dưới).
+
+**Đợt nâng cấp 13/10/2026 (8 phase - `KE_HOACH_NANG_CAP_13_10.md`)**
+- **Cơ quan, đơn vị từ `/cms/ban-do`** (Phase 2; repo `xanuicam/ubnd` migration 224): bản đồ đọc thẳng danh sách đơn vị của bản đồ
+  2D qua `GET /api/ban-do-3d/public?kem=don-vi`. Mặc định CHỈ tên, địa chỉ, giờ làm việc; số điện thoại và danh bạ chỉ có khi cán bộ
+  bật riêng từng đơn vị ở `quantri./cms/map-3d` (máy chủ lọc ở SQL - trang không nhận rồi tự giấu). Đơn vị chung toà nhà gộp một
+  điểm; dòng địa danh nhập tay trùng với một đơn vị tự nhường chỗ (không xoá gì ở máy chủ). Loại mới: cơ quan, công an, y tế,
+  trường học, chợ.
+- **Nhân vật** (Phase 3): tìm ra gốc rễ của "tay cong" - khung xương là cỡ người mặc định 1,67 m gắn vào lưới người Việt thấp hơn
+  ~12% (`detailed_helpers=False` của MPFB bỏ luôn các mốc đặt khớp): khớp vai nằm ngang tầm mắt. Nay khung xương khớp lưới; mọi
+  hoạt ảnh tính tay từ tư thế xuôi sát thân. Thêm **trang phục Khmer giản lược** (xà rông, áo, khăn krama rằn - MINH HOẠ, sửa khi có
+  người am hiểu góp ý) và **6 cử chỉ** (gãi đầu, giật mình, vẫy tay, nhìn quanh, bước vội, trò chuyện).
+- **Phương tiện** (Phase 4): 7 mô hình xe (xe đạp, xe đạp điện, xe máy, xe máy điện, ô tô 7 chỗ, xe điện du lịch, xe khách 16 chỗ),
+  mỗi xe khai mốc yên / tay lái / chỗ để chân; người lái được đặt bằng **IK hai xương** - xương chậu vào yên, tay lên tay lái (ngả
+  lưng khi ghi-đông xa), chân lên gác, xe đạp thì chân quay theo bàn đạp. Ngồi ô tô không còn bị ẩn.
+- **Đám đông và giao thông** (Phase 5): tới 140 người + 30 xe tự động (theo mức đồ hoạ), loại và màu ngẫu nhiên tất định. Xe đi bên
+  phải, **nhường** người và xe khác; người gặp nhau thì dừng chào / trò chuyện, thấy xe người chơi lao tới thì giật mình rồi bước
+  vội tránh; người chơi lái xe gặp người / xe phía trước thì xe dừng. Mô hình thật chỉ cho 5-9 người gần nhất, còn lại là hình khối.
+  `?dong=0` tắt lớp này (đo hiệu năng).
+- **Công trình công cộng** (Phase 6): trụ sở UBND, văn phòng ấp, công an, trạm y tế, trường học, chợ, chùa Khmer, chùa Bắc tông,
+  cổng chào - đặt theo kiểu của đơn vị / tên địa danh, quay mặt ra đường gần nhất. ⚠️ Là MẪU CHUNG theo kiểu thường gặp, dựng từ
+  hiểu biết chung về kiểu dáng (chưa đối chiếu ảnh thực địa từng công trình); biển tên để trống. Tượng, điện thờ, tháp vẫn là cột
+  mốc - không dựng phỏng đoán.
+- **Giao diện** (Phase 7): bộ biến thiết kế ở `:root`, biểu tượng SVG nội tuyến, **menu thả xuống** cho phương tiện / góc nhìn / thời
+  tiết (bàn phím: mũi tên, Home, End, Enter, Esc), Cài đặt chia 5 nhóm, bố cục điện thoại (thanh trên chỉ còn biểu tượng, vùng bấm
+  từ 39 px).
 
 ## Kết quả đo (13/10/2026)
 
@@ -92,6 +118,18 @@ npm run build      # tsc + vite build -> dist/
 | Bộ nhớ JS sau 4 vòng (32 lần dịch chuyển, 24 lần đổi nhân vật, đổi mức + thời tiết) | - | - | 44 -> 46 MB, không tăng dần | không rò rỉ: ĐẠT trên máy thử |
 | Tốc độ khung hình | 2-3 | 1-3 | 2-9 | ⚠️ Chromium không đầu dựng hình bằng PHẦN MỀM - KHÔNG đại diện; phải đo máy thật |
 | Phép thử tự động | 6 | 29 | 49 | - |
+
+**Sau đợt 13/10 (đo tại trụ sở UBND - khu đông công trình, người, xe nhất; Chromium không đầu):**
+
+| Mức | Tam giác | Lượt vẽ | Người hiện (mô hình thật) | Bộ nhớ JS trước -> sau 12 lượt dịch chuyển + đổi xe |
+|---|---|---|---|---|
+| Thấp | 89.920 | 91 | 0 | 64 -> 65 MB |
+| Vừa | 181.528 | 185 | 6 (2) | 66 -> 69 MB |
+| Cao | 339.223 | 350 | 11 (4) | 69 -> 71 MB |
+
+Lượt vẽ vẫn trong chỉ tiêu (<= 300 Thấp, <= 800 Cao). Lớp người + xe tự động chiếm ~30 nghìn (Vừa) / ~57 nghìn (Cao) tam giác
+(`?dong=0` để so). Máy của người quản lý dự án đo 60 khung/giây ở 165-183 nghìn tam giác TRƯỚC đợt này; mức Cao nay nặng hơn rõ -
+"Tự động" sẽ tự hạ nếu dưới 24 khung/giây. ⚠️ Điện thoại và máy thật SAU đợt này CHƯA đo. Phép thử: 102 đơn vị + 6 tệp trình duyệt.
 
 ## Nghiệm thu theo mục 13 của kế hoạch
 
@@ -127,8 +165,10 @@ tham quan soạn tay và vùng cấm ở quantri. (tour đang tự xếp theo kh
    Nhân vật, cây, nhà đã có mô hình dựng bằng Blender.
 6. Tư vấn trang phục dân tộc; kiểm tra pháp lý bay flycam.
 
-Phép thử trình duyệt BẤM THẬT (đổi ngôn ngữ, dịch chuyển ở ba chế độ camera, ghi nhớ vị trí): `tools/thu/phase-1.mjs` - cách
-chạy ghi ở đầu tệp; kho này không cài playwright nên mượn bản đã cài ở kho khác.
+Phép thử trình duyệt BẤM THẬT: `tools/thu/phase-N.mjs` (N = 1, 2, 4, 5, 6, 7; phần chung và cách chạy ở `tools/thu/chung.mjs`) -
+đổi ngôn ngữ, dịch chuyển, ghi nhớ vị trí, cơ quan đơn vị, tư thế người lái từng loại xe, đám đông và giao thông, công trình, menu
+và bố cục điện thoại. Kho này không cài playwright nên mượn bản đã cài ở kho khác. ⚠️ Chromium không đầu dựng hình bằng phần mềm
+(1-3 khung/giây, mỗi khung mô phỏng tối đa 0,1 giây): phép thử chờ theo NHỊP ĐO, không theo đồng hồ.
 
 Hướng dẫn sử dụng, kiosk, quản trị, phát hành: `HUONG_DAN.md`. Nguồn và giấy phép: `LICENSES.md`.
 
