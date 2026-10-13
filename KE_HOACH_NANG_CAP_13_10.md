@@ -1,0 +1,90 @@
+# Kế hoạch nâng cấp bản đồ 3D - đợt 13/10/2026
+
+Nguồn: yêu cầu của người dùng 13/10/2026 (6 nhóm việc + 4 ảnh chụp `3d.xanuicam.vn`). Mỗi PHASE = MỘT phiên làm việc. Cuối
+phase: test xanh -> commit + push -> phát hành -> ghi kết quả vào bảng "Tiến độ" bên dưới -> mở phiếu bàn giao -> đóng phiên.
+Phiên sau đọc: tệp này + `tools/blender/README.md` + `./agents.sh find "BAN DO 3D 13/10"` ở repo `xanuicam/ubnd`.
+
+## Quyết định đã chốt với người dùng (13/10/2026)
+
+| Mục | Chốt |
+|---|---|
+| Trang phục Khmer | Làm bản GIẢN LƯỢC ngay: xà rông (sampot) + áo + khăn krama rằn, màu trầm, KHÔNG hoa văn tôn giáo; ghi rõ là minh hoạ, sửa khi có người am hiểu góp ý. Người chơi chọn được; một phần nhân vật tự động mặc. |
+| Thông tin liên lạc trên 3D | Mặc định CHỈ tên, địa chỉ, giờ làm việc. Số điện thoại đơn vị và danh bạ cán bộ mặc định ẨN; cán bộ bật riêng từng đơn vị ở `quantri./cms/map-3d`. Tên / chức vụ / số cá nhân chỉ hiện khi VỪA bật ở map-3d VỪA đã tích "công khai" ở `/cms/ban-do`. |
+| Phương tiện | Thêm: xe điện du lịch chở khách, xe máy điện, xe đạp điện, các loại xe nhiều chỗ (ô tô 4-7 chỗ, xe khách). Xe và người tự động có nhiều loại, màu ngẫu nhiên. |
+| Hình tham khảo trụ sở / chùa | Agent tự tra ảnh CÔNG KHAI trên mạng chỉ để NHÌN kiểu dáng rồi tự dựng mẫu chung (trụ sở hành chính, chùa Khmer Nam Bộ, chùa Bắc tông). Không chép hình, không trích dịch vụ bản đồ thương mại. Giống KIỂU, không cam kết giống từng công trình. |
+| Nguồn dữ liệu cơ quan | Bản đồ 3D đọc THẲNG bảng `cms.don_vi_ban_do` của `/cms/ban-do` (một nguồn). `cms.dia_danh_3d` giữ cho địa danh du lịch. Không nhập hai lần. |
+| Nhà sàn | Bỏ hẳn khỏi bộ nhà mẫu. |
+| Điểm xuất phát | Lần đầu trên thiết bị: trụ sở UBND xã Núi Cấm. Các lần sau: vị trí + nhân vật gần nhất của thiết bị. |
+| Chi phí | 0 đồng. Vẫn `noindex` + nhãn CHƯA DUYỆT tới khi được duyệt công bố. |
+
+Số đo của người dùng (máy tính, Edge): 60 khung/giây ở 165-183 nghìn tam giác. Điện thoại CHƯA đo.
+
+## Các phase
+
+### Phase 1 - Lỗi và ghi nhớ (repo `ban-do-3d`) - nhỏ, làm trước
+1. TÁI HIỆN rồi sửa: đổi ngôn ngữ trong Cài đặt không đổi giao diện (kể cả sau khi nạp lại). Phép thử trình duyệt hiện chỉ đi đường
+   `?lang=en`, CHƯA BAO GIỜ bấm ô chọn - viết kịch bản bấm thật. Nghi vấn: URL chia sẻ / bộ đệm / thứ tự ưu tiên URL-so-với-đã-lưu.
+2. TÁI HIỆN rồi sửa: chọn địa danh hoặc bấm bản đồ lớn thì mũi tên bản đồ nhỏ nhảy tới nhưng cảnh 3D không đổi. Kiểm ở cả ba
+   chế độ camera (nghi camera bay giữ `viTriBay` cũ) và khi có nhân vật thật.
+3. Ghi nhớ vị trí (x, z, hướng, phương tiện, camera) vào localStorage mỗi vài giây và lúc rời trang; thứ tự ưu tiên lúc vào:
+   liên kết chia sẻ `?x=&z=` -> vị trí đã lưu -> trụ sở UBND (tìm trong dữ liệu theo tên) -> cổng khu du lịch.
+4. Bỏ `nha-san` (kịch bản Blender, `CAC_MAU_NHA`, bảng chọn mẫu, phép thử).
+5. Người tự động chỉ dùng tông da 0-2; xem lại bảng `MAU_DA` cho hợp người Việt.
+6. Mặt đất gần trắng bệch trong ảnh của người dùng: kiểm lớp chi tiết mặt đất / sương ở mức Cao.
+
+### Phase 2 - Dữ liệu cơ quan từ `/cms/ban-do` (repo `ubnd` + `ban-do-3d`) - cần chạy cổng đầy đủ ~40 phút
+1. Migration mới (224+): bảng `cms.don_vi_3d (don_vi_id PK/FK, hien_3d, hien_sdt, hien_danh_ba, kieu_cong_trinh, mo_ta, updated_at)` -
+   KHÔNG sửa migration 131. `kieu_cong_trinh`: tru-so, cong-an, y-te, truong-hoc, cho, chua-khmer, chua, khac.
+2. `GET /api/ban-do-3d/public` trả thêm mảng đơn vị đã lọc ĐÚNG theo các công tắc (lọc ở SQL, không ở giao diện); phép thử
+   khẳng định số điện thoại / danh bạ KHÔNG rò khi công tắc tắt hoặc `cong_khai = false`.
+3. `quantri./cms/map-3d`: thêm thẻ "Cơ quan, đơn vị (từ Bản đồ)" - danh sách đơn vị, công tắc hiện trên 3D / hiện số điện thoại /
+   hiện danh bạ, chọn kiểu công trình, liên kết sang `/cms/ban-do` để sửa toạ độ. Ghi audit log.
+4. `ban-do-3d`: loại địa danh mới (cơ quan, y tế, trường học, chợ...), bảng thông tin hiện địa chỉ / giờ làm việc / liên lạc được phép;
+   Pages Function vẫn chỉ chuyển tiếp đúng một tuyến. Gỡ các dòng người dùng đã nhập tay trùng với đơn vị (hỏi người dùng trước khi xoá).
+
+### Phase 3 - Nhân vật (repo `ban-do-3d`, Blender)
+1. Vóc dáng và màu da người Việt: chỉnh macro MPFB (chiều cao, tỉ lệ, cân nặng), bảng tông da.
+2. Sửa TAY CONG: tư thế nghỉ của khung xương là tay dang chéo; đặt lại tư thế đứng (tay xuôi sát thân, khuỷu gần thẳng), giảm vung
+   khuỷu khi đi; kiểm bằng ảnh kết xuất chính diện + ngang.
+3. Trang phục Khmer giản lược (xà rông = dải váy quấn dựng từ lưới chân, khăn krama quàng vai) cho nam và nữ; thêm vào màn tạo
+   nhân vật, từ điển Việt / Anh, `nhan-vat-that.ts`, phép thử.
+4. Bộ cử chỉ: gãi đầu, giật mình (bất ngờ), vẫy tay, nhìn quanh (khó hiểu), bước vội (hối hả), đứng nói chuyện.
+
+### Phase 4 - Phương tiện (Blender + mã)
+1. Mô hình: xe đạp, xe đạp điện, xe máy, xe máy điện, ô tô 4-7 chỗ, xe điện du lịch, xe khách 16 chỗ - màu sơn nhân theo bản sao.
+2. Tay đặt lên tay lái: mỗi xe khai báo vị trí hai tay nắm + yên; tư thế ngồi tính theo đó (hoạt ảnh riêng từng nhóm xe hoặc IK hai xương).
+   Ô tô / xe điện: nhân vật ngồi ghế lái thay vì bị ẩn.
+3. Nút phương tiện thành menu thả xuống (làm chung với Phase 7 nếu tiện).
+
+### Phase 5 - Giao thông và đám đông
+1. Nhiều người và xe tự động hơn, loại + màu ngẫu nhiên tất định; bể đối tượng theo khoảng cách và mức đồ hoạ để giữ ngân sách.
+2. Tránh va chạm: xe gặp người / xe khác thì dừng; người chạm mặt nhau thì dừng, làm một cử chỉ ngẫu nhiên (Phase 3) rồi đi tiếp.
+   Người chơi đâm xe vào người / xe: xe dừng, người tự động phản ứng.
+
+### Phase 6 - Công trình và cảnh quan
+1. Tra ảnh công khai để lấy kiểu dáng; dựng bằng Blender: trụ sở UBND (cổng, sân, cột cờ, quốc huy dạng khối KHÔNG chữ), công an, trạm y tế,
+   trường học, chợ, chùa Khmer (mái nhiều tầng), chùa Bắc tông (mái ngói cong), cổng chào khu du lịch.
+2. Gắn mô hình theo `kieu_cong_trinh` của Phase 2 tại toạ độ đơn vị; chùa theo địa danh loại tín ngưỡng. Hàng rào, sân, cây cảnh quanh trụ sở.
+3. Tượng Phật Di Lặc: vẫn KHÔNG dựng phỏng đoán - cột mốc + chờ quét tại chỗ.
+
+### Phase 7 - Giao diện
+1. Bộ biến thiết kế (màu, bo góc, bóng, cỡ chữ) + biểu tượng SVG nội tuyến (CSP không cho tải ngoài); nút, menu thả xuống, hộp thoại, thanh trượt đồng bộ.
+2. Menu phương tiện / camera / thời tiết dạng thả xuống; Cài đặt chia nhóm; bảng địa danh; bản đồ lớn; màn tạo nhân vật có xem trước.
+3. Bố cục điện thoại; bàn phím (Tab, Esc, mũi tên trong menu); tương phản.
+4. `quantri./cms/map-3d` rà theo hệ thống giao diện của repo `ubnd` (đã theo sẵn; chỉ bổ sung phần Phase 2).
+
+### Phase 8 - Kiểm thử, đo, tài liệu
+Phép thử trình duyệt cho toàn bộ luồng mới, đo tam giác / lượt vẽ / bộ nhớ ba mức, cập nhật README, HUONG_DAN, LICENSES, bảng nghiệm thu.
+
+## Tiến độ
+
+| Phase | Trạng thái | Ghi chú |
+|---|---|---|
+| 1 | CHƯA | |
+| 2 | CHƯA | |
+| 3 | CHƯA | |
+| 4 | CHƯA | |
+| 5 | CHƯA | |
+| 6 | CHƯA | |
+| 7 | CHƯA | |
+| 8 | CHƯA | |
