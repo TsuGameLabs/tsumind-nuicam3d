@@ -41,10 +41,10 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Ảnh chụp có khung "Núi Cấm - An Giang"': 'Add the "Núi Cấm - An Giang" banner to photos',
   'Ngôn ngữ': 'Language', 'Tiếng Việt': 'Tiếng Việt', 'English': 'English',
   'Hướng dẫn': 'Help', 'Thoát kẹt': 'Unstuck', 'Chép liên kết vị trí': 'Copy location link', 'Xoá dữ liệu của tôi': 'Delete my data',
-  'Trang không yêu cầu đăng ký. Nhân vật, cài đặt và sổ tay địa danh chỉ lưu trên thiết bị này, không gửi về máy chủ.':
-    'No sign-up is required. Your character, settings and place notebook are stored only on this device and are never sent to a server.',
+  'Trang không yêu cầu đăng ký. Nhân vật, cài đặt, vị trí gần nhất và sổ tay địa danh chỉ lưu trên thiết bị này, không gửi về máy chủ.':
+    'No sign-up is required. Your character, settings, last position and place notebook are stored only on this device and are never sent to a server.',
   'Đã chép liên kết vị trí.': 'Location link copied.', 'Liên kết tới vị trí này:': 'Link to this location:',
-  'Xoá nhân vật, cài đặt và sổ tay địa danh đã lưu trên thiết bị này?': 'Delete the character, settings and place notebook stored on this device?',
+  'Xoá nhân vật, cài đặt, vị trí và sổ tay địa danh đã lưu trên thiết bị này?': 'Delete the character, settings, position and place notebook stored on this device?',
   'Bản thử - ranh giới chưa duyệt': 'Preview - boundary not approved',
   // --- Nhân vật
   'Nhân vật của bạn': 'Your character', 'Giới tính': 'Gender', 'Dáng người': 'Build', 'Chiều cao:': 'Height:', 'Màu da': 'Skin tone',
@@ -94,6 +94,18 @@ export const docNgonNgu = (kho: Pick<Storage, 'getItem'> | null, truyVan = ''): 
 };
 export const luuNgonNgu = (kho: Pick<Storage, 'setItem'> | null, nn: NgonNgu): void => {
   try { kho?.setItem(KHOA_NGON_NGU, hopLe(nn) ? nn : 'vi'); } catch { /* riêng tư: bỏ qua */ }
+};
+
+/**
+ * Chuỗi truy vấn của trang SAU KHI người dùng tự chọn ngôn ngữ trong Cài đặt: bỏ `lang=` (mọi lần xuất hiện), giữ nguyên các tham
+ * số khác (`x`, `z`, `kiosk`...). Lỗi 13/10/2026: vào bằng liên kết `?lang=en` rồi chọn "Tiếng Việt" thì trang nạp lại VẪN tiếng
+ * Anh - tham số trên URL thắng lựa chọn vừa lưu, và nạp lại bao nhiêu lần cũng thế.
+ */
+export const boThamSoNgonNgu = (truyVan: string): string => {
+  const q = new URLSearchParams(truyVan);
+  q.delete('lang');
+  const s = q.toString();
+  return s ? `?${s}` : '';
 };
 
 const THUOC_TINH = ['aria-label', 'title', 'placeholder'];

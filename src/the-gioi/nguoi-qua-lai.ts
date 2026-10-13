@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { bam } from '../loi/cay';
-import { chuanHoa, type CauHinhNhanVat } from '../loi/nhan-vat';
+import { SO_TONG_DA_TU_DONG, chuanHoa, type CauHinhNhanVat } from '../loi/nhan-vat';
 import type { Poi } from '../loi/poi';
 import { dungNhanVat, type NhanVat } from './nhan-vat';
 
@@ -31,7 +31,7 @@ export const dungNguoiQuaLai = (poi: Poi[], moiDiem = 2, toiDa = 24, taoThat?: (
       const h = (n: number) => bam(i, k, n);
       const cauHinh = chuanHoa({
         gioiTinh: h(1) < 0.5 ? 'nam' : 'nu', dang: h(2) < 0.3 ? 'gay' : h(2) < 0.8 ? 'vua' : 'dam', cao: 1.52 + h(3) * 0.3,
-        da: Math.floor(h(4) * 5), toc: ['ngan', 'dai', 'bui', 'duoi-ngua'][Math.floor(h(5) * 4)], mauToc: Math.floor(h(6) * 3),
+        da: Math.floor(h(4) * SO_TONG_DA_TU_DONG), toc: ['ngan', 'dai', 'bui', 'duoi-ngua'][Math.floor(h(5) * 4)], mauToc: Math.floor(h(6) * 3),
         trangPhuc: TRANG_PHUC[Math.floor(h(7) * 4)], mauAo: Math.floor(h(8) * 8),
       });
       const that = taoThat?.(cauHinh) ?? null;

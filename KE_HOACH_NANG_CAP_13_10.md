@@ -80,7 +80,7 @@ Phép thử trình duyệt cho toàn bộ luồng mới, đo tam giác / lượt
 
 | Phase | Trạng thái | Ghi chú |
 |---|---|---|
-| 1 | CHƯA | |
+| 1 | XONG MÃ 13/10 - chờ phát hành | (1) Ngôn ngữ: TÁI HIỆN được - vào bằng liên kết `?lang=en` (nút "English version" ở trang giới thiệu) rồi chọn Tiếng Việt thì `reload()` giữ nguyên URL, tham số URL thắng lựa chọn đã lưu; sửa: mở lại trang với `lang=` đã gỡ. (2) Dịch chuyển: TÁI HIỆN được CHỈ ở camera bay (`viTriBay` đứng yên); thứ ba / thứ nhất vốn đúng; sửa: mọi lượt dịch chuyển qua `denNoi`. (3) `src/loi/vi-tri.ts`: ghi mỗi 5 giây + `pagehide` + chuyển thẻ; Thoát kẹt nay về trụ sở (không về điểm vào - điểm vào có thể chính là chỗ kẹt đã lưu); kiosk không đọc / ghi. Trụ sở tìm theo tên - production ĐANG có dòng "UBND xã Núi Cấm" người dùng nhập tay (Phase 2 sẽ thay bằng `don_vi_ban_do`, giữ cho `timTruSo` vẫn khớp). (4) Bỏ nhà sàn + tệp `.glb`. (5) Người tự động tông da 0-2; bảng `MAU_DA` thu hẹp dải sẫm, tông thứ hai GIỮ (màu gốc ảnh chất liệu). (6) Mặt đất trắng: KHÔNG do mức Cao hay sương - điểm ảnh vệ tinh mái tôn / sân (192, 208, 225 tại trụ sở) phóng to thành mặt đất, cộng lớp chi tiết có trung bình 1,14 làm sáng thêm; sửa trong shader (kéo điểm sáng ít màu ở gần về màu sân, hệ số chi tiết trung bình = 1). Phép thử: 67 đơn vị + `tools/thu/phase-1.mjs` 33 mục bấm thật. |
 | 2 | CHƯA | |
 | 3 | CHƯA | |
 | 4 | CHƯA | |

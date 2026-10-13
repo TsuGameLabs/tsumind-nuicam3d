@@ -162,9 +162,17 @@ const themChiTietGan = (vl: THREE.MeshLambertMaterial): void => {
       .replace('#include <map_fragment>', `#include <map_fragment>
         float kcGan = distance(vTheGioi, cameraPosition);
         float gan = 1.0 - smoothstep(60.0, 260.0, kcGan);
+        // Mái tôn / sân bê tông trên ảnh vệ tinh là điểm ảnh gần TRẮNG; phóng to thành mặt đất dưới chân thì cả khoảnh sân trắng
+        // bệch (đo 13/10/2026 tại trụ sở UBND: 192, 208, 225). Ở gần, điểm ảnh sáng mà ít màu được kéo về màu nền sân.
+        float sangDat = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+        float lonNhat = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
+        float itMau = 1.0 - smoothstep(0.35, 0.55, (lonNhat - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b))) / max(lonNhat, 0.001));
+        float trangBech = smoothstep(0.26, 0.46, sangDat) * itMau * (1.0 - smoothstep(180.0, 700.0, kcGan));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.33, 0.30, 0.25), trangBech * 0.9);
         float hatMin = texture2D(chiTiet, vTheGioi.xz * 0.11).r;
         float hatTo = texture2D(chiTiet, vTheGioi.xz * 0.013).r;
-        diffuseColor.rgb *= mix(1.0, 0.72 + 0.56 * hatMin, gan) * (0.9 + 0.2 * hatTo);`);
+        // Hai hệ số có TRUNG BÌNH = 1 (hạt nhiễu trung bình 0,68): lớp chi tiết chỉ thêm hạt, không làm mặt đất sáng lên.
+        diffuseColor.rgb *= mix(1.0, 0.62 + 0.56 * hatMin, gan) * (0.865 + 0.2 * hatTo);`);
   };
 };
 

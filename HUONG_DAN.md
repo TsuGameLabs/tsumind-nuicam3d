@@ -21,15 +21,17 @@ Vào `https://3d.xanuicam.vn` (khi chưa có DNS: `https://ubnd-3d.pages.dev`) -
   ghé, dấu sao để đưa nơi yêu thích lên đầu, và danh hiệu theo số nơi đã ghé.
 - **Tham quan tự động**: lần lượt đưa bạn tới từng địa danh, mỗi nơi 9 giây; bấm lại để dừng.
 - **Cài đặt**: chất lượng đồ hoạ (Tự động / Thấp / Vừa / Cao), giờ trong ngày, thời tiết, âm thanh, ngôn ngữ (Việt / Anh),
-  Thoát kẹt (về điểm xuất phát), Chép liên kết vị trí, Xoá dữ liệu của tôi.
-- **Riêng tư**: nhân vật, cài đặt, sổ tay địa danh chỉ nằm trong trình duyệt của bạn (localStorage). Ảnh chụp lưu thẳng về máy.
+  Thoát kẹt (về trụ sở UBND xã), Chép liên kết vị trí, Xoá dữ liệu của tôi.
+- **Vào lại đúng chỗ cũ**: lần đầu trên một thiết bị bạn đứng ở trụ sở UBND xã Núi Cấm; các lần sau trang đưa bạn về vị trí,
+  phương tiện và góc nhìn gần nhất của thiết bị đó. Mở bằng liên kết chia sẻ vị trí thì tới chỗ trong liên kết.
+- **Riêng tư**: nhân vật, cài đặt, vị trí gần nhất, sổ tay địa danh chỉ nằm trong trình duyệt của bạn (localStorage). Ảnh chụp lưu thẳng về máy.
 - Máy không hỗ trợ WebGL 2 sẽ thấy bản đồ 2D và danh sách địa danh thay cho cảnh 3D.
 
 ## 2. Màn hình kiosk (trụ sở, điểm du lịch)
 
 Mở `https://3d.xanuicam.vn/tham-quan.html?kiosk=1`. Không ai chạm 60 giây thì tự chạy tham quan vòng lặp; có người chạm là
 dừng để họ tự điều khiển. Đổi thời gian chờ bằng `&cho=<giây>` (3 - 600). Ở chế độ này trang không mở hướng dẫn và màn tạo
-nhân vật lúc vào. Thêm `&lang=en` cho giao diện tiếng Anh.
+nhân vật lúc vào, và không ghi nhớ vị trí (người sau luôn bắt đầu ở trụ sở). Thêm `&lang=en` cho giao diện tiếng Anh.
 
 ## 3. Cán bộ quản trị nội dung
 

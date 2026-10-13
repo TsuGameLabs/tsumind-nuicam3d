@@ -25,3 +25,17 @@ export const buocBay = (
   const y = vt.y + f.y * vao.doc * toc + (vao.len ? toc : 0);
   return { x, z, y: Math.min(2500, Math.max(san(x, z) + 2, y)) };
 };
+
+/**
+ * Chỗ đặt camera BAY khi người chơi dịch chuyển (chọn địa danh, bấm bản đồ lớn, thoát kẹt): lùi `kc` mét khỏi điểm đến theo đúng
+ * góc đang nhìn - điểm đến nằm giữa khung hình - và không thấp hơn `san + 2`. Lỗi 13/10/2026: camera bay giữ vị trí cũ nên mũi
+ * tên trên bản đồ nhỏ nhảy tới nơi mà cảnh 3D đứng nguyên.
+ */
+export const bayToi = (
+  dich: { x: number; y: number; z: number }, xoay: number, ngang: number, san: (x: number, z: number) => number, kc = 28,
+): { x: number; y: number; z: number } => {
+  const f = huongNhin(xoay, ngang);
+  const x = dich.x - f.x * kc;
+  const z = dich.z - f.z * kc;
+  return { x, z, y: Math.min(2500, Math.max(san(x, z) + 2, dich.y + 1 - f.y * kc)) };
+};

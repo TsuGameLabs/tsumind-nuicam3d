@@ -25,7 +25,13 @@ export interface CauHinhNhanVat {
   mauAo: number;
 }
 
-export const MAU_DA = ['#f3d2b3', '#e8b98f', '#d19a6b', '#b07a4f', '#8a5a3a'];
+/**
+ * Tông da, sáng -> sẫm. Chỉnh 13/10/2026 cho hợp người Việt: ba tông đầu (sáng, tự nhiên, bánh mật) là dải thường gặp - người
+ * TỰ ĐỘNG chỉ dùng ba tông này (`SO_TONG_DA_TU_DONG`); hai tông sẫm (rám nắng, nâu) vẫn để người chơi tự chọn.
+ * ⚠️ Tông thứ hai là màu GỐC của ảnh chất liệu nhân vật thật (`the-gioi/mo-hinh.ts` nhân các tông khác theo tỉ lệ với nó).
+ */
+export const MAU_DA = ['#f2d3b6', '#e8b98f', '#dba77a', '#c48d5f', '#a06f48'];
+export const SO_TONG_DA_TU_DONG = 3;
 export const MAU_TOC = ['#1b1b1f', '#3a2a1e', '#6b4a2e', '#8d8d93', '#e6e6ea'];
 export const MAU_AO = ['#2f6fb7', '#c2410c', '#15803d', '#7c3aed', '#be185d', '#f8fafc', '#7a4a2a', '#111827'];
 

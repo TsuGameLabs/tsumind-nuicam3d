@@ -12,7 +12,7 @@ Mọi thứ trong bản đồ 3D đều là dữ liệu MỞ hoặc do dự án 
 | Địa danh sơ bộ (dự phòng khi máy chủ hỏng) | OpenStreetMap | ODbL 1.0 | © những người đóng góp OpenStreetMap | `public/data/poi.json` |
 | Địa danh chính thức + nội dung giới thiệu | UBND xã Núi Cấm (quantri./cms/map-3d) | Của UBND xã | - | không nằm trong kho, đọc từ máy chủ |
 | Xe, cỏ, cột mốc, hình khối dự phòng của nhân vật và cây | Dựng bằng mã trong `src/the-gioi/` | Của dự án | - | - |
-| Cây (thốt nốt, dừa, xoài, tre, cây rừng) và nhà mẫu (nhà phố, nhà cấp 4, nhà tôn, nhà sàn, quán) | Dựng bằng kịch bản Blender của dự án (`tools/blender/thot-not.py`, `cay.py`, `nha-pho.py`, `nha.py`) | Của dự án | - | `public/models/*.glb` |
+| Cây (thốt nốt, dừa, xoài, tre, cây rừng) và nhà mẫu (nhà phố, nhà cấp 4, nhà tôn, quán) | Dựng bằng kịch bản Blender của dự án (`tools/blender/thot-not.py`, `cay.py`, `nha-pho.py`, `nha.py`) | Của dự án | - | `public/models/*.glb` |
 | Nhân vật nam / nữ có khung xương | MakeHuman / MPFB2: lưới gốc, da `young_asian_male` / `young_asian_female`, tóc `short02` / `short04` / `long01` / `bob01` / `ponytail01`, mắt `low-poly`, giày `shoes02` từ gói `makehuman_system_assets_cc0`. Áo, quần, tà áo dài và 5 hoạt ảnh do kịch bản `tools/blender/nhan-vat.py` của dự án dựng từ chính lưới thân. | CC0 1.0 (tài nguyên MakeHuman); tiện ích MPFB2 là GPL-3.0 nhưng chỉ là CÔNG CỤ dựng, không nằm trong gói phát hành | không bắt buộc | `public/models/nhan-vat-nam.glb`, `nhan-vat-nu.glb` |
 | Âm thanh gió, nước | Tổng hợp bằng Web Audio trong `src/am-thanh.ts` | Của dự án | - | - |
 | Thuyết minh | Giọng đọc có sẵn của trình duyệt (Web Speech) | - | - | - |

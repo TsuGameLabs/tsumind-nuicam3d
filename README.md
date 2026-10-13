@@ -63,7 +63,10 @@ npm run build      # tsc + vite build -> dist/
 - **Tham quan tự động** qua các địa danh theo thứ tự gần nhất kế tiếp; **chế độ kiosk** `?kiosk=1` tự chạy tour khi không ai chạm.
 - **Sổ tay**: địa danh đã ghé (điểm danh + danh hiệu), yêu thích, ô tìm không dấu; **chia sẻ vị trí** bằng liên kết `?x=&z=`.
 - **Thuyết minh** bằng giọng đọc của trình duyệt; **chụp ảnh có khung** "Núi Cấm - An Giang"; **ẩn giao diện** (phím F).
-- **Hai ngôn ngữ** Việt / Anh (`?lang=en` hoặc Cài đặt); phép thử soát mọi chuỗi đều có bản dịch.
+- **Hai ngôn ngữ** Việt / Anh (`?lang=en` hoặc Cài đặt); phép thử soát mọi chuỗi đều có bản dịch. Chọn trong Cài đặt thì trang
+  mở lại với `lang=` đã gỡ khỏi URL - tham số URL thắng lựa chọn đã lưu, nên nạp lại nguyên URL là kẹt ở ngôn ngữ cũ.
+- **Ghi nhớ vị trí** (13/10/2026): vị trí, hướng, phương tiện, góc nhìn ghi vào máy mỗi 5 giây và lúc rời trang. Lúc vào: liên
+  kết chia sẻ `?x=&z=` -> vị trí đã lưu -> trụ sở UBND xã (tìm theo tên trong dữ liệu) -> cổng khu du lịch. Kiosk không đọc, không ghi.
 - **Ảnh vệ tinh không mây**: nền 03/02/2026, 9,7% điểm ảnh (mây + bóng mây) vá bằng mẫu trung vị của 8 lượt bay khác.
 - **Riêng tư và trợ năng**: hướng dẫn nhanh lần đầu, nút Thoát kẹt, nút Xoá dữ liệu của tôi, tôn trọng "giảm chuyển động".
 - **Bộ đệm ngoại tuyến** (`public/sw.js`): lần vào thứ hai không tải lại dữ liệu; mất mạng vẫn mở được.
@@ -74,7 +77,7 @@ npm run build      # tsc + vite build -> dist/
   thân nên không lòi da khi cử động. Hoạt ảnh viết bằng mã: đứng, đi, chạy, bơi, ngồi xe. Người qua lại cũng dùng bộ này.
 - **Cây**: thốt nốt, dừa, xoài, tre, cây rừng (460-830 tam giác). Chỉ cây quanh người chơi (Vừa 70 m, Cao 130 m) là mô hình thật;
   cây xa và mức Thấp vẫn là hình khối - vẽ mô hình thật cho mọi cây trong tầm là 818 nghìn tam giác mỗi khung hình.
-- **Khu dân cư**: 900 nhà mẫu (nhà phố, nhà cấp 4, nhà tôn, nhà sàn kiểu Khmer, quán ven đường) đặt dọc đường OSM ở chỗ ảnh vệ
+- **Khu dân cư**: 900 nhà mẫu (nhà phố, nhà cấp 4, nhà tôn, quán ven đường; nhà sàn đã bỏ 13/10/2026) đặt dọc đường OSM ở chỗ ảnh vệ
   tinh cho thấy đất xây dựng, quay mặt ra đường, mỗi căn một màu sơn. ⚠️ Là MINH HOẠ khu dân cư, không phải bản đồ nhà thật.
 - Tệp nào nạp hỏng thì thứ đó dùng lại hình khối; `?mau-moi=0` tắt hẳn để so sánh. Tam giác mức Vừa: 94 -> 145 nghìn.
 - CHƯA có mô hình thật: tượng Phật Di Lặc, chùa, cổng khu du lịch (cần quét tại chỗ - không dựng tượng thờ bằng phỏng đoán); xe.
@@ -123,6 +126,9 @@ tham quan soạn tay và vùng cấm ở quantri. (tour đang tự xếp theo kh
 5. Quét 3D tại chỗ các công trình trọng điểm (Tượng Phật Di Lặc, chùa Vạn Linh, cổng khu du lịch) bằng điện thoại để thay cột mốc.
    Nhân vật, cây, nhà đã có mô hình dựng bằng Blender.
 6. Tư vấn trang phục dân tộc; kiểm tra pháp lý bay flycam.
+
+Phép thử trình duyệt BẤM THẬT (đổi ngôn ngữ, dịch chuyển ở ba chế độ camera, ghi nhớ vị trí): `tools/thu/phase-1.mjs` - cách
+chạy ghi ở đầu tệp; kho này không cài playwright nên mượn bản đã cài ở kho khác.
 
 Hướng dẫn sử dụng, kiosk, quản trị, phát hành: `HUONG_DAN.md`. Nguồn và giấy phép: `LICENSES.md`.
 

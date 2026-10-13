@@ -9,8 +9,9 @@
 import { bam } from './cay';
 import { daiTuyen, diemTrenTuyen } from './tuyen-duong';
 
-export type MauNha = 'nha-pho' | 'nha-cap-4' | 'nha-ton' | 'nha-san' | 'quan';
-export const CAC_MAU_NHA: MauNha[] = ['nha-pho', 'nha-cap-4', 'nha-ton', 'nha-san', 'quan'];
+/** Nhà sàn đã BỎ khỏi bộ nhà mẫu (người dùng chốt 13/10/2026). */
+export type MauNha = 'nha-pho' | 'nha-cap-4' | 'nha-ton' | 'quan';
+export const CAC_MAU_NHA: MauNha[] = ['nha-pho', 'nha-cap-4', 'nha-ton', 'quan'];
 export interface NhaMau { mau: MauNha; x: number; z: number; huong: number; son: number }
 
 /** Điểm ảnh vệ tinh (0..255) có phải đất xây dựng / sân / đường không: đủ sáng và KHÔNG ngả xanh lá. */
@@ -31,7 +32,7 @@ const O_CHONG = 15;
 
 const chonMau = (rong: number, t: number): MauNha => {
   if (rong >= 6) return t < 0.45 ? 'nha-pho' : t < 0.6 ? 'quan' : t < 0.85 ? 'nha-cap-4' : 'nha-ton';
-  return t < 0.42 ? 'nha-cap-4' : t < 0.7 ? 'nha-ton' : t < 0.9 ? 'nha-san' : 'quan';
+  return t < 0.52 ? 'nha-cap-4' : t < 0.9 ? 'nha-ton' : 'quan';
 };
 
 export const sinhNhaVenDuong = (v: DauVaoKhuDanCu, toiDa: number): NhaMau[] => {

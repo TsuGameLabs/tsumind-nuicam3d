@@ -1,8 +1,7 @@
 """
-BO NHA MAU cho khu dan cu (cung voi nha-pho.py): bon kieu thuong gap o vung Bay Nui. KHONG dung lai nha cu the cua ai.
+BO NHA MAU cho khu dan cu (cung voi nha-pho.py): ba kieu thuong gap o vung Bay Nui. KHONG dung lai nha cu the cua ai.
   nha-cap-4  nha tret mai ngoi hai mai co hien truoc (nha nong thon pho bien nhat)
   nha-ton    nha nho mai ton mot mai, vach ton / go, co chai che truoc
-  nha-san    nha san go kieu Khmer: cot cao, cau thang, mai doc nhon
   quan       quan nuoc / tap hoa ven duong: mai la, quay, bo ban ghe nhua
 Mat tien huong -Y. Moi mo hinh mot luoi mau theo dinh, duoi 700 tam giac. Tuong son mau SANG de ban do nhan mau rieng tung can.
 Chay: blender -b --python tools/blender/nha.py -- <thu muc xuat> [anh xem thu.png]
@@ -80,28 +79,6 @@ def nha_ton():
     return L.thanh_doi_tuong('nha-ton')
 
 
-def nha_san():
-    L = Luoi()
-    R, S_, CAO_SAN, T = 5.6, 5.0, 1.9, 2.5
-    go = mau('#b08a5a')
-    for x in (-R / 2 + 0.2, 0, R / 2 - 0.2):
-        for y in (-S_ / 2 + 0.2, 0, S_ / 2 - 0.2):
-            L.hop((x, y, 0), (0.22, 0.22, CAO_SAN), GO_TOI)
-    L.hop((0, -0.5, CAO_SAN), (R + 0.3, S_ + 1.4, 0.16), GO)
-    L.hop((0, 0, CAO_SAN + 0.16), (R, S_, T), go)
-    yf = -S_ / 2
-    L.hop((0.8, yf - 0.03, CAO_SAN + 0.16), (0.95, 0.07, 2.0), GO_TOI)
-    L.hop((-1.3, yf - 0.03, CAO_SAN + 1.0), (1.1, 0.07, 1.0), KINH)
-    # Lan can hien + cau thang 6 bac.
-    L.hop((-1.0, yf - 1.1, CAO_SAN + 0.16 + 0.8), (R - 1.9, 0.06, 0.07), GO_TOI)
-    for i in range(5):
-        L.hop((-R / 2 + 0.1 + i * 0.75, yf - 1.1, CAO_SAN + 0.16), (0.06, 0.06, 0.8), GO_TOI)
-    for i in range(6):
-        L.hop((R / 2 - 0.9, yf - 1.35 - i * 0.3, CAO_SAN - (i + 1) * (CAO_SAN / 6)), (1.0, 0.3, 0.07), GO)
-    mai_hai_mai(L, R, S_ + 1.2, CAO_SAN + 0.16 + T - 0.15, 2.6, 0.55, NGOI, NGOI_TOI, y_tam=-0.3)
-    return L.thanh_doi_tuong('nha-san')
-
-
 def quan():
     L = Luoi()
     R, S_ = 5.0, 3.6
@@ -124,10 +101,10 @@ def quan():
     return L.thanh_doi_tuong('quan')
 
 
-for i, (ten, ham) in enumerate((('nha-cap-4', nha_cap_4), ('nha-ton', nha_ton), ('nha-san', nha_san), ('quan', quan))):
+for i, (ten, ham) in enumerate((('nha-cap-4', nha_cap_4), ('nha-ton', nha_ton), ('quan', quan))):
     ob = ham()
     xuat(os.path.join(ts[0], ten + '.glb'), [ob])
     print('NHA', ten, len(ob.data.polygons), 'tam giac')
-    ob.location.x = (i - 1.5) * 10.5
+    ob.location.x = (i - 1) * 10.5
 if len(ts) > 1:
     anh_xem(ts[1], (0, 0, 2.2), 30, cao=0.32, goc=0.5, co=(1280, 560))

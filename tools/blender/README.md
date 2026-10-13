@@ -3,7 +3,7 @@
 Mỗi mô hình là MỘT kịch bản Python; chạy lại lúc nào cũng ra đúng tệp `.glb` đó. Không ai phải mở Blender.
 
 ```bash
-npm run mo-hinh        # dựng lại MỌI tệp trong public/models/ (5 cây, 5 nhà, 2 nhân vật; khoảng 4 phút)
+npm run mo-hinh        # dựng lại MỌI tệp trong public/models/ (5 cây, 4 nhà, 2 nhân vật; khoảng 4 phút)
 ~/tools/blender/blender.sh -b --python tools/blender/thot-not.py -- public/models /tmp/xem.png   # kèm ảnh xem thử
 ```
 
