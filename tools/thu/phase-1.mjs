@@ -108,7 +108,7 @@ const NHOM = {
     console.log('ĐIỂM VÀO + GHI NHỚ VỊ TRÍ');
     let p = await moi('/tham-quan.html');
     let d = await doLai(p);
-    kiem(d.diemVao === 'tru-so' && cach(d, UBND) < 20, 'lần đầu trên thiết bị: đứng ở trụ sở UBND xã', `${d.diemVao}, cách ${Math.round(cach(d, UBND))} m`);
+    kiem(d.diemVao === 'tru-so' && cach(d, UBND) < 45, 'lần đầu trên thiết bị: đứng ở trụ sở UBND xã', `${d.diemVao}, cách ${Math.round(cach(d, UBND))} m`);
     if (ANH) await p.screenshot({ path: `${ANH}/diem-vao-tru-so.png` });
     // Đi nơi khác, đổi xe + góc nhìn, chờ qua một nhịp ghi (5 giây) rồi nạp lại.
     await p.evaluate(() => window.__den(1500, 300));
@@ -138,7 +138,7 @@ const NHOM = {
     await p.click('#mo-cai-dat');
     await p.click('#thoat-ket');
     d = await doLai(p);
-    kiem(cach(d, UBND) < 20, 'Thoát kẹt đưa về trụ sở UBND', `cách ${Math.round(cach(d, UBND))} m`);
+    kiem(cach(d, UBND) < 45, 'Thoát kẹt đưa về trụ sở UBND', `cách ${Math.round(cach(d, UBND))} m`);
     // Xoá dữ liệu của tôi: lần vào sau là "lần đầu".
     p.once('dialog', (h) => h.accept());
     await p.click('#mo-cai-dat');

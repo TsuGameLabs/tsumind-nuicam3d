@@ -1,0 +1,110 @@
+/**
+ * CÔNG TRÌNH CÔNG CỘNG (đợt 13/10/2026, Phase 6) - phần THUẦN: địa danh nào được dựng công trình gì, đặt ở đâu, quay mặt về đâu.
+ * Mô hình là MẪU CHUNG theo kiểu thường gặp (`tools/blender/cong-trinh.py`) - giống KIỂU, không cam kết giống công trình thật.
+ * Cơ quan lấy `kieu` từ `quantri./cms/map-3d` (migration 224); địa danh du lịch đoán theo TÊN và loại.
+ * Tượng, điện thờ, tháp KHÔNG dựng phỏng đoán (người dùng chốt 12/10 và 13/10: chờ quét tại chỗ) - vẫn là cột mốc.
+ */
+import type { Poi } from './poi';
+import { boDau } from './so-tay';
+
+export const CAC_MAU_CONG_TRINH = ['tru-so', 'van-phong-ap', 'cong-an', 'tram-y-te', 'truong-hoc', 'cho', 'chua-khmer', 'chua', 'cong-chao'] as const;
+export type MauCongTrinh = (typeof CAC_MAU_CONG_TRINH)[number];
+
+/** Khuôn viên của từng mẫu (mét): rộng theo mặt tiền x sâu. Khớp `mong(...)` trong kịch bản Blender. */
+export const KICH_CONG_TRINH: Record<MauCongTrinh, { rong: number; sau: number }> = {
+  'tru-so': { rong: 40, sau: 32 }, 'van-phong-ap': { rong: 18, sau: 16 }, 'cong-an': { rong: 30, sau: 26 }, 'tram-y-te': { rong: 28, sau: 22 },
+  'truong-hoc': { rong: 52, sau: 40 }, cho: { rong: 40, sau: 30 }, 'chua-khmer': { rong: 36, sau: 44 }, chua: { rong: 34, sau: 42 }, 'cong-chao': { rong: 24, sau: 6 },
+};
+export const banKinh = (m: MauCongTrinh): number => Math.hypot(KICH_CONG_TRINH[m].rong, KICH_CONG_TRINH[m].sau) / 2;
+
+/** Chùa Khmer (Nam tông) nhận theo tên: từ Khmer phiên âm hay gặp ở vùng Bảy Núi, hoặc chữ "Khmer". */
+const LA_KHMER = /khmer|kho ?me|svai|svay|chau |soai|som($| )|wat |ta ?pa|prey|krang/;
+
+/** Mẫu công trình của một địa danh, hoặc `null` = chỉ có cột mốc. */
+export const mauCuaPoi = (p: Pick<Poi, 'ten' | 'loai' | 'kieu'>): MauCongTrinh | null => {
+  const ten = boDau(p.ten).replace(/\s+/g, ' ').trim();
+  if (p.kieu) {
+    // Cơ quan, đơn vị: kiểu do cán bộ chọn (hoặc máy chủ đoán). Văn phòng ấp nhỏ hơn hẳn trụ sở xã.
+    if (p.kieu === 'tru-so') return /(^| )ap( |$)|van phong ap|nha van hoa/.test(ten) ? 'van-phong-ap' : 'tru-so';
+    if (p.kieu === 'y-te') return 'tram-y-te';
+    if (p.kieu === 'khac') return null;
+    return p.kieu;
+  }
+  if (/^cho /.test(ten)) return 'cho';
+  if (p.loai === 'tin-nguong' && /^(chua|thien vien|tinh xa|tu vien)( |$)/.test(ten)) return LA_KHMER.test(ten) ? 'chua-khmer' : 'chua';
+  if (p.loai === 'tham-quan' && /(^| )(kdl|khu du lich|lam vien)( |$)/.test(ten)) return 'cong-chao';
+  return null;
+};
+
+type Diem = [number, number];
+/** Điểm gần nhất trên một đoạn thẳng. */
+const ganTrenDoan = (x: number, z: number, a: Diem, b: Diem): { x: number; z: number; kc: number } => {
+  const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+  const dai2 = dx * dx + dz * dz;
+  const t = dai2 > 0 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / dai2)) : 0;
+  const [px, pz] = [a[0] + dx * t, a[1] + dz * t];
+  return { x: px, z: pz, kc: Math.hypot(px - x, pz - z) };
+};
+
+/**
+ * Góc quay quanh trục Y để MẶT TRƯỚC (hướng -Z của mô hình) nhìn ra con đường gần nhất trong `tamXa` mét; không có đường thì nhìn
+ * về hướng nam (góc PI - mặt tiền đón nắng, quy ước tạm). Cũng trả điểm trên đường (cho cổng chào đứng ngay mép đường).
+ */
+export const huongRaDuong = (x: number, z: number, duong: ReadonlyArray<{ diem: Diem[] }>, tamXa = 150): { huong: number; duong: { x: number; z: number; kc: number } | null } => {
+  let gan: { x: number; z: number; kc: number } | null = null;
+  for (const d of duong) {
+    for (let i = 1; i < d.diem.length; i += 1) {
+      // Lọc thô theo hộp bao trước khi tính chính xác.
+      const [a, b] = [d.diem[i - 1], d.diem[i]];
+      if (Math.min(a[0], b[0]) - x > tamXa || x - Math.max(a[0], b[0]) > tamXa || Math.min(a[1], b[1]) - z > tamXa || z - Math.max(a[1], b[1]) > tamXa) continue;
+      const g = ganTrenDoan(x, z, a, b);
+      if (g.kc <= tamXa && (!gan || g.kc < gan.kc)) gan = g;
+    }
+  }
+  if (!gan || gan.kc < 0.5) return { huong: Math.PI, duong: gan };
+  return { huong: Math.atan2(-(gan.x - x), -(gan.z - z)), duong: gan };
+};
+
+export interface ViTriCongTrinh { ma: string; mau: MauCongTrinh; x: number; z: number; huong: number }
+
+/** Thứ tự ưu tiên khi hai khuôn viên chồng lên nhau: công trình đứng trước trong danh sách giữ chỗ, cái sau chỉ còn cột mốc. */
+const UU_TIEN: MauCongTrinh[] = ['tru-so', 'cho', 'chua-khmer', 'chua', 'truong-hoc', 'tram-y-te', 'cong-an', 'van-phong-ap', 'cong-chao'];
+
+/**
+ * Xếp công trình cho danh sách địa danh: chọn mẫu, quay mặt ra đường, BỎ cái chồng lên công trình đã đặt (các phòng ban chung một
+ * khuôn viên trụ sở; trường mẫu giáo sát vách uỷ ban...). Hai khuôn viên được coi là chồng khi tâm cách nhau dưới 80% tổng bán kính.
+ * Cổng chào đứng ngay trên con đường gần nhất (trong 60 m), quay dọc theo... mặt cổng vuông góc với đường.
+ */
+export const xepCongTrinh = (
+  poi: ReadonlyArray<Pick<Poi, 'ma' | 'ten' | 'loai' | 'kieu' | 'x' | 'z'>>, duong: ReadonlyArray<{ diem: Diem[] }>, trongXa: (x: number, z: number) => boolean,
+): ViTriCongTrinh[] => {
+  const ungVien = poi.map((p) => ({ p, mau: mauCuaPoi(p) })).filter((u): u is { p: typeof poi[number]; mau: MauCongTrinh } => u.mau !== null && trongXa(u.p.x, u.p.z))
+    .sort((a, b) => UU_TIEN.indexOf(a.mau) - UU_TIEN.indexOf(b.mau));
+  const ra: ViTriCongTrinh[] = [];
+  for (const { p, mau } of ungVien) {
+    // Cùng mẫu trong 120 m = các phòng ban của MỘT cơ quan (mỗi phòng một điểm trên bản đồ 2D) - không dựng hai trụ sở cạnh nhau.
+    if (ra.some((c) => { const kc = Math.hypot(c.x - p.x, c.z - p.z); return kc < (banKinh(c.mau) + banKinh(mau)) * 0.8 || (c.mau === mau && kc < 120); })) continue;
+    const h = huongRaDuong(p.x, p.z, duong, mau === 'cong-chao' ? 60 : 150);
+    if (mau === 'cong-chao' && h.duong && h.duong.kc > 0.5) {
+      // Cổng bắc ngang đường: đặt lên tim đường, giữ hướng nhìn từ địa danh ra (cổng vuông góc với lối vào).
+      ra.push({ ma: p.ma, mau, x: h.duong.x, z: h.duong.z, huong: h.huong });
+    } else ra.push({ ma: p.ma, mau, x: p.x, z: p.z, huong: h.huong });
+  }
+  return ra;
+};
+
+/** Điểm đứng trước CỔNG của một công trình (cách mép trước khuôn viên `cach` mét) - chỗ đặt người chơi khi dịch chuyển tới. */
+export const truocCong = (c: ViTriCongTrinh, cach = 7): { x: number; z: number } => {
+  const xa = KICH_CONG_TRINH[c.mau].sau / 2 + cach;
+  return { x: c.x - Math.sin(c.huong) * xa, z: c.z - Math.cos(c.huong) * xa };
+};
+
+/** Điểm (x, z) có nằm trong khuôn viên một công trình không (hình chữ nhật đã quay, nới thêm `le` mét). */
+export const trongKhuonVien = (c: ViTriCongTrinh, x: number, z: number, le = 0): boolean => {
+  const [dx, dz] = [x - c.x, z - c.z];
+  const [s, k] = [Math.sin(c.huong), Math.cos(c.huong)];
+  // Toạ độ riêng của công trình: trục "trước" là (-sin, -cos).
+  const truoc = -dx * s - dz * k;
+  const ngang = dx * k - dz * s;
+  return Math.abs(ngang) <= KICH_CONG_TRINH[c.mau].rong / 2 + le && Math.abs(truoc) <= KICH_CONG_TRINH[c.mau].sau / 2 + le;
+};

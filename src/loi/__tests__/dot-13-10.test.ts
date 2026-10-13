@@ -456,3 +456,66 @@ describe('Phase 5 - đám đông: gặp nhau thì chào, xe tới thì giật m�
     expect(cuChiGapNhau(0.999)).toBe('nhin-quanh');
   });
 });
+
+describe('Phase 6 - công trình công cộng: chọn mẫu, quay mặt ra đường, không chồng khuôn viên', () => {
+  it('mỗi mẫu có tệp .glb; khuôn viên khai đủ', async () => {
+    const { CAC_MAU_CONG_TRINH, KICH_CONG_TRINH } = await import('../cong-trinh');
+    for (const m of CAC_MAU_CONG_TRINH) {
+      expect(existsSync(`public/models/${m}.glb`), m).toBe(true);
+      expect(KICH_CONG_TRINH[m].rong).toBeGreaterThan(5);
+    }
+  });
+
+  it('chọn mẫu: kiểu của đơn vị thắng; văn phòng ấp nhỏ hơn trụ sở; chùa theo tên; tượng / điện / tháp KHÔNG dựng phỏng đoán', async () => {
+    const { mauCuaPoi } = await import('../cong-trinh');
+    const dv = (ten: string, kieu: string) => mauCuaPoi({ ten, loai: 'co-quan', kieu: kieu as never });
+    expect(dv('Đảng ủy - HĐND - UBND - UBMTTQVN xã Núi Cấm', 'tru-so')).toBe('tru-so');
+    expect(dv('Ban ấp An Hòa', 'tru-so')).toBe('van-phong-ap');
+    expect(dv('Trạm Y tế', 'y-te')).toBe('tram-y-te');
+    expect(dv('Công an xã', 'cong-an')).toBe('cong-an');
+    expect(dv('Bưu điện', 'khac')).toBeNull();
+    const dd = (ten: string, loai: string) => mauCuaPoi({ ten, loai: loai as never });
+    expect(dd('Chùa Vạn Linh', 'tin-nguong')).toBe('chua');
+    expect(dd('Chua Svai Ta Som', 'tin-nguong')).toBe('chua-khmer');
+    expect(dd('Thiền viện Trúc Lâm Trí Thiền', 'tin-nguong')).toBe('chua');
+    expect(dd('Chợ An Hảo', 'tham-quan')).toBe('cho');
+    expect(dd('KDL Lâm Viên Núi Cấm', 'tham-quan')).toBe('cong-chao');
+    for (const ten of ['Tượng Phật Di Lặc', 'Điện Ngọc Hoàng', 'Tháp Xá Lợi', 'Tượng Phật Bà Quan Âm']) expect(dd(ten, 'tin-nguong'), ten).toBeNull();
+    expect(dd('Vồ Bà', 'dinh-nui')).toBeNull();
+  });
+
+  it('mặt trước quay ra con đường gần nhất; điểm trước cổng nằm giữa công trình và đường; không có đường thì vẫn ra góc hữu hạn', async () => {
+    const { huongRaDuong, truocCong, trongKhuonVien } = await import('../cong-trinh');
+    const duong = [{ diem: [[-100, 50], [100, 50]] as Array<[number, number]> }];
+    const h = huongRaDuong(0, 0, duong);
+    // Đường ở phía +Z: hướng trước (-sin, -cos) phải là (0, +1).
+    expect(-Math.sin(h.huong)).toBeCloseTo(0, 6);
+    expect(-Math.cos(h.huong)).toBeCloseTo(1, 6);
+    const c = { ma: 'a', mau: 'tru-so' as const, x: 0, z: 0, huong: h.huong };
+    const cong = truocCong(c, 7);
+    expect(cong.x).toBeCloseTo(0, 6);
+    expect(cong.z).toBeCloseTo(23, 6);
+    expect(trongKhuonVien(c, 19, 15)).toBe(true);
+    expect(trongKhuonVien(c, 21, 0)).toBe(false);
+    expect(trongKhuonVien(c, 0, 17)).toBe(false);
+    expect(trongKhuonVien(c, cong.x, cong.z)).toBe(false);
+    expect(Number.isFinite(huongRaDuong(0, 0, []).huong)).toBe(true);
+    expect(huongRaDuong(0, 0, [{ diem: [[900, 900], [950, 900]] }]).duong).toBeNull();
+  });
+
+  it('các phòng ban chung khuôn viên trụ sở chỉ dựng MỘT trụ sở; trường sát vách bị bỏ; công trình ở xa vẫn dựng', async () => {
+    const { xepCongTrinh } = await import('../cong-trinh');
+    const p = (ma: string, ten: string, kieu: string, x: number, z: number) => ({ ma, ten, loai: 'co-quan' as const, kieu: kieu as never, x, z });
+    const ds = xepCongTrinh([
+      p('mg', 'Trường Mẫu giáo', 'truong-hoc', 20, 5), p('ubnd', 'UBND xã Núi Cấm', 'tru-so', 0, 0), p('kt', 'Phòng Kinh tế', 'tru-so', 45, 10),
+      p('th', 'Trường TH', 'truong-hoc', 0, 130), p('ngoai', 'Công an xã', 'cong-an', 5000, 0),
+    ], [], (x) => x < 1000);
+    expect(ds.map((c) => c.ma)).toEqual(['ubnd', 'th']);
+  });
+
+  it('cổng chào đứng ngay trên đường gần đó', async () => {
+    const { xepCongTrinh } = await import('../cong-trinh');
+    const [c] = xepCongTrinh([{ ma: 'kdl', ten: 'KDL Lâm Viên Núi Cấm', loai: 'tham-quan', x: 0, z: 0 }], [{ diem: [[-50, 20], [50, 20]] }], () => true);
+    expect(c).toMatchObject({ mau: 'cong-chao', x: 0, z: 20 });
+  });
+});

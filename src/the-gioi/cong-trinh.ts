@@ -1,0 +1,35 @@
+/**
+ * CÔNG TRÌNH CÔNG CỘNG trong cảnh (Phase 6): mỗi vị trí một `Mesh` dùng CHUNG hình học của mẫu (cả xã chỉ vài chục công trình nên
+ * không cần `InstancedMesh`). Nền móng của mô hình chìm 3 m nên đặt trên sườn dốc không hở chân. Ẩn khi xa hơn tầm vẽ.
+ */
+import * as THREE from 'three';
+import { banKinh, type MauCongTrinh, type ViTriCongTrinh } from '../loi/cong-trinh';
+
+export interface LopCongTrinh { nhom: THREE.Group; soCongTrinh: number; capNhat: (may: THREE.Vector3, tam: number) => void }
+
+export const dungCongTrinh = (
+  ds: ViTriCongTrinh[], hinh: Partial<Record<MauCongTrinh, THREE.BufferGeometry>>, caoTai: (x: number, z: number) => number,
+): LopCongTrinh => {
+  const nhom = new THREE.Group();
+  nhom.name = 'cong-trinh';
+  const vl = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const luoi: THREE.Mesh[] = [];
+  for (const c of ds) {
+    const h = hinh[c.mau];
+    if (!h) continue;
+    const m = new THREE.Mesh(h, vl);
+    // Sàn khuôn viên ngang bằng điểm CAO nhất dưới bốn góc + tâm: thà chìm móng ở phía thấp còn hơn để đất trồi lên giữa sân.
+    const r = banKinh(c.mau) * 0.6;
+    const cao = Math.max(caoTai(c.x, c.z), ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => caoTai(c.x + a * r, c.z + b * r)));
+    m.position.set(c.x, cao + 0.05, c.z);
+    m.rotation.y = c.huong;
+    m.name = `${c.mau}:${c.ma}`;
+    nhom.add(m);
+    luoi.push(m);
+  }
+  return {
+    nhom,
+    soCongTrinh: luoi.length,
+    capNhat(may, tam) { for (const m of luoi) m.visible = Math.hypot(m.position.x - may.x, m.position.z - may.z) < tam; },
+  };
+};

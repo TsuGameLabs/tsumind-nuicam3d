@@ -29,6 +29,8 @@ import { trangThaiNv } from './loi/nhan-vat-that';
 import { dungThamCo } from './the-gioi/tham-co';
 import { dungXeCo } from './the-gioi/xe-co';
 import { NGAN_SACH_NGUOI } from './loi/dam-dong';
+import { CAC_MAU_CONG_TRINH, banKinh, trongKhuonVien, truocCong, xepCongTrinh, type MauCongTrinh } from './loi/cong-trinh';
+import { dungCongTrinh } from './the-gioi/cong-trinh';
 import { vatChan, type VatCan } from './loi/giao-thong';
 import { KICH_XE } from './loi/phuong-tien';
 import { dungKhuDanCu } from './the-gioi/khu-dan-cu';
@@ -131,7 +133,16 @@ const khoiDong = async (): Promise<void> => {
   canh.add(dungMatNuoc(dlNuoc.ho));
   canh.add(dungRanhGioi(ranh, d));
   if (dlDuong.duong.length) canh.add(dungDuong(dlDuong.duong, d));
-  if (dlNha.nha.length) canh.add(dungNha(dlNha.nha, d));
+  // CÔNG TRÌNH CÔNG CỘNG (Phase 6): trụ sở, công an, trạm y tế, trường, chợ, chùa, cổng chào dựng theo `kieu` của đơn vị / tên địa danh.
+  // Khối nhà OSM và nhà mẫu nằm trong khuôn viên một công trình bị bỏ (không để hai lớp nhà chồng nhau).
+  const viTriCongTrinh = xepCongTrinh(poi, dlDuong.duong, (x, z) => trongXa(ranh, x, z));
+  const trongCongTrinh = (x: number, z: number, le = 3) => viTriCongTrinh.some((c) => c.mau !== 'cong-chao' && trongKhuonVien(c, x, z, le));
+  const nhaOsm = dlNha.nha.filter((n) => {
+    const tx = n.vong.reduce((t, v) => t + v[0], 0) / n.vong.length;
+    const tz = n.vong.reduce((t, v) => t + v[1], 0) / n.vong.length;
+    return !trongCongTrinh(tx, tz);
+  });
+  if (nhaOsm.length) canh.add(dungNha(nhaOsm, d));
   // Cây tự sinh theo ảnh vệ tinh (không có ảnh / không đọc được điểm ảnh thì không có cây - cảnh vẫn chạy).
   // MÔ HÌNH THẬT (.glb dựng bằng Blender, `tools/blender/`): cây, nhà mẫu, nhân vật có khung xương. Tệp nào nạp hỏng thì thứ đó
   // dùng lại hình khối. `?mau-moi=0` tắt hẳn (so sánh / gỡ lỗi). Bộ nạp .glb nạp ĐỘNG, song song với phần còn lại.
@@ -139,14 +150,20 @@ const khoiDong = async (): Promise<void> => {
   const moHinh = mauMoi ? await import('./the-gioi/mo-hinh').catch(() => null) : null;
   const TEN_CAY: LoaiCay[] = ['thot-not', 'dua', 'xoai', 'tre', 'cay-rung'];
   const moHinhXe = mauMoi ? await import('./the-gioi/mo-hinh-xe').catch(() => null) : null;
-  const [hinhCayDs, hinhNhaDs, boNv, boXe] = moHinh
+  const [hinhCayDs, hinhNhaDs, boNv, boXe, hinhCtDs] = moHinh
     ? await Promise.all([
       Promise.all(TEN_CAY.map((l) => moHinh.napHinh(`/models/${l}.glb`))),
       Promise.all(CAC_MAU_NHA.map((m) => moHinh.napHinh(`/models/${m}.glb`))),
       moHinh.napBoNhanVat(),
       moHinhXe ? moHinhXe.napBoXe() : Promise.resolve({}),
+      Promise.all(CAC_MAU_CONG_TRINH.map((m) => moHinh.napHinh(`/models/${m}.glb`))),
     ])
-    : [[], [], null, {}];
+    : [[], [], null, {}, []];
+  const hinhCongTrinh: Partial<Record<MauCongTrinh, THREE.BufferGeometry>> = {};
+  // Tệp gốc: mặt trước +Z của glTF; mô hình trong bản đồ nhìn về -Z nên quay nửa vòng một lần ở đây.
+  CAC_MAU_CONG_TRINH.forEach((m, i) => { const h = hinhCtDs[i]; if (h) hinhCongTrinh[m] = h.rotateY(Math.PI); });
+  const congTrinh = dungCongTrinh(viTriCongTrinh, hinhCongTrinh, (x, z) => caoTai(d, x, z));
+  canh.add(congTrinh.nhom);
   const hinhCay: Partial<Record<LoaiCay, THREE.BufferGeometry>> = {};
   TEN_CAY.forEach((l, i) => { const h = hinhCayDs[i]; if (h) hinhCay[l] = h; });
   const hinhNha: Partial<Record<MauNha, THREE.BufferGeometry>> = {};
@@ -245,7 +262,7 @@ const khoiDong = async (): Promise<void> => {
     doc: (x, z) => docTai(d, x, z),
     xayDung: layMau ? (x, z) => { const [r, g, b] = layMau(x, z); return laDatXayDung(r, g, b); } : () => false,
     tranh: [...poi.map((p): [number, number] => [p.x, p.z]), ...dlNha.nha.map((n): [number, number] => n.vong[0])],
-  }, 900), hinhNha, (x, z) => caoTai(d, x, z)) : null;
+  }, 900).filter((n) => !trongCongTrinh(n.x, n.z, 8)), hinhNha, (x, z) => caoTai(d, x, z)) : null;
   if (khuDanCu) canh.add(khuDanCu.nhom);
   // ĐIỂM VÀO (Phase 1 đợt 13/10): liên kết chia sẻ `?x=&z=` -> vị trí thiết bị này đã lưu -> trụ sở UBND xã -> cổng khu du lịch.
   // Số từ URL và từ localStorage đều không tin được nên `chonDiemVao` kiểm lại từng ứng viên có nằm trong xã không.
@@ -254,7 +271,13 @@ const khoiDong = async (): Promise<void> => {
   const kiosk = thamSo.get('kiosk') === '1';
   const trongXaTai = (x: number, z: number) => trongXa(ranh, x, z);
   const viTriLuu = kiosk ? null : docViTri(kho);
-  const cacMoc = { truSo: timTruSo(poi), cong: diemXuatPhat(poi), tam: tamXa(ranh) };
+  /** Chỗ đứng khi tới một địa danh: trước CỔNG nếu địa danh có công trình (không đặt người chơi vào giữa nhà), không thì cạnh cột mốc. */
+  const choDung = (q: Poi): { x: number; z: number } => {
+    const c = viTriCongTrinh.find((v) => v.ma === q.ma && hinhCongTrinh[v.mau]);
+    return c ? truocCong(c) : { x: q.x + 4, z: q.z };
+  };
+  const truSoPoi = timTruSo(poi);
+  const cacMoc = { truSo: truSoPoi ? choDung(truSoPoi) : null, cong: diemXuatPhat(poi), tam: tamXa(ranh) };
   const macDinh = diemMacDinh(cacMoc, trongXaTai);
   const diemVao = chonDiemVao({ lienKet: docLienKet(window.location.search), daLuu: viTriLuu, ...cacMoc }, trongXaTai);
   const [bx, bz] = [diemVao.x, diemVao.z];
@@ -357,7 +380,8 @@ const khoiDong = async (): Promise<void> => {
       nut.textContent = `${daGhe.has(p.ma) ? '✓ ' : ''}${p.ten} · ${t(NHAN_LOAI[p.loai])} · ${Math.round(p.cao)} m`;
       nut.addEventListener('click', () => {
         // Đặt xuống cách cột mốc vài mét về phía đông để không đứng trong cột.
-        denNoi(p.x + 4, p.z);
+        const cho = choDung(p);
+        denNoi(cho.x, cho.z);
         hop.close();
       });
       const sao = document.createElement('button');
@@ -747,6 +771,7 @@ const khoiDong = async (): Promise<void> => {
     // Cây mô hình thật quanh NGƯỜI CHƠI (không phải quanh camera - camera bay xa thì không cần): Thấp 0, Vừa 70 m, Cao 130 m.
     cay?.capNhat(may.position, THAM_SO[muc].tamCay, CAY_GAN[muc], nv.position);
     khuDanCu?.capNhat(may.position, THAM_SO[muc].tamCay * 1.8);
+    congTrinh.capNhat(may.position, Math.max(1500, THAM_SO[muc].tamCay * 3));
     thoiTiet.capNhat(dt, may.position, THAM_SO[muc].tamNhin);
     if (nguoi) nguoi.nhom.visible = muc !== 'thap';
     xeCo.nhom.visible = muc !== 'thap';
@@ -764,7 +789,9 @@ const khoiDong = async (): Promise<void> => {
     amThanh.capNhat(p.y, vl.dangBoi() ? 1 : dlNuoc.ho.some((h) => Math.hypot(h.tam[0] - p.x, h.tam[1] - p.z) < 160) ? 0.4 : 0);
 
     // Tới gần một địa danh (30 m) thì hiện bảng thông tin.
-    const gan = poiGanNhat(poi, p.x, p.z, 30);
+    // Địa danh có công trình: bảng hiện khi đứng trong / sát khuôn viên (cột mốc nằm giữa nhà, cách cổng hơn 30 m).
+    const ctGan = viTriCongTrinh.find((c) => Math.hypot(c.x - p.x, c.z - p.z) < banKinh(c.mau) + 10 && trongKhuonVien(c, p.x, p.z, 10));
+    const gan = poiGanNhat(poi, p.x, p.z, 30) ?? (ctGan ? poi.find((q) => q.ma === ctGan.ma) ?? null : null);
     if (gan !== poiDangHien) {
       poiDangHien = gan;
       bang.hidden = !gan;
@@ -841,7 +868,7 @@ const khoiDong = async (): Promise<void> => {
         coAnh: Boolean(anh), soHo: dlNuoc.ho.length, soPoi: poi.length, nguonPoi, poiGan: gan?.ten ?? null, muc, luaChon,
         kiosk, mauMoi, nvThat: Boolean(nvThat), camera: cheDo, mayY: may.position.y, may: may.position.toArray().map(Math.round), diemVao: diemVao.nguon, anGd: vung.classList.contains('an-gd'), ngonNgu: document.documentElement.lang,
         daGhe: docTap(kho, KHOA_DA_GHE).size,
-        phuongTien: ptDung, thoiTiet: thoiTiet.dang(), tour: tour ? tour.viTri() : null, soNguoi: nguoi?.soNguoi ?? 0, nguoi: nguoi?.soDo() ?? null, xe: xeCo.soDo(), biChanTruoc, tocNguoiChoi: Math.round(tocNguoiChoi * 10) / 10, soNhaMau: khuDanCu?.soNha ?? 0, soXe: xeCo.soXe, soCo: thamCo.dangVe(),
+        phuongTien: ptDung, thoiTiet: thoiTiet.dang(), tour: tour ? tour.viTri() : null, soNguoi: nguoi?.soNguoi ?? 0, nguoi: nguoi?.soDo() ?? null, xe: xeCo.soDo(), biChanTruoc, tocNguoiChoi: Math.round(tocNguoiChoi * 10) / 10, soNhaMau: khuDanCu?.soNha ?? 0, congTrinh: viTriCongTrinh.map((c) => `${c.mau}:${c.ma}`), soCongTrinh: congTrinh.soCongTrinh, soXe: xeCo.soXe, soCo: thamCo.dangVe(),
         soHinh: ve.info.memory.geometries, soKetCau: ve.info.memory.textures,
         soCay: cay?.tongCay ?? 0, soCayThat: cay?.dangVeThat() ?? 0, soDuong: dlDuong.duong.length, soNha: dlNha.nha.length,
         gio, nhanVat: cauHinhNv, soKhoiNhanVat: nv.children[0]?.children.length ?? 0,
@@ -865,6 +892,8 @@ const khoiDong = async (): Promise<void> => {
       chanCachMoc: g?.chan ? Math.max(s.chanTrai.distanceTo(g.chan.trai), s.chanPhai.distanceTo(g.chan.phai)) : null,
     };
   };
+  // Phép thử Phase 6: bước vào giữa sân trước của trụ sở.
+  (window as any).__vaoSan = () => { const c = viTriCongTrinh.find((v) => v.mau === 'tru-so'); if (!c) return false; const q = truocCong(c, -6); denNoi(q.x, q.z); return true; };
   // Lối cho phép thử tự động và cho gỡ lỗi: dịch chuyển tới một toạ độ cảnh.
   (window as any).__den = (x: number, z: number) => denNoi(x, z);
   (window as any).__vl = { chan: () => vl.chan(), dat: () => { const q = vl.viTri(); return caoTai(d, q.x, q.z); }, dungDat: () => vl.dangDungDat(), nhatKy };
