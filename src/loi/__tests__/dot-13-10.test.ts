@@ -519,3 +519,39 @@ describe('Phase 6 - công trình công cộng: chọn mẫu, quay mặt ra đư�
     expect(c).toMatchObject({ mau: 'cong-chao', x: 0, z: 20 });
   });
 });
+
+describe('Phase 7 - giao diện: menu thả xuống, biểu tượng nội tuyến, bộ biến thiết kế', () => {
+  it('điều hướng menu bằng bàn phím: lên xuống quay vòng, Home / End, phím khác không phải điều hướng', async () => {
+    const { mucKe } = await import('../../giao-dien/menu');
+    expect(mucKe('ArrowDown', 0, 8)).toBe(1);
+    expect(mucKe('ArrowDown', 7, 8)).toBe(0);
+    expect(mucKe('ArrowUp', 0, 8)).toBe(7);
+    expect(mucKe('ArrowDown', -1, 8)).toBe(0);
+    expect(mucKe('Home', 5, 8)).toBe(0);
+    expect(mucKe('End', 2, 8)).toBe(7);
+    expect(mucKe('KeyX', 2, 8)).toBeNull();
+    expect(mucKe('ArrowDown', 0, 0)).toBeNull();
+  });
+
+  it('HTML: mọi nút nổi mang biểu tượng SVG NỘI TUYẾN (không tải ngoài) và nhãn chữ; ba nút menu nằm trong khung định vị', () => {
+    const html = readFileSync('tham-quan.html', 'utf8');
+    for (const id of ['ve', 'mo-dich-chuyen', 'mo-cai-dat', 'mo-nhan-vat', 'chup-anh', 'doi-xe', 'doi-camera', 'doi-thoi-tiet', 'an-giao-dien', 'tour']) {
+      const the = html.match(new RegExp(`<(a|button)[^>]*id="${id}"[^>]*>(.*?)</(a|button)>`));
+      expect(the, id).toBeTruthy();
+      expect(the![2], id).toMatch(/^<svg class="bt"[^>]*aria-hidden="true"[^>]*>.*<\/svg><span class="nhan">[^<]+<\/span>$/);
+    }
+    expect(html).not.toMatch(/<(img|use)[^>]+(src|href)="https?:/);
+    expect(html.match(/<div class="o-menu">/g)).toHaveLength(3);
+    // Cài đặt chia nhóm: mỗi nhóm một fieldset có legend.
+    expect(html.match(/<fieldset>\s*<legend>/g)?.length).toBe(5);
+  });
+
+  it('CSS: màu khai MỘT lần ở :root - phần còn lại dùng biến, không rải mã màu nền tối', () => {
+    const css = readFileSync('src/tham-quan.css', 'utf8');
+    const than = css.slice(css.indexOf('}', css.indexOf(':root')) + 1);
+    for (const bien of ['--nen', '--chu', '--chinh', '--bo', '--bong']) expect(css).toContain(`${bien}:`);
+    expect(than).not.toMatch(/#0f172a|#1e293b|#334155|#1d4ed8/);
+    // Chú thích CSS không được chứa chuỗi đóng sớm (bẫy đã gặp ở kho ubnd): số lần mở = số lần đóng.
+    expect(css.match(/\/\*/g)?.length).toBe(css.match(/\*\//g)?.length);
+  });
+});

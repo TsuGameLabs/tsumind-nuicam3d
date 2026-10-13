@@ -19,7 +19,7 @@ import { taoAmThanh } from './am-thanh';
 import { thongTinDonVi, tuMayChu } from './loi/dia-danh-may-chu';
 import { dungDiaDanh } from './the-gioi/dia-danh';
 import { dungNhanVat, dungOTo, dungXe, type NhanVat } from './the-gioi/nhan-vat';
-import { CAC_LOAI_XE, HE_SO_TOC, NHAN_PT, coBanDap, hieuLuc, keTiep, laHaiBanh, mauXeNguoiChoi, type LoaiXe, type PhuongTien } from './loi/phuong-tien';
+import { CAC_LOAI_XE, HE_SO_TOC, NHAN_PT, THU_TU_PT, coBanDap, hieuLuc, keTiep, laHaiBanh, mauXeNguoiChoi, type LoaiXe, type PhuongTien } from './loi/phuong-tien';
 import type { MocXe } from './the-gioi/mo-hinh-xe';
 import { taoTour, xepTuyen, type Tour } from './loi/tour';
 import { NHAN_THOI_TIET, taoThoiTiet, type ThoiTiet } from './the-gioi/thoi-tiet';
@@ -32,6 +32,7 @@ import { NGAN_SACH_NGUOI } from './loi/dam-dong';
 import { CAC_MAU_CONG_TRINH, banKinh, trongKhuonVien, truocCong, xepCongTrinh, type MauCongTrinh } from './loi/cong-trinh';
 import { dungCongTrinh } from './the-gioi/cong-trinh';
 import { vatChan, type VatCan } from './loi/giao-thong';
+import { coMenuMo, taoMenu } from './giao-dien/menu';
 import { KICH_XE } from './loi/phuong-tien';
 import { dungKhuDanCu } from './the-gioi/khu-dan-cu';
 import { CAC_MAU_NHA, laDatXayDung, sinhNhaVenDuong, type MauNha } from './loi/khu-dan-cu';
@@ -44,7 +45,7 @@ import {
 import { chuGio, chuanGio } from './loi/thoi-gian';
 import { taoBanDoNho } from './ban-do-nho';
 import { ganDieuKhien } from './dieu-khien';
-import { NHAN_CAMERA, bayToi, buocBay, cameraKeTiep, huongNhin, type CheDoCamera } from './loi/camera';
+import { NHAN_CAMERA, THU_TU_CAMERA, bayToi, buocBay, cameraKeTiep, huongNhin, type CheDoCamera } from './loi/camera';
 import { docTayCam } from './loi/tay-cam';
 import { docLienKet, taoLienKet } from './loi/chia-se';
 import { KHOA_DA_GHE, KHOA_YEU_THICH, danhHieu, docTap, doiYeuThich, ghiGhe, locDiaDanh, xoaTatCa } from './loi/so-tay';
@@ -499,22 +500,18 @@ const khoiDong = async (): Promise<void> => {
   hopNv.addEventListener('close', () => { luuNhanVat(kho, cauHinhNv); dk.khoangCach = kcTruocKhiTao; });
   hoi('#xong-nhan-vat').addEventListener('click', () => hopNv.close());
 
-  // ---- Phương tiện: nút hoặc phím X đổi vòng qua tám lựa chọn (`THU_TU_PT`).
+  // ---- Phương tiện: nút mở MENU tám lựa chọn (Phase 7); phím X vẫn đổi vòng (`THU_TU_PT`).
   const nutXe = hoi('#doi-xe');
-  if (tuDaLuu) { phuongTien = tuDaLuu.phuongTien; nutXe.textContent = t(NHAN_PT[phuongTien]); }
-  const doiXe = () => { phuongTien = keTiep(phuongTien); nutXe.textContent = t(NHAN_PT[phuongTien]); };
-  nutXe.addEventListener('click', doiXe);
+  if (tuDaLuu) phuongTien = tuDaLuu.phuongTien;
+  const menuXe = taoMenu<PhuongTien>(nutXe, THU_TU_PT.map((ma) => ({ ma, nhan: t(NHAN_PT[ma]) })), () => phuongTien, (ma) => { phuongTien = ma; });
+  const doiXe = () => { phuongTien = keTiep(phuongTien); menuXe.dongBo(); };
 
   const nutCamera = hoi('#doi-camera');
-  nutCamera.textContent = t(NHAN_CAMERA[cheDoCam]);
   // Lần trước rời trang lúc đang bay: camera bay bắt đầu ngay sau lưng nhân vật.
   { const q = vl.viTri(); const c = bayToi({ x: q.x, y: sanTai(q.x, q.z), z: q.z }, dk.xoay, dk.ngang90, sanTai); viTriBay.set(c.x, c.y, c.z); }
-  const doiCamera = () => {
-    cheDoCam = cameraKeTiep(cheDoCam);
-    nutCamera.textContent = t(NHAN_CAMERA[cheDoCam]);
-    if (cheDoCam === 'bay') viTriBay.copy(may.position);
-  };
-  nutCamera.addEventListener('click', doiCamera);
+  const datCamera = (c: CheDoCamera) => { cheDoCam = c; if (c === 'bay') viTriBay.copy(may.position); };
+  const menuCamera = taoMenu<CheDoCamera>(nutCamera, THU_TU_CAMERA.map((ma) => ({ ma, nhan: t(NHAN_CAMERA[ma]) })), () => cheDoCam, datCamera);
+  const doiCamera = () => { datCamera(cameraKeTiep(cheDoCam)); menuCamera.dongBo(); };
 
   // ---- Ẩn giao diện để ngắm cảnh / chụp ảnh (phím F); nút mờ "Hiện giao diện" để quay lại trên màn cảm ứng.
   const vung = hoi('#vung');
@@ -523,21 +520,26 @@ const khoiDong = async (): Promise<void> => {
   hoi('#an-giao-dien').addEventListener('click', () => anGiaoDien(true));
   nutHienLai.addEventListener('click', () => anGiaoDien(false));
 
-  // ---- Thời tiết (Cài đặt).
+  // ---- Thời tiết: ô chọn trong Cài đặt và menu nhanh ở thanh dưới là HAI lối vào của cùng một giá trị.
   const chonThoiTiet = hoi<HTMLSelectElement>('#thoi-tiet');
   for (const k of Object.keys(NHAN_THOI_TIET) as ThoiTiet[]) chonThoiTiet.add(new Option(t(NHAN_THOI_TIET[k]), k));
-  chonThoiTiet.addEventListener('change', () => thoiTiet.dat(chonThoiTiet.value as ThoiTiet));
+  const menuThoiTiet = taoMenu<ThoiTiet>(
+    hoi('#doi-thoi-tiet'), (Object.keys(NHAN_THOI_TIET) as ThoiTiet[]).map((ma) => ({ ma, nhan: t(NHAN_THOI_TIET[ma]) })),
+    () => thoiTiet.dang(), (ma) => { thoiTiet.dat(ma); chonThoiTiet.value = ma; },
+  );
+  chonThoiTiet.addEventListener('change', () => { thoiTiet.dat(chonThoiTiet.value as ThoiTiet); menuThoiTiet.dongBo(); });
 
   // ---- Tham quan tự động: lần lượt đưa người chơi tới từng địa danh, camera xoay chậm quanh; bấm lại nút để dừng.
   const nutTour = hoi('#tour');
   const tienDoTour = hoi('#tour-tien-do');
-  const dungTour = () => { tour = null; nutTour.textContent = t('Tham quan tự động'); tienDoTour.hidden = true; };
+  const nhanTour = nutTour.querySelector<HTMLElement>('.nhan') ?? nutTour;
+  const dungTour = () => { tour = null; nhanTour.textContent = t('Tham quan tự động'); tienDoTour.hidden = true; };
   const giamChuyenDong = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   nutTour.hidden = poi.length === 0;
   const batTour = () => {
     const q = vl.viTri();
     tour = taoTour(xepTuyen(poi, { x: q.x, z: q.z }));
-    nutTour.textContent = t('Dừng tham quan');
+    nhanTour.textContent = t('Dừng tham quan');
     tienDoTour.hidden = false;
   };
   nutTour.addEventListener('click', () => { if (tour) dungTour(); else batTour(); });
@@ -600,7 +602,7 @@ const khoiDong = async (): Promise<void> => {
   window.addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
     if (e.code === 'Escape' && vung.classList.contains('an-gd')) { anGiaoDien(false); return; }
-    if (coHopMo()) return;
+    if (coHopMo() || coMenuMo()) return;
     if (e.code === 'KeyX') doiXe();
     else if (e.code === 'KeyV') doiCamera();
     else if (e.code === 'KeyF') anGiaoDien(!vung.classList.contains('an-gd'));

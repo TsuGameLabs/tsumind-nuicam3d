@@ -30,6 +30,8 @@ export const TU_DIEN_EN: Record<string, string> = {
   'độ cao khoảng': 'altitude about', 'Địa danh mới:': 'New place visited:',
   'Điểm tham quan': 'Attraction', 'Cơ sở tín ngưỡng': 'Place of worship', 'Đỉnh núi': 'Peak', 'Điểm ngắm cảnh': 'Viewpoint', 'Di tích': 'Heritage site',
   'Cơ quan, đơn vị': 'Public office', 'Công an': 'Police', 'Cơ sở y tế': 'Health facility', 'Trường học': 'School', 'Chợ': 'Market',
+  'Đổi thời tiết': 'Change weather', 'Đồ hoạ': 'Graphics', 'Thời gian và thời tiết': 'Time and weather', 'Âm thanh và ảnh chụp': 'Sound and photos',
+  'Trợ giúp và dữ liệu': 'Help and data',
   'Địa chỉ:': 'Address:', 'Giờ làm việc:': 'Working hours:', 'Điện thoại:': 'Phone:',
   // --- Hộp dịch chuyển
   'Dịch chuyển tới địa danh': 'Travel to a place', 'Tìm địa danh': 'Search places', 'Đóng': 'Close', 'Đã ghé': 'Visited',

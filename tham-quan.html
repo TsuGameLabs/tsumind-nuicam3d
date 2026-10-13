@@ -15,17 +15,18 @@
       <p id="hud" aria-live="off"></p>
       <p id="canh-bao" role="status" hidden>Bạn đã tới ranh giới xã Núi Cấm.</p>
       <div id="thanh-tren">
-      <a id="ve" href="/">Thoát</a>
-      <button type="button" id="mo-dich-chuyen">Địa danh</button>
-      <button type="button" id="mo-cai-dat">Cài đặt</button>
-      <button type="button" id="mo-nhan-vat">Nhân vật</button>
-      <button type="button" id="chup-anh">Chụp ảnh</button>
+      <a id="ve" class="nut" href="/"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 6 4 12l6 6M4 12h11a5 5 0 0 1 5 5v1"/></svg><span class="nhan">Thoát</span></a>
+      <button type="button" class="nut" id="mo-dich-chuyen"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span class="nhan">Địa danh</span></button>
+      <button type="button" class="nut" id="mo-cai-dat"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg><span class="nhan">Cài đặt</span></button>
+      <button type="button" class="nut" id="mo-nhan-vat"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/></svg><span class="nhan">Nhân vật</span></button>
+      <button type="button" class="nut" id="chup-anh"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.2"/></svg><span class="nhan">Chụp ảnh</span></button>
       </div>
       <div id="thanh-duoi">
-        <button type="button" id="doi-xe" title="Đổi phương tiện (phím X)">Đi bộ</button>
-        <button type="button" id="doi-camera" title="Đổi góc nhìn (phím V)">Góc nhìn thứ ba</button>
-        <button type="button" id="an-giao-dien" title="Ẩn giao diện để ngắm cảnh (phím F)">Ẩn giao diện</button>
-        <button type="button" id="tour">Tham quan tự động</button>
+        <div class="o-menu"><button type="button" class="nut" id="doi-xe" title="Đổi phương tiện (phím X)"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6.5" cy="16.5" r="3"/><circle cx="17.5" cy="16.5" r="3"/><path d="M6.5 16.5 10 9h4l3.5 7.5M10 9 8.5 6H6M14 9l1-2.5h2.5"/></svg><span class="nhan">Đi bộ</span></button></div>
+        <div class="o-menu"><button type="button" class="nut" id="doi-camera" title="Đổi góc nhìn (phím V)"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg><span class="nhan">Góc nhìn thứ ba</span></button></div>
+        <div class="o-menu"><button type="button" class="nut" id="doi-thoi-tiet" title="Đổi thời tiết"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3"/><path d="M8 2.5v1.2M2.5 8h1.2M4.1 4.1l.9.9M7 18.5h10a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6 1.3A3 3 0 0 0 7 18.5z"/></svg><span class="nhan">Trời quang</span></button></div>
+        <button type="button" class="nut" id="an-giao-dien" title="Ẩn giao diện để ngắm cảnh (phím F)"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10.6 6.2A9.5 9.5 0 0 1 12 6c6 0 9.5 6 9.5 6a16 16 0 0 1-3 3.6M6.3 7.8A16 16 0 0 0 2.5 12S6 18 12 18a9 9 0 0 0 3.4-.7"/></svg><span class="nhan">Ẩn giao diện</span></button>
+        <button type="button" class="nut" id="tour"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 6 3.5-6 3.5z"/></svg><span class="nhan">Tham quan tự động</span></button>
         <span id="tour-tien-do" role="status" hidden></span>
       </div>
       <button type="button" id="hien-lai" hidden>Hiện giao diện</button>
@@ -51,32 +52,47 @@
         <label for="tim-dia-danh" class="an-chu">Tìm địa danh</label>
         <input type="search" id="tim-dia-danh" placeholder="Tìm địa danh" autocomplete="off" />
         <ul id="dich-chuyen-ds"></ul>
-        <button type="button" id="dong-dich-chuyen">Đóng</button>
+        <button type="button" class="nut-chinh" id="dong-dich-chuyen">Đóng</button>
       </dialog>
       <dialog id="cai-dat" aria-labelledby="cai-dat-td">
         <h2 id="cai-dat-td">Cài đặt</h2>
-        <label for="chon-muc">Chất lượng đồ hoạ</label>
-        <select id="chon-muc"></select>
-        <p id="muc-dang-dung" class="tam"></p>
-        <p class="tam">"Tự động" chọn theo cấu hình máy và tự hạ xuống khi hình bị giật.</p>
-        <label for="gio">Giờ trong ngày: <span id="gio-nhan">08:00</span></label>
-        <input type="range" id="gio" min="0" max="24" step="0.05" value="8" />
-        <label class="dong"><input type="checkbox" id="gio-tu-chay" checked /> Thời gian tự trôi (một ngày = 24 phút)</label>
-        <label for="thoi-tiet">Thời tiết</label>
-        <select id="thoi-tiet"></select>
-        <label class="dong"><input type="checkbox" id="am-thanh" /> Âm thanh môi trường (gió, nước)</label>
-        <label class="dong"><input type="checkbox" id="hien-so-do" checked /> Hiện khung hình/giây và độ cao</label>
-        <label class="dong"><input type="checkbox" id="khung-anh" checked /> Ảnh chụp có khung "Núi Cấm - An Giang"</label>
-        <label for="ngon-ngu">Ngôn ngữ</label>
-        <select id="ngon-ngu"><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
-        <p class="hang-nut">
-          <button type="button" id="mo-huong-dan">Hướng dẫn</button>
-          <button type="button" id="thoat-ket">Thoát kẹt</button>
-          <button type="button" id="chep-vi-tri">Chép liên kết vị trí</button>
-          <button type="button" id="xoa-du-lieu">Xoá dữ liệu của tôi</button>
-        </p>
-        <p class="tam">Trang không yêu cầu đăng ký. Nhân vật, cài đặt, vị trí gần nhất và sổ tay địa danh chỉ lưu trên thiết bị này, không gửi về máy chủ.</p>
-        <button type="button" id="dong-cai-dat">Đóng</button>
+        <fieldset>
+          <legend>Đồ hoạ</legend>
+          <label for="chon-muc">Chất lượng đồ hoạ</label>
+          <select id="chon-muc"></select>
+          <p id="muc-dang-dung" class="tam"></p>
+          <p class="tam">"Tự động" chọn theo cấu hình máy và tự hạ xuống khi hình bị giật.</p>
+          <label class="dong"><input type="checkbox" id="hien-so-do" checked /> Hiện khung hình/giây và độ cao</label>
+        </fieldset>
+        <fieldset>
+          <legend>Thời gian và thời tiết</legend>
+          <label for="gio">Giờ trong ngày: <span id="gio-nhan">08:00</span></label>
+          <input type="range" id="gio" min="0" max="24" step="0.05" value="8" />
+          <label class="dong"><input type="checkbox" id="gio-tu-chay" checked /> Thời gian tự trôi (một ngày = 24 phút)</label>
+          <label for="thoi-tiet">Thời tiết</label>
+          <select id="thoi-tiet"></select>
+        </fieldset>
+        <fieldset>
+          <legend>Âm thanh và ảnh chụp</legend>
+          <label class="dong"><input type="checkbox" id="am-thanh" /> Âm thanh môi trường (gió, nước)</label>
+          <label class="dong"><input type="checkbox" id="khung-anh" checked /> Ảnh chụp có khung "Núi Cấm - An Giang"</label>
+        </fieldset>
+        <fieldset>
+          <legend>Ngôn ngữ</legend>
+          <label for="ngon-ngu" class="an-chu">Ngôn ngữ</label>
+          <select id="ngon-ngu"><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
+        </fieldset>
+        <fieldset>
+          <legend>Trợ giúp và dữ liệu</legend>
+          <p class="hang-nut">
+            <button type="button" id="mo-huong-dan">Hướng dẫn</button>
+            <button type="button" id="thoat-ket">Thoát kẹt</button>
+            <button type="button" id="chep-vi-tri">Chép liên kết vị trí</button>
+            <button type="button" id="xoa-du-lieu">Xoá dữ liệu của tôi</button>
+          </p>
+          <p class="tam">Trang không yêu cầu đăng ký. Nhân vật, cài đặt, vị trí gần nhất và sổ tay địa danh chỉ lưu trên thiết bị này, không gửi về máy chủ.</p>
+        </fieldset>
+        <button type="button" class="nut-chinh" id="dong-cai-dat">Đóng</button>
       </dialog>
       <dialog id="tao-nhan-vat" aria-labelledby="tao-nhan-vat-td">
         <h2 id="tao-nhan-vat-td">Nhân vật của bạn</h2>
@@ -91,7 +107,7 @@
           <label for="nv-mau-ao">Màu trang phục</label><select id="nv-mau-ao"></select>
         </div>
         <p class="tam">Nhân vật chỉ lưu trên thiết bị này. Trang phục là mẫu minh hoạ.</p>
-        <button type="button" id="xong-nhan-vat">Xong</button>
+        <button type="button" class="nut-chinh" id="xong-nhan-vat">Xong</button>
       </dialog>
       <dialog id="huong-dan" aria-labelledby="huong-dan-td">
         <h2 id="huong-dan-td">Hướng dẫn nhanh</h2>
@@ -104,14 +120,14 @@
           <li>Tay cầm game: cần trái đi, cần phải xoay góc nhìn, nút A nhảy, nút B chạy.</li>
           <li>Tới gần cột mốc địa danh để xem giới thiệu. Mỗi địa danh đã ghé được ghi vào sổ tay của bạn.</li>
         </ul>
-        <button type="button" id="dong-huong-dan">Bắt đầu tham quan</button>
+        <button type="button" class="nut-chinh" id="dong-huong-dan">Bắt đầu tham quan</button>
       </dialog>
       <dialog id="ban-do-lon" aria-labelledby="ban-do-lon-td">
         <h2 id="ban-do-lon-td">Bản đồ xã Núi Cấm</h2>
         <canvas id="ban-do-lon-anh" width="1180" height="650" aria-label="Bản đồ lớn - bấm một điểm trong xã để dịch chuyển tới đó"></canvas>
         <p id="ban-do-lon-bao" role="status" class="tam"></p>
         <p class="tam">Bấm một điểm trong ranh giới để dịch chuyển tới đó. Chấm màu là địa danh.</p>
-        <button type="button" id="dong-ban-do-lon">Đóng</button>
+        <button type="button" class="nut-chinh" id="dong-ban-do-lon">Đóng</button>
       </dialog>
       <section id="du-phong" hidden>
         <h1>Bản đồ xã Núi Cấm</h1>
