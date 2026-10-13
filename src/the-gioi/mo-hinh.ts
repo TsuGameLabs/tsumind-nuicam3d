@@ -11,8 +11,13 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone as nhanBan } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { MAU_AO, MAU_DA, MAU_TOC, type CauHinhNhanVat, type GioiTinh } from '../loi/nhan-vat';
 import { ikHaiXuong, xoayQuanhTruc } from '../loi/ik';
-import { MAU_AO_KHMER, luoiHien, mauQuan, mauXaRong, type TrangThaiNv } from '../loi/nhan-vat-that';
+import { LUOI_DONG, MAU_AO_CSKV, MAU_AO_KHMER, MAU_PHU_KIEN, laLuoiDau, luoiHien, mauQuan, mauXaRong, phaTrang, type TrangThaiNv } from '../loi/nhan-vat-that';
 
+/**
+ * Đổi mỗi khi tên lưới / hoạt ảnh trong tệp nhân vật đổi. Bộ đệm ngoại tuyến (`public/sw.js`) trả bản CŨ của `/models/*` ngay rồi mới
+ * tải bản mới cho lần sau: mã mới gặp tệp cũ thì gọi tên lưới không tồn tại (áo dài không có thân áo). Tham số này đổi khoá bộ đệm.
+ */
+export const PHIEN_BAN_NHAN_VAT = 'd2p4';
 const nap = (duong: string): Promise<GLTF | null> => new GLTFLoader().loadAsync(duong).catch(() => null);
 
 /** Lưới đầu tiên của tệp, đã áp phép biến đổi của nút vào hình (để dùng cho InstancedMesh). */
@@ -36,6 +41,8 @@ export interface TuTheNgoi {
   chan?: { trai: THREE.Vector3; phai: THREE.Vector3 };
   truoc: THREE.Vector3;
   trai: THREE.Vector3;
+  /** Hướng LÊN của xe (xe hai bánh nghiêng vào cua thì không còn thẳng đứng). Thiếu = thẳng đứng. */
+  len?: THREE.Vector3;
 }
 
 export interface NhanVatThat {
@@ -44,6 +51,16 @@ export interface NhanVatThat {
   capNhat: (dt: number, trangThai: TrangThaiNv, ngoi?: TuTheNgoi | null) => void;
   /** Vị trí THẾ GIỚI của vài khớp - cho phép thử trình duyệt đo tay có trên tay lái, xương chậu có trên yên không. */
   soDo: () => Record<'vai' | 'dau' | 'chau' | 'tayTrai' | 'tayPhai' | 'chanTrai' | 'chanPhai', THREE.Vector3 | null>;
+  /**
+   * TƯ THẾ so với tư thế nghỉ, trong hệ của THÂN nhân vật (đợt 2 ngày 13/10/2026, Phase 4 - dò lỗi đầu ngước / quay ngược / thân cong):
+   * `gocDau`, `gocLung` = góc (độ) xương đầu / cột sống đã quay khỏi tư thế nghỉ; `dauLech` = đầu lệch NGANG so với xương chậu
+   * (mét, dương = sang trái); `dauTruoc` = đầu chúi ra trước; `tay` = vị trí hai bàn tay trong hệ thân (đo độ rung giữa các khung hình).
+   */
+  tuThe: () => { gocDau: number; gocLung: number; dauLech: number; dauTruoc: number; dauCao: number; tay: [number, number, number, number, number, number] } | null;
+  /** Bật / tắt một lưới ĐỘNG lúc chạy: `mu-bao-hiem` (lên xe máy - mũ đang đội được cất đi), `may-anh` (đang Checkin). */
+  datLuoiDong: (ten: (typeof LUOI_DONG)[number], co: boolean) => void;
+  /** Góc nhìn thứ nhất / bay: thu xương đầu về một điểm + ẩn tóc, mũ, mắt - camera nằm trong đầu mà không thấy mặt trong của đầu. */
+  anDau: (co: boolean) => void;
   huy: () => void;
 }
 export interface BoNhanVat {
@@ -65,7 +82,7 @@ export const napBoNhanVat = (): BoNhanVat => {
   const dangNap = new Map<GioiTinh, Promise<boolean>>();
   return {
     nap(g) {
-      if (!dangNap.has(g)) dangNap.set(g, nap(`/models/nhan-vat-${g}.glb`).then((x) => { if (x) tep.set(g, x); return Boolean(x); }));
+      if (!dangNap.has(g)) dangNap.set(g, nap(`/models/nhan-vat-${g}.glb?v=${PHIEN_BAN_NHAN_VAT}`).then((x) => { if (x) tep.set(g, x); return Boolean(x); }));
       return dangNap.get(g)!;
     },
     tao(c) {
@@ -79,29 +96,43 @@ export const napBoNhanVat = (): BoNhanVat => {
       nhom.add(canh);
       const hien = luoiHien(c);
       const rieng: THREE.Material[] = [];
+      /** Lưới theo TÊN HỢP ĐỒNG (một tên có thể là nhiều lưới con sau khi xuất). */
+      const theoTen = new Map<string, THREE.Mesh[]>();
+      const mauChinh = MAU_AO[c.mauAo] ?? MAU_AO[0];
+      const mauAo = c.trangPhuc === 'khmer' ? MAU_AO_KHMER : c.trangPhuc === 'cskv' ? MAU_AO_CSKV : mauChinh;
       canh.traverse((o) => {
         const m = o as THREE.SkinnedMesh;
         if (!m.isMesh) return;
         // Tên lưới sau khi xuất có thể mang hậu tố "_1"... của bộ xuất: so theo phần đầu.
         const ten = [...hien.tatCa].find((t) => m.name === t || m.name.startsWith(`${t}_`) || m.parent?.name === t) ?? m.name;
+        (theoTen.get(ten) ?? theoTen.set(ten, []).get(ten)!).push(m);
         m.visible = hien.bat.has(ten) || !hien.tatCa.has(ten);
         // Hộp bao của lưới có xương tính ở tư thế nghỉ -> bị loại nhầm khi nhân vật ở rìa khung hình.
         m.frustumCulled = false;
-        if (!m.visible) return;
+        // Lưới động (mũ bảo hiểm, máy ảnh) cũng phải có vật liệu sẵn dù lúc dựng đang ẩn.
+        if (!m.visible && !(LUOI_DONG as readonly string[]).includes(ten)) return;
         const vl = (m.material as THREE.MeshStandardMaterial).clone();
         rieng.push(vl);
         m.material = vl;
-        if (vl.transparent) { vl.transparent = false; vl.alphaTest = 0.4; vl.depthWrite = true; }
+        // Lông mày, lông mi là nét mảnh: ngưỡng cắt thấp hơn, không thì mất nét.
+        if (vl.transparent) { vl.transparent = false; vl.alphaTest = ten.startsWith('long-') ? 0.2 : 0.4; vl.depthWrite = true; }
         vl.side = THREE.DoubleSide;
         if (ten === 'than') vl.color.copy(heSoDa(c.da));
         else if (ten.startsWith('toc-')) vl.color.set(MAU_TOC[c.mauToc] ?? MAU_TOC[0]).multiplyScalar(2.4);
-        else if (ten === 'quan') vl.color.set(mauQuan(c.trangPhuc));
-        else if (ten === 'xa-rong') vl.color.set(mauXaRong(MAU_AO[c.mauAo] ?? MAU_AO[0]));
-        else if (ten === 'ao-ngan-tay' || ten === 'ao-dai-tay' || ten === 'ta-ao-dai') vl.color.set(c.trangPhuc === 'khmer' ? MAU_AO_KHMER : MAU_AO[c.mauAo] ?? MAU_AO[0]);
-        // Khăn krama giữ nguyên ảnh ca-rô của tệp (không nhân màu).
+        else if (ten === 'long-may') vl.color.set(MAU_TOC[Math.min(c.mauToc, 2)] ?? MAU_TOC[0]).multiplyScalar(1.6);
+        else if (ten === 'quan' || ten === 'quan-rong') vl.color.set(mauQuan(c.trangPhuc));
+        else if (ten === 'xa-rong') vl.color.set(mauXaRong(mauChinh));
+        else if (ten.startsWith('ao-')) vl.color.set(mauAo);
+        else if (ten === 'mu-bao-hiem') vl.color.set(phaTrang(mauChinh, 0.15));
+        else if (ten === 'khan-che-mat') vl.color.set(phaTrang(mauChinh, 0.6));
+        else if (MAU_PHU_KIEN[ten]) vl.color.set(MAU_PHU_KIEN[ten]);
+        // Các lưới còn lại (nón lá, mũ tai bèo, kê-pi, cấp hiệu, ba lô, khăn krama, máy ảnh, bảng tên) giữ màu của tệp.
       });
       // Co giãn: chiều cao theo lựa chọn; dáng gầy / đậm đổi bề ngang.
-      const caoGoc = new THREE.Box3().setFromObject(canh).getSize(new THREE.Vector3()).y || 1.6;
+      // Chiều cao gốc đo trên lưới THÂN: đo cả cảnh thì nón lá, ba lô (đang ẩn vẫn được tính) làm người lùn đi.
+      const hopThan = new THREE.Box3();
+      for (const m of theoTen.get('than') ?? []) hopThan.expandByObject(m);
+      const caoGoc = (hopThan.isEmpty() ? new THREE.Box3().setFromObject(canh) : hopThan).getSize(new THREE.Vector3()).y || 1.6;
       const k = c.cao / caoGoc;
       const ngang = c.dang === 'gay' ? 0.92 : c.dang === 'dam' ? 1.13 : 1;
       nhom.scale.set(k * ngang, k, k * ngang);
@@ -118,45 +149,96 @@ export const napBoNhanVat = (): BoNhanVat => {
       const [vVai, vVai2, vDich] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
       const [vChau, cuc] = [new THREE.Vector3(), new THREE.Vector3()];
       const LEN = new THREE.Vector3(0, 1, 0);
+      /** Xương đã bị chỉnh tay ở khung trước + giá trị hoạt ảnh của nó (trả lại trước khi cập nhật bộ trộn). */
+      const daChinh: Array<[THREE.Object3D, THREE.Quaternion]> = [];
+      const xuongDau = xuong.get('head');
+      let dauAn = false;
+      /** Trạng thái hiện của các lưới động + mũ người chơi chọn (để cất đi khi đội mũ bảo hiểm). */
+      const dong = new Map<string, boolean>();
+      const muChon = [...hien.bat].find((t) => t === 'non-la' || (t.startsWith('mu-') && t !== 'mu-kepi')) ?? null;
+      const apHien = () => {
+        for (const [ten, ds] of theoTen) {
+          let co = hien.bat.has(ten) || !hien.tatCa.has(ten);
+          if ((LUOI_DONG as readonly string[]).includes(ten)) co = dong.get(ten) === true || (ten === 'mu-bao-hiem' && muChon === 'mu-bao-hiem');
+          else if (ten === muChon && dong.get('mu-bao-hiem')) co = false;
+          if (dauAn && laLuoiDau(ten)) co = false;
+          for (const m of ds) m.visible = co;
+        }
+      };
+      // Tư thế NGHỈ của đầu / cột sống so với thân (đo một lần lúc dựng, trước mọi hoạt ảnh).
+      nhom.updateMatrixWorld(true);
+      const qNhom = new THREE.Quaternion();
+      const nghi = new Map<string, THREE.Quaternion>();
+      const soVoiThan = (ten: string): THREE.Quaternion | null => {
+        const x = xuong.get(ten);
+        if (!x) return null;
+        nhom.getWorldQuaternion(qNhom);
+        return x.getWorldQuaternion(new THREE.Quaternion()).premultiply(qNhom.invert());
+      };
+      for (const ten of ['head', 'spine_03']) { const q0 = soVoiThan(ten); if (q0) nghi.set(ten, q0); }
       return {
         nhom,
         capNhat(dt, trangThai, ngoi) {
+          // ⚠️ GỐC RỄ "đầu ngước lên trời / quay ngược ra sau / thân bẻ cong / tay run khi ngồi xe" (tìm ra 13/10/2026, đợt 2 Phase 4):
+          // bộ trộn hoạt ảnh của three.js CHỈ ghi lại một thuộc tính khi giá trị hoạt ảnh của nó ĐỔI so với khung trước. Hoạt ảnh `ngoi`
+          // gần như đứng yên (cổ, đầu, tay là hằng số) nên các xương đó không được ghi lại - phép ngả lưng / ngửa cổ / IK của khung
+          // trước vẫn còn nguyên và khung này lại cộng thêm lên: cổ ngửa thêm 0,05-0,3 rad MỖI KHUNG HÌNH. Sửa: trả mọi xương đã chỉnh
+          // tay về giá trị của hoạt ảnh TRƯỚC khi cập nhật bộ trộn - phần chỉnh tay luôn bắt đầu từ cùng một tư thế, không cộng dồn.
+          for (const [x, q0] of daChinh) x.quaternion.copy(q0);
+          daChinh.length = 0;
           if (trangThai !== dang && hd.has(trangThai)) {
             hd.get(trangThai)!.reset().fadeIn(0.2).play();
             if (dang) hd.get(dang)?.fadeOut(0.2);
             dang = trangThai;
           }
           tron.update(dt);
+          // Đầu thu về một điểm ở góc nhìn thứ nhất: đặt lại MỖI khung hình (bộ trộn có thể ghi đè co giãn khi đổi hoạt ảnh).
+          if (xuongDau) xuongDau.scale.setScalar(dauAn ? 0.001 : 1);
           if (!ngoi || !chau) return;
+          for (const x of [lung, co, ...TAY.trai, ...TAY.phai, ...CHAN.trai, ...CHAN.phai]) if (x) daChinh.push([x, x.quaternion.clone()]);
           // Xương chậu vào yên: dời CẢ nhóm (vị trí nhóm được nơi gọi đặt lại mỗi khung hình nên không cộng dồn).
           // ⚠️ Đo vị trí xương chậu TRƯỚC rồi mới dời: viết gộp `position.add(yen).sub(chau.getWorldPosition())` thì vế đo chạy SAU
           // khi vị trí đã cộng `yen` (getWorldPosition tự cập nhật ma trận) - nhân vật văng về gốc toạ độ của cảnh.
           chau.getWorldPosition(vChau);
           nhom.position.add(ngoi.yen).sub(vChau);
           nhom.updateMatrixWorld(true);
-          // Tay lái ngoài tầm với (xe đạp, xe máy: ghi-đông ở xa hơn một cánh tay) thì NGẢ LƯNG về trước từng nấc tới khi với tới -
-          // đúng tư thế người đi xe hai bánh; cổ ngửa lại nửa góc đó để mắt vẫn nhìn đường. Tối đa ~34 độ.
+          // Tay lái ngoài tầm với (xe đạp, xe máy: ghi-đông ở xa hơn một cánh tay) thì NGẢ LƯNG về trước tới khi vừa với tới - đúng tư
+          // thế người đi xe hai bánh; cổ ngửa lại nửa góc đó để mắt vẫn nhìn đường. Tối đa ~34 độ. Góc ngả LIÊN TỤC (bước nhỏ rồi lùi
+          // lại phần thừa) - trước đây ngả từng nấc 0,1 rad nên thân giật khi khoảng cách dao động quanh một nấc.
           const [vaiT, khuyuT, banT] = TAY.trai;
           const vaiP = TAY.phai[0];
           if (ngoi.tay && lung && vaiT && vaiP && khuyuT && banT) {
-            const tamVoi = (vaiT.getWorldPosition(vVai).distanceTo(khuyuT.getWorldPosition(vVai2)) + vVai2.distanceTo(banT.getWorldPosition(vDich))) * 0.95;
+            const tamVoi = (vaiT.getWorldPosition(vVai).distanceTo(khuyuT.getWorldPosition(vVai2)) + vVai2.distanceTo(banT.getWorldPosition(vDich))) * 0.95 * 0.93;
             vDich.addVectors(ngoi.tay.trai, ngoi.tay.phai).multiplyScalar(0.5);
-            for (let i = 0; i < 6; i += 1) {
-              vVai.addVectors(vaiT.getWorldPosition(vVai), vaiP.getWorldPosition(vVai2)).multiplyScalar(0.5);
-              // So theo mặt phẳng dọc thân xe: hai tay nắm cách nhau theo bề ngang, khoảng đó không rút ngắn được bằng cách ngả.
-              vVai.sub(vDich);
-              if (Math.hypot(vVai.y, vVai.dot(ngoi.truoc)) <= tamVoi * 0.93) break;
-              xoayQuanhTruc(lung, ngoi.trai, 0.1);
-              if (co) xoayQuanhTruc(co, ngoi.trai, -0.05);
+            // Khoảng cách vai -> tay lái trong mặt phẳng dọc thân xe: hai tay nắm cách nhau theo bề ngang, khoảng đó không rút ngắn được bằng cách ngả.
+            const xa = () => { vVai.addVectors(vaiT.getWorldPosition(vVai), vaiP.getWorldPosition(vVai2)).multiplyScalar(0.5).sub(vDich); return Math.hypot(vVai.dot(ngoi.len ?? LEN), vVai.dot(ngoi.truoc)); };
+            const BUOC = 0.05;
+            let nga = 0;
+            let truoc = xa();
+            while (truoc > tamVoi && nga < 0.6 - 1e-6) {
+              xoayQuanhTruc(lung, ngoi.trai, BUOC);
+              nga += BUOC;
+              const nay = xa();
+              if (nay <= tamVoi) {
+                // Vượt quá: lùi lại đúng phần thừa (nội suy tuyến tính trong bước cuối).
+                const thua = truoc > nay ? (BUOC * (tamVoi - nay)) / (truoc - nay) : 0;
+                xoayQuanhTruc(lung, ngoi.trai, -thua);
+                nga -= thua;
+                break;
+              }
+              // Ngả thêm mà vai không lại gần tay lái (tay lái ở cao): thôi, không ngả vô ích.
+              if (nay >= truoc - 1e-5) { xoayQuanhTruc(lung, ngoi.trai, -BUOC); nga -= BUOC; break; }
+              truoc = nay;
             }
+            if (co && nga > 0) xoayQuanhTruc(co, ngoi.trai, -nga * 0.5);
           }
           for (const ben of ['trai', 'phai'] as const) {
             const dau = ben === 'trai' ? 1 : -1;
             const [t1, t2, t3] = TAY[ben];
             // Khuỷu tay chĩa xuống - ra ngoài - hơi lùi sau; đầu gối chĩa lên - ra trước - hơi mở.
-            if (ngoi.tay && t1 && t2 && t3) ikHaiXuong(t1, t2, t3, ngoi.tay[ben], cuc.copy(LEN).multiplyScalar(-1).addScaledVector(ngoi.trai, dau * 0.45).addScaledVector(ngoi.truoc, -0.25));
+            if (ngoi.tay && t1 && t2 && t3) ikHaiXuong(t1, t2, t3, ngoi.tay[ben], cuc.copy(ngoi.len ?? LEN).multiplyScalar(-1).addScaledVector(ngoi.trai, dau * 0.45).addScaledVector(ngoi.truoc, -0.25));
             const [c1, c2, c3] = CHAN[ben];
-            if (ngoi.chan && c1 && c2 && c3) ikHaiXuong(c1, c2, c3, ngoi.chan[ben], cuc.copy(LEN).multiplyScalar(0.7).addScaledVector(ngoi.truoc, 1).addScaledVector(ngoi.trai, dau * 0.3));
+            if (ngoi.chan && c1 && c2 && c3) ikHaiXuong(c1, c2, c3, ngoi.chan[ben], cuc.copy(ngoi.len ?? LEN).multiplyScalar(0.7).addScaledVector(ngoi.truoc, 1).addScaledVector(ngoi.trai, dau * 0.3));
           }
         },
         soDo() {
@@ -164,6 +246,20 @@ export const napBoNhanVat = (): BoNhanVat => {
           const o = (ten: string) => xuong.get(ten)?.getWorldPosition(new THREE.Vector3()) ?? null;
           return { vai: o('upperarm_l'), dau: o('head'), chau: o('pelvis'), tayTrai: o('hand_l'), tayPhai: o('hand_r'), chanTrai: o('foot_l'), chanPhai: o('foot_r') };
         },
+        tuThe() {
+          nhom.updateMatrixWorld(true);
+          const [qd, ql] = [soVoiThan('head'), soVoiThan('spine_03')];
+          const [d0, l0] = [nghi.get('head'), nghi.get('spine_03')];
+          const [dau, ch, tt, tp] = [xuong.get('head'), xuong.get('pelvis'), xuong.get('hand_l'), xuong.get('hand_r')];
+          if (!qd || !ql || !d0 || !l0 || !dau || !ch || !tt || !tp) return null;
+          const trong = (o: THREE.Object3D) => nhom.worldToLocal(o.getWorldPosition(new THREE.Vector3()));
+          const [pd, pc, pt, pp] = [trong(dau), trong(ch), trong(tt), trong(tp)];
+          const doGoc = (a: THREE.Quaternion, b: THREE.Quaternion) => (a.angleTo(b) * 180) / Math.PI;
+          // Hệ riêng của nhóm: nhân vật nhìn về -Z, bên trái là -X.
+          return { gocDau: doGoc(qd, d0), gocLung: doGoc(ql, l0), dauLech: -(pd.x - pc.x), dauTruoc: -(pd.z - pc.z), dauCao: pd.y - pc.y, tay: [pt.x, pt.y, pt.z, pp.x, pp.y, pp.z] };
+        },
+        datLuoiDong(ten, co) { if (dong.get(ten) === co) return; dong.set(ten, co); apHien(); },
+        anDau(co) { if (dauAn === co) return; dauAn = co; apHien(); },
         huy() { tron.stopAllAction(); for (const v of rieng) v.dispose(); },
       };
     },

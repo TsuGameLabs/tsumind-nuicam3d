@@ -7,8 +7,14 @@
  */
 export type GioiTinh = 'nam' | 'nu';
 export type Dang = 'gay' | 'vua' | 'dam';
-export type KieuToc = 'ngan' | 'dai' | 'bui' | 'duoi-ngua';
-export type TrangPhuc = 'du-khach' | 'trekking' | 'ao-ba-ba' | 'ao-dai' | 'khmer';
+export type KieuToc = 'ngan' | 'dai' | 'bui' | 'duoi-ngua' | 'tet' | 'bob-dai' | 'cat-cao';
+/** Trang phục người chơi CHỌN được. */
+export type TrangPhucChon = 'du-khach' | 'trekking' | 'ao-ba-ba' | 'ao-dai' | 'khmer';
+/** `cskv` = đồng phục Cảnh sát khu vực: CHỈ nhân vật tự động mặc, người chơi không chọn được (`chuanHoa` không nhận). */
+export type TrangPhuc = TrangPhucChon | 'cskv';
+/** Phụ kiện (đợt 2 ngày 13/10/2026, Phase 4). Lên xe máy / xe đạp điện thì nhân vật TỰ đội mũ bảo hiểm. */
+export type Mu = 'khong' | 'non-la' | 'luoi-trai' | 'tai-beo' | 'bao-hiem';
+export type CheMat = 'khong' | 'khau-trang' | 'khan';
 
 export interface CauHinhNhanVat {
   gioiTinh: GioiTinh;
@@ -23,6 +29,8 @@ export interface CauHinhNhanVat {
   trangPhuc: TrangPhuc;
   /** Chỉ số trong `MAU_AO` - màu chính của bộ trang phục. */
   mauAo: number;
+  mu: Mu;
+  che: CheMat;
 }
 
 /**
@@ -42,8 +50,12 @@ export const TEN_MAU_AO = ['Màu áo xanh dương', 'Màu áo cam đất', 'Màu
 
 export const NHAN_GIOI_TINH: Record<GioiTinh, string> = { nam: 'Nam', nu: 'Nữ' };
 export const NHAN_DANG: Record<Dang, string> = { gay: 'Gầy', vua: 'Vừa', dam: 'Đậm' };
-export const NHAN_TOC: Record<KieuToc, string> = { ngan: 'Tóc ngắn', dai: 'Tóc dài', bui: 'Tóc búi', 'duoi-ngua': 'Đuôi ngựa' };
-export const NHAN_TRANG_PHUC: Record<TrangPhuc, string> = {
+export const NHAN_TOC: Record<KieuToc, string> = {
+  ngan: 'Tóc ngắn', dai: 'Tóc dài', bui: 'Tóc bob ngắn', 'duoi-ngua': 'Đuôi ngựa', tet: 'Tóc tết', 'bob-dai': 'Tóc bob dài', 'cat-cao': 'Tóc cắt cao',
+};
+export const NHAN_MU: Record<Mu, string> = { khong: 'Không đội mũ', 'non-la': 'Nón lá', 'luoi-trai': 'Mũ lưỡi trai', 'tai-beo': 'Mũ tai bèo', 'bao-hiem': 'Mũ bảo hiểm' };
+export const NHAN_CHE_MAT: Record<CheMat, string> = { khong: 'Không che mặt', 'khau-trang': 'Khẩu trang', khan: 'Khăn che nắng' };
+export const NHAN_TRANG_PHUC: Record<TrangPhucChon, string> = {
   'du-khach': 'Du khách hiện đại', trekking: 'Trekking / leo núi', 'ao-ba-ba': 'Áo bà ba', 'ao-dai': 'Áo dài',
   // Bản GIẢN LƯỢC (người dùng chốt 13/10/2026): xà rông + áo + khăn krama rằn, màu trầm, không hoa văn tôn giáo. Là minh hoạ -
   // sửa khi có người am hiểu văn hoá Khmer góp ý.
@@ -51,15 +63,15 @@ export const NHAN_TRANG_PHUC: Record<TrangPhuc, string> = {
 };
 
 /** Tỉ lệ người TỰ ĐỘNG mặc từng bộ (cộng lại = 1). Núi Cấm có đông đồng bào Khmer nên khoảng một phần năm mặc xà rông. */
-export const TI_LE_TRANG_PHUC: Array<[TrangPhuc, number]> = [['du-khach', 0.3], ['trekking', 0.15], ['ao-ba-ba', 0.25], ['ao-dai', 0.1], ['khmer', 0.2]];
+export const TI_LE_TRANG_PHUC: Array<[TrangPhucChon, number]> = [['du-khach', 0.3], ['trekking', 0.15], ['ao-ba-ba', 0.25], ['ao-dai', 0.1], ['khmer', 0.2]];
 /** Chọn trang phục cho người tự động từ một số ngẫu nhiên tất định trong [0, 1). */
-export const trangPhucTuDong = (r: number): TrangPhuc => {
+export const trangPhucTuDong = (r: number): TrangPhucChon => {
   let tong = 0;
   for (const [ten, tl] of TI_LE_TRANG_PHUC) { tong += tl; if (r < tong) return ten; }
   return 'du-khach';
 };
 
-export const MAC_DINH: CauHinhNhanVat = { gioiTinh: 'nam', dang: 'vua', cao: 1.68, da: 1, toc: 'ngan', mauToc: 0, trangPhuc: 'du-khach', mauAo: 0 };
+export const MAC_DINH: CauHinhNhanVat = { gioiTinh: 'nam', dang: 'vua', cao: 1.68, da: 1, toc: 'ngan', mauToc: 0, trangPhuc: 'du-khach', mauAo: 0, mu: 'khong', che: 'khong' };
 
 const trong = <T extends string>(x: unknown, ds: Record<T, string>, md: T): T => (typeof x === 'string' && x in ds ? (x as T) : md);
 const chiSo = (x: unknown, dai: number, md: number): number => {
@@ -78,8 +90,10 @@ export const chuanHoa = (tho: unknown): CauHinhNhanVat => {
     da: chiSo(t.da, MAU_DA.length, MAC_DINH.da),
     toc: trong(t.toc, NHAN_TOC, MAC_DINH.toc),
     mauToc: chiSo(t.mauToc, MAU_TOC.length, MAC_DINH.mauToc),
-    trangPhuc: trong(t.trangPhuc, NHAN_TRANG_PHUC, MAC_DINH.trangPhuc),
+    trangPhuc: trong(t.trangPhuc, NHAN_TRANG_PHUC, MAC_DINH.trangPhuc as TrangPhucChon),
     mauAo: chiSo(t.mauAo, MAU_AO.length, MAC_DINH.mauAo),
+    mu: trong(t.mu, NHAN_MU, MAC_DINH.mu),
+    che: trong(t.che, NHAN_CHE_MAT, MAC_DINH.che),
   };
 };
 

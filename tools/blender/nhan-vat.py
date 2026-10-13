@@ -51,6 +51,41 @@ macro = {'gender': 0.0 if NU else 1.0, 'age': 0.5, 'muscle': 0.4 if NU else 0.42
 # `feet_on_ground=False`: do 13/10/2026 - bat len (kem bang macro) thi LUOI duoc nang 0,82 m nhung khung xuong dung sau do van nam
 # quanh goc toa do -> xuong lech khoi than, moi phep xoay quay quanh sai diem. De ca hai o tam roi tu nang o duoi.
 than = HumanService.create_human(mask_helpers=True, detailed_helpers=True, extra_vertex_groups=True, feet_on_ground=False, scale=0.1, macro_detail_dict=macro)
+# ---- KHUON MAT NGUOI VIET (dot 2 ngay 13/10/2026, Phase 4). Macro "asian" cua MakeHuman cho net Dong A chung chung; cac muc tieu duoi
+# day keo ve net thuong gap o nguoi Viet: mat hai mi lot / mi don (epicanthus), duoi mat hoi xech, song mui thap va ngan hon, canh mui
+# no hon, go ma hoi cao, cam gon, khuon mat trai xoan (nu) / hoi vuong (nam), khoe mieng hoi nhech (net than thien). Trong so NHO -
+# cong nhieu muc tieu lon la mat meo. Kiem bang anh ket xuat can mat (`-mat.png`).
+from bl_ext.user_default.mpfb.services.targetservice import TargetService
+MUC_TIEU = LocationService.get_mpfb_data('targets')
+
+
+def muc_tieu(nhom, ten, w):
+    d = os.path.join(MUC_TIEU, nhom, ten + '.target.gz')
+    if not os.path.exists(d):
+        print('THIEU MUC TIEU', nhom, ten)
+        return
+    TargetService.load_target(than, d, weight=w, name=ten)
+
+
+for ben in 'lr':
+    muc_tieu('eyes', ben + '-eye-epicanthus-in', 0.5)
+    muc_tieu('eyes', ben + '-eye-eyefold-down', 0.3)
+    muc_tieu('eyes', ben + '-eye-corner2-up', 0.22)
+    muc_tieu('eyes', ben + '-eye-height2-decr', 0.12)
+    muc_tieu('cheek', ben + '-cheek-bones-incr', 0.3)
+muc_tieu('nose', 'nose-scale-depth-decr', 0.35)
+muc_tieu('nose', 'nose-hump-decr', 0.3)
+muc_tieu('nose', 'nose-flaring-incr', 0.28)
+muc_tieu('nose', 'nose-scale-horiz-incr', 0.18)
+muc_tieu('nose', 'nose-point-up', 0.12)
+muc_tieu('head', 'head-oval' if NU else 'head-square', 0.35 if NU else 0.18)
+muc_tieu('head', 'head-round', 0.15)
+muc_tieu('chin', 'chin-prominent-decr', 0.2)
+if NU:
+    muc_tieu('chin', 'chin-width-decr', 0.2)
+muc_tieu('mouth', 'mouth-angles-up', 0.3)
+muc_tieu(os.path.join('expression', 'units', 'asian'), 'mouth-corner-puller', 0.18)
+
 chon(than)
 # Gop khoa hinh macro ngay tu dau: moi buoc sau (khung xuong, toc, giay, quan ao) deu do tren dung hinh cuoi cung.
 if than.data.shape_keys:
@@ -62,7 +97,14 @@ rig = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 kw = dict(subdiv_levels=0, material_type='GAMEENGINE')
 HumanService.add_mhclo_asset(tep('eyes', 'low-poly', 'low-poly.mhclo'), than, asset_type='Eyes', **kw)
 HumanService.add_mhclo_asset(tep('clothes', 'shoes02', 'shoes02.mhclo'), than, asset_type='Clothes', **kw)
-TOC = {'toc-ngan': 'short04' if NU else 'short02', 'toc-dai': 'long01', 'toc-bui': 'bob01', 'toc-duoi-ngua': 'ponytail01'}
+# Long may + long mi: truoc dot 2 nhan vat KHONG co long may - khuon mat tro tro, kho ra net nguoi.
+for loai, tai_san, ten_moi in (('Eyebrows', 'eyebrow001' if NU else 'eyebrow006', 'long-may'), ('Eyelashes', 'eyelashes01', 'long-mi')):
+    truoc = set(bpy.data.objects)
+    HumanService.add_mhclo_asset(tep(loai.lower(), tai_san, tai_san + '.mhclo'), than, asset_type=loai, **kw)
+    for o in set(bpy.data.objects) - truoc:
+        o.name = ten_moi
+TOC = {'toc-ngan': 'short04' if NU else 'short02', 'toc-dai': 'long01', 'toc-bui': 'bob01', 'toc-duoi-ngua': 'ponytail01',
+       'toc-tet': 'braid01', 'toc-bob-dai': 'bob02', 'toc-cat-cao': 'short01' if NU else 'short03'}
 for ten, tai_san in TOC.items():
     truoc = set(bpy.data.objects)
     HumanService.add_mhclo_asset(tep('hair', tai_san, tai_san + '.mhclo'), than, asset_type='Hair', **kw)
@@ -116,7 +158,7 @@ def vat_lieu_tron(ten, hai_mat=True):
     return vl
 
 
-def may_do(ten, la_cua, phong, min_=2, ngan_sach=1500):
+def may_do(ten, la_cua, phong, min_=2, ngan_sach=1500, gau_phang=None):
     """Chep cac mat cua than ma `la_cua(tam mat, xuong troi cua tung dinh)` nhan, day phong `phong` met, lam min, giam luoi."""
     ob = than.copy()
     ob.data = than.data.copy()
@@ -127,6 +169,11 @@ def may_do(ten, la_cua, phong, min_=2, ngan_sach=1500):
     dl = bm.verts.layers.deform.verify()
     bo = [f for f in bm.faces if not la_cua(f.calc_center_median(), [xuong_troi(v, dl) for v in f.verts])]
     bmesh.ops.delete(bm, geom=bo, context='FACES')
+    # Gau ao cat theo TAM MAT nen mep duoi lom chom rang cua: keo cac dinh mep gan gau ve dung mot do cao.
+    if gau_phang is not None:
+        for v in bm.verts:
+            if v.is_boundary and v.co.z < gau_phang + 0.05:
+                v.co.z = gau_phang
     bm.normal_update()
     for v in bm.verts:
         v.co += v.normal * phong
@@ -150,12 +197,18 @@ VAI = {b: xuong['upperarm_' + b].head_local for b in 'lr'}
 KHUYU = {b: xuong['upperarm_' + b].tail_local for b in 'lr'}
 
 
-def vung_ao(tay_dai):
+def vung_ao(tay_dai, gau=None, co=None, phu_dui=False):
+    """`gau` = do cao gau ao (mac dinh ngay tren hang); `co` = do cao co ao; `phu_dui` = gau thap hon hang (ao ba ba) thi nhan ca
+    phan tren cua dui."""
+    gau = Z_HANG + 0.085 if gau is None else gau
+    co = Z_CO if co is None else co
+    than_tren = THAN_TREN + (('thigh_l', 'thigh_r') if phu_dui else ()) + (('neck_01',) if co > Z_CO else ())
+
     def f(tam, ds):
         # Gau ao cat NGANG ngay tren hang: lay xuong thap hon thi vung chau giua hai dui keo gau thanh hinh chu V nhu ao lien quan.
-        if tam.z > Z_CO or tam.z < Z_HANG + 0.085:
+        if tam.z > co or tam.z < gau:
             return False
-        if all(x in THAN_TREN for x in ds):
+        if all(x in than_tren for x in ds):
             return True
         for b in 'lr':
             if all(x in ('upperarm_' + b, 'clavicle_' + b, 'spine_03', 'spine_02') or (tay_dai and x == 'lowerarm_' + b) for x in ds):
@@ -174,48 +227,79 @@ def vung_quan(tam, ds):
 
 # Ao PHAI phong hon quan ro ret: hai lop chong nhau o hong, phong ngang nhau thi lam min xong chung dan vao nhau (loang lo).
 may_do('quan', vung_quan, 0.014, min_=3)
-may_do('ao-ngan-tay', vung_ao(False), 0.034, min_=7)
-may_do('ao-dai-tay', vung_ao(True), 0.036, min_=8, ngan_sach=1900)
+may_do('ao-ngan-tay', vung_ao(False), 0.034, min_=7, gau_phang=Z_HANG + 0.09)
+may_do('ao-dai-tay', vung_ao(True), 0.036, min_=8, ngan_sach=1900, gau_phang=Z_HANG + 0.09)
+# ---- MOI BO MOT LUOI RIENG (dot 2 ngay 13/10/2026, Phase 4). Truoc day trekking / ao ba ba / ao dai / Khmer dung CHUNG luoi
+# `ao-dai-tay`, chi khac mau quan - chon bo nao trong cung nhu nhau.
+# Ao ba ba: rong, gau PHU qua hang, mac voi quan ong rong.
+may_do('ao-ba-ba', vung_ao(True, gau=Z_HANG - 0.07, phu_dui=True), 0.066, min_=9, ngan_sach=1900, gau_phang=Z_HANG - 0.06)
+may_do('quan-rong', vung_quan, 0.038, min_=6)
 
-# Ta ao dai: hai dai vai phang truoc / sau tu eo xuong qua goi, rong ngang hong; hang tren bam xuong chau, cang xuong cang bam dui.
-def ta_ao_dai():
-    me = bpy.data.meshes.new('ta-ao-dai')
-    ob = bpy.data.objects.new('ta-ao-dai', me)
+# ---- AO DAI LIEN TA (dot 2 ngay 13/10/2026, Phase 4). Truoc day ta ao la HAI TAM PHANG dat o y co dinh truoc / sau nguoi - khong om
+# than, khong noi voi than ao: nhin nhu hai o vuong treo lo lung. Nay: than ao om sat co co dung + mot ONG vay do tu chinh than
+# (nhu xa rong) bat dau TREN gau than ao, xe hai ben tu hang xuong thanh ta truoc / ta sau; gop voi than ao thanh MOT luoi.
+Z_EO = Z_HANG + 0.2
+muot_ = lambda x: max(0.0, min(1.0, x)) ** 2 * (3 - 2 * max(0.0, min(1.0, x)))
+
+
+def ao_dai():
+    than_ao = may_do('ao-dai', vung_ao(True, gau=Z_EO - 0.03, co=Z_CO + 0.035), 0.026, min_=6, ngan_sach=1700)
+    me = bpy.data.meshes.new('ta')
+    ob = bpy.data.objects.new('ta', me)
     bpy.context.scene.collection.objects.link(ob)
     bm = bmesh.new()
-    z0, z1 = Z_HANG + 0.17, Z_MAT_CA + 0.1
-    rong = abs(xuong['thigh_l'].head_local.x) * 2 + 0.05
-    hang = []
-    for dau, y_eo in ((-1, -0.155), (1, 0.145)):
-        for i in range(6):
-            t = i / 5
-            z = z0 + (z1 - z0) * t
-            y = y_eo + dau * 0.035 * t
-            hang.append((bm.verts.new((-rong / 2 * (1 - 0.1 * t), y, z)), bm.verts.new((0, y + dau * 0.012, z)), bm.verts.new((rong / 2 * (1 - 0.1 * t), y, z)), t))
-    for k in (0, 6):
-        for i in range(5):
-            a, b = hang[k + i], hang[k + i + 1]
-            bm.faces.new((a[0], a[1], b[1], b[0]))
-            bm.faces.new((a[1], a[2], b[2], b[1]))
+    z0, z1 = Z_EO + 0.03, Z_MAT_CA + 0.1
+    z_xe = Z_HANG + 0.13                     # tu day xuong ao xe hai ben
+    z_goi = xuong['calf_l'].head_local.z
+    HANG, MUI = 11, 20
+    rx_h, yt_h, ys_h = mat_cat(Z_HANG + 0.06)
+    vong = []
+    for i in range(HANG):
+        t = i / (HANG - 1)
+        z = z0 + (z1 - z0) * t
+        rx, yt, ys = mat_cat(z)
+        if z < Z_HANG + 0.06:
+            rx = max(rx, rx_h * (0.96 + 0.05 * t))
+            yt, ys = min(yt, yt_h * (0.95 + 0.08 * t)), max(ys, ys_h * (0.95 + 0.08 * t))
+        # Sat than o eo (trung voi than ao phong 2,6 cm), xoe dan xuong duoi.
+        # Phai NGOAI quan ong rong (phong 3,8 cm) tu hang tro xuong.
+        le = 0.03 + 0.045 * muot_((z0 - z) / 0.16) + 0.025 * t
+        cy, ry = (yt + ys) / 2, (ys - yt) / 2 + le
+        rx += le
+        vong.append((z, [bm.verts.new((rx * math.sin(2 * math.pi * k / MUI), cy - ry * math.cos(2 * math.pi * k / MUI), z)) for k in range(MUI)]))
+    # Mui k = 0 la chinh giua TRUOC, k = MUI/2 la giua SAU; hai ben hong la k = MUI/4 va 3MUI/4. Duoi `z_xe` bo cac mat o hai ben hong.
+    hong = {MUI // 4 - 1, MUI // 4, 3 * MUI // 4 - 1, 3 * MUI // 4}
+    for i in range(HANG - 1):
+        for k in range(MUI):
+            if vong[i][0] < z_xe and k in hong:
+                continue
+            bm.faces.new((vong[i][1][k], vong[i][1][(k + 1) % MUI], vong[i + 1][1][(k + 1) % MUI], vong[i + 1][1][k]))
+    for v in [v for v in bm.verts if not v.link_faces]:
+        bm.verts.remove(v)
+    bm.normal_update()
     bm.to_mesh(me)
     bm.free()
-    g = {n: ob.vertex_groups.new(name=n) for n in ('pelvis', 'thigh_l', 'thigh_r')}
+    g = {n: ob.vertex_groups.new(name=n) for n in ('spine_01', 'pelvis', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r')}
     for v in me.vertices:
         t = max(0.0, min(1.0, (z0 - v.co.z) / (z0 - z1)))
-        dui = min(0.9, t * 1.6)
-        g['pelvis'].add([v.index], 1 - dui, 'REPLACE')
-        tl = 0.5 + max(-0.5, min(0.5, v.co.x / rong))
-        g['thigh_l'].add([v.index], dui * tl, 'REPLACE')
-        g['thigh_r'].add([v.index], dui * (1 - tl), 'REPLACE')
+        dui = min(0.9, max(0.0, (Z_HANG + 0.1 - v.co.z) / 0.3))
+        bap = 0.45 * max(0.0, min(1.0, (z_goi - v.co.z) / max(0.01, z_goi - z1)))
+        eo = max(0.0, min(1.0, (v.co.z - (Z_HANG + 0.12)) / 0.12))
+        tl = 0.5 + max(-0.5, min(0.5, v.co.x / (rx_h * 1.6)))
+        g['spine_01'].add([v.index], (1 - dui) * eo, 'REPLACE')
+        g['pelvis'].add([v.index], (1 - dui) * (1 - eo), 'REPLACE')
+        for ben, w in (('l', tl), ('r', 1 - tl)):
+            g['thigh_' + ben].add([v.index], dui * w * (1 - bap), 'REPLACE')
+            g['calf_' + ben].add([v.index], dui * w * bap, 'REPLACE')
+    me.materials.append(than_ao.data.materials[0])
     for p_ in me.polygons:
         p_.use_smooth = True
-    me.materials.append(vat_lieu_tron('ta-ao-dai'))
-    ob.parent = rig
-    ob.modifiers.new('xuong', 'ARMATURE').object = rig
-    return ob
-
-
-ta_ao_dai()
+    bpy.ops.object.select_all(action='DESELECT')
+    ob.select_set(True)
+    than_ao.select_set(True)
+    bpy.context.view_layer.objects.active = than_ao
+    bpy.ops.object.join()
+    return than_ao
 
 
 # ---- TRANG PHUC KHMER GIAN LUOC (quyet dinh nguoi dung 13/10/2026): xa rong + khan krama ran, KHONG hoa van ton giao. Minh hoa,
@@ -357,6 +441,260 @@ def khan_krama():
 
 xa_rong()
 khan_krama()
+ao_dai()
+
+# ---- PHU KIEN + DONG PHUC + DAO CU (dot 2 ngay 13/10/2026, Phase 4). Dung bang ma quanh DAU / THAN do tu chinh luoi nen vua moi voc dang.
+# Mau to theo DINH (`chung.Luoi`); ban do nhan them mau cho vai mon (mu bao hiem, khau trang).
+from chung import Luoi, mau as mau_hex
+
+_ix_dau = than.vertex_groups['head'].index
+_dinh_dau = [v.co.copy() for v in than.data.vertices if any(g.group == _ix_dau and g.weight > 0.6 for g in v.groups)]
+_toc = [o.matrix_world @ v.co for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('toc-') for v in o.data.vertices]
+DAU_X = max(abs(c.x) for c in _dinh_dau)
+DAU_YT, DAU_YS = min(c.y for c in _dinh_dau), max(c.y for c in _dinh_dau)
+DAU_ZD, DAU_ZC = max(c.z for c in _dinh_dau), min(c.z for c in _dinh_dau)
+DAU_CY = (DAU_YT + DAU_YS) / 2
+# Mu phai trum duoc ca TOC: lay kich thuoc lon hon giua dau va cac kieu toc (phan tren vanh mu).
+_toc_tren = [c for c in _toc if c.z > DAU_ZD - 0.09]
+MU_RX = max(DAU_X, max((abs(c.x) for c in _toc_tren), default=0)) + 0.012
+MU_RY = max((DAU_YS - DAU_YT) / 2, max((abs(c.y - DAU_CY) for c in _toc_tren), default=0)) + 0.012
+MU_ZD = max(DAU_ZD, max((c.z for c in _toc), default=0)) + 0.012
+_mat = next(o for o in bpy.data.objects if o.name == 'mat')
+Z_MAT = sum((_mat.matrix_world @ v.co).z for v in _mat.data.vertices) / len(_mat.data.vertices)
+print('DAU', round(DAU_X, 3), round(DAU_YT, 3), round(DAU_YS, 3), round(DAU_ZD, 3), round(DAU_ZC, 3), 'mat', round(Z_MAT, 3), 'mu', round(MU_RX, 3), round(MU_RY, 3), round(MU_ZD, 3))
+
+
+def gan_mot_xuong(ob, bang):
+    """`bang` = ten xuong (moi dinh trong so 1) hoac ham (toa do dinh) -> {ten xuong: trong so}."""
+    g = {}
+    for v in ob.data.vertices:
+        w = {bang: 1.0} if isinstance(bang, str) else bang(v.co)
+        for ten, x in w.items():
+            if x <= 0:
+                continue
+            if ten not in g:
+                g[ten] = ob.vertex_groups.new(name=ten)
+            g[ten].add([v.index], x, 'REPLACE')
+    for p_ in ob.data.polygons:
+        p_.use_smooth = True
+    ob.parent = rig
+    ob.modifiers.new('xuong', 'ARMATURE').object = rig
+    return ob
+
+
+def vom(L, z_vanh, mau_, rx=None, ry=None, zd=None, hang=5, mui=16, nghieng=0.0):
+    """Vom mu: nua e-lip-xoit tu vanh `z_vanh` len dinh. Tra vong vanh (danh sach toa do) de noi vanh / luoi trai."""
+    rx, ry, zd = rx or MU_RX, ry or MU_RY, zd or MU_ZD
+    vongs = []
+    for i in range(hang):
+        f = (math.pi / 2) * i / hang
+        vongs.append([Vector((rx * math.cos(f) * math.sin(2 * math.pi * k / mui), DAU_CY - ry * math.cos(f) * math.cos(2 * math.pi * k / mui),
+                              z_vanh + (zd - z_vanh) * math.sin(f) + nghieng * math.cos(2 * math.pi * k / mui) * math.cos(f))) for k in range(mui)])
+    dinh = Vector((0, DAU_CY, zd))
+    for i in range(hang - 1):
+        for k in range(mui):
+            L.mat([vongs[i][k], vongs[i][(k + 1) % mui], vongs[i + 1][(k + 1) % mui], vongs[i + 1][k]], mau_)
+    for k in range(mui):
+        L.mat([vongs[-1][k], vongs[-1][(k + 1) % mui], dinh], mau_)
+    return vongs[0]
+
+
+def vanh(L, vong, ra, xuong_, mau_, chi_truoc=None):
+    """Vanh mu: tu vong `vong` xoe ra `ra` met va ha `xuong_` met. `chi_truoc` = nua goc (rad) quanh chinh giua TRUOC (luoi trai)."""
+    n = len(vong)
+    ngoai = []
+    for k, c in enumerate(vong):
+        goc = 2 * math.pi * k / n
+        lech = min(goc, 2 * math.pi - goc)
+        he = 1.0 if chi_truoc is None else max(0.0, math.cos(lech / chi_truoc * math.pi / 2)) if lech < chi_truoc else 0.0
+        h = Vector((c.x, c.y - DAU_CY, 0))
+        h = h.normalized() if h.length > 1e-6 else Vector((0, -1, 0))
+        ngoai.append(c + h * ra * he + Vector((0, 0, -xuong_ * he)))
+    for k in range(n):
+        j = (k + 1) % n
+        if (ngoai[k] - vong[k]).length < 1e-4 and (ngoai[j] - vong[j]).length < 1e-4:
+            continue
+        L.mat([vong[k], ngoai[k], ngoai[j], vong[j]], mau_)
+
+
+def non_la():
+    L = Luoi()
+    rom, rom_toi = mau_hex('#e6d7a3'), mau_hex('#cdbb84')
+    dinh = Vector((0, DAU_CY, MU_ZD + 0.14))
+    n, bk, z = 18, 0.24, MU_ZD - 0.035
+    v = [Vector((bk * math.sin(2 * math.pi * k / n), DAU_CY - bk * math.cos(2 * math.pi * k / n), z)) for k in range(n)]
+    for k in range(n):
+        L.mat([v[k], v[(k + 1) % n], dinh], rom if k % 2 else rom_toi)
+    # Quai non: dai mong tu hai ben vanh xuong duoi cam.
+    for dau in (-1, 1):
+        L.dai([Vector((dau * 0.16, DAU_CY, z)), Vector((dau * (DAU_X + 0.01), DAU_CY - 0.01, DAU_ZC + 0.05)), Vector((0, DAU_YT + 0.035, DAU_ZC - 0.012))], 0.012, mau_hex('#7a2d3a'))
+    return gan_mot_xuong(L.thanh_doi_tuong('non-la', hai_mat=True), 'head')
+
+
+def mu_luoi_trai():
+    L = Luoi()
+    v = vom(L, MU_ZD - 0.085, mau_hex('#ffffff'))
+    vanh(L, v, 0.085, 0.012, mau_hex('#d9d9d9'), chi_truoc=1.05)
+    return gan_mot_xuong(L.thanh_doi_tuong('mu-luoi-trai', hai_mat=True), 'head')
+
+
+def mu_tai_beo():
+    L = Luoi()
+    v = vom(L, MU_ZD - 0.075, mau_hex('#8f8159'))
+    vanh(L, v, 0.07, 0.035, mau_hex('#7c6f4b'))
+    return gan_mot_xuong(L.thanh_doi_tuong('mu-tai-beo', hai_mat=True), 'head')
+
+
+def mu_bao_hiem():
+    L = Luoi()
+    v = vom(L, MU_ZD - 0.115, mau_hex('#ffffff'), rx=MU_RX + 0.028, ry=MU_RY + 0.028, zd=MU_ZD + 0.028, hang=6)
+    vanh(L, v, 0.045, 0.006, mau_hex('#2a2d33'), chi_truoc=0.9)
+    # Vien duoi + quai cam.
+    vanh(L, v, 0.004, 0.012, mau_hex('#2a2d33'))
+    for dau in (-1, 1):
+        L.dai([Vector((dau * (MU_RX + 0.02), DAU_CY + 0.01, MU_ZD - 0.115)), Vector((dau * (DAU_X + 0.006), DAU_CY - 0.02, DAU_ZC + 0.03)), Vector((0, DAU_YT + 0.03, DAU_ZC - 0.012))], 0.014, mau_hex('#1b1c20'))
+    return gan_mot_xuong(L.thanh_doi_tuong('mu-bao-hiem', hai_mat=True), 'head')
+
+
+def mu_kepi():
+    """Mu ke-pi Cong an nhan dan (minh hoa): than mu mau co ua, nep do quanh mu, luoi trai den, cong an hieu o chinh giua truoc."""
+    L = Luoi()
+    co_ua, do, den, vang = mau_hex('#7f8552'), mau_hex('#b3261e'), mau_hex('#15161a'), mau_hex('#e0b23a')
+    n = 18
+    zv = MU_ZD - 0.07
+    def vong(rx, ry, z, nang=0.0):
+        return [Vector((rx * math.sin(2 * math.pi * k / n), DAU_CY - ry * math.cos(2 * math.pi * k / n), z + nang * max(0.0, math.cos(2 * math.pi * k / n)))) for k in range(n)]
+    v0, v1 = vong(MU_RX, MU_RY, zv), vong(MU_RX, MU_RY, zv + 0.022)
+    v2 = vong(MU_RX + 0.004, MU_RY + 0.004, zv + 0.05)
+    v3 = vong(MU_RX + 0.04, MU_RY + 0.04, zv + 0.095, nang=0.03)
+    for a, b, m in ((v0, v1, do), (v1, v2, co_ua), (v2, v3, co_ua)):
+        for k in range(n):
+            L.mat([a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]], m)
+    tam = Vector((0, DAU_CY, zv + 0.1))
+    for k in range(n):
+        L.mat([v3[k], v3[(k + 1) % n], tam], co_ua)
+    vanh(L, v0, 0.07, 0.022, den, chi_truoc=1.0)
+    # Cong an hieu: dia vang, giua do (khong ve chi tiet quoc huy).
+    c = Vector((0, DAU_CY - MU_RY - 0.012, zv + 0.062))
+    for bk, m, lui in ((0.024, vang, 0.0), (0.012, do, 0.002)):
+        L.mat([c + Vector((bk * math.cos(2 * math.pi * k / 10), -lui, bk * math.sin(2 * math.pi * k / 10))) for k in range(10)], m)
+    return gan_mot_xuong(L.thanh_doi_tuong('mu-kepi', hai_mat=True), 'head')
+
+
+for f in (non_la, mu_luoi_trai, mu_tai_beo, mu_bao_hiem, mu_kepi):
+    f()
+
+# Khau trang / khan che mat: chep chinh cac mat cua KHUON MAT roi day phong - om khit moi khuon mat.
+DAU_CO = ('head', 'neck_01')
+may_do('khau-trang', lambda tam, ds: all(x in DAU_CO for x in ds) and tam.y < DAU_YT + 0.085 and DAU_ZC - 0.012 < tam.z < Z_MAT - 0.024, 0.007, min_=2, ngan_sach=500)
+may_do('khan-che-mat', lambda tam, ds: all(x in DAU_CO + ('spine_03', 'clavicle_l', 'clavicle_r') for x in ds) and Z_CO - 0.035 < tam.z < Z_MAT - 0.022, 0.013, min_=4, ngan_sach=900)
+
+
+def ba_lo():
+    L = Luoi()
+    xanh, toi = mau_hex('#3f5d3b'), mau_hex('#2c3f2a')
+    z_d, z_t = xuong['spine_01'].head_local.z + 0.02, xuong['spine_03'].tail_local.z - 0.02
+    _, yt, ys = mat_cat((z_d + z_t) / 2, 0.06)
+    L.hop((0, ys + 0.09, z_d), (0.27, 0.13, z_t - z_d), xanh)
+    L.hop((0, ys + 0.165, z_d + 0.04), (0.2, 0.03, (z_t - z_d) * 0.42), toi)
+    z_vai = xuong['clavicle_l'].head_local.z + 0.05
+    for dau in (-1, 1):
+        x = dau * 0.085
+        L.dai([Vector((x, ys + 0.03, z_t - 0.02)), Vector((x, (yt + ys) / 2, z_vai + 0.012)), Vector((x, yt - 0.045, z_vai - 0.1)), Vector((x * 1.25, yt - 0.04, z_d + 0.1)), Vector((x * 1.5, ys + 0.03, z_d + 0.03))], 0.04, toi)
+    return gan_mot_xuong(L.thanh_doi_tuong('ba-lo', hai_mat=True), lambda c: {'spine_03': 0.6, 'spine_02': 0.4} if c.z > (z_d + z_t) / 2 else {'spine_02': 0.5, 'spine_01': 0.5})
+
+
+def may_anh():
+    """May anh: hop den + ong kinh, gan vao DAU o ngay truoc mat (luon dung cho du tay o dau) - ban do chi hien khi dang chup."""
+    L = Luoi()
+    den, xam = mau_hex('#1b1c20'), mau_hex('#5a5d63')
+    y = DAU_YT - 0.075
+    L.hop((0, y, Z_MAT - 0.04), (0.125, 0.05, 0.08), den)
+    L.tru(Vector((0, y - 0.025, Z_MAT)), Vector((0, y - 0.075, Z_MAT)), 0.03, 0.027, xam, canh=10, nap=True)
+    L.hop((0.035, y, Z_MAT + 0.04), (0.035, 0.03, 0.012), xam)
+    return gan_mot_xuong(L.thanh_doi_tuong('may-anh', hai_mat=True), 'head')
+
+
+def cskv_phu_hieu():
+    """Cap hieu DAI UY Canh sat nhan dan (minh hoa): nen do, MOT vach vang doc cau vai, BON sao vang; that lung den, khoa vang."""
+    L = Luoi()
+    do, vang, den = mau_hex('#b3261e'), mau_hex('#f0c23c'), mau_hex('#15161a')
+    for ben in 'lr':
+        b = xuong['clavicle_' + ben]
+        a, c = b.head_local, b.tail_local
+        huong = (c - a)
+        dai_ = huong.length
+        huong.normalize()
+        ngang = Vector((0, 1, 0))
+        len_ = Vector((0, 0, 0.052))
+        p0, p1 = a + huong * dai_ * 0.3 + len_, a + huong * dai_ * 1.02 + len_ - Vector((0, 0, 0.012))
+        def o(t, lech, cao=0.0):
+            return p0 + (p1 - p0) * t + ngang * lech + Vector((0, 0, cao))
+        L.mat([o(0, -0.026), o(1, -0.03), o(1, 0.03), o(0, 0.026)], do)
+        L.mat([o(0.02, -0.004, 0.002), o(0.98, -0.004, 0.002), o(0.98, 0.004, 0.002), o(0.02, 0.004, 0.002)], vang)
+        for i in range(4):
+            t = 0.2 + i * 0.2
+            for lech in (-0.014,):
+                L.mat([o(t - 0.045, lech - 0.007, 0.004), o(t + 0.045, lech - 0.007, 0.004), o(t + 0.045, lech + 0.007, 0.004), o(t - 0.045, lech + 0.007, 0.004)], vang)
+    # That lung.
+    z = Z_HANG + 0.185
+    rx, yt, ys = mat_cat(z)
+    cy, ry, n = (yt + ys) / 2, (ys - yt) / 2 + 0.045, 18
+    rx += 0.045
+    v0 = [Vector((rx * math.sin(2 * math.pi * k / n), cy - ry * math.cos(2 * math.pi * k / n), z - 0.02)) for k in range(n)]
+    v1 = [c + Vector((0, 0, 0.04)) for c in v0]
+    for k in range(n):
+        L.mat([v0[k], v0[(k + 1) % n], v1[(k + 1) % n], v1[k]], den)
+    L.mat([Vector((-0.025, cy - ry - 0.004, z - 0.022)), Vector((0.025, cy - ry - 0.004, z - 0.022)), Vector((0.025, cy - ry - 0.004, z + 0.022)), Vector((-0.025, cy - ry - 0.004, z + 0.022))], vang)
+    z_vai = xuong['clavicle_l'].head_local.z
+    return gan_mot_xuong(L.thanh_doi_tuong('cskv-phu-hieu', hai_mat=True), lambda c: ({'clavicle_l' if c.x > 0 else 'clavicle_r': 0.7, 'spine_03': 0.3} if c.z > z_vai - 0.05 else {'pelvis': 0.5, 'spine_01': 0.5}))
+
+
+CHU = {'C': ('01110', '10001', '10000', '10000', '10000', '10001', '01110'), 'S': ('01111', '10000', '10000', '01110', '00001', '00001', '11110'),
+       'K': ('10001', '10010', '10100', '11000', '10100', '10010', '10001'), 'V': ('10001', '10001', '10001', '10001', '10001', '01010', '00100')}
+
+
+def cskv_bang_ten():
+    """Bang ten "CSKV" tren nguc trai: anh 64 x 24 diem anh ve bang phong chu diem 5 x 7 (nhung trong tep, khong tai ngoai)."""
+    R, C_, TL = 64, 24, 2
+    px = [[(0.06, 0.2, 0.5, 1.0)] * R for _ in range(C_)]
+    x0 = (R - (4 * 5 + 3) * TL) // 2
+    for i, ch in enumerate('CSKV'):
+        for hang, dong in enumerate(CHU[ch]):
+            for cot, bit in enumerate(dong):
+                if bit == '1':
+                    for dy in range(TL):
+                        for dx in range(TL):
+                            px[C_ - 1 - (5 + hang * TL + dy)][x0 + (i * 6 + cot) * TL + dx] = (1.0, 1.0, 1.0, 1.0)
+    anh = bpy.data.images.new('cskv', R, C_)
+    anh.pixels = [k for dong in px for p_ in dong for k in p_]
+    anh.pack()
+    me = bpy.data.meshes.new('cskv-bang-ten')
+    ob = bpy.data.objects.new('cskv-bang-ten', me)
+    bpy.context.scene.collection.objects.link(ob)
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new('UVMap')
+    z = xuong['spine_03'].head_local.z + 0.085
+    _, yt, _ = mat_cat(z, 0.03)
+    y = yt - 0.044
+    # Nguc TRAI cua nhan vat = +X (nhan vat nhin ve -Y). Nhin tu truoc mat, chu phai doc xuoi: mep trai cua anh nam o +X.
+    goc = [(0.115, y, z), (0.045, y, z), (0.045, y, z + 0.027), (0.115, y, z + 0.027)]
+    f = bm.faces.new([bm.verts.new(c) for c in goc])
+    for lp, t in zip(f.loops, ((1, 0), (0, 0), (0, 1), (1, 1))):
+        lp[uv].uv = t
+    bm.to_mesh(me)
+    bm.free()
+    vl = vat_lieu_tron('cskv-bang-ten')
+    nut = vl.node_tree.nodes.new('ShaderNodeTexImage')
+    nut.image = anh
+    nut.interpolation = 'Closest'
+    vl.node_tree.links.new(nut.outputs['Color'], vl.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
+    me.materials.append(vl)
+    return gan_mot_xuong(ob, 'spine_03')
+
+
+for f in (ba_lo, may_anh, cskv_phu_hieu, cskv_bang_ten):
+    f()
 
 # ---- Giam luoi than, toc, giay ve ngan sach; anh chat lieu thu ve 1024 (than) / 512 (toc, giay, mat).
 NGAN_SACH = {'than': 6000, 'giay': 1100, 'mat': 400}
@@ -372,10 +710,19 @@ for o in [o for o in bpy.data.objects if o.type == 'MESH' and (o.name in NGAN_SA
         bpy.ops.object.modifier_move_to_index(modifier=d.name, index=0)
         bpy.ops.object.modifier_apply(modifier=d.name)
 anh_than = {n.image for m in than.data.materials if m and m.use_nodes for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image}
+# Toc, long may, long mi: 256 la du (ban do con nhan mau toc len tren); giay, mat 512. Do 13/10 (dot 2): bay kieu toc de nguyen co
+# lam tep phinh tu 1,5 len 4,9 MB.
 for im in bpy.data.images:
-    tran = 1024 if im in anh_than else 512
+    if im.size[0] == 0:
+        continue
+    ten_anh = im.name.lower()
+    tran = 1024 if im in anh_than else 256 if any(k in ten_anh for k in ('short', 'long', 'bob', 'braid', 'ponytail', 'afro', 'eyebrow', 'eyelash')) else 512
+    print('ANH', im.name, tuple(im.size), '->', tran)
     if im.size[0] > tran:
         im.scale(tran, int(tran * im.size[1] / im.size[0]))
+        # GIU ban da thu nho trong tep .blend: khong dong goi thi lan ket xuat anh xem thu (Cycles) nap lai anh goc tu dia va tep xuat
+        # mang nguyen anh 2048 (do 13/10 dot 2: ban co anh xem thu nang 4,3 MB, ban khong co chi 2,3 MB).
+        im.pack()
 
 # ---- HOAT ANH dung bang ma. Goc cho theo truc THE GIOI (X = ngang vai, Y = truoc-sau, nhan vat nhin ve -Y) roi doi sang he
 # rieng cua xuong: delta = M^-1 . R . M voi M la ma tran nghi cua xuong.
@@ -532,6 +879,75 @@ def noi_chuyen(t):
     return ra
 
 
+
+# ---- HOAT ANH MOI (dot 2 ngay 13/10/2026, Phase 4): chup anh (Checkin), chay bo, vuot lan can, dung nghiem + chao (Canh sat khu vuc),
+# tho doc sau khi chay lau, bay (goc nhin "Bay tu do": hai tay vuon ve truoc).
+def muot(x):
+    x = max(0.0, min(1.0, x))
+    return x * x * (3 - 2 * x)
+
+
+def chup_anh(t):
+    """Dua may anh len ngang mat (25% dau), giu (50%), ha xuong (25% cuoi). Phat MOT luot."""
+    ra = dung_yen(0.0)
+    tt = t / (2 * math.pi)
+    k = muot(tt / 0.25) * muot((1 - tt) / 0.25)
+    for ben in 'lr':
+        xoay_tay(ra, ben, vung=-1.2 * k, khuyu=0.07 + 2.0 * k, xoay_trong=0.5 * k)
+    return ra
+
+
+def nghiem(t):
+    ra = buoc(0.0, 0, 0, 0, 0.0)
+    for ben in 'lr':
+        xoay_tay(ra, ben, khuyu=0.02, ra_ngoai=0.035)
+    xoay(ra, 'spine_02', [('X', 0.02 + 0.008 * math.sin(t))])
+    return ra
+
+
+def chao(t):
+    """Chao dieu lenh: tay phai dua len ngang thai duong, giu, ha xuong."""
+    ra = nghiem(t)
+    k = muot(nhip(t) * 2.2)
+    xoay_tay(ra, 'r', vung=-1.5 * k, khuyu=0.02 + 2.3 * k, xoay_trong=-0.55 * k, nang=0.5 * k)
+    return ra
+
+
+def leo_rao(t):
+    """Vuot lan can: hai tay chong xuong thanh ngang phia truoc, co hai chan len (ban do dua ca nguoi qua theo mot cung)."""
+    ra = {}
+    k = nhip(t)
+    for ben, dau in (('l', 1), ('r', -1)):
+        xoay_tay(ra, ben, vung=-0.95 * k, khuyu=0.07 + 0.45 * k, ra_ngoai=0.07 + 0.1 * k)
+        xoay(ra, 'thigh_' + ben, [('X', -(1.45 if dau == 1 else 1.15) * k), ('Y', dau * 0.15 * k)])
+        xoay(ra, 'calf_' + ben, [('X', 1.55 * k)])
+    xoay(ra, 'spine_01', [('X', -0.38 * k)])
+    return ra
+
+
+def tho_doc(t):
+    """Tho hon hen: khom lung, hai tay chong dui, vai nhap nho nhanh."""
+    ra = {}
+    for ben in 'lr':
+        xoay(ra, 'thigh_' + ben, [('X', -0.3)])
+        xoay(ra, 'calf_' + ben, [('X', 0.42)])
+        xoay_tay(ra, ben, vung=-0.2, khuyu=0.2, ra_ngoai=0.1)
+    xoay(ra, 'spine_01', [('X', -0.62 - 0.04 * math.sin(2 * t))])
+    xoay(ra, 'spine_03', [('X', -0.12 - 0.07 * math.sin(2 * t))])
+    xoay(ra, 'head', [('X', 0.22)])
+    return ra
+
+
+def bay(t):
+    ra = {}
+    for ben, dau in (('l', 1), ('r', -1)):
+        xoay_tay(ra, ben, vung=-2.85 + 0.04 * math.sin(t + dau), khuyu=0.06, ra_ngoai=0.1)
+        xoay(ra, 'thigh_' + ben, [('X', 0.08 * math.sin(t * 2 + dau))])
+        xoay(ra, 'calf_' + ben, [('X', 0.1 + 0.06 * math.sin(t * 2 + dau))])
+    xoay(ra, 'head', [('X', 0.5)])
+    return ra
+
+
 DI = lambda t: buoc(t, 0.42, 0.26, 0.75, 0.12, nga=0.03)
 tao_hanh_dong('dung', 48, dung_yen)
 tao_hanh_dong('di', 24, DI)
@@ -544,6 +960,14 @@ tao_hanh_dong('nhin-quanh', 72, nhin_quanh)
 tao_hanh_dong('noi-chuyen', 72, noi_chuyen)
 tao_hanh_dong('boi', 32, boi)
 tao_hanh_dong('ngoi', 24, ngoi)
+CHAY_BO = lambda t: buoc(t, 0.6, 0.36, 1.1, 1.4, nga=0.1)
+tao_hanh_dong('chay-bo', 18, CHAY_BO)
+tao_hanh_dong('chup-anh', 72, chup_anh)
+tao_hanh_dong('nghiem', 48, nghiem)
+tao_hanh_dong('chao', 60, chao)
+tao_hanh_dong('leo-rao', 30, leo_rao)
+tao_hanh_dong('tho-doc', 32, tho_doc)
+tao_hanh_dong('bay', 48, bay)
 
 for o in bpy.data.objects:
     if o.type == 'MESH':
@@ -554,14 +978,19 @@ if len(ts) > 2:
     # nhin ngang - hai anh dung la cho kiem "tay xuoi sat than". Kem mot anh cu chi (gai dau, vay tay, giat minh, noi chuyen, nhin quanh).
     for tr in rig.animation_data.nla_tracks:
         tr.mute = True
-    BO = [('ao-ngan-tay', (), (0.15, 0.35, 0.75), (0.03, 0.05, 0.12), 'toc-ngan'), ('ao-dai-tay', (), (0.25, 0.4, 0.2), (0.4, 0.33, 0.2), 'toc-duoi-ngua'),
-          ('ao-dai-tay', (), (0.25, 0.12, 0.3), (0.01, 0.01, 0.012), 'toc-bui'), ('ao-dai-tay', ('ta-ao-dai',), (0.75, 0.1, 0.15), (0.9, 0.9, 0.9), 'toc-dai'),
-          ('ao-dai-tay', ('xa-rong', 'khan-krama'), (0.86, 0.82, 0.7), (0.22, 0.1, 0.1), 'toc-bui' if NU else 'toc-ngan')]
+    # (ao, luoi them, mau ao, mau quan, toc, luoi quan)
+    BO = [('ao-ngan-tay', (), (0.15, 0.35, 0.75), (0.03, 0.05, 0.12), 'toc-ngan', 'quan'),
+          ('ao-dai-tay', ('ba-lo', 'mu-tai-beo'), (0.25, 0.4, 0.2), (0.4, 0.33, 0.2), 'toc-duoi-ngua', 'quan'),
+          ('ao-ba-ba', ('non-la',), (0.25, 0.12, 0.3), (0.01, 0.01, 0.012), 'toc-bui', 'quan-rong'),
+          ('ao-dai', (), (0.75, 0.1, 0.15), (0.9, 0.9, 0.9), 'toc-dai' if NU else 'toc-cat-cao', 'quan-rong'),
+          ('ao-dai-tay', ('xa-rong', 'khan-krama'), (0.86, 0.82, 0.7), (0.22, 0.1, 0.1), 'toc-tet' if NU else 'toc-ngan', None),
+          ('ao-dai-tay', ('cskv-phu-hieu', 'cskv-bang-ten', 'mu-kepi'), (0.42, 0.45, 0.25), (0.2, 0.22, 0.11), 'toc-ngan', 'quan'),
+          ('ao-ngan-tay', ('mu-bao-hiem', 'khau-trang'), (0.8, 0.8, 0.8), (0.03, 0.05, 0.12), 'toc-bob-dai' if NU else 'toc-ngan', 'quan')]
     luoi = [o for o in bpy.data.objects if o.type == 'MESH']
 
-    def chup(duong, tu_the, goc, cu_chi=None):
+    def chup(duong, tu_the, goc, cu_chi=None, can=False):
         tam = []
-        for i, (ao, them, mau_ao, mau_quan, toc) in enumerate(BO):
+        for i, (ao, them, mau_ao, mau_quan, toc, quan_) in enumerate(BO):
             for pb in rig.pose.bones:
                 pb.rotation_mode = 'QUATERNION'
                 pb.rotation_quaternion = (1, 0, 0, 0)
@@ -578,19 +1007,18 @@ if len(ts) > 2:
             for o in moi_:
                 goc_ten = o.name.rsplit('.', 1)[0]
                 if o.type == 'ARMATURE':
-                    o.location.x = (i - 2) * 0.72
+                    o.location.x = (i - (len(BO) - 1) / 2) * 0.72
                     continue
-                khmer = 'xa-rong' in them
-                hien = goc_ten in ('than', 'mat', 'giay', ao, toc) + tuple(them) or (goc_ten == 'quan' and not khmer)
+                hien = goc_ten in ('than', 'mat', 'giay', 'long-may', 'long-mi', ao, toc, quan_) + tuple(them)
                 o.hide_render = not hien
-                if goc_ten in (ao, 'ta-ao-dai', 'quan', 'xa-rong') and hien:
+                if goc_ten in (ao, 'quan', 'quan-rong', 'xa-rong') and hien:
                     vl = o.data.materials[0].copy()
-                    vl.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (mau_quan if goc_ten in ('quan', 'xa-rong') else mau_ao) + (1,)
+                    vl.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (mau_quan if goc_ten in ('quan', 'quan-rong', 'xa-rong') else mau_ao) + (1,)
                     o.data.materials[0] = vl
         for o in luoi:
             o.hide_render = True
         cao = rig.dimensions.z
-        anh_xem(duong, (0, 0, cao * 0.5), cao * 3.3, cao=0.1, goc=goc, co=(1300, 700))
+        anh_xem(duong, (0, 0, cao * (0.5 if not can else 0.9)), cao * (4.2 if not can else 1.5), cao=0.1 if not can else 0.02, goc=goc, co=(1500, 700))
         for o in tam:
             bpy.data.objects.remove(o)
         for o in luoi:
@@ -600,7 +1028,9 @@ if len(ts) > 2:
     chup(ts[2], (DI, math.pi / 2), 0.35)
     chup(goc_ + '-truoc.png', (dung_yen, 0.0), 0.0)
     chup(goc_ + '-ngang.png', (dung_yen, 0.0), math.pi / 2)
-    chup(goc_ + '-cu-chi.png', None, 0.2, cu_chi=[(gai_dau, math.pi), (vay_tay, math.pi), (giat_minh, 1.1), (noi_chuyen, 1.0), (nhin_quanh, math.pi / 2)])
+    chup(goc_ + '-sau.png', (dung_yen, 0.0), math.pi)
+    chup(goc_ + '-mat.png', (dung_yen, 0.0), 0.0, can=True)
+    chup(goc_ + '-cu-chi.png', None, 0.2, cu_chi=[(chup_anh, math.pi), (chao, math.pi), (leo_rao, math.pi), (tho_doc, 1.0), (bay, 1.0), (nghiem, 0.0), (CHAY_BO, math.pi / 2)])
     for tr in rig.animation_data.nla_tracks:
         tr.mute = False
 

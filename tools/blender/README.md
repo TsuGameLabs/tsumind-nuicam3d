@@ -55,3 +55,14 @@ npm run mo-hinh        # dựng lại MỌI tệp trong public/models/ (5 cây, 
 - Bộ nạp `.glb` của three.js đọc ảnh nhúng bằng `fetch(blob:)` - CSP phải có `connect-src blob:` (đã thêm ở `public/_headers`).
 - Video mẫu `20261011-dung-video-xa-nui-cam.mp4` là cảnh một trò chơi đô thị có bản quyền ("Project Long Quân"), KHÔNG phải cảnh
   quay xã: chỉ dùng làm gợi ý phong cách, không chép hình.
+
+## Đợt 2 ngày 13/10/2026 (Phase 4) - nhân vật
+
+- `nhan-vat.py` dựng thêm: lưới riêng cho từng bộ (`ao-ba-ba`, `quan-rong`, `ao-dai` liền tà), phụ kiện quanh ĐẦU đo từ chính lưới (`non-la`,
+  `mu-luoi-trai`, `mu-tai-beo`, `mu-bao-hiem`, `mu-kepi`, `khau-trang`, `khan-che-mat`), `ba-lo`, `may-anh`, `cskv-phu-hieu`, `cskv-bang-ten`,
+  `long-may`, `long-mi`, ba kiểu tóc, mục tiêu hình khuôn mặt, bảy hoạt ảnh. Tên lưới + tên hoạt ảnh là HỢP ĐỒNG với
+  `src/loi/nhan-vat-that.ts`; phép thử `dot-2-phase-4.test.ts` đọc thẳng `.glb` để soát. Đổi tên lưới thì đổi `PHIEN_BAN_NHAN_VAT`.
+- **Ảnh thu nhỏ phải `im.pack()`**: không đóng gói thì lần kết xuất ảnh xem thử (Cycles) nạp lại ảnh gốc 2048 từ đĩa và tệp xuất nặng gấp đôi.
+- Ảnh xem thử của nhân vật: `<tên>.png` (đang bước), `-truoc`, `-ngang`, `-sau`, `-mat` (cận mặt), `-cu-chi` (các hoạt ảnh mới).
+- Mũ lấy kích thước lớn hơn giữa đầu và MỌI kiểu tóc (`MU_RX`, `MU_RY`, `MU_ZD`) nên trùm được tóc; khẩu trang / khăn che mặt chép chính các
+  mặt của khuôn mặt rồi đẩy phồng (ôm khít mọi khuôn mặt).

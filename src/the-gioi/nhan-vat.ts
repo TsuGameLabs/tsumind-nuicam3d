@@ -36,7 +36,7 @@ export const dungNhanVat = (c: CauHinhNhanVat): NhanVat => {
     'ao-dai': { ao: mauChinh, quan: '#f4f4f5', tayDai: true },
     khmer: { ao: MAU_AO_KHMER, quan: mauXaRong(mauChinh), tayDai: true },
   };
-  const bo = B[c.trangPhuc];
+  const bo = B[c.trangPhuc] ?? { ao: '#a7ad78', quan: '#5d6440', tayDai: true };
   const ao = vl(bo.ao);
   const quan = vl(bo.quan);
   const tatCa: THREE.Mesh[] = [];

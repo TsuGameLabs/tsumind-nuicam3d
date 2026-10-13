@@ -25,7 +25,7 @@ import { taoTour, xepTuyen, type Tour } from './loi/tour';
 import { NHAN_THOI_TIET, taoThoiTiet, type ThoiTiet } from './the-gioi/thoi-tiet';
 import { dungNguoiQuaLai, type LopNguoi } from './the-gioi/nguoi-qua-lai';
 import type { NhanVatThat } from './the-gioi/mo-hinh';
-import { trangThaiNv } from './loi/nhan-vat-that';
+import { canMuBaoHiem, trangThaiNv, type TrangThaiNv } from './loi/nhan-vat-that';
 import { dungThamCo } from './the-gioi/tham-co';
 import { dungXeCo } from './the-gioi/xe-co';
 import { NGAN_SACH_NGUOI } from './loi/dam-dong';
@@ -39,7 +39,7 @@ import { CAC_MAU_NHA, gocNha, laDatXayDung, locNhaChong, sinhNhaVenDuong, type K
 import { docTai } from './loi/dia-hinh';
 import { taoBauTroi } from './the-gioi/troi';
 import {
-  MAC_DINH, TEN_MAU_AO, TEN_MAU_DA, TEN_MAU_TOC, NHAN_DANG, NHAN_GIOI_TINH, NHAN_TOC, NHAN_TRANG_PHUC, chuanHoa, docNhanVat, luuNhanVat,
+  MAC_DINH, TEN_MAU_AO, TEN_MAU_DA, TEN_MAU_TOC, NHAN_CHE_MAT, NHAN_DANG, NHAN_GIOI_TINH, NHAN_MU, NHAN_TOC, NHAN_TRANG_PHUC, chuanHoa, docNhanVat, luuNhanVat,
   type CauHinhNhanVat,
 } from './loi/nhan-vat';
 import { buocGio, chuGio, docCheDoGio, gioThietBi, gioTuUrl, luuCheDoGio, type CheDoGio } from './loi/thoi-gian';
@@ -270,8 +270,8 @@ const khoiDong = async (): Promise<void> => {
   let viTriTru = { x: Number.NaN, z: Number.NaN };
   let tocNguoiChoi = 0;
   const viTriTruoc = { x: 0, z: 0 };
-  const tuTheNgoi: { yen: THREE.Vector3; truoc: THREE.Vector3; trai: THREE.Vector3; tay?: { trai: THREE.Vector3; phai: THREE.Vector3 }; chan?: { trai: THREE.Vector3; phai: THREE.Vector3 } } = {
-    yen: new THREE.Vector3(), truoc: new THREE.Vector3(), trai: new THREE.Vector3(),
+  const tuTheNgoi: { yen: THREE.Vector3; truoc: THREE.Vector3; trai: THREE.Vector3; len: THREE.Vector3; tay?: { trai: THREE.Vector3; phai: THREE.Vector3 }; chan?: { trai: THREE.Vector3; phai: THREE.Vector3 } } = {
+    yen: new THREE.Vector3(), truoc: new THREE.Vector3(), trai: new THREE.Vector3(), len: new THREE.Vector3(0, 1, 0),
   };
   let phuongTien: PhuongTien = 'di-bo';
   let tour: Tour | null = null;
@@ -608,19 +608,20 @@ const khoiDong = async (): Promise<void> => {
   const o = {
     gioiTinh: them('#nv-gioi-tinh', NHAN_GIOI_TINH), dang: them('#nv-dang', NHAN_DANG), toc: them('#nv-toc', NHAN_TOC),
     trangPhuc: them('#nv-trang-phuc', NHAN_TRANG_PHUC), da: mauO('#nv-da', TEN_MAU_DA), mauToc: mauO('#nv-mau-toc', TEN_MAU_TOC),
-    mauAo: mauO('#nv-mau-ao', TEN_MAU_AO), cao: hoi<HTMLInputElement>('#nv-cao'),
+    mauAo: mauO('#nv-mau-ao', TEN_MAU_AO), cao: hoi<HTMLInputElement>('#nv-cao'), mu: them('#nv-mu', NHAN_MU), che: them('#nv-che', NHAN_CHE_MAT),
   };
   const nhanCao = hoi('#nv-cao-nhan');
   const doVaoO = () => {
     o.gioiTinh.value = cauHinhNv.gioiTinh; o.dang.value = cauHinhNv.dang; o.toc.value = cauHinhNv.toc; o.trangPhuc.value = cauHinhNv.trangPhuc;
     o.da.value = String(cauHinhNv.da); o.mauToc.value = String(cauHinhNv.mauToc); o.mauAo.value = String(cauHinhNv.mauAo);
     o.cao.value = String(Math.round(cauHinhNv.cao * 100));
+    o.mu.value = cauHinhNv.mu; o.che.value = cauHinhNv.che;
     nhanCao.textContent = `${Math.round(cauHinhNv.cao * 100)} cm`;
   };
   const docTuO = () => {
     doiNhanVat({
       gioiTinh: o.gioiTinh.value, dang: o.dang.value, toc: o.toc.value, trangPhuc: o.trangPhuc.value,
-      da: Number(o.da.value), mauToc: Number(o.mauToc.value), mauAo: Number(o.mauAo.value), cao: Number(o.cao.value) / 100,
+      da: Number(o.da.value), mauToc: Number(o.mauToc.value), mauAo: Number(o.mauAo.value), cao: Number(o.cao.value) / 100, mu: o.mu.value, che: o.che.value,
     } as CauHinhNhanVat);
     nhanCao.textContent = `${Math.round(cauHinhNv.cao * 100)} cm`;
   };
@@ -764,6 +765,8 @@ const khoiDong = async (): Promise<void> => {
   });
 
   let truoc = -1;
+  const [vBay, vPhai, vLenCam, LEN_TROI, mtBay] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0), new THREE.Matrix4()];
+  const nhatKyTuThe: Array<NonNullable<ReturnType<NhanVatThat['tuThe']>>> = [];
   const dangLaiDo = () => ({ huong: Math.round(trangThaiXe.huong * 1000) / 1000, toc: Math.round(trangThaiXe.toc * 100) / 100, lai: Math.round(trangThaiXe.lai * 1000) / 1000 });
   let khung1s = 0;
   let giayChuaGhi = 0;
@@ -905,8 +908,11 @@ const khoiDong = async (): Promise<void> => {
     if (xeDung && moc?.yen) {
       ngoi = tuTheNgoi;
       ngoi.yen.copy(mocTheGioi(xeDung.nhom, moc.yen));
-      ngoi.truoc.set(-Math.sin(huongNv), 0, -Math.cos(huongNv));
-      ngoi.trai.set(-Math.cos(huongNv), 0, Math.sin(huongNv));
+      // Ba trục CỦA XE (đã nghiêng theo cua): ngả lưng, khuỷu, gối tính trong hệ này - tính theo trục thế giới thì khi xe nghiêng thân
+      // người bị bẻ sang một bên và tay rung (đo 13/10/2026: đầu lệch ngang 35-40 cm, bàn tay nhảy 6-13 cm mỗi khung khi vào cua).
+      ngoi.truoc.set(0, 0, -1).applyQuaternion(xeDung.nhom.quaternion);
+      ngoi.trai.set(-1, 0, 0).applyQuaternion(xeDung.nhom.quaternion);
+      ngoi.len.set(0, 1, 0).applyQuaternion(xeDung.nhom.quaternion);
       ngoi.tay = moc['tay-trai'] && moc['tay-phai'] ? { trai: mocTheGioi(xeDung.nhom, moc['tay-trai']), phai: mocTheGioi(xeDung.nhom, moc['tay-phai']) } : undefined;
       ngoi.chan = moc['chan-trai'] && moc['chan-phai'] ? { trai: mocTheGioi(xeDung.nhom, moc['chan-trai']), phai: mocTheGioi(xeDung.nhom, moc['chan-phai']) } : undefined;
       if (ngoi.chan && coBanDap(ptDung)) {
@@ -924,13 +930,40 @@ const khoiDong = async (): Promise<void> => {
     nv.visible = cheDo !== 'thu-nhat' && (ptDung === 'di-bo' || haiBanh || Boolean(ngoi));
     if (nvThat) {
       // Mô hình thật đứng thay chỗ hình khối: cùng vị trí, hướng, độ nghiêng khi bơi. Co giãn đã đặt lúc dựng.
-      nvThat.nhom.visible = nv.visible;
+      // GÓC NHÌN THỨ NHẤT / BAY TỰ DO (đợt 2 ngày 13/10/2026, Phase 4): vẫn vẽ nhân vật nhưng THU ĐẦU về một điểm - người chơi thấy
+      // hai tay mình vung khi đi, nắm tay lái khi ngồi xe, vươn về trước khi bay. Trước đây ở hai góc nhìn này nhân vật bị ẩn hẳn.
+      const ngoiTrong = cheDo === 'thu-nhat' || (cheDo === 'bay' && !tour);
+      nvThat.nhom.visible = ngoiTrong ? !hopNv.open : nv.visible;
+      nvThat.anDau(ngoiTrong);
+      nvThat.datLuoiDong('mu-bao-hiem', canMuBaoHiem(ptDung));
       nv.visible = false;
       nvThat.nhom.position.copy(nv.position);
-      nvThat.nhom.rotation.order = 'YXZ';
-      nvThat.nhom.rotation.set(nv.rotation.x, nv.rotation.y, nghieng);
-      nvThat.capNhat(dt, trangThaiNv({ boi: vl.dangBoi(), ngoiXe: ptDung !== 'di-bo', dangDi, chay: vao.chay }), ngoi);
+      let tt: TrangThaiNv = trangThaiNv({ boi: vl.dangBoi(), ngoiXe: ptDung !== 'di-bo', dangDi, chay: vao.chay });
+      if (cheDo === 'bay' && !tour) {
+        // Bay: cả người nằm dọc hướng nhìn (ngực úp xuống), đầu ở ngay dưới camera, hai tay vươn về trước.
+        const f = huongNhin(dk.xoay, dk.ngang90);
+        vBay.set(f.x, f.y, f.z);
+        vPhai.crossVectors(vBay, LEN_TROI).normalize();
+        vLenCam.crossVectors(vPhai, vBay).normalize();
+        // Hệ của nhân vật: X = phải, Y = dọc thân (hướng bay), mặt nhìn về -Z nên Z = phía LƯNG = hướng lên của camera.
+        mtBay.makeBasis(vPhai, vBay, vLenCam);
+        nvThat.nhom.quaternion.setFromRotationMatrix(mtBay);
+        // Thân lùi sau camera gần hết chiều cao, nhích LÊN một chút: hai tay vươn (hơi chúc xuống) nằm ở nửa dưới khung hình.
+        // (đo 13/10: lùi 0,78 chiều cao thì camera nằm TRONG vai - thấy mặt trong của cổ; lùi trọn chiều cao thì đầu đã thu nằm sau camera.)
+        nvThat.nhom.position.copy(viTriBay).addScaledVector(vBay, -cauHinhNv.cao * 1.0).addScaledVector(vLenCam, -0.1);
+        tt = 'bay';
+        ngoi = null;
+      } else {
+        nvThat.nhom.rotation.order = 'YXZ';
+        // Thứ nhất + đi bộ: thân quay theo hướng NHÌN (hai tay luôn ở trước mặt), và dùng dáng chạy bộ - khuỷu gập nên bàn tay
+        // vung vào tầm nhìn; dáng đi thường thì tay xuôi dưới mép màn hình, không thấy gì.
+        const thuNhatDiBo = cheDo === 'thu-nhat' && ptDung === 'di-bo' && !vl.dangBoi();
+        nvThat.nhom.rotation.set(nv.rotation.x, thuNhatDiBo ? dk.xoay : nv.rotation.y, nghieng);
+        if (thuNhatDiBo && (tt === 'di' || tt === 'chay')) tt = 'chay-bo';
+      }
+      nvThat.capNhat(dt, tt, ngoi);
       ngoiCuoi = ngoi;
+      if ((window as any).__ghiTuThe && nhatKyTuThe.length < 4000) { const tt = nvThat.tuThe(); if (tt) nhatKyTuThe.push(tt); }
     }
     if (hopNv.open) {
       // Tâm ảnh dời vào giữa khung xem trước; khoảng cách chọn sao cho cả người vừa khoảng 45% chiều cao khung.
@@ -939,6 +972,9 @@ const khoiDong = async (): Promise<void> => {
       dk.khoangCach = Math.min(9, Math.max(3.4, (3.4 * h) / kh));
       may.setViewOffset(w, h, w / 2 - (khungXem.offsetLeft + khungXem.offsetWidth / 2), h / 2 - (khungXem.offsetTop + khungXem.offsetHeight / 2), w, h);
     }
+    // Mặt cắt gần: góc nhìn thứ nhất / bay cần thấy bàn tay ở sát camera.
+    const ganMoi = cheDo === 'thu-ba' ? 0.3 : 0.12;
+    if (may.near !== ganMoi) { may.near = ganMoi; may.updateProjectionMatrix(); }
     if (cheDo === 'thu-ba') {
       // Camera góc nhìn thứ ba, không chui xuống đất / xuống nước.
       const kc = dk.khoangCach;
@@ -950,8 +986,11 @@ const khoiDong = async (): Promise<void> => {
     } else {
       const f = huongNhin(dk.xoay, dk.ngang90);
       if (cheDo === 'thu-nhat') {
-        // Mắt ở khoảng 93% chiều cao nhân vật.
-        may.position.set(p.x, nv.position.y + cauHinhNv.cao * 0.93, p.z);
+        // Mắt ở khoảng 93% chiều cao nhân vật, nhích ra TRƯỚC 12 cm (nhìn xuống thấy tay và thân mình, không thấy trong lồng ngực).
+        // Ngồi xe: mắt theo đầu thật của người lái (đã ngả theo tay lái).
+        const dauNl = nvThat && ngoi ? nvThat.soDo().dau : null;
+        if (dauNl) may.position.set(dauNl.x + f.x * 0.1, dauNl.y + 0.1, dauNl.z + f.z * 0.1);
+        else may.position.set(p.x + f.x * 0.12, nv.position.y + cauHinhNv.cao * 0.93, p.z + f.z * 0.12);
       } else if (!dung) {
         const moi = buocBay(viTriBay, dk.xoay, dk.ngang90, { ngang: vao.ngang, doc: vao.doc, len: vao.nhay, nhanh: vao.chay }, dt, sanTai);
         // Camera bay cũng không ra khỏi xã: ra ngoài thì giữ nguyên vị trí ngang, chỉ đổi độ cao.
@@ -1090,6 +1129,11 @@ const khoiDong = async (): Promise<void> => {
       chanCachMoc: g?.chan ? Math.max(s.chanTrai.distanceTo(g.chan.trai), s.chanPhai.distanceTo(g.chan.phai)) : null,
     };
   };
+  (window as any).__thanBay = () => { if (!nvThat) return null; const s = nvThat.soDo(); return { hien: nvThat.nhom.visible, may: may.position.toArray(), nhin: huongNhin(dk.xoay, dk.ngang90), goc: nvThat.nhom.position.toArray(), tay: s.tayTrai?.toArray(), tayP: s.tayPhai?.toArray(), vai: s.vai?.toArray(), chau: s.chau?.toArray() }; };
+  // Dò tư thế (Phase 4 đợt 2): ghi tư thế nhân vật thật ở MỖI khung hình vào một vòng đệm; `__tuThe(true)` xoá và bắt đầu lại.
+  (window as any).__tuThe = (xoa = false) => { if (xoa) nhatKyTuThe.length = 0; return nhatKyTuThe; };
+  // Ảnh chụp tư thế: camera đứng ở góc `lech` so với sau lưng nhân vật, sát lại.
+  (window as any).__camThu = (lech: number) => { dk.xoay = nv.rotation.y + lech; dk.khoangCach = 3.6; dk.ngang90 = 0.15; dk.lucKeo = performance.now() + 1e9; };
   // Phép thử Phase 6: bước vào giữa sân trước của trụ sở.
   (window as any).__vaoSan = () => { const c = viTriCongTrinh.find((v) => v.mau === 'tru-so'); if (!c) return false; const q = truocCong(c, -6); denNoi(q.x, q.z); return true; };
   // Phép thử Phase 3 đợt 2: đứng trước cổng một công trình, nhìn thẳng vào nhà; `hoi = true` trả vị trí hiện tại so với tâm công trình.

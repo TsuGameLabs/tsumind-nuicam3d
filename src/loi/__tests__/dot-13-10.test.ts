@@ -169,13 +169,13 @@ describe('Phase 3 - nhân vật: khung xương khớp lưới, trang phục Khme
   const nutLuoi = (t: Glb) => t.nodes.filter((n) => n.mesh !== undefined);
 
   it.each(['nu', 'nam'])('tệp nhân vật %s có đủ lưới và hoạt ảnh mà bản đồ gọi tên', async (g) => {
-    const { CU_CHI } = await import('../nhan-vat-that');
+    const { CU_CHI, HOAT_ANH_MOI } = await import('../nhan-vat-that');
     const t = docGlb(`public/models/nhan-vat-${g}.glb`);
     const luoi = nutLuoi(t).map((n) => n.name ?? '');
-    for (const ten of ['than', 'mat', 'giay', 'quan', 'ao-ngan-tay', 'ao-dai-tay', 'ta-ao-dai', 'xa-rong', 'khan-krama', 'toc-ngan', 'toc-dai', 'toc-bui', 'toc-duoi-ngua']) {
+    for (const ten of ['than', 'mat', 'giay', 'quan', 'ao-ngan-tay', 'ao-dai-tay', 'xa-rong', 'khan-krama', 'toc-ngan', 'toc-dai', 'toc-bui', 'toc-duoi-ngua']) {
       expect(luoi, ten).toContain(ten);
     }
-    expect(t.animations.map((a) => a.name).sort()).toEqual(['boi', 'chay', 'di', 'dung', 'ngoi', 'voi', ...CU_CHI].sort());
+    expect(t.animations.map((a) => a.name).sort()).toEqual(['boi', 'chay', 'di', 'dung', 'ngoi', 'voi', ...CU_CHI, ...HOAT_ANH_MOI].sort());
   });
 
   it.each(['nu', 'nam'])('khung xương %s KHỚP lưới thân: khớp vai nằm dưới cằm, đỉnh đầu của xương không vượt đỉnh đầu của lưới', (g) => {
@@ -206,10 +206,10 @@ describe('Phase 3 - nhân vật: khung xương khớp lưới, trang phục Khme
   it('bộ Khmer: áo tay dài + xà rông + khăn krama, KHÔNG quần; các bộ khác vẫn có quần và không có xà rông', async () => {
     const { luoiHien, mauXaRong, mauQuan } = await import('../nhan-vat-that');
     const k = luoiHien({ toc: 'bui', trangPhuc: 'khmer' });
-    expect([...k.bat].sort()).toEqual(['ao-dai-tay', 'giay', 'khan-krama', 'mat', 'than', 'toc-bui', 'xa-rong']);
+    expect([...k.bat].sort()).toEqual(['ao-dai-tay', 'giay', 'khan-krama', 'long-may', 'long-mi', 'mat', 'than', 'toc-bui', 'xa-rong']);
     for (const tp of ['du-khach', 'trekking', 'ao-ba-ba', 'ao-dai'] as const) {
       const b = luoiHien({ toc: 'ngan', trangPhuc: tp }).bat;
-      expect(b.has('quan') && !b.has('xa-rong') && !b.has('khan-krama'), tp).toBe(true);
+      expect((b.has('quan') || b.has('quan-rong')) && !b.has('xa-rong') && !b.has('khan-krama'), tp).toBe(true);
     }
     for (const ten of k.bat) expect(k.tatCa.has(ten), ten).toBe(true);
     // Màu TRẦM: xà rông tối hơn hẳn màu người chơi chọn; đầu vào hỏng về màu mặc định.

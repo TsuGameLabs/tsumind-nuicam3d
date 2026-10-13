@@ -191,13 +191,13 @@ describe('khu dân cư ven đường', () => {
 });
 
 describe('nhân vật thật - lưới hiện theo cấu hình', () => {
-  it('mỗi cấu hình hiện đúng một kiểu tóc; áo dài = áo dài tay + tà; trạng thái hoạt ảnh đúng thứ tự ưu tiên', async () => {
+  it('mỗi cấu hình hiện đúng một kiểu tóc; áo dài = MỘT lưới liền tà (đợt 2 ngày 13/10: trước là áo dài tay + hai tấm tà rời); trạng thái hoạt ảnh đúng thứ tự ưu tiên', async () => {
     const { luoiHien, mauQuan, trangThaiNv } = await import('../nhan-vat-that');
     const a = luoiHien({ toc: 'bui', trangPhuc: 'ao-dai' });
     expect([...a.bat].filter((x) => x.startsWith('toc-'))).toEqual(['toc-bui']);
-    expect(a.bat.has('ao-dai-tay') && a.bat.has('ta-ao-dai') && !a.bat.has('ao-ngan-tay')).toBe(true);
-    expect(luoiHien({ toc: 'ngan', trangPhuc: 'du-khach' }).bat.has('ta-ao-dai')).toBe(false);
-    for (const t of ['than', 'mat', 'giay', 'quan']) expect(a.bat.has(t)).toBe(true);
+    expect(a.bat.has('ao-dai') && !a.bat.has('ao-dai-tay') && !a.bat.has('ao-ngan-tay')).toBe(true);
+    expect(luoiHien({ toc: 'ngan', trangPhuc: 'du-khach' }).bat.has('ao-dai')).toBe(false);
+    for (const t of ['than', 'mat', 'giay', 'quan-rong']) expect(a.bat.has(t)).toBe(true);
     expect(mauQuan('ao-ba-ba')).not.toBe(mauQuan('ao-dai'));
     expect(trangThaiNv({ boi: true, ngoiXe: true, dangDi: true, chay: true })).toBe('boi');
     expect(trangThaiNv({ boi: false, ngoiXe: true, dangDi: true, chay: false })).toBe('ngoi');
