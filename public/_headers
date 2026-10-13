@@ -1,10 +1,12 @@
 # Tieu de bao mat cho 3d.xanuicam.vn (Cloudflare Pages).
 # `script-src 'wasm-unsafe-eval'`: Rapier (vat ly) la WebAssembly - thieu chi thi nay trinh duyet tu choi bien dich WASM va
 # trang dung o "Dang khoi dong vat ly...". KHONG phai 'unsafe-eval': ma JS van khong duoc eval.
+# `connect-src blob:`: bo nap .glb cua three.js doc anh chat lieu NHUNG trong tep bang fetch(blob:...) - thieu la mo hinh
+# nhan vat hien den thui chi tren ban phat hanh (may dev khong co CSP nen khong thay loi).
 # X-Robots-Tag noindex: ranh gioi con la du lieu TAM, chua duoc nguoi co tham quyen duyet cong bo. Go dong nay (cung meta
 # robots o hai tep HTML va robots.txt) CHI khi ban do da duoc duyet.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer

@@ -63,12 +63,14 @@ export interface LopCay {
   capNhat: (may: THREE.Vector3, tam: number) => void;
 }
 
-export const dungCay = (v: DauVaoCay): LopCay => {
+/** `thay`: hình .glb thay cho hình khối của từng loài (đợt thử mô hình thật) - phải có màu theo đỉnh. */
+export const dungCay = (v: DauVaoCay, thay: Partial<Record<LoaiCay, THREE.BufferGeometry>> = {}): LopCay => {
   const { d } = v;
   const nhom = new THREE.Group();
   nhom.name = 'cay';
-  const vl = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const hinh = Object.fromEntries(CAC_LOAI.map((l) => [l, HINH[l]()])) as Record<LoaiCay, THREE.BufferGeometry>;
+  // Lá của mô hình thật là mặt phẳng một lớp -> vẽ hai mặt khi có hình thay.
+  const vl = new THREE.MeshLambertMaterial({ vertexColors: true, side: Object.keys(thay).length ? THREE.DoubleSide : THREE.FrontSide });
+  const hinh = Object.fromEntries(CAC_LOAI.map((l) => [l, thay[l] ?? HINH[l]()])) as Record<LoaiCay, THREE.BufferGeometry>;
   const o: Array<{ g: THREE.Group; x: number; z: number }> = [];
   const mt = new THREE.Matrix4();
   const q = new THREE.Quaternion();

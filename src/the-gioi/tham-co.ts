@@ -18,7 +18,7 @@ const BAN_KINH = 85;
 export const dungThamCo = (v: DauVaoCo): LopCo => {
   const nhom = new THREE.Group();
   nhom.name = 'tham-co';
-  const bui = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.75, 0).scale(1, 0.7, 1).translate(0, 0.4, 0), new THREE.MeshLambertMaterial({ color: 0x3d6b34 }), TOI_DA);
+  const bui = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.45, 0).scale(1, 0.7, 1).translate(0, 0.25, 0), new THREE.MeshLambertMaterial({ color: 0x3d6b34 }), TOI_DA);
   const co = new THREE.InstancedMesh(new THREE.ConeGeometry(0.13, 0.5, 4).translate(0, 0.25, 0), new THREE.MeshLambertMaterial({ color: 0x5c8440 }), TOI_DA);
   for (const m of [bui, co]) { m.frustumCulled = false; m.count = 0; nhom.add(m); }
   let tamX = Number.NaN;

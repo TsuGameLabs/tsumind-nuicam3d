@@ -13,7 +13,8 @@
     "geo": "node tools/geo/dung-dia-hinh.mjs",
     "anh": "node tools/geo/dung-anh-ve-tinh.mjs",
     "osm": "node tools/geo/dung-osm.mjs",
-    "duong": "node tools/geo/dung-duong-nha.mjs"
+    "duong": "node tools/geo/dung-duong-nha.mjs",
+    "mo-hinh": "for m in thot-not nha-pho; do ${BLENDER:-$HOME/tools/blender/blender.sh} -b --python tools/blender/$m.py -- public/models || exit 1; done; ${BLENDER:-$HOME/tools/blender/blender.sh} -b --python tools/blender/nhan-vat.py -- public/models nu"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.14.0",

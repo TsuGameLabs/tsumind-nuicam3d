@@ -124,13 +124,21 @@ const khoiDong = async (): Promise<void> => {
   if (dlDuong.duong.length) canh.add(dungDuong(dlDuong.duong, d));
   if (dlNha.nha.length) canh.add(dungNha(dlNha.nha, d));
   // Cây tự sinh theo ảnh vệ tinh (không có ảnh / không đọc được điểm ảnh thì không có cây - cảnh vẫn chạy).
+  // ĐỢT THỬ MÔ HÌNH THẬT (`?mau-moi=1`): cây thốt nốt, nhà phố, nhân vật dựng bằng Blender. Tắt cờ thì không tải tệp nào.
+  const mauMoi = new URLSearchParams(window.location.search).get('mau-moi') === '1';
+  // Bộ nạp .glb (~100 kB) nạp ĐỘNG: người không bật cờ không phải tải nó.
+  const [hinhThotNot, hinhNha, nvThat] = mauMoi
+    ? await import('./the-gioi/mo-hinh').then(({ napHinh, napNhanVat }) =>
+      Promise.all([napHinh('/models/thot-not.glb'), napHinh('/models/nha-pho.glb'), napNhanVat('/models/nhan-vat-nu.glb')]))
+    : [null, null, null];
+  if (nvThat) canh.add(nvThat.nhom);
   const layMau = anh ? taoBoLayMau(anh, d) : null;
   const cay = layMau ? dungCay({
     d,
     trongXa: (x, z) => trongXa(ranh, x, z),
     trongNuoc: (x, z) => nuoc.mucTai(x, z) !== null,
     rung: (x, z) => { const [r, g, b] = layMau(x, z); return doRung(r, g, b); },
-  }) : null;
+  }, hinhThotNot ? { 'thot-not': hinhThotNot } : {}) : null;
   if (cay) canh.add(cay.nhom);
   const amThanh = taoAmThanh();
   const thoiTiet = taoThoiTiet(canh, matTroi, moiTruong);
@@ -174,6 +182,20 @@ const khoiDong = async (): Promise<void> => {
   };
 
   const xp = diemXuatPhat(poi);
+  // Dãy 5 nhà phố mẫu, cách điểm xuất phát 30 m về phía nam, mặt tiền quay ra chỗ người chơi đứng (chỉ ở đợt thử).
+  if (hinhNha && xp) {
+    const day = new THREE.InstancedMesh(hinhNha, new THREE.MeshLambertMaterial({ vertexColors: true }), 5);
+    const mt4 = new THREE.Matrix4();
+    for (let i = 0; i < 5; i += 1) {
+      const [hx, hz] = [xp.x - 4 + i * 6.2, xp.z + 30];
+      mt4.makeRotationY(Math.PI).setPosition(hx, caoTai(d, hx, hz) - 0.1, hz);
+      day.setMatrixAt(i, mt4);
+      // Mỗi căn một màu sơn (nhân vào màu đỉnh): vàng, xanh ngọc, hồng đất, kem, xanh lơ.
+      day.setColorAt(i, new THREE.Color(['#ffffff', '#b8e0d2', '#f2b8a8', '#fff3d6', '#bcd7f0'][i]));
+    }
+    day.frustumCulled = false;
+    canh.add(day);
+  }
   // Lùi 12 m về phía đông của cột mốc: đứng TRONG cột thì cả màn hình phủ màu của nó.
   // Mở bằng liên kết chia sẻ vị trí (?x=&z=): bắt đầu ĐÚNG chỗ đó nếu nó nằm trong xã; số từ URL không tin được nên kiểm lại.
   const tuLienKet = docLienKet(window.location.search);
@@ -543,6 +565,16 @@ const khoiDong = async (): Promise<void> => {
     const sanTai = (x: number, z: number) => Math.max(caoTai(d, x, z), nuoc.mucTai(x, z) ?? -Infinity);
     // Ô tô tạm chưa có ghế cho mô hình người: ngồi trong xe thì ẩn nhân vật.
     nv.visible = cheDo !== 'thu-nhat' && ptDung !== 'o-to';
+    if (nvThat) {
+      // Mô hình thật đứng thay chỗ hình khối: cùng vị trí, hướng, độ nghiêng khi bơi; co giãn theo chiều cao đã chọn.
+      nvThat.nhom.visible = nv.visible;
+      nv.visible = false;
+      nvThat.nhom.position.copy(nv.position);
+      nvThat.nhom.rotation.order = 'YXZ';
+      nvThat.nhom.rotation.set(nv.rotation.x, nv.rotation.y, 0);
+      nvThat.nhom.scale.setScalar(cauHinhNv.cao / nvThat.cao);
+      nvThat.capNhat(dt, dangDi || vl.dangBoi() ? (vao.chay || vl.dangBoi() ? 'chay' : 'di') : 'dung');
+    }
     if (cheDo === 'thu-ba') {
       // Camera góc nhìn thứ ba, không chui xuống đất / xuống nước.
       const kc = dk.khoangCach;
@@ -650,7 +682,7 @@ const khoiDong = async (): Promise<void> => {
       (window as any).__do = {
         fps, tamGiac: tt.triangles, luotVe: tt.calls, cao: vl.chan(), x: p.x, z: p.z, dungDat: vl.dangDungDat(), boi: vl.dangBoi(),
         coAnh: Boolean(anh), soHo: dlNuoc.ho.length, soPoi: poi.length, nguonPoi, poiGan: gan?.ten ?? null, muc, luaChon,
-        kiosk, camera: cheDo, mayY: may.position.y, anGd: vung.classList.contains('an-gd'), ngonNgu: document.documentElement.lang,
+        kiosk, mauMoi, nvThat: Boolean(nvThat), camera: cheDo, mayY: may.position.y, anGd: vung.classList.contains('an-gd'), ngonNgu: document.documentElement.lang,
         daGhe: docTap(kho, KHOA_DA_GHE).size,
         phuongTien: ptDung, thoiTiet: thoiTiet.dang(), tour: tour ? tour.viTri() : null, soNguoi: nguoi.soNguoi, soXe: xeCo.soXe, soCo: thamCo.dangVe(),
         soHinh: ve.info.memory.geometries, soKetCau: ve.info.memory.textures,
