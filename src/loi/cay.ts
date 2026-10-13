@@ -41,7 +41,14 @@ export interface DauVaoCay {
   trongNuoc: (x: number, z: number) => boolean;
   /** Độ rừng 0..1 tại (x, z) - lấy từ ảnh vệ tinh. */
   rung: (x: number, z: number) => number;
+  /** Chỗ KHÔNG được mọc cây: mặt đường, nền nhà, khuôn viên công trình (đợt 2 ngày 13/10/2026 - cây mọc giữa đường / xuyên mái nhà). */
+  cam?: (x: number, z: number) => boolean;
 }
+
+/** Bán kính + chiều cao THÂN của từng loài (mét, ở tỉ lệ 1) - trụ va chạm. Tre là bụi: trụ to, thấp. */
+export const THAN_CAY: Record<LoaiCay, { r: number; cao: number }> = {
+  'cay-rung': { r: 0.4, cao: 6 }, xoai: { r: 0.35, cao: 3.5 }, 'thot-not': { r: 0.32, cao: 12 }, dua: { r: 0.26, cao: 8 }, tre: { r: 0.9, cao: 4 },
+};
 
 /**
  * Sinh cây cho các ô lưới [c0, c1) x [r0, r1). Mỗi ô lưới 30 m có tối đa MỘT cây: đo 12/10/2026 với hai cây mỗi ô ra 143 nghìn
@@ -56,7 +63,7 @@ export const sinhCay = (v: DauVaoCay, c0: number, r0: number, c1: number, r1: nu
       for (let k = 0; k < MOI_O; k += 1) {
         const x = d.x0 + (c + bam(c, r, k * 7 + 1)) * d.buoc;
         const z = d.z0 + (r + bam(c, r, k * 7 + 2)) * d.buoc;
-        if (!v.trongXa(x, z) || v.trongNuoc(x, z)) continue;
+        if (!v.trongXa(x, z) || v.trongNuoc(x, z) || v.cam?.(x, z)) continue;
         if (docTai(d, x, z) > 40) continue;
         const cao = caoTai(d, x, z);
         const rung = v.rung(x, z);

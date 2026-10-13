@@ -98,7 +98,8 @@ await chay({
   },
   async can() {
     console.log('CẦN ĐIỀU KHIỂN: vuốt lên quá vành để khoá chạy tự động (điện thoại ngang 844 x 390)');
-    const p = await moi('/tham-quan.html?gio=10', { kho: KHO, mayChu: MAY_CHU, khung: { width: 844, height: 390 }, camUng: true });
+    // Xuất phát giữa Đường tỉnh 948 (chỗ trống): từ Phase 3 nhân vật không còn đi xuyên nhà nên ở sân trụ sở sẽ bị tường chặn.
+    const p = await moi('/tham-quan.html?gio=10&x=-1812&z=-679&dong=0', { kho: KHO, mayChu: MAY_CHU, khung: { width: 844, height: 390 }, camUng: true });
     const c = await cham(p, '[data-can]');
     const n = await ngon(p);
     await n.xuong(c.x, c.y); await n.di(c.x, c.y - c.r * 0.8);

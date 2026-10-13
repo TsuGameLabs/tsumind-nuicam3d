@@ -1,0 +1,124 @@
+/**
+ * MẶT ĐƯỜNG (đợt 2 ngày 13/10/2026, Phase 3) - phần THUẦN: bề rộng theo cấp đường, chỉ mục không gian "điểm này có nằm trên đường
+ * không", và độ NÂNG của mặt đường so với mặt đất.
+ *
+ * GỐC RỄ "bánh xe bị mặt đường cắt ngang": dải đường được vẽ nhô 0,35 m trên địa hình (để không nhấp nháy) trong khi nhân vật và
+ * xe của người chơi đứng trên chính địa hình - bánh xe chìm 35 cm vào đường. Xe tự động thì đã được cộng 0,35 m nên không lộ.
+ * Sửa: mặt đường chỉ nhô `NANG_DUONG` và bám địa hình ở TỪNG mép; mọi thứ đứng trên đường (người chơi, xe, người tự động) lấy độ
+ * cao qua `nang(x, z)` của chỉ mục này - một nguồn, không còn hai con số gõ tay ở hai nơi.
+ */
+export interface DuongRong { cap: string; rong: number; ten: string | null; diem: Array<[number, number]> }
+
+/** Bề rộng mặt đường (mét) theo cấp OpenStreetMap. Đường tỉnh (secondary: ĐT 948, 949, 945) rộng GẤP ĐÔI bản trước (8 -> 16). */
+export const RONG_THEO_CAP: Record<string, number> = {
+  trunk: 18, primary: 16, secondary: 16, tertiary: 10, unclassified: 6.5, residential: 6, service: 4, track: 3, path: 1.6, footway: 1.6, steps: 1.6,
+};
+export const moRongDuong = <T extends { cap: string; rong: number }>(ds: T[]): T[] => ds.map((d) => ({ ...d, rong: RONG_THEO_CAP[d.cap] ?? d.rong }));
+
+/** Mặt đường nhô trên mặt đất ngần này (mét). */
+export const NANG_DUONG = 0.15;
+/** Ra khỏi mép đường thì độ nâng giảm dần về 0 trong quãng này (không giật cục khi bước lên / xuống đường). */
+const VAT_MEP = 0.7;
+
+export interface DuongGan { kc: number; rong: number; cap: string; ten: string | null; /** Điểm gần nhất trên tim đường. */ x: number; z: number; /** Hướng đoạn đường (đơn vị). */ fx: number; fz: number }
+export interface ChiMucDuong {
+  /** Đường gần nhất có tim cách (x, z) không quá `tam` mét (mặc định 40), ưu tiên điểm nằm TRONG mặt đường. */
+  gan: (x: number, z: number, tam?: number) => DuongGan | null;
+  /** Điểm nằm trong mặt đường nới thêm `le` mét. */
+  tren: (x: number, z: number, le?: number) => boolean;
+  /** Độ nâng của mặt đi tại điểm: `NANG_DUONG` trên đường, giảm dần về 0 ngoài mép. */
+  nang: (x: number, z: number) => number;
+}
+
+const O = 48;
+export const taoChiMucDuong = (ds: readonly DuongRong[]): ChiMucDuong => {
+  interface Doan { ax: number; az: number; bx: number; bz: number; rong: number; cap: string; ten: string | null }
+  const luoi = new Map<number, Doan[]>();
+  const khoa = (cx: number, cz: number) => (cx + 32768) * 65536 + (cz + 32768);
+  let rongMax = 0;
+  for (const d of ds) {
+    rongMax = Math.max(rongMax, d.rong);
+    for (let i = 1; i < d.diem.length; i += 1) {
+      const dn: Doan = { ax: d.diem[i - 1][0], az: d.diem[i - 1][1], bx: d.diem[i][0], bz: d.diem[i][1], rong: d.rong, cap: d.cap, ten: d.ten };
+      const c0 = Math.floor(Math.min(dn.ax, dn.bx) / O); const c1 = Math.floor(Math.max(dn.ax, dn.bx) / O);
+      const r0 = Math.floor(Math.min(dn.az, dn.bz) / O); const r1 = Math.floor(Math.max(dn.az, dn.bz) / O);
+      for (let c = c0; c <= c1; c += 1) for (let r = r0; r <= r1; r += 1) { const k = khoa(c, r); (luoi.get(k) ?? luoi.set(k, []).get(k)!).push(dn); }
+    }
+  }
+  const gan = (x: number, z: number, tam = 40): DuongGan | null => {
+    let tot: DuongGan | null = null;
+    let diem = Infinity;
+    const n = Math.ceil(tam / O);
+    const cx = Math.floor(x / O); const cz = Math.floor(z / O);
+    for (let c = cx - n; c <= cx + n; c += 1) {
+      for (let r = cz - n; r <= cz + n; r += 1) {
+        const o = luoi.get(khoa(c, r));
+        if (!o) continue;
+        for (const dn of o) {
+          const dx = dn.bx - dn.ax; const dz = dn.bz - dn.az;
+          const dai2 = dx * dx + dz * dz;
+          const t = dai2 > 0 ? Math.max(0, Math.min(1, ((x - dn.ax) * dx + (z - dn.az) * dz) / dai2)) : 0;
+          const px = dn.ax + dx * t; const pz = dn.az + dz * t;
+          const kc = Math.hypot(px - x, pz - z);
+          if (kc > tam) continue;
+          // Xếp hạng theo khoảng cách tới MÉP (âm = đang ở trong mặt đường): đứng trên đường lớn sát một hẻm thì vẫn là đường lớn.
+          const d2 = kc - dn.rong / 2;
+          if (d2 < diem) { diem = d2; const dai = Math.sqrt(dai2) || 1; tot = { kc, rong: dn.rong, cap: dn.cap, ten: dn.ten, x: px, z: pz, fx: dx / dai, fz: dz / dai }; }
+        }
+      }
+    }
+    return tot;
+  };
+  const tamTim = () => rongMax / 2 + 2;
+  return {
+    gan,
+    tren: (x, z, le = 0) => { const g = gan(x, z, tamTim() + le); return g !== null && g.kc <= g.rong / 2 + le; },
+    nang: (x, z) => {
+      const g = gan(x, z, tamTim());
+      if (!g) return 0;
+      return NANG_DUONG * Math.max(0, Math.min(1, (g.rong / 2 + VAT_MEP - g.kc) / VAT_MEP));
+    },
+  };
+};
+
+/**
+ * Các điểm của MỘT mặt cắt ngang đường tại tim (x, z), pháp tuyến đơn vị (nx, nz): số cột theo bề rộng (đường rộng cần nhiều điểm
+ * hơn để mép bám sườn dốc). Trả độ lệch so với tim (mét), từ mép trái sang mép phải.
+ */
+export const cotMatCat = (rong: number): number[] => {
+  const so = rong >= 14 ? 5 : rong >= 7 ? 3 : 2;
+  return Array.from({ length: so }, (_, i) => -rong / 2 + (rong * i) / (so - 1));
+};
+
+/**
+ * MẶT ĐI CHÍNH XÁC: tra độ cao của chính LƯỚI TAM GIÁC mặt đường tại (x, z). Dải đường không phải lúc nào cũng cách địa hình đúng
+ * `NANG_DUONG` (chỗ mặt đất gồ lên giữa hai mặt cắt thì dải được nâng thêm cho khỏi bị đất đâm xuyên), nên bánh xe muốn chạm đúng
+ * mặt đường phải hỏi chính lưới đã vẽ. Băm tam giác theo ô `o` mét; trả `null` khi điểm không nằm trên tam giác nào.
+ * `vt` = toạ độ đỉnh xếp liền (x, y, z) x 3 đỉnh x số tam giác.
+ */
+export const taoMatDi = (vt: ArrayLike<number>, o = 8): ((x: number, z: number) => number | null) => {
+  const luoi = new Map<number, number[]>();
+  const khoa = (cx: number, cz: number) => (cx + 32768) * 65536 + (cz + 32768);
+  for (let i = 0; i + 8 < vt.length; i += 9) {
+    const c0 = Math.floor(Math.min(vt[i], vt[i + 3], vt[i + 6]) / o); const c1 = Math.floor(Math.max(vt[i], vt[i + 3], vt[i + 6]) / o);
+    const r0 = Math.floor(Math.min(vt[i + 2], vt[i + 5], vt[i + 8]) / o); const r1 = Math.floor(Math.max(vt[i + 2], vt[i + 5], vt[i + 8]) / o);
+    for (let c = c0; c <= c1; c += 1) for (let r = r0; r <= r1; r += 1) { const k = khoa(c, r); (luoi.get(k) ?? luoi.set(k, []).get(k)!).push(i); }
+  }
+  return (x, z) => {
+    const ds = luoi.get(khoa(Math.floor(x / o), Math.floor(z / o)));
+    if (!ds) return null;
+    let cao: number | null = null;
+    for (const i of ds) {
+      const [ax, az, bx, bz, cx, cz] = [vt[i], vt[i + 2], vt[i + 3], vt[i + 5], vt[i + 6], vt[i + 8]];
+      const dinh = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+      if (Math.abs(dinh) < 1e-9) continue;
+      const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / dinh;
+      const v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / dinh;
+      const w = 1 - u - v;
+      if (u < -1e-4 || v < -1e-4 || w < -1e-4) continue;
+      const y = u * vt[i + 1] + v * vt[i + 4] + w * vt[i + 7];
+      if (cao === null || y > cao) cao = y;
+    }
+    return cao;
+  };
+};

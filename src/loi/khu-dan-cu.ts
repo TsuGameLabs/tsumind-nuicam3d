@@ -66,3 +66,43 @@ export const sinhNhaVenDuong = (v: DauVaoKhuDanCu, toiDa: number): NhaMau[] => {
   });
   return ra;
 };
+
+/** Kích thước mặt bằng của một mẫu nhà (mét): rộng theo mặt tiền (X), sâu (Z), cao; `tam` = tâm hộp bao trong toạ độ mô hình. */
+export interface KichNha { rong: number; sau: number; cao: number; tam: [number, number, number] }
+
+/** Bốn góc + tâm mặt bằng của một căn nhà đã quay (toạ độ cảnh), co / nới `le` mét. */
+export const gocNha = (n: Pick<NhaMau, 'x' | 'z' | 'huong'>, k: KichNha, le = 0): Array<[number, number]> => {
+  const [s, c] = [Math.sin(n.huong), Math.cos(n.huong)];
+  const dat = (lx: number, lz: number): [number, number] => { const [x, z] = [lx + k.tam[0], lz + k.tam[2]]; return [n.x + x * c + z * s, n.z - x * s + z * c]; };
+  const [a, b] = [k.rong / 2 + le, k.sau / 2 + le];
+  return [dat(0, 0), dat(a, b), dat(a, -b), dat(-a, b), dat(-a, -b)];
+};
+
+/**
+ * LỌC NHÀ CHỒNG LẤN (đợt 2 ngày 13/10/2026, Phase 3): bỏ căn nào có góc nằm trên MẶT ĐƯỜNG (ngã ba, đường cắt ngang phía sau - lưới
+ * ô 15 m lúc sinh không biết tới các đường khác) và căn nào đè lên căn đã nhận (hai tuyến đường sát nhau cùng đặt nhà vào một chỗ).
+ * Giữ thứ tự: căn đứng trước được ưu tiên - kết quả tất định.
+ */
+export const locNhaChong = (ds: NhaMau[], kich: Partial<Record<MauNha, KichNha>>, trenDuong: (x: number, z: number, le: number) => boolean): NhaMau[] => {
+  const O = 24;
+  const luoi = new Map<string, Array<{ x: number; z: number; r: number }>>();
+  const ra: NhaMau[] = [];
+  for (const n of ds) {
+    const k = kich[n.mau];
+    if (!k) { ra.push(n); continue; }
+    if (gocNha(n, k, 0.3).some(([x, z]) => trenDuong(x, z, 0.5))) continue;
+    // Hai căn coi là đè nhau khi tâm cách nhau dưới 85% tổng "bán kính mặt bằng" (nửa cạnh ngắn + nửa cạnh dài chia đôi).
+    const r = (k.rong + k.sau) / 4;
+    const [cx, cz] = gocNha(n, k)[0];
+    const [ox, oz] = [Math.floor(cx / O), Math.floor(cz / O)];
+    let de = false;
+    for (let a = ox - 1; a <= ox + 1 && !de; a += 1) for (let b = oz - 1; b <= oz + 1 && !de; b += 1) {
+      for (const q of luoi.get(`${a}|${b}`) ?? []) if (Math.hypot(q.x - cx, q.z - cz) < (q.r + r) * 0.85) { de = true; break; }
+    }
+    if (de) continue;
+    const kh = `${ox}|${oz}`;
+    (luoi.get(kh) ?? luoi.set(kh, []).get(kh)!).push({ x: cx, z: cz, r });
+    ra.push(n);
+  }
+  return ra;
+};

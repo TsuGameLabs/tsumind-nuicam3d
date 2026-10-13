@@ -31,7 +31,21 @@ export interface TheGioiVatLy {
   dangDungDat: () => boolean;
   dangBoi: () => boolean;
   dichChuyen: (x: number, y: number, z: number) => void;
+  /** Một bước với VẬN TỐC ngang cho sẵn (m/giây) - xe có tốc độ riêng (`loi/lai-xe.ts`). Không nhảy. */
+  buocVanToc: (dt: number, vx: number, vz: number) => void;
+  /** VẬT CẢN TĨNH (đợt 2 ngày 13/10/2026, Phase 3): hộp đã quay quanh trục Y. `(x, y, z)` là TÂM hộp. */
+  themHop: (v: { x: number; y: number; z: number; nuaX: number; nuaY: number; nuaZ: number; huong: number }) => void;
+  /** Lưới tam giác tĩnh (công trình có sân, cổng, tường rào): đỉnh ở toạ độ riêng của mô hình, đặt tại `dat`. */
+  themLuoi: (dinh: Float32Array, chiSo: Uint32Array, dat?: { x: number; y: number; z: number; huong: number }) => void;
+  /** Bể trụ đứng (thân cây, cột) quanh người chơi: thay TOÀN BỘ danh sách. Trụ thừa bị cất đi. */
+  datTru: (ds: ReadonlyArray<{ x: number; y: number; z: number; r: number; cao: number }>) => void;
+  /** Bán kính thân va chạm: đi bộ 0,3 m; ngồi xe thì to theo bề ngang xe (không quá 0,8 m). */
+  datBanKinh: (r: number) => void;
+  soVatCan: () => number;
 }
+
+/** Số trụ tối đa trong bể (thân cây quanh người chơi). */
+export const SO_TRU = 48;
 
 let daKhoiDong = false;
 
@@ -48,6 +62,12 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
     RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(batDau.x, batDau.cao + CAO_NHAN_VAT / 2 + 0.5, batDau.z)
   );
   const nang = world.createCollider(RAPIER.ColliderDesc.capsule(NUA_THAN, BAN_KINH), than);
+  /** Nửa chiều cao của thân va chạm hiện tại (đổi theo `datBanKinh`). */
+  let nuaCao = CAO_NHAN_VAT / 2;
+  let soVatCan = 0;
+  const quay = (huong: number) => ({ x: 0, y: Math.sin(huong / 2), z: 0, w: Math.cos(huong / 2) });
+  const beTru: Array<{ c: import('@dimforge/rapier3d-compat').Collider; r: number; cao: number }> = [];
+  const XA = -9000;
 
   const dk = world.createCharacterController(0.02);
   dk.setUp({ x: 0, y: 1, z: 0 });
@@ -68,8 +88,8 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
   const cuuNeuLot = () => {
     const p = than.translation();
     const dat = caoTai(d, p.x, p.z);
-    if (p.y - CAO_NHAN_VAT / 2 < dat - 1.5) {
-      than.setTranslation({ x: p.x, y: dat + CAO_NHAN_VAT / 2 + 0.3, z: p.z }, true);
+    if (p.y - nuaCao < dat - 1.5) {
+      than.setTranslation({ x: p.x, y: dat + nuaCao + 0.3, z: p.z }, true);
       vY = 0;
     }
   };
@@ -87,7 +107,7 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
         const dai0 = Math.hypot(huong.x, huong.z);
         const bx = dai0 > 1 ? huong.x / dai0 : huong.x;
         const bz = dai0 > 1 ? huong.z / dai0 : huong.z;
-        const chanHienTai = p0.y - CAO_NHAN_VAT / 2;
+        const chanHienTai = p0.y - nuaCao;
         const dy = (muc - CHAN_DUOI_NUOC - chanHienTai) * Math.min(1, 6 * t);
         dk.computeColliderMovement(nang, { x: bx * TOC_DO_BOI * t, y: dy, z: bz * TOC_DO_BOI * t });
         const mb = dk.computedMovement();
@@ -115,12 +135,69 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       cuuNeuLot();
     },
     viTri: () => than.translation(),
-    chan: () => than.translation().y - CAO_NHAN_VAT / 2,
+    chan: () => than.translation().y - nuaCao,
     dangDungDat: () => dungDat,
     dangBoi: () => boi,
     dichChuyen(x, y, z) {
-      than.setTranslation({ x, y: y + CAO_NHAN_VAT / 2 + 0.5, z }, true);
+      // Có vật cản tĩnh (sân công trình cao hơn mặt đất, mái nhà): thả tia từ trên xuống để đặt chân lên MẶT TRÊN CÙNG - đặt theo
+      // độ cao địa hình thì nhân vật kẹt trong móng nhà.
+      let dinh = y;
+      if (soVatCan > 0) {
+        const tia = world.castRay(new RAPIER.Ray({ x, y: y + 80, z }, { x: 0, y: -1, z: 0 }), 200, true, undefined, undefined, nang);
+        if (tia) dinh = Math.max(y, y + 80 - tia.timeOfImpact);
+      }
+      than.setTranslation({ x, y: dinh + nuaCao + 0.5, z }, true);
       vY = 0;
     },
+    buocVanToc(dt, vx, vz) {
+      const t = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 1 / 20) : 0;
+      if (t === 0) return;
+      vY += TRONG_LUC * t;
+      dk.computeColliderMovement(nang, { x: vx * t, y: vY * t, z: vz * t });
+      const m = dk.computedMovement();
+      dungDat = dk.computedGrounded();
+      if (dungDat && vY < 0) vY = 0;
+      const p = than.translation();
+      than.setNextKinematicTranslation({ x: p.x + m.x, y: p.y + m.y, z: p.z + m.z });
+      world.timestep = t;
+      world.step();
+      cuuNeuLot();
+      const p1 = than.translation();
+      const muc = nuoc?.mucTai(p1.x, p1.z) ?? null;
+      boi = muc !== null && muc - caoTai(d, p1.x, p1.z) > SAU_BOI;
+    },
+    themHop(v) {
+      world.createCollider(RAPIER.ColliderDesc.cuboid(v.nuaX, v.nuaY, v.nuaZ).setTranslation(v.x, v.y, v.z).setRotation(quay(v.huong)));
+      soVatCan += 1;
+    },
+    themLuoi(dinh, chiSo, dat) {
+      const mt = RAPIER.ColliderDesc.trimesh(dinh, chiSo);
+      if (dat) mt.setTranslation(dat.x, dat.y, dat.z).setRotation(quay(dat.huong));
+      world.createCollider(mt);
+      soVatCan += 1;
+    },
+    datTru(ds) {
+      for (let i = 0; i < SO_TRU; i += 1) {
+        const v = ds[i];
+        let t = beTru[i];
+        if (!v) { if (t) t.c.setTranslation({ x: 0, y: XA, z: 0 }); continue; }
+        // Trụ đổi cỡ (loài cây khác): tạo lại; cùng cỡ thì chỉ dời chỗ.
+        if (t && (Math.abs(t.r - v.r) > 0.02 || Math.abs(t.cao - v.cao) > 0.1)) { world.removeCollider(t.c, false); t = undefined as never; }
+        if (!t) { t = { c: world.createCollider(RAPIER.ColliderDesc.cylinder(v.cao / 2, v.r)), r: v.r, cao: v.cao }; beTru[i] = t; soVatCan += 1; }
+        t.c.setTranslation({ x: v.x, y: v.y + v.cao / 2, z: v.z });
+      }
+    },
+    datBanKinh(r) {
+      const bk = Math.min(0.8, Math.max(BAN_KINH, r));
+      const nua = Math.max(0.02, CAO_NHAN_VAT / 2 - bk);
+      const moi = nua + bk;
+      if (Math.abs(moi - nuaCao) < 1e-4 && Math.abs((nang.shape as import('@dimforge/rapier3d-compat').Capsule).radius - bk) < 1e-4) return;
+      // Giữ nguyên BÀN CHÂN khi đổi cỡ thân.
+      const p = than.translation();
+      than.setTranslation({ x: p.x, y: p.y - nuaCao + moi, z: p.z }, true);
+      nang.setShape(new RAPIER.Capsule(nua, bk));
+      nuaCao = moi;
+    },
+    soVatCan: () => soVatCan,
   };
 };

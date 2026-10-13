@@ -101,7 +101,8 @@ export const dungXeCo = (duong: Duong[], boXe: BoXe = {}, toiDa = 30): LopXe => 
         x.quang += x.toc * dt;
         x.hinh.visible = kc < 700;
         if (!x.hinh.visible) continue;
-        x.hinh.position.set(x.x, caoTai(x.x, x.z) + 0.35, x.z);
+        // `caoTai` ở đây là độ cao MẶT ĐI (địa hình + độ nâng mặt đường) - không còn cộng 0,35 m gõ tay.
+        x.hinh.position.set(x.x, caoTai(x.x, x.z), x.z);
         x.hinh.rotation.y = Math.atan2(-fx, -fz);
         if (x.nguoiLai) x.nguoiLai.visible = kc < 90;
       }

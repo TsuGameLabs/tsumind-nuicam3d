@@ -14,6 +14,8 @@ export interface TrangThaiDieuKhien {
   khoangCach: number;
   /** Chạy tự động (đợt 2 ngày 13/10/2026): giữ cần rồi vuốt lên quá vành, nhả tay - nhân vật tự chạy thẳng tới khi chạm lại cần. */
   tuChay: boolean;
+  /** Mốc `performance.now()` của lần kéo góc nhìn gần nhất - camera theo xe chỉ tự về sau xe khi người chơi không vừa kéo. */
+  lucKeo: number;
 }
 
 import { docCan, doiTruc } from './loi/bo-cuc';
@@ -29,7 +31,7 @@ export const dangGoChu = (dich: unknown): boolean => {
 
 /** `dangXoay()` = vùng chơi đang bị quay 90 độ (điện thoại cầm dọc) - mọi độ dời con trỏ phải đổi trục. */
 export const ganDieuKhien = (vung: HTMLElement, dangXoay: () => boolean = () => false): TrangThaiDieuKhien => {
-  const tt: TrangThaiDieuKhien = { ngang: 0, doc: 0, chay: false, nhay: false, xoay: 0, ngang90: 0.35, khoangCach: 9, tuChay: false };
+  const tt: TrangThaiDieuKhien = { ngang: 0, doc: 0, chay: false, nhay: false, xoay: 0, ngang90: 0.35, khoangCach: 9, tuChay: false, lucKeo: -1e9 };
   const phim = new Set<string>();
   const capNhatPhim = () => {
     const co = (...k: string[]) => k.some((x) => phim.has(x));
@@ -67,6 +69,7 @@ export const ganDieuKhien = (vung: HTMLElement, dangXoay: () => boolean = () => 
     tt.xoay -= dx * 0.005;
     tt.ngang90 = Math.min(1.35, Math.max(-1, tt.ngang90 + dy * 0.004));
     px = e.clientX; py = e.clientY;
+    tt.lucKeo = performance.now();
   });
   const tha = (e: PointerEvent) => { if (dangKeo === e.pointerId) dangKeo = null; };
   vung.addEventListener('pointerup', tha);

@@ -17,6 +17,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Tông da trắng': 'Fair skin', 'Tông da vàng': 'Light golden skin', 'Tông da bánh mật': 'Honey skin', 'Tông da rám nắng': 'Tanned skin', 'Tông da sạm': 'Dark tanned skin',
   'Tóc đen': 'Black hair', 'Tóc nâu đen': 'Dark brown hair', 'Tóc nâu hạt dẻ': 'Chestnut hair', 'Tóc muối tiêu': 'Salt-and-pepper hair', 'Tóc bạc': 'Silver hair',
   'Màu áo xanh dương': 'Blue', 'Màu áo cam đất': 'Terracotta', 'Màu áo xanh lá': 'Green', 'Màu áo tím': 'Purple', 'Màu áo hồng đậm': 'Deep pink', 'Màu áo trắng': 'White', 'Màu áo nâu': 'Brown', 'Màu áo đen': 'Black',
+  'Lái xe: W ga, S phanh rồi lùi, A D bẻ lái, phím cách phanh tay. Xe phải chạy mới rẽ được - quay đầu thì tiến, lùi như xe thật.': 'Driving: W accelerates, S brakes then reverses, A D steer, Space is the handbrake. A vehicle only turns while moving - to turn around, go forward and back like a real one.',
   'Chọn phương tiện': 'Choose a vehicle', 'Chọn góc nhìn': 'Choose a view', 'Chọn thời tiết': 'Choose the weather',
   'Chọn phương tiện (phím X)': 'Choose a vehicle (X key)', 'Chọn góc nhìn (phím V)': 'Choose a view (V key)',
   'Thu gọn bảng thông tin': 'Collapse the information panel', 'Mở bảng thông tin': 'Expand the information panel',

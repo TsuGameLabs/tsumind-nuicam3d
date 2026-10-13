@@ -66,6 +66,8 @@ export interface LopCay {
    */
   capNhat: (may: THREE.Vector3, tam: number, gan?: number, quanh?: THREE.Vector3) => void;
   dangVeThat: () => number;
+  /** Các cây trong bán kính `r` mét quanh (x, z), gần trước - cho bể trụ va chạm thân cây. */
+  quanh: (x: number, z: number, r: number, toiDa: number) => Cay[];
 }
 
 const TOI_DA_GAN = 90;
@@ -155,6 +157,14 @@ export const dungCay = (v: DauVaoCay, that: Partial<Record<LoaiCay, THREE.Buffer
     nhom,
     tongCay: tong,
     dangVeThat: () => dangThay.length,
+    quanh(x, z, r, toiDa) {
+      const ra: Array<{ c: Cay; kc: number }> = [];
+      for (const x_ of o) {
+        if (Math.hypot(x_.x - x, x_.z - z) > r + nuaO * 1.5) continue;
+        for (const lo of x_.lo) for (const c of lo.ds) { const kc = Math.hypot(c.x - x, c.z - z); if (kc <= r) ra.push({ c, kc }); }
+      }
+      return ra.sort((a, b) => a.kc - b.kc).slice(0, toiDa).map((t) => t.c);
+    },
     capNhat(may, tam, gan = 0, quanh = may) {
       for (const x of o) x.g.visible = tam > 0 && Math.hypot(x.x - may.x, x.z - may.z) < tam + nuaO;
       const g = tam > 0 ? gan : 0;
