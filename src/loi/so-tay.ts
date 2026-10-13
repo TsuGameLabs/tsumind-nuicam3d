@@ -51,7 +51,13 @@ export const xoaTatCa = (kho: Pick<Storage, 'length' | 'key' | 'removeItem'> | n
 
 /** Lọc + xếp danh sách địa danh cho hộp dịch chuyển: khớp tên không phân biệt dấu / hoa thường; yêu thích lên đầu. */
 export const boDau = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
-export const locDiaDanh = <T extends { ma: string; ten: string }>(ds: T[], tim: string, yeuThich: Set<string>): T[] => {
-  const k = boDau(tim.trim());
-  return ds.filter((p) => !k || boDau(p.ten).includes(k)).sort((a, b) => Number(yeuThich.has(b.ma)) - Number(yeuThich.has(a.ma)));
+/**
+ * Khớp theo TỪNG TỪ: mọi từ gõ vào phải có mặt trong tên (không cần đúng thứ tự, không cần liền nhau) - "cho hao" ra "Chợ An Hảo".
+ * `them` = chữ phụ để tìm (loại địa danh, địa chỉ...).
+ */
+export const locDiaDanh = <T extends { ma: string; ten: string }>(ds: T[], tim: string, yeuThich: Set<string>, them?: (p: T) => string): T[] => {
+  const tu = boDau(tim).split(/\s+/).filter(Boolean);
+  return ds
+    .filter((p) => { const chu = boDau(`${p.ten} ${them ? them(p) : ''}`); return tu.every((k) => chu.includes(k)); })
+    .sort((a, b) => Number(yeuThich.has(b.ma)) - Number(yeuThich.has(a.ma)));
 };

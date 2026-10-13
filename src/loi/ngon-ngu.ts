@@ -10,7 +10,13 @@ export const KHOA_NGON_NGU = 'ban-do-3d.ngon-ngu';
 
 export const TU_DIEN_EN: Record<string, string> = {
   // --- Thanh trên, thanh dưới, nhãn nổi
-  'BẢN THỬ KỸ THUẬT · ranh giới tạm từ OpenStreetMap, CHƯA DUYỆT': 'TECHNICAL PREVIEW · provisional boundary from OpenStreetMap, NOT APPROVED',
+  'BẢN THỬ KỸ THUẬT (đang phát triển)': 'TECHNICAL PREVIEW (in development)',
+  'Đang tải tài nguyên...': 'Loading resources...', 'Đang khởi động...': 'Starting up...', 'Tiến độ tải': 'Loading progress', 'Núi Cấm 3D': 'Núi Cấm 3D',
+  'Chọn phương tiện': 'Choose a vehicle', 'Chọn góc nhìn': 'Choose a view', 'Chọn thời tiết': 'Choose the weather',
+  'Chọn phương tiện (phím X)': 'Choose a vehicle (X key)', 'Chọn góc nhìn (phím V)': 'Choose a view (V key)',
+  'Thu gọn bảng thông tin': 'Collapse the information panel', 'Mở bảng thông tin': 'Expand the information panel',
+  'Theo giờ của thiết bị': 'Follow this device\'s clock',
+  'Kéo thanh để xem cảnh ở giờ khác; từ 18:00 đèn đường, đèn nhà và đèn xe bật.': 'Drag the slider to see another time of day; from 18:00 street, building and vehicle lights turn on.',
   'Bạn đã tới ranh giới xã Núi Cấm.': 'You have reached the boundary of Núi Cấm commune.',
   'Thoát': 'Exit', 'Địa danh': 'Places', 'Cài đặt': 'Settings', 'Nhân vật': 'Character', 'Chụp ảnh': 'Photo',
   'Đi bộ': 'On foot', 'Xe đạp': 'Bicycle', 'Xe máy': 'Motorbike', 'Xe đạp điện': 'E-bike', 'Xe máy điện': 'Electric scooter',
@@ -50,7 +56,7 @@ export const TU_DIEN_EN: Record<string, string> = {
     'No sign-up is required. Your character, settings, last position and place notebook are stored only on this device and are never sent to a server.',
   'Đã chép liên kết vị trí.': 'Location link copied.', 'Liên kết tới vị trí này:': 'Link to this location:',
   'Xoá nhân vật, cài đặt, vị trí và sổ tay địa danh đã lưu trên thiết bị này?': 'Delete the character, settings, position and place notebook stored on this device?',
-  'Bản thử - ranh giới chưa duyệt': 'Preview - boundary not approved',
+  'Vị trí địa lý đang được xây dựng và phát triển': 'Geographic positions are under construction and development',
   // --- Nhân vật
   'Nhân vật của bạn': 'Your character', 'Giới tính': 'Gender', 'Dáng người': 'Build', 'Chiều cao:': 'Height:', 'Màu da': 'Skin tone',
   'Kiểu tóc': 'Hairstyle', 'Màu tóc': 'Hair colour', 'Trang phục': 'Outfit', 'Màu trang phục': 'Outfit colour', 'Xong': 'Done',
@@ -82,7 +88,7 @@ export const TU_DIEN_EN: Record<string, string> = {
     'This browser does not support 3D graphics (WebGL 2), so a 2D map is shown instead of the 3D scene.',
   'Về trang giới thiệu': 'Back to the introduction',
   'Trang tham quan 3D cần JavaScript và WebGL 2.': 'The 3D tour needs JavaScript and WebGL 2.',
-  'Đang tải địa hình xã Núi Cấm...': 'Loading the terrain of Núi Cấm commune...', 'Đang khởi động vật lý...': 'Starting physics...',
+  'Đang tải địa hình xã Núi Cấm...': 'Loading the terrain of Núi Cấm commune...',
   'Không khởi động được bản đồ 3D:': 'The 3D map could not start:', 'Trình duyệt cần hỗ trợ WebGL 2.': 'The browser must support WebGL 2.',
 };
 

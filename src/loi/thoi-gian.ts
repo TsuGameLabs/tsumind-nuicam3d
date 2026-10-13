@@ -67,3 +67,30 @@ export const chuGio = (gio: number): string => {
   const p = Math.floor((g % 1) * 60);
   return `${String(Math.floor(g)).padStart(2, '0')}:${String(p).padStart(2, '0')}`;
 };
+
+/**
+ * NGUỒN GIỜ (đợt 2 ngày 13/10/2026): mặc định theo đồng hồ của THIẾT BỊ; người chơi kéo thanh thì giờ đứng ở chỗ đã kéo; ô
+ * "Thời gian tự trôi" (một ngày = 24 phút) vẫn giữ. Ba chế độ loại trừ nhau.
+ */
+export type CheDoGio = 'thiet-bi' | 'tu-troi' | 'co-dinh';
+export const KHOA_CHE_DO_GIO = 'ban-do-3d.che-do-gio';
+const CAC_CHE_DO: CheDoGio[] = ['thiet-bi', 'tu-troi', 'co-dinh'];
+export const gioThietBi = (luc: Date): number => luc.getHours() + luc.getMinutes() / 60 + luc.getSeconds() / 3600;
+/** Giờ ở khung hình kế tiếp. `dt` giây thật. */
+export const buocGio = (cheDo: CheDoGio, gio: number, dt: number, luc: Date): number =>
+  (cheDo === 'thiet-bi' ? gioThietBi(luc) : cheDo === 'tu-troi' ? chuanGio(gio + dt / 60) : chuanGio(gio));
+/** Chế độ đã lưu; "co-dinh" KHÔNG được nhớ qua lần mở sau (giờ đã kéo không lưu) - lần sau lại theo thiết bị. */
+export const docCheDoGio = (kho: Pick<Storage, 'getItem'> | null): CheDoGio => {
+  try { const x = kho?.getItem(KHOA_CHE_DO_GIO); return x === 'tu-troi' ? 'tu-troi' : 'thiet-bi'; } catch { return 'thiet-bi'; }
+};
+export const luuCheDoGio = (kho: Pick<Storage, 'setItem'> | null, c: CheDoGio): void => {
+  try { kho?.setItem(KHOA_CHE_DO_GIO, CAC_CHE_DO.includes(c) ? c : 'thiet-bi'); } catch { /* riêng tư: bỏ qua */ }
+};
+/** Giờ ép từ URL (`?gio=18.5`) cho phép thử và ảnh chụp tài liệu; không hợp lệ thì `null`. */
+export const gioTuUrl = (truyVan: string): number | null => {
+  const tho = new URLSearchParams(truyVan).get('gio');
+  const g = tho === null || tho === '' ? NaN : Number(tho);
+  return Number.isFinite(g) && g >= 0 && g <= 24 ? g : null;
+};
+/** Từ 18:00 tới trước 05:30 là giờ BẬT ĐÈN (đèn đường, công trình, xe). */
+export const laGioBatDen = (gio: number): boolean => { const g = chuanGio(gio); return g >= 18 || g < 5.5; };

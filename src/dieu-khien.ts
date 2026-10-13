@@ -14,6 +14,15 @@ export interface TrangThaiDieuKhien {
   khoangCach: number;
 }
 
+/**
+ * Đích của sự kiện là nơi người dùng đang GÕ CHỮ (ô nhập, ô chọn, vùng soạn). Lỗi 13/10/2026: phím cách bị chặn trên toàn trang
+ * (để nhảy) nên ô tìm địa danh không gõ được từ thứ hai. THUẦN về hình dạng: chỉ đọc `tagName` / `isContentEditable`.
+ */
+export const dangGoChu = (dich: unknown): boolean => {
+  const e = dich as { tagName?: string; isContentEditable?: boolean } | null;
+  return Boolean(e && (e.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(String(e.tagName ?? '').toUpperCase())));
+};
+
 export const ganDieuKhien = (vung: HTMLElement): TrangThaiDieuKhien => {
   const tt: TrangThaiDieuKhien = { ngang: 0, doc: 0, chay: false, nhay: false, xoay: 0, ngang90: 0.35, khoangCach: 9 };
   const phim = new Set<string>();
@@ -25,6 +34,8 @@ export const ganDieuKhien = (vung: HTMLElement): TrangThaiDieuKhien => {
     tt.nhay = co('Space');
   };
   window.addEventListener('keydown', (e) => {
+    // Đang gõ trong ô nhập: phím thuộc về ô đó - không chặn, không tính là phím đi.
+    if (dangGoChu(e.target)) return;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     phim.add(e.code);
     capNhatPhim();
@@ -53,6 +64,9 @@ export const ganDieuKhien = (vung: HTMLElement): TrangThaiDieuKhien => {
   vung.addEventListener('pointerup', tha);
   vung.addEventListener('pointercancel', tha);
   vung.addEventListener('wheel', (e) => {
+    // CHỈ thu phóng khi con trỏ nằm trên CẢNH. Hộp thoại và bảng địa danh nằm trong `vung`: chặn ở đây là thanh cuộn của chúng
+    // đứng im khi lăn chuột (lỗi 13/10/2026).
+    if (!(e.target instanceof HTMLCanvasElement) || e.target.id !== 'canh') return;
     e.preventDefault();
     tt.khoangCach = Math.min(400, Math.max(3, tt.khoangCach * (e.deltaY > 0 ? 1.12 : 0.89)));
   }, { passive: false });

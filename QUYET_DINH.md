@@ -7,7 +7,7 @@ sửa dòng tương ứng ở đây kèm ngày, đừng sửa im lặng trong m�
 | Mục | Câu hỏi | Chốt 12/10/2026 |
 |---|---|---|
 | 4.3 | Vị trí đặt trang | Webapp ĐỘC LẬP, repo riêng, tên miền `3d.xanuicam.vn` (quyết định Q7 của đợt 12/10 ở repo ubnd). |
-| 3.1 | Ranh giới xã | Dùng TẠM OpenStreetMap (relation 14719015), gắn nhãn CHƯA DUYỆT, KHÔNG công bố. Thay bằng tệp chính thức của UBND xã/Sở khi có (nguyên tắc N6). |
+| 3.1 | Ranh giới xã | Dùng TẠM OpenStreetMap (relation 14719015), KHÔNG công bố (chữ trên nhãn đổi 13/10 - xem bảng đợt 2). Thay bằng tệp chính thức của UBND xã/Sở khi có (nguyên tắc N6). |
 | 5.4 | Phong cách nhân vật | **Chân thực** (làm một phong cách trước). Mô hình do đội dựng mô hình giao; trong lúc chờ dùng nhân vật tạm dựng bằng khối. |
 | 7.2 | Nước sâu | **Bơi được** (cần hoạt ảnh bơi + lớp mặt nước - Giai đoạn 1-2). |
 | 2.2 | Cáp treo | CHƯA làm - chưa có dữ liệu tuyến. |
@@ -16,6 +16,21 @@ sửa dòng tương ứng ở đây kèm ngày, đừng sửa im lặng trong m�
 | 9.1 | Menu quản trị | `quantri./cms/map-3d` (làm ở repo ubnd, Giai đoạn 2). |
 | 11.1 | Pháp lý bản đồ | CHỈ công bố sau khi người có thẩm quyền duyệt bản đồ. Tới lúc đó mọi trang mang `noindex` + `robots.txt` chặn. |
 | 3.5 | Flycam | CHỈ dùng khi đã có phép bay. Giai đoạn 0-2 không dùng dữ liệu flycam. |
+
+## Quyết định đợt 2 ngày 13/10/2026 (người quản lý dự án chốt qua hỏi đáp)
+
+| Mục | Chốt 13/10/2026 | Ghi chú |
+|---|---|---|
+| 3.1 (ĐỔI CHỮ) | Nhãn trên trang: "BẢN THỬ KỸ THUẬT (đang phát triển)"; mọi chỗ hiện "ranh giới chưa duyệt" thành "Vị trí địa lý đang được xây dựng và phát triển". | Chỉ đổi CHỮ hiển thị. Dữ liệu ranh giới vẫn là bản tạm từ OpenStreetMap. |
+| 11.1 (GIỮ) | `noindex` + `robots.txt` + `X-Robots-Tag` VẪN GIỮ tới khi bản đồ được duyệt công bố. | Đổi nhãn không phải là gỡ `noindex`. |
+| 2.2 (ĐẢO) | Cáp treo: LÀM, theo dữ liệu OpenStreetMap (way 1189688529, 2 ga, 13 trụ). | |
+| Nhiều người chơi | Thấy nhau + thấy tên; trao đổi bằng CÂU MẪU + cử chỉ, KHÔNG có chữ tự gõ. Vượt hạn mức miễn phí thì tự lui về chơi một mình. | 0 đồng tuyệt đối. |
+| Tên hiển thị | Tự gõ, có bộ lọc ở cả trình duyệt lẫn máy chủ phòng chơi. | |
+| Đường / nhà còn thiếu | Người dùng tự vẽ trên OpenStreetMap; agent chạy lại script. KHÔNG vẽ lại từ Google Maps. | |
+| Cảnh sát khu vực | Đồng phục Công an nhân dân đầy đủ: cấp hiệu Đại úy (4 sao), bảng tên "CSKV". | Nên xin ý kiến Công an xã trước khi gỡ `noindex`. |
+| Âm thanh | Còi, pô, tiếng thở tổng hợp bằng Web Audio; chợ, chuông mõ, nhạc nền là bản ghi CC0. | |
+| Giờ trong ngày | Mặc định THEO GIỜ THIẾT BỊ; kéo thanh thì giờ đứng yên; "Thời gian tự trôi" vẫn giữ. | Đèn bật từ 18:00. |
+| Phát hành | Sau mỗi phase; người dùng uỷ quyền agent tự commit / push / merge / phát hành cả đợt. | |
 
 ## Quyết định kỹ thuật của Dev (mục 4.1 cho phép, có giải trình)
 

@@ -26,7 +26,7 @@ export const mucKe = (phim: string, dang: number, so: number): number | null => 
 let demMenu = 0;
 const cacMenu: Array<{ dong: () => void }> = [];
 
-export const taoMenu = <T extends string>(nut: HTMLElement, muc: Array<MucMenu<T>>, layGiaTri: () => T, chon: (ma: T) => void): Menu<T> => {
+export const taoMenu = <T extends string>(nut: HTMLElement, muc: Array<MucMenu<T>>, layGiaTri: () => T, chon: (ma: T) => void, tieuDe = ''): Menu<T> => {
   demMenu += 1;
   const nhan = nut.querySelector<HTMLElement>('.nhan') ?? nut;
   const ds = document.createElement('ul');
@@ -35,6 +35,15 @@ export const taoMenu = <T extends string>(nut: HTMLElement, muc: Array<MucMenu<T
   ds.setAttribute('role', 'menu');
   ds.setAttribute('aria-label', nut.getAttribute('title') ?? nhan.textContent ?? '');
   ds.hidden = true;
+  // Dòng tiêu đề của menu ("Chọn phương tiện"...): chỉ để nhìn, không phải một mục chọn.
+  if (tieuDe) {
+    ds.setAttribute('aria-label', tieuDe);
+    const td = document.createElement('li');
+    td.className = 'menu-td';
+    td.setAttribute('role', 'presentation');
+    td.textContent = tieuDe;
+    ds.append(td);
+  }
   nut.setAttribute('aria-haspopup', 'menu');
   nut.setAttribute('aria-expanded', 'false');
   nut.setAttribute('aria-controls', ds.id);

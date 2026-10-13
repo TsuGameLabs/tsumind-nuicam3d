@@ -127,7 +127,7 @@ HUONG_DAN, LICENSES; bảng nghiệm thu cho người dùng thử trên máy th�
 
 | Phase | Trạng thái | Ghi chú |
 |---|---|---|
-| 1 | CHƯA | |
+| 1 | XONG, ĐÃ PHÁT HÀNH 13/10 | Space: `dangGoChu` bỏ qua trước khi chặn phím; wheel chỉ chặn khi đích là `#canh`. Tìm theo từng từ (đã không dấu sẵn từ trước - lỗi thật là dấu cách). Màn tải: `__KICH_THUOC__` (Vite ghi lúc dựng) + bọc `fetch` đếm byte; chờ cả hai mô hình nhân vật rồi mới mở cảnh. Giờ: ba chế độ `thiet-bi` / `tu-troi` / `co-dinh`, `?gio=` ép giờ. Bảng thông tin thu gọn được (nhớ ở máy). Menu có dòng tiêu đề "Chọn phương tiện" - menu thả xuống VỐN đã có từ Phase 7 đợt 1, không tái hiện được dạng nút rời. 114 phép thử đơn vị; `tools/thu/dot2-phase-1.mjs` 24/24, chạy đối chứng trên mã cũ thì đỏ đúng 5 mục. BẪY: cuộn bằng lăn chuột chạy ở khung hình kế - máy không card đồ hoạ phải CHỜ theo kết quả, chờ 300 ms là đỏ giả. |
 | 2 | CHƯA | |
 | 3 | CHƯA | |
 | 4 | CHƯA | |

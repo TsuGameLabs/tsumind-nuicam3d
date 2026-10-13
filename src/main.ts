@@ -42,7 +42,8 @@ import {
   MAC_DINH, MAU_AO, MAU_DA, MAU_TOC, NHAN_DANG, NHAN_GIOI_TINH, NHAN_TOC, NHAN_TRANG_PHUC, chuanHoa, docNhanVat, luuNhanVat,
   type CauHinhNhanVat,
 } from './loi/nhan-vat';
-import { chuGio, chuanGio } from './loi/thoi-gian';
+import { buocGio, chuGio, docCheDoGio, gioThietBi, gioTuUrl, luuCheDoGio, type CheDoGio } from './loi/thoi-gian';
+import { taoManTai, tongCanTai } from './giao-dien/man-tai';
 import { taoBanDoNho } from './ban-do-nho';
 import { ganDieuKhien } from './dieu-khien';
 import { NHAN_CAMERA, THU_TU_CAMERA, bayToi, buocBay, cameraKeTiep, huongNhin, type CheDoCamera } from './loi/camera';
@@ -52,7 +53,9 @@ import { KHOA_DA_GHE, KHOA_YEU_THICH, danhHieu, docTap, doiYeuThich, ghiGhe, loc
 import { apDungNgonNgu, boThamSoNgonNgu, docNgonNgu, luuNgonNgu, t, type NgonNgu } from './loi/ngon-ngu';
 
 const hoi = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s) as T;
-const baoTai = (chu: string) => { hoi('#tai-chu').textContent = chu; };
+declare const __KICH_THUOC__: Record<string, number>;
+// Màn tải: phần trăm theo byte thật của dữ liệu + mô hình (ảnh vệ tinh nạp bằng thẻ img nên không tính).
+const manTai = taoManTai(hoi('#tai'), __KICH_THUOC__, tongCanTai(__KICH_THUOC__, (d) => /\.(bin|glb)$/.test(d) || (d.endsWith('.json') && d !== '/data/ve-tinh.json')));
 const layJson = <T,>(duong: string, macDinh: T): Promise<T> =>
   fetch(duong).then((r) => (r.ok ? (r.json() as Promise<T>) : macDinh)).catch(() => macDinh);
 
@@ -71,7 +74,7 @@ const kho = ((): Storage | null => { try { return window.localStorage; } catch {
 
 const khoiDong = async (): Promise<void> => {
   apDungNgonNgu(document, docNgonNgu(kho, window.location.search));
-  baoTai(t('Đang tải địa hình xã Núi Cấm...'));
+  manTai.chu([t('Đang tải tài nguyên...'), t('Đang tải địa hình xã Núi Cấm...')]);
   const [mt, bin, ranh, dlNuoc, dlPoi, anh, dlDuong, dlNha, dlMayChu] = await Promise.all([
     fetch('/data/dia-hinh.json').then((r) => r.json() as Promise<MoTaDiaHinh>),
     fetch('/data/dia-hinh.bin').then((r) => r.arrayBuffer()),
@@ -94,7 +97,7 @@ const khoiDong = async (): Promise<void> => {
 
   // ---- PHƯƠNG ÁN DỰ PHÒNG (mục 10.3): máy không có WebGL 2 thì KHÔNG để trang trắng - hiện bản đồ 2D + danh sách địa danh.
   if (!coWebgl2()) {
-    hoi('#tai').hidden = true;
+    manTai.xong();
     hoi('#du-phong').hidden = false;
     taoBanDoNho(hoi<HTMLCanvasElement>('#du-phong-ban-do'), d, ranh, dlNuoc.ho, poi).ve(1e9, 1e9, 0);
     const dsDp = hoi('#du-phong-ds');
@@ -283,7 +286,7 @@ const khoiDong = async (): Promise<void> => {
   const diemVao = chonDiemVao({ lienKet: docLienKet(window.location.search), daLuu: viTriLuu, ...cacMoc }, trongXaTai);
   const [bx, bz] = [diemVao.x, diemVao.z];
   const tuDaLuu = diemVao.nguon === 'da-luu' ? viTriLuu : null;
-  baoTai(t('Đang khởi động vật lý...'));
+  manTai.chu([t('Đang khởi động...')]);
   const vl = await taoVatLy(d, { x: bx, z: bz, cao: caoTai(d, bx, bz) }, nuoc);
 
   const may = new THREE.PerspectiveCamera(60, 1, 0.3, 30000);
@@ -327,6 +330,22 @@ const khoiDong = async (): Promise<void> => {
     }));
     bangDonVi.hidden = dong.length === 0;
   };
+  // Thu gọn / mở lại bảng (đợt 2 ngày 13/10/2026): người chơi ưu tiên cảnh thì bảng chỉ còn một dòng tên. Nhớ ở thiết bị.
+  const KHOA_BANG_GON = 'ban-do-3d.bang-gon';
+  const nutThuGon = hoi('#dd-thu-gon');
+  const datBangGon = (gon: boolean) => {
+    bang.classList.toggle('gon', gon);
+    nutThuGon.setAttribute('aria-expanded', String(!gon));
+    const nhan = t(gon ? 'Mở bảng thông tin' : 'Thu gọn bảng thông tin');
+    nutThuGon.title = nhan;
+    (nutThuGon.querySelector('.an-chu') as HTMLElement).textContent = nhan;
+  };
+  datBangGon((() => { try { return kho?.getItem(KHOA_BANG_GON) === '1'; } catch { return false; } })());
+  nutThuGon.addEventListener('click', () => {
+    const gon = !bang.classList.contains('gon');
+    datBangGon(gon);
+    try { kho?.setItem(KHOA_BANG_GON, gon ? '1' : '0'); } catch { /* riêng tư: bỏ qua */ }
+  });
   const bangTam = hoi('#dia-danh-tam');
   bangTam.hidden = nguonPoi === 'may-chu';
   const trangThai = hoi('#trang-thai');
@@ -375,7 +394,7 @@ const khoiDong = async (): Promise<void> => {
     const soGhe = poi.filter((p) => daGhe.has(p.ma)).length;
     dongDaGhe.textContent = `${t('Đã ghé')} ${soGhe} / ${poi.length} · ${t(danhHieu(soGhe, poi.length))}`;
     ds.replaceChildren();
-    for (const p of locDiaDanh(poi, oTim.value, yeuThich)) {
+    for (const p of locDiaDanh(poi, oTim.value, yeuThich, (q) => t(NHAN_LOAI[q.loai]))) {
       const nut = document.createElement('button');
       nut.type = 'button';
       nut.textContent = `${daGhe.has(p.ma) ? '✓ ' : ''}${p.ten} · ${t(NHAN_LOAI[p.loai])} · ${Math.round(p.cao)} m`;
@@ -456,11 +475,25 @@ const khoiDong = async (): Promise<void> => {
   });
 
   // ---- Giờ trong ngày: tự chạy (một ngày trong game = 24 phút thật) hoặc cố định bằng thanh trượt.
-  let gio = 8;
+  // Đợt 2 ngày 13/10/2026: mặc định THEO GIỜ THIẾT BỊ; kéo thanh = giờ đứng ở chỗ đã kéo; hai ô tích loại trừ nhau. `?gio=` ép giờ.
+  const gioEp = gioTuUrl(window.location.search);
+  let cheDoGio: CheDoGio = gioEp !== null ? 'co-dinh' : kiosk ? 'thiet-bi' : docCheDoGio(kho);
+  let gio = gioEp ?? gioThietBi(new Date());
   const oGio = hoi<HTMLInputElement>('#gio');
   const oTuChay = hoi<HTMLInputElement>('#gio-tu-chay');
+  const oGioThietBi = hoi<HTMLInputElement>('#gio-thiet-bi');
   const nhanGio = hoi('#gio-nhan');
-  oGio.addEventListener('input', () => { gio = Number(oGio.value); oTuChay.checked = false; });
+  const datCheDoGio = (c: CheDoGio, luu = true) => {
+    cheDoGio = c;
+    oTuChay.checked = c === 'tu-troi';
+    oGioThietBi.checked = c === 'thiet-bi';
+    if (luu && !kiosk) luuCheDoGio(kho, c);
+  };
+  datCheDoGio(cheDoGio, false);
+  oGio.value = gio.toFixed(2);
+  oGio.addEventListener('input', () => { gio = Number(oGio.value); datCheDoGio('co-dinh'); });
+  oTuChay.addEventListener('change', () => datCheDoGio(oTuChay.checked ? 'tu-troi' : 'co-dinh'));
+  oGioThietBi.addEventListener('change', () => datCheDoGio(oGioThietBi.checked ? 'thiet-bi' : 'co-dinh'));
 
   // ---- Tạo / đổi nhân vật: các ô chọn dựng từ bảng lựa chọn ở `loi/nhan-vat.ts`; đổi ô nào là nhân vật đổi ngay.
   const hopNv = hoi<HTMLDialogElement>('#tao-nhan-vat');
@@ -503,14 +536,14 @@ const khoiDong = async (): Promise<void> => {
   // ---- Phương tiện: nút mở MENU tám lựa chọn (Phase 7); phím X vẫn đổi vòng (`THU_TU_PT`).
   const nutXe = hoi('#doi-xe');
   if (tuDaLuu) phuongTien = tuDaLuu.phuongTien;
-  const menuXe = taoMenu<PhuongTien>(nutXe, THU_TU_PT.map((ma) => ({ ma, nhan: t(NHAN_PT[ma]) })), () => phuongTien, (ma) => { phuongTien = ma; });
+  const menuXe = taoMenu<PhuongTien>(nutXe, THU_TU_PT.map((ma) => ({ ma, nhan: t(NHAN_PT[ma]) })), () => phuongTien, (ma) => { phuongTien = ma; }, t('Chọn phương tiện'));
   const doiXe = () => { phuongTien = keTiep(phuongTien); menuXe.dongBo(); };
 
   const nutCamera = hoi('#doi-camera');
   // Lần trước rời trang lúc đang bay: camera bay bắt đầu ngay sau lưng nhân vật.
   { const q = vl.viTri(); const c = bayToi({ x: q.x, y: sanTai(q.x, q.z), z: q.z }, dk.xoay, dk.ngang90, sanTai); viTriBay.set(c.x, c.y, c.z); }
   const datCamera = (c: CheDoCamera) => { cheDoCam = c; if (c === 'bay') viTriBay.copy(may.position); };
-  const menuCamera = taoMenu<CheDoCamera>(nutCamera, THU_TU_CAMERA.map((ma) => ({ ma, nhan: t(NHAN_CAMERA[ma]) })), () => cheDoCam, datCamera);
+  const menuCamera = taoMenu<CheDoCamera>(nutCamera, THU_TU_CAMERA.map((ma) => ({ ma, nhan: t(NHAN_CAMERA[ma]) })), () => cheDoCam, datCamera, t('Chọn góc nhìn'));
   const doiCamera = () => { datCamera(cameraKeTiep(cheDoCam)); menuCamera.dongBo(); };
 
   // ---- Ẩn giao diện để ngắm cảnh / chụp ảnh (phím F); nút mờ "Hiện giao diện" để quay lại trên màn cảm ứng.
@@ -525,7 +558,7 @@ const khoiDong = async (): Promise<void> => {
   for (const k of Object.keys(NHAN_THOI_TIET) as ThoiTiet[]) chonThoiTiet.add(new Option(t(NHAN_THOI_TIET[k]), k));
   const menuThoiTiet = taoMenu<ThoiTiet>(
     hoi('#doi-thoi-tiet'), (Object.keys(NHAN_THOI_TIET) as ThoiTiet[]).map((ma) => ({ ma, nhan: t(NHAN_THOI_TIET[ma]) })),
-    () => thoiTiet.dang(), (ma) => { thoiTiet.dat(ma); chonThoiTiet.value = ma; },
+    () => thoiTiet.dang(), (ma) => { thoiTiet.dat(ma); chonThoiTiet.value = ma; }, t('Chọn thời tiết'),
   );
   chonThoiTiet.addEventListener('change', () => { thoiTiet.dat(chonThoiTiet.value as ThoiTiet); menuThoiTiet.dongBo(); });
 
@@ -638,7 +671,7 @@ const khoiDong = async (): Promise<void> => {
     dk.xoay -= tayCam.xoayNgang * dt * 2.2;
     dk.ngang90 = Math.min(1.35, Math.max(-1, dk.ngang90 + tayCam.xoayDoc * dt * 1.4));
     const cheDo: CheDoCamera = tour ? 'thu-ba' : cheDoCam;
-    if (oTuChay.checked) { gio = chuanGio(gio + dt / 60); oGio.value = gio.toFixed(2); }
+    if (cheDoGio !== 'co-dinh') { gio = buocGio(cheDoGio, gio, dt, new Date()); oGio.value = gio.toFixed(2); }
     nhanGio.textContent = chuGio(gio);
     // Đang bay tự do thì phím đi điều khiển CAMERA, nhân vật đứng yên.
     const huong = dung || cheDo === 'bay' ? { x: 0, z: 0 } : { x: vao.ngang * cos - vao.doc * sin, z: -vao.ngang * sin - vao.doc * cos };
@@ -835,7 +868,7 @@ const khoiDong = async (): Promise<void> => {
         but.fillText('Núi Cấm - An Giang', Math.round(dai * 0.5), h - dai / 2);
         but.textAlign = 'right';
         but.font = `${Math.round(dai * 0.34)}px system-ui, sans-serif`;
-        but.fillText(t('Bản thử - ranh giới chưa duyệt'), w - Math.round(dai * 0.5), h - dai / 2);
+        but.fillText(t('Vị trí địa lý đang được xây dựng và phát triển'), w - Math.round(dai * 0.5), h - dai / 2);
         nguon = but.canvas;
       }
       nguon.toBlob((tep) => {
@@ -873,7 +906,7 @@ const khoiDong = async (): Promise<void> => {
         phuongTien: ptDung, thoiTiet: thoiTiet.dang(), tour: tour ? tour.viTri() : null, soNguoi: nguoi?.soNguoi ?? 0, nguoi: nguoi?.soDo() ?? null, xe: xeCo.soDo(), biChanTruoc, tocNguoiChoi: Math.round(tocNguoiChoi * 10) / 10, soNhaMau: khuDanCu?.soNha ?? 0, congTrinh: viTriCongTrinh.map((c) => `${c.mau}:${c.ma}`), soCongTrinh: congTrinh.soCongTrinh, soXe: xeCo.soXe, soCo: thamCo.dangVe(),
         soHinh: ve.info.memory.geometries, soKetCau: ve.info.memory.textures,
         soCay: cay?.tongCay ?? 0, soCayThat: cay?.dangVeThat() ?? 0, soDuong: dlDuong.duong.length, soNha: dlNha.nha.length,
-        gio, nhanVat: cauHinhNv, soKhoiNhanVat: nv.children[0]?.children.length ?? 0,
+        gio, cheDoGio, phanTramTai: manTai.daTai(), nhanVat: cauHinhNv, soKhoiNhanVat: nv.children[0]?.children.length ?? 0,
       };
     }
     requestAnimationFrame(vong);
@@ -900,7 +933,9 @@ const khoiDong = async (): Promise<void> => {
   (window as any).__den = (x: number, z: number) => denNoi(x, z);
   (window as any).__vl = { chan: () => vl.chan(), dat: () => { const q = vl.viTri(); return caoTai(d, q.x, q.z); }, dungDat: () => vl.dangDungDat(), nhatKy };
 
-  hoi('#tai').hidden = true;
+  // Chờ mô hình nhân vật của cả hai giới (người chơi + người qua lại) rồi mới mở cảnh: không còn cảnh hình khối đổi sang người thật.
+  if (boNv) await Promise.all([boNv.nap('nam'), boNv.nap('nu')]);
+  manTai.xong();
   requestAnimationFrame(vong);
   // Lần đầu vào: hướng dẫn nhanh (bỏ qua được) rồi tới màn tạo nhân vật (mục 5.1, 7.3).
   const KHOA_HD = 'ban-do-3d.da-xem-huong-dan';
@@ -915,5 +950,5 @@ const khoiDong = async (): Promise<void> => {
 };
 
 khoiDong().catch((e) => {
-  baoTai(`${t('Không khởi động được bản đồ 3D:')} ${e?.message ?? e}. ${t('Trình duyệt cần hỗ trợ WebGL 2.')}`);
+  manTai.loi(`${t('Không khởi động được bản đồ 3D:')} ${e?.message ?? e}. ${t('Trình duyệt cần hỗ trợ WebGL 2.')}`);
 });

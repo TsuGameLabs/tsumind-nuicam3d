@@ -43,7 +43,7 @@ npm run build      # tsc + vite build -> dist/
 **Giai đoạn 2 (13/10/2026)**
 - **Tạo nhân vật** (mở tự động ở lần đầu, nút "Nhân vật" về sau): nam/nữ, dáng, chiều cao, màu da, kiểu và màu tóc, 4 bộ trang
   phục đã chốt (du khách, trekking, áo bà ba, áo dài) + màu. Lưu trên thiết bị. Hình là bản dựng TẠM bằng khối.
-- **Hoạt ảnh** bước đi / chạy / bơi; **ngày đêm** (tự trôi, một ngày = 24 phút, hoặc đặt giờ bằng thanh trượt).
+- **Hoạt ảnh** bước đi / chạy / bơi; **ngày đêm** (mặc định theo giờ của thiết bị; kéo thanh trượt để đặt giờ; hoặc tự trôi, một ngày = 24 phút; `?gio=18.5` ép giờ).
 - **Cây tự sinh** theo ảnh vệ tinh (rừng tối xanh -> cây rừng, tre; chân núi -> xoài, dừa; thốt nốt rải trên đồng): 71.600 cây,
   vẽ theo ô 480 m trong tầm của mức đồ hoạ.
 - **Đường** (215 đoạn, 97 km) và **nhà** (14 công trình) từ OSM - khối đơn giản. `npm run duong`.
@@ -148,7 +148,7 @@ Lượt vẽ vẫn trong chỉ tiêu (<= 300 Thấp, <= 800 Cao). Lớp người
 | 13.2 Không rò rỉ bộ nhớ; lần hai nhanh nhờ bộ đệm | ĐẠT trên máy thử; iOS Safari chưa đo |
 | 13.3 Ảnh chụp 10 góc do người quản lý duyệt | CHỜ người quản lý; hình còn là khối tạm |
 | 13.4 `LICENSES.md` + ghi nguồn trên trang; không dữ liệu thương mại | ĐẠT |
-| 13.4 Ranh giới và nội dung được người có thẩm quyền duyệt | CHỜ - vì vậy mọi trang còn `noindex` + nhãn "CHƯA DUYỆT" |
+| 13.4 Ranh giới và nội dung được người có thẩm quyền duyệt | CHỜ - vì vậy mọi trang còn `noindex` + nhãn "BẢN THỬ KỸ THUẬT (đang phát triển)" |
 
 ## Việc còn lại
 
