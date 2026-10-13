@@ -19,7 +19,8 @@ import { taoAmThanh } from './am-thanh';
 import { thongTinDonVi, tuMayChu } from './loi/dia-danh-may-chu';
 import { dungDiaDanh } from './the-gioi/dia-danh';
 import { dungNhanVat, dungOTo, dungXe, type NhanVat } from './the-gioi/nhan-vat';
-import { HE_SO_TOC, NHAN_PT, hieuLuc, keTiep, type PhuongTien } from './loi/phuong-tien';
+import { CAC_LOAI_XE, HE_SO_TOC, NHAN_PT, coBanDap, hieuLuc, keTiep, laHaiBanh, mauXeNguoiChoi, type LoaiXe, type PhuongTien } from './loi/phuong-tien';
+import type { MocXe } from './the-gioi/mo-hinh-xe';
 import { taoTour, xepTuyen, type Tour } from './loi/tour';
 import { NHAN_THOI_TIET, taoThoiTiet, type ThoiTiet } from './the-gioi/thoi-tiet';
 import { dungNguoiQuaLai, type LopNguoi } from './the-gioi/nguoi-qua-lai';
@@ -134,13 +135,15 @@ const khoiDong = async (): Promise<void> => {
   const mauMoi = new URLSearchParams(window.location.search).get('mau-moi') !== '0';
   const moHinh = mauMoi ? await import('./the-gioi/mo-hinh').catch(() => null) : null;
   const TEN_CAY: LoaiCay[] = ['thot-not', 'dua', 'xoai', 'tre', 'cay-rung'];
-  const [hinhCayDs, hinhNhaDs, boNv] = moHinh
+  const moHinhXe = mauMoi ? await import('./the-gioi/mo-hinh-xe').catch(() => null) : null;
+  const [hinhCayDs, hinhNhaDs, boNv, boXe] = moHinh
     ? await Promise.all([
       Promise.all(TEN_CAY.map((l) => moHinh.napHinh(`/models/${l}.glb`))),
       Promise.all(CAC_MAU_NHA.map((m) => moHinh.napHinh(`/models/${m}.glb`))),
       moHinh.napBoNhanVat(),
+      moHinhXe ? moHinhXe.napBoXe() : Promise.resolve({}),
     ])
-    : [[], [], null];
+    : [[], [], null, {}];
   const hinhCay: Partial<Record<LoaiCay, THREE.BufferGeometry>> = {};
   TEN_CAY.forEach((l, i) => { const h = hinhCayDs[i]; if (h) hinhCay[l] = h; });
   const hinhNha: Partial<Record<MauNha, THREE.BufferGeometry>> = {};
@@ -171,9 +174,22 @@ const khoiDong = async (): Promise<void> => {
   /** Cỏ / cây bụi theo mức đồ hoạ; mức Thấp tắt cả cỏ, người qua lại và xe (mục 10.1). */
   const SO_CO: Record<MucDoHoa, number> = { thap: 0, vua: 600, cao: 1600 };
   const CAY_GAN: Record<MucDoHoa, number> = { thap: 0, vua: 70, cao: 130 };
-  // Phương tiện: hai mô hình xe tạm, gắn theo nhân vật khi đang dùng.
-  const xe: Record<Exclude<PhuongTien, 'di-bo'>, THREE.Group> = { 'xe-dap': dungXe(false), 'xe-may': dungXe(true), 'o-to': dungOTo() };
-  for (const x of Object.values(xe)) { x.visible = false; canh.add(x); }
+  // Phương tiện của người chơi: mô hình thật (`tools/blender/xe.py`) kèm MỐC yên / tay lái / chỗ để chân; tệp nào nạp hỏng thì
+  // loại đó dùng hình khối tạm và không có mốc (người lái hai bánh nhấc lên một chút, ngồi ô tô thì ẩn như trước).
+  const xe = {} as Record<LoaiXe, { nhom: THREE.Group; moc: MocXe | null }>;
+  for (const loai of CAC_LOAI_XE) {
+    const mau = (boXe as import('./the-gioi/mo-hinh-xe').BoXe)[loai];
+    const nhom = mau ? mau.tao(mauXeNguoiChoi(loai)) : laHaiBanh(loai) ? dungXe(loai.startsWith('xe-may')) : dungOTo();
+    nhom.visible = false;
+    canh.add(nhom);
+    xe[loai] = { nhom, moc: mau?.moc ?? null };
+  }
+  /** Mốc của xe (toạ độ riêng của xe) ra toạ độ THẾ GIỚI - xe vừa được đặt vị trí / hướng trong khung hình này. */
+  const mocTheGioi = (nhom: THREE.Group, m: THREE.Vector3) => nhom.localToWorld(m.clone());
+  let ngoiCuoi: typeof tuTheNgoi | null = null;
+  const tuTheNgoi: { yen: THREE.Vector3; truoc: THREE.Vector3; trai: THREE.Vector3; tay?: { trai: THREE.Vector3; phai: THREE.Vector3 }; chan?: { trai: THREE.Vector3; phai: THREE.Vector3 } } = {
+    yen: new THREE.Vector3(), truoc: new THREE.Vector3(), trai: new THREE.Vector3(),
+  };
   let phuongTien: PhuongTien = 'di-bo';
   let tour: Tour | null = null;
   const diaDanh = dungDiaDanh(poi);
@@ -451,7 +467,7 @@ const khoiDong = async (): Promise<void> => {
   hopNv.addEventListener('close', () => { luuNhanVat(kho, cauHinhNv); dk.khoangCach = kcTruocKhiTao; });
   hoi('#xong-nhan-vat').addEventListener('click', () => hopNv.close());
 
-  // ---- Phương tiện: nút hoặc phím X đổi vòng đi bộ -> xe đạp -> xe máy -> ô tô.
+  // ---- Phương tiện: nút hoặc phím X đổi vòng qua tám lựa chọn (`THU_TU_PT`).
   const nutXe = hoi('#doi-xe');
   if (tuDaLuu) { phuongTien = tuDaLuu.phuongTien; nutXe.textContent = t(NHAN_PT[phuongTien]); }
   const doiXe = () => { phuongTien = keTiep(phuongTien); nutXe.textContent = t(NHAN_PT[phuongTien]); };
@@ -638,19 +654,37 @@ const khoiDong = async (): Promise<void> => {
     // Hoạt ảnh: pha bước tăng theo tốc độ; đứng yên thì tay chân về thẳng.
     phaBuoc += dt * (vl.dangBoi() ? 5 : vao.chay ? 13 : 8.5) * (dangDi || vl.dangBoi() ? 1 : 0);
     bienDoBuoc += ((dangDi ? (vao.chay ? 0.95 : 0.6) : 0) - bienDoBuoc) * Math.min(1, dt * 10);
-    nhanVat.ngoiXe(ptDung === 'xe-dap' || ptDung === 'xe-may');
+    const xeDung = ptDung === 'di-bo' ? null : xe[ptDung];
+    const haiBanh = laHaiBanh(ptDung);
+    nhanVat.ngoiXe(haiBanh);
     nhanVat.hoatAnh(phaBuoc, bienDoBuoc, vl.dangBoi());
-    for (const [k, x] of Object.entries(xe) as Array<[PhuongTien, THREE.Group]>) {
-      x.visible = k === ptDung;
-      if (x.visible) { x.position.copy(nv.position); x.rotation.y = huongNv; }
+    for (const [k, x] of Object.entries(xe) as Array<[LoaiXe, { nhom: THREE.Group }]>) {
+      x.nhom.visible = k === ptDung;
+      if (x.nhom.visible) { x.nhom.position.copy(nv.position); x.nhom.rotation.y = huongNv; x.nhom.updateMatrixWorld(true); }
     }
-    // Ngồi xe: nhấc thân lên yên một chút.
-    if (ptDung === 'xe-dap' || ptDung === 'xe-may') nv.position.y += 0.12;
+    // Ngồi xe: có mốc thì nhân vật thật được đặt vào yên, tay lên tay lái, chân lên chỗ để chân (IK); hình khối chỉ nhấc lên một chút.
+    const moc = nvThat ? xeDung?.moc ?? null : null;
+    let ngoi: typeof tuTheNgoi | null = null;
+    if (xeDung && moc?.yen) {
+      ngoi = tuTheNgoi;
+      ngoi.yen.copy(mocTheGioi(xeDung.nhom, moc.yen));
+      ngoi.truoc.set(-Math.sin(huongNv), 0, -Math.cos(huongNv));
+      ngoi.trai.set(-Math.cos(huongNv), 0, Math.sin(huongNv));
+      ngoi.tay = moc['tay-trai'] && moc['tay-phai'] ? { trai: mocTheGioi(xeDung.nhom, moc['tay-trai']), phai: mocTheGioi(xeDung.nhom, moc['tay-phai']) } : undefined;
+      ngoi.chan = moc['chan-trai'] && moc['chan-phai'] ? { trai: mocTheGioi(xeDung.nhom, moc['chan-trai']), phai: mocTheGioi(xeDung.nhom, moc['chan-phai']) } : undefined;
+      if (ngoi.chan && coBanDap(ptDung)) {
+        // Xe đạp: hai bàn chân quay tròn quanh trục giữa, lệch nhau nửa vòng, nhanh chậm theo bước đi.
+        for (const [chan, pha] of [[ngoi.chan.trai, phaBuoc * 0.5], [ngoi.chan.phai, phaBuoc * 0.5 + Math.PI]] as Array<[THREE.Vector3, number]>) {
+          chan.y += Math.cos(pha) * 0.16;
+          chan.addScaledVector(ngoi.truoc, Math.sin(pha) * 0.16);
+        }
+      }
+    } else if (haiBanh) nv.position.y += 0.12;
     bauTroi.dat(gio, nv.position);
     if (canh.fog instanceof THREE.Fog) { canh.fog.far = THAM_SO[muc].tamNhin; canh.fog.near = THAM_SO[muc].tamNhin * 0.1; }
 
-    // Ô tô tạm chưa có ghế cho mô hình người: ngồi trong xe thì ẩn nhân vật.
-    nv.visible = cheDo !== 'thu-nhat' && ptDung !== 'o-to';
+    // Xe bốn bánh: chỉ hiện người lái khi xe có mốc ghế (mô hình thật) - hình khối tạm không có ghế nên vẫn ẩn.
+    nv.visible = cheDo !== 'thu-nhat' && (ptDung === 'di-bo' || haiBanh || Boolean(ngoi));
     if (nvThat) {
       // Mô hình thật đứng thay chỗ hình khối: cùng vị trí, hướng, độ nghiêng khi bơi. Co giãn đã đặt lúc dựng.
       nvThat.nhom.visible = nv.visible;
@@ -658,7 +692,8 @@ const khoiDong = async (): Promise<void> => {
       nvThat.nhom.position.copy(nv.position);
       nvThat.nhom.rotation.order = 'YXZ';
       nvThat.nhom.rotation.set(nv.rotation.x, nv.rotation.y, 0);
-      nvThat.capNhat(dt, trangThaiNv({ boi: vl.dangBoi(), ngoiXe: ptDung === 'xe-dap' || ptDung === 'xe-may', dangDi, chay: vao.chay }));
+      nvThat.capNhat(dt, trangThaiNv({ boi: vl.dangBoi(), ngoiXe: ptDung !== 'di-bo', dangDi, chay: vao.chay }), ngoi);
+      ngoiCuoi = ngoi;
     }
     if (cheDo === 'thu-ba') {
       // Camera góc nhìn thứ ba, không chui xuống đất / xuống nước.
@@ -783,6 +818,21 @@ const khoiDong = async (): Promise<void> => {
     requestAnimationFrame(vong);
   };
 
+  // Phép thử trình duyệt (tools/thu/phase-4.mjs): số đo tư thế của nhân vật thật so với mốc của xe đang lái.
+  (window as any).__nguoiLai = () => {
+    if (!nvThat) return null;
+    const s = nvThat.soDo();
+    if (!s.vai || !s.dau || !s.chau || !s.tayTrai || !s.tayPhai || !s.chanTrai || !s.chanPhai) return null;
+    const ngang = (a: THREE.Vector3, b: THREE.Vector3) => Math.hypot(a.x - b.x, a.z - b.z);
+    const g = ngoiCuoi;
+    return {
+      ngoi: Boolean(g), hien: nvThat.nhom.visible, cao: s.dau.y - nv.position.y + 0.12,
+      tayThapHonVai: s.vai.y - (s.tayTrai.y + s.tayPhai.y) / 2, tayCachTruc: Math.max(ngang(s.tayTrai, s.chau), ngang(s.tayPhai, s.chau)),
+      chauCachYen: g ? s.chau.distanceTo(g.yen) : null,
+      tayCachLai: g?.tay ? Math.max(s.tayTrai.distanceTo(g.tay.trai), s.tayPhai.distanceTo(g.tay.phai)) : null,
+      chanCachMoc: g?.chan ? Math.max(s.chanTrai.distanceTo(g.chan.trai), s.chanPhai.distanceTo(g.chan.phai)) : null,
+    };
+  };
   // Lối cho phép thử tự động và cho gỡ lỗi: dịch chuyển tới một toạ độ cảnh.
   (window as any).__den = (x: number, z: number) => denNoi(x, z);
   (window as any).__vl = { chan: () => vl.chan(), dat: () => { const q = vl.viTri(); return caoTai(d, q.x, q.z); }, dungDat: () => vl.dangDungDat(), nhatKy };

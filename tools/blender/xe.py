@@ -1,0 +1,305 @@
+"""
+PHUONG TIEN (dot 13/10/2026, Phase 4): xe dap, xe dap dien, xe may, xe may dien, o to 7 cho, xe dien du lich, xe khach 16 cho.
+Moi xe MOT tep .glb gom:
+  son    phan SON (mau theo dinh TRANG) - ban do nhan mau rieng tung ban sao, moi chiec mot mau
+  khac   moi thu con lai (lop, khung, yen, kinh, den...) - mau theo dinh co dinh
+  cac MOC (nut rong, khong hinh): yen = cho ngoi cua nguoi lai (vi tri XUONG CHAU), tay-trai / tay-phai = cho nam tay lai,
+  chan-trai / chan-phai = cho dat ban chan, ban-dap = truc giua (chi xe dap: ban chan quay tron quanh day).
+Ten nut la HOP DONG voi `src/the-gioi/mo-hinh-xe.ts`. Dau xe huong -Y cua Blender, ben TRAI cua xe la +X (nguoi lai o to ngoi ben trai).
+Kieu dang la MAU CHUNG (xe so, xe tay ga dien, MPV 7 cho, xe dien cho khach khu du lich, xe khach 16 cho) - khong chep hinh
+mot dong xe cu the, khong logo.
+Ngan sach: xe hai banh duoi 900 tam giac, o to duoi 1.600.
+Chay: blender -b --python tools/blender/xe.py -- <thu muc xuat> [thu muc anh xem thu]
+"""
+import math
+import os
+import sys
+sys.path.insert(0, os.path.dirname(__file__))
+import bpy
+from mathutils import Vector
+from chung import Luoi, anh_xem, don_canh, mau, tham_so, xuat
+
+ts = tham_so()
+TRANG = (1.0, 1.0, 1.0, 1.0)
+LOP, VANH, DEN, XAM, YEN = mau('#17181b'), mau('#9aa0a6'), mau('#23262b'), mau('#5b6168'), mau('#2a2420')
+KINH, DEN_PHA, DEN_HAU, BIEN, NEM, CROM = mau('#1c2a33'), mau('#f4f1e4'), mau('#b3261e'), mau('#f5f5f0'), mau('#d8c9a8'), mau('#c7ccd1')
+
+
+def banh(L, x, y, r, rong, canh=12):
+    """Banh xe nam trong mat phang YZ, tam (x, y, r): lop den + mam xam o hai mat."""
+    a, b = Vector((x - rong / 2, y, r)), Vector((x + rong / 2, y, r))
+    L.tru(a, b, r, r, LOP, canh=canh)
+    for tam, dau in ((a, -1), (b, 1)):
+        vong = [tam + Vector((0, math.cos(2 * math.pi * i / canh) * r, math.sin(2 * math.pi * i / canh) * r)) for i in range(canh)]
+        trong = [tam + Vector((dau * 0.004, math.cos(2 * math.pi * i / canh) * r * 0.62, math.sin(2 * math.pi * i / canh) * r * 0.62)) for i in range(canh)]
+        for i in range(canh):
+            j = (i + 1) % canh
+            q = [vong[i], vong[j], trong[j], trong[i]]
+            L.mat(q if dau == 1 else list(reversed(q)), LOP)
+        L.mat(trong if dau == 1 else list(reversed(trong)), VANH)
+
+
+def ong(L, a, b, bk, mau_, canh=6):
+    L.tru(a, b, bk, bk, mau_, canh=canh)
+
+
+def vo_lang(L, tam, bk, nghieng):
+    """Vo lang: vong 10 canh det, nghieng `nghieng` rad ve phia nguoi lai, co truc."""
+    tam = Vector(tam)
+    n = Vector((0, -math.cos(nghieng), -math.sin(nghieng)))   # phap tuyen huong ve dau xe - xuong
+    u = Vector((1, 0, 0))
+    v = n.cross(u)
+    for i in range(10):
+        p = tam + (u * math.cos(2 * math.pi * i / 10) + v * math.sin(2 * math.pi * i / 10)) * bk
+        q = tam + (u * math.cos(2 * math.pi * (i + 1) / 10) + v * math.sin(2 * math.pi * (i + 1) / 10)) * bk
+        ong(L, p, q, 0.016, DEN, canh=4)
+    ong(L, tam, tam + n * 0.3, 0.02, DEN, canh=5)
+
+
+def xong(ten, son, khac, moc):
+    """Bien hai `Luoi` thanh hai doi tuong + cac moc, xuat ra <ten>.glb; tra so tam giac."""
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o)
+    ds = [son.thanh_doi_tuong('son'), khac.thanh_doi_tuong('khac')]
+    for ten_moc, vi_tri in moc.items():
+        e = bpy.data.objects.new(ten_moc, None)
+        e.location = vi_tri
+        bpy.context.scene.collection.objects.link(e)
+        ds.append(e)
+    tg = sum(len(o.data.polygons) for o in ds if o.type == 'MESH')
+    print(f'XE {ten}: {tg} tam giac')
+    xuat(os.path.join(ts[0], ten + '.glb'), ds)
+    if len(ts) > 1:
+        # Anh xem thu: to tam phan son mot mau de thay ranh gioi son / khong son.
+        vl = ds[0].data.materials[0]
+        nhan = vl.node_tree.nodes.new('ShaderNodeMixRGB')
+        nhan.blend_type = 'MULTIPLY'
+        nhan.inputs[0].default_value = 1.0
+        nhan.inputs[2].default_value = MAU_XEM.get(ten, (0.75, 0.1, 0.1, 1))
+        bsdf = vl.node_tree.nodes['Principled BSDF']
+        nguon = bsdf.inputs['Base Color'].links[0].from_socket
+        vl.node_tree.links.new(nguon, nhan.inputs[1])
+        vl.node_tree.links.new(nhan.outputs[0], bsdf.inputs['Base Color'])
+        dai = max(o.dimensions.y for o in ds if o.type == 'MESH')
+        anh_xem(os.path.join(ts[1], ten + '.png'), (0, 0, 0.7), dai * 1.9 + 1.2, cao=0.3, goc=-0.75, co=(900, 620))
+    return tg
+
+
+MAU_XEM = {'xe-dap': (0.1, 0.3, 0.7, 1), 'xe-dap-dien': (0.85, 0.5, 0.1, 1), 'xe-may': (0.7, 0.08, 0.08, 1), 'xe-may-dien': (0.2, 0.55, 0.6, 1),
+           'o-to': (0.75, 0.76, 0.78, 1), 'xe-dien': (0.1, 0.5, 0.25, 1), 'xe-khach': (0.9, 0.9, 0.92, 1)}
+
+
+# ------------------------------------------------------------------ XE DAP
+def xe_dap():
+    S, K = Luoi(), Luoi()
+    r = 0.34
+    for y in (-0.55, 0.5):
+        banh(K, 0, y, r, 0.04)
+    truc, co, yen_ = Vector((0, 0.04, 0.3)), Vector((0, -0.4, 0.88)), Vector((0, 0.2, 0.84))
+    for a, b in ((truc, yen_), (yen_, co + Vector((0, 0.03, -0.04))), (truc, co + Vector((0, 0.02, -0.14))), (truc, Vector((0, 0.5, r))), (yen_, Vector((0, 0.5, r)))):
+        ong(S, a, b, 0.02, TRANG)
+    ong(K, co + Vector((0, 0, 0.02)), Vector((0, -0.55, r)), 0.016, CROM)          # cang truoc
+    ong(K, co, Vector((0, -0.36, 1.03)), 0.014, CROM)                               # co lai
+    ong(K, Vector((-0.27, -0.36, 1.03)), Vector((0.27, -0.36, 1.03)), 0.013, DEN)   # ghi-dong
+    ong(K, yen_, Vector((0, 0.22, 0.9)), 0.012, CROM)
+    K.hop((0, 0.23, 0.9), (0.15, 0.27, 0.05), YEN)
+    ong(K, truc + Vector((-0.06, 0, 0)), truc + Vector((0.06, 0, 0)), 0.07, XAM, canh=10)   # dia xich
+    S.hop((0, 0.5, r + 0.33), (0.13, 0.36, 0.02), TRANG)                             # gac-ba-ga
+    for x in (-0.05, 0.05):
+        ong(K, Vector((x, 0.62, r + 0.33)), Vector((x, 0.5, r)), 0.008, CROM, canh=4)
+    return xong('xe-dap', S, K, {'yen': (0, 0.22, 0.97), 'tay-trai': (0.24, -0.36, 1.04), 'tay-phai': (-0.24, -0.36, 1.04),
+                                 'ban-dap': (0, 0.04, 0.3), 'chan-trai': (0.11, 0.04, 0.3), 'chan-phai': (-0.11, 0.04, 0.3)})
+
+
+# ------------------------------------------------------------------ XE DAP DIEN
+def xe_dap_dien():
+    S, K = Luoi(), Luoi()
+    r = 0.25
+    for y in (-0.56, 0.5):
+        banh(K, 0, y, r, 0.07)
+    co = Vector((0, -0.42, 0.72))
+    ong(S, co, Vector((0, -0.2, 0.3)), 0.035, TRANG)                 # suon chinh vong xuong
+    S.hop((0, -0.02, 0.24), (0.2, 0.42, 0.07), TRANG)                # san de chan
+    S.hop((0, 0.28, 0.24), (0.22, 0.4, 0.36), TRANG)                 # hop binh duoi yen
+    S.hop((0, 0.5, r + 0.26), (0.2, 0.3, 0.05), TRANG)               # chan bun sau
+    K.hop((0, 0.24, 0.62), (0.26, 0.3, 0.07), YEN)                   # yen truoc
+    K.hop((0, 0.56, 0.6), (0.22, 0.26, 0.05), YEN)                   # yen sau
+    ong(K, co + Vector((0, 0, 0.04)), Vector((0, -0.56, r)), 0.02, DEN)
+    ong(K, co, Vector((0, -0.38, 0.98)), 0.018, CROM)
+    ong(K, Vector((-0.27, -0.38, 0.98)), Vector((0.27, -0.38, 0.98)), 0.014, DEN)
+    K.hop((0, -0.62, 0.62), (0.3, 0.22, 0.2), XAM)                   # gio truoc
+    K.hop((0, -0.5, 0.86), (0.1, 0.05, 0.08), DEN_PHA)
+    K.hop((0, 0.71, 0.5), (0.1, 0.03, 0.05), DEN_HAU)
+    return xong('xe-dap-dien', S, K, {'yen': (0, 0.24, 0.76), 'tay-trai': (0.24, -0.38, 0.99), 'tay-phai': (-0.24, -0.38, 0.99),
+                                      'chan-trai': (0.07, -0.04, 0.34), 'chan-phai': (-0.07, -0.04, 0.34)})
+
+
+# ------------------------------------------------------------------ XE MAY (xe so pho thong)
+def xe_may():
+    S, K = Luoi(), Luoi()
+    r = 0.29
+    for y in (-0.62, 0.6):
+        banh(K, 0, y, r, 0.085)
+    S.hop((0, -0.34, 0.3), (0.4, 0.07, 0.55), TRANG)                 # yem chan gio
+    S.hop((0, 0.08, 0.32), (0.24, 0.82, 0.3), TRANG)                 # than giua
+    S.hop((0, 0.62, 0.52), (0.2, 0.34, 0.14), TRANG)                 # duoi xe
+    S.hop((0, -0.42, 0.86), (0.3, 0.2, 0.16), TRANG)                 # dau den
+    S.hop((0, -0.62, r + 0.3), (0.12, 0.34, 0.04), TRANG)            # chan bun truoc
+    K.hop((0, 0.2, 0.62), (0.28, 0.72, 0.1), YEN)                    # yen dai
+    K.hop((0, -0.53, 0.89), (0.16, 0.02, 0.1), DEN_PHA)
+    K.hop((0, 0.8, 0.56), (0.14, 0.02, 0.07), DEN_HAU)
+    K.hop((0, 0.82, 0.42), (0.2, 0.01, 0.1), BIEN)
+    for x in (-0.05, 0.05):
+        ong(K, Vector((x, -0.42, 0.84)), Vector((x, -0.62, r)), 0.02, CROM)
+    ong(K, Vector((-0.31, -0.4, 1.0)), Vector((0.31, -0.4, 1.0)), 0.015, DEN)
+    for x in (-0.24, 0.24):
+        ong(K, Vector((x, -0.4, 1.0)), Vector((x * 1.25, -0.36, 1.16)), 0.006, DEN, canh=4)   # can guong
+        K.hop((x * 1.25, -0.36, 1.13), (0.09, 0.015, 0.06), XAM)
+    ong(K, Vector((-0.15, 0.25, 0.3)), Vector((-0.17, 0.82, 0.36)), 0.045, CROM, canh=8)       # ong xa ben phai
+    ong(K, Vector((-0.2, -0.06, 0.3)), Vector((0.2, -0.06, 0.3)), 0.014, DEN)                  # gac chan
+    K.hop((0, 0.05, 0.2), (0.2, 0.36, 0.14), XAM)                    # may
+    return xong('xe-may', S, K, {'yen': (0, 0.14, 0.76), 'tay-trai': (0.27, -0.4, 1.01), 'tay-phai': (-0.27, -0.4, 1.01),
+                                 'chan-trai': (0.17, -0.08, 0.34), 'chan-phai': (-0.17, -0.08, 0.34)})
+
+
+# ------------------------------------------------------------------ XE MAY DIEN (tay ga, san phang)
+def xe_may_dien():
+    S, K = Luoi(), Luoi()
+    r = 0.22
+    for y in (-0.6, 0.56):
+        banh(K, 0, y, r, 0.1)
+    S.hop((0, -0.4, 0.22), (0.4, 0.09, 0.66), TRANG)                 # yem truoc
+    S.hop((0, 0.3, 0.22), (0.34, 0.62, 0.36), TRANG)                 # than duoi yen
+    S.hop((0, -0.46, 0.84), (0.3, 0.18, 0.14), TRANG)                # dau den
+    S.hop((0, -0.6, r + 0.24), (0.14, 0.3, 0.04), TRANG)
+    K.hop((0, -0.08, 0.2), (0.36, 0.5, 0.06), DEN)                   # san de chan
+    K.hop((0, 0.3, 0.58), (0.32, 0.64, 0.1), YEN)
+    K.hop((0, -0.56, 0.86), (0.18, 0.02, 0.08), DEN_PHA)
+    K.hop((0, 0.62, 0.48), (0.2, 0.02, 0.06), DEN_HAU)
+    K.hop((0, 0.64, 0.34), (0.2, 0.01, 0.1), BIEN)
+    ong(K, Vector((0, -0.44, 0.84)), Vector((0, -0.6, r)), 0.03, DEN)
+    ong(K, Vector((0, -0.44, 0.9)), Vector((0, -0.4, 0.98)), 0.02, DEN)
+    ong(K, Vector((-0.3, -0.4, 0.98)), Vector((0.3, -0.4, 0.98)), 0.015, DEN)
+    for x in (-0.23, 0.23):
+        ong(K, Vector((x, -0.4, 0.98)), Vector((x * 1.25, -0.36, 1.14)), 0.006, DEN, canh=4)
+        K.hop((x * 1.25, -0.36, 1.11), (0.09, 0.015, 0.06), XAM)
+    return xong('xe-may-dien', S, K, {'yen': (0, 0.2, 0.72), 'tay-trai': (0.26, -0.4, 0.99), 'tay-phai': (-0.26, -0.4, 0.99),
+                                      'chan-trai': (0.1, -0.12, 0.3), 'chan-phai': (-0.1, -0.12, 0.3)})
+
+
+# ------------------------------------------------------------------ O TO 7 CHO
+def ghe(K, x, y, z, rong=0.48):
+    K.hop((x, y, z), (rong, 0.46, 0.12), NEM)
+    K.hop((x, y + 0.24, z), (rong, 0.1, 0.62), NEM)
+
+
+def o_to():
+    S, K = Luoi(), Luoi()
+    R, D = 1.76, 4.5
+    y0 = -D / 2
+    for x in (-0.8, 0.8):
+        for y in (-1.42, 1.38):
+            banh(K, x, y, 0.33, 0.22)
+    S.hop((0, 0, 0.3), (R, D, 0.6), TRANG)                           # than duoi
+    S.hop((0, y0 + 0.62, 0.9), (R - 0.1, 1.2, 0.1), TRANG)           # nap may
+    S.hop((0, 0.42, 1.6), (R - 0.14, 3.2, 0.07), TRANG)              # noc
+    for x in (-(R / 2 - 0.07), R / 2 - 0.07):
+        S.hop((x, -1.02, 0.9), (0.08, 0.08, 0.7), TRANG)             # cot A
+        S.hop((x, 0.0, 0.9), (0.08, 0.1, 0.7), TRANG)                # cot B
+        S.hop((x, 1.0, 0.9), (0.08, 0.1, 0.7), TRANG)                # cot C
+        S.hop((x, 1.96, 0.9), (0.08, 0.12, 0.7), TRANG)              # cot D
+        K.hop((x, 1.48, 0.92), (0.03, 0.86, 0.66), KINH)             # kinh hong sau
+        K.hop((x * 1.03, -1.0, 0.98), (0.12, 0.05, 0.09), DEN)       # guong
+    K.hop((0, 2.0, 0.92), (R - 0.3, 0.03, 0.66), KINH)               # kinh hau
+    S.hop((0, 2.16, 0.9), (R - 0.1, 0.12, 0.08), TRANG)
+    K.hop((0, y0 - 0.04, 0.3), (R + 0.02, 0.1, 0.22), DEN)           # can truoc
+    K.hop((0, D / 2 + 0.02, 0.3), (R + 0.02, 0.1, 0.22), DEN)        # can sau
+    K.hop((0, y0 - 0.02, 0.62), (0.9, 0.04, 0.16), DEN)              # luoi tan nhiet
+    for x in (-0.68, 0.68):
+        K.hop((x, y0 - 0.02, 0.66), (0.32, 0.04, 0.12), DEN_PHA)
+        K.hop((x, D / 2 + 0.01, 0.72), (0.3, 0.04, 0.14), DEN_HAU)
+    K.hop((0, D / 2 + 0.03, 0.5), (0.5, 0.02, 0.13), BIEN)
+    K.hop((0, -0.2, 0.3), (R - 0.12, 3.9, 0.12), DEN)                # san trong xe
+    K.hop((0, -1.12, 0.72), (R - 0.2, 0.3, 0.2), DEN)                # tap-lo
+    for x in (0.38, -0.38):
+        ghe(K, x, -0.42, 0.5)
+    ghe(K, 0, 0.55, 0.5, rong=1.36)
+    ghe(K, 0, 1.45, 0.5, rong=1.3)
+    vo_lang(K, (0.38, -0.86, 1.0), 0.17, 0.45)
+    return xong('o-to', S, K, {'yen': (0.38, -0.4, 0.74), 'tay-trai': (0.38 + 0.15, -0.87, 1.02), 'tay-phai': (0.38 - 0.15, -0.87, 1.02),
+                               'chan-trai': (0.38 + 0.1, -1.0, 0.46), 'chan-phai': (0.38 - 0.1, -1.0, 0.46)})
+
+
+# ------------------------------------------------------------------ XE DIEN DU LICH (cho khach, than ho)
+def xe_dien():
+    S, K = Luoi(), Luoi()
+    R, D = 1.5, 4.4
+    y0 = -D / 2
+    for x in (-0.66, 0.66):
+        for y in (-1.5, 1.45):
+            banh(K, x, y, 0.28, 0.18)
+    S.hop((0, 0, 0.3), (R, D, 0.3), TRANG)                           # san xe
+    S.hop((0, y0 + 0.3, 0.6), (R - 0.06, 0.6, 0.4), TRANG)           # mui truoc
+    S.hop((0, 0.12, 1.98), (R + 0.08, D - 0.3, 0.07), TRANG)         # mai
+    K.hop((0, 0.12, 1.94), (R - 0.1, D - 0.5, 0.04), NEM)            # tran
+    for x in (-(R / 2 - 0.04), R / 2 - 0.04):
+        for y in (-1.55, -0.2, 1.1, 2.05):
+            K.hop((x, y, 0.6), (0.05, 0.05, 1.36), DEN)              # cot mai
+    K.hop((0, y0 + 0.62, 1.0), (R - 0.1, 0.03, 0.02), DEN)           # vien kinh chan gio (kinh de trong)
+    for x in (-0.5, 0.5):
+        K.hop((x, y0 - 0.02, 0.72), (0.26, 0.04, 0.12), DEN_PHA)
+        K.hop((x, D / 2, 0.42), (0.2, 0.03, 0.1), DEN_HAU)
+    K.hop((0, y0 - 0.03, 0.3), (R, 0.08, 0.16), DEN)
+    for y in (-0.95, 0.0, 0.95):                                     # ba hang ghe huong truoc
+        K.hop((0, y, 0.6), (R - 0.14, 0.44, 0.14), NEM)
+        K.hop((0, y + 0.24, 0.6), (R - 0.14, 0.08, 0.6), NEM)
+    K.hop((0, 1.72, 0.6), (R - 0.14, 0.44, 0.14), NEM)               # hang cuoi quay lung ra sau
+    K.hop((0, 1.48, 0.6), (R - 0.14, 0.08, 0.6), NEM)
+    vo_lang(K, (0.4, -1.42, 1.06), 0.17, 0.5)
+    K.hop((0, -1.6, 0.6), (R - 0.2, 0.2, 0.32), DEN)                 # bang dieu khien
+    return xong('xe-dien', S, K, {'yen': (0.4, -0.93, 0.84), 'tay-trai': (0.55, -1.43, 1.08), 'tay-phai': (0.25, -1.43, 1.08),
+                                  'chan-trai': (0.5, -1.45, 0.64), 'chan-phai': (0.3, -1.45, 0.64)})
+
+
+# ------------------------------------------------------------------ XE KHACH 16 CHO
+def xe_khach():
+    S, K = Luoi(), Luoi()
+    R, D = 1.95, 5.4
+    y0 = -D / 2
+    for x in (-0.86, 0.86):
+        for y in (-1.75, 1.55):
+            banh(K, x, y, 0.36, 0.24)
+    S.hop((0, 0, 0.36), (R, D, 0.92), TRANG)                         # than duoi (toi mep cua so)
+    S.hop((0, 0.1, 2.26), (R - 0.08, D - 0.5, 0.08), TRANG)          # noc
+    K.hop((0, 0.0, 0.98), (R + 0.01, D - 0.4, 0.07), XAM)            # dai trang tri
+    for x in (-(R / 2 - 0.05), R / 2 - 0.05):
+        for y in (-2.1, -1.25, -0.2, 0.85, 1.9, 2.6):
+            S.hop((x, y, 1.28), (0.08, 0.1, 1.0), TRANG)             # cot
+        for a, b in ((-1.25, -0.2), (-0.2, 0.85), (0.85, 1.9), (1.9, 2.6)):
+            K.hop((x, (a + b) / 2, 1.3), (0.03, b - a - 0.1, 0.92), KINH)   # kinh hong (phan khach)
+        K.hop((x * 1.04, -2.12, 1.5), (0.14, 0.06, 0.2), DEN)        # guong
+    K.hop((0, D / 2 - 0.05, 1.3), (R - 0.3, 0.03, 0.9), KINH)        # kinh hau
+    S.hop((0, D / 2 - 0.05, 1.28), (R - 0.02, 0.06, 0.14), TRANG)
+    K.hop((0, y0 - 0.04, 0.36), (R + 0.02, 0.1, 0.26), DEN)
+    K.hop((0, D / 2 + 0.02, 0.36), (R + 0.02, 0.1, 0.24), DEN)
+    K.hop((0, y0 - 0.02, 0.72), (1.0, 0.04, 0.18), DEN)
+    for x in (-0.74, 0.74):
+        K.hop((x, y0 - 0.02, 0.76), (0.34, 0.04, 0.16), DEN_PHA)
+        K.hop((x, D / 2 + 0.01, 0.9), (0.2, 0.04, 0.3), DEN_HAU)
+    K.hop((0, D / 2 + 0.03, 0.62), (0.5, 0.02, 0.13), BIEN)
+    K.hop((0, 0.1, 0.7), (R - 0.14, D - 0.4, 0.1), DEN)              # san
+    K.hop((0, -2.3, 1.1), (R - 0.2, 0.36, 0.2), DEN)                 # tap-lo
+    for x in (0.5, -0.5):
+        ghe(K, x, -1.7, 0.92)
+    for y in (-0.7, 0.2, 1.1):
+        ghe(K, 0.35, y, 0.92, rong=0.98)
+        ghe(K, -0.68, y, 0.92, rong=0.46)
+    ghe(K, 0, 2.0, 0.92, rong=1.7)
+    vo_lang(K, (0.5, -2.12, 1.4), 0.2, 0.6)
+    return xong('xe-khach', S, K, {'yen': (0.5, -1.68, 1.16), 'tay-trai': (0.67, -2.13, 1.42), 'tay-phai': (0.33, -2.13, 1.42),
+                                   'chan-trai': (0.6, -2.2, 0.86), 'chan-phai': (0.4, -2.2, 0.86)})
+
+
+don_canh()
+for ham in (xe_dap, xe_dap_dien, xe_may, xe_may_dien, o_to, xe_dien, xe_khach):
+    ham()

@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as nhanBan } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { MAU_AO, MAU_DA, MAU_TOC, type CauHinhNhanVat, type GioiTinh } from '../loi/nhan-vat';
+import { ikHaiXuong, xoayQuanhTruc } from '../loi/ik';
 import { MAU_AO_KHMER, luoiHien, mauQuan, mauXaRong, type TrangThaiNv } from '../loi/nhan-vat-that';
 
 const nap = (duong: string): Promise<GLTF | null> => new GLTFLoader().loadAsync(duong).catch(() => null);
@@ -25,9 +26,24 @@ export const napHinh = async (duong: string): Promise<THREE.BufferGeometry | nul
   return ra;
 };
 
+/**
+ * Tư thế NGỒI XE (Phase 4): toạ độ THẾ GIỚI của yên (đặt xương chậu vào đó), hai tay nắm và hai chỗ để chân; `truoc` / `trai` là
+ * hướng đầu xe và bên trái xe (đơn vị) để chọn phía khuỷu tay, đầu gối chĩa ra. Thiếu `tay` / `chan` thì giữ tư thế của hoạt ảnh.
+ */
+export interface TuTheNgoi {
+  yen: THREE.Vector3;
+  tay?: { trai: THREE.Vector3; phai: THREE.Vector3 };
+  chan?: { trai: THREE.Vector3; phai: THREE.Vector3 };
+  truoc: THREE.Vector3;
+  trai: THREE.Vector3;
+}
+
 export interface NhanVatThat {
   nhom: THREE.Group;
-  capNhat: (dt: number, trangThai: TrangThaiNv) => void;
+  /** `ngoi`: đang ngồi xe có mốc - sau hoạt ảnh `ngoi`, dời cả người cho xương chậu vào yên rồi đặt tay, chân bằng IK. */
+  capNhat: (dt: number, trangThai: TrangThaiNv, ngoi?: TuTheNgoi | null) => void;
+  /** Vị trí THẾ GIỚI của vài khớp - cho phép thử trình duyệt đo tay có trên tay lái, xương chậu có trên yên không. */
+  soDo: () => Record<'vai' | 'dau' | 'chau' | 'tayTrai' | 'tayPhai' | 'chanTrai' | 'chanPhai', THREE.Vector3 | null>;
   huy: () => void;
 }
 export interface BoNhanVat {
@@ -92,15 +108,61 @@ export const napBoNhanVat = (): BoNhanVat => {
       const tron = new THREE.AnimationMixer(canh);
       const hd = new Map(g.animations.map((a) => [a.name, tron.clipAction(a)]));
       let dang: string | null = null;
+      const xuong = new Map<string, THREE.Object3D>();
+      canh.traverse((o) => { if ((o as THREE.Bone).isBone) xuong.set(o.name, o); });
+      const chuoi = (a: string, b: string, c: string) => [xuong.get(a), xuong.get(b), xuong.get(c)] as const;
+      const TAY = { trai: chuoi('upperarm_l', 'lowerarm_l', 'hand_l'), phai: chuoi('upperarm_r', 'lowerarm_r', 'hand_r') };
+      const CHAN = { trai: chuoi('thigh_l', 'calf_l', 'foot_l'), phai: chuoi('thigh_r', 'calf_r', 'foot_r') };
+      const chau = xuong.get('pelvis');
+      const [lung, co] = [xuong.get('spine_01'), xuong.get('neck_01')];
+      const [vVai, vVai2, vDich] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+      const [vChau, cuc] = [new THREE.Vector3(), new THREE.Vector3()];
+      const LEN = new THREE.Vector3(0, 1, 0);
       return {
         nhom,
-        capNhat(dt, trangThai) {
+        capNhat(dt, trangThai, ngoi) {
           if (trangThai !== dang && hd.has(trangThai)) {
             hd.get(trangThai)!.reset().fadeIn(0.2).play();
             if (dang) hd.get(dang)?.fadeOut(0.2);
             dang = trangThai;
           }
           tron.update(dt);
+          if (!ngoi || !chau) return;
+          // Xương chậu vào yên: dời CẢ nhóm (vị trí nhóm được nơi gọi đặt lại mỗi khung hình nên không cộng dồn).
+          // ⚠️ Đo vị trí xương chậu TRƯỚC rồi mới dời: viết gộp `position.add(yen).sub(chau.getWorldPosition())` thì vế đo chạy SAU
+          // khi vị trí đã cộng `yen` (getWorldPosition tự cập nhật ma trận) - nhân vật văng về gốc toạ độ của cảnh.
+          chau.getWorldPosition(vChau);
+          nhom.position.add(ngoi.yen).sub(vChau);
+          nhom.updateMatrixWorld(true);
+          // Tay lái ngoài tầm với (xe đạp, xe máy: ghi-đông ở xa hơn một cánh tay) thì NGẢ LƯNG về trước từng nấc tới khi với tới -
+          // đúng tư thế người đi xe hai bánh; cổ ngửa lại nửa góc đó để mắt vẫn nhìn đường. Tối đa ~34 độ.
+          const [vaiT, khuyuT, banT] = TAY.trai;
+          const vaiP = TAY.phai[0];
+          if (ngoi.tay && lung && vaiT && vaiP && khuyuT && banT) {
+            const tamVoi = (vaiT.getWorldPosition(vVai).distanceTo(khuyuT.getWorldPosition(vVai2)) + vVai2.distanceTo(banT.getWorldPosition(vDich))) * 0.95;
+            vDich.addVectors(ngoi.tay.trai, ngoi.tay.phai).multiplyScalar(0.5);
+            for (let i = 0; i < 6; i += 1) {
+              vVai.addVectors(vaiT.getWorldPosition(vVai), vaiP.getWorldPosition(vVai2)).multiplyScalar(0.5);
+              // So theo mặt phẳng dọc thân xe: hai tay nắm cách nhau theo bề ngang, khoảng đó không rút ngắn được bằng cách ngả.
+              vVai.sub(vDich);
+              if (Math.hypot(vVai.y, vVai.dot(ngoi.truoc)) <= tamVoi * 0.93) break;
+              xoayQuanhTruc(lung, ngoi.trai, 0.1);
+              if (co) xoayQuanhTruc(co, ngoi.trai, -0.05);
+            }
+          }
+          for (const ben of ['trai', 'phai'] as const) {
+            const dau = ben === 'trai' ? 1 : -1;
+            const [t1, t2, t3] = TAY[ben];
+            // Khuỷu tay chĩa xuống - ra ngoài - hơi lùi sau; đầu gối chĩa lên - ra trước - hơi mở.
+            if (ngoi.tay && t1 && t2 && t3) ikHaiXuong(t1, t2, t3, ngoi.tay[ben], cuc.copy(LEN).multiplyScalar(-1).addScaledVector(ngoi.trai, dau * 0.45).addScaledVector(ngoi.truoc, -0.25));
+            const [c1, c2, c3] = CHAN[ben];
+            if (ngoi.chan && c1 && c2 && c3) ikHaiXuong(c1, c2, c3, ngoi.chan[ben], cuc.copy(LEN).multiplyScalar(0.7).addScaledVector(ngoi.truoc, 1).addScaledVector(ngoi.trai, dau * 0.3));
+          }
+        },
+        soDo() {
+          nhom.updateMatrixWorld(true);
+          const o = (ten: string) => xuong.get(ten)?.getWorldPosition(new THREE.Vector3()) ?? null;
+          return { vai: o('upperarm_l'), dau: o('head'), chau: o('pelvis'), tayTrai: o('hand_l'), tayPhai: o('hand_r'), chanTrai: o('foot_l'), chanPhai: o('foot_r') };
         },
         huy() { tron.stopAllAction(); for (const v of rieng) v.dispose(); },
       };

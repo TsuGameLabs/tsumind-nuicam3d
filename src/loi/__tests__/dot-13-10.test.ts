@@ -234,3 +234,93 @@ describe('Phase 3 - nhân vật: khung xương khớp lưới, trang phục Khme
     for (const c of CU_CHI) expect(DAI_CU_CHI[c]).toBeGreaterThan(0.5);
   });
 });
+
+describe('Phase 4 - phương tiện: bảy mô hình xe, mốc tay lái / yên / chỗ để chân, IK hai xương', () => {
+  const docNut = (ten: string) => {
+    const b = readFileSync(`public/models/${ten}.glb`);
+    const t = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')) as { nodes: Array<{ name?: string; mesh?: number; translation?: [number, number, number] }> };
+    return new Map(t.nodes.map((n) => [n.name ?? '', n]));
+  };
+
+  it('mỗi loại xe có tệp .glb với lưới sơn + lưới còn lại và đủ mốc cho người lái', async () => {
+    const { CAC_LOAI_XE, coBanDap, NHAN_PT, HE_SO_TOC, KICH_XE } = await import('../phuong-tien');
+    expect(CAC_LOAI_XE).toEqual(['xe-dap', 'xe-dap-dien', 'xe-may', 'xe-may-dien', 'o-to', 'xe-dien', 'xe-khach']);
+    for (const loai of CAC_LOAI_XE) {
+      const nut = docNut(loai);
+      expect(nut.get('son')?.mesh, `${loai}: son`).toBeTypeOf('number');
+      expect(nut.get('khac')?.mesh, `${loai}: khac`).toBeTypeOf('number');
+      for (const moc of ['yen', 'tay-trai', 'tay-phai', 'chan-trai', 'chan-phai']) expect(nut.get(moc)?.translation, `${loai}: ${moc}`).toHaveLength(3);
+      expect(Boolean(nut.get('ban-dap')), `${loai}: ban-dap`).toBe(coBanDap(loai));
+      // Tệp gốc: +X là bên TRÁI của xe, +Y lên, đầu xe +Z. Tay trái ở bên trái tay phải; tay lái ở TRƯỚC và CAO hơn yên; chân thấp hơn yên.
+      const [yen, tt, tp, ct] = ['yen', 'tay-trai', 'tay-phai', 'chan-trai'].map((m) => nut.get(m)!.translation!);
+      expect(tt[0]).toBeGreaterThan(tp[0]);
+      expect(tt[2]).toBeGreaterThan(yen[2] + 0.3);
+      expect(tt[1]).toBeGreaterThan(yen[1]);
+      expect(ct[1]).toBeLessThan(yen[1] - 0.15);
+      // Tay lái trong tầm với: vai cao hơn xương chậu ~0,45 m, tay dài ~0,5 m.
+      expect(Math.hypot(tt[1] - (yen[1] + 0.45), tt[2] - yen[2])).toBeLessThan(0.72);
+      expect(NHAN_PT[loai]).toBeTruthy();
+      expect(HE_SO_TOC[loai]).toBeGreaterThan(1);
+      expect(KICH_XE[loai].dai).toBeGreaterThan(KICH_XE[loai].rong);
+    }
+  });
+
+  it('người lái ô tô, xe điện, xe khách ngồi bên TRÁI xe', () => {
+    for (const loai of ['o-to', 'xe-dien', 'xe-khach']) expect(docNut(loai).get('yen')!.translation![0]).toBeGreaterThan(0.3);
+    for (const loai of ['xe-dap', 'xe-may']) expect(docNut(loai).get('yen')!.translation![0]).toBeCloseTo(0, 5);
+  });
+
+  it('IK: khớp giữa cách gốc đúng a, cách đích đúng b, lệch về phía cực; đích ngoài tầm thì duỗi thẳng tới giới hạn', async () => {
+    const { viTriKhopGiua } = await import('../ik');
+    const goc = new Vector3(0, 1.4, 0);
+    const dich = new Vector3(0, 1.1, -0.4);
+    const { khop, dau } = viTriKhopGiua(goc, dich, 0.28, 0.26, new Vector3(0, -1, 0.3));
+    expect(khop.distanceTo(goc)).toBeCloseTo(0.28, 5);
+    expect(khop.distanceTo(dich)).toBeCloseTo(0.26, 5);
+    expect(dau.distanceTo(dich)).toBeLessThan(1e-6);
+    // Khuỷu nằm DƯỚI đường vai - tay nắm (cực chĩa xuống).
+    expect(khop.y).toBeLessThan(goc.y + (dich.y - goc.y) * (khop.distanceTo(goc) / goc.distanceTo(dich)));
+    const xa = viTriKhopGiua(goc, new Vector3(0, 1.4, -2), 0.28, 0.26, new Vector3(0, -1, 0));
+    expect(xa.dau.distanceTo(goc)).toBeCloseTo(0.54, 3);
+    expect(xa.khop.distanceTo(goc)).toBeCloseTo(0.28, 5);
+    // Đích trùng gốc: không chia cho 0, vẫn ra điểm hữu hạn.
+    const trung = viTriKhopGiua(goc, goc.clone(), 0.28, 0.26, new Vector3(0, -1, 0));
+    expect(Number.isFinite(trung.khop.x + trung.khop.y + trung.khop.z)).toBe(true);
+  });
+
+  it('IK trên chuỗi xương thật: bàn tay chạm đích dù xương cha đã quay và co giãn', async () => {
+    const { Bone, Group } = await import('three');
+    const { ikHaiXuong } = await import('../ik');
+    const goc = new Group();
+    goc.position.set(3, 0.5, -2);
+    goc.rotation.set(0.2, 1.1, -0.1);
+    goc.scale.set(1.1, 1.05, 1.1);
+    const [vai, khuyu, ban] = [new Bone(), new Bone(), new Bone()];
+    vai.position.set(0.17, 1.33, 0);
+    vai.rotation.z = -0.7;
+    khuyu.position.set(0, 0.26, 0);
+    khuyu.rotation.x = 0.3;
+    ban.position.set(0, 0.24, 0);
+    goc.add(vai);
+    vai.add(khuyu);
+    khuyu.add(ban);
+    goc.updateMatrixWorld(true);
+    const dich = goc.localToWorld(new Vector3(0.24, 1.02, -0.4));
+    ikHaiXuong(vai, khuyu, ban, dich, new Vector3(0, -1, 0));
+    goc.updateMatrixWorld(true);
+    expect(ban.getWorldPosition(new Vector3()).distanceTo(dich)).toBeLessThan(0.02);
+  });
+
+  it('xe tự động: đường hẹp không có ô tô / xe khách; màu và loại tất định theo số ngẫu nhiên', async () => {
+    const { loaiXeTuDong, mauXeTuDong, MAU_SON, laHaiBanh } = await import('../phuong-tien');
+    const hep = new Set<string>();
+    const rong = new Set<string>();
+    for (let i = 0; i < 200; i += 1) { hep.add(loaiXeTuDong(i / 200, 3.5)); rong.add(loaiXeTuDong(i / 200, 7)); }
+    expect([...hep].every((l) => laHaiBanh(l as 'xe-may'))).toBe(true);
+    expect(rong.size).toBe(7);
+    expect(loaiXeTuDong(0.999999, 7)).toBe('xe-khach');
+    expect(mauXeTuDong('xe-may', 0)).toBe(MAU_SON[0]);
+    expect(mauXeTuDong('xe-may', 0.9999)).toBe(MAU_SON[MAU_SON.length - 1]);
+    expect(mauXeTuDong('xe-may', 0.31)).toBe(mauXeTuDong('xe-may', 0.31));
+  });
+});

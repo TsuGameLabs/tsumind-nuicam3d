@@ -112,8 +112,8 @@ const NHOM = {
     if (ANH) await p.screenshot({ path: `${ANH}/diem-vao-tru-so.png` });
     // Đi nơi khác, đổi xe + góc nhìn, chờ qua một nhịp ghi (5 giây) rồi nạp lại.
     await p.evaluate(() => window.__den(1500, 300));
-    await p.keyboard.press('KeyX');
-    await p.keyboard.press('KeyX');
+    // Ba lần phím X: đi bộ -> xe đạp -> xe đạp điện -> xe máy (từ Phase 4 có thêm xe điện).
+    for (let i = 0; i < 3; i += 1) await p.keyboard.press('KeyX');
     await p.keyboard.press('KeyV');
     await p.waitForTimeout(7500);
     await p.reload();

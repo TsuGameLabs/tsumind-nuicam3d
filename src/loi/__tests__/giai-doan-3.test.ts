@@ -8,11 +8,12 @@ import { taoTour, xepTuyen } from '../tour';
 import { taoVatLy } from '../vat-ly';
 
 describe('phương tiện', () => {
-  it('đổi vòng đi bộ -> xe đạp -> xe máy -> ô tô -> đi bộ; đang bơi thì luôn là đi bộ', () => {
+  it('đổi vòng qua tám lựa chọn rồi về đi bộ (mở rộng 13/10: thêm xe điện, xe khách); đang bơi thì luôn là đi bộ', () => {
     expect(keTiep('di-bo')).toBe('xe-dap');
-    expect(keTiep('xe-dap')).toBe('xe-may');
-    expect(keTiep('xe-may')).toBe('o-to');
-    expect(keTiep('o-to')).toBe('di-bo');
+    expect(keTiep('xe-dap')).toBe('xe-dap-dien');
+    expect(keTiep('xe-dap-dien')).toBe('xe-may');
+    expect(keTiep('xe-may-dien')).toBe('o-to');
+    expect(keTiep('xe-khach')).toBe('di-bo');
     expect(hieuLuc('xe-may', true)).toBe('di-bo');
     expect(hieuLuc('xe-may', false)).toBe('xe-may');
   });

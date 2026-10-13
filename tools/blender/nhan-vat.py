@@ -452,16 +452,14 @@ def boi(t):
 
 
 def ngoi(t):
-    """Ngoi xe: dui dua ra truoc, goi gap, hai tay vuon toi ghi-dong; dap nhe theo pha."""
+    """Ngoi tren yen / ghe: dui dua ra truoc gan ngang, cang chan tha xuong, lung hoi nga truoc. TAY va CHAN duoc ban do dat lai bang
+    IK theo moc cua tung xe (tay lai, cho de chan - `tools/blender/xe.py`); tu the o day la diem xuat phat khi xe khong co moc."""
     ra = {}
     for ben, dau in (('l', 1), ('r', -1)):
-        pha = t if dau == 1 else t + math.pi
-        xoay(ra, 'thigh_' + ben, [('X', -1.15 + 0.2 * math.sin(pha)), ('Y', dau * 0.12)])
-        xoay(ra, 'calf_' + ben, [('X', 1.25 + 0.2 * math.sin(pha))])
-        # Tay gan thang, dua ve truoc - xuong: ban tay ngang tam ghi-dong (khuyu gap nhieu thi ban tay gio len ngang vai).
-        xoay(ra, 'upperarm_' + ben, [('Y', dau * 0.5), ('X', -0.8)])
-        xoay(ra, 'lowerarm_' + ben, [('X', -0.12)])
-    xoay(ra, 'spine_01', [('X', -0.18)])
+        xoay(ra, 'thigh_' + ben, [('X', -1.25), ('Y', dau * 0.1)])
+        xoay(ra, 'calf_' + ben, [('X', 1.3)])
+        xoay_tay(ra, ben, vung=-0.95, khuyu=0.35)
+    xoay(ra, 'spine_01', [('X', -0.1 + 0.01 * math.sin(t))])
     return ra
 
 
