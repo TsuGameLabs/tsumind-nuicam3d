@@ -14,16 +14,22 @@
       <p id="nhan-thu">BẢN THỬ KỸ THUẬT · ranh giới tạm từ OpenStreetMap, CHƯA DUYỆT</p>
       <p id="hud" aria-live="off"></p>
       <p id="canh-bao" role="status" hidden>Bạn đã tới ranh giới xã Núi Cấm.</p>
+      <div id="thanh-tren">
       <a id="ve" href="/">Thoát</a>
       <button type="button" id="mo-dich-chuyen">Địa danh</button>
       <button type="button" id="mo-cai-dat">Cài đặt</button>
       <button type="button" id="mo-nhan-vat">Nhân vật</button>
       <button type="button" id="chup-anh">Chụp ảnh</button>
+      </div>
       <div id="thanh-duoi">
-        <button type="button" id="doi-xe" title="Đổi phương tiện (phím F)">Đi bộ</button>
+        <button type="button" id="doi-xe" title="Đổi phương tiện (phím X)">Đi bộ</button>
+        <button type="button" id="doi-camera" title="Đổi góc nhìn (phím V)">Góc nhìn thứ ba</button>
+        <button type="button" id="an-giao-dien" title="Ẩn giao diện để ngắm cảnh (phím F)">Ẩn giao diện</button>
         <button type="button" id="tour">Tham quan tự động</button>
         <span id="tour-tien-do" role="status" hidden></span>
       </div>
+      <button type="button" id="hien-lai" hidden>Hiện giao diện</button>
+      <p id="thong-bao" role="status" hidden></p>
       <canvas id="ban-do" width="236" height="130" role="button" tabindex="0" aria-label="Bản đồ nhỏ của xã - bấm để mở bản đồ lớn"></canvas>
       <p id="trang-thai" role="status" hidden>Đang bơi</p>
       <section id="dia-danh" aria-live="polite" hidden>
@@ -31,10 +37,17 @@
         <p id="dia-danh-loai"></p>
         <p id="dia-danh-mo-ta" hidden></p>
         <p><a id="dia-danh-lien-ket" href="#" target="_blank" rel="noopener noreferrer" hidden>Đọc bài giới thiệu</a></p>
+        <p class="hang-nut">
+          <button type="button" id="dd-yeu-thich" aria-pressed="false">Yêu thích</button>
+          <button type="button" id="dd-chia-se">Chia sẻ vị trí này</button>
+        </p>
         <p id="dia-danh-tam" class="tam">Danh sách địa danh đang lấy tạm từ OpenStreetMap, chưa có nội dung giới thiệu.</p>
       </section>
       <dialog id="dich-chuyen" aria-labelledby="dich-chuyen-td">
         <h2 id="dich-chuyen-td">Dịch chuyển tới địa danh</h2>
+        <p id="da-ghe" class="tam"></p>
+        <label for="tim-dia-danh" class="an-chu">Tìm địa danh</label>
+        <input type="search" id="tim-dia-danh" placeholder="Tìm địa danh" autocomplete="off" />
         <ul id="dich-chuyen-ds"></ul>
         <button type="button" id="dong-dich-chuyen">Đóng</button>
       </dialog>
@@ -50,6 +63,17 @@
         <label for="thoi-tiet">Thời tiết</label>
         <select id="thoi-tiet"></select>
         <label class="dong"><input type="checkbox" id="am-thanh" /> Âm thanh môi trường (gió, nước)</label>
+        <label class="dong"><input type="checkbox" id="hien-so-do" checked /> Hiện khung hình/giây và độ cao</label>
+        <label class="dong"><input type="checkbox" id="khung-anh" checked /> Ảnh chụp có khung "Núi Cấm - An Giang"</label>
+        <label for="ngon-ngu">Ngôn ngữ</label>
+        <select id="ngon-ngu"><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
+        <p class="hang-nut">
+          <button type="button" id="mo-huong-dan">Hướng dẫn</button>
+          <button type="button" id="thoat-ket">Thoát kẹt</button>
+          <button type="button" id="chep-vi-tri">Chép liên kết vị trí</button>
+          <button type="button" id="xoa-du-lieu">Xoá dữ liệu của tôi</button>
+        </p>
+        <p class="tam">Trang không yêu cầu đăng ký. Nhân vật, cài đặt và sổ tay địa danh chỉ lưu trên thiết bị này, không gửi về máy chủ.</p>
         <button type="button" id="dong-cai-dat">Đóng</button>
       </dialog>
       <dialog id="tao-nhan-vat" aria-labelledby="tao-nhan-vat-td">
@@ -66,6 +90,19 @@
         </div>
         <p class="tam">Nhân vật chỉ lưu trên thiết bị này. Hình hiện là bản dựng tạm; mô hình chi tiết sẽ được thay sau.</p>
         <button type="button" id="xong-nhan-vat">Xong</button>
+      </dialog>
+      <dialog id="huong-dan" aria-labelledby="huong-dan-td">
+        <h2 id="huong-dan-td">Hướng dẫn nhanh</h2>
+        <ul>
+          <li>Đi: W A S D hoặc phím mũi tên. Chạy: Shift. Nhảy: phím cách.</li>
+          <li>Xoay góc nhìn: kéo chuột. Thu phóng: lăn chuột.</li>
+          <li>Phím X đổi phương tiện. Phím V đổi góc nhìn. Phím F ẩn giao diện.</li>
+          <li>Phím M mở bản đồ. Phím Tab mở danh sách địa danh. Phím H mở hướng dẫn này.</li>
+          <li>Điện thoại: cần điều khiển ở góc trái, nút Nhảy và Chạy ở góc phải, kéo một ngón để xoay góc nhìn.</li>
+          <li>Tay cầm game: cần trái đi, cần phải xoay góc nhìn, nút A nhảy, nút B chạy.</li>
+          <li>Tới gần cột mốc địa danh để xem giới thiệu. Mỗi địa danh đã ghé được ghi vào sổ tay của bạn.</li>
+        </ul>
+        <button type="button" id="dong-huong-dan">Bắt đầu tham quan</button>
       </dialog>
       <dialog id="ban-do-lon" aria-labelledby="ban-do-lon-td">
         <h2 id="ban-do-lon-td">Bản đồ xã Núi Cấm</h2>

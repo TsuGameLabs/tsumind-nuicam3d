@@ -1,0 +1,164 @@
+/** Giai đoạn 3 (đợt hai): camera, tay cầm, chia sẻ vị trí, sổ tay người chơi, hai ngôn ngữ. */
+import { readFileSync } from 'node:fs';
+import { afterEach, describe, expect, it } from 'vitest';
+import { buocBay, cameraKeTiep, huongNhin } from '../camera';
+import { docLienKet, taoLienKet } from '../chia-se';
+import { TU_DIEN_EN, datNgonNgu, docNgonNgu, t } from '../ngon-ngu';
+import { KHOA_DA_GHE, danhHieu, docTap, doiYeuThich, ghiGhe, locDiaDanh, xoaTatCa } from '../so-tay';
+import { docTayCam } from '../tay-cam';
+
+const khoGia = (dau: Record<string, string> = {}) => {
+  const m = new Map(Object.entries(dau));
+  return {
+    getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); }, removeItem: (k: string) => { m.delete(k); },
+    key: (i: number) => [...m.keys()][i] ?? null, get length() { return m.size; }, m,
+  };
+};
+
+describe('camera', () => {
+  it('đổi vòng ba chế độ; hướng nhìn ngược với vị trí camera thứ ba và có độ dài 1', () => {
+    expect(cameraKeTiep(cameraKeTiep(cameraKeTiep('thu-ba')))).toBe('thu-ba');
+    const f = huongNhin(Math.PI / 2, 0.3);
+    expect(Math.hypot(f.x, f.y, f.z)).toBeCloseTo(1, 6);
+    expect(f.x).toBeLessThan(0);
+    expect(f.y).toBeLessThan(0);
+  });
+
+  it('camera bay: tiến theo hướng nhìn, không chui xuống dưới mặt đất + 2 m, không vượt 2.500 m', () => {
+    const san = () => 100;
+    const tien = buocBay({ x: 0, y: 300, z: 0 }, 0, 0, { ngang: 0, doc: 1, len: false, nhanh: false }, 1, san);
+    expect(tien.z).toBeCloseTo(-45, 4);
+    expect(tien.x).toBeCloseTo(0, 4);
+    const chui = buocBay({ x: 0, y: 105, z: 0 }, 0, 1.2, { ngang: 0, doc: 1, len: false, nhanh: true }, 1, san);
+    expect(chui.y).toBe(102);
+    const len = buocBay({ x: 0, y: 2490, z: 0 }, 0, 0, { ngang: 0, doc: 0, len: true, nhanh: true }, 1, san);
+    expect(len.y).toBe(2500);
+    // Sang phải khi nhìn về -Z (xoay = 0) là +X.
+    expect(buocBay({ x: 0, y: 300, z: 0 }, 0, 0, { ngang: 1, doc: 0, len: false, nhanh: false }, 1, san).x).toBeCloseTo(45, 4);
+  });
+});
+
+describe('tay cầm', () => {
+  it('không có tay cầm hoặc cần nằm trong vùng chết thì không đụng gì', () => {
+    expect(docTayCam(null).coDung).toBe(false);
+    expect(docTayCam({ axes: [0.1, -0.15, 0, 0], buttons: [] }).coDung).toBe(false);
+  });
+  it('cần trái đẩy lên là TIẾN (trục Y của tay cầm ngược dấu); A nhảy, B chạy; giá trị lạ không lọt', () => {
+    const r = docTayCam({ axes: [0.5, -1, Number.NaN, 7], buttons: [{ pressed: true }, { pressed: true }] });
+    expect(r).toMatchObject({ ngang: 0.5, doc: 1, xoayNgang: 0, xoayDoc: 1, nhay: true, chay: true, coDung: true });
+  });
+});
+
+describe('chia sẻ vị trí', () => {
+  it('tạo rồi đọc lại đúng; số lẻ làm tròn', () => {
+    const lk = taoLienKet('https://3d.xanuicam.vn', 1234.6, -987.2);
+    expect(lk).toBe('https://3d.xanuicam.vn/tham-quan.html?x=1235&z=-987');
+    expect(docLienKet(new URL(lk).search)).toEqual({ x: 1235, z: -987 });
+  });
+  it('URL lạ không được nhận', () => {
+    for (const q of ['', '?x=1', '?x=abc&z=2', '?x=1e9&z=2', '?x=1234567&z=2', '?x=1.5&z=2', '?x=<script>&z=1']) expect(docLienKet(q)).toBeNull();
+  });
+});
+
+describe('sổ tay', () => {
+  it('ghé lần đầu trả true, lần sau false; yêu thích bật rồi tắt', () => {
+    const k = khoGia();
+    expect(ghiGhe(k, 'a')).toBe(true);
+    expect(ghiGhe(k, 'a')).toBe(false);
+    expect([...docTap(k, KHOA_DA_GHE)]).toEqual(['a']);
+    expect(doiYeuThich(k, 'b')).toBe(true);
+    expect(doiYeuThich(k, 'b')).toBe(false);
+  });
+  it('dữ liệu hỏng coi như rỗng; phần tử không phải chuỗi bị bỏ', () => {
+    expect(docTap(khoGia({ [KHOA_DA_GHE]: '{hỏng' }), KHOA_DA_GHE).size).toBe(0);
+    expect([...docTap(khoGia({ [KHOA_DA_GHE]: '["a", 5, null, {"x":1}]' }), KHOA_DA_GHE)]).toEqual(['a']);
+  });
+  it('danh hiệu theo tỉ lệ; lọc không phân biệt dấu, yêu thích lên đầu', () => {
+    expect(danhHieu(0, 26)).toBe('Chưa ghé điểm nào');
+    expect(danhHieu(1, 26)).toBe('Du khách');
+    expect(danhHieu(26, 26)).toBe('Thổ địa Núi Cấm');
+    const ds = [{ ma: '1', ten: 'Chùa Vạn Linh' }, { ma: '2', ten: 'Hồ Thuỷ Liêm' }, { ma: '3', ten: 'Chùa Phật Lớn' }];
+    expect(locDiaDanh(ds, 'chua', new Set(['3'])).map((p) => p.ma)).toEqual(['3', '1']);
+    expect(locDiaDanh(ds, ' HO thuy ', new Set()).map((p) => p.ma)).toEqual(['2']);
+  });
+  it('xoá dữ liệu chỉ xoá khoá của trang này', () => {
+    const k = khoGia({ 'ban-do-3d.nhan-vat': '{}', 'ban-do-3d.da-ghe': '[]', 'khac.khoa': '1' });
+    xoaTatCa(k);
+    expect([...k.m.keys()]).toEqual(['khac.khoa']);
+  });
+});
+
+describe('hai ngôn ngữ', () => {
+  afterEach(() => datNgonNgu('vi'));
+
+  it('tiếng Việt trả nguyên chuỗi; tiếng Anh trả bản dịch, thiếu thì lùi về chuỗi gốc', () => {
+    expect(t('Cài đặt')).toBe('Cài đặt');
+    datNgonNgu('en');
+    expect(t('Cài đặt')).toBe('Settings');
+    expect(t('Chuỗi chưa có bản dịch')).toBe('Chuỗi chưa có bản dịch');
+  });
+
+  it('?lang= thắng lựa chọn đã lưu; giá trị lạ lùi về tiếng Việt', () => {
+    expect(docNgonNgu(khoGia({ 'ban-do-3d.ngon-ngu': 'en' }))).toBe('en');
+    expect(docNgonNgu(khoGia({ 'ban-do-3d.ngon-ngu': 'en' }), '?lang=vi')).toBe('vi');
+    expect(docNgonNgu(khoGia({ 'ban-do-3d.ngon-ngu': 'fr' }), '?lang=xx')).toBe('vi');
+  });
+
+  it('MỌI chữ tĩnh của tham-quan.html và mọi t(...) trong main.ts đều có bản dịch', () => {
+    const html = readFileSync('tham-quan.html', 'utf8');
+    const than = html.slice(html.indexOf('<body')).replace(/<script[\s\S]*?<\/script>/g, '');
+    const chu = [...than.matchAll(/>([^<>]+)</g)].map((m) => m[1].replace(/\s+/g, ' ').trim()).filter((x) => /\p{L}/u.test(x));
+    const thuocTinh = [...than.matchAll(/(?:aria-label|title|placeholder)="([^"]+)"/g)].map((m) => m[1]);
+    const trongMa = [...readFileSync('src/main.ts', 'utf8').matchAll(/\bt\('([^']+)'\)/g)].map((m) => m[1]);
+    const thieu = [...new Set([...chu, ...thuocTinh, ...trongMa])].filter((x) => !(x in TU_DIEN_EN));
+    expect(thieu).toEqual([]);
+  });
+
+  it('nhãn của các bảng lựa chọn (dịch qua t(bien)) đều có bản dịch', async () => {
+    const { NHAN_CAMERA } = await import('../camera');
+    const { NHAN_MUC } = await import('../chat-luong');
+    const { NHAN_DANG, NHAN_GIOI_TINH, NHAN_TOC, NHAN_TRANG_PHUC } = await import('../nhan-vat');
+    const { NHAN_PT } = await import('../phuong-tien');
+    const { NHAN_LOAI } = await import('../poi');
+    const tat = [NHAN_CAMERA, NHAN_MUC, NHAN_DANG, NHAN_GIOI_TINH, NHAN_TOC, NHAN_TRANG_PHUC, NHAN_PT, NHAN_LOAI].flatMap((b) => Object.values(b));
+    expect(tat.filter((x) => !(x in TU_DIEN_EN))).toEqual([]);
+  });
+});
+
+describe('cỏ và cây bụi quanh người chơi', () => {
+  it('tất định, nằm trong bán kính, tôn trọng hồ / dốc / ranh giới và trần số lượng', async () => {
+    const { sinhBui } = await import('../tham-co');
+    const v = { trongXa: () => true, trongNuoc: (x: number) => x > 40, doc: (_x: number, z: number) => (z > 40 ? 60 : 5), rung: (x: number) => (x < 0 ? 0.8 : 0) };
+    const a = sinhBui(v, 0, 0, 80, 5000);
+    expect(a).toEqual(sinhBui(v, 0, 0, 80, 5000));
+    expect(a.length).toBeGreaterThan(200);
+    expect(a.every((b) => Math.hypot(b.x, b.z) <= 80 && b.x <= 40 && b.z <= 40)).toBe(true);
+    expect(a.some((b) => b.loai === 'bui')).toBe(true);
+    expect(a.filter((b) => b.x > 6).every((b) => b.loai === 'co')).toBe(true);
+    expect(sinhBui(v, 0, 0, 80, 50).length).toBe(50);
+    expect(sinhBui({ ...v, trongXa: () => false }, 0, 0, 80, 5000)).toEqual([]);
+    // Dịch tâm 10 m: bụi ở vùng chung vẫn đúng chỗ cũ.
+    const b = sinhBui(v, 10, 0, 80, 5000);
+    const khoa = (x: { x: number; z: number }) => `${x.x.toFixed(3)}|${x.z.toFixed(3)}`;
+    const tapB = new Set(b.map(khoa));
+    expect(a.filter((x) => Math.hypot(x.x - 10, x.z) <= 80).every((x) => tapB.has(khoa(x)))).toBe(true);
+  });
+});
+
+describe('xe chạy dọc tuyến đường', () => {
+  it('chiều dài, điểm theo quãng, hướng đầu xe, chạy qua lại', async () => {
+    const { daiTuyen, diemTrenTuyen, quangQuaLai } = await import('../tuyen-duong');
+    const tuyen: Array<[number, number]> = [[0, 0], [100, 0], [100, 50]];
+    expect(daiTuyen(tuyen)).toBe(150);
+    expect(diemTrenTuyen(tuyen, 40)).toMatchObject({ x: 40, z: 0 });
+    // Đi theo +X: đầu xe (-Z của mô hình) phải quay sang +X -> góc -90 độ.
+    expect(diemTrenTuyen(tuyen, 40).huong).toBeCloseTo(-Math.PI / 2, 6);
+    expect(diemTrenTuyen(tuyen, 125)).toMatchObject({ x: 100, z: 25 });
+    expect(diemTrenTuyen(tuyen, 9999)).toMatchObject({ x: 100, z: 50 });
+    expect(diemTrenTuyen(tuyen, -5)).toMatchObject({ x: 0, z: 0 });
+    expect(quangQuaLai(40, 150)).toEqual({ s: 40, chieu: 1 });
+    expect(quangQuaLai(200, 150)).toEqual({ s: 100, chieu: -1 });
+    expect(quangQuaLai(310, 150)).toEqual({ s: 10, chieu: 1 });
+    expect(quangQuaLai(5, 0)).toEqual({ s: 0, chieu: 1 });
+  });
+});

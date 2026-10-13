@@ -90,3 +90,37 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0f172a; fon
 #thanh-duoi button { cursor: pointer; }
 #tour[hidden], #tour-tien-do[hidden] { display: none; }
 @media (pointer: coarse) { #thanh-duoi { left: 9.6rem; bottom: 0.6rem; flex-direction: column; align-items: flex-start; } }
+
+#huong-dan { width: min(34rem, 92vw); padding: 1rem; border: 0; border-radius: 0.5rem; background: #0f172a; color: #f8fafc; }
+#huong-dan::backdrop { background: rgb(2 6 23 / 0.6); }
+#huong-dan h2 { margin: 0 0 0.6rem; font-size: 1.1rem; }
+#huong-dan ul { margin: 0 0 0.8rem; padding-left: 1.2rem; }
+#huong-dan li { margin-bottom: 0.3rem; }
+#dong-huong-dan { padding: 0.45rem 1rem; border: 0; border-radius: 0.3rem; background: #1d4ed8; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.hang-nut { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0 0 !important; }
+.hang-nut button { padding: 0.35rem 0.7rem; border: 0; border-radius: 0.3rem; background: #334155; color: #f8fafc; font: inherit; cursor: pointer; }
+.hang-nut button[aria-pressed="true"] { background: #b45309; }
+#xoa-du-lieu { background: #991b1b; }
+.an-chu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#tim-dia-danh { width: 100%; box-sizing: border-box; margin-bottom: 0.6rem; padding: 0.45rem; border-radius: 0.3rem; border: 1px solid #475569; background: #1e293b; color: #f8fafc; font: inherit; }
+#dich-chuyen li { display: flex; gap: 0.25rem; }
+#dich-chuyen li button.sao { width: auto; flex: none; }
+#dich-chuyen li button.sao[aria-pressed="true"] { background: #b45309; }
+#da-ghe { margin: 0 0 0.5rem; font-size: 0.85rem; color: #cbd5e1; }
+#thong-bao { position: absolute; left: 50%; top: 5rem; transform: translateX(-50%); margin: 0; padding: 0.4rem 0.8rem; border-radius: 0.3rem; background: rgb(21 128 61 / 0.92); color: #f8fafc; font-weight: 600; max-width: 92vw; }
+#hien-lai { position: absolute; left: 0.5rem; bottom: 0.5rem; padding: 0.3rem 0.6rem; border: 0; border-radius: 0.3rem; background: rgb(15 23 42 / 0.45); color: #f8fafc; font: inherit; cursor: pointer; }
+#thong-bao[hidden], #hien-lai[hidden], #hud[hidden] { display: none; }
+#vung.an-gd > :not(#canh):not(#hien-lai):not(dialog):not([data-can]):not([data-nut]) { display: none !important; }
+@media (pointer: coarse) { #hien-lai { left: 9.6rem; } #thong-bao { top: 7.4rem; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+#thanh-tren { position: absolute; right: 0.5rem; top: 0.5rem; display: flex; flex-direction: row-reverse; gap: 0.35rem; }
+#thanh-tren > * { position: static !important; white-space: nowrap; }
+#thanh-duoi { flex-direction: column; align-items: flex-start; }
+
+@media (pointer: coarse) {
+  #hud { top: 4.7rem; max-width: 12.5rem; font-size: 0.72rem; }
+  #trang-thai { top: 7.8rem; }
+  #thong-bao { top: 10.4rem; }
+  #thanh-tren { gap: 0.2rem; }
+}

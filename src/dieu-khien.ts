@@ -46,7 +46,7 @@ export const ganDieuKhien = (vung: HTMLElement): TrangThaiDieuKhien => {
   vung.addEventListener('pointermove', (e) => {
     if (dangKeo !== e.pointerId) return;
     tt.xoay -= (e.clientX - px) * 0.005;
-    tt.ngang90 = Math.min(1.35, Math.max(-0.1, tt.ngang90 + (e.clientY - py) * 0.004));
+    tt.ngang90 = Math.min(1.35, Math.max(-1, tt.ngang90 + (e.clientY - py) * 0.004));
     px = e.clientX; py = e.clientY;
   });
   const tha = (e: PointerEvent) => { if (dangKeo === e.pointerId) dangKeo = null; };

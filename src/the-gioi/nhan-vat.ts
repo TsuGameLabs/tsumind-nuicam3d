@@ -185,3 +185,33 @@ export const dungXe = (may: boolean): THREE.Group => {
   xe.add(co);
   return xe;
 };
+
+/** Ô TÔ DU LỊCH TẠM (xe điện chở khách kiểu khu du lịch): thân hộp, mui, bốn bánh. Gốc ở mặt đất, đầu xe hướng -Z. */
+export const dungOTo = (): THREE.Group => {
+  const xe = new THREE.Group();
+  xe.name = 'o-to';
+  const den = new THREE.MeshLambertMaterial({ color: 0x1f2937 });
+  const son = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+  const vien = new THREE.MeshLambertMaterial({ color: 0x15803d });
+  const than = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.7, 4.2), son);
+  than.position.y = 0.75;
+  xe.add(than);
+  const dai = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.14, 4.22), vien);
+  dai.position.y = 0.62;
+  xe.add(dai);
+  const mui = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.08, 4.0), vien);
+  mui.position.y = 2.15;
+  xe.add(mui);
+  for (const [x, z] of [[-0.8, -1.9], [0.8, -1.9], [-0.8, 1.9], [0.8, 1.9]]) {
+    const cot = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.05, 0.07), den);
+    cot.position.set(x, 1.62, z);
+    xe.add(cot);
+  }
+  for (const [x, z] of [[-0.86, -1.35], [0.86, -1.35], [-0.86, 1.35], [0.86, 1.35]]) {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.24, 12), den);
+    b.rotation.z = Math.PI / 2;
+    b.position.set(x, 0.36, z);
+    xe.add(b);
+  }
+  return xe;
+};

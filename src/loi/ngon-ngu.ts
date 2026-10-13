@@ -1,0 +1,117 @@
+/**
+ * HAI NGÔN NGỮ GIAO DIỆN (mục 2.2): tiếng Việt (gốc) và tiếng Anh. Kiểu "chuỗi gốc làm khoá": mã nguồn và HTML viết tiếng Việt,
+ * `t('...')` trả bản dịch nếu đang ở tiếng Anh và CÓ trong từ điển, không thì trả nguyên chuỗi gốc - thiếu một dòng dịch thì
+ * người dùng thấy tiếng Việt chứ không thấy mã khoá. Phép thử `ngon-ngu.test.ts` soát mọi chữ tĩnh của `tham-quan.html` và mọi
+ * `t('...')` trong `main.ts` đều có bản dịch.
+ * KHÔNG dịch: tên địa danh và nội dung giới thiệu (dữ liệu do cán bộ nhập).
+ */
+export type NgonNgu = 'vi' | 'en';
+export const KHOA_NGON_NGU = 'ban-do-3d.ngon-ngu';
+
+export const TU_DIEN_EN: Record<string, string> = {
+  // --- Thanh trên, thanh dưới, nhãn nổi
+  'BẢN THỬ KỸ THUẬT · ranh giới tạm từ OpenStreetMap, CHƯA DUYỆT': 'TECHNICAL PREVIEW · provisional boundary from OpenStreetMap, NOT APPROVED',
+  'Bạn đã tới ranh giới xã Núi Cấm.': 'You have reached the boundary of Núi Cấm commune.',
+  'Thoát': 'Exit', 'Địa danh': 'Places', 'Cài đặt': 'Settings', 'Nhân vật': 'Character', 'Chụp ảnh': 'Photo',
+  'Đi bộ': 'On foot', 'Xe đạp': 'Bicycle', 'Xe máy': 'Motorbike', 'Ô tô du lịch': 'Tour car',
+  'Góc nhìn thứ ba': 'Third person', 'Góc nhìn thứ nhất': 'First person', 'Bay tự do': 'Free flight',
+  'Ẩn giao diện': 'Hide interface', 'Hiện giao diện': 'Show interface',
+  'Tham quan tự động': 'Guided tour', 'Dừng tham quan': 'Stop tour', 'Điểm': 'Stop',
+  'Đang bơi': 'Swimming', 'Chạy': 'Run', 'Nhảy': 'Jump', 'Đang tải...': 'Loading...',
+  'Đổi phương tiện (phím X)': 'Change vehicle (X key)', 'Đổi góc nhìn (phím V)': 'Change camera (V key)',
+  'Ẩn giao diện để ngắm cảnh (phím F)': 'Hide the interface to enjoy the view (F key)',
+  'Cảnh 3D xã Núi Cấm': '3D scene of Núi Cấm commune',
+  'khung/giây': 'fps', 'tam giác': 'triangles', 'cao': 'altitude',
+  // --- Bảng địa danh
+  'Đọc bài giới thiệu': 'Read the full article', 'Yêu thích': 'Favourite', 'Chia sẻ vị trí này': 'Share this location',
+  'Danh sách địa danh đang lấy tạm từ OpenStreetMap, chưa có nội dung giới thiệu.': 'The place list is provisional data from OpenStreetMap; descriptions are not available yet.',
+  'độ cao khoảng': 'altitude about', 'Địa danh mới:': 'New place visited:',
+  'Điểm tham quan': 'Attraction', 'Cơ sở tín ngưỡng': 'Place of worship', 'Đỉnh núi': 'Peak', 'Điểm ngắm cảnh': 'Viewpoint', 'Di tích': 'Heritage site',
+  // --- Hộp dịch chuyển
+  'Dịch chuyển tới địa danh': 'Travel to a place', 'Tìm địa danh': 'Search places', 'Đóng': 'Close', 'Đã ghé': 'Visited',
+  'Thổ địa Núi Cấm': 'Núi Cấm local expert', 'Nhà thám hiểm': 'Explorer', 'Người hành hương': 'Pilgrim', 'Du khách': 'Visitor', 'Chưa ghé điểm nào': 'No place visited yet',
+  // --- Cài đặt
+  'Chất lượng đồ hoạ': 'Graphics quality',
+  '"Tự động" chọn theo cấu hình máy và tự hạ xuống khi hình bị giật.': '"Automatic" picks a level for your device and lowers it when the picture stutters.',
+  'Tự động': 'Automatic', 'Thấp': 'Low', 'Vừa': 'Medium', 'Cao': 'High', 'Đang dùng mức:': 'Level in use:',
+  'Giờ trong ngày:': 'Time of day:', 'Thời gian tự trôi (một ngày = 24 phút)': 'Time passes automatically (one day = 24 minutes)',
+  'Thời tiết': 'Weather', 'Trời quang': 'Clear', 'Sương mù': 'Fog', 'Mưa': 'Rain',
+  'Âm thanh môi trường (gió, nước)': 'Ambient sound (wind, water)', 'Hiện khung hình/giây và độ cao': 'Show frames per second and altitude',
+  'Ảnh chụp có khung "Núi Cấm - An Giang"': 'Add the "Núi Cấm - An Giang" banner to photos',
+  'Ngôn ngữ': 'Language', 'Tiếng Việt': 'Tiếng Việt', 'English': 'English',
+  'Hướng dẫn': 'Help', 'Thoát kẹt': 'Unstuck', 'Chép liên kết vị trí': 'Copy location link', 'Xoá dữ liệu của tôi': 'Delete my data',
+  'Trang không yêu cầu đăng ký. Nhân vật, cài đặt và sổ tay địa danh chỉ lưu trên thiết bị này, không gửi về máy chủ.':
+    'No sign-up is required. Your character, settings and place notebook are stored only on this device and are never sent to a server.',
+  'Đã chép liên kết vị trí.': 'Location link copied.', 'Liên kết tới vị trí này:': 'Link to this location:',
+  'Xoá nhân vật, cài đặt và sổ tay địa danh đã lưu trên thiết bị này?': 'Delete the character, settings and place notebook stored on this device?',
+  'Bản thử - ranh giới chưa duyệt': 'Preview - boundary not approved',
+  // --- Nhân vật
+  'Nhân vật của bạn': 'Your character', 'Giới tính': 'Gender', 'Dáng người': 'Build', 'Chiều cao:': 'Height:', 'Màu da': 'Skin tone',
+  'Kiểu tóc': 'Hairstyle', 'Màu tóc': 'Hair colour', 'Trang phục': 'Outfit', 'Màu trang phục': 'Outfit colour', 'Xong': 'Done',
+  'Nhân vật chỉ lưu trên thiết bị này. Hình hiện là bản dựng tạm; mô hình chi tiết sẽ được thay sau.':
+    'Your character is stored only on this device. The figure is a placeholder; a detailed model will replace it later.',
+  'Nam': 'Male', 'Nữ': 'Female', 'Gầy': 'Slim', 'Đậm': 'Sturdy', 'Tóc ngắn': 'Short hair', 'Tóc dài': 'Long hair', 'Tóc búi': 'Bun', 'Đuôi ngựa': 'Ponytail',
+  'Du khách hiện đại': 'Modern visitor', 'Trekking / leo núi': 'Trekking', 'Áo bà ba': 'Áo bà ba', 'Áo dài': 'Áo dài',
+  'Tông da': 'Skin tone', 'Màu áo': 'Colour',
+  // --- Hướng dẫn
+  'Hướng dẫn nhanh': 'Quick guide',
+  'Đi: W A S D hoặc phím mũi tên. Chạy: Shift. Nhảy: phím cách.': 'Move: W A S D or the arrow keys. Run: Shift. Jump: space bar.',
+  'Xoay góc nhìn: kéo chuột. Thu phóng: lăn chuột.': 'Look around: drag the mouse. Zoom: mouse wheel.',
+  'Phím X đổi phương tiện. Phím V đổi góc nhìn. Phím F ẩn giao diện.': 'X changes vehicle. V changes camera. F hides the interface.',
+  'Phím M mở bản đồ. Phím Tab mở danh sách địa danh. Phím H mở hướng dẫn này.': 'M opens the map. Tab opens the place list. H opens this guide.',
+  'Điện thoại: cần điều khiển ở góc trái, nút Nhảy và Chạy ở góc phải, kéo một ngón để xoay góc nhìn.':
+    'Phone: joystick at the bottom left, Jump and Run buttons at the bottom right, drag one finger to look around.',
+  'Tay cầm game: cần trái đi, cần phải xoay góc nhìn, nút A nhảy, nút B chạy.': 'Gamepad: left stick moves, right stick looks, A jumps, B runs.',
+  'Tới gần cột mốc địa danh để xem giới thiệu. Mỗi địa danh đã ghé được ghi vào sổ tay của bạn.':
+    'Walk up to a place marker to read about it. Every place you visit is recorded in your notebook.',
+  'Bắt đầu tham quan': 'Start exploring',
+  // --- Bản đồ, dự phòng, thông báo
+  'Bản đồ xã Núi Cấm': 'Map of Núi Cấm commune',
+  'Bấm một điểm trong ranh giới để dịch chuyển tới đó. Chấm màu là địa danh.': 'Click a point inside the boundary to travel there. Coloured dots are places.',
+  'Điểm đó nằm ngoài ranh giới xã.': 'That point is outside the commune boundary.',
+  'Bản đồ nhỏ của xã - bấm để mở bản đồ lớn': 'Mini map of the commune - click to open the large map',
+  'Bản đồ lớn - bấm một điểm trong xã để dịch chuyển tới đó': 'Large map - click a point inside the commune to travel there',
+  'Bản đồ 2D của xã': '2D map of the commune',
+  'Trình duyệt này không hỗ trợ đồ hoạ 3D (WebGL 2) nên trang hiện bản đồ 2D thay cho cảnh tham quan.':
+    'This browser does not support 3D graphics (WebGL 2), so a 2D map is shown instead of the 3D scene.',
+  'Về trang giới thiệu': 'Back to the introduction',
+  'Trang tham quan 3D cần JavaScript và WebGL 2.': 'The 3D tour needs JavaScript and WebGL 2.',
+  'Đang tải địa hình xã Núi Cấm...': 'Loading the terrain of Núi Cấm commune...', 'Đang khởi động vật lý...': 'Starting physics...',
+  'Không khởi động được bản đồ 3D:': 'The 3D map could not start:', 'Trình duyệt cần hỗ trợ WebGL 2.': 'The browser must support WebGL 2.',
+};
+
+let hienTai: NgonNgu = 'vi';
+export const datNgonNgu = (nn: NgonNgu): void => { hienTai = nn; };
+export const t = (goc: string): string => (hienTai === 'en' ? TU_DIEN_EN[goc] ?? goc : goc);
+
+const hopLe = (x: unknown): x is NgonNgu => x === 'vi' || x === 'en';
+/** Thứ tự ưu tiên: `?lang=` trên URL -> lựa chọn đã lưu -> tiếng Việt. */
+export const docNgonNgu = (kho: Pick<Storage, 'getItem'> | null, truyVan = ''): NgonNgu => {
+  const tuUrl = new URLSearchParams(truyVan).get('lang');
+  if (hopLe(tuUrl)) return tuUrl;
+  try { const x = kho?.getItem(KHOA_NGON_NGU); return hopLe(x) ? x : 'vi'; } catch { return 'vi'; }
+};
+export const luuNgonNgu = (kho: Pick<Storage, 'setItem'> | null, nn: NgonNgu): void => {
+  try { kho?.setItem(KHOA_NGON_NGU, hopLe(nn) ? nn : 'vi'); } catch { /* riêng tư: bỏ qua */ }
+};
+
+const THUOC_TINH = ['aria-label', 'title', 'placeholder'];
+/** Đặt ngôn ngữ rồi dịch mọi chữ TĨNH của trang: nút văn bản và ba thuộc tính đọc được. Chữ dựng bằng mã thì nơi dựng gọi `t`. */
+export const apDungNgonNgu = (tl: Document, nn: NgonNgu): void => {
+  datNgonNgu(nn);
+  tl.documentElement.lang = nn;
+  if (nn === 'vi') return;
+  const duyet = tl.createTreeWalker(tl.body, 4 /* NodeFilter.SHOW_TEXT */);
+  for (let n = duyet.nextNode(); n; n = duyet.nextNode()) {
+    const tho = n.nodeValue ?? '';
+    const gon = tho.replace(/\s+/g, ' ').trim();
+    const dich = gon ? TU_DIEN_EN[gon] : undefined;
+    if (dich) n.nodeValue = tho.replace(/\S[\s\S]*\S|\S/, dich);
+  }
+  for (const tt of THUOC_TINH) {
+    for (const e of tl.querySelectorAll(`[${tt}]`)) {
+      const dich = TU_DIEN_EN[e.getAttribute(tt) ?? ''];
+      if (dich) e.setAttribute(tt, dich);
+    }
+  }
+};
