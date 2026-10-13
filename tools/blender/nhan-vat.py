@@ -276,8 +276,9 @@ def ngoi(t):
         pha = t if dau == 1 else t + math.pi
         xoay(ra, 'thigh_' + ben, [('X', -1.15 + 0.2 * math.sin(pha)), ('Y', dau * 0.12)])
         xoay(ra, 'calf_' + ben, [('X', 1.25 + 0.2 * math.sin(pha))])
-        xoay(ra, 'upperarm_' + ben, [('Y', dau * 0.5), ('X', -0.6)])
-        xoay(ra, 'lowerarm_' + ben, [('X', -0.6)])
+        # Tay gan thang, dua ve truoc - xuong: ban tay ngang tam ghi-dong (khuyu gap nhieu thi ban tay gio len ngang vai).
+        xoay(ra, 'upperarm_' + ben, [('Y', dau * 0.5), ('X', -0.8)])
+        xoay(ra, 'lowerarm_' + ben, [('X', -0.12)])
     xoay(ra, 'spine_01', [('X', -0.18)])
     return ra
 
