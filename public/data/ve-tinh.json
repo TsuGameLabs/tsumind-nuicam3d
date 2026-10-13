@@ -3,5 +3,6 @@
  "cao": 972,
  "phanGiaiMet": 10,
  "ngay": "2026-02-03",
- "nguon": "Chứa dữ liệu Copernicus Sentinel đã chỉnh sửa (2026), ảnh Sentinel-2 L2A qua kho mở AWS sentinel-cogs (Element 84)"
+ "nguon": "Chứa dữ liệu Copernicus Sentinel đã chỉnh sửa (2025-2026), ảnh Sentinel-2 L2A ngày 03/02/2026, chỗ có mây vá bằng 8 lượt bay khác cùng mùa khô, qua kho mở AWS sentinel-cogs (Element 84)",
+ "soLuot": 9
 }

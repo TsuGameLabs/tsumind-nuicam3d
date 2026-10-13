@@ -376,13 +376,25 @@ const khoiDong = async (): Promise<void> => {
   const dungTour = () => { tour = null; nutTour.textContent = t('Tham quan tự động'); tienDoTour.hidden = true; };
   const giamChuyenDong = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   nutTour.hidden = poi.length === 0;
-  nutTour.addEventListener('click', () => {
-    if (tour) { dungTour(); return; }
+  const batTour = () => {
     const q = vl.viTri();
     tour = taoTour(xepTuyen(poi, { x: q.x, z: q.z }));
     nutTour.textContent = t('Dừng tham quan');
     tienDoTour.hidden = false;
-  });
+  };
+  nutTour.addEventListener('click', () => { if (tour) dungTour(); else batTour(); });
+
+  // ---- CHẾ ĐỘ KIOSK (mục 2.3, màn hình cảm ứng ở trụ sở / điểm du lịch): mở bằng `?kiosk=1`. Không ai chạm trong `cho` giây
+  // (mặc định 60) thì tự chạy tham quan, hết tuyến chạy lại; có người chạm là dừng để họ tự điều khiển.
+  const thamSo = new URLSearchParams(window.location.search);
+  const kiosk = thamSo.get('kiosk') === '1';
+  const choKiosk = Math.min(600, Math.max(3, Number(thamSo.get('cho')) || 60));
+  let giayRoi = 0;
+  let tourCuaKiosk = false;
+  if (kiosk) {
+    const coNguoi = () => { giayRoi = 0; if (tourCuaKiosk && tour) { tourCuaKiosk = false; dungTour(); } };
+    for (const sk of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(sk, coNguoi, { passive: true });
+  }
 
   // ---- Chụp ảnh (mục 7.6): ẩn giao diện, dựng một khung hình rồi lưu NGAY trong cùng lượt (bộ đệm vẽ chưa bị xoá).
   let chupAnh = false;
@@ -411,6 +423,21 @@ const khoiDong = async (): Promise<void> => {
   const nutYeuThich = hoi('#dd-yeu-thich');
   nutYeuThich.addEventListener('click', () => { if (poiDangHien) nutYeuThich.setAttribute('aria-pressed', String(doiYeuThich(kho, poiDangHien.ma))); });
   hoi('#dd-chia-se').addEventListener('click', () => { if (poiDangHien) chepLienKet(poiDangHien.x + 4, poiDangHien.z); });
+  // Thuyết minh (mục 7.4): trình duyệt tự đọc đoạn giới thiệu - không tệp âm thanh, không gửi gì đi. Chữ vẫn hiện làm phụ đề.
+  const nutNghe = hoi('#dd-nghe');
+  const coGiong = 'speechSynthesis' in window;
+  const dungDoc = () => { if (coGiong) window.speechSynthesis.cancel(); nutNghe.textContent = t('Nghe giới thiệu'); nutNghe.setAttribute('aria-pressed', 'false'); };
+  nutNghe.addEventListener('click', () => {
+    if (!coGiong || !poiDangHien?.moTa) return;
+    if (nutNghe.getAttribute('aria-pressed') === 'true') { dungDoc(); return; }
+    const cau = new SpeechSynthesisUtterance(`${poiDangHien.ten}. ${poiDangHien.moTa}`);
+    cau.lang = 'vi-VN';
+    cau.onend = dungDoc;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(cau);
+    nutNghe.textContent = t('Dừng đọc');
+    nutNghe.setAttribute('aria-pressed', 'true');
+  });
 
   // ---- Phím tắt (mục 7.1). Đang gõ trong ô nhập hoặc đang mở một hộp thoại thì không bắt.
   const coHopMo = () => hop.open || hopCaiDat.open || hopBanDo.open || hopNv.open || hopHd.open;
@@ -459,12 +486,21 @@ const khoiDong = async (): Promise<void> => {
     // Tham quan tự động: tới giờ thì nhảy sang địa danh kế; trong lúc đó camera tự xoay, người chơi không điều khiển.
     if (tour) {
       const kq = tour.buoc(dt);
-      if (kq === 'het') dungTour();
+      if (kq === 'het') { dungTour(); if (tourCuaKiosk) batTour(); }
       else if (kq) { vl.dichChuyen(kq.x + 5, caoTai(d, kq.x + 5, kq.z), kq.z); dk.khoangCach = 16; dk.ngang90 = 0.3; }
       if (tour) {
         if (!giamChuyenDong) dk.xoay += dt * 0.28;
         const v = tour.viTri();
         tienDoTour.textContent = `${t('Điểm')} ${v.so} / ${v.tong}`;
+      }
+    }
+    if (kiosk && !tour && poi.length > 0) {
+      giayRoi += dt;
+      if (giayRoi > choKiosk) {
+        // Đóng mọi hộp thoại người trước để lại rồi chạy tour.
+        for (const h of [hop, hopCaiDat, hopBanDo, hopNv, hopHd]) if (h.open) h.close();
+        tourCuaKiosk = true;
+        batTour();
       }
     }
     const ptDung = hieuLuc(phuongTien, vl.dangBoi());
@@ -546,6 +582,8 @@ const khoiDong = async (): Promise<void> => {
     if (gan !== poiDangHien) {
       poiDangHien = gan;
       bang.hidden = !gan;
+      dungDoc();
+      nutNghe.hidden = !coGiong || !gan?.moTa;
       if (gan) {
         // Điểm danh: lần đầu ghé thì báo; trạng thái yêu thích hiện trên nút.
         if (ghiGhe(kho, gan.ma)) bao(`${t('Địa danh mới:')} ${gan.ten}`);
@@ -612,9 +650,10 @@ const khoiDong = async (): Promise<void> => {
       (window as any).__do = {
         fps, tamGiac: tt.triangles, luotVe: tt.calls, cao: vl.chan(), x: p.x, z: p.z, dungDat: vl.dangDungDat(), boi: vl.dangBoi(),
         coAnh: Boolean(anh), soHo: dlNuoc.ho.length, soPoi: poi.length, nguonPoi, poiGan: gan?.ten ?? null, muc, luaChon,
-        camera: cheDo, mayY: may.position.y, anGd: vung.classList.contains('an-gd'), ngonNgu: document.documentElement.lang,
+        kiosk, camera: cheDo, mayY: may.position.y, anGd: vung.classList.contains('an-gd'), ngonNgu: document.documentElement.lang,
         daGhe: docTap(kho, KHOA_DA_GHE).size,
         phuongTien: ptDung, thoiTiet: thoiTiet.dang(), tour: tour ? tour.viTri() : null, soNguoi: nguoi.soNguoi, soXe: xeCo.soXe, soCo: thamCo.dangVe(),
+        soHinh: ve.info.memory.geometries, soKetCau: ve.info.memory.textures,
         soCay: cay?.tongCay ?? 0, soDuong: dlDuong.duong.length, soNha: dlNha.nha.length,
         gio, nhanVat: cauHinhNv, soKhoiNhanVat: nv.children[0]?.children.length ?? 0,
       };
@@ -631,7 +670,7 @@ const khoiDong = async (): Promise<void> => {
   // Lần đầu vào: hướng dẫn nhanh (bỏ qua được) rồi tới màn tạo nhân vật (mục 5.1, 7.3).
   const KHOA_HD = 'ban-do-3d.da-xem-huong-dan';
   const daXemHd = (() => { try { return kho?.getItem(KHOA_HD) === '1'; } catch { return true; } })();
-  if (!daXemHd) {
+  if (kiosk) { /* màn hình công cộng: không hỏi gì, vào thẳng cảnh */ } else if (!daXemHd) {
     try { kho?.setItem(KHOA_HD, '1'); } catch { /* riêng tư: bỏ qua */ }
     hopHd.addEventListener('close', () => { if (!daLuu) moTaoNv(); }, { once: true });
     hopHd.showModal();

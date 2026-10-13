@@ -25,7 +25,7 @@ npm run build      # tsc + vite build -> dist/
 - Trang giới thiệu tĩnh có chữ + JSON-LD; tiêu đề bảo mật `public/_headers`.
 
 **Giai đoạn 1 (12/10/2026 đêm)**
-- **Ảnh vệ tinh** Sentinel-2 (03/02/2026, 10 m) phủ lên địa hình - `npm run anh`. Còn vài cụm mây nhỏ trên núi.
+- **Ảnh vệ tinh** Sentinel-2 (03/02/2026, 10 m) phủ lên địa hình - `npm run anh`. (Mây đã vá ở Giai đoạn 3.)
 - **Địa hình chia ô + 4 mức chi tiết** (ô 1,9 km, có váy che khe): 383 nghìn -> 39-50 nghìn tam giác mỗi khung hình.
 - **Rapier nạp động**, tách khỏi gói đầu: gói chính 526 kB (137 kB gzip), Rapier 2,06 MB (762 kB gzip) nạp song song.
 - **Hồ nước + BƠI**: Hồ Thuỷ Liêm (OSM, mực 511,5 m lấy từ trung vị DEM bên trong hồ). Lòng hồ GIẢ ĐỊNH (không có dữ liệu đo
@@ -54,27 +54,65 @@ npm run build      # tsc + vite build -> dist/
   `api.xanuicam.vn`. Bảng thông tin hiện đoạn giới thiệu + liên kết bài viết. Máy chủ hỏng / rỗng thì lùi về `poi.json`.
 - Lỗi đã sửa: khung hình đầu có bước thời gian ÂM trên máy chậm làm nhân vật rơi xuyên mặt đất ở điểm xuất phát.
 
+**Giai đoạn 3 (13/10/2026)**
+- **Phương tiện**: đi bộ, xe đạp, xe máy, ô tô du lịch (phím X) - mô hình tạm bằng khối, đổi tốc độ và tư thế; xuống nước sâu tự
+  xuống xe. Cáp treo chưa làm (chưa có dữ liệu tuyến - quyết định 12/10).
+- **Camera** thứ ba / thứ nhất / bay tự do (phím V); **tay cầm game** (Gamepad API); phím tắt M, Tab, H, F, Esc.
+- **Thời tiết** trời quang / sương mù / mưa; **người qua lại** (24 nhân vật quanh các địa danh) và **xe chạy trên đường** (12
+  xe trên các tuyến OSM dài nhất); **cỏ và cây bụi** quanh người chơi (tất định theo ô 5 m). Mức Thấp tắt cả ba lớp này.
+- **Tham quan tự động** qua các địa danh theo thứ tự gần nhất kế tiếp; **chế độ kiosk** `?kiosk=1` tự chạy tour khi không ai chạm.
+- **Sổ tay**: địa danh đã ghé (điểm danh + danh hiệu), yêu thích, ô tìm không dấu; **chia sẻ vị trí** bằng liên kết `?x=&z=`.
+- **Thuyết minh** bằng giọng đọc của trình duyệt; **chụp ảnh có khung** "Núi Cấm - An Giang"; **ẩn giao diện** (phím F).
+- **Hai ngôn ngữ** Việt / Anh (`?lang=en` hoặc Cài đặt); phép thử soát mọi chuỗi đều có bản dịch.
+- **Ảnh vệ tinh không mây**: nền 03/02/2026, 9,7% điểm ảnh (mây + bóng mây) vá bằng mẫu trung vị của 8 lượt bay khác.
+- **Riêng tư và trợ năng**: hướng dẫn nhanh lần đầu, nút Thoát kẹt, nút Xoá dữ liệu của tôi, tôn trọng "giảm chuyển động".
+- **Bộ đệm ngoại tuyến** (`public/sw.js`): lần vào thứ hai không tải lại dữ liệu; mất mạng vẫn mở được.
+
 ## Kết quả đo (13/10/2026)
 
-| Chỉ số | Giai đoạn 0 | Giai đoạn 1 | Ghi chú |
-|---|---|---|---|
-| Tam giác mỗi khung hình | 383.420 | 39.000 - 50.000 (chưa cây); 87.000 - 91.000 có cây, mức Vừa | sát ngân sách ~80 nghìn; mức Thấp vẽ cây gần hơn |
-| Gói JS tải đầu | 2,55 MB (889 kB gzip) | 526 kB (137 kB gzip) + Rapier nạp sau | |
-| Dữ liệu | 384 kB | 384 kB + ảnh vệ tinh 285 kB + hồ/địa danh 8 kB | chưa tính nén của Pages |
-| Tốc độ khung hình | 2-3 | 1-3 | ⚠️ Chromium không đầu dựng hình bằng PHẦN MỀM - KHÔNG đại diện cho máy thật |
-| Phép thử | 6 | 25 | trên dữ liệu thật: địa hình, ranh giới, đi/nhảy, khoét hồ, bơi rồi lên bờ, địa danh |
+| Chỉ số | Giai đoạn 0 | Giai đoạn 1-2 | Giai đoạn 3 | Chỉ tiêu (mục 10.1) |
+|---|---|---|---|---|
+| Tam giác mỗi khung hình | 383.420 | 87.000 - 91.000 (Vừa) | 38.000 (Thấp) · 94.000 (Vừa) · tới 287.000 (Cao, giữa rừng) | - |
+| Lượt vẽ mỗi khung hình | - | - | 52 (Thấp) · 87 (Vừa) | <= 300 (Thấp), <= 800 (Cao): ĐẠT |
+| Tải ban đầu | 2,55 MB | 526 kB + Rapier 2,06 MB | toàn bộ `dist/` 3,4 MB (JS 578 kB + Rapier 2,06 MB + dữ liệu 0,75 MB) | <= 15 MB: ĐẠT |
+| Bộ nhớ JS sau 4 vòng (32 lần dịch chuyển, 24 lần đổi nhân vật, đổi mức + thời tiết) | - | - | 44 -> 46 MB, không tăng dần | không rò rỉ: ĐẠT trên máy thử |
+| Tốc độ khung hình | 2-3 | 1-3 | 2-9 | ⚠️ Chromium không đầu dựng hình bằng PHẦN MỀM - KHÔNG đại diện; phải đo máy thật |
+| Phép thử tự động | 6 | 29 | 49 | - |
+
+## Nghiệm thu theo mục 13 của kế hoạch
+
+| Tiêu chí | Trạng thái |
+|---|---|
+| 13.1 Tạo nhân vật nam / nữ, lưu và nạp lại | ĐẠT (phép thử + trình duyệt) |
+| 13.1 Đi / chạy / nhảy, bám địa hình, không kẹt vĩnh viễn | ĐẠT (có nút Thoát kẹt) |
+| 13.1 Không ra ngoài ranh giới | ĐẠT (kể cả camera bay và liên kết chia sẻ) |
+| 13.1 Địa danh đúng vị trí, mở đúng thông tin, liên kết bài viết | Mã ĐẠT; NỘI DUNG chờ cán bộ rà soát 26 địa danh |
+| 13.1 Dịch chuyển nhanh, bản đồ nhỏ / lớn, tìm kiếm | ĐẠT |
+| 13.1 Ngày đêm, thời tiết, âm thanh, bật tắt từng thứ | ĐẠT |
+| 13.1 Chế độ nhẹ và phương án dự phòng | ĐẠT |
+| 13.1 quantri.: thêm / sửa / xoá / ẩn địa danh, nhật ký, phân quyền | ĐẠT cho địa danh; tuyến tham quan soạn tay và vùng cấm CHƯA có (tour hiện tự xếp) |
+| 13.1 Trang giới thiệu có SEO; liên kết từ thongtin. | Chữ + JSON-LD có; liên kết và gỡ `noindex` CHỜ duyệt công bố |
+| 13.2 Tốc độ khung hình trên bộ thiết bị thử | CHƯA ĐO - cần thiết bị thật (mục 13.5) |
+| 13.2 Không rò rỉ bộ nhớ; lần hai nhanh nhờ bộ đệm | ĐẠT trên máy thử; iOS Safari chưa đo |
+| 13.3 Ảnh chụp 10 góc do người quản lý duyệt | CHỜ người quản lý; hình còn là khối tạm |
+| 13.4 `LICENSES.md` + ghi nguồn trên trang; không dữ liệu thương mại | ĐẠT |
+| 13.4 Ranh giới và nội dung được người có thẩm quyền duyệt | CHỜ - vì vậy mọi trang còn `noindex` + nhãn "CHƯA DUYỆT" |
 
 ## Việc còn lại
 
-**Còn lại trong phần mã**: đo trên thiết bị THẬT để chỉnh ngưỡng ba mức đồ hoạ; ảnh vệ tinh không mây; cỏ và cây bụi; thời
-tiết; phương tiện, NPC, tour tự động; đa ngôn ngữ; tối ưu
-và kiểm thử trên nhiều máy; nghiệm thu theo mục 13 của kế hoạch.
+**Phần mã đã xong tới hết Giai đoạn 4.** Chưa làm, có chủ đích: nhiều người cùng tham quan (Giai đoạn 5 tuỳ chọn - cần máy chủ
+thời gian thực), cáp treo (chờ dữ liệu tuyến), dựng khu trọng điểm bằng flycam (chờ phép bay), thanh thể lực (tuỳ chọn), tuyến
+tham quan soạn tay và vùng cấm ở quantri. (tour đang tự xếp theo khoảng cách).
 
-**Thay tài nguyên tạm bằng tài nguyên thật** (cần đội dựng mô hình, quy chuẩn mục 6): nhân vật chân thực có khung xương, cây,
-nhà, công trình trọng điểm (Tượng Phật Di Lặc, chùa Vạn Linh...).
+**Chờ người quản lý dự án** (không tự làm được từ mã):
+1. Bản ghi DNS `3d` -> `ubnd-3d.pages.dev` để `3d.xanuicam.vn` chạy.
+2. Rà soát 26 địa danh và viết giới thiệu ở `quantri./cms/map-3d`.
+3. Tệp ranh giới chính thức + người có thẩm quyền duyệt bản đồ -> mới gỡ `noindex` (HUONG_DAN.md mục 5).
+4. Đo trên thiết bị thật (mục 13.5) để chỉnh ngưỡng ba mức đồ hoạ.
+5. Đội dựng mô hình giao nhân vật có khung xương, cây, nhà, công trình trọng điểm (quy chuẩn mục 6) để thay hình tạm.
+6. Tư vấn trang phục dân tộc; kiểm tra pháp lý bay flycam.
 
-**Chờ người quản lý dự án**: tệp ranh giới chính thức; duyệt danh sách địa danh + nội dung giới thiệu; kiểm tra pháp lý bay
-flycam; đội dựng mô hình (nhân vật chân thực, nhà, cây) theo quy chuẩn mục 6; người có thẩm quyền duyệt bản đồ trước khi công bố.
+Hướng dẫn sử dụng, kiosk, quản trị, phát hành: `HUONG_DAN.md`. Nguồn và giấy phép: `LICENSES.md`.
 
 ## Cấu trúc
 

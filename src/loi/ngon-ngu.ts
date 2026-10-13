@@ -25,6 +25,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   // --- Bảng địa danh
   'Đọc bài giới thiệu': 'Read the full article', 'Yêu thích': 'Favourite', 'Chia sẻ vị trí này': 'Share this location',
   'Danh sách địa danh đang lấy tạm từ OpenStreetMap, chưa có nội dung giới thiệu.': 'The place list is provisional data from OpenStreetMap; descriptions are not available yet.',
+  'Nghe giới thiệu': 'Listen (Vietnamese)', 'Dừng đọc': 'Stop reading',
   'độ cao khoảng': 'altitude about', 'Địa danh mới:': 'New place visited:',
   'Điểm tham quan': 'Attraction', 'Cơ sở tín ngưỡng': 'Place of worship', 'Đỉnh núi': 'Peak', 'Điểm ngắm cảnh': 'Viewpoint', 'Di tích': 'Heritage site',
   // --- Hộp dịch chuyển

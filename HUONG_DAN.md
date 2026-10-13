@@ -1,0 +1,73 @@
+# Hướng dẫn sử dụng và quản trị Bản đồ 3D xã Núi Cấm
+
+Tài liệu Giai đoạn 4 của kế hoạch (`20261011-ke-hoach-ban-do-3d-game-nui-cam.md`). Quyết định đã chốt: `QUYET_DINH.md`.
+
+## 1. Người tham quan
+
+Vào `https://3d.xanuicam.vn` (khi chưa có DNS: `https://ubnd-3d.pages.dev`) -> "Vào tham quan 3D". Không cần đăng ký.
+
+| Việc | Máy tính | Điện thoại / máy tính bảng | Tay cầm game |
+|---|---|---|---|
+| Đi | W A S D hoặc phím mũi tên | Cần điều khiển góc trái | Cần trái |
+| Chạy / Nhảy | Shift / phím cách | Nút Chạy / Nhảy góc phải | B / A |
+| Xoay góc nhìn, thu phóng | Kéo chuột, lăn chuột | Kéo một ngón | Cần phải |
+| Đổi phương tiện (đi bộ, xe đạp, xe máy, ô tô du lịch) | X | Nút ở góc dưới trái | - |
+| Đổi góc nhìn (thứ ba, thứ nhất, bay tự do) | V | Nút ở góc dưới trái | - |
+| Ẩn giao diện để ngắm cảnh | F (Esc để hiện lại) | "Ẩn giao diện" -> "Hiện giao diện" | - |
+| Bản đồ lớn / danh sách địa danh / hướng dẫn | M / Tab / H | Bấm bản đồ nhỏ / "Địa danh" / Cài đặt | - |
+
+- **Địa danh**: tới gần cột mốc 30 m là hiện bảng giới thiệu; có nút Yêu thích, Chia sẻ vị trí, Nghe giới thiệu (giọng đọc của
+  trình duyệt, chỉ hiện khi địa danh có đoạn giới thiệu). Hộp "Địa danh" có ô tìm (gõ không dấu cũng được), dấu ✓ cho nơi đã
+  ghé, dấu sao để đưa nơi yêu thích lên đầu, và danh hiệu theo số nơi đã ghé.
+- **Tham quan tự động**: lần lượt đưa bạn tới từng địa danh, mỗi nơi 9 giây; bấm lại để dừng.
+- **Cài đặt**: chất lượng đồ hoạ (Tự động / Thấp / Vừa / Cao), giờ trong ngày, thời tiết, âm thanh, ngôn ngữ (Việt / Anh),
+  Thoát kẹt (về điểm xuất phát), Chép liên kết vị trí, Xoá dữ liệu của tôi.
+- **Riêng tư**: nhân vật, cài đặt, sổ tay địa danh chỉ nằm trong trình duyệt của bạn (localStorage). Ảnh chụp lưu thẳng về máy.
+- Máy không hỗ trợ WebGL 2 sẽ thấy bản đồ 2D và danh sách địa danh thay cho cảnh 3D.
+
+## 2. Màn hình kiosk (trụ sở, điểm du lịch)
+
+Mở `https://3d.xanuicam.vn/tham-quan.html?kiosk=1`. Không ai chạm 60 giây thì tự chạy tham quan vòng lặp; có người chạm là
+dừng để họ tự điều khiển. Đổi thời gian chờ bằng `&cho=<giây>` (3 - 600). Ở chế độ này trang không mở hướng dẫn và màn tạo
+nhân vật lúc vào. Thêm `&lang=en` cho giao diện tiếng Anh.
+
+## 3. Cán bộ quản trị nội dung
+
+Mọi thứ người dân đọc được về địa danh nằm ở **quantri.xanuicam.vn -> CMS -> Bản đồ 3D** (`/cms/map-3d`, repo `xanuicam/ubnd`):
+
+1. 26 địa danh nạp sẵn từ OpenStreetMap mang cảnh báo "chưa rà soát". Mở từng dòng: sửa tên cho đúng tên gọi địa phương, chọn
+   loại, kiểm toạ độ, viết đoạn giới thiệu (chữ trơn), dán liên kết bài viết trên thongtin. nếu có, rồi lưu.
+2. Địa danh sai hoặc không nên hiện (nhà dân, khu vực nhạy cảm - mục 11.1): ẩn hoặc xoá.
+3. Thêm địa danh mới: nhập vĩ độ / kinh độ (lấy bằng điện thoại tại chỗ là chính xác nhất).
+4. Thay đổi hiện trên bản đồ 3D ở lượt tải trang kế tiếp, không cần phát hành lại. Nếu máy chủ hỏng, bản đồ tự lùi về danh
+   sách dự phòng trong kho (`public/data/poi.json`).
+
+## 4. Người phát triển
+
+```bash
+npm install
+npm run dev          # http://localhost:3008
+npm test             # phép thử trên dữ liệu thật
+npm run build        # kiểm kiểu + dựng dist/
+npx -y wrangler@3 pages deploy dist --project-name ubnd-3d --branch main --commit-dirty=true
+```
+
+Dựng lại dữ liệu (chỉ khi nguồn đổi): `npm run geo` (độ cao) · `npm run anh` (ảnh vệ tinh) · `npm run osm` (hồ, địa danh sơ
+bộ) · `npm run duong` (đường, nhà). Sau khi dựng lại phải chạy `npm test` - nhiều phép thử đo trên chính các tệp này.
+
+- **Đổi tệp ranh giới chính thức**: thay `data/boundary/nui-cam.geojson` -> `npm run geo` -> `npm test` -> sửa nhãn "BẢN THỬ KỸ
+  THUẬT" trong `tham-quan.html` và chuỗi trong `src/loi/ngon-ngu.ts`.
+- **Thay mô hình tạm bằng mô hình thật** (quy chuẩn mục 6 của kế hoạch): nhân vật ở `src/the-gioi/nhan-vat.ts`, cây ở
+  `src/the-gioi/cay.ts` (bảng `HINH`), xe ở `dungXe` / `dungOTo`. Mỗi tài nguyên thêm vào phải có dòng trong `LICENSES.md`.
+- **Thêm ngôn ngữ / chuỗi mới**: viết tiếng Việt trong mã, thêm bản dịch vào `TU_DIEN_EN` - phép thử sẽ đỏ nếu quên.
+- **Bộ đệm ngoại tuyến** `public/sw.js`: đổi `PHIEN_BAN` khi cần ép mọi máy bỏ bộ đệm cũ (bình thường không cần - tệp trong
+  `/assets/` có mã băm, HTML luôn hỏi mạng trước).
+
+## 5. Trước khi công bố (gỡ `noindex`) - CHỈ làm khi người có thẩm quyền đã duyệt bản đồ
+
+1. Thay ranh giới tạm bằng tệp chính thức (mục 4).
+2. Rà soát xong toàn bộ địa danh ở quantri.
+3. Gỡ ba chỗ chặn máy tìm kiếm: `<meta name="robots">` ở `index.html` và `tham-quan.html`, dòng `X-Robots-Tag` trong
+   `public/_headers`, và `public/robots.txt`.
+4. Thêm bản ghi DNS `3d` (CNAME -> `ubnd-3d.pages.dev`, bật proxy) nếu chưa có; thêm liên kết từ thongtin.
+5. Đo trên bộ thiết bị thật của mục 13.5 và ghi kết quả vào README.
