@@ -112,3 +112,39 @@ describe('giờ trong ngày', () => {
     expect(laGioBatDen(12)).toBe(false);
   });
 });
+
+describe('Phase 2 - bố cục theo thiết bị', () => {
+  it('điện thoại cầm dọc: quay, vùng chơi nằm ngang; máy tính bảng và máy tính không quay', async () => {
+    const { boCuc } = await import('../bo-cuc');
+    expect(boCuc({ rong: 390, cao: 844, camUng: true, tuXoay: true })).toEqual({ rong: 844, cao: 390, xoay: true, cham: true, gon: true, thap: true });
+    expect(boCuc({ rong: 844, cao: 390, camUng: true, tuXoay: true })).toMatchObject({ rong: 844, cao: 390, xoay: false, thap: true });
+    expect(boCuc({ rong: 390, cao: 844, camUng: true, tuXoay: false })).toMatchObject({ rong: 390, cao: 844, xoay: false, gon: true, thap: false });
+    expect(boCuc({ rong: 768, cao: 1024, camUng: true, tuXoay: true })).toMatchObject({ xoay: false, cham: true, gon: true });
+    expect(boCuc({ rong: 390, cao: 844, camUng: false, tuXoay: true })).toMatchObject({ xoay: false, cham: false, gon: true });
+    expect(boCuc({ rong: 1920, cao: 1080, camUng: false, tuXoay: true })).toEqual({ rong: 1920, cao: 1080, xoay: false, cham: false, gon: false, thap: false });
+  });
+  it('đổi trục khi quay: vuốt sang phải màn hình là vuốt LÊN trong trò chơi', async () => {
+    const { doiTruc } = await import('../bo-cuc');
+    expect(doiTruc(3, 4, false)).toEqual([3, 4]);
+    const [x, y] = doiTruc(1, 0, true);
+    expect([x, y]).toEqual([0, -1]);
+    expect(doiTruc(0, 1, true)).toEqual([1, -0]);
+  });
+  it('cần điều khiển: hướng không dài quá 1; vuốt lên quá vành mới vào vùng khoá', async () => {
+    const { docCan } = await import('../bo-cuc');
+    expect(docCan(0, -0.5)).toEqual({ ngang: 0, doc: 0.5, khoa: false });
+    const xa = docCan(3, -4);
+    expect(Math.hypot(xa.ngang, xa.doc)).toBeCloseTo(1, 6);
+    expect(docCan(0, -1.2).khoa).toBe(false);
+    expect(docCan(0, -1.6).khoa).toBe(true);
+    expect(docCan(1.5, -1.6).khoa).toBe(false);
+    expect(docCan(0, 1.8).khoa).toBe(false);
+  });
+  it('tên màu: mỗi màu một tên, có bản dịch', async () => {
+    const nv = await import('../nhan-vat');
+    expect(nv.TEN_MAU_DA).toHaveLength(nv.MAU_DA.length);
+    expect(nv.TEN_MAU_TOC).toHaveLength(nv.MAU_TOC.length);
+    expect(nv.TEN_MAU_AO).toHaveLength(nv.MAU_AO.length);
+    expect([...nv.TEN_MAU_DA, ...nv.TEN_MAU_TOC, ...nv.TEN_MAU_AO].filter((x) => !(x in TU_DIEN_EN))).toEqual([]);
+  });
+});

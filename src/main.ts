@@ -39,13 +39,14 @@ import { CAC_MAU_NHA, laDatXayDung, sinhNhaVenDuong, type MauNha } from './loi/k
 import { docTai } from './loi/dia-hinh';
 import { taoBauTroi } from './the-gioi/troi';
 import {
-  MAC_DINH, MAU_AO, MAU_DA, MAU_TOC, NHAN_DANG, NHAN_GIOI_TINH, NHAN_TOC, NHAN_TRANG_PHUC, chuanHoa, docNhanVat, luuNhanVat,
+  MAC_DINH, TEN_MAU_AO, TEN_MAU_DA, TEN_MAU_TOC, NHAN_DANG, NHAN_GIOI_TINH, NHAN_TOC, NHAN_TRANG_PHUC, chuanHoa, docNhanVat, luuNhanVat,
   type CauHinhNhanVat,
 } from './loi/nhan-vat';
 import { buocGio, chuGio, docCheDoGio, gioThietBi, gioTuUrl, luuCheDoGio, type CheDoGio } from './loi/thoi-gian';
 import { taoManTai, tongCanTai } from './giao-dien/man-tai';
 import { taoBanDoNho } from './ban-do-nho';
 import { ganDieuKhien } from './dieu-khien';
+import { boCuc, doiTruc } from './loi/bo-cuc';
 import { NHAN_CAMERA, THU_TU_CAMERA, bayToi, buocBay, cameraKeTiep, huongNhin, type CheDoCamera } from './loi/camera';
 import { docTayCam } from './loi/tay-cam';
 import { docLienKet, taoLienKet } from './loi/chia-se';
@@ -290,19 +291,41 @@ const khoiDong = async (): Promise<void> => {
   const vl = await taoVatLy(d, { x: bx, z: bz, cao: caoTai(d, bx, bz) }, nuoc);
 
   const may = new THREE.PerspectiveCamera(60, 1, 0.3, 30000);
-  const dk = ganDieuKhien(hoi('#vung'));
+  const vung = hoi('#vung');
+  const dk = ganDieuKhien(vung, () => vung.classList.contains('xoay'));
   // Nhìn về phía TÂY (núi Cấm) lúc bắt đầu: camera đứng phía đông của nhân vật.
   dk.xoay = tuDaLuu ? tuDaLuu.xoay : Math.PI / 2;
   if (tuDaLuu) nv.rotation.y = tuDaLuu.huong;
+  // BỐ CỤC THEO THIẾT BỊ (`loi/bo-cuc.ts`): bốn lớp trên `#vung` + quay 90 độ khi điện thoại cầm dọc. `?xoay=0` tắt (phép thử).
+  const KHOA_TU_XOAY = 'ban-do-3d.tu-xoay';
+  let tuXoay = thamSo.get('xoay') !== '0' && (() => { try { return kho?.getItem(KHOA_TU_XOAY) !== '0'; } catch { return true; } })();
+  const kichVung = { rong: window.innerWidth, cao: window.innerHeight };
   const doiCo = () => {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const bc = boCuc({ rong: window.innerWidth, cao: window.innerHeight, camUng: window.matchMedia('(pointer: coarse)').matches, tuXoay });
+    for (const lop of ['xoay', 'cham', 'gon', 'thap'] as const) vung.classList.toggle(lop, bc[lop]);
+    vung.style.width = bc.xoay ? `${bc.rong}px` : '';
+    vung.style.height = bc.xoay ? `${bc.cao}px` : '';
+    const w = bc.rong;
+    const h = bc.cao;
+    kichVung.rong = w; kichVung.cao = h;
     ve.setSize(w, h, false);
     may.aspect = w / h;
     may.updateProjectionMatrix();
   };
   window.addEventListener('resize', doiCo);
   doiCo();
+  // Nơi trình duyệt CHO khoá hướng (Android, sau khi toàn màn hình): khoá ngang thật ở lượt chạm đầu - màn hình hết dọc thì lớp
+  // `xoay` tự tắt. iOS Safari không có `orientation.lock`: giữ cách quay bằng CSS. Chỉ thử MỘT lần, hỏng thì thôi.
+  const khoaNgang = () => {
+    if (!vung.classList.contains('xoay')) return;
+    const huong = window.screen.orientation as (ScreenOrientation & { lock?: (h: string) => Promise<void> }) | undefined;
+    if (!huong?.lock || !document.fullscreenEnabled) return;
+    void (document.fullscreenElement ? Promise.resolve() : document.documentElement.requestFullscreen({ navigationUI: 'hide' }))
+      .then(() => huong.lock?.('landscape')).catch(() => { /* không khoá được: vẫn quay bằng CSS */ });
+  };
+  window.addEventListener('pointerup', khoaNgang, { once: true });
+  /** Mở hộp thoại. Vùng chơi đang bị quay thì mở KHÔNG modal: hộp modal thuộc lớp trên cùng của trình duyệt, không quay theo. */
+  const moHop = (h: HTMLDialogElement) => { if (h.open) return; if (vung.classList.contains('xoay')) h.show(); else h.showModal(); };
 
   // ---- Giao diện: bảng địa danh, danh sách dịch chuyển nhanh, bản đồ nhỏ.
   const hud = hoi('#hud');
@@ -340,7 +363,8 @@ const khoiDong = async (): Promise<void> => {
     nutThuGon.title = nhan;
     (nutThuGon.querySelector('.an-chu') as HTMLElement).textContent = nhan;
   };
-  datBangGon((() => { try { return kho?.getItem(KHOA_BANG_GON) === '1'; } catch { return false; } })());
+  // Chưa từng chọn: màn nhỏ (bố cục gọn) bắt đầu ở dạng THU GỌN để nhường chỗ cho cảnh; máy tính bắt đầu ở dạng mở.
+  datBangGon((() => { try { const x = kho?.getItem(KHOA_BANG_GON); return x === null || x === undefined ? vung.classList.contains('gon') : x === '1'; } catch { return false; } })());
   nutThuGon.addEventListener('click', () => {
     const gon = !bang.classList.contains('gon');
     datBangGon(gon);
@@ -417,7 +441,7 @@ const khoiDong = async (): Promise<void> => {
     }
   };
   oTim.addEventListener('input', veDs);
-  const moDs = () => { if (poi.length === 0) return; oTim.value = ''; veDs(); hop.showModal(); };
+  const moDs = () => { if (poi.length === 0) return; oTim.value = ''; veDs(); moHop(hop); };
   hoi('#mo-dich-chuyen').hidden = poi.length === 0;
   hoi('#mo-dich-chuyen').addEventListener('click', moDs);
   hoi('#dong-dich-chuyen').addEventListener('click', () => hop.close());
@@ -438,10 +462,19 @@ const khoiDong = async (): Promise<void> => {
     capNhatGhiChu();
   });
   hoi<HTMLInputElement>('#am-thanh').addEventListener('change', (e) => amThanh.bat((e.target as HTMLInputElement).checked));
-  hoi('#mo-cai-dat').addEventListener('click', () => hopCaiDat.showModal());
+  hoi('#mo-cai-dat').addEventListener('click', () => moHop(hopCaiDat));
   hoi('#dong-cai-dat').addEventListener('click', () => hopCaiDat.close());
   const oSoDo = hoi<HTMLInputElement>('#hien-so-do');
   oSoDo.addEventListener('change', () => { hud.hidden = !oSoDo.checked; });
+  const oTuXoay = hoi<HTMLInputElement>('#tu-xoay');
+  oTuXoay.checked = tuXoay;
+  oTuXoay.addEventListener('change', () => {
+    tuXoay = oTuXoay.checked;
+    try { kho?.setItem(KHOA_TU_XOAY, tuXoay ? '1' : '0'); } catch { /* riêng tư: bỏ qua */ }
+    // Hộp Cài đặt đang mở theo kiểu của hướng cũ: đóng trước khi đổi hướng.
+    hopCaiDat.close();
+    doiCo();
+  });
   const chonNgonNgu = hoi<HTMLSelectElement>('#ngon-ngu');
   chonNgonNgu.value = document.documentElement.lang === 'en' ? 'en' : 'vi';
   // Đổi ngôn ngữ = lưu rồi nạp lại trang: mọi nhãn (kể cả các ô chọn dựng bằng mã) được dựng lại đúng một đường.
@@ -454,7 +487,7 @@ const khoiDong = async (): Promise<void> => {
   });
   // Hướng dẫn nhanh: tự mở ở lần đầu vào, mở lại được từ Cài đặt hoặc phím H.
   const hopHd = hoi<HTMLDialogElement>('#huong-dan');
-  hoi('#mo-huong-dan').addEventListener('click', () => { hopCaiDat.close(); hopHd.showModal(); });
+  hoi('#mo-huong-dan').addEventListener('click', () => { hopCaiDat.close(); moHop(hopHd); });
   hoi('#dong-huong-dan').addEventListener('click', () => hopHd.close());
   const chepLienKet = (x: number, z: number) => {
     const lk = taoLienKet(window.location.origin, x, z);
@@ -502,15 +535,16 @@ const khoiDong = async (): Promise<void> => {
     for (const [k, n] of Object.entries(ds)) o.add(new Option(t(n), k));
     return o;
   };
-  const mauO = (id: string, ds: string[], ten: string) => {
+  // Màu: ô chọn hiện TÊN màu ("Tông da trắng", "Màu áo tím"...) thay cho số thứ tự.
+  const mauO = (id: string, ten: string[]) => {
     const o = hoi<HTMLSelectElement>(id);
-    ds.forEach((_, i) => o.add(new Option(`${t(ten)} ${i + 1}`, String(i))));
+    ten.forEach((n, i) => o.add(new Option(t(n), String(i))));
     return o;
   };
   const o = {
     gioiTinh: them('#nv-gioi-tinh', NHAN_GIOI_TINH), dang: them('#nv-dang', NHAN_DANG), toc: them('#nv-toc', NHAN_TOC),
-    trangPhuc: them('#nv-trang-phuc', NHAN_TRANG_PHUC), da: mauO('#nv-da', MAU_DA, 'Tông da'), mauToc: mauO('#nv-mau-toc', MAU_TOC, 'Màu tóc'),
-    mauAo: mauO('#nv-mau-ao', MAU_AO, 'Màu áo'), cao: hoi<HTMLInputElement>('#nv-cao'),
+    trangPhuc: them('#nv-trang-phuc', NHAN_TRANG_PHUC), da: mauO('#nv-da', TEN_MAU_DA), mauToc: mauO('#nv-mau-toc', TEN_MAU_TOC),
+    mauAo: mauO('#nv-mau-ao', TEN_MAU_AO), cao: hoi<HTMLInputElement>('#nv-cao'),
   };
   const nhanCao = hoi('#nv-cao-nhan');
   const doVaoO = () => {
@@ -528,9 +562,31 @@ const khoiDong = async (): Promise<void> => {
   };
   for (const x of Object.values(o)) x.addEventListener('input', docTuO);
   let kcTruocKhiTao = dk.khoangCach;
-  const moTaoNv = () => { doVaoO(); kcTruocKhiTao = dk.khoangCach; dk.khoangCach = 4.2; dk.ngang90 = 0.2; hopNv.showModal(); };
+  // KHUNG XEM TRƯỚC: hộp phủ kín màn hình, trong suốt; camera được dời tâm (`setViewOffset`) để nhân vật đứng giữa khung `#nv-xem` -
+  // màn dọc thì khung ở TRÊN các ô chọn. Nhân vật giữ hướng lúc mở; kéo trong khung để xoay camera quanh.
+  const khungXem = hoi('#nv-xem');
+  let huongLucMo = 0;
+  const moTaoNv = () => {
+    doVaoO(); kcTruocKhiTao = dk.khoangCach; dk.ngang90 = 0.2; huongLucMo = dk.xoay + Math.PI;
+    if (cheDoCam !== 'thu-ba') { datCamera('thu-ba'); menuCamera.dongBo(); }
+    moHop(hopNv);
+    vung.classList.add('tao-nv');
+  };
   hoi('#mo-nhan-vat').addEventListener('click', moTaoNv);
-  hopNv.addEventListener('close', () => { luuNhanVat(kho, cauHinhNv); dk.khoangCach = kcTruocKhiTao; });
+  hopNv.addEventListener('close', () => { luuNhanVat(kho, cauHinhNv); dk.khoangCach = kcTruocKhiTao; may.clearViewOffset(); vung.classList.remove('tao-nv'); });
+  {
+    let id: number | null = null; let kx = 0; let ky = 0;
+    khungXem.addEventListener('pointerdown', (e) => { id = e.pointerId; kx = e.clientX; ky = e.clientY; khungXem.setPointerCapture(e.pointerId); });
+    khungXem.addEventListener('pointermove', (e) => {
+      if (id !== e.pointerId) return;
+      const [dx] = doiTruc(e.clientX - kx, e.clientY - ky, vung.classList.contains('xoay'));
+      kx = e.clientX; ky = e.clientY;
+      dk.xoay -= dx * 0.01;
+    });
+    const tha = (e: PointerEvent) => { if (id === e.pointerId) id = null; };
+    khungXem.addEventListener('pointerup', tha);
+    khungXem.addEventListener('pointercancel', tha);
+  }
   hoi('#xong-nhan-vat').addEventListener('click', () => hopNv.close());
 
   // ---- Phương tiện: nút mở MENU tám lựa chọn (Phase 7); phím X vẫn đổi vòng (`THU_TU_PT`).
@@ -547,7 +603,6 @@ const khoiDong = async (): Promise<void> => {
   const doiCamera = () => { datCamera(cameraKeTiep(cheDoCam)); menuCamera.dongBo(); };
 
   // ---- Ẩn giao diện để ngắm cảnh / chụp ảnh (phím F); nút mờ "Hiện giao diện" để quay lại trên màn cảm ứng.
-  const vung = hoi('#vung');
   const nutHienLai = hoi('#hien-lai');
   const anGiaoDien = (an: boolean) => { vung.classList.toggle('an-gd', an); nutHienLai.hidden = !an; };
   hoi('#an-giao-dien').addEventListener('click', () => anGiaoDien(true));
@@ -596,12 +651,12 @@ const khoiDong = async (): Promise<void> => {
   const khungLon = hoi<HTMLCanvasElement>('#ban-do-lon-anh');
   const banDoLon = taoBanDoNho(khungLon, d, ranh, dlNuoc.ho, poi);
   const baoBanDo = hoi('#ban-do-lon-bao');
-  const moBanDo = () => { baoBanDo.textContent = ''; hopBanDo.showModal(); };
+  const moBanDo = () => { baoBanDo.textContent = ''; moHop(hopBanDo); };
   hoi('#ban-do').addEventListener('click', moBanDo);
   hoi('#dong-ban-do-lon').addEventListener('click', () => hopBanDo.close());
   khungLon.addEventListener('click', (e) => {
-    const o = khungLon.getBoundingClientRect();
-    const [x, z] = banDoLon.tuDiemAnh(((e.clientX - o.left) / o.width) * khungLon.width, ((e.clientY - o.top) / o.height) * khungLon.height);
+    // `offsetX / offsetY` là toạ độ trong hệ RIÊNG của phần tử - đúng cả khi vùng chơi đang bị quay 90 độ.
+    const [x, z] = banDoLon.tuDiemAnh((e.offsetX / khungLon.clientWidth) * khungLon.width, (e.offsetY / khungLon.clientHeight) * khungLon.height);
     if (!trongXa(ranh, x, z)) { baoBanDo.textContent = t('Điểm đó nằm ngoài ranh giới xã.'); return; }
     denNoi(x, z);
     hopBanDo.close();
@@ -640,7 +695,7 @@ const khoiDong = async (): Promise<void> => {
     else if (e.code === 'KeyV') doiCamera();
     else if (e.code === 'KeyF') anGiaoDien(!vung.classList.contains('an-gd'));
     else if (e.code === 'KeyM') moBanDo();
-    else if (e.code === 'KeyH') hopHd.showModal();
+    else if (e.code === 'KeyH') moHop(hopHd);
     else if (e.code === 'Tab') { e.preventDefault(); moDs(); }
   });
 
@@ -668,6 +723,8 @@ const khoiDong = async (): Promise<void> => {
     const vao = tayCam.coDung
       ? { ngang: tayCam.ngang || dk.ngang, doc: tayCam.doc || dk.doc, chay: tayCam.chay || dk.chay, nhay: tayCam.nhay || dk.nhay }
       : { ngang: dk.ngang, doc: dk.doc, chay: dk.chay, nhay: dk.nhay };
+    // Chạy tự động (khoá ở cần điều khiển): chạy thẳng theo hướng camera, vẫn bẻ lái được bằng cách kéo xoay góc nhìn.
+    if (dk.tuChay && !tayCam.coDung) { vao.ngang = 0; vao.doc = 1; vao.chay = true; }
     dk.xoay -= tayCam.xoayNgang * dt * 2.2;
     dk.ngang90 = Math.min(1.35, Math.max(-1, dk.ngang90 + tayCam.xoayDoc * dt * 1.4));
     const cheDo: CheDoCamera = tour ? 'thu-ba' : cheDoCam;
@@ -732,7 +789,7 @@ const khoiDong = async (): Promise<void> => {
     nv.position.set(p.x, vl.chan(), p.z);
     const dangDi = Math.hypot(huong.x, huong.z) > 0.05;
     // Mở màn tạo nhân vật thì quay mặt về phía camera để người dùng thấy mặt trước.
-    const huongNv = hopNv.open ? dk.xoay + Math.PI : dangDi ? Math.atan2(-huong.x, -huong.z) : nv.rotation.y;
+    const huongNv = hopNv.open ? huongLucMo : dangDi ? Math.atan2(-huong.x, -huong.z) : nv.rotation.y;
     nv.rotation.order = 'YXZ';
     nv.rotation.y = huongNv;
     // Bơi: thân ngả về trước.
@@ -780,6 +837,13 @@ const khoiDong = async (): Promise<void> => {
       nvThat.nhom.rotation.set(nv.rotation.x, nv.rotation.y, 0);
       nvThat.capNhat(dt, trangThaiNv({ boi: vl.dangBoi(), ngoiXe: ptDung !== 'di-bo', dangDi, chay: vao.chay }), ngoi);
       ngoiCuoi = ngoi;
+    }
+    if (hopNv.open) {
+      // Tâm ảnh dời vào giữa khung xem trước; khoảng cách chọn sao cho cả người vừa khoảng 45% chiều cao khung.
+      const [w, h] = [kichVung.rong, kichVung.cao];
+      const kh = Math.max(80, khungXem.offsetHeight);
+      dk.khoangCach = Math.min(9, Math.max(3.4, (3.4 * h) / kh));
+      may.setViewOffset(w, h, w / 2 - (khungXem.offsetLeft + khungXem.offsetWidth / 2), h / 2 - (khungXem.offsetTop + khungXem.offsetHeight / 2), w, h);
     }
     if (cheDo === 'thu-ba') {
       // Camera góc nhìn thứ ba, không chui xuống đất / xuống nước.
@@ -901,7 +965,7 @@ const khoiDong = async (): Promise<void> => {
       (window as any).__do = {
         fps, tamGiac: tt.triangles, luotVe: tt.calls, cao: vl.chan(), x: p.x, z: p.z, dungDat: vl.dangDungDat(), boi: vl.dangBoi(),
         coAnh: Boolean(anh), soHo: dlNuoc.ho.length, soPoi: poi.length, nguonPoi, poiGan: gan?.ten ?? null, muc, luaChon,
-        kiosk, mauMoi, nvThat: Boolean(nvThat), camera: cheDo, mayY: may.position.y, may: may.position.toArray().map(Math.round), diemVao: diemVao.nguon, anGd: vung.classList.contains('an-gd'), ngonNgu: document.documentElement.lang,
+        kiosk, mauMoi, nvThat: Boolean(nvThat), camera: cheDo, mayY: may.position.y, may: may.position.toArray().map(Math.round), diemVao: diemVao.nguon, anGd: vung.classList.contains('an-gd'), boCuc: ['xoay', 'cham', 'gon', 'thap'].filter((l) => vung.classList.contains(l)).join(' '), tuChay: dk.tuChay, kichVung: [kichVung.rong, kichVung.cao], ngonNgu: document.documentElement.lang,
         daGhe: docTap(kho, KHOA_DA_GHE).size,
         phuongTien: ptDung, thoiTiet: thoiTiet.dang(), tour: tour ? tour.viTri() : null, soNguoi: nguoi?.soNguoi ?? 0, nguoi: nguoi?.soDo() ?? null, xe: xeCo.soDo(), biChanTruoc, tocNguoiChoi: Math.round(tocNguoiChoi * 10) / 10, soNhaMau: khuDanCu?.soNha ?? 0, congTrinh: viTriCongTrinh.map((c) => `${c.mau}:${c.ma}`), soCongTrinh: congTrinh.soCongTrinh, soXe: xeCo.soXe, soCo: thamCo.dangVe(),
         soHinh: ve.info.memory.geometries, soKetCau: ve.info.memory.textures,
@@ -943,7 +1007,7 @@ const khoiDong = async (): Promise<void> => {
   if (kiosk) { /* màn hình công cộng: không hỏi gì, vào thẳng cảnh */ } else if (!daXemHd) {
     try { kho?.setItem(KHOA_HD, '1'); } catch { /* riêng tư: bỏ qua */ }
     hopHd.addEventListener('close', () => { if (!daLuu) moTaoNv(); }, { once: true });
-    hopHd.showModal();
+    moHop(hopHd);
   } else if (!daLuu) moTaoNv();
   // Bộ đệm ngoại tuyến (mục 10.1): chỉ ở bản phát hành - ở máy dev nó giữ lại mô-đun cũ của Vite.
   if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { /* không có cũng chạy */ });

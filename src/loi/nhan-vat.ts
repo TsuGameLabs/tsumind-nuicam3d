@@ -35,6 +35,11 @@ export const SO_TONG_DA_TU_DONG = 3;
 export const MAU_TOC = ['#1b1b1f', '#3a2a1e', '#6b4a2e', '#8d8d93', '#e6e6ea'];
 export const MAU_AO = ['#2f6fb7', '#c2410c', '#15803d', '#7c3aed', '#be185d', '#f8fafc', '#7a4a2a', '#111827'];
 
+/** TÊN từng màu (đợt 2 ngày 13/10/2026): ô chọn hiện tên thay cho "Tông da 1, 2, 3". Cùng thứ tự với ba bảng màu ở trên. */
+export const TEN_MAU_DA = ['Tông da trắng', 'Tông da vàng', 'Tông da bánh mật', 'Tông da rám nắng', 'Tông da sạm'];
+export const TEN_MAU_TOC = ['Tóc đen', 'Tóc nâu đen', 'Tóc nâu hạt dẻ', 'Tóc muối tiêu', 'Tóc bạc'];
+export const TEN_MAU_AO = ['Màu áo xanh dương', 'Màu áo cam đất', 'Màu áo xanh lá', 'Màu áo tím', 'Màu áo hồng đậm', 'Màu áo trắng', 'Màu áo nâu', 'Màu áo đen'];
+
 export const NHAN_GIOI_TINH: Record<GioiTinh, string> = { nam: 'Nam', nu: 'Nữ' };
 export const NHAN_DANG: Record<Dang, string> = { gay: 'Gầy', vua: 'Vừa', dam: 'Đậm' };
 export const NHAN_TOC: Record<KieuToc, string> = { ngan: 'Tóc ngắn', dai: 'Tóc dài', bui: 'Tóc búi', 'duoi-ngua': 'Đuôi ngựa' };

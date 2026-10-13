@@ -12,7 +12,11 @@ export interface TrangThaiDieuKhien {
   xoay: number;
   ngang90: number;
   khoangCach: number;
+  /** Chạy tự động (đợt 2 ngày 13/10/2026): giữ cần rồi vuốt lên quá vành, nhả tay - nhân vật tự chạy thẳng tới khi chạm lại cần. */
+  tuChay: boolean;
 }
+
+import { docCan, doiTruc } from './loi/bo-cuc';
 
 /**
  * Đích của sự kiện là nơi người dùng đang GÕ CHỮ (ô nhập, ô chọn, vùng soạn). Lỗi 13/10/2026: phím cách bị chặn trên toàn trang
@@ -23,8 +27,9 @@ export const dangGoChu = (dich: unknown): boolean => {
   return Boolean(e && (e.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(String(e.tagName ?? '').toUpperCase())));
 };
 
-export const ganDieuKhien = (vung: HTMLElement): TrangThaiDieuKhien => {
-  const tt: TrangThaiDieuKhien = { ngang: 0, doc: 0, chay: false, nhay: false, xoay: 0, ngang90: 0.35, khoangCach: 9 };
+/** `dangXoay()` = vùng chơi đang bị quay 90 độ (điện thoại cầm dọc) - mọi độ dời con trỏ phải đổi trục. */
+export const ganDieuKhien = (vung: HTMLElement, dangXoay: () => boolean = () => false): TrangThaiDieuKhien => {
+  const tt: TrangThaiDieuKhien = { ngang: 0, doc: 0, chay: false, nhay: false, xoay: 0, ngang90: 0.35, khoangCach: 9, tuChay: false };
   const phim = new Set<string>();
   const capNhatPhim = () => {
     const co = (...k: string[]) => k.some((x) => phim.has(x));
@@ -38,6 +43,8 @@ export const ganDieuKhien = (vung: HTMLElement): TrangThaiDieuKhien => {
     if (dangGoChu(e.target)) return;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     phim.add(e.code);
+    // Bấm một phím đi là thôi chạy tự động.
+    if (/^(Key[WASD]|Arrow)/.test(e.code)) tt.tuChay = false;
     capNhatPhim();
   });
   window.addEventListener('keyup', (e) => { phim.delete(e.code); capNhatPhim(); });
@@ -56,8 +63,9 @@ export const ganDieuKhien = (vung: HTMLElement): TrangThaiDieuKhien => {
   });
   vung.addEventListener('pointermove', (e) => {
     if (dangKeo !== e.pointerId) return;
-    tt.xoay -= (e.clientX - px) * 0.005;
-    tt.ngang90 = Math.min(1.35, Math.max(-1, tt.ngang90 + (e.clientY - py) * 0.004));
+    const [dx, dy] = doiTruc(e.clientX - px, e.clientY - py, dangXoay());
+    tt.xoay -= dx * 0.005;
+    tt.ngang90 = Math.min(1.35, Math.max(-1, tt.ngang90 + dy * 0.004));
     px = e.clientX; py = e.clientY;
   });
   const tha = (e: PointerEvent) => { if (dangKeo === e.pointerId) dangKeo = null; };
@@ -76,22 +84,29 @@ export const ganDieuKhien = (vung: HTMLElement): TrangThaiDieuKhien => {
   const num = document.querySelector<HTMLElement>('[data-can-num]');
   if (can && num) {
     let id: number | null = null;
+    let sapKhoa = false;
+    const veKhoa = () => { can.classList.toggle('sap-khoa', sapKhoa); can.classList.toggle('khoa', tt.tuChay); };
     const dat = (e: PointerEvent) => {
       const o = can.getBoundingClientRect();
       const bk = o.width / 2;
-      let dx = (e.clientX - (o.left + bk)) / bk;
-      let dy = (e.clientY - (o.top + bk)) / bk;
-      const dai = Math.hypot(dx, dy);
-      if (dai > 1) { dx /= dai; dy /= dai; }
-      tt.ngang = dx; tt.doc = -dy;
-      num.style.transform = `translate(${dx * bk * 0.6}px, ${dy * bk * 0.6}px)`;
+      const [dx, dy] = doiTruc((e.clientX - (o.left + bk)) / bk, (e.clientY - (o.top + bk)) / bk, dangXoay());
+      const c = docCan(dx, dy);
+      tt.ngang = c.ngang; tt.doc = c.doc;
+      if (c.khoa !== sapKhoa) { sapKhoa = c.khoa; if (sapKhoa) navigator.vibrate?.(15); veKhoa(); }
+      num.style.transform = `translate(${c.ngang * bk * 0.6}px, ${-c.doc * bk * 0.6}px)`;
     };
-    can.addEventListener('pointerdown', (e) => { id = e.pointerId; can.setPointerCapture(e.pointerId); dat(e); });
+    can.addEventListener('pointerdown', (e) => { id = e.pointerId; tt.tuChay = false; can.setPointerCapture(e.pointerId); dat(e); veKhoa(); });
     can.addEventListener('pointermove', (e) => { if (id === e.pointerId) dat(e); });
     const nha = (e: PointerEvent) => {
       if (id !== e.pointerId) return;
-      id = null; tt.ngang = 0; tt.doc = 0; num.style.transform = '';
+      id = null; tt.ngang = 0; tt.doc = 0;
+      // Nhả tay trong vùng khoá: chạy tự động, núm đứng ở đỉnh cần để người chơi thấy đang khoá.
+      tt.tuChay = sapKhoa && e.type === 'pointerup';
+      sapKhoa = false;
+      num.style.transform = tt.tuChay ? `translate(0px, ${-o6()}px)` : '';
+      veKhoa();
     };
+    const o6 = () => (can.getBoundingClientRect().width / 2) * 0.6;
     can.addEventListener('pointerup', nha);
     can.addEventListener('pointercancel', nha);
   }

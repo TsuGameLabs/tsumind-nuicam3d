@@ -24,6 +24,8 @@ Vào `https://3d.xanuicam.vn` (khi chưa có DNS: `https://ubnd-3d.pages.dev`) -
   Thoát kẹt (về trụ sở UBND xã), Chép liên kết vị trí, Xoá dữ liệu của tôi.
 - **Vào lại đúng chỗ cũ**: lần đầu trên một thiết bị bạn đứng ở trụ sở UBND xã Núi Cấm; các lần sau trang đưa bạn về vị trí,
   phương tiện và góc nhìn gần nhất của thiết bị đó. Mở bằng liên kết chia sẻ vị trí thì tới chỗ trong liên kết.
+- **Điện thoại**: cầm dọc thì trò chơi tự quay ngang (Android khoá ngang thật sau lượt chạm đầu; iPhone quay bằng giao diện - hãy xoay
+  máy theo). Tắt ở Cài đặt > "Tự xoay ngang trên điện thoại". Giữ cần điều khiển rồi vuốt lên quá vành để chạy tự động; chạm lại cần để dừng.
 - **Riêng tư**: nhân vật, cài đặt, vị trí gần nhất, sổ tay địa danh chỉ nằm trong trình duyệt của bạn (localStorage). Ảnh chụp lưu thẳng về máy.
 - Máy không hỗ trợ WebGL 2 sẽ thấy bản đồ 2D và danh sách địa danh thay cho cảnh 3D.
 

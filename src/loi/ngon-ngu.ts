@@ -12,6 +12,11 @@ export const TU_DIEN_EN: Record<string, string> = {
   // --- Thanh trên, thanh dưới, nhãn nổi
   'BẢN THỬ KỸ THUẬT (đang phát triển)': 'TECHNICAL PREVIEW (in development)',
   'Đang tải tài nguyên...': 'Loading resources...', 'Đang khởi động...': 'Starting up...', 'Tiến độ tải': 'Loading progress', 'Núi Cấm 3D': 'Núi Cấm 3D',
+  'Kéo để xoay nhân vật': 'Drag to rotate the character', 'Tự xoay ngang trên điện thoại': 'Auto-rotate to landscape on phones',
+  'Điện thoại: cần điều khiển ở góc trái, nút Nhảy và Chạy ở góc phải, kéo một ngón để xoay góc nhìn. Giữ cần rồi vuốt lên quá vành để chạy tự động; chạm lại cần để dừng.': 'Phone: joystick bottom left, Jump and Run buttons bottom right, drag one finger to look around. Hold the joystick and swipe up past its rim to auto-run; touch the joystick again to stop.',
+  'Tông da trắng': 'Fair skin', 'Tông da vàng': 'Light golden skin', 'Tông da bánh mật': 'Honey skin', 'Tông da rám nắng': 'Tanned skin', 'Tông da sạm': 'Dark tanned skin',
+  'Tóc đen': 'Black hair', 'Tóc nâu đen': 'Dark brown hair', 'Tóc nâu hạt dẻ': 'Chestnut hair', 'Tóc muối tiêu': 'Salt-and-pepper hair', 'Tóc bạc': 'Silver hair',
+  'Màu áo xanh dương': 'Blue', 'Màu áo cam đất': 'Terracotta', 'Màu áo xanh lá': 'Green', 'Màu áo tím': 'Purple', 'Màu áo hồng đậm': 'Deep pink', 'Màu áo trắng': 'White', 'Màu áo nâu': 'Brown', 'Màu áo đen': 'Black',
   'Chọn phương tiện': 'Choose a vehicle', 'Chọn góc nhìn': 'Choose a view', 'Chọn thời tiết': 'Choose the weather',
   'Chọn phương tiện (phím X)': 'Choose a vehicle (X key)', 'Chọn góc nhìn (phím V)': 'Choose a view (V key)',
   'Thu gọn bảng thông tin': 'Collapse the information panel', 'Mở bảng thông tin': 'Expand the information panel',
