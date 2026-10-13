@@ -16,7 +16,7 @@ import { dungCay } from './the-gioi/cay';
 import { dungDuong, dungNha, type Duong, type Nha } from './the-gioi/duong-nha';
 import { doRung, type LoaiCay } from './loi/cay';
 import { taoAmThanh } from './am-thanh';
-import { tuMayChu } from './loi/dia-danh-may-chu';
+import { thongTinDonVi, tuMayChu } from './loi/dia-danh-may-chu';
 import { dungDiaDanh } from './the-gioi/dia-danh';
 import { dungNhanVat, dungOTo, dungXe, type NhanVat } from './the-gioi/nhan-vat';
 import { HE_SO_TOC, NHAN_PT, hieuLuc, keTiep, type PhuongTien } from './loi/phuong-tien';
@@ -76,7 +76,7 @@ const khoiDong = async (): Promise<void> => {
     layJson<{ duong: Duong[] }>('/data/duong.json', { duong: [] }),
     layJson<{ nha: Nha[] }>('/data/nha.json', { nha: [] }),
     // Danh sách CHÍNH THỨC do cán bộ quản lý (quantri./cms/map-3d). Hỏng / rỗng thì dùng tệp tạm `poi.json` ở trên.
-    layJson<unknown>('/api/ban-do-3d/public', null),
+    layJson<unknown>('/api/ban-do-3d/public?kem=don-vi', null),
   ]);
   const d = taoDiaHinh(mt, new Int16Array(bin));
   khoetLongHo(d, dlNuoc.ho);
@@ -261,6 +261,24 @@ const khoiDong = async (): Promise<void> => {
   const bangLoai = hoi('#dia-danh-loai');
   const bangMoTa = hoi('#dia-danh-mo-ta');
   const bangLienKet = hoi<HTMLAnchorElement>('#dia-danh-lien-ket');
+  const bangDonVi = hoi('#dia-danh-don-vi');
+  /** Cơ quan, đơn vị tại điểm: địa chỉ, giờ làm việc, liên lạc ĐƯỢC PHÉP (máy chủ đã lọc). Mọi chữ qua `textContent`. */
+  const veDonVi = (p: Poi) => {
+    const dong = thongTinDonVi(p, t);
+    bangDonVi.replaceChildren(...dong.map((g) => {
+      const li = document.createElement('li');
+      li.className = g.kieu;
+      li.textContent = g.chu;
+      if (g.sdt) {
+        const a = document.createElement('a');
+        a.href = `tel:${g.sdt.replace(/[^0-9+]/g, '')}`;
+        a.textContent = g.sdt;
+        li.append(' ', a);
+      }
+      return li;
+    }));
+    bangDonVi.hidden = dong.length === 0;
+  };
   const bangTam = hoi('#dia-danh-tam');
   bangTam.hidden = nguonPoi === 'may-chu';
   const trangThai = hoi('#trang-thai');
@@ -691,6 +709,7 @@ const khoiDong = async (): Promise<void> => {
         nutYeuThich.setAttribute('aria-pressed', String(docTap(kho, KHOA_YEU_THICH).has(gan.ma)));
         bangTen.textContent = gan.ten;
         bangLoai.textContent = `${t(NHAN_LOAI[gan.loai])} · ${t('độ cao khoảng')} ${Math.round(gan.doCao ?? gan.cao)} m`;
+        veDonVi(gan);
         // Chữ trơn qua `textContent` - nội dung do cán bộ nhập không bao giờ được dựng thành HTML.
         bangMoTa.textContent = gan.moTa ?? '';
         bangMoTa.hidden = !gan.moTa;

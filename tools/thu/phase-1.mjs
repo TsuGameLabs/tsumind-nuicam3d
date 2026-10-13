@@ -51,7 +51,7 @@ const moi = async (duong, { kho = DA_QUA_MAN_DAU, mayChu = true } = {}) => {
   p.yeuCau = [];
   p.on('request', (r) => p.yeuCau.push(r.url()));
   p.on('pageerror', (e) => { hong += 1; console.log('  ❌ lỗi JS trên trang:', e.message); });
-  await p.route('**/api/ban-do-3d/public', (r) => (mayChu ? r.fulfill({ path: DU_LIEU, contentType: 'application/json' }) : r.fulfill({ status: 502, body: '{}' })));
+  await p.route('**/api/ban-do-3d/public*', (r) => (mayChu ? r.fulfill({ path: DU_LIEU, contentType: 'application/json' }) : r.fulfill({ status: 502, body: '{}' })));
   await p.goto(GOC + duong);
   await sanSang(p);
   return p;

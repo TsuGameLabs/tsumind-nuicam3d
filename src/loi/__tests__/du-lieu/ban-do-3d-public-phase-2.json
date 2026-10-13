@@ -1,0 +1,466 @@
+{
+ "status": "success",
+ "data": {
+  "diaDanh": [
+   {
+    "ma": "qt-6dfdcf65-9a66-47af-93c4-01226a67f6ca",
+    "ten": "UBND xã Núi Cấm",
+    "loai": "diem-ngam",
+    "viDo": 10.482838,
+    "kinhDo": 105.024065,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n4991925425",
+    "ten": "Cáp treo Núi Cấm",
+    "loai": "tham-quan",
+    "viDo": 10.495571,
+    "kinhDo": 105.018065,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-w694331967",
+    "ten": "Chùa Bửu Sơn",
+    "loai": "tin-nguong",
+    "viDo": 10.488266,
+    "kinhDo": 105.021866,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-w694352945",
+    "ten": "Chùa Kop Omdek (Cặp Đe)",
+    "loai": "tin-nguong",
+    "viDo": 10.473805,
+    "kinhDo": 105.020487,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n6542793086",
+    "ten": "Chùa Phật Lớn",
+    "loai": "tin-nguong",
+    "viDo": 10.503829,
+    "kinhDo": 104.984903,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-w694331968",
+    "ten": "Chùa Phật Nhỏ",
+    "loai": "tin-nguong",
+    "viDo": 10.487805,
+    "kinhDo": 104.99992,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n11046773535",
+    "ten": "Chùa Quan Âm",
+    "loai": "tin-nguong",
+    "viDo": 10.495986,
+    "kinhDo": 104.980745,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n6519005366",
+    "ten": "Chua Svai Ta Som",
+    "loai": "tin-nguong",
+    "viDo": 10.484394,
+    "kinhDo": 105.026881,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n6542793085",
+    "ten": "Chùa Vạn Linh",
+    "loai": "tin-nguong",
+    "viDo": 10.503404,
+    "kinhDo": 104.980729,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n11046773517",
+    "ten": "Điện Giếng Nước",
+    "loai": "tin-nguong",
+    "viDo": 10.50173,
+    "kinhDo": 104.973478,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n11046773533",
+    "ten": "Điện Ngọc Hoàng",
+    "loai": "tin-nguong",
+    "viDo": 10.497002,
+    "kinhDo": 104.979384,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n11046773515",
+    "ten": "Điện Phật Mẫu",
+    "loai": "tin-nguong",
+    "viDo": 10.508016,
+    "kinhDo": 104.983695,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n11046773534",
+    "ten": "Điện Thờ Trăm Họ",
+    "loai": "tin-nguong",
+    "viDo": 10.496885,
+    "kinhDo": 104.979206,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n11046777432",
+    "ten": "KDL Lâm Viên Núi Cấm",
+    "loai": "tham-quan",
+    "viDo": 10.495296,
+    "kinhDo": 105.018361,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n11816341861",
+    "ten": "Núi Bà Đội",
+    "loai": "dinh-nui",
+    "viDo": 10.493372,
+    "kinhDo": 105.029909,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n12747321063",
+    "ten": "Tháp Xá Lợi",
+    "loai": "tin-nguong",
+    "viDo": 10.503834,
+    "kinhDo": 104.984328,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n11046773516",
+    "ten": "Thiền viện Trúc Lâm Trí Thiền",
+    "loai": "tin-nguong",
+    "viDo": 10.501407,
+    "kinhDo": 104.976952,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n6518823858",
+    "ten": "Tịnh xá Giác Ngộ",
+    "loai": "tin-nguong",
+    "viDo": 10.492331,
+    "kinhDo": 105.020422,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n12747308228",
+    "ten": "Tượng Phật Bà Quan Âm",
+    "loai": "tin-nguong",
+    "viDo": 10.503374,
+    "kinhDo": 104.99278,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-w1376695350",
+    "ten": "Tượng Phật Bà Quan Âm - Núi Cấm",
+    "loai": "tin-nguong",
+    "viDo": 10.503383,
+    "kinhDo": 104.992785,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n11044270084",
+    "ten": "Tượng Phật Di Lặc",
+    "loai": "tham-quan",
+    "viDo": 10.505842,
+    "kinhDo": 104.983045,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n11817468727",
+    "ten": "Vồ Bà",
+    "loai": "dinh-nui",
+    "viDo": 10.492364,
+    "kinhDo": 104.991477,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n11817468728",
+    "ten": "Vồ Bà (đang xác minh)",
+    "loai": "dinh-nui",
+    "viDo": 10.482843,
+    "kinhDo": 105.000131,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n4784823330",
+    "ten": "Vồ Bồ Hong",
+    "loai": "dinh-nui",
+    "viDo": 10.497199,
+    "kinhDo": 104.979299,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n11817468729",
+    "ten": "Vồ Chư Thần",
+    "loai": "dinh-nui",
+    "viDo": 10.474276,
+    "kinhDo": 104.988914,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n11817468725",
+    "ten": "Vồ Ông Bướm",
+    "loai": "dinh-nui",
+    "viDo": 10.502483,
+    "kinhDo": 104.987272,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "osm-n11817468726",
+    "ten": "Vồ Thiên Tuế",
+    "loai": "dinh-nui",
+    "viDo": 10.504957,
+    "kinhDo": 105.006489,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "qt-66090d9e-dfbf-4e77-9952-37b6e78fd001",
+    "ten": "Chợ An Hảo",
+    "loai": "tham-quan",
+    "viDo": 10.482804,
+    "kinhDo": 105.022962,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "qt-7e5ab131-674e-4e40-942c-ebb3f4cf88e9",
+    "ten": "Công an xã",
+    "loai": "tham-quan",
+    "viDo": 10.489689,
+    "kinhDo": 105.019641,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "qt-40ee1618-fd8c-4510-90c5-edb07aa1ed76",
+    "ten": "Trạm Y tế",
+    "loai": "tham-quan",
+    "viDo": 10.485002,
+    "kinhDo": 105.023271,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "qt-fbe6ae14-c5a7-425f-9f75-1253d362af2a",
+    "ten": "Ban Chỉ huy quân sự",
+    "loai": "tham-quan",
+    "viDo": 10.47603,
+    "kinhDo": 105.089229,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "qt-dd159633-3496-4698-9292-0e6ac059070d",
+    "ten": "Ban ấp Tân Thành",
+    "loai": "tham-quan",
+    "viDo": 10.48584,
+    "kinhDo": 105.097093,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "qt-dcc48aab-0618-4e93-8008-7ff661d35d89",
+    "ten": "Ban ấp Tân Định",
+    "loai": "tham-quan",
+    "viDo": 10.436161,
+    "kinhDo": 105.113277,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "qt-c24d32fe-220a-4b2f-846c-cad1d7c5d953",
+    "ten": "Ban ấp An Hòa",
+    "loai": "tham-quan",
+    "viDo": 10.486881,
+    "kinhDo": 105.021734,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "qt-fac73bed-96ee-4f4b-bafd-8b20a5f2d42f",
+    "ten": "Ban ấp An Lợi",
+    "loai": "tham-quan",
+    "viDo": 10.477747,
+    "kinhDo": 105.034974,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "qt-2ad782fc-9b50-4c60-885b-0415142ca8f0",
+    "ten": "Ban ấp An Thạnh",
+    "loai": "tham-quan",
+    "viDo": 10.475207,
+    "kinhDo": 105.021749,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "qt-93e8d12c-a78f-42d5-929f-7c95f1560118",
+    "ten": "Ban ấp Thiên Tuế",
+    "loai": "tham-quan",
+    "viDo": 10.503087,
+    "kinhDo": 104.991359,
+    "moTa": null,
+    "lienKet": null
+   },
+   {
+    "ma": "qt-3e2d6fed-807f-402f-9493-225fcebdde56",
+    "ten": "Ban ấp Vồ Đầu",
+    "loai": "tham-quan",
+    "viDo": 10.507527,
+    "kinhDo": 104.97724,
+    "moTa": null,
+    "lienKet": null
+   }
+  ],
+  "donVi": [
+   {
+    "ma": "dv-2",
+    "ten": "Đảng ủy - HĐND - UBND - UBMTTQVN xã Núi Cấm",
+    "loai": "Cơ quan hành chính",
+    "kieu": "tru-so",
+    "diaChi": "TL.948, ấp An Hòa, xã Núi Cấm, tỉnh An Giang",
+    "gioLamViec": "T2-T6 7:00-11:00, 13:00-17:00",
+    "viDo": 10.48283,
+    "kinhDo": 105.02392,
+    "moTa": null,
+    "sdt": null,
+    "nhanSu": []
+   },
+   {
+    "ma": "dv-3",
+    "ten": "Ban Xây dựng Đảng",
+    "loai": "Cơ quan hành chính",
+    "kieu": "tru-so",
+    "diaChi": "TL.948, ấp An Hòa, xã Núi Cấm, tỉnh An Giang",
+    "gioLamViec": "T2-T6 7:00-11:00, 13:00-17:00",
+    "viDo": 10.48284,
+    "kinhDo": 105.02393,
+    "moTa": null,
+    "sdt": null,
+    "nhanSu": []
+   },
+   {
+    "ma": "dv-1",
+    "ten": "Văn phòng HĐND và UBND",
+    "loai": "Cơ quan hành chính",
+    "kieu": "tru-so",
+    "diaChi": "TL.948, ấp An Hòa, xã Núi Cấm, tỉnh An Giang",
+    "gioLamViec": "T2-T6 7:00-11:00, 13:00-17:00",
+    "viDo": 10.48283,
+    "kinhDo": 105.02392,
+    "moTa": null,
+    "sdt": null,
+    "nhanSu": []
+   },
+   {
+    "ma": "dv-11",
+    "ten": "Trạm Y tế",
+    "loai": "Trạm Y tế",
+    "kieu": "y-te",
+    "diaChi": "TL.948, ấp An Hòa, xã Núi Cấm, tỉnh An Giang",
+    "gioLamViec": "T2-T6 7:00-11:00, 13:00-17:00",
+    "viDo": 10.48497,
+    "kinhDo": 105.02336,
+    "moTa": "Trực cấp cứu 24/24.",
+    "sdt": "0296 000 0115",
+    "nhanSu": [
+     {
+      "hoTen": "Người Thử Một",
+      "chucVu": "Trưởng trạm",
+      "sdt": "0900 000 001"
+     },
+     {
+      "hoTen": "Người Thử Hai",
+      "chucVu": null,
+      "sdt": null
+     }
+    ]
+   },
+   {
+    "ma": "dv-13",
+    "ten": "Công an xã",
+    "loai": "An ninh trật tự",
+    "kieu": "cong-an",
+    "diaChi": "TL.948, ấp An Hòa, xã Núi Cấm, tỉnh An Giang",
+    "gioLamViec": "T2-T6 7:00-11:00, 13:00-17:00",
+    "viDo": 10.48988,
+    "kinhDo": 105.01964,
+    "moTa": null,
+    "sdt": null,
+    "nhanSu": []
+   },
+   {
+    "ma": "dv-12",
+    "ten": "Ban Chỉ huy quân sự xã",
+    "loai": "Cơ quan hành chính",
+    "kieu": "tru-so",
+    "diaChi": "TL.948, ấp An Hòa, xã Núi Cấm, tỉnh An Giang",
+    "gioLamViec": "T2-T6 7:00-11:00, 13:00-17:00",
+    "viDo": 10.4762,
+    "kinhDo": 105.08898,
+    "moTa": null,
+    "sdt": null,
+    "nhanSu": []
+   },
+   {
+    "ma": "dv-14",
+    "ten": "Ban ấp An Hòa",
+    "loai": "Văn phòng ấp",
+    "kieu": "tru-so",
+    "diaChi": "TL.948, ấp An Hòa, xã Núi Cấm, tỉnh An Giang",
+    "gioLamViec": "T2-T6 7:00-11:00, 13:00-17:00",
+    "viDo": 10.48712,
+    "kinhDo": 105.02112,
+    "moTa": null,
+    "sdt": null,
+    "nhanSu": []
+   },
+   {
+    "ma": "dv-21",
+    "ten": "Trường TH và THCS Núi Cấm",
+    "loai": "Trường học",
+    "kieu": "truong-hoc",
+    "diaChi": "TL.948, ấp An Hòa, xã Núi Cấm, tỉnh An Giang",
+    "gioLamViec": "T2-T6 7:00-11:00, 13:00-17:00",
+    "viDo": 10.48184,
+    "kinhDo": 105.02369,
+    "moTa": null,
+    "sdt": null,
+    "nhanSu": []
+   }
+  ]
+ }
+}

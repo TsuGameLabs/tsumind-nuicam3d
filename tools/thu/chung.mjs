@@ -1,0 +1,65 @@
+/**
+ * PHẦN CHUNG của các phép thử trình duyệt (`tools/thu/phase-N.mjs`, từ Phase 2 đợt 13/10/2026). Kho này KHÔNG cài playwright
+ * (giữ gói phụ thuộc nhỏ) - mượn bản đã cài ở nơi khác và trình duyệt Chromium có sẵn:
+ *   npm run dev                                   # cổng 3008, ở một cửa sổ khác
+ *   PLAYWRIGHT=~/projects/ubnd/backend/ CHROME=~/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome node tools/thu/phase-2.mjs
+ * Tuỳ chọn: GOC=http://localhost:3008 (trang cần thử), ANH=<thư mục> (lưu ảnh chụp), tham số dòng lệnh = tên nhóm cần chạy.
+ * Máy không có card đồ hoạ vẫn chạy được (SwiftShader, 1-3 khung/giây).
+ */
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+
+const { chromium } = createRequire(resolve(process.env.PLAYWRIGHT ?? '.') + '/')('playwright-core');
+export const GOC = process.env.GOC ?? 'http://localhost:3008';
+export const ANH = process.env.ANH ?? '';
+export const DA_QUA_MAN_DAU = { 'ban-do-3d.da-xem-huong-dan': '1', 'ban-do-3d.nhan-vat': '{"gioiTinh":"nu"}' };
+export const duLieu = (ten) => new URL(`../../src/loi/__tests__/du-lieu/${ten}`, import.meta.url).pathname;
+
+export const br = await chromium.launch({
+  executablePath: process.env.CHROME || undefined,
+  args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'],
+});
+let hong = 0;
+export const kiem = (dung, ten, chiTiet = '') => { if (!dung) hong += 1; console.log(`${dung ? '  ✓' : '  ❌'} ${ten}${chiTiet ? ` - ${chiTiet}` : ''}`); };
+export const sanSang = (p) => p.waitForFunction(() => window.__do && window.__do.fps !== undefined, null, { timeout: 180000 });
+/**
+ * Số đo của một nhịp đo MỚI (trang thay `__do` mỗi giây thời gian khung hình). Chờ theo đồng hồ là sai trên máy chậm: đánh dấu
+ * bản đang có rồi chờ tới khi nó bị thay.
+ */
+export const doLai = async (p) => {
+  await p.evaluate(() => { window.__do._cu = true; });
+  await p.waitForFunction(() => window.__do && !window.__do._cu, null, { timeout: 60000 });
+  return p.evaluate(() => window.__do);
+};
+export const cach = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+/**
+ * Mở một phiên MỚI (localStorage trống + `kho`). `mayChu` = đường dẫn tệp JSON trả cho `/api/ban-do-3d/public`, hoặc `null` =
+ * máy chủ địa danh không trả lời (trang lùi về tệp tạm). Lỗi JS trên trang tính là một mục hỏng.
+ */
+export const moi = async (duong, { kho = DA_QUA_MAN_DAU, mayChu = null, khung = { width: 1100, height: 700 }, camUng = false } = {}) => {
+  const ctx = await br.newContext({ viewport: khung, hasTouch: camUng, isMobile: camUng });
+  // Chỉ gieo localStorage ở lần mở ĐẦU của phiên - các lần nạp lại phải thấy đúng thứ trang đã tự ghi.
+  await ctx.addInitScript((k) => {
+    if (sessionStorage.getItem('_da-gieo')) return;
+    sessionStorage.setItem('_da-gieo', '1');
+    for (const [a, b] of Object.entries(k)) localStorage.setItem(a, b);
+  }, kho);
+  const p = await ctx.newPage();
+  p.yeuCau = [];
+  p.on('request', (r) => p.yeuCau.push(r.url()));
+  p.on('pageerror', (e) => { hong += 1; console.log('  ❌ lỗi JS trên trang:', e.message); });
+  await p.route('**/api/ban-do-3d/public*', (r) => (mayChu ? r.fulfill({ path: mayChu, contentType: 'application/json' }) : r.fulfill({ status: 502, body: '{}' })));
+  await p.goto(GOC + duong);
+  await sanSang(p);
+  return p;
+};
+
+/** Chạy các nhóm (lọc theo tham số dòng lệnh), đóng trình duyệt, thoát 1 nếu có mục hỏng. */
+export const chay = async (nhom) => {
+  const chon = process.argv.slice(2);
+  for (const [ten, ham] of Object.entries(nhom)) if (!chon.length || chon.includes(ten)) await ham();
+  await br.close();
+  console.log(hong ? `\n❌ ${hong} mục hỏng.` : '\n✓ Mọi mục đạt.');
+  process.exit(hong ? 1 : 0);
+};

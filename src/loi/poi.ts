@@ -1,5 +1,13 @@
 /** ĐIỂM THAM QUAN (Giai đoạn 1) - phần THUẦN. Dữ liệu hiện là danh sách TẠM từ OpenStreetMap (`tools/geo/dung-osm.mjs`). */
-export type LoaiPoi = 'tham-quan' | 'tin-nguong' | 'dinh-nui' | 'diem-ngam' | 'di-tich';
+export type LoaiPoi = 'tham-quan' | 'tin-nguong' | 'dinh-nui' | 'diem-ngam' | 'di-tich' | 'co-quan' | 'cong-an' | 'y-te' | 'truong-hoc' | 'cho';
+
+/** Kiểu công trình của một cơ quan, đơn vị (máy chủ: `cms.don_vi_3d.kieu_cong_trinh`, migration 224 của repo `ubnd`). */
+export type KieuCongTrinh = 'tru-so' | 'cong-an' | 'y-te' | 'truong-hoc' | 'cho' | 'chua-khmer' | 'chua' | 'khac';
+
+export interface NguoiLienHe { hoTen: string; chucVu: string | null; sdt: string | null }
+
+/** Một cơ quan, đơn vị đặt tại điểm này. Liên lạc CHỈ có khi cán bộ đã bật riêng cho đơn vị đó - máy chủ lọc, trang không tự giấu. */
+export interface DonViTaiDiem { ten: string; gioLamViec: string | null; moTa: string | null; sdt: string | null; nhanSu: NguoiLienHe[] }
 
 export interface Poi {
   ma: string;
@@ -13,14 +21,25 @@ export interface Poi {
   /** Đoạn giới thiệu (chữ trơn) và liên kết bài viết - chỉ có ở danh sách chính thức từ máy chủ. */
   moTa?: string | null;
   lienKet?: string | null;
+  /** Chỉ có ở điểm là CƠ QUAN, ĐƠN VỊ: kiểu công trình, địa chỉ và các đơn vị làm việc tại điểm này (cùng toà nhà gộp một điểm). */
+  kieu?: KieuCongTrinh;
+  diaChi?: string | null;
+  donVi?: DonViTaiDiem[];
 }
 
 export const NHAN_LOAI: Record<LoaiPoi, string> = {
   'tham-quan': 'Điểm tham quan', 'tin-nguong': 'Cơ sở tín ngưỡng', 'dinh-nui': 'Đỉnh núi', 'diem-ngam': 'Điểm ngắm cảnh', 'di-tich': 'Di tích',
+  'co-quan': 'Cơ quan, đơn vị', 'cong-an': 'Công an', 'y-te': 'Cơ sở y tế', 'truong-hoc': 'Trường học', cho: 'Chợ',
+};
+
+/** Loại địa danh của một kiểu công trình: chùa về "cơ sở tín ngưỡng", kiểu chưa rõ về "cơ quan, đơn vị". */
+export const LOAI_THEO_KIEU: Record<KieuCongTrinh, LoaiPoi> = {
+  'tru-so': 'co-quan', 'cong-an': 'cong-an', 'y-te': 'y-te', 'truong-hoc': 'truong-hoc', cho: 'cho', 'chua-khmer': 'tin-nguong', chua: 'tin-nguong', khac: 'co-quan',
 };
 
 export const MAU_LOAI: Record<LoaiPoi, string> = {
   'tham-quan': '#f59e0b', 'tin-nguong': '#e11d48', 'dinh-nui': '#7c3aed', 'diem-ngam': '#0ea5e9', 'di-tich': '#b45309',
+  'co-quan': '#2563eb', 'cong-an': '#15803d', 'y-te': '#dc2626', 'truong-hoc': '#0d9488', cho: '#ea580c',
 };
 
 /** Điểm gần nhất trong bán kính `banKinh` (mét), hoặc `null`. */

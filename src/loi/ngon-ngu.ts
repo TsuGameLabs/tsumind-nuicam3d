@@ -28,6 +28,8 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Nghe giới thiệu': 'Listen (Vietnamese)', 'Dừng đọc': 'Stop reading',
   'độ cao khoảng': 'altitude about', 'Địa danh mới:': 'New place visited:',
   'Điểm tham quan': 'Attraction', 'Cơ sở tín ngưỡng': 'Place of worship', 'Đỉnh núi': 'Peak', 'Điểm ngắm cảnh': 'Viewpoint', 'Di tích': 'Heritage site',
+  'Cơ quan, đơn vị': 'Public office', 'Công an': 'Police', 'Cơ sở y tế': 'Health facility', 'Trường học': 'School', 'Chợ': 'Market',
+  'Địa chỉ:': 'Address:', 'Giờ làm việc:': 'Working hours:', 'Điện thoại:': 'Phone:',
   // --- Hộp dịch chuyển
   'Dịch chuyển tới địa danh': 'Travel to a place', 'Tìm địa danh': 'Search places', 'Đóng': 'Close', 'Đã ghé': 'Visited',
   'Thổ địa Núi Cấm': 'Núi Cấm local expert', 'Nhà thám hiểm': 'Explorer', 'Người hành hương': 'Pilgrim', 'Du khách': 'Visitor', 'Chưa ghé điểm nào': 'No place visited yet',

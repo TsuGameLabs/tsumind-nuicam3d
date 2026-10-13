@@ -82,7 +82,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0f172a; fon
 }
 
 #dia-danh-mo-ta { margin-top: 0.4rem; white-space: pre-line; max-height: 9rem; overflow-y: auto; user-select: text; -webkit-user-select: text; }
-#dia-danh-mo-ta[hidden], #dia-danh-lien-ket[hidden], #dia-danh-tam[hidden] { display: none; }
+#dia-danh-mo-ta[hidden], #dia-danh-lien-ket[hidden], #dia-danh-tam[hidden], #dia-danh-don-vi[hidden] { display: none; }
+#dia-danh-don-vi { margin: 0.4rem 0 0; padding: 0; list-style: none; max-height: 11rem; overflow-y: auto; font-size: 0.9rem; user-select: text; -webkit-user-select: text; }
+#dia-danh-don-vi li { margin: 0.15rem 0; }
+#dia-danh-don-vi .don-vi { margin-top: 0.45rem; font-weight: 600; }
+#dia-danh-don-vi .nguoi { padding-left: 0.8rem; color: #e2e8f0; }
 #dia-danh a { color: #93c5fd; }
 
 #thanh-duoi { position: absolute; left: 0.5rem; bottom: 0.5rem; display: flex; gap: 0.4rem; align-items: center; }
