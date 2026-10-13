@@ -1,41 +1,117 @@
 /**
- * XE CHẠY TRÊN ĐƯỜNG (mục 2.2): vài chiếc xe tạm chạy qua lại trên các tuyến đường rộng nhất lấy từ OpenStreetMap. Không va
- * chạm, không vật lý: bám độ cao địa hình, tới cuối tuyến thì quay đầu. Chỉ hiện xe trong tầm 700 m quanh người chơi.
+ * XE CHẠY TRÊN ĐƯỜNG (mục 2.2; làm lại đợt 13/10/2026 Phase 5): xe tự động nhiều loại, màu ngẫu nhiên TẤT ĐỊNH, chạy qua lại trên
+ * các tuyến đường lấy từ OpenStreetMap, đi bên PHẢI tim đường. Không vật lý, nhưng biết NHƯỜNG: gặp người đi bộ, xe khác hoặc
+ * người chơi trong vùng phanh thì giảm tốc rồi dừng, hết vật cản thì chạy tiếp (`loi/giao-thong.ts`).
+ * Mô hình thật từ `mo-hinh-xe.ts` (mọi bản sao chung hình học); không nạp được thì dùng hình khối tạm. Xe có người lái là hình khối
+ * rẻ, chỉ hiện trong 90 m. Chỉ hiện xe trong tầm 700 m; chỉ xét nhường đường trong 350 m quanh người chơi.
  */
 import * as THREE from 'three';
 import { bam } from '../loi/cay';
+import { TOC_XE, boQuaKhiLuot, capNhatKet, lechLan, tocKe, vatChan, type TrangThaiKet, type VatCan } from '../loi/giao-thong';
+import { SO_TONG_DA_TU_DONG, chuanHoa, trangPhucTuDong } from '../loi/nhan-vat';
+import { KICH_XE, laHaiBanh, loaiXeTuDong, mauXeTuDong, type LoaiXe } from '../loi/phuong-tien';
 import { daiTuyen, diemTrenTuyen, quangQuaLai } from '../loi/tuyen-duong';
 import type { Duong } from './duong-nha';
-import { dungOTo, dungXe } from './nhan-vat';
+import type { BoXe } from './mo-hinh-xe';
+import { dungNhanVat, dungOTo, dungXe } from './nhan-vat';
 
-export interface LopXe { nhom: THREE.Group; soXe: number; capNhat: (dt: number, tam: THREE.Vector3, caoTai: (x: number, z: number) => number) => void }
+interface Xe {
+  ma: number; diem: Array<[number, number]>; dai: number; rongDuong: number; loai: LoaiXe; hinh: THREE.Group; nguoiLai: THREE.Group | null;
+  quang: number; toc: number; tocDeu: number; ket: TrangThaiKet; x: number; z: number; gan: boolean; dangDung: boolean;
+}
 
-export const dungXeCo = (duong: Duong[], toiDa = 12): LopXe => {
+export interface LopXe {
+  nhom: THREE.Group;
+  soXe: number;
+  /** `vatCanNgoai`: người đi bộ + người chơi. `nganSach`: số xe được chạy theo mức đồ hoạ. */
+  capNhat: (dt: number, tam: THREE.Vector3, caoTai: (x: number, z: number) => number, vatCanNgoai: readonly VatCan[], nganSach: number) => void;
+  /** Xe đang ở gần người chơi dưới dạng vật cản (cho xe của người chơi). */
+  vatCan: () => VatCan[];
+  soDo: () => { hien: number; dangDung: number; loai: Record<string, number>; gan: Array<{ x: number; z: number; fx: number; fz: number; toc: number; loai: string }> };
+}
+
+export const dungXeCo = (duong: Duong[], boXe: BoXe = {}, toiDa = 30): LopXe => {
   const nhom = new THREE.Group();
   nhom.name = 'xe-co';
-  // Tuyến đủ rộng cho xe và đủ dài để thấy xe chạy; lấy các tuyến dài nhất.
-  const tuyen = duong.filter((d) => d.rong >= 4 && d.diem.length >= 2).map((d) => ({ diem: d.diem, dai: daiTuyen(d.diem) }))
-    .filter((t) => t.dai > 250).sort((a, b) => b.dai - a.dai).slice(0, toiDa);
-  const xe = tuyen.map((t, i) => {
-    const laOTo = bam(i, 5, 31) < 0.4;
-    const hinh = laOTo ? dungOTo() : dungXe(true);
-    nhom.add(hinh);
-    return { ...t, hinh, toc: laOTo ? 9 : 7 + bam(i, 5, 32) * 4, quang: bam(i, 5, 33) * t.dai * 2 };
-  });
+  // Tuyến đủ rộng cho xe và đủ dài để thấy xe chạy; tuyến dài chở nhiều xe hơn (một xe mỗi ~700 m, tối đa ba).
+  const tuyen = duong.filter((d) => d.rong >= 3 && d.diem.length >= 2).map((d) => ({ diem: d.diem, dai: daiTuyen(d.diem), rong: d.rong }))
+    .filter((t) => t.dai > 200).sort((a, b) => b.dai - a.dai);
+  const xe: Xe[] = [];
+  for (let luot = 0; luot < 3 && xe.length < toiDa; luot += 1) {
+    for (let i = 0; i < tuyen.length && xe.length < toiDa; i += 1) {
+      const t = tuyen[i];
+      if (luot > 0 && t.dai < 700 * (luot + 1)) continue;
+      const ma = xe.length;
+      const loai = loaiXeTuDong(bam(i, luot, 31), t.rong);
+      const mau = boXe[loai];
+      const hinh = mau ? mau.tao(mauXeTuDong(loai, bam(i, luot, 34))) : laHaiBanh(loai) ? dungXe(loai.startsWith('xe-may')) : dungOTo();
+      hinh.visible = false;
+      // Người lái: hình khối ngồi sẵn (đặt tư thế MỘT lần), xương hông vào đúng mốc yên của xe.
+      let nguoiLai: THREE.Group | null = null;
+      const yen = mau?.moc.yen;
+      if (yen) {
+        const h = (n: number) => bam(ma, 77, n);
+        const c = chuanHoa({
+          gioiTinh: h(1) < 0.6 ? 'nam' : 'nu', dang: 'vua', cao: 1.56 + h(3) * 0.2, da: Math.floor(h(4) * SO_TONG_DA_TU_DONG),
+          toc: h(5) < 0.6 ? 'ngan' : 'duoi-ngua', mauToc: 0, trangPhuc: trangPhucTuDong(h(7)), mauAo: Math.floor(h(8) * 8),
+        });
+        const nv = dungNhanVat(c);
+        nv.ngoiXe(true);
+        nv.hoatAnh(0, 0, false);
+        nguoiLai = nv.nhom;
+        nguoiLai.position.set(yen.x, yen.y - 0.84 * (c.cao / 1.7), yen.z + 0.04);
+        hinh.add(nguoiLai);
+      }
+      nhom.add(hinh);
+      xe.push({
+        ma, diem: t.diem, dai: t.dai, rongDuong: t.rong, loai, hinh, nguoiLai, quang: bam(i, luot, 33) * t.dai * 2,
+        tocDeu: TOC_XE[loai] * (0.85 + bam(i, luot, 32) * 0.3), toc: 0, ket: { ket: 0, luot: 0 }, x: 0, z: 0, gan: false, dangDung: false,
+      });
+    }
+  }
+  const dangGan: VatCan[] = [];
   return {
     nhom,
     soXe: xe.length,
-    capNhat(dt, tam, caoTai) {
+    capNhat(dt, tam, caoTai, vatCanNgoai, nganSach) {
+      // Vật cản của lượt này: người + người chơi + các xe đang ở gần (vị trí của khung hình trước - lệch một nhịp không đáng kể).
+      const vatCan = [...vatCanNgoai, ...dangGan];
+      dangGan.length = 0;
       for (const x of xe) {
-        x.quang += x.toc * dt;
+        if (x.ma >= nganSach) { x.hinh.visible = false; x.gan = false; continue; }
         const { s, chieu } = quangQuaLai(x.quang, x.dai);
         const p = diemTrenTuyen(x.diem, s);
-        const gan = Math.hypot(p.x - tam.x, p.z - tam.z) < 700;
-        x.hinh.visible = gan;
-        if (!gan) continue;
-        x.hinh.position.set(p.x, caoTai(p.x, p.z) + 0.35, p.z);
-        x.hinh.rotation.y = p.huong + (chieu === 1 ? 0 : Math.PI);
+        // Hướng CHẠY (đơn vị) và bên phải của nó; xe lệch sang phải tim đường.
+        const fx = -Math.sin(p.huong) * chieu;
+        const fz = -Math.cos(p.huong) * chieu;
+        const lech = lechLan(x.rongDuong, laHaiBanh(x.loai));
+        x.x = p.x - fz * lech;
+        x.z = p.z + fx * lech;
+        const kc = Math.hypot(x.x - tam.x, x.z - tam.z);
+        x.gan = kc < 350;
+        const kich = KICH_XE[x.loai];
+        let chan: VatCan | null = null;
+        if (x.gan) {
+          chan = vatChan({ x: x.x, z: x.z, fx, fz, rong: kich.rong, dai: kich.dai, toc: x.toc, ma: x.ma }, vatCan, boQuaKhiLuot(x.ket));
+          capNhatKet(x.ket, chan, dt);
+          dangGan.push({ x: x.x, z: x.z, r: kich.dai * 0.42, ma: x.ma, la: 'xe' });
+        } else { x.ket.ket = 0; x.ket.luot = 0; }
+        x.toc = tocKe(x.toc, x.tocDeu, Boolean(chan), dt);
+        x.dangDung = x.gan && x.toc < 0.3;
+        x.quang += x.toc * dt;
+        x.hinh.visible = kc < 700;
+        if (!x.hinh.visible) continue;
+        x.hinh.position.set(x.x, caoTai(x.x, x.z) + 0.35, x.z);
+        x.hinh.rotation.y = Math.atan2(-fx, -fz);
+        if (x.nguoiLai) x.nguoiLai.visible = kc < 90;
       }
+    },
+    vatCan: () => dangGan,
+    soDo: () => {
+      const loai: Record<string, number> = {};
+      for (const x of xe) loai[x.loai] = (loai[x.loai] ?? 0) + 1;
+      const gan = xe.filter((x) => x.gan).map((x) => ({ x: x.x, z: x.z, fx: -Math.sin(x.hinh.rotation.y), fz: -Math.cos(x.hinh.rotation.y), toc: Math.round(x.toc * 10) / 10, loai: x.loai }));
+      return { hien: xe.filter((x) => x.hinh.visible).length, dangDung: xe.filter((x) => x.dangDung).length, loai, gan };
     },
   };
 };

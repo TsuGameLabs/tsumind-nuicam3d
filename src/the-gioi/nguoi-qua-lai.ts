@@ -1,71 +1,113 @@
 /**
- * NGƯỜI QUA LẠI (NPC, Giai đoạn 3, mục 8.6): vài nhân vật tạm đi lại quanh các địa danh để cảnh có người. Không vật lý: họ đi
- * theo độ cao địa hình trong bán kính 25 m quanh "nhà" của mình, đổi hướng ngẫu nhiên vài giây một lần. Chỉ vẽ và cập nhật
- * những người trong tầm 300 m quanh người chơi.
+ * NGƯỜI QUA LẠI (NPC; Giai đoạn 3 mục 8.6, làm lại đợt 13/10/2026 Phase 5): người tự động lang thang quanh các địa danh, gặp nhau
+ * thì dừng chào / trò chuyện, thấy xe người chơi lao tới thì giật mình rồi bước vội tránh (`loi/dam-dong.ts`). Không vật lý: bám
+ * độ cao địa hình, chỉ cập nhật người trong tầm 180 m quanh người chơi.
+ *
+ * HAI MỨC CHI TIẾT cho mỗi người: hình khối (rẻ, dựng lần đầu vào tầm) và mô hình thật có khung xương (~11 nghìn tam giác) - chỉ
+ * `soThat` người GẦN NHẤT được đổi sang mô hình thật, ra xa thì trả lại hình khối. Cùng một cấu hình (trang phục, màu) cho cả hai
+ * mức nên lúc đổi không thành người khác.
  */
 import * as THREE from 'three';
 import { bam } from '../loi/cay';
+import { SO_NGUOI_THEO_LOAI, TAM_THAT, buocNguoi, xuLyGapNhau, type NguoiChoi, type NguoiTuDong } from '../loi/dam-dong';
+import type { VatCan } from '../loi/giao-thong';
 import { SO_TONG_DA_TU_DONG, chuanHoa, trangPhucTuDong, type CauHinhNhanVat } from '../loi/nhan-vat';
+import type { TrangThaiNv } from '../loi/nhan-vat-that';
 import type { Poi } from '../loi/poi';
 import { dungNhanVat, type NhanVat } from './nhan-vat';
 
-interface Nguoi { nv: NhanVat | null; that: HinhThat | null; nhom: THREE.Object3D; nhaX: number; nhaZ: number; huong: number; doi: number; pha: number }
+/** Nhân vật thật (có khung xương) nếu bản đồ nạp được. */
+export interface HinhThat { nhom: THREE.Group; capNhat: (dt: number, trangThai: TrangThaiNv) => void; huy: () => void }
 
-/** Nhân vật thật (có khung xương) nếu bản đồ nạp được; không thì hình khối. */
-export interface HinhThat { nhom: THREE.Group; capNhat: (dt: number, trangThai: 'dung' | 'di') => void }
+interface Nguoi extends NguoiTuDong { cauHinh: CauHinhNhanVat; goc: THREE.Group; khoi: NhanVat | null; that: HinhThat | null; pha: number; kc: number }
 
 export interface LopNguoi {
   nhom: THREE.Group;
   soNguoi: number;
-  capNhat: (dt: number, tam: THREE.Vector3, caoTai: (x: number, z: number) => number, trongNuoc: (x: number, z: number) => boolean) => void;
+  /** `toiDa` / `soThat`: ngân sách theo mức đồ hoạ (`NGAN_SACH_NGUOI`). `nc` = người chơi (null khi đang tham quan tự động). */
+  capNhat: (
+    dt: number, tam: THREE.Vector3, caoTai: (x: number, z: number) => number, trongNuoc: (x: number, z: number) => boolean,
+    nc: NguoiChoi | null, toiDa: number, soThat: number,
+  ) => void;
+  /** Người đang hoạt động (trong tầm) dưới dạng vật cản cho xe. */
+  vatCan: () => VatCan[];
+  /** Số đo cho phép thử: đang hiện bao nhiêu người, bao nhiêu mô hình thật, trạng thái từng người gần. */
+  soDo: () => { hien: number; that: number; trangThai: string[]; giatMinh: number; gapNhau: number; gan: Array<{ x: number; z: number; trangThai: string; that: boolean; nghi: number }> };
 }
 
-export const dungNguoiQuaLai = (poi: Poi[], moiDiem = 2, toiDa = 24, taoThat?: (c: CauHinhNhanVat) => HinhThat | null): LopNguoi => {
+/** Người ở xa hơn ngần này mét không được cập nhật / vẽ (ở 180 m một người cao chưa tới 10 điểm ảnh). */
+const TAM_HOAT_DONG = 180;
+
+export const dungNguoiQuaLai = (poi: Poi[], moiDiem = 6, toiDa = 110, taoThat?: (c: CauHinhNhanVat) => HinhThat | null): LopNguoi => {
   const nhom = new THREE.Group();
   nhom.name = 'nguoi-qua-lai';
   const ds: Nguoi[] = [];
-  poi.slice(0, Math.ceil(toiDa / moiDiem)).forEach((p, i) => {
-    for (let k = 0; k < moiDiem; k += 1) {
+  // Xếp XEN KẼ theo địa danh (người thứ nhất của mọi điểm, rồi người thứ hai...) để khi ngân sách thấp mọi điểm vẫn có người.
+  // Chỗ đông người thật thì nhiều người hơn: chợ, trụ sở, trường học; đỉnh núi chỉ một người.
+  for (let k = 0; k < moiDiem; k += 1) {
+    poi.forEach((p, i) => {
+      if (ds.length >= toiDa || k >= (SO_NGUOI_THEO_LOAI[p.loai] ?? 2)) return;
       const h = (n: number) => bam(i, k, n);
       const cauHinh = chuanHoa({
         gioiTinh: h(1) < 0.5 ? 'nam' : 'nu', dang: h(2) < 0.3 ? 'gay' : h(2) < 0.8 ? 'vua' : 'dam', cao: 1.52 + h(3) * 0.3,
         da: Math.floor(h(4) * SO_TONG_DA_TU_DONG), toc: ['ngan', 'dai', 'bui', 'duoi-ngua'][Math.floor(h(5) * 4)], mauToc: Math.floor(h(6) * 3),
         trangPhuc: trangPhucTuDong(h(7)), mauAo: Math.floor(h(8) * 8),
       });
-      const that = taoThat?.(cauHinh) ?? null;
-      const nv = that ? null : dungNhanVat(cauHinh);
-      const hinh: THREE.Object3D = that ? that.nhom : nv!.nhom;
-      hinh.position.set(p.x + (h(9) - 0.5) * 30, p.cao, p.z + (h(10) - 0.5) * 30);
-      nhom.add(hinh);
-      ds.push({ nv, that, nhom: hinh, nhaX: p.x, nhaZ: p.z, huong: h(11) * Math.PI * 2, doi: 1 + h(12) * 4, pha: h(13) * 6 });
-    }
-  });
+      const goc = new THREE.Group();
+      goc.visible = false;
+      goc.position.set(p.x + (h(9) - 0.5) * 30, p.cao, p.z + (h(10) - 0.5) * 30);
+      nhom.add(goc);
+      ds.push({
+        cauHinh, goc, khoi: null, that: null, pha: h(13) * 6, kc: Infinity,
+        x: goc.position.x, z: goc.position.z, nhaX: p.x, nhaZ: p.z, huong: h(11) * Math.PI * 2, trangThai: 'di', con: 1 + h(12) * 4, nghi: h(14) * 10,
+      });
+    });
+  }
+  let ganDay: Nguoi[] = [];
+  let demGiat = 0;
+  let demGap = 0;
+  const boThat = (n: Nguoi) => {
+    if (!n.that) return;
+    n.goc.remove(n.that.nhom);
+    n.that.huy();
+    n.that = null;
+  };
   return {
     nhom,
     soNguoi: ds.length,
-    capNhat(dt, tam, caoTai, trongNuoc) {
-      for (const n of ds) {
-        const p = n.nhom.position;
-        // Nhân vật thật nặng hơn hình khối nhiều lần (khoảng 10 nghìn tam giác, có xương): chỉ vẽ trong 110 m.
-        const gan = Math.hypot(p.x - tam.x, p.z - tam.z) < (n.that ? 110 : 300);
-        n.nhom.visible = gan;
-        if (!gan) continue;
-        n.doi -= dt;
-        // Ra quá xa nhà thì quay về; hết giờ thì đổi hướng (một phần ba thời gian đứng nghỉ).
-        const xaNha = Math.hypot(p.x - n.nhaX, p.z - n.nhaZ);
-        if (xaNha > 25) { n.huong = Math.atan2(n.nhaX - p.x, n.nhaZ - p.z); n.doi = 3; } else if (n.doi <= 0) { n.huong += (Math.random() - 0.5) * 2.4; n.doi = 2 + Math.random() * 5; }
-        const dangDi = n.doi > 1.4;
-        if (dangDi) {
-          const nx = p.x + Math.sin(n.huong) * 1.3 * dt;
-          const nz = p.z + Math.cos(n.huong) * 1.3 * dt;
-          if (trongNuoc(nx, nz)) { n.huong += Math.PI; n.doi = 2; } else { p.x = nx; p.z = nz; }
-          n.pha += dt * 7;
+    capNhat(dt, tam, caoTai, trongNuoc, nc, nganSach, soThat) {
+      ganDay = [];
+      ds.forEach((n, i) => {
+        n.kc = Math.hypot(n.x - tam.x, n.z - tam.z);
+        const hd = i < nganSach && n.kc < TAM_HOAT_DONG;
+        n.goc.visible = hd;
+        if (hd) ganDay.push(n); else boThat(n);
+      });
+      demGap += xuLyGapNhau(ganDay, Math.random);
+      // Mô hình thật cho `soThat` người gần nhất; mỗi khung hình dựng tối đa MỘT cái mới (nhân bản khung xương tốn vài mili giây).
+      ganDay.sort((a, b) => a.kc - b.kc);
+      let daDung = false;
+      ganDay.forEach((n, hang) => {
+        if (n.that && (hang >= soThat + 2 || n.kc > TAM_THAT.ra)) boThat(n);
+        if (!n.that && taoThat && !daDung && hang < soThat && n.kc < TAM_THAT.vao) {
+          n.that = taoThat(n.cauHinh);
+          if (n.that) { n.goc.add(n.that.nhom); daDung = true; }
         }
-        p.y = caoTai(p.x, p.z);
+        if (!n.that && !n.khoi) { n.khoi = dungNhanVat(n.cauHinh); n.goc.add(n.khoi.nhom); }
+        if (n.khoi) n.khoi.nhom.visible = !n.that;
+        if (buocNguoi(n, dt, Math.random, trongNuoc, nc)) demGiat += 1;
+        n.goc.position.set(n.x, caoTai(n.x, n.z), n.z);
         // Mặt hướng -Z của mô hình: hướng đi (sin, cos) ứng với góc quay y = huong + PI.
-        n.nhom.rotation.y = n.huong + Math.PI;
-        if (n.that) n.that.capNhat(dt, dangDi ? 'di' : 'dung'); else n.nv?.hoatAnh(n.pha, dangDi ? 0.5 : 0, false);
-      }
+        n.goc.rotation.y = n.huong + Math.PI;
+        const dangDi = n.trangThai === 'di' || n.trangThai === 'voi';
+        if (dangDi) n.pha += dt * (n.trangThai === 'voi' ? 11 : 7);
+        if (n.that) n.that.capNhat(dt, n.trangThai); else n.khoi?.hoatAnh(n.pha, dangDi ? (n.trangThai === 'voi' ? 0.8 : 0.5) : 0, false);
+      });
     },
+    vatCan: () => ganDay.map((n) => ({ x: n.x, z: n.z, r: 0.35, la: 'nguoi' as const })),
+    soDo: () => ({
+      hien: ganDay.length, that: ganDay.filter((n) => n.that).length, trangThai: ganDay.slice(0, 12).map((n) => n.trangThai), giatMinh: demGiat, gapNhau: demGap,
+      gan: ganDay.slice(0, 12).map((n) => ({ x: n.x, z: n.z, trangThai: n.trangThai, that: Boolean(n.that), nghi: Math.ceil(n.nghi) })),
+    }),
   };
 };

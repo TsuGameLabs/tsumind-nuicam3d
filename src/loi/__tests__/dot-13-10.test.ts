@@ -324,3 +324,135 @@ describe('Phase 4 - phương tiện: bảy mô hình xe, mốc tay lái / yên /
     expect(mauXeTuDong('xe-may', 0.31)).toBe(mauXeTuDong('xe-may', 0.31));
   });
 });
+
+describe('Phase 5 - giao thông: xe tự động nhường người và xe khác', () => {
+  it('chỉ dừng vì vật cản TRƯỚC MŨI trong vùng phanh; vật bên lề, sau lưng, ngoài tầm thì không', async () => {
+    const { vatChan, quangPhanh } = await import('../giao-thong');
+    const xe = { x: 0, z: 0, fx: 0, fz: -1, rong: 1.8, dai: 4.5, toc: 10, ma: 1 };
+    const tam = 4.5 / 2 + quangPhanh(10);
+    expect(vatChan(xe, [{ x: 0, z: -8, r: 0.35 }])).toBeTruthy();
+    expect(vatChan(xe, [{ x: 0, z: -(tam + 1), r: 0.35 }])).toBeNull();
+    expect(vatChan(xe, [{ x: 0, z: 6, r: 0.35 }])).toBeNull();
+    expect(vatChan(xe, [{ x: 2.4, z: -5, r: 0.35 }])).toBeNull();
+    expect(vatChan(xe, [{ x: 1.3, z: -5, r: 0.35 }])).toBeTruthy();
+    // Xe không tự coi mình là vật cản; nhiều vật thì lấy cái GẦN nhất.
+    expect(vatChan(xe, [{ x: 0, z: -1, r: 2, ma: 1 }])).toBeNull();
+    expect(vatChan(xe, [{ x: 0, z: -9, r: 0.3, ma: 7 }, { x: 0, z: -4, r: 0.3, ma: 8 }])?.ma).toBe(8);
+    // Đứng yên thì vùng phanh co lại: người cách 9 m không còn chặn.
+    expect(vatChan({ ...xe, toc: 0 }, [{ x: 0, z: -9, r: 0.35 }])).toBeNull();
+  });
+
+  it('phanh nhanh hơn tăng tốc; dừng hẳn ở 0, không lùi; hết vật cản thì tăng dần về tốc độ đều', async () => {
+    const { tocKe } = await import('../giao-thong');
+    let v = 10;
+    let giay = 0;
+    while (v > 0 && giay < 10) { v = tocKe(v, 10, true, 0.1); giay += 0.1; }
+    expect(v).toBe(0);
+    expect(giay).toBeLessThan(2);
+    expect(tocKe(0, 10, true, 0.1)).toBe(0);
+    let len = 0;
+    for (let i = 0; i < 100; i += 1) len = tocKe(len, 10, false, 0.1);
+    expect(len).toBeCloseTo(10, 6);
+    expect(tocKe(0, 10, false, 0.1)).toBeCloseTo(0.25, 6);
+  });
+
+  it('đi bên PHẢI: xe hai bánh nép lề hơn ô tô; đường hẹp vẫn lệch dương', async () => {
+    const { lechLan } = await import('../giao-thong');
+    expect(lechLan(7, true)).toBeGreaterThan(lechLan(7, false));
+    expect(lechLan(7, true)).toBeLessThan(3.5);
+    expect(lechLan(3, false)).toBeGreaterThan(0);
+  });
+
+  it('chống kẹt: bị XE chặn 5 giây thì lách; bị người đi bộ chặn thì chờ mãi; trong pha lách vẫn nhường người', async () => {
+    const { capNhatKet, boQuaKhiLuot, GIAY_KET, GIAY_KET_NGUOI_CHOI } = await import('../giao-thong');
+    const t = { ket: 0, luot: 0 };
+    const xeKhac = { x: 0, z: 0, r: 1, la: 'xe' as const };
+    for (let i = 0; i < GIAY_KET * 10 - 1; i += 1) capNhatKet(t, xeKhac, 0.1);
+    expect(t.luot).toBe(0);
+    capNhatKet(t, xeKhac, 0.2);
+    expect(t.luot).toBeGreaterThan(0);
+    expect(boQuaKhiLuot(t)(xeKhac)).toBe(true);
+    expect(boQuaKhiLuot(t)({ x: 0, z: 0, r: 0.3, la: 'nguoi' })).toBe(false);
+    const nguoi = { ket: 0, luot: 0 };
+    for (let i = 0; i < 600; i += 1) capNhatKet(nguoi, { x: 0, z: 0, r: 0.3, la: 'nguoi' }, 0.1);
+    expect(nguoi.luot).toBe(0);
+    const nc = { ket: 0, luot: 0 };
+    for (let i = 0; i < GIAY_KET * 10 + 5; i += 1) capNhatKet(nc, { x: 0, z: 0, r: 0.4, la: 'nguoi-choi' }, 0.1);
+    expect(nc.luot).toBe(0);
+    for (let i = 0; i < (GIAY_KET_NGUOI_CHOI - GIAY_KET) * 10; i += 1) capNhatKet(nc, { x: 0, z: 0, r: 0.4, la: 'nguoi-choi' }, 0.1);
+    expect(nc.luot).toBeGreaterThan(0);
+  });
+});
+
+describe('Phase 5 - đám đông: gặp nhau thì chào, xe tới thì giật mình rồi tránh', () => {
+  const nguoi = (o: Record<string, unknown> = {}) => ({ x: 0, z: 0, nhaX: 0, nhaZ: 0, huong: 0, trangThai: 'di' as const, con: 3, nghi: 0, ...o });
+  const kho = () => false;
+
+  it('hai người đang đi gặp nhau: cùng dừng, quay mặt vào nhau, làm cử chỉ; đang nghỉ thì không chào lại ngay', async () => {
+    const { xuLyGapNhau, dangCuChi } = await import('../dam-dong');
+    const a = nguoi({ x: 0, z: 0 });
+    const b = nguoi({ x: 1, z: 0 });
+    const xa = nguoi({ x: 30, z: 0 });
+    expect(xuLyGapNhau([a, b, xa] as never, () => 0.3)).toBe(1);
+    expect(dangCuChi(a.trangThai) && dangCuChi(b.trangThai)).toBe(true);
+    expect(xa.trangThai).toBe('di');
+    // a nhìn về phía +X (b), b nhìn về -X (a).
+    expect(Math.sin(a.huong)).toBeCloseTo(1, 5);
+    expect(Math.sin(b.huong)).toBeCloseTo(-1, 5);
+    expect(a.nghi).toBeGreaterThan(5);
+    a.trangThai = 'di'; b.trangThai = 'di';
+    expect(xuLyGapNhau([a, b] as never, () => 0.3)).toBe(0);
+  });
+
+  it('xe người chơi lao tới: giật mình quay nhìn, hết cử chỉ thì BƯỚC VỘI ra xa; xe đứng yên thì không giật mình', async () => {
+    const { buocNguoi } = await import('../dam-dong');
+    const n = nguoi({ x: 0, z: 0 });
+    const xeToi = { x: 3, z: 0, laiXe: true, toc: 8 };
+    expect(buocNguoi(n as never, 0.1, () => 0.5, kho, xeToi)).toBe(true);
+    expect(n.trangThai).toBe('giat-minh');
+    expect(Math.sin(n.huong)).toBeCloseTo(1, 5);
+    // Không giật mình lần nữa trong lúc đang giật mình.
+    expect(buocNguoi(n as never, 0.1, () => 0.5, kho, xeToi)).toBe(false);
+    for (let i = 0; i < 14; i += 1) buocNguoi(n as never, 0.1, () => 0.5, kho, xeToi);
+    expect(n.trangThai).toBe('voi');
+    const x0 = n.x;
+    for (let i = 0; i < 10; i += 1) buocNguoi(n as never, 0.1, () => 0.5, kho, xeToi);
+    expect(n.x).toBeLessThan(x0 - 1.5);
+    const yen = nguoi({ x: 0, z: 0 });
+    expect(buocNguoi(yen as never, 0.1, () => 0.5, kho, { x: 3, z: 0, laiXe: true, toc: 0.2 })).toBe(false);
+    expect(yen.trangThai).toBe('di');
+  });
+
+  it('người chơi đi bộ lại gần: vẫy tay chào một lần rồi nghỉ; không có người chơi thì chỉ lang thang quanh nhà', async () => {
+    const { buocNguoi, BAN_KINH_NHA } = await import('../dam-dong');
+    const n = nguoi({ x: 0, z: 0 });
+    buocNguoi(n as never, 0.1, () => 0.5, kho, { x: 1.5, z: 0, laiXe: false, toc: 1 });
+    expect(n.trangThai).toBe('vay-tay');
+    for (let i = 0; i < 25; i += 1) buocNguoi(n as never, 0.1, () => 0.5, kho, { x: 1.5, z: 0, laiXe: false, toc: 0 });
+    expect(n.trangThai).not.toBe('vay-tay');
+    const m = nguoi({ x: 0, z: 0 });
+    let r = 0.11;
+    const ngau = () => { r = (r * 7.3 + 0.17) % 1; return r; };
+    let xaNhat = 0;
+    for (let i = 0; i < 6000; i += 1) { buocNguoi(m as never, 0.1, ngau, kho, null); xaNhat = Math.max(xaNhat, Math.hypot(m.x, m.z)); }
+    expect(xaNhat).toBeGreaterThan(3);
+    expect(xaNhat).toBeLessThan(BAN_KINH_NHA + 12);
+  });
+
+  it('không bước xuống nước: gặp nước thì quay đầu', async () => {
+    const { buocNguoi } = await import('../dam-dong');
+    const n = nguoi({ x: 0, z: 0, huong: Math.PI / 2, con: 5 });
+    for (let i = 0; i < 30; i += 1) buocNguoi(n as never, 0.1, () => 0.5, (x) => x > 0.5, null);
+    expect(n.x).toBeLessThanOrEqual(0.51);
+  });
+
+  it('ngân sách theo mức đồ hoạ: Thấp không có ai; mô hình thật luôn ít hơn nhiều so với tổng số người', async () => {
+    const { NGAN_SACH_NGUOI, TAM_THAT, cuChiGapNhau } = await import('../dam-dong');
+    expect(NGAN_SACH_NGUOI.thap).toEqual({ nguoi: 0, that: 0, xe: 0 });
+    expect(NGAN_SACH_NGUOI.cao.nguoi).toBeGreaterThan(NGAN_SACH_NGUOI.vua.nguoi);
+    expect(NGAN_SACH_NGUOI.cao.that * 11000).toBeLessThan(110000);
+    expect(TAM_THAT.ra).toBeGreaterThan(TAM_THAT.vao);
+    expect(cuChiGapNhau(0)).toBe('vay-tay');
+    expect(cuChiGapNhau(0.999)).toBe('nhin-quanh');
+  });
+});
