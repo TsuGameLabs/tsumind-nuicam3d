@@ -3,13 +3,14 @@
  * xương từ MPFB2. Mô-đun này nạp ĐỘNG (bộ nạp .glb ~47 kB); nạp hỏng tệp nào thì bản đồ dùng lại hình khối của thứ đó.
  *
  * NHÂN VẬT: mỗi giới tính một tệp chứa sẵn mọi lựa chọn của màn tạo nhân vật (4 kiểu tóc, áo ngắn tay, áo dài tay, tà áo dài,
- * quần). Đổi lựa chọn = bật / tắt lưới và nhân màu - không tải thêm gì. Hoạt ảnh: dung, di, chay, boi, ngoi.
+ * quần, xà rông, khăn krama). Đổi lựa chọn = bật / tắt lưới và nhân màu - không tải thêm gì. Hoạt ảnh: dung, di, chay, boi, ngoi,
+ * voi và năm cử chỉ (`CU_CHI`).
  */
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as nhanBan } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { MAU_AO, MAU_DA, MAU_TOC, type CauHinhNhanVat, type GioiTinh } from '../loi/nhan-vat';
-import { luoiHien, mauQuan, type TrangThaiNv } from '../loi/nhan-vat-that';
+import { MAU_AO_KHMER, luoiHien, mauQuan, mauXaRong, type TrangThaiNv } from '../loi/nhan-vat-that';
 
 const nap = (duong: string): Promise<GLTF | null> => new GLTFLoader().loadAsync(duong).catch(() => null);
 
@@ -79,7 +80,9 @@ export const napBoNhanVat = (): BoNhanVat => {
         if (ten === 'than') vl.color.copy(heSoDa(c.da));
         else if (ten.startsWith('toc-')) vl.color.set(MAU_TOC[c.mauToc] ?? MAU_TOC[0]).multiplyScalar(2.4);
         else if (ten === 'quan') vl.color.set(mauQuan(c.trangPhuc));
-        else if (ten === 'ao-ngan-tay' || ten === 'ao-dai-tay' || ten === 'ta-ao-dai') vl.color.set(MAU_AO[c.mauAo] ?? MAU_AO[0]);
+        else if (ten === 'xa-rong') vl.color.set(mauXaRong(MAU_AO[c.mauAo] ?? MAU_AO[0]));
+        else if (ten === 'ao-ngan-tay' || ten === 'ao-dai-tay' || ten === 'ta-ao-dai') vl.color.set(c.trangPhuc === 'khmer' ? MAU_AO_KHMER : MAU_AO[c.mauAo] ?? MAU_AO[0]);
+        // Khăn krama giữ nguyên ảnh ca-rô của tệp (không nhân màu).
       });
       // Co giãn: chiều cao theo lựa chọn; dáng gầy / đậm đổi bề ngang.
       const caoGoc = new THREE.Box3().setFromObject(canh).getSize(new THREE.Vector3()).y || 1.6;

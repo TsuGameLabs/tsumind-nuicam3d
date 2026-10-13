@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three';
 import { MAU_AO, MAU_DA, MAU_TOC, type CauHinhNhanVat } from '../loi/nhan-vat';
+import { MAU_AO_KHMER, mauXaRong } from '../loi/nhan-vat-that';
 
 export interface NhanVat {
   nhom: THREE.Group;
@@ -33,6 +34,7 @@ export const dungNhanVat = (c: CauHinhNhanVat): NhanVat => {
     trekking: { ao: mauChinh, quan: '#6b5b3e', tayDai: true },
     'ao-ba-ba': { ao: mauChinh, quan: '#16161a', tayDai: true },
     'ao-dai': { ao: mauChinh, quan: '#f4f4f5', tayDai: true },
+    khmer: { ao: MAU_AO_KHMER, quan: mauXaRong(mauChinh), tayDai: true },
   };
   const bo = B[c.trangPhuc];
   const ao = vl(bo.ao);
@@ -50,7 +52,7 @@ export const dungNhanVat = (c: CauHinhNhanVat): NhanVat => {
   nhom.add(than);
 
   // Chân: khớp ở hông (y = 0,86). Áo bà ba / áo dài: ống quần rộng hơn.
-  const ongRong = c.trangPhuc === 'ao-ba-ba' || c.trangPhuc === 'ao-dai' ? 0.13 : 0.105;
+  const ongRong = c.trangPhuc === 'khmer' ? 0.15 : c.trangPhuc === 'ao-ba-ba' || c.trangPhuc === 'ao-dai' ? 0.13 : 0.105;
   const chan = [-1, 1].map((ben) => {
     const g = new THREE.Group();
     g.position.set(ben * 0.115 * rong, 0.86, 0);
@@ -77,6 +79,13 @@ export const dungNhanVat = (c: CauHinhNhanVat): NhanVat => {
   if (c.trangPhuc === 'ao-ba-ba') {
     khoi(new THREE.CylinderGeometry(vai * 1.02, vai * 1.1, 0.26, 10), ao, than, 0, 0.84);
     const khan = khoi(new THREE.TorusGeometry(0.13, 0.03, 6, 14), vl('#e5e7eb'), than, 0, 1.42);
+    khan.rotation.x = Math.PI / 2;
+  }
+
+  // Khmer giản lược: xà rông hình ống từ eo tới bắp chân, khăn krama quàng cổ.
+  if (c.trangPhuc === 'khmer') {
+    khoi(new THREE.CylinderGeometry(vai * 1.05, vai * 1.2, 0.62, 12), quan, than, 0, 0.6);
+    const khan = khoi(new THREE.TorusGeometry(0.13, 0.035, 6, 14), vl('#9f1d1d'), than, 0, 1.42);
     khan.rotation.x = Math.PI / 2;
   }
 

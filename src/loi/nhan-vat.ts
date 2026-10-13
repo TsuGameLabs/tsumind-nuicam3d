@@ -8,7 +8,7 @@
 export type GioiTinh = 'nam' | 'nu';
 export type Dang = 'gay' | 'vua' | 'dam';
 export type KieuToc = 'ngan' | 'dai' | 'bui' | 'duoi-ngua';
-export type TrangPhuc = 'du-khach' | 'trekking' | 'ao-ba-ba' | 'ao-dai';
+export type TrangPhuc = 'du-khach' | 'trekking' | 'ao-ba-ba' | 'ao-dai' | 'khmer';
 
 export interface CauHinhNhanVat {
   gioiTinh: GioiTinh;
@@ -40,6 +40,18 @@ export const NHAN_DANG: Record<Dang, string> = { gay: 'Gầy', vua: 'Vừa', dam
 export const NHAN_TOC: Record<KieuToc, string> = { ngan: 'Tóc ngắn', dai: 'Tóc dài', bui: 'Tóc búi', 'duoi-ngua': 'Đuôi ngựa' };
 export const NHAN_TRANG_PHUC: Record<TrangPhuc, string> = {
   'du-khach': 'Du khách hiện đại', trekking: 'Trekking / leo núi', 'ao-ba-ba': 'Áo bà ba', 'ao-dai': 'Áo dài',
+  // Bản GIẢN LƯỢC (người dùng chốt 13/10/2026): xà rông + áo + khăn krama rằn, màu trầm, không hoa văn tôn giáo. Là minh hoạ -
+  // sửa khi có người am hiểu văn hoá Khmer góp ý.
+  khmer: 'Trang phục Khmer (minh hoạ)',
+};
+
+/** Tỉ lệ người TỰ ĐỘNG mặc từng bộ (cộng lại = 1). Núi Cấm có đông đồng bào Khmer nên khoảng một phần năm mặc xà rông. */
+export const TI_LE_TRANG_PHUC: Array<[TrangPhuc, number]> = [['du-khach', 0.3], ['trekking', 0.15], ['ao-ba-ba', 0.25], ['ao-dai', 0.1], ['khmer', 0.2]];
+/** Chọn trang phục cho người tự động từ một số ngẫu nhiên tất định trong [0, 1). */
+export const trangPhucTuDong = (r: number): TrangPhuc => {
+  let tong = 0;
+  for (const [ten, tl] of TI_LE_TRANG_PHUC) { tong += tl; if (r < tong) return ten; }
+  return 'du-khach';
 };
 
 export const MAC_DINH: CauHinhNhanVat = { gioiTinh: 'nam', dang: 'vua', cao: 1.68, da: 1, toc: 'ngan', mauToc: 0, trangPhuc: 'du-khach', mauAo: 0 };

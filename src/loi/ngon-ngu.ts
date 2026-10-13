@@ -54,7 +54,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Nhân vật chỉ lưu trên thiết bị này. Trang phục là mẫu minh hoạ.':
     'Your character is stored only on this device. Outfits are illustrative.',
   'Nam': 'Male', 'Nữ': 'Female', 'Gầy': 'Slim', 'Đậm': 'Sturdy', 'Tóc ngắn': 'Short hair', 'Tóc dài': 'Long hair', 'Tóc búi': 'Bun', 'Đuôi ngựa': 'Ponytail',
-  'Du khách hiện đại': 'Modern visitor', 'Trekking / leo núi': 'Trekking', 'Áo bà ba': 'Áo bà ba', 'Áo dài': 'Áo dài',
+  'Du khách hiện đại': 'Modern visitor', 'Trekking / leo núi': 'Trekking', 'Áo bà ba': 'Áo bà ba', 'Áo dài': 'Áo dài', 'Trang phục Khmer (minh hoạ)': 'Khmer attire (illustrative)',
   'Tông da': 'Skin tone', 'Màu áo': 'Colour',
   // --- Hướng dẫn
   'Hướng dẫn nhanh': 'Quick guide',

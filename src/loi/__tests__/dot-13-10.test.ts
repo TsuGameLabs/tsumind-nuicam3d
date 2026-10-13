@@ -1,5 +1,6 @@
 /** Phase 1 đợt 13/10/2026: đổi ngôn ngữ, dịch chuyển khi camera bay, ghi nhớ vị trí, điểm vào, bỏ nhà sàn, tông da người tự động. */
 import { existsSync, readFileSync } from 'node:fs';
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bayToi, huongNhin } from '../camera';
 import { CAC_MAU_NHA, sinhNhaVenDuong } from '../khu-dan-cu';
@@ -149,5 +150,87 @@ describe('tông da', () => {
   it('người tự động chỉ dùng ba tông đầu', () => {
     expect(SO_TONG_DA_TU_DONG).toBe(3);
     expect(readFileSync('src/the-gioi/nguoi-qua-lai.ts', 'utf8')).toContain('da: Math.floor(h(4) * SO_TONG_DA_TU_DONG)');
+  });
+});
+
+describe('Phase 3 - nhân vật: khung xương khớp lưới, trang phục Khmer giản lược, cử chỉ', () => {
+  /** Đọc phần JSON của một tệp .glb (12 byte đầu tệp + 8 byte đầu khối, rồi tới JSON). */
+  interface Glb {
+    nodes: Array<{ name?: string; translation?: [number, number, number]; rotation?: [number, number, number, number]; scale?: [number, number, number]; mesh?: number; children?: number[] }>;
+    animations: Array<{ name: string }>;
+    meshes: Array<{ name: string; primitives: Array<{ attributes: { POSITION: number } }> }>;
+    accessors: Array<{ min?: number[]; max?: number[] }>;
+  }
+  const docGlb = (duong: string): Glb => {
+    const b = readFileSync(duong);
+    return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')) as Glb;
+  };
+  /** Tên là tên NÚT mang lưới (bản đồ bật / tắt theo tên nút - tên lưới bên trong là tên tài nguyên gốc của MakeHuman). */
+  const nutLuoi = (t: Glb) => t.nodes.filter((n) => n.mesh !== undefined);
+
+  it.each(['nu', 'nam'])('tệp nhân vật %s có đủ lưới và hoạt ảnh mà bản đồ gọi tên', async (g) => {
+    const { CU_CHI } = await import('../nhan-vat-that');
+    const t = docGlb(`public/models/nhan-vat-${g}.glb`);
+    const luoi = nutLuoi(t).map((n) => n.name ?? '');
+    for (const ten of ['than', 'mat', 'giay', 'quan', 'ao-ngan-tay', 'ao-dai-tay', 'ta-ao-dai', 'xa-rong', 'khan-krama', 'toc-ngan', 'toc-dai', 'toc-bui', 'toc-duoi-ngua']) {
+      expect(luoi, ten).toContain(ten);
+    }
+    expect(t.animations.map((a) => a.name).sort()).toEqual(['boi', 'chay', 'di', 'dung', 'ngoi', 'voi', ...CU_CHI].sort());
+  });
+
+  it.each(['nu', 'nam'])('khung xương %s KHỚP lưới thân: khớp vai nằm dưới cằm, đỉnh đầu của xương không vượt đỉnh đầu của lưới', (g) => {
+    // Trước 13/10 khung xương là cỡ người mặc định 1,67 m gắn vào lưới thấp hơn ~12%: khớp vai ngang tầm mắt - gốc rễ của "tay cong".
+    const t = docGlb(`public/models/nhan-vat-${g}.glb`);
+    const than = t.meshes[nutLuoi(t).find((n) => n.name === 'than')!.mesh!];
+    const caoLuoi = Math.max(...than.primitives.map((p) => t.accessors[p.attributes.POSITION].max![1]));
+    // Độ cao tuyệt đối của một xương: nhân dồn ma trận của nó và mọi nút cha (xương có phép quay nên không cộng thẳng được).
+    const cha = new Map<number, number>();
+    t.nodes.forEach((n, i) => n.children?.forEach((c) => cha.set(c, i)));
+    const maTran = (i: number): Matrix4 => {
+      const n = t.nodes[i];
+      const m = new Matrix4().compose(
+        new Vector3(...(n.translation ?? [0, 0, 0])), new Quaternion(...(n.rotation ?? [0, 0, 0, 1])), new Vector3(...(n.scale ?? [1, 1, 1])),
+      );
+      const c = cha.get(i);
+      return c === undefined ? m : maTran(c).multiply(m);
+    };
+    const cao = (ten: string) => new Vector3().setFromMatrixPosition(maTran(t.nodes.findIndex((n) => n.name === ten))).y;
+    expect(caoLuoi).toBeGreaterThan(1.35);
+    expect(cao('head')).toBeLessThan(caoLuoi - 0.12);
+    expect(cao('upperarm_l')).toBeGreaterThan(caoLuoi * 0.74);
+    expect(cao('upperarm_l')).toBeLessThan(caoLuoi * 0.86);
+    expect(cao('calf_l')).toBeGreaterThan(caoLuoi * 0.24);
+    expect(cao('calf_l')).toBeLessThan(caoLuoi * 0.34);
+  });
+
+  it('bộ Khmer: áo tay dài + xà rông + khăn krama, KHÔNG quần; các bộ khác vẫn có quần và không có xà rông', async () => {
+    const { luoiHien, mauXaRong, mauQuan } = await import('../nhan-vat-that');
+    const k = luoiHien({ toc: 'bui', trangPhuc: 'khmer' });
+    expect([...k.bat].sort()).toEqual(['ao-dai-tay', 'giay', 'khan-krama', 'mat', 'than', 'toc-bui', 'xa-rong']);
+    for (const tp of ['du-khach', 'trekking', 'ao-ba-ba', 'ao-dai'] as const) {
+      const b = luoiHien({ toc: 'ngan', trangPhuc: tp }).bat;
+      expect(b.has('quan') && !b.has('xa-rong') && !b.has('khan-krama'), tp).toBe(true);
+    }
+    for (const ten of k.bat) expect(k.tatCa.has(ten), ten).toBe(true);
+    // Màu TRẦM: xà rông tối hơn hẳn màu người chơi chọn; đầu vào hỏng về màu mặc định.
+    expect(mauXaRong('#c2410c')).toBe('#6b2407');
+    expect(mauXaRong('đỏ')).toBe(mauQuan('khmer'));
+  });
+
+  it('người tự động: khoảng một phần năm mặc trang phục Khmer; tỉ lệ cộng lại đúng 1; chuẩn hoá nhận bộ mới', async () => {
+    const { TI_LE_TRANG_PHUC, trangPhucTuDong, chuanHoa, NHAN_TRANG_PHUC } = await import('../nhan-vat');
+    expect(TI_LE_TRANG_PHUC.reduce((s, [, tl]) => s + tl, 0)).toBeCloseTo(1, 9);
+    const dem = new Map<string, number>();
+    for (let i = 0; i < 1000; i += 1) { const tp = trangPhucTuDong(i / 1000); dem.set(tp, (dem.get(tp) ?? 0) + 1); }
+    expect(dem.get('khmer')).toBe(200);
+    expect([...dem.keys()].sort()).toEqual(Object.keys(NHAN_TRANG_PHUC).sort());
+    expect(trangPhucTuDong(0.999999)).toBe('khmer');
+    expect(chuanHoa({ trangPhuc: 'khmer' }).trangPhuc).toBe('khmer');
+    expect(NHAN_TRANG_PHUC.khmer).toContain('minh hoạ');
+  });
+
+  it('cử chỉ nào cũng có thời lượng', async () => {
+    const { CU_CHI, DAI_CU_CHI } = await import('../nhan-vat-that');
+    for (const c of CU_CHI) expect(DAI_CU_CHI[c]).toBeGreaterThan(0.5);
   });
 });
