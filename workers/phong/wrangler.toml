@@ -1,0 +1,13 @@
+# PHONG CHOI NHIEU NGUOI cho 3d.xanuicam.vn (dot 3 ngay 14/10/2026, Phase 16). Durable Objects ban SQLite - co tren goi MIEN PHI.
+# Trien khai: npx wrangler deploy (tu thu muc nay). 0 dong: het han muc ngay thi ket noi bi tu choi, trang tu lui ve choi mot minh.
+name = "ban-do-3d-phong"
+main = "src/index.ts"
+compatibility_date = "2026-09-01"
+
+[[durable_objects.bindings]]
+name = "PHONG"
+class_name = "PhongChoi"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PhongChoi"]

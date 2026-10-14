@@ -12,6 +12,7 @@ import { bam } from '../loi/cay';
 import { SO_NGUOI_THEO_LOAI, TAM_THAT, buocNguoi, xuLyGapNhau, type NguoiChoi, type NguoiTuDong } from '../loi/dam-dong';
 import type { VatCan } from '../loi/giao-thong';
 import { SO_TONG_DA_TU_DONG, chuanHoa, muTuDong, trangPhucTuDong, type CauHinhNhanVat } from '../loi/nhan-vat';
+import { buocGoiNhau, goiNhau, tachNhau, tuHop, type NguoiDoiSong } from '../loi/doi-song';
 import type { TrangThaiNv } from '../loi/nhan-vat-that';
 import type { Poi } from '../loi/poi';
 import { dungNhanVat, type NhanVat } from './nhan-vat';
@@ -19,7 +20,7 @@ import { dungNhanVat, type NhanVat } from './nhan-vat';
 /** Nhân vật thật (có khung xương) nếu bản đồ nạp được. */
 export interface HinhThat { nhom: THREE.Group; capNhat: (dt: number, trangThai: TrangThaiNv) => void; huy: () => void }
 
-interface Nguoi extends NguoiTuDong { cauHinh: CauHinhNhanVat; goc: THREE.Group; khoi: NhanVat | null; that: HinhThat | null; pha: number; kc: number }
+interface Nguoi extends NguoiDoiSong { cauHinh: CauHinhNhanVat; goc: THREE.Group; khoi: NhanVat | null; that: HinhThat | null; pha: number; kc: number }
 
 export interface LopNguoi {
   nhom: THREE.Group;
@@ -84,6 +85,10 @@ export const dungNguoiQuaLai = (poi: Poi[], moiDiem = 6, toiDa = 110, taoThat?: 
         if (hd) ganDay.push(n); else boThat(n);
       });
       demGap += xuLyGapNhau(ganDay, Math.random);
+      // Đợt 3 Phase 10: tụ họp thành vòng, gọi nhau từ xa rồi rảo bước tới, không xuyên nhau / xuyên người chơi.
+      demGap += tuHop(ganDay, Math.random) + goiNhau(ganDay, Math.random);
+      buocGoiNhau(ganDay, dt, Math.random, (x, z) => !trongNuoc(x, z));
+      tachNhau(ganDay, nc ? [{ x: nc.x, z: nc.z, r: nc.laiXe ? 1.2 : 0.4 }] : []);
       // Mô hình thật cho `soThat` người gần nhất; mỗi khung hình dựng tối đa MỘT cái mới (nhân bản khung xương tốn vài mili giây).
       ganDay.sort((a, b) => a.kc - b.kc);
       let daDung = false;
@@ -101,7 +106,7 @@ export const dungNguoiQuaLai = (poi: Poi[], moiDiem = 6, toiDa = 110, taoThat?: 
         n.goc.rotation.y = n.huong + Math.PI;
         const dangDi = n.trangThai === 'di' || n.trangThai === 'voi';
         if (dangDi) n.pha += dt * (n.trangThai === 'voi' ? 11 : 7);
-        if (n.that) n.that.capNhat(dt, n.trangThai); else n.khoi?.hoatAnh(n.pha, dangDi ? (n.trangThai === 'voi' ? 0.8 : 0.5) : 0, false);
+        if (n.that) n.that.capNhat(dt, n.trangThai as never); else n.khoi?.hoatAnh(n.pha, dangDi ? (n.trangThai === 'voi' ? 0.8 : 0.5) : 0, false);
       });
     },
     vatCan: () => ganDay.map((n) => ({ x: n.x, z: n.z, r: 0.35, la: 'nguoi' as const })),

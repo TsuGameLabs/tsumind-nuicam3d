@@ -24,7 +24,8 @@ const LUC_NHAY = 7.5;
 
 export interface TheGioiVatLy {
   /** `heSoToc`: hệ số nhân tốc độ trên cạn (phương tiện) - mặc định 1. */
-  buoc: (dt: number, huong: { x: number; z: number }, chay: boolean, nhay: boolean, heSoToc?: number) => void;
+  /** `lan` (m, đợt 3 Phase 8) = đang bơi thì lặn sâu thêm ngần này dưới độ sâu bơi thường (0 = bơi mặt nước). */
+  buoc: (dt: number, huong: { x: number; z: number }, chay: boolean, nhay: boolean, heSoToc?: number, lan?: number) => void;
   viTri: () => { x: number; y: number; z: number };
   /** Chân nhân vật (đáy viên nang). */
   chan: () => number;
@@ -106,7 +107,7 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
   };
 
   return {
-    buoc(dt, huong, chay, nhay, heSoToc = 1) {
+    buoc(dt, huong, chay, nhay, heSoToc = 1, lan = 0) {
       // Bước thời gian ÂM hoặc không hữu hạn (đồng hồ trình duyệt nhảy lùi) thì coi như 0 - xem chú thích ở `main.ts`.
       const t = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 1 / 20) : 0;
       if (t === 0) return;
@@ -119,7 +120,8 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
         const bx = dai0 > 1 ? huong.x / dai0 : huong.x;
         const bz = dai0 > 1 ? huong.z / dai0 : huong.z;
         const chanHienTai = p0.y - nuaCao;
-        const dy = (muc - CHAN_DUOI_NUOC - chanHienTai) * Math.min(1, 6 * t);
+        // Lặn: hạ đích của bàn chân thêm `lan` mét, không xuống quá đáy (bộ điều khiển va chạm với đáy hồ).
+        const dy = (muc - CHAN_DUOI_NUOC - Math.max(0, lan) - chanHienTai) * Math.min(1, (lan > 0 ? 2.5 : 6) * t);
         dk.computeColliderMovement(nang, { x: bx * TOC_DO_BOI * t, y: dy, z: bz * TOC_DO_BOI * t });
         const mb = dk.computedMovement();
         than.setNextKinematicTranslation({ x: p0.x + mb.x, y: p0.y + mb.y, z: p0.z + mb.z });

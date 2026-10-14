@@ -9,9 +9,11 @@ export const CU_CHI = ['gai-dau', 'giat-minh', 'vay-tay', 'nhin-quanh', 'noi-chu
 export type CuChi = (typeof CU_CHI)[number];
 /** Hoạt ảnh thêm ở đợt 2 ngày 13/10/2026 (Phase 4): chạy bộ, chụp ảnh, đứng nghiêm, chào, vượt lan can, thở dốc, bay. */
 export const HOAT_ANH_MOI = ['chay-bo', 'chup-anh', 'nghiem', 'chao', 'leo-rao', 'tho-doc', 'bay'] as const;
-export type TrangThaiNv = 'dung' | 'di' | 'chay' | 'boi' | 'ngoi' | 'voi' | CuChi | (typeof HOAT_ANH_MOI)[number];
+/** Đợt 3 ngày 14/10/2026 (Phase 5): trườn, nhảy co chân, vượt chướng ngại, treo dù, bảy động tác tại chỗ, bốn cử chỉ trò chuyện. */
+export const HOAT_ANH_DOT_3 = ['truon', 'nhay', 'vuot', 'treo-du', 'ngam-sao', 'vo', 'nhay-mua', 'nhay-day', 'the-duc', 'yoga', 'thien', 'ke-chuyen', 'bat-ngo', 'cuoi-lon', 'vay-xa'] as const;
+export type TrangThaiNv = 'dung' | 'di' | 'chay' | 'boi' | 'ngoi' | 'voi' | CuChi | (typeof HOAT_ANH_MOI)[number] | (typeof HOAT_ANH_DOT_3)[number];
 /** Thời lượng một lượt (giây) của các hoạt ảnh phát MỘT lượt - khớp số khung ở `tools/blender/nhan-vat.py` (24 khung/giây). */
-export const DAI_MOT_LUOT = { 'chup-anh': 3, chao: 2.5, 'leo-rao': 1.25 } as const;
+export const DAI_MOT_LUOT = { 'chup-anh': 3, chao: 2.5, 'leo-rao': 1.25, nhay: 22 / 24, vuot: 1.25, 'bat-ngo': 1.5 } as const;
 /** Thời lượng một lượt của từng cử chỉ (giây) - khớp số khung ở `tools/blender/nhan-vat.py` (24 khung/giây). */
 export const DAI_CU_CHI: Record<CuChi, number> = { 'gai-dau': 2, 'giat-minh': 1.25, 'vay-tay': 2, 'nhin-quanh': 3, 'noi-chuyen': 3 };
 
@@ -36,7 +38,7 @@ const CHE: Record<Exclude<CheMat, 'khong'>, string> = { 'khau-trang': 'khau-tran
 /** Lưới LUÔN hiện. */
 const LUON = ['than', 'mat', 'giay', 'long-may', 'long-mi'];
 /** Lưới bản đồ bật / tắt LÚC CHẠY (không theo cấu hình): mũ bảo hiểm khi lên xe máy, máy ảnh khi Checkin. */
-export const LUOI_DONG = ['mu-bao-hiem', 'may-anh'] as const;
+export const LUOI_DONG = ['mu-bao-hiem', 'may-anh', 'hoa'] as const;
 /** Lưới gắn vào ĐẦU - ẩn hết ở góc nhìn thứ nhất (camera nằm trong đầu). */
 export const laLuoiDau = (ten: string): boolean => ten.startsWith('toc-') || ten.startsWith('mu-') || ['non-la', 'non-coi', 'khau-trang', 'khan-che-mat', 'long-may', 'long-mi', 'mat', 'may-anh'].includes(ten);
 /** Xe phải đội mũ bảo hiểm. */

@@ -4,8 +4,9 @@
  * và bước vội tránh ra; người chơi đi bộ lại gần thì vẫy tay chào. Không vật lý, không tìm đường - chỉ đủ để cảnh có sinh khí.
  */
 import { DAI_CU_CHI, type CuChi } from './nhan-vat-that';
+import { laiNe } from './doi-song';
 
-export type TrangThaiNguoi = 'di' | 'dung' | 'voi' | CuChi;
+export type TrangThaiNguoi = 'di' | 'dung' | 'voi' | CuChi | 'ke-chuyen' | 'bat-ngo' | 'cuoi-lon' | 'vay-xa';
 
 export interface NguoiTuDong {
   x: number; z: number; nhaX: number; nhaZ: number;
@@ -41,7 +42,7 @@ export interface NguoiChoi { x: number; z: number; laiXe: boolean; /** Tốc đ�
  * (cho phép thử / âm thanh). `ngauNhien` trả số trong [0, 1).
  */
 export const buocNguoi = (
-  n: NguoiTuDong, dt: number, ngauNhien: () => number, trongNuoc: (x: number, z: number) => boolean, nc: NguoiChoi | null,
+  n: NguoiTuDong, dt: number, ngauNhien: () => number, cam: (x: number, z: number) => boolean, nc: NguoiChoi | null,
 ): boolean => {
   n.con -= dt;
   n.nghi = Math.max(0, n.nghi - dt);
@@ -74,13 +75,16 @@ export const buocNguoi = (
       n.con = 2 + ngauNhien() * 5;
     }
   }
-  if (n.trangThai === 'di' || n.trangThai === 'voi') {
+  // Đang rảo bước tới người quen (gọi nhau từ xa - `doi-song.ts`) thì nơi đó lo bước đi.
+  if ((n.trangThai === 'di' || n.trangThai === 'voi') && (n as { toiGap?: number }).toiGap === undefined) {
     // Ra quá xa nhà thì quay về.
     if (Math.hypot(n.x - n.nhaX, n.z - n.nhaZ) > BAN_KINH_NHA && n.trangThai === 'di') n.huong = Math.atan2(n.nhaX - n.x, n.nhaZ - n.z);
     const v = n.trangThai === 'voi' ? TOC_VOI : TOC_DI;
-    const nx = n.x + Math.sin(n.huong) * v * dt;
-    const nz = n.z + Math.cos(n.huong) * v * dt;
-    if (trongNuoc(nx, nz)) { n.huong += Math.PI; n.con = Math.max(n.con, 1.5); } else { n.x = nx; n.z = nz; }
+    // Đợt 3 Phase 10: `cam` = chỗ KHÔNG được đi (nước, lòng đường, nhà). Bước tới chỗ cấm thì LÁI NÉ sang hướng gần nhất còn đi được;
+    // đang đứng sẵn ở chỗ cấm (vừa sinh ra trên đường) thì cho đi để thoát ra.
+    const daCam = cam(n.x, n.z);
+    const h = laiNe(n.x, n.z, n.huong, v * dt + 0.35, (x, z) => daCam || !cam(x, z));
+    if (h === null) { n.huong += Math.PI; n.con = Math.max(n.con, 1.5); } else { n.huong = h; n.x += Math.sin(h) * v * dt; n.z += Math.cos(h) * v * dt; }
   }
   return giat;
 };

@@ -8,27 +8,53 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { CAC_LOAI_XE, type LoaiXe } from '../loi/phuong-tien';
 
-export const TEN_MOC = ['yen', 'tay-trai', 'tay-phai', 'chan-trai', 'chan-phai', 'ban-dap'] as const;
+export const TEN_MOC = ['yen', 'tay-trai', 'tay-phai', 'chan-trai', 'chan-phai', 'ban-dap', 'vo-lang-tam', 'vo-lang-truc'] as const;
 export type TenMoc = (typeof TEN_MOC)[number];
 export type MocXe = Partial<Record<TenMoc, THREE.Vector3>>;
 
 export interface MauXe {
-  /** Một bản sao của xe, sơn màu `mau`. Gốc ở mặt đất, đầu xe hướng -Z. */
+  /** Một bản sao của xe, sơn màu `mau`. Gốc ở mặt đất, đầu xe hướng -Z. Bánh / vô lăng (nếu có) quay bằng `dongXe`. */
   tao: (mau: string) => THREE.Group;
   moc: MocXe;
   soTamGiac: number;
 }
 export type BoXe = Partial<Record<LoaiXe, MauXe>>;
 
+/**
+ * BÁNH XE QUAY + VÔ LĂNG XOAY (đợt 3 ngày 14/10/2026, Phase 6). Tệp xe mới có lưới riêng `banh-truoc-N` / `banh-sau-N` và `vo-lang`.
+ * `quang` = quãng đã lăn (m, âm = lùi) -> góc quay = quang / bán kính; `lai` = góc lái (rad, dương = trái): bánh trước bẻ theo,
+ * vô lăng xoay gấp `TI_SO_LAI` lần. Gọi mỗi khung cho xe đang chạy. Xe dựng bằng hình khối (không có các lưới này) thì bỏ qua.
+ */
+export const TI_SO_LAI = 6;
+interface BanhXe { m: THREE.Mesh; truoc: boolean; r: number }
+export const dongXe = (nhom: THREE.Object3D, quang: number, lai: number): void => {
+  const u = nhom.userData as { banh?: BanhXe[]; voLang?: { m: THREE.Mesh; truc: THREE.Vector3 } };
+  if (u.banh) {
+    for (const b of u.banh) {
+      // Trục bánh là trục X của xe; mặt trước là -Z nên lăn tới = quay quanh X theo chiều âm.
+      b.m.quaternion.setFromEuler(new THREE.Euler(-quang / b.r, b.truoc ? lai : 0, 0, 'YXZ'));
+    }
+  }
+  if (u.voLang) u.voLang.m.quaternion.setFromAxisAngle(u.voLang.truc, lai * TI_SO_LAI);
+};
+/** Điểm `p` (hệ của xe) xoay quanh trục vô lăng theo góc lái - để hai bàn tay đi theo vành vô lăng khi bẻ lái. THUẦN theo đầu vào. */
+export const xoayTheoVoLang = (p: THREE.Vector3, tam: THREE.Vector3, truc: THREE.Vector3, lai: number): THREE.Vector3 =>
+  p.clone().sub(tam).applyAxisAngle(truc, lai * TI_SO_LAI).add(tam);
+
 const docMau = (g: THREE.Group): MauXe | null => {
   let son: THREE.Mesh | null = null;
   let khac: THREE.Mesh | null = null;
+  const banh: Array<{ m: THREE.Mesh; truoc: boolean }> = [];
+  let voLang: THREE.Mesh | null = null;
   const moc: MocXe = {};
   g.updateMatrixWorld(true);
   g.traverse((o) => {
     const m = o as THREE.Mesh;
     if (m.isMesh) {
-      if (o.name === 'son' || o.parent?.name === 'son') son = m; else khac = m;
+      const ten = o.name || o.parent?.name || '';
+      if (ten.startsWith('banh-')) banh.push({ m, truoc: ten.startsWith('banh-truoc') });
+      else if (ten === 'vo-lang') voLang = m;
+      else if (ten === 'son') son = m; else khac = m;
     } else if ((TEN_MOC as readonly string[]).includes(o.name)) {
       const p = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
       moc[o.name as TenMoc] = new THREE.Vector3(-p.x, p.y, -p.z);
@@ -39,13 +65,27 @@ const docMau = (g: THREE.Group): MauXe | null => {
   const vlKhac = new THREE.MeshLambertMaterial({ vertexColors: true });
   const vlSon = new Map<string, THREE.MeshLambertMaterial>();
   const dem = (h: THREE.BufferGeometry) => (h.index ? h.index.count : h.attributes.position.count) / 3;
+  // Mỗi bánh: hình dời về TÂM bánh (tâm hộp bao) để xoay tại chỗ; bán kính = nửa chiều cao hộp bao.
+  const hinhBanh = banh.map((b) => {
+    const h = b.m.geometry.clone().applyMatrix4(b.m.matrixWorld).rotateY(Math.PI);
+    h.computeBoundingBox();
+    const tam = h.boundingBox!.getCenter(new THREE.Vector3());
+    h.translate(-tam.x, -tam.y, -tam.z);
+    return { h, tam, r: Math.max(0.05, (h.boundingBox!.max.y - h.boundingBox!.min.y) / 2), truoc: b.truoc };
+  });
+  const vlBanh = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const tamVl = moc['vo-lang-tam'];
+  const trucVl = tamVl && moc['vo-lang-truc'] ? moc['vo-lang-truc'].clone().sub(tamVl).normalize() : null;
+  const hinhVl = voLang && tamVl ? (voLang as THREE.Mesh).geometry.clone().applyMatrix4((voLang as THREE.Mesh).matrixWorld).rotateY(Math.PI).translate(-tamVl.x, -tamVl.y, -tamVl.z) : null;
   return {
     moc,
-    soTamGiac: dem(hinhSon) + dem(hinhKhac),
+    soTamGiac: dem(hinhSon) + dem(hinhKhac) + hinhBanh.reduce((t, b) => t + dem(b.h), 0) + (hinhVl ? dem(hinhVl) : 0),
     tao(mau) {
       if (!vlSon.has(mau)) vlSon.set(mau, new THREE.MeshLambertMaterial({ vertexColors: true, color: mau }));
       const nhom = new THREE.Group();
       nhom.add(new THREE.Mesh(hinhSon, vlSon.get(mau)), new THREE.Mesh(hinhKhac, vlKhac));
+      nhom.userData.banh = hinhBanh.map((b) => { const m = new THREE.Mesh(b.h, vlBanh); m.position.copy(b.tam); nhom.add(m); return { m, truoc: b.truoc, r: b.r }; });
+      if (hinhVl && tamVl && trucVl) { const m = new THREE.Mesh(hinhVl, vlKhac); m.position.copy(tamVl); nhom.add(m); nhom.userData.voLang = { m, truc: trucVl }; }
       return nhom;
     },
   };

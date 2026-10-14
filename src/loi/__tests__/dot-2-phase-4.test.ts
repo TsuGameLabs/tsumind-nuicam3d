@@ -3,6 +3,7 @@
  * hoạt ảnh mới - đọc thẳng tệp .glb để chắc tên lưới bản đồ gọi là CÓ trong tệp. Tư thế khi ngồi xe (đầu ngước trời, thân cong, tay
  * run) đo bằng trình duyệt: `tools/thu/do-tu-the.mjs`.
  */
+import { gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MAC_DINH, NHAN_CHE_MAT, NHAN_MU, NHAN_TOC, NHAN_TRANG_PHUC, chuanHoa, type TrangPhuc } from '../nhan-vat';
@@ -75,8 +76,12 @@ describe.each(['nu', 'nam'])('tệp nhân vật %s', (g) => {
     for (const h of HOAT_ANH_MOI) expect(ten.has(h), h).toBe(true);
     for (const h of Object.keys(DAI_MOT_LUOT)) expect(ten.has(h), h).toBe(true);
   });
-  it('tệp không phình: dưới 2,8 MB; không ảnh chất liệu nào trên 150 kB (ảnh tóc 2048 điểm ảnh từng làm tệp nặng 4,9 MB)', () => {
-    expect(readFileSync(duong).byteLength).toBeLessThan(2.8 * 1024 * 1024);
+  // Đợt 3 (14/10/2026): 33 hoạt ảnh làm phần JSON mô tả kênh hoạt ảnh lên ~1,2 MB - nén gzip còn rất ít, nên trần tệp thô nới lên
+  // 3,2 MB và thêm trần cho dung lượng TRUYỀN THẬT (gzip, cái người chơi phải tải) là 1,35 MB.
+  it('tệp không phình: thô dưới 3,2 MB, gzip dưới 1,35 MB; không ảnh chất liệu nào trên 150 kB (ảnh tóc 2048 điểm ảnh từng làm tệp nặng 4,9 MB)', () => {
+    const tho = readFileSync(duong);
+    expect(tho.byteLength).toBeLessThan(3.2 * 1024 * 1024);
+    expect(gzipSync(tho, { level: 9 }).byteLength).toBeLessThan(1.35 * 1024 * 1024);
     for (const im of t.images ?? []) expect(t.bufferViews[im.bufferView].byteLength, im.name).toBeLessThan(150 * 1024);
   });
 });

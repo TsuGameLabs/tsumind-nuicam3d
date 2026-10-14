@@ -131,6 +131,8 @@ def xuat(duong, chon=None, hoat_anh=False):
         export_vertex_color='MATERIAL', export_animations=hoat_anh, export_cameras=False, export_lights=False,
         export_animation_mode='NLA_TRACKS', export_skins=True, export_image_quality=80,
         export_image_format='WEBP' if hoat_anh else 'AUTO',
+        # Bo khoa hoat anh thua (khoa trung khoa ke ben): dot 3 them 15 hoat anh, tep nu vuot tran 2,8 MB neu khong bo.
+        export_optimize_animation_size=hoat_anh,
     )
     tg = sum(len(o.data.polygons) for o in bpy.data.objects if o.type == 'MESH')
     print(f'XUAT {duong}: {tg} mat')

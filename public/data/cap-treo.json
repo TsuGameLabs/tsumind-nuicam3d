@@ -1,0 +1,105 @@
+{
+ "nguon": "OpenStreetMap way 1189688529",
+ "giayPhep": "ODbL 1.0 - © những người đóng góp OpenStreetMap",
+ "ngayLay": "2026-10-14",
+ "ten": "Cáp treo Núi Cấm",
+ "loai": "gondola",
+ "diem": [
+  {
+   "x": -2396.7,
+   "z": -2378.6,
+   "loai": "ga",
+   "ten": "Ga Lâm Viên"
+  },
+  {
+   "x": -2480.2,
+   "z": -2396.7,
+   "loai": "tru",
+   "ten": null
+  },
+  {
+   "x": -2732.4,
+   "z": -2451.5,
+   "loai": "tru",
+   "ten": null
+  },
+  {
+   "x": -2974.7,
+   "z": -2504.1,
+   "loai": "tru",
+   "ten": null
+  },
+  {
+   "x": -3227.2,
+   "z": -2559,
+   "loai": "tru",
+   "ten": null
+  },
+  {
+   "x": -3424.5,
+   "z": -2604.6,
+   "loai": "tru",
+   "ten": null
+  },
+  {
+   "x": -3581.1,
+   "z": -2634,
+   "loai": "tru",
+   "ten": null
+  },
+  {
+   "x": -3839.9,
+   "z": -2688,
+   "loai": "tru",
+   "ten": null
+  },
+  {
+   "x": -4064.6,
+   "z": -2730.7,
+   "loai": "tru",
+   "ten": null
+  },
+  {
+   "x": -4305.2,
+   "z": -2781.2,
+   "loai": "tru",
+   "ten": null
+  },
+  {
+   "x": -4441.5,
+   "z": -2805.6,
+   "loai": "diem",
+   "ten": null
+  },
+  {
+   "x": -4684,
+   "z": -2859.3,
+   "loai": "tru",
+   "ten": null
+  },
+  {
+   "x": -5087.3,
+   "z": -2941,
+   "loai": "tru",
+   "ten": null
+  },
+  {
+   "x": -5365.2,
+   "z": -2994,
+   "loai": "tru",
+   "ten": null
+  },
+  {
+   "x": -5653.1,
+   "z": -3063.7,
+   "loai": "tru",
+   "ten": null
+  },
+  {
+   "x": -5779.4,
+   "z": -3094.3,
+   "loai": "ga",
+   "ten": "Ga Ông Bướm"
+  }
+ ]
+}

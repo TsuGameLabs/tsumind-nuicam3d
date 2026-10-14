@@ -10,8 +10,9 @@ import { bam } from './cay';
 import { daiTuyen, diemTrenTuyen } from './tuyen-duong';
 
 /** Nhà sàn đã BỎ khỏi bộ nhà mẫu (người dùng chốt 13/10/2026). */
-export type MauNha = 'nha-pho' | 'nha-cap-4' | 'nha-ton' | 'quan';
-export const CAC_MAU_NHA: MauNha[] = ['nha-pho', 'nha-cap-4', 'nha-ton', 'quan'];
+// Đợt 3 ngày 14/10/2026: `nha-pho` là nhà CẤP BỐN xám mái tôn cửa kéo (không còn nhà hai tầng vàng); `nha-pho-ghe` = cùng mẫu có ghế đá trước sân.
+export type MauNha = 'nha-pho' | 'nha-pho-ghe' | 'nha-cap-4' | 'nha-ton' | 'quan';
+export const CAC_MAU_NHA: MauNha[] = ['nha-pho', 'nha-pho-ghe', 'nha-cap-4', 'nha-ton', 'quan'];
 export interface NhaMau { mau: MauNha; x: number; z: number; huong: number; son: number }
 
 /** Điểm ảnh vệ tinh (0..255) có phải đất xây dựng / sân / đường không: đủ sáng và KHÔNG ngả xanh lá. */
@@ -31,7 +32,8 @@ const BUOC = 22;
 const O_CHONG = 15;
 
 const chonMau = (rong: number, t: number): MauNha => {
-  if (rong >= 6) return t < 0.45 ? 'nha-pho' : t < 0.6 ? 'quan' : t < 0.85 ? 'nha-cap-4' : 'nha-ton';
+  // Khoảng 1/5 nhà mặt tiền có ghế đá trước sân (0,36-0,45 trong 0-0,45).
+  if (rong >= 6) return t < 0.36 ? 'nha-pho' : t < 0.45 ? 'nha-pho-ghe' : t < 0.6 ? 'quan' : t < 0.85 ? 'nha-cap-4' : 'nha-ton';
   return t < 0.52 ? 'nha-cap-4' : t < 0.9 ? 'nha-ton' : 'quan';
 };
 

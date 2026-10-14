@@ -98,6 +98,25 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Về trang giới thiệu': 'Back to the introduction',
   'Trang tham quan 3D cần JavaScript và WebGL 2.': 'The 3D tour needs JavaScript and WebGL 2.',
   'Đang tải địa hình xã Núi Cấm...': 'Loading the terrain of Núi Cấm commune...',
+  // --- Đợt 3 ngày 14/10/2026, Phase 16
+  'Tên hiển thị': 'Display name', 'Chào': 'Say hi', 'Chào người chơi khác bằng câu mẫu (phím T)': 'Greet other players with a phrase (T key)',
+  'Tên hiển thị (2-20 chữ) hiện trên đầu nhân vật khi chơi cùng người khác; tên không phù hợp bị thay bằng "Du khách".':
+    'Your display name (2-20 characters) shows above your character when playing with others; inappropriate names become "Visitor".',
+  'Chọn câu chào': 'Choose a phrase', 'Xin chào!': 'Hello!', 'Rất vui được gặp bạn!': 'Nice to meet you!', 'Đẹp quá!': 'So beautiful!', 'Cảm ơn bạn!': 'Thank you!',
+  'Đi cùng nhé!': "Let's go together!", 'Hẹn gặp lại!': 'See you!', 'Bạn từ đâu tới?': 'Where are you from?', 'Chụp ảnh chung nhé!': "Let's take a photo!",
+  // --- Đợt 3 ngày 14/10/2026, Phase 14
+  'Âm thanh (gió, nước, bước chân, xe, chợ, chùa)': 'Sound (wind, water, footsteps, vehicles, market, pagoda)', 'Nhạc nền nhẹ': 'Soft background music',
+  'Âm lượng hiệu ứng': 'Effects volume', 'Âm lượng nhạc nền': 'Music volume',
+  // --- Đợt 3 ngày 14/10/2026, Phase 13
+  'Lên cáp treo': 'Ride the cable car', 'Đang đi cáp treo': 'Riding the cable car', 'Đã tới ga': 'Arrived at the station',
+  // --- Đợt 3 ngày 14/10/2026, Phase 12
+  'Album ảnh Checkin': 'Check-in photo album', 'Album': 'Album', 'Checkin - chụp ảnh lưu vào Album': 'Check in - take a photo into the Album', 'Checkin': 'Check in',
+  'Cảnh sát khu vực': 'Local police officer', 'Tiếp theo': 'Next', 'Album Checkin': 'Check-in album',
+  'Ảnh chỉ lưu trên thiết bị này (tối đa 40 ảnh), không gửi về máy chủ.': 'Photos stay on this device only (up to 40), never sent to a server.',
+  'Tải về': 'Download', 'Xoá': 'Delete', 'Đã lưu ảnh vào Album.': 'Photo saved to the Album.', 'Album chưa có ảnh nào.': 'The album is empty.',
+  // --- Đợt 3 ngày 14/10/2026, Phase 5
+  'Động tác tại chỗ (phím G)': 'Poses (G key)', 'Động tác': 'Poses', 'Chọn động tác': 'Choose a pose', 'Thôi động tác': 'Stop',
+  'Ngắm sao': 'Stargazing', 'Múa võ': 'Martial arts', 'Nhảy hiện đại': 'Dance', 'Nhảy dây': 'Jump rope', 'Tập thể dục': 'Exercise', 'Yoga': 'Yoga', 'Ngồi thiền': 'Meditate',
   // --- Đợt 3 ngày 14/10/2026, Phase 2
   'Lái xe trên màn cảm ứng': 'Driving on touch screens', 'Cần điều khiển': 'Joystick',
   'Nút mũi tên + chân ga, chân phanh': 'Arrow buttons + accelerator and brake pedals',

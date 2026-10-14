@@ -25,9 +25,21 @@ LOP, VANH, DEN, XAM, YEN = mau('#17181b'), mau('#9aa0a6'), mau('#23262b'), mau('
 KINH, DEN_PHA, DEN_HAU, BIEN, NEM, CROM = mau('#1c2a33'), mau('#f4f1e4'), mau('#b3261e'), mau('#f5f5f0'), mau('#d8c9a8'), mau('#c7ccd1')
 
 
-def banh(L, x, y, r, rong, canh=12):
-    """Banh xe nam trong mat phang YZ, tam (x, y, r): lop den + mam xam o hai mat."""
+_BANH = []     # (Luoi, la banh truoc) - moi banh mot doi tuong rieng `banh-N` de ban do QUAY duoc (dot 3 ngay 14/10/2026, Phase 6)
+_VO_LANG = []  # (Luoi, tam, phap tuyen truc lai)
+
+
+def banh(L, x, y, r, rong, canh=14, nan=5):
+    """Banh xe nam trong mat phang YZ, tam (x, y, r): lop den + mam xam o hai mat + `nan` nan hoa. Dung vao MOT `Luoi` rieng (khong
+    vao `L`) - ban do tim theo ten `banh-*`, quay quanh truc ngang theo toc do that, banh TRUOC be them theo goc lai."""
+    L = Luoi()
+    _BANH.append((L, y < 0))
     a, b = Vector((x - rong / 2, y, r)), Vector((x + rong / 2, y, r))
+    for dau in (-1, 1):
+        tam = Vector((x + dau * (rong / 2 + 0.002), y, r))
+        for k in range(nan):
+            g = 2 * math.pi * k / nan
+            ong(L, tam, tam + Vector((0, math.cos(g), math.sin(g))) * r * 0.6, 0.018 if r > 0.3 else 0.01, VANH, canh=4)
     L.tru(a, b, r, r, LOP, canh=canh)
     for tam, dau in ((a, -1), (b, 1)):
         vong = [tam + Vector((0, math.cos(2 * math.pi * i / canh) * r, math.sin(2 * math.pi * i / canh) * r)) for i in range(canh)]
@@ -43,16 +55,23 @@ def ong(L, a, b, bk, mau_, canh=6):
     L.tru(a, b, bk, bk, mau_, canh=canh)
 
 
-def vo_lang(L, tam, bk, nghieng):
-    """Vo lang: vong 10 canh det, nghieng `nghieng` rad ve phia nguoi lai, co truc."""
+def vo_lang(L, tam, bk, nghieng, hai_chau=False):
+    """Vo lang: vong 16 canh (hai chau ngang kieu xe dien doi moi neu `hai_chau`), nghieng `nghieng` rad ve phia nguoi lai, truc lai
+    o lai trong `L`; VANH + CHAU la doi tuong rieng `vo-lang` (ban do xoay theo goc lai), kem moc `vo-lang-tam` / `vo-lang-truc`."""
     tam = Vector(tam)
     n = Vector((0, -math.cos(nghieng), -math.sin(nghieng)))   # phap tuyen huong ve dau xe - xuong
     u = Vector((1, 0, 0))
     v = n.cross(u)
-    for i in range(10):
-        p = tam + (u * math.cos(2 * math.pi * i / 10) + v * math.sin(2 * math.pi * i / 10)) * bk
-        q = tam + (u * math.cos(2 * math.pi * (i + 1) / 10) + v * math.sin(2 * math.pi * (i + 1) / 10)) * bk
-        ong(L, p, q, 0.016, DEN, canh=4)
+    W = Luoi()
+    _VO_LANG.append((W, tam, n))
+    for i in range(16):
+        p = tam + (u * math.cos(2 * math.pi * i / 16) + v * math.sin(2 * math.pi * i / 16)) * bk
+        q = tam + (u * math.cos(2 * math.pi * (i + 1) / 16) + v * math.sin(2 * math.pi * (i + 1) / 16)) * bk
+        ong(W, p, q, 0.017, DEN, canh=5)
+    for dau in ((-1, 1) if hai_chau else (-1, 1, 0)):
+        dich = u * dau * bk if dau else -v * bk
+        ong(W, tam, tam + dich * 0.95, 0.014, XAM, canh=4)
+    W.hop(tuple(tam - n * 0.01), (0.07, 0.05, 0.03), XAM)
     ong(L, tam, tam + n * 0.3, 0.02, DEN, canh=5)
 
 
@@ -61,6 +80,22 @@ def xong(ten, son, khac, moc):
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
     ds = [son.thanh_doi_tuong('son'), khac.thanh_doi_tuong('khac')]
+    for i, (W, truoc) in enumerate(_BANH):
+        ds.append(W.thanh_doi_tuong(('banh-truoc-%d' if truoc else 'banh-sau-%d') % i))
+    for W, tam, n in _VO_LANG:
+        ds.append(W.thanh_doi_tuong('vo-lang'))
+        moc = dict(moc, **{'vo-lang-tam': tuple(tam), 'vo-lang-truc': tuple(tam + n * 0.2)})
+    _BANH.clear()
+    _VO_LANG.clear()
+    # Than xe bo tron (dot 3): mat mem theo goc 35 do - goc hop van sac, than cong khong thay canh tam giac.
+    for o in ds[:1]:
+        bpy.context.view_layer.objects.active = o
+        o.select_set(True)
+        try:
+            bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35))
+        except Exception as e:  # Blender cu khong co toan tu nay: giu mat phang
+            print('KHONG LAM MEM DUOC', e)
+        o.select_set(False)
     for ten_moc, vi_tri in moc.items():
         e = bpy.data.objects.new(ten_moc, None)
         e.location = vi_tri
@@ -164,36 +199,155 @@ def xe_may():
 
 # ------------------------------------------------------------------ XE MAY DIEN (tay ga, san phang)
 def xe_may_dien():
+    """
+    XE MAY DIEN TAY GA (dang xe dien Viet Nam doi moi - KHONG logo): yem truoc bo tron lien voi coc lai, den tron LED tren yem, san de
+    chan phang, than sau cong lien mot khoi duoi yen, dai den hau mong; banh 12 inch, dong co trong banh sau.
+    """
     S, K = Luoi(), Luoi()
-    r = 0.22
-    for y in (-0.6, 0.56):
-        banh(K, 0, y, r, 0.1)
-    S.hop((0, -0.4, 0.22), (0.4, 0.09, 0.66), TRANG)                 # yem truoc
-    S.hop((0, 0.3, 0.22), (0.34, 0.62, 0.36), TRANG)                 # than duoi yen
-    S.hop((0, -0.46, 0.84), (0.3, 0.18, 0.14), TRANG)                # dau den
-    S.hop((0, -0.6, r + 0.24), (0.14, 0.3, 0.04), TRANG)
-    K.hop((0, -0.08, 0.2), (0.36, 0.5, 0.06), DEN)                   # san de chan
-    K.hop((0, 0.3, 0.58), (0.32, 0.64, 0.1), YEN)
-    K.hop((0, -0.56, 0.86), (0.18, 0.02, 0.08), DEN_PHA)
-    K.hop((0, 0.62, 0.48), (0.2, 0.02, 0.06), DEN_HAU)
-    K.hop((0, 0.64, 0.34), (0.2, 0.01, 0.1), BIEN)
-    ong(K, Vector((0, -0.44, 0.84)), Vector((0, -0.6, r)), 0.03, DEN)
-    ong(K, Vector((0, -0.44, 0.9)), Vector((0, -0.4, 0.98)), 0.02, DEN)
-    ong(K, Vector((-0.3, -0.4, 0.98)), Vector((0.3, -0.4, 0.98)), 0.015, DEN)
-    for x in (-0.23, 0.23):
-        ong(K, Vector((x, -0.4, 0.98)), Vector((x * 1.25, -0.36, 1.14)), 0.006, DEN, canh=4)
-        K.hop((x * 1.25, -0.36, 1.11), (0.09, 0.015, 0.06), XAM)
-    return xong('xe-may-dien', S, K, {'yen': (0, 0.2, 0.72), 'tay-trai': (0.26, -0.4, 0.99), 'tay-phai': (-0.26, -0.4, 0.99),
+    r = 0.24
+    for y in (-0.62, 0.56):
+        banh(K, 0, y, r, 0.11, canh=14, nan=6)
+    # Than sau: tu sau san de chan toi duoi xe, cao dan va hep dan.
+    DAY_ = [(-0.02, 0.26), (0.3, 0.3), (0.8, 0.46)]
+    DINH_ = [(-0.02, 0.52), (0.3, 0.64), (0.8, 0.66)]
+    RONG_ = [(-0.02, 0.17), (0.45, 0.17), (0.8, 0.1)]
+    loft(S, [vong_sieu(0, (noi(DAY_, y) + noi(DINH_, y)) / 2, noi(RONG_, y), (noi(DINH_, y) - noi(DAY_, y)) / 2, y, n=16, mu=4.0)
+             for y in [-0.02 + 0.82 * k / 9 for k in range(10)]], TRANG)
+    # Yem truoc: cac vong NGANG (mat XY) xep theo chieu cao, nghieng ve sau theo coc lai.
+    yem = []
+    for k in range(9):
+        z = 0.28 + 0.68 * k / 8
+        cy = -0.44 + 0.12 * (z - 0.28)
+        w, d = 0.19 + 0.03 * math.sin(math.pi * k / 8), 0.07 + 0.05 * k / 8
+        yem.append([Vector((w * math.copysign(abs(math.cos(g)) ** 0.5, math.cos(g)), cy + d * math.copysign(abs(math.sin(g)) ** 0.5, math.sin(g)), z))
+                    for g in [2 * math.pi * q / 14 for q in range(14)]])
+    loft(S, yem, TRANG)
+    K.hop((0, -0.12, 0.24), (0.36, 0.46, 0.05), DEN)                            # san de chan
+    K.tru(Vector((0, -0.5, 0.78)), Vector((0, -0.54, 0.78)), 0.075, 0.07, DEN_PHA, canh=14, nap=True)   # den tron LED
+    S.hop((0, -0.36, 0.95), (0.5, 0.16, 0.08), TRANG)                            # op tay lai
+    K.hop((0, -0.36, 1.0), (0.18, 0.1, 0.02), mau('#1e3a5f'))                     # dong ho so
+    loft(K, [vong_sieu(0, 0.68, 0.15, 0.04, y, n=12, mu=3.0) for y in [-0.02 + 0.66 * k / 5 for k in range(6)]], YEN)   # yen
+    K.hop((0, 0.81, 0.58), (0.18, 0.02, 0.03), DEN_HAU)
+    K.hop((0, 0.82, 0.42), (0.18, 0.01, 0.1), BIEN)
+    ong(K, Vector((0, -0.44, 0.84)), Vector((0, -0.62, r)), 0.03, DEN)
+    ong(K, Vector((-0.32, -0.38, 0.99)), Vector((0.32, -0.38, 0.99)), 0.016, DEN)
+    for x in (-0.24, 0.24):
+        ong(K, Vector((x, -0.38, 0.99)), Vector((x * 1.25, -0.34, 1.15)), 0.006, DEN, canh=4)
+        K.hop((x * 1.25, -0.34, 1.12), (0.09, 0.015, 0.06), XAM)
+    return xong('xe-may-dien', S, K, {'yen': (0, 0.22, 0.78), 'tay-trai': (0.27, -0.38, 1.0), 'tay-phai': (-0.27, -0.38, 1.0),
                                       'chan-trai': (0.1, -0.12, 0.3), 'chan-phai': (-0.1, -0.12, 0.3)})
 
 
-# ------------------------------------------------------------------ O TO 7 CHO
+# ------------------------------------------------------------------ DUNG THAN BO TRON (dot 3 ngay 14/10/2026, Phase 6)
+def vong_sieu(cx, cz, w, h, y, n=18, mu=5.0):
+    """Vong sieu e-lip trong mat phang XZ tai do sau `y`: vuong ma bo tron (mu cang lon cang vuong)."""
+    ra = []
+    for k in range(n):
+        g = 2 * math.pi * k / n
+        c, s_ = math.cos(g), math.sin(g)
+        ra.append(Vector((cx + w * math.copysign(abs(c) ** (2 / mu), c), y, cz + h * math.copysign(abs(s_) ** (2 / mu), s_))))
+    return ra
+
+
+def loft(L, vongs, mau_, nap=True):
+    """Noi cac vong (cung so dinh) thanh mat ong kin; `nap` = bit hai dau bang quat tam giac."""
+    for a, b in zip(vongs, vongs[1:]):
+        n = len(a)
+        for k in range(n):
+            L.mat([a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]], mau_)
+    if nap:
+        for v, dao in ((vongs[0], True), (vongs[-1], False)):
+            tam = sum(v, Vector()) / len(v)
+            for k in range(len(v)):
+                tri = [v[k], v[(k + 1) % len(v)], tam]
+                L.mat(list(reversed(tri)) if dao else tri, mau_)
+
+
+def noi(bang, y):
+    """Noi suy tuyen tinh theo bang [(y, gia tri)] da sap xep."""
+    if y <= bang[0][0]:
+        return bang[0][1]
+    for (y0, a), (y1, b) in zip(bang, bang[1:]):
+        if y <= y1:
+            return a + (b - a) * (y - y0) / (y1 - y0)
+    return bang[-1][1]
+
+
+# ------------------------------------------------------------------ O TO (dang SUV co nho kieu xe dien Viet Nam - KHONG logo)
+def o_to():
+    """
+    O TO 4,5 x 1,8 m (giu kich thuoc va cham `KICH_XE`): than duoi bo tron dung tu 23 mat cat, cum kinh vat sau, mui ngan; dai den
+    chu V xoe hai canh ngang mat truoc (cho logo de TRONG), den pha nho ben duoi, dai den hau lien ngang duoi sau; op vom banh +
+    bau xe den; mam 5 chau 19 inch. Noi that: tap-lo phang, man hinh noi o GIUA, vo lang hai chau, ghe truoc / sau.
+    """
+    S, K = Luoi(), Luoi()
+    R, D = 1.8, 4.5
+    for x in (-0.8, 0.8):
+        for y in (-1.42, 1.38):
+            banh(K, x, y, 0.36, 0.24)
+    # Than duoi: day 0,5 m giua hai banh (hoc banh lo ra), 0,3 m o hai dau xe; mep tren = vai xe, ngan mui doc xuong truoc.
+    DAY = [(-2.25, 0.32), (-1.86, 0.32), (-1.8, 0.52), (1.76, 0.52), (1.84, 0.34), (2.25, 0.36)]
+    DINH = [(-2.25, 0.7), (-2.0, 0.84), (-1.5, 0.92), (-1.12, 0.98), (1.9, 1.02), (2.25, 0.96)]
+    RONG = [(-2.25, 0.74), (-2.05, 0.84), (-1.5, 0.9), (1.7, 0.9), (2.1, 0.86), (2.25, 0.78)]
+    vongs = []
+    for i in range(23):
+        y = -2.25 + D * i / 22
+        zb, zt, w = noi(DAY, y), noi(DINH, y), noi(RONG, y)
+        # Hai dau bo tron them (khong cat phang): thu be ngang / be cao o 4% dau cuoi.
+        thu = 0.86 if i in (0, 22) else 1.0
+        vongs.append(vong_sieu(0, (zb + zt) / 2, w * thu, (zt - zb) / 2 * thu, y, n=20, mu=6.0))
+    loft(S, vongs, TRANG)
+    # Cum kinh: tu chan kinh lai (-1,12) toi duoi xe (2,02); kinh lai doc, mai phang, kinh hau vat.
+    MAI = [(-1.12, 1.0), (-0.32, 1.62), (1.55, 1.63), (2.02, 1.24)]
+    vk = []
+    for i in range(16):
+        y = -1.12 + 3.14 * i / 15
+        zb, zt = 0.98, noi(MAI, y)
+        wb, wr = noi(RONG, y) - 0.06, noi(RONG, y) - 0.2
+        h = max(0.02, zt - zb)
+        vk.append([Vector(p) for p in [(-wb, y, zb), (-wb + 0.03, y, zb + 0.35 * h), (-wr - 0.03, y, zt - 0.04), (-wr + 0.08, y, zt), (wr - 0.08, y, zt), (wr + 0.03, y, zt - 0.04), (wb - 0.03, y, zb + 0.35 * h), (wb, y, zb)]])
+    loft(K, vk, KINH, nap=False)
+    # Mai son (noi nhe tren kinh) + cot A / B / C son.
+    vm = [vong_sieu(0, 1.645, noi(RONG, y) - 0.19, 0.022, y, n=12, mu=8.0) for y in [-0.3 + 1.85 * i / 7 for i in range(8)]]
+    loft(S, vm, TRANG)
+    for dau in (-1, 1):
+        for y0, y1 in ((-1.1, -0.34),):
+            S.dai([Vector((dau * (noi(RONG, y0) - 0.05), y0, 1.0)), Vector((dau * (noi(RONG, y1) - 0.19), y1, 1.6))], 0.07, TRANG)
+        for y in (0.3, 1.45):
+            S.dai([Vector((dau * (noi(RONG, y) - 0.055), y, 1.0)), Vector((dau * (noi(RONG, y) - 0.19), y, 1.62))], 0.11, TRANG)
+        K.hop((dau * 0.93, -1.0, 0.98), (0.14, 0.06, 0.09), DEN)                   # guong
+        for y in (-1.42, 1.38):
+            K.hop((dau * 0.9, y, 0.74), (0.06, 1.0, 0.08), DEN)                    # op vom banh
+        K.hop((dau * 0.9, -0.02, 0.4), (0.04, 2.6, 0.16), DEN)                   # bau xe
+        K.hop((dau * 0.66, -2.24, 0.62), (0.28, 0.04, 0.07), DEN_PHA)            # den pha
+    # Dai den chu V: hai canh tu hai goc mat truoc xuong giua (cho logo de trong).
+    K.dai([Vector((-0.74, -2.2, 0.8)), Vector((-0.3, -2.27, 0.76)), Vector((-0.06, -2.28, 0.7))], 0.03, DEN_PHA)
+    K.dai([Vector((0.06, -2.28, 0.7)), Vector((0.3, -2.27, 0.76)), Vector((0.74, -2.2, 0.8))], 0.03, DEN_PHA)
+    K.hop((0, -2.26, 0.28), (1.2, 0.06, 0.16), DEN)                              # luoi duoi
+    K.hop((0, 2.27, 0.9), (1.52, 0.04, 0.05), DEN_HAU)                            # dai den hau lien ngang
+    for x in (-0.72, 0.72):
+        K.hop((x, 2.24, 0.76), (0.05, 0.04, 0.14), DEN_HAU)
+    K.hop((0, 2.27, 0.5), (0.5, 0.02, 0.13), BIEN)
+    K.hop((0, -2.29, 0.44), (0.5, 0.02, 0.12), BIEN)
+    # Noi that.
+    K.hop((0, -0.2, 0.5), (R - 0.16, 3.7, 0.08), DEN)                            # san
+    K.hop((0, -1.08, 0.82), (R - 0.24, 0.32, 0.14), DEN)                         # tap-lo phang
+    K.hop((0, -0.96, 0.96), (0.4, 0.02, 0.24), mau('#1e3a5f'))                    # man hinh noi giua
+    for x in (0.38, -0.38):
+        ghe(K, x, -0.42, 0.58)
+    ghe(K, 0, 0.7, 0.58, rong=1.36)
+    vo_lang(K, (0.38, -0.86, 1.02), 0.18, 0.42, hai_chau=True)
+    return xong('o-to', S, K, {'yen': (0.38, -0.4, 0.82), 'tay-trai': (0.38 + 0.165, -0.87, 1.03), 'tay-phai': (0.38 - 0.165, -0.87, 1.03),
+                               'chan-trai': (0.38 + 0.1, -1.05, 0.56), 'chan-phai': (0.38 - 0.1, -1.05, 0.56)})
+
+
+# ------------------------------------------------------------------ O TO 7 CHO DANG HOP (ban truoc dot 3 - giu de doi chieu, khong xuat)
 def ghe(K, x, y, z, rong=0.48):
     K.hop((x, y, z), (rong, 0.46, 0.12), NEM)
     K.hop((x, y + 0.24, z), (rong, 0.1, 0.62), NEM)
 
 
-def o_to():
+def o_to_cu():
     S, K = Luoi(), Luoi()
     R, D = 1.76, 4.5
     y0 = -D / 2

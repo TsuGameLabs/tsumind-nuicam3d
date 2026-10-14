@@ -125,7 +125,8 @@ describe('điểm vào', () => {
 
 describe('bỏ nhà sàn', () => {
   it('không còn trong bộ nhà mẫu, không còn tệp mô hình, kịch bản Blender không dựng nữa', () => {
-    expect(CAC_MAU_NHA).toEqual(['nha-pho', 'nha-cap-4', 'nha-ton', 'quan']);
+    // Đợt 3 Phase 9 (14/10/2026): thêm 'nha-pho-ghe' (nhà cấp bốn xám có ghế đá trước hiên).
+    expect(CAC_MAU_NHA).toEqual(['nha-pho', 'nha-pho-ghe', 'nha-cap-4', 'nha-ton', 'quan']);
     expect(existsSync('public/models/nha-san.glb')).toBe(false);
     for (const m of CAC_MAU_NHA) expect(existsSync(`public/models/${m}.glb`)).toBe(true);
     expect(readFileSync('tools/blender/nha.py', 'utf8')).not.toMatch(/nha[-_]san/);
@@ -172,13 +173,13 @@ describe('Phase 3 - nhân vật: khung xương khớp lưới, trang phục Khme
   const nutLuoi = (t: Glb) => t.nodes.filter((n) => n.mesh !== undefined);
 
   it.each(['nu', 'nam'])('tệp nhân vật %s có đủ lưới và hoạt ảnh mà bản đồ gọi tên', async (g) => {
-    const { CU_CHI, HOAT_ANH_MOI } = await import('../nhan-vat-that');
+    const { CU_CHI, HOAT_ANH_MOI, HOAT_ANH_DOT_3 } = await import('../nhan-vat-that');
     const t = docGlb(`public/models/nhan-vat-${g}.glb`);
     const luoi = nutLuoi(t).map((n) => n.name ?? '');
     for (const ten of ['than', 'mat', 'giay', 'quan', 'ao-ngan-tay', 'ao-dai-tay', 'xa-rong', 'khan-krama', 'toc-ngan', 'toc-dai', 'toc-bui', 'toc-duoi-ngua']) {
       expect(luoi, ten).toContain(ten);
     }
-    expect(t.animations.map((a) => a.name).sort()).toEqual(['boi', 'chay', 'di', 'dung', 'ngoi', 'voi', ...CU_CHI, ...HOAT_ANH_MOI].sort());
+    expect(t.animations.map((a) => a.name).sort()).toEqual(['boi', 'chay', 'di', 'dung', 'ngoi', 'voi', ...CU_CHI, ...HOAT_ANH_MOI, ...HOAT_ANH_DOT_3].sort());
   });
 
   it.each(['nu', 'nam'])('khung xương %s KHỚP lưới thân: khớp vai nằm dưới cằm, đỉnh đầu của xương không vượt đỉnh đầu của lưới', (g) => {
@@ -544,8 +545,8 @@ describe('Phase 7 - giao diện: menu thả xuống, biểu tượng nội tuy�
       expect(the![2], id).toMatch(/^<svg class="bt"[^>]*aria-hidden="true"[^>]*>.*<\/svg><span class="nhan">[^<]+<\/span>$/);
     }
     expect(html).not.toMatch(/<(img|use)[^>]+(src|href)="https?:/);
-    // Bốn menu từ đợt 3 (14/10/2026): chế độ (đi bộ / bay), phương tiện, góc nhìn, thời tiết.
-    expect(html.match(/<div class="o-menu">/g)).toHaveLength(4);
+    // Sáu menu từ đợt 3 (14/10/2026): chế độ (đi bộ / bay), phương tiện, góc nhìn, động tác (Phase 5), câu chào (Phase 16), thời tiết.
+    expect(html.match(/<div class="o-menu">/g)).toHaveLength(6);
     // Cài đặt chia nhóm: mỗi nhóm một fieldset có legend.
     expect(html.match(/<fieldset>\s*<legend>/g)?.length).toBe(5);
   });

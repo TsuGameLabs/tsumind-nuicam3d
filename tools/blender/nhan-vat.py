@@ -686,6 +686,24 @@ def may_anh():
     return gan_mot_xuong(L.thanh_doi_tuong('may-anh', hai_mat=True), 'head')
 
 
+def hoa():
+    """Bong hoa (dot 3 ngay 14/10/2026, dong tac "ngam sao" cua nhan vat nu): canh xanh + bong hong / do, gan vao BAN TAY PHAI.
+    Ban do chi hien khi dang ngam sao."""
+    L = Luoi()
+    b = rig.data.bones['hand_r']
+    goc = b.tail_local
+    huong = (b.tail_local - b.head_local).normalized()
+    ngon = goc + huong * 0.05
+    dinh = ngon + Vector((0, -0.03, 0.2))
+    L.dai([ngon, (ngon + dinh) / 2 + Vector((0, -0.01, 0)), dinh], 0.008, mau_hex('#3f7a35'))
+    for k in range(6):
+        g = 2 * math.pi * k / 6
+        c = dinh + Vector((math.cos(g) * 0.035, math.sin(g) * 0.035, 0.012))
+        L.mat([dinh + Vector((0, 0, 0.025)), c + Vector((math.cos(g + 0.6) * 0.02, math.sin(g + 0.6) * 0.02, 0)), c], mau_hex('#e0487a' if k % 2 else '#f06292'))
+    L.mat([dinh + Vector((0.02, 0, -0.05)), dinh + Vector((0.05, -0.01, -0.035)), dinh + Vector((0.02, 0, -0.02))], mau_hex('#4f9a42'))
+    return gan_mot_xuong(L.thanh_doi_tuong('hoa', hai_mat=True), 'hand_r')
+
+
 def cskv_phu_hieu():
     """Cap hieu DAI UY Canh sat nhan dan (minh hoa): nen do, MOT vach vang doc cau vai, BON sao vang; that lung den, khoa vang."""
     L = Luoi()
@@ -764,7 +782,7 @@ def cskv_bang_ten():
     return gan_mot_xuong(ob, 'spine_03')
 
 
-for f in (ba_lo, may_anh, cskv_phu_hieu, cskv_bang_ten):
+for f in (ba_lo, may_anh, hoa, cskv_phu_hieu, cskv_bang_ten):
     f()
 
 # ---- Giam luoi than, toc, giay ve ngan sach; anh chat lieu thu ve 1024 (than) / 512 (toc, giay, mat).
@@ -1068,6 +1086,206 @@ def bay(t):
     return ra
 
 
+# ---- DOT 3 ngay 14/10/2026, Phase 5: HOAT ANH DONG TAC + CU CHI TRO CHUYEN. Tu the cho trong he THAN NGUOI DUNG; ban do xoay ca
+# than khi can (truon: up sap; ngam sao: nam ngua; thien: ha chau xuong dat). Moi ham nhan t trong [0, 2 pi).
+def truon(t):
+    """Nam truon: hai tay luan phien vuon qua dau (than up sap thi la vuon ve truoc) roi keo ve; chan dap day so le."""
+    ra = {}
+    for ben, dau in (('l', 1), ('r', -1)):
+        pha = t if dau == 1 else t + math.pi
+        xoay_tay(ra, ben, vung=-2.55 - 0.45 * math.sin(pha), khuyu=0.45 + 0.55 * max(0.0, math.cos(pha)), nang=0.25)
+        xoay(ra, 'thigh_' + ben, [('Y', dau * 0.12), ('X', -0.25 - 0.35 * math.sin(pha))])
+        xoay(ra, 'calf_' + ben, [('X', 0.35 + 0.55 * max(0.0, math.sin(pha)))])
+    xoay(ra, 'head', [('X', -0.55)])
+    xoay(ra, 'spine_02', [('Z', 0.06 * math.sin(t))])
+    return ra
+
+
+def nhay(t):
+    """Nhay CO CHAN (mot luot): khuyu goi lay da -> bat len, co hai goi sat nguc, tay vung len -> duoi chan cham dat."""
+    tt = t / (2 * math.pi)
+    ra = dung_yen(0.0)
+    lay = muot(tt / 0.2) * (1 - muot((tt - 0.2) / 0.1))
+    co = muot((tt - 0.25) / 0.2) * (1 - muot((tt - 0.7) / 0.2))
+    for ben, dau in (('l', 1), ('r', -1)):
+        xoay(ra, 'thigh_' + ben, [('Y', dau * KHEP), ('X', -0.5 * lay - 1.25 * co)])
+        xoay(ra, 'calf_' + ben, [('X', 0.9 * lay + 1.9 * co)])
+        xoay_tay(ra, ben, vung=0.5 * lay - 1.6 * co, khuyu=0.2 + 0.9 * co, nang=0.2 * co)
+    xoay(ra, 'spine_01', [('X', 0.25 * lay + 0.2 * co)])
+    return ra
+
+
+def vuot(t):
+    """Lay da vuot chuong ngai (mot luot): buoc dai, tay trai chong xuong vat can, hai chan co gon sang mot ben roi duoi ra dap."""
+    tt = t / (2 * math.pi)
+    ra = dung_yen(0.0)
+    da = muot(tt / 0.25) * (1 - muot((tt - 0.3) / 0.1))
+    bay_ = muot((tt - 0.3) / 0.15) * (1 - muot((tt - 0.75) / 0.2))
+    xoay(ra, 'thigh_l', [('X', 0.55 * da - 1.3 * bay_), ('Y', 0.5 * bay_)])
+    xoay(ra, 'thigh_r', [('X', -0.6 * da - 1.1 * bay_), ('Y', 0.45 * bay_)])
+    for ben in 'lr':
+        xoay(ra, 'calf_' + ben, [('X', 0.5 * da + 1.7 * bay_)])
+    xoay_tay(ra, 'l', vung=-1.1 * da - 0.4 * bay_, khuyu=0.2, nang=0.35 * bay_)
+    xoay_tay(ra, 'r', vung=-1.4 * bay_ + 0.4 * da, khuyu=0.5, nang=0.9 * bay_)
+    xoay(ra, 'spine_01', [('X', 0.3 * da + 0.35 * bay_), ('Z', -0.25 * bay_)])
+    return ra
+
+
+def treo_du(t):
+    """Treo duoi du: hai tay gio cao nam day du, chan bung nhe, lac theo gio."""
+    ra = {}
+    for ben, dau in (('l', 1), ('r', -1)):
+        xoay_tay(ra, ben, vung=-0.45, nang=2.45, khuyu=0.75 + 0.05 * math.sin(t))
+        xoay(ra, 'thigh_' + ben, [('Y', dau * KHEP), ('X', -0.18 + 0.06 * math.sin(t + dau))])
+        xoay(ra, 'calf_' + ben, [('X', 0.25 + 0.08 * math.sin(t + dau))])
+    xoay(ra, 'head', [('X', 0.25)])
+    return ra
+
+
+def ngam_sao_nam(t):
+    """Ngam sao (NAM): nam ngua, hai tay gac duoi dau, mot chan co len, chan kia gac co chan len dau goi do."""
+    ra = {}
+    for ben in 'lr':
+        xoay_tay(ra, ben, nang=2.75, vung=-0.35, khuyu=2.45, xoay_trong=0.35)
+    xoay(ra, 'thigh_l', [('X', -0.95)])
+    xoay(ra, 'calf_l', [('X', 1.75)])
+    xoay(ra, 'thigh_r', [('X', -0.75), ('Y', 0.55)])
+    xoay(ra, 'calf_r', [('X', 0.55)])
+    xoay(ra, 'foot_r', [('X', 0.06 * math.sin(t * 2))])
+    xoay(ra, 'spine_02', [('X', 0.012 * math.sin(t))])
+    xoay(ra, 'head', [('X', 0.35)])
+    return ra
+
+
+def ngam_sao_nu(t):
+    """Ngam sao (NU): nam ngua, tay trai gac duoi dau, tay phai cam hoa dua len truoc mat ngam, hai chan bat cheo."""
+    ra = {}
+    xoay_tay(ra, 'l', nang=2.75, vung=-0.35, khuyu=2.45, xoay_trong=0.35)
+    xoay_tay(ra, 'r', vung=-1.35 + 0.04 * math.sin(t), khuyu=1.1, xoay_trong=0.45)
+    xoay(ra, 'thigh_l', [('Y', -0.12), ('X', -0.08)])
+    xoay(ra, 'thigh_r', [('Y', 0.16), ('X', -0.12)])
+    xoay(ra, 'calf_l', [('X', 0.08)])
+    xoay(ra, 'calf_r', [('X', 0.1)])
+    xoay(ra, 'spine_02', [('X', 0.012 * math.sin(t))])
+    xoay(ra, 'head', [('X', 0.3), ('Z', -0.12)])
+    return ra
+
+
+def vo(t):
+    """Vo: tan trung binh, dam thang luan phien hai tay, tay kia keo ve hong; than van theo cu dam."""
+    ra = {}
+    s_ = math.sin(t)
+    for ben, dau in (('l', 1), ('r', -1)):
+        ra_dam = max(0.0, dau * s_)
+        xoay(ra, 'thigh_' + ben, [('Y', -dau * 0.42), ('X', -0.55)])
+        xoay(ra, 'calf_' + ben, [('X', 0.85)])
+        xoay_tay(ra, ben, vung=-1.5 * ra_dam + 0.35 * (1 - ra_dam), khuyu=0.08 + 1.75 * (1 - ra_dam), xoay_trong=0.25 * ra_dam)
+    xoay(ra, 'spine_01', [('X', 0.12)])
+    xoay(ra, 'spine_02', [('Z', 0.22 * s_)])
+    return ra
+
+
+def nhay_mua(t):
+    """Nhay hien dai: lac hong, nhun goi theo nhip, hai tay song len xuong so le, dau gat theo nhac."""
+    ra = {}
+    for ben, dau in (('l', 1), ('r', -1)):
+        pha = 2 * t + (0 if dau == 1 else math.pi)
+        xoay(ra, 'thigh_' + ben, [('Y', dau * KHEP), ('X', -0.15 - 0.15 * max(0.0, math.sin(2 * t)))])
+        xoay(ra, 'calf_' + ben, [('X', 0.3 * max(0.0, math.sin(2 * t)))])
+        xoay_tay(ra, ben, nang=1.2 + 0.9 * math.sin(pha), vung=-0.4, khuyu=0.4 + 0.5 * math.cos(pha))
+    xoay(ra, 'spine_01', [('Z', 0.14 * math.sin(t)), ('Y', 0.1 * math.sin(t))])
+    xoay(ra, 'head', [('X', 0.08 * math.sin(4 * t))])
+    return ra
+
+
+def nhay_day(t):
+    """Nhay day: bat nhe hai chan (ban do nang than theo nhip), hai co tay quay tron ngang hong."""
+    ra = {}
+    nhun = max(0.0, math.cos(t))
+    for ben, dau in (('l', 1), ('r', -1)):
+        xoay(ra, 'thigh_' + ben, [('Y', dau * KHEP), ('X', -0.2 * nhun)])
+        xoay(ra, 'calf_' + ben, [('X', 0.35 * nhun)])
+        xoay_tay(ra, ben, nang=0.35 + 0.08 * math.sin(t), vung=-0.25 + 0.2 * math.cos(t), khuyu=1.1)
+        xoay(ra, 'hand_' + ben, [('X', 0.5 * math.sin(t))])
+    return ra
+
+
+def the_duc(t):
+    """The duc (bat nhay dang tay chan): tay tu xuoi len qua dau, chan dang ra roi khep lai."""
+    ra = {}
+    k = nhip(t)
+    for ben, dau in (('l', 1), ('r', -1)):
+        xoay(ra, 'thigh_' + ben, [('Y', -dau * 0.32 * k + dau * KHEP * (1 - k))])
+        xoay_tay(ra, ben, nang=2.9 * k, khuyu=0.1)
+    return ra
+
+
+def yoga(t):
+    """Yoga - tu the cai cay: dung mot chan, ban chan kia ap vao dui trong, hai tay chap len qua dau; tho cham."""
+    ra = {}
+    xoay(ra, 'thigh_l', [('Y', KHEP)])
+    xoay(ra, 'thigh_r', [('Y', -0.95), ('X', -0.55)])
+    xoay(ra, 'calf_r', [('X', 2.25)])
+    for ben in 'lr':
+        xoay_tay(ra, ben, nang=2.95, vung=-0.1, khuyu=0.35, xoay_trong=0.55)
+    xoay(ra, 'spine_02', [('X', 0.015 * math.sin(t)), ('Z', 0.02 * math.sin(t * 0.5))])
+    return ra
+
+
+def thien(t):
+    """Ngoi thien kiet gia: hai dui mo ra ngang, cang chan bat cheo, hai ban tay up tren dau goi; lung thang, tho cham."""
+    ra = {}
+    for ben, dau in (('l', 1), ('r', -1)):
+        xoay(ra, 'thigh_' + ben, [('X', -1.45), ('Z', dau * 0.75)])
+        xoay(ra, 'calf_' + ben, [('X', 2.35), ('Y', dau * 0.25)])
+        xoay_tay(ra, ben, vung=-0.75, khuyu=0.75, nang=0.32, xoay_trong=0.15)
+    xoay(ra, 'spine_02', [('X', 0.02 * math.sin(t))])
+    xoay(ra, 'head', [('X', 0.12)])
+    return ra
+
+
+def ke_chuyen(t):
+    """Ke chuyen: dua hai tay ra truoc, mo rong roi khep lai nhu dang ta hinh dang mot vat; dau gat."""
+    ra = dung_yen(t)
+    for ben, dau in (('l', 1), ('r', -1)):
+        xoay_tay(ra, ben, vung=-0.85 - 0.15 * math.sin(2 * t + dau), khuyu=1.05 + 0.2 * math.sin(3 * t), nang=0.35 + 0.3 * math.sin(2 * t), xoay_trong=-0.1)
+    xoay(ra, 'head', [('X', 0.08 * math.sin(3 * t)), ('Z', 0.1 * math.sin(t))])
+    return ra
+
+
+def bat_ngo(t):
+    """Bat ngo (mot luot): giat lui, hai tay dua len gan mat, mieng ha; roi ha tay."""
+    ra = dung_yen(0.0)
+    tt = t / (2 * math.pi)
+    k = muot(tt / 0.15) * (1 - muot((tt - 0.75) / 0.25))
+    for ben in 'lr':
+        xoay_tay(ra, ben, vung=-1.25 * k, khuyu=0.1 + 1.9 * k, xoay_trong=0.35 * k)
+    xoay(ra, 'spine_01', [('X', -0.15 * k)])
+    xoay(ra, 'head', [('X', -0.18 * k)])
+    return ra
+
+
+def cuoi_lon(t):
+    """Cuoi ha ha: nga dau ra sau, vai rung nhanh, mot tay om bung, tay kia vo nhe vao dui."""
+    ra = dung_yen(t)
+    rung = math.sin(t * 8)
+    xoay_tay(ra, 'l', vung=-0.55, khuyu=1.55, xoay_trong=0.6)
+    xoay_tay(ra, 'r', vung=-0.25 + 0.25 * max(0.0, math.sin(t * 4)), khuyu=0.25 + 0.3 * max(0.0, math.sin(t * 4)), nang=0.2)
+    xoay(ra, 'spine_02', [('X', -0.12 + 0.03 * rung)])
+    xoay(ra, 'spine_03', [('X', 0.04 * rung)])
+    xoay(ra, 'head', [('X', -0.35 + 0.05 * rung)])
+    return ra
+
+
+def vay_xa(t):
+    """Goi nguoi quen tu xa: gio CAO tay phai qua dau, vay rong qua lai; tay trai khum gan mieng nhu dang goi."""
+    ra = dung_yen(t)
+    xoay_tay(ra, 'r', nang=2.85 + 0.25 * math.sin(t * 3), khuyu=0.15, vung=-0.2)
+    xoay_tay(ra, 'l', vung=-1.0, khuyu=1.9, xoay_trong=0.5)
+    xoay(ra, 'head', [('X', -0.08)])
+    return ra
+
+
 DI = lambda t: buoc(t, 0.42, 0.26, 0.75, 0.12, nga=0.03)
 tao_hanh_dong('dung', 48, dung_yen)
 tao_hanh_dong('di', 24, DI)
@@ -1088,6 +1306,22 @@ tao_hanh_dong('chao', 60, chao)
 tao_hanh_dong('leo-rao', 30, leo_rao)
 tao_hanh_dong('tho-doc', 32, tho_doc)
 tao_hanh_dong('bay', 48, bay)
+# Dot 3 ngay 14/10/2026, Phase 5 - ten la HOP DONG voi `HOAT_ANH_DOT_3` / `DAI_MOT_LUOT` trong src/loi/nhan-vat-that.ts.
+tao_hanh_dong('truon', 28, truon)
+tao_hanh_dong('nhay', 22, nhay)
+tao_hanh_dong('vuot', 30, vuot)
+tao_hanh_dong('treo-du', 48, treo_du)
+tao_hanh_dong('ngam-sao', 96, ngam_sao_nu if NU else ngam_sao_nam)
+tao_hanh_dong('vo', 32, vo)
+tao_hanh_dong('nhay-mua', 48, nhay_mua)
+tao_hanh_dong('nhay-day', 14, nhay_day)
+tao_hanh_dong('the-duc', 24, the_duc)
+tao_hanh_dong('yoga', 96, yoga)
+tao_hanh_dong('thien', 96, thien)
+tao_hanh_dong('ke-chuyen', 72, ke_chuyen)
+tao_hanh_dong('bat-ngo', 36, bat_ngo)
+tao_hanh_dong('cuoi-lon', 48, cuoi_lon)
+tao_hanh_dong('vay-xa', 48, vay_xa)
 
 for o in bpy.data.objects:
     if o.type == 'MESH':

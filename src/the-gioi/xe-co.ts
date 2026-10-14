@@ -13,13 +13,15 @@ import { KICH_XE, laHaiBanh, loaiXeTuDong, mauXeTuDong, type LoaiXe } from '../l
 import { canMuBaoHiem } from '../loi/nhan-vat-that';
 import { daiTuyen, diemTrenTuyen, quangQuaLai } from '../loi/tuyen-duong';
 import type { Duong } from './duong-nha';
-import type { BoXe } from './mo-hinh-xe';
+import { dongXe, type BoXe } from './mo-hinh-xe';
 import { dungNhanVat, dungOTo, dungXe } from './nhan-vat';
 import { ganDenXe, type DenXe } from './den-xe';
 
 interface Xe {
   ma: number; diem: Array<[number, number]>; dai: number; rongDuong: number; loai: LoaiXe; hinh: THREE.Group; nguoiLai: THREE.Group | null;
   quang: number; toc: number; tocDeu: number; ket: TrangThaiKet; x: number; z: number; gan: boolean; dangDung: boolean;
+  /** Giây còn đậu GHÉ QUÁN (đợt 3 Phase 11) + quán vừa ghé (không ghé lại cho tới khi đi xa). */
+  dauGhe: number; daGhe: number;
 }
 
 export interface LopXe {
@@ -29,6 +31,8 @@ export interface LopXe {
   capNhat: (dt: number, tam: THREE.Vector3, caoTai: (x: number, z: number) => number, vatCanNgoai: readonly VatCan[], nganSach: number) => void;
   /** Xe đang ở gần người chơi dưới dạng vật cản (cho xe của người chơi). */
   vatCan: () => VatCan[];
+  /** Đợt 3 Phase 11: các điểm quán nước + hàm nhận khách (true = quán còn ghế, xe đậu lại 30 giây, người lái đi vào quán). */
+  datGhe: (quan: Array<{ x: number; z: number }>, nhan: (x: number, z: number) => boolean) => void;
   /** Bật / tắt đèn của mọi xe (mọi xe tự động đều có người lái) - 18:00 tới 06:00. */
   datDen: (bat: boolean) => void;
   soDo: () => { hien: number; dangDung: number; loai: Record<string, number>; gan: Array<{ x: number; z: number; fx: number; fz: number; toc: number; loai: string }> };
@@ -73,14 +77,17 @@ export const dungXeCo = (duong: Duong[], boXe: BoXe = {}, toiDa = 30): LopXe => 
       nhom.add(hinh);
       xe.push({
         ma, diem: t.diem, dai: t.dai, rongDuong: t.rong, loai, hinh, nguoiLai, quang: bam(i, luot, 33) * t.dai * 2,
-        tocDeu: TOC_XE[loai] * (0.85 + bam(i, luot, 32) * 0.3), toc: 0, ket: { ket: 0, luot: 0 }, x: 0, z: 0, gan: false, dangDung: false,
+        tocDeu: TOC_XE[loai] * (0.85 + bam(i, luot, 32) * 0.3), toc: 0, ket: { ket: 0, luot: 0 }, x: 0, z: 0, gan: false, dangDung: false, dauGhe: 0, daGhe: -1,
       });
     }
   }
   const dangGan: VatCan[] = [];
+  let quanGhe: Array<{ x: number; z: number }> = [];
+  let nhanKhach: ((x: number, z: number) => boolean) | null = null;
   return {
     nhom,
     soXe: xe.length,
+    datGhe(q, nhan) { quanGhe = q; nhanKhach = nhan; },
     datDen(bat) { for (const d of denXe) d.dat(bat); },
     capNhat(dt, tam, caoTai, vatCanNgoai, nganSach) {
       // Vật cản của lượt này: người + người chơi + các xe đang ở gần (vị trí của khung hình trước - lệch một nhịp không đáng kể).
@@ -93,7 +100,16 @@ export const dungXeCo = (duong: Duong[], boXe: BoXe = {}, toiDa = 30): LopXe => 
         // Hướng CHẠY (đơn vị) và bên phải của nó; xe lệch sang phải tim đường.
         const fx = -Math.sin(p.huong) * chieu;
         const fz = -Math.cos(p.huong) * chieu;
-        const lech = lechLan(x.rongDuong, laHaiBanh(x.loai));
+        // GHÉ QUÁN: xe máy (không phải xe đạp) đi ngang trước một quán, chưa ghé quán đó: 35% tấp vào lề đậu 30 giây, người lái đi
+        // bộ vào quán ngồi uống (lớp `quan-cho.ts` lo người đi bộ), xong quay ra đi tiếp.
+        if (x.gan && x.dauGhe <= 0 && nhanKhach && x.loai.startsWith('xe-may')) {
+          const qi = quanGhe.findIndex((q) => Math.hypot(q.x - x.x, q.z - x.z) < 9);
+          if (qi >= 0 && qi !== x.daGhe) {
+            x.daGhe = qi;
+            if (bam(x.ma, qi, 61) < 0.35 && nhanKhach(x.x, x.z)) x.dauGhe = 30;
+          }
+        }
+        const lech = x.dauGhe > 0 ? x.rongDuong / 2 - 0.55 : lechLan(x.rongDuong, laHaiBanh(x.loai));
         x.x = p.x - fz * lech;
         x.z = p.z + fx * lech;
         const kc = Math.hypot(x.x - tam.x, x.z - tam.z);
@@ -105,7 +121,8 @@ export const dungXeCo = (duong: Duong[], boXe: BoXe = {}, toiDa = 30): LopXe => 
           capNhatKet(x.ket, chan, dt);
           dangGan.push({ x: x.x, z: x.z, r: kich.dai * 0.42, ma: x.ma, la: 'xe' });
         } else { x.ket.ket = 0; x.ket.luot = 0; }
-        x.toc = tocKe(x.toc, x.tocDeu, Boolean(chan), dt);
+        x.toc = x.dauGhe > 0 ? Math.max(0, x.toc - 6 * dt) : tocKe(x.toc, x.tocDeu, Boolean(chan), dt);
+        if (x.dauGhe > 0) x.dauGhe -= dt;
         x.dangDung = x.gan && x.toc < 0.3;
         x.quang += x.toc * dt;
         x.hinh.visible = kc < 700;
@@ -118,7 +135,9 @@ export const dungXeCo = (duong: Duong[], boXe: BoXe = {}, toiDa = 30): LopXe => 
         x.hinh.position.set(x.x, Math.max(caoTai(x.x, x.z), (hT + hS) / 2), x.z);
         x.hinh.rotation.order = 'YXZ';
         x.hinh.rotation.set(Math.atan2(hT - hS, 2 * L), Math.atan2(-fx, -fz), 0);
-        if (x.nguoiLai) x.nguoiLai.visible = kc < 90;
+        dongXe(x.hinh, x.quang, 0);
+        // Đang đậu ghé quán: người lái đã xuống xe (đang ngồi trong quán) - ẩn hình người trên yên.
+        if (x.nguoiLai) x.nguoiLai.visible = kc < 90 && x.dauGhe <= 0;
       }
     },
     vatCan: () => dangGan,

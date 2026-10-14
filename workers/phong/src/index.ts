@@ -1,0 +1,65 @@
+/**
+ * PHÒNG CHƠI NHIỀU NGƯỜI (đợt 3 ngày 14/10/2026, Phase 16). Một Durable Object cho mỗi ô khu vực 600 m (`tenPhong`), tối đa
+ * `TOI_DA` người. Dùng WebSocket HIBERNATION: phòng ngủ khi không ai gửi gì - không tốn thời lượng tính toán.
+ * Máy chủ KHÔNG lưu gì xuống đĩa: chỉ chuyển tiếp vị trí / câu mẫu giữa những người cùng phòng; lọc tên; giới hạn 8 tin / giây / người.
+ * Đường: GET /phong/<ten-phong> (Upgrade: websocket). Nguồn gốc chỉ nhận 3d.xanuicam.vn, ubnd-3d.pages.dev và localhost.
+ */
+import { DurableObject } from 'cloudflare:workers';
+import { kiemTin, locHinh, locTen } from './loc';
+
+interface Env { PHONG: DurableObjectNamespace<PhongChoi> }
+const TOI_DA = 40;
+const NGUON_DUOC = [/^https:\/\/3d\.xanuicam\.vn$/, /^https:\/\/([a-z0-9-]+\.)?ubnd-3d\.pages\.dev$/, /^http:\/\/localhost(:\d+)?$/];
+
+interface The { id: number; ten: string; hinh: Record<string, string | number>; tin: number; moc: number }
+
+export class PhongChoi extends DurableObject<Env> {
+  private dem = 0;
+  async fetch(req: Request): Promise<Response> {
+    if (this.ctx.getWebSockets().length >= TOI_DA) return new Response('phong day', { status: 503 });
+    const cap = new WebSocketPair();
+    const [khach, may] = Object.values(cap);
+    this.dem += 1;
+    const the: The = { id: Date.now() % 100000 * 100 + (this.dem % 100), ten: `Du khách ${this.dem}`, hinh: {}, tin: 0, moc: Date.now() };
+    this.ctx.acceptWebSocket(may);
+    may.serializeAttachment(the);
+    // Người mới nhận danh sách người đang có.
+    const dang = this.ctx.getWebSockets().filter((w) => w !== may).map((w) => w.deserializeAttachment() as The).map((t) => ({ id: t.id, ten: t.ten, hinh: t.hinh }));
+    may.send(JSON.stringify({ t: 'chao-mung', id: the.id, dang }));
+    return new Response(null, { status: 101, webSocket: khach });
+  }
+  private phat(tu: WebSocket, tin: unknown): void {
+    const s = JSON.stringify(tin);
+    for (const w of this.ctx.getWebSockets()) if (w !== tu) { try { w.send(s); } catch { /* đã đóng */ } }
+  }
+  async webSocketMessage(ws: WebSocket, tho: string | ArrayBuffer): Promise<void> {
+    if (typeof tho !== 'string') return;
+    const the = ws.deserializeAttachment() as The;
+    const bay = Date.now();
+    if (bay - the.moc > 1000) { the.moc = bay; the.tin = 0; }
+    the.tin += 1;
+    if (the.tin > 8) { ws.serializeAttachment(the); return; }
+    const tin = kiemTin(tho);
+    if (!tin) return;
+    if (tin.t === 'chao') { the.ten = locTen(tin.ten, the.id % 1000); the.hinh = locHinh(tin.hinh); ws.serializeAttachment(the); this.phat(ws, { t: 'vao', id: the.id, ten: the.ten, hinh: the.hinh }); ws.send(JSON.stringify({ t: 'ten', ten: the.ten })); return; }
+    ws.serializeAttachment(the);
+    this.phat(ws, { ...tin, id: the.id });
+  }
+  async webSocketClose(ws: WebSocket): Promise<void> {
+    const the = ws.deserializeAttachment() as The;
+    this.phat(ws, { t: 'ra', id: the.id });
+  }
+  async webSocketError(ws: WebSocket): Promise<void> { await this.webSocketClose(ws); }
+}
+
+export default {
+  async fetch(req: Request, env: Env): Promise<Response> {
+    const url = new URL(req.url);
+    const m = url.pathname.match(/^\/phong\/(o-?\d+_-?\d+)$/);
+    if (!m) return new Response('khong co', { status: 404 });
+    if (req.headers.get('Upgrade') !== 'websocket') return new Response('can websocket', { status: 426 });
+    const nguon = req.headers.get('Origin') ?? '';
+    if (!NGUON_DUOC.some((r) => r.test(nguon))) return new Response('nguon khong duoc phep', { status: 403 });
+    return env.PHONG.get(env.PHONG.idFromName(m[1])).fetch(req);
+  },
+};

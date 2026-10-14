@@ -3,6 +3,7 @@
  * địa hình và từng loài; ô nào xa hơn tầm cây của mức đồ hoạ thì ẩn cả ô. Mô hình cây thật (mục 6.3) thay vào `HINH` sau.
  */
 import * as THREE from 'three';
+import { ganGio } from './gio-nuoc';
 import { CAC_LOAI, sinhCay, type Cay, type DauVaoCay, type LoaiCay } from '../loi/cay';
 
 /** Ô cây NHỎ hơn ô địa hình (16 ô lưới = 480 m): ẩn theo khoảng cách chỉ hiệu quả khi ô nhỏ so với tầm vẽ. */
@@ -79,7 +80,8 @@ export const dungCay = (v: DauVaoCay, that: Partial<Record<LoaiCay, THREE.Buffer
   nhom.name = 'cay';
   const vl = new THREE.MeshLambertMaterial({ vertexColors: true });
   // Lá của mô hình thật là mặt phẳng một lớp -> vẽ hai mặt.
-  const vlThat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  // Tán cây đung đưa nhẹ theo gió (đợt 3 Phase 7) - độ dẻo thấp, gốc + thân gần như đứng yên (biên độ theo bình phương độ cao).
+  const vlThat = ganGio(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 9, 0.22);
   const hinh = Object.fromEntries(CAC_LOAI.map((l) => [l, HINH[l]()])) as Record<LoaiCay, THREE.BufferGeometry>;
   interface Lo { luoi: THREE.InstancedMesh; ds: Cay[]; loai: LoaiCay }
   const o: Array<{ g: THREE.Group; x: number; z: number; lo: Lo[] }> = [];

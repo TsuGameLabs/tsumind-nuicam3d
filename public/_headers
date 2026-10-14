@@ -6,7 +6,7 @@
 # X-Robots-Tag noindex: ranh gioi con la du lieu TAM, chua duoc nguoi co tham quyen duyet cong bo. Go dong nay (cung meta
 # robots o hai tep HTML va robots.txt) CHI khi ban do da duoc duyet.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: wss://ban-do-3d-phong.dieuhanhcongviecxanuicam.workers.dev; worker-src 'self' blob:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
