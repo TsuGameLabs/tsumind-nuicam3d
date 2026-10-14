@@ -118,3 +118,10 @@ danh, công tắc âm thanh nền. `GET /api/ban-do-3d/public` chỉ THÊM trư�
 - Phase 5 (hoạt ảnh: trườn, nhảy co chân, vượt, thả dù, ngắm sao, võ, nhảy, nhảy dây, thể dục, yoga, thiền, cử chỉ hội thoại) CHƯA bắt đầu - mẫu khai báo: `tao_hanh_dong` + `HOAT_ANH_MOI` trong `src/loi/nhan-vat-that.ts`.
 - Bánh xe quay tới / lùi dời sang Phase 6 (lưới bánh gộp chung thân xe).
 - CẦN NGƯỜI DÙNG XÁC NHẬN: tuyến "Đường lên Núi Cấm - Chùa Vạn Linh" do agent tự dò (6 đoạn OSM, 5,5 km từ ĐT 948).
+
+### Kết quả lượt chạy lại 6 bộ (15/10, sau các sửa cuối)
+- XANH: phase-7, dot2-phase-3, dot3-phase-2 (đáp dù lần này đạt).
+- ĐỎ cần xử lý trước khi phát hành:
+  1. phase-4 mục "PHƯƠNG TIỆN: bảy loại xe" - hết giờ 20 s ở `waitForFunction` LẦN THỨ HAI (đỏ cả khi không sửa nguồn giữa lượt => lỗi thật). Nghi: phép thử chọn xe bằng menu cũ / chờ một trạng thái mà Phase 2 đổi (nhãn nút xe "Chọn phương tiện", hoặc xe nghiêng / vật cản đường). Đọc `tools/thu/phase-4.mjs` mục xe.
+  2. dot2-phase-2 "nhả tay: nhân vật TỰ chạy tiếp - 0,9 m mỗi nhịp" (cần > 1 m): chạy tự động chậm hơn - nghi chạm bó vỉa / vật cản đường thật ở điểm xuất phát giữa ĐT 948. Đo lại tốc độ thật.
+  3. dot3-phase-3 giật 5,5 cm (ngưỡng 5): sát ngưỡng, dao động theo số khung/giây; xem các khung giật (có phải lúc qua mặt nút giao) trước khi nới ngưỡng.
