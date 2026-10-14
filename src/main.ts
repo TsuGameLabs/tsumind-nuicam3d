@@ -17,7 +17,7 @@ import { dungDuong, dungNha, type Duong, type Nha } from './the-gioi/duong-nha';
 import { doRung, type LoaiCay } from './loi/cay';
 import { taoAmThanh } from './am-thanh';
 import { buocMet, taoAmThanh2 } from './am-thanh-2';
-import { thongTinDonVi, tuMayChu } from './loi/dia-danh-may-chu';
+import { noiDungTroChoi, thongTinDonVi, tuMayChu } from './loi/dia-danh-may-chu';
 import { dungDiaDanh } from './the-gioi/dia-danh';
 import { dungNhanVat, dungOTo, dungXe, type NhanVat } from './the-gioi/nhan-vat';
 import { CAC_LOAI_XE, NHAN_PT, THU_TU_PT, coBanDap, hieuLuc, keTiep, laHaiBanh, mauXeNguoiChoi, type LoaiXe, type PhuongTien } from './loi/phuong-tien';
@@ -135,6 +135,8 @@ const khoiDong = async (): Promise<void> => {
   const caoMat = (x: number, z: number) => matDi(x, z) ?? caoTai(d, x, z);
   khoetLongHo(d, dlNuoc.ho);
   const nuoc = taoLopNuoc(dlNuoc.ho);
+  // Câu CSKV + câu mẫu từ CMS nằm TRONG vỏ `{ data }` - đọc thẳng `dlMayChu.cskv` thì luôn rỗng.
+  const noiDungMayChu = noiDungTroChoi(dlMayChu);
   const tuMay = tuMayChu(dlMayChu, { goc: mt.gocUtm, caoTai: (x, z) => caoTai(d, x, z), trongXa: (x, z) => trongXa(ranh, x, z) });
   const poi = tuMay.length ? tuMay : dlPoi.diem;
   const nguonPoi = tuMay.length ? 'may-chu' : 'tep-tam';
@@ -478,8 +480,7 @@ const khoiDong = async (): Promise<void> => {
   const laMayDev = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
   const PHONG_URL = kiosk || thamSo.get('nhieu') === '0' || (laMayDev && thamSo.get('nhieu') !== '1') ? null : 'wss://ban-do-3d-phong.dieuhanhcongviecxanuicam.workers.dev';
   const cauMau = (): string[] => {
-    const tu = (dlMayChu as { cauMau?: unknown } | null)?.cauMau;
-    return Array.isArray(tu) && tu.length ? (tu as string[]) : CAU_MAU_MAC_DINH;
+    return noiDungMayChu.cauMau ?? CAU_MAU_MAC_DINH;
   };
   const oTen = hoi<HTMLInputElement>('#nv-ten');
   try { oTen.value = kho?.getItem('ban-do-3d.ten') ?? ''; } catch { /* riêng tư */ }
@@ -994,7 +995,7 @@ const khoiDong = async (): Promise<void> => {
   let cskvDangNoi: (typeof dsCskv)[number] | null = null;
   hoi('#hoi-thoai-tiep').addEventListener('click', () => { if (cskvDangNoi) { cskvDangNoi.cau += 1; hoi('#hoi-thoai-chu').textContent = t(cauThu(cskvDangNoi.cau, dlMayChuCskv)); } });
   hoi('#hoi-thoai-dong').addEventListener('click', () => { hoiThoai.hidden = true; if (cskvDangNoi) cskvDangNoi.chao = 99; });
-  const dlMayChuCskv: string[] | null = Array.isArray((dlMayChu as { cskv?: unknown } | null)?.cskv) ? ((dlMayChu as { cskv: string[] }).cskv) : null;
+  const dlMayChuCskv = noiDungMayChu.cskv;
 
   // Bản đồ lớn: bấm vào bản đồ nhỏ để mở; bấm một điểm TRONG xã để dịch chuyển tới đó.
   const hopBanDo = hoi<HTMLDialogElement>('#ban-do-lon');

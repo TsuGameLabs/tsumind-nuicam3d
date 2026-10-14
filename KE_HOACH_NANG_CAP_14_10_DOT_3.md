@@ -120,13 +120,13 @@ danh, công tắc âm thanh nền. `GET /api/ban-do-3d/public` chỉ THÊM trư�
 | 12 | XONG 15/10 | CSKV đứng ở cơ quan + công an (tối đa 8 điểm) nói câu theo lượt (`loi/cskv.ts`, câu từ CMS nếu có), Checkin (tạo dáng + chụp) và Album trong IndexedDB (tối đa 40, đầy xoá ảnh cũ nhất). |
 | 13 | XONG 15/10 | Cáp treo theo OSM way 1189688529 (`tools/geo/dung-cap-treo.mjs`, 2 ga + trụ 20 m, cáp võng, cabin chạy vòng), nút "Lên cáp treo" ở ga; đèn đường + cột điện + dây, bảng tên địa danh, lan can Thuỷ Liêm (vật cản). |
 | 14 | XONG 15/10 | `src/am-thanh-2.ts`: bước chân, tiếng máy xe theo tốc độ, thở dốc sau khi chạy lâu, chợ / chùa theo vị trí (PannerNode), nhạc nền ngũ cung; hai thanh âm lượng. Không tải tệp âm thanh nào. |
-| 15 | MÃ XONG, CHỜ CỔNG ubnd | Repo `ubnd` nhánh `feat/ban-do-3d-cau-hinh-tro-choi` (f3975890e): migration 227 `cms.cau_hinh_3d`, GET/PUT `/ban-do-3d/cau-hinh[/:khoa]`, public `?kem=don-vi` thêm `cskv` / `cauMau`, thẻ "Nội dung trò chơi" ở quantri./cms/map-3d. Phép thử backend 17 + quantri 7 xanh. |
+| 15 | XONG, ĐÃ PHÁT HÀNH 15/10 (ubnd PR #1063) | Repo `ubnd`: migration 227 `cms.cau_hinh_3d`, GET/PUT `/ban-do-3d/cau-hinh[/:khoa]`, public `?kem=don-vi` thêm `cskv` / `cauMau`, thẻ "Nội dung trò chơi" ở quantri./cms/map-3d. Phép thử backend 17 + quantri 7 xanh. |
 | 16 | XONG 15/10 | Worker `workers/phong` (Durable Objects SQLite, gói miễn phí) tại `wss://ban-do-3d-phong.dieuhanhcongviecxanuicam.workers.dev`: một phòng mỗi ô 600 m, chặn nguồn lạ (403), lọc tên ở máy chủ (`loc.ts`), chỉ câu mẫu (phím T). Trình duyệt gửi 3 lần / giây khi có đổi, nội suy người khác, phòng đầy / mất mạng tự chơi một mình 2 phút. Máy dev (localhost) không tự nối - `?nhieu=1` mới nối. Phép thử dùng máy chủ GIẢ (`routeWebSocket`). |
 | 17 | XONG 15/10 | Hồi quy 13 bộ trình duyệt xanh. Đo ba mức (`tools/thu/do-hieu-nang.mjs`, `do-lop.mjs`): đèn + cột toàn xã tốn 38.760 tam giác ở mức Thấp, lan can Thuỷ Liêm 9.456 dù cách vài km => nay chỉ vẽ trong 200 / 320 / 480 m quanh người chơi (Thấp 219k -> 172k). Bảng số ở README "Kết quả đo (15/10/2026)". |
 
 ## TRẠNG THÁI CUỐI ĐỢT 3 (15/10/2026)
 - Production `3d.xanuicam.vn`: Phase 1-14, 16, 17 (nhánh `dot3-phase-5-16` đã vào main).
-- Phase 15 (repo `ubnd`): xem bảng trên - cần `verify-local.sh --push` rồi PR / merge; trước khi lên, trò chơi dùng câu mặc định.
+- Phase 15: ubnd PR #1063 đã merge, Render đã boot (tuyến `/api/ban-do-3d/cau-hinh` trả 401 khi chưa đăng nhập). BẪY đã sửa: câu CMS nằm TRONG vỏ `{ data }` - đọc `dlMayChu.cskv` thẳng thì luôn rỗng (`noiDungTroChoi`).
 - CẦN NGƯỜI DÙNG XÁC NHẬN: tuyến "Đường lên Núi Cấm - Chùa Vạn Linh" do agent tự dò (6 đoạn OSM, 5,5 km từ ĐT 948).
 - CHƯA ĐO trên máy thật / điện thoại sau đợt 3: mức Vừa nay có bóng đổ (tam giác x2 vì lượt vẽ bóng). "Tự động" tự hạ khi < 24 khung/giây.
 - Lưới đường (89 nghìn tam giác toàn xã, từ Phase 3) là lớp nặng nhất ở mức Thấp - ứng viên LOD nếu điện thoại yếu.

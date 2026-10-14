@@ -43,6 +43,20 @@ const bocVo = (tho: unknown): { diaDanh: unknown[]; donVi: unknown[] } => {
   return { diaDanh: Array.isArray(trong?.diaDanh) ? trong.diaDanh : [], donVi: Array.isArray(trong?.donVi) ? trong.donVi : [] };
 };
 
+/**
+ * NỘI DUNG TRÒ CHƠI từ CMS (đợt 3 Phase 15): câu CSKV và bảng câu mẫu, nằm TRONG vỏ `{ data: {...} }` như `diaDanh` / `donVi`.
+ * Thiếu / sai kiểu = null (trò chơi dùng bộ câu mặc định). Chỉ giữ chuỗi khác rỗng. THUẦN.
+ */
+export const noiDungTroChoi = (tho: unknown): { cskv: string[] | null; cauMau: string[] | null } => {
+  const trong = Array.isArray(tho) ? null : ((tho as any)?.data ?? tho);
+  const ds = (v: unknown): string[] | null => {
+    if (!Array.isArray(v)) return null;
+    const kq = v.filter((x): x is string => typeof x === 'string' && x.trim() !== '').map((x) => x.trim());
+    return kq.length ? kq : null;
+  };
+  return { cskv: ds(trong?.cskv), cauMau: ds(trong?.cauMau) };
+};
+
 /** Hai đơn vị cách nhau dưới ngần này mét là CÙNG một toà nhà: gộp thành một điểm, liệt kê các đơn vị trong bảng thông tin. */
 export const BAN_KINH_GOP = 30;
 /** Địa danh nhập tay nằm trong tầm này của một đơn vị VÀ trùng tên thì nhường cho đơn vị (dữ liệu `/cms/ban-do` là nguồn chính). */

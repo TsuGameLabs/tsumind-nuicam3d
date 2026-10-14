@@ -17,6 +17,7 @@ import { amTheoKhoangCach, buocMet, tanSoMay } from '../../am-thanh-2';
 import { nenGui, noiSuy } from '../../giao-dien/nhieu-nguoi';
 import { kiemTin, locHinh, locTen, tenPhong } from '../../../workers/phong/src/loc';
 import { KHUNG_BONG, doSaoHien, khopO } from '../../the-gioi/mat-troi';
+import { noiDungTroChoi } from '../dia-danh-may-chu';
 
 const phang = { caoTai: () => 5, docTai: () => 0.5, cam: () => false };
 
@@ -205,5 +206,16 @@ describe('Phase 16 - nhiều người chơi', () => {
     const v = noiSuy(0, 10, 0.1);
     expect(v).toBeGreaterThan(0);
     expect(v).toBeLessThan(10);
+  });
+});
+
+describe('Phase 15 - nội dung trò chơi từ CMS', () => {
+  it('đọc câu CSKV / câu mẫu TRONG vỏ { data } của máy chủ; thiếu hoặc sai kiểu thì null', () => {
+    const tho = { status: 'success', data: { diaDanh: [], donVi: [], cskv: ['Chào bạn', ' ', 'Mời vào'], cauMau: ['Xin chào'] } };
+    expect(noiDungTroChoi(tho)).toEqual({ cskv: ['Chào bạn', 'Mời vào'], cauMau: ['Xin chào'] });
+    expect(noiDungTroChoi({ data: { diaDanh: [] } })).toEqual({ cskv: null, cauMau: null });
+    expect(noiDungTroChoi({ data: { cskv: 'x', cauMau: [1, 2] } })).toEqual({ cskv: null, cauMau: null });
+    expect(noiDungTroChoi(null)).toEqual({ cskv: null, cauMau: null });
+    expect(noiDungTroChoi([{ ten: 'a' }])).toEqual({ cskv: null, cauMau: null });
   });
 });

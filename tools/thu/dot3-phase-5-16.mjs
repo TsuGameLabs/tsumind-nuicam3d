@@ -8,7 +8,7 @@
  *  - am:      bật âm thanh + nhạc nền không lỗi JS.
  *  - nhieu:   máy chủ phòng GIẢ (routeWebSocket): người chơi khác hiện ra, câu chào (phím T) gửi đúng chỉ số.
  */
-import { chay, kiem, moi, doLai, cach, ANH, br, GOC, sanSang } from './chung.mjs';
+import { chay, kiem, moi, doLai, cach, ANH, br, GOC, sanSang, duLieu } from './chung.mjs';
 
 const KHO = { 'ban-do-3d.da-xem-huong-dan': '1', 'ban-do-3d.do-hoa': 'thap', 'ban-do-3d.nhan-vat': '{"gioiTinh":"nu"}' };
 const KHO_CAO = { ...KHO, 'ban-do-3d.do-hoa': 'cao' };
@@ -114,6 +114,13 @@ await chay({
     await choTg(p, 2);
     await p.keyboard.up('KeyW');
     kiem(await p.evaluate(() => document.querySelector('#am-thanh').checked), 'bật âm thanh và nhạc nền, đi bộ có tiếng bước - không lỗi JS');
+    await p.context().close();
+  },
+  async cms() {
+    console.log('NỘI DUNG TRÒ CHƠI TỪ CMS (Phase 15): câu mẫu nằm trong vỏ { data } của máy chủ');
+    const p = await moi(DUONG, { kho: KHO, mayChu: duLieu('ban-do-3d-public-noi-dung.json') });
+    const muc = await p.evaluate(() => [...document.querySelectorAll('#cau-mau + .menu [role="menuitemradio"]')].map((b) => b.textContent.trim()));
+    kiem(muc.join('|') === 'Chào từ CMS!|Câu mẫu thứ hai', 'menu "Chào" dùng câu mẫu từ CMS', muc.join('|'));
     await p.context().close();
   },
   async nhieu() {
