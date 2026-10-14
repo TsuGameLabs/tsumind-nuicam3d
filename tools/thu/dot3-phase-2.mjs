@@ -60,8 +60,11 @@ await chay({
     kiem(await p.evaluate(() => [...document.querySelectorAll('#doi-che-do + .menu [role="menuitemradio"]')].find((b) => b.textContent === 'Bay tự do').getAttribute('aria-disabled') === 'true'), 'đang thả dù: mục "Bay tự do" bị khoá');
     await p.keyboard.press('Escape');
     if (ANH) await p.screenshot({ path: `${ANH}/dot3-p2-tha-du.png` });
+    const vet = [];
+    for (let k = 0; k < 600; k += 1) { const v = await p.evaluate(() => window.__do && window.__do.du); if (!v) break; vet.push(v); await p.waitForTimeout(500); }
     await p.waitForFunction(() => window.__do && window.__do.du === null, null, { timeout: 300000 });
     const d4 = await doLai(p);
+    console.log('  vết dù:', JSON.stringify([vet[0], vet[vet.length - 1]]), 'trước dù', JSON.stringify(truocDu), 'sau', JSON.stringify(d4.may));
     kiem(cach(d4, truocDu) < 8, 'đáp xuống ĐÚNG chỗ đang bay (không về chỗ cũ)', `${cach(d4, truocDu).toFixed(1)} m; chỗ cũ cách ${cach(d4, d0).toFixed(0)} m`);
     kiem(cach(d4, d0) > 20, 'vị trí mới khác hẳn chỗ cất cánh');
     await p.context().close();

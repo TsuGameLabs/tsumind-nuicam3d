@@ -36,7 +36,7 @@ export interface TheGioiVatLy {
   /** VẬT CẢN TĨNH (đợt 2 ngày 13/10/2026, Phase 3): hộp đã quay quanh trục Y. `(x, y, z)` là TÂM hộp. */
   themHop: (v: { x: number; y: number; z: number; nuaX: number; nuaY: number; nuaZ: number; huong: number }) => void;
   /** Lưới tam giác tĩnh (công trình có sân, cổng, tường rào): đỉnh ở toạ độ riêng của mô hình, đặt tại `dat`. */
-  themLuoi: (dinh: Float32Array, chiSo: Uint32Array, dat?: { x: number; y: number; z: number; huong: number }) => void;
+  themLuoi: (dinh: Float32Array, chiSo: Uint32Array, dat?: { x: number; y: number; z: number; huong: number } | null, phang?: boolean) => void;
   /** Bể trụ đứng (thân cây, cột) quanh người chơi: thay TOÀN BỘ danh sách. Trụ thừa bị cất đi. */
   datTru: (ds: ReadonlyArray<{ x: number; y: number; z: number; r: number; cao: number }>) => void;
   /** Bán kính thân va chạm: đi bộ 0,3 m; ngồi xe thì to theo bề ngang xe (không quá 0,8 m). */
@@ -64,7 +64,9 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
   const world = new RAPIER.World({ x: 0, y: TRONG_LUC, z: 0 });
 
   // Heightfield của Rapier tự căn giữa tại gốc collider; lưới của ta cũng căn giữa tại gốc cảnh (xem `dung-dia-hinh.mjs`).
-  const dat = RAPIER.ColliderDesc.heightfield(d.hang - 1, d.cot - 1, maTranRapier(d), { x: d.rong, y: 1, z: d.dai });
+  // FIX_INTERNAL_EDGES (đợt 3 ngày 15/10/2026): viên nang trượt trên mặt phẳng ghép từ nhiều tam giác bị "vấp" ở cạnh chung giữa hai tam
+  // giác (pháp tuyến tiếp xúc nghiêng) - nhân vật / xe nảy vài cm. Cờ này tính tiếp xúc theo các tam giác kề nên hết vấp.
+  const dat = RAPIER.ColliderDesc.heightfield(d.hang - 1, d.cot - 1, maTranRapier(d), { x: d.rong, y: 1, z: d.dai }, RAPIER.HeightFieldFlags.FIX_INTERNAL_EDGES);
   world.createCollider(dat);
 
   const than = world.createRigidBody(
@@ -179,8 +181,9 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       world.createCollider(RAPIER.ColliderDesc.cuboid(v.nuaX, v.nuaY, v.nuaZ).setTranslation(v.x, v.y, v.z).setRotation(quay(v.huong)));
       soVatCan += 1;
     },
-    themLuoi(dinh, chiSo, dat) {
-      const mt = RAPIER.ColliderDesc.trimesh(dinh, chiSo);
+    themLuoi(dinh, chiSo, dat, phang) {
+      // `phang` = mặt đi được ghép từ nhiều tam giác (đường, hè): gộp đỉnh trùng + sửa cạnh trong (xem heightfield ở trên).
+      const mt = phang ? RAPIER.ColliderDesc.trimesh(dinh, chiSo, RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES) : RAPIER.ColliderDesc.trimesh(dinh, chiSo);
       if (dat) mt.setTranslation(dat.x, dat.y, dat.z).setRotation(quay(dat.huong));
       world.createCollider(mt);
       soVatCan += 1;

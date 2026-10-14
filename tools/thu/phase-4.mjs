@@ -54,7 +54,8 @@ await chay({
       if (ANH) await p.screenshot({ path: `${ANH}/phase-4-${ten.replace(/\s+/g, '-')}.png` });
     }
     await p.keyboard.press('KeyX');
-    await p.waitForFunction(() => document.querySelector('#doi-xe').textContent === 'Đi bộ', null, { timeout: 20000 });
+    // Đợt 3 (14/10/2026): đang đi bộ thì nút phương tiện ghi "Chọn phương tiện" - chữ "Đi bộ" thuộc nút chế độ.
+    await p.waitForFunction(() => document.querySelector('#doi-xe').textContent === 'Chọn phương tiện', null, { timeout: 20000 });
     kiem((await doLai(p)).phuongTien === 'di-bo', 'hết vòng thì về đi bộ');
     await p.context().close();
   },

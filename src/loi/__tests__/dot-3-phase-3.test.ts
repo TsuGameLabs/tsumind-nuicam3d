@@ -62,7 +62,9 @@ describe('lưới đường', () => {
     let dem = 0;
     for (let i = 0; i < het; i += 18) {
       if (!la(i, MAU.nhua)) continue;
-      lech = Math.max(lech, Math.abs(h.mat.vt[i + 1] - h.mat.vt[i + 7]));
+      // Thứ tự đỉnh có thể đã bị đảo để tam giác ngửa lên - lấy cặp đỉnh gần độ cao nhau nhất (hai mép cùng mặt cắt).
+      const [y0, y1, y2] = [h.mat.vt[i + 1], h.mat.vt[i + 4], h.mat.vt[i + 7]];
+      lech = Math.max(lech, Math.min(Math.abs(y0 - y1), Math.abs(y1 - y2), Math.abs(y0 - y2)));
       dem += 1;
     }
     expect(dem).toBeGreaterThan(1000);
@@ -116,6 +118,25 @@ describe('xe', () => {
     expect(ma).toContain('vl.tiaTuong(vGoc, vTam, can)');
     expect(ma).toContain('x.nhom.rotation.set(xePitch, huongNv, nghieng + xeRoll);');
     expect(readFileSync('src/the-gioi/xe-co.ts', 'utf8')).toContain('x.hinh.rotation.set(Math.atan2(hT - hS, 2 * L)');
-    expect(ma).toContain('if (hinhDuongVl) vl.themLuoi(...luoiCua(hinhDuongVl));');
+    expect(ma).toContain('if (hinhDuongVl) vl.themLuoi(...luoiCua(hinhDuongVl), null, true);');
+    expect(readFileSync('src/loi/vat-ly.ts', 'utf8')).toContain('RAPIER.HeightFieldFlags.FIX_INTERNAL_EDGES');
+  });
+});
+
+describe('vật lý: cạnh trong và hướng tam giác (15/10)', () => {
+  it('mọi tam giác nằm ngang của mặt đi ngửa lên (FIX_INTERNAL_EDGES coi lưới là có hướng)', () => {
+    let up = 0; let down = 0;
+    for (let i = 0; i < h.mat.vt.length; i += 9) {
+      const v = h.mat.vt;
+      const ny = (v[i + 5] - v[i + 2]) * (v[i + 6] - v[i]) - (v[i + 3] - v[i]) * (v[i + 8] - v[i + 2]);
+      if (ny > 1e-6) up += 1; else if (ny < -1e-6) down += 1;
+    }
+    expect(down).toBe(0);
+    expect(up).toBeGreaterThan(10000);
+  });
+  it('mã nguồn: heightfield và lưới đường bật FIX_INTERNAL_EDGES', () => {
+    const vl = readFileSync('src/loi/vat-ly.ts', 'utf8');
+    expect(vl).toContain('RAPIER.HeightFieldFlags.FIX_INTERNAL_EDGES');
+    expect(vl).toContain('RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES');
   });
 });

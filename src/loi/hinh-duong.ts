@@ -77,6 +77,15 @@ const truotTb = (a: number[], r: number): number[] => a.map((_, i) => {
   return t / n;
 });
 
+/** Đổi thứ tự đỉnh của các tam giác úp (pháp tuyến y < 0) cho ngửa lên. THUẦN, sửa tại chỗ. */
+export const datHuongLen = (vt: number[]): void => {
+  for (let i = 0; i + 8 < vt.length; i += 9) {
+    const [ux, uz, wx, wz] = [vt[i + 3] - vt[i], vt[i + 5] - vt[i + 2], vt[i + 6] - vt[i], vt[i + 8] - vt[i + 2]];
+    // Thành phần y của (u x w) = uz * wx - ux * wz.
+    if (uz * wx - ux * wz < 0) for (let k = 0; k < 3; k += 1) { const t = vt[i + 3 + k]; vt[i + 3 + k] = vt[i + 6 + k]; vt[i + 6 + k] = t; }
+  }
+};
+
 export const dungHinhDuong = (ds: readonly DuongVao[], caoTai: (x: number, z: number) => number): HinhDuong => {
   // ---- 1. Nút giao: đỉnh gốc dùng chung bởi >= 2 đường (hoặc hai lần trong một đường vòng).
   const demNut = new Map<string, number>();
@@ -305,6 +314,9 @@ export const dungHinhDuong = (ds: readonly DuongVao[], caoTai: (x: number, z: nu
       tg(mat, [n.x, y, n.z], [n.x + Math.cos(g1) * n.r, y, n.z + Math.sin(g1) * n.r], [n.x + Math.cos(g0) * n.r, y, n.z + Math.sin(g0) * n.r], mauN);
     }
   }
+  // MỌI tam giác của mặt đi quay pháp tuyến LÊN (mặt đứng: ra ngoài tuỳ ý). Vật lý bật FIX_INTERNAL_EDGES - cờ đó coi lưới là CÓ
+  // HƯỚNG; tam giác úp ngược bị coi như trần nhà và bộ điều khiển nhân vật không bao giờ báo "đứng đất" (đo 15/10/2026).
+  datHuongLen(mat.vt);
   return { mat, vach, cong, soDo: { soMatCat, soMatCatGoc, soNut: dsNut.length, taLuyCaoNhat, keCaoNhat, congDem } };
 };
 

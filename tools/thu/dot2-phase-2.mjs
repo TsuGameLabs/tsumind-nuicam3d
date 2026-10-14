@@ -115,8 +115,12 @@ await chay({
     await n.nha();
     const d1 = await doLai(p);
     const d2 = await doLai(p);
+    const tg2 = await p.evaluate(() => window.__tg);
     const d3 = await doLai(p);
-    kiem(d1.tuChay && Math.hypot(d3.x - d2.x, d3.z - d2.z) > 1, 'nhả tay: nhân vật TỰ chạy tiếp', `${Math.hypot(d3.x - d2.x, d3.z - d2.z).toFixed(1)} m mỗi nhịp đo`);
+    const tg3 = await p.evaluate(() => window.__tg);
+    // Đo theo ĐỒNG HỒ TRÒ CHƠI (đợt 3, 15/10): "mét mỗi nhịp đo" phụ thuộc số khung/giây của máy (1 khung/giây = 0,9 m/nhịp).
+    const v = Math.hypot(d3.x - d2.x, d3.z - d2.z) / Math.max(1e-3, tg3 - tg2);
+    kiem(d1.tuChay && v > 3, 'nhả tay: nhân vật TỰ chạy tiếp', `${v.toFixed(1)} m/giây trò chơi`);
     if (ANH) await p.screenshot({ path: `${ANH}/dot2-p2-khoa-chay.png` });
     await n.xuong(c.x, c.y); await n.nha();
     await doLai(p);

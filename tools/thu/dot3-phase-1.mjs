@@ -74,9 +74,9 @@ await chay({
         // Danh sách quay theo vùng chơi <=> ma trận biến đổi tích luỹ của nó trùng của #vung (đo bằng hướng của một mục: trên vùng đã
         // quay, mục kế tiếp nằm BÊN TRÁI mục trước trên màn hình chứ không nằm dưới).
         const [a, b] = [...l.children].map((x) => x.getBoundingClientRect());
-        return { trong: r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, ke: b ? [Math.round(b.left - a.left), Math.round(b.top - a.top)] : null, so: l.children.length };
+        return { trong: r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, ke: b ? [Math.round(b.left - a.left), Math.round(b.top - a.top)] : null, so: l.children.length, can: document.querySelector('#nv-mu').options.length };
       });
-      kiem(ds && ds.so === 5 && ds.trong, `${ten}: danh sách 5 mũ mở ra, nằm gọn trong màn hình`, JSON.stringify(ds));
+      kiem(ds && ds.so === ds.can && ds.so >= 6 && ds.trong, `${ten}: danh sách mũ (đủ mọi lựa chọn, có nón cối) mở ra, nằm gọn trong màn hình`, JSON.stringify(ds));
       const xoay = await p.evaluate(() => document.querySelector('#vung').classList.contains('xoay'));
       kiem(ds && (xoay ? ds.ke[0] < 0 && ds.ke[1] === 0 : ds.ke[1] > 0), `${ten}: danh sách ${xoay ? 'QUAY theo vùng chơi (mục kế nằm bên trái)' : 'xếp dọc'}`, JSON.stringify(ds?.ke));
       await p.evaluate(() => [...document.querySelectorAll('.ds-chon:not([hidden]) li')].find((li) => li.textContent === 'Nón lá').click());
