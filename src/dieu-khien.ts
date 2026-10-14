@@ -16,7 +16,24 @@ export interface TrangThaiDieuKhien {
   tuChay: boolean;
   /** Mốc `performance.now()` của lần kéo góc nhìn gần nhất - camera theo xe chỉ tự về sau xe khi người chơi không vừa kéo. */
   lucKeo: number;
+  /** Đợt 3 ngày 14/10/2026, Phase 2. Giữ phím C: nằm trườn (KHÔNG dùng Ctrl - Ctrl+W đóng thẻ trình duyệt). */
+  truon: boolean;
+  /** Đang bấm còi: phím Q hoặc nút "Còi" trên màn cảm ứng (chỉ hiện khi đang lái). */
+  coi: boolean;
+  /** Phanh (chân phanh của kiểu điều khiển nút bấm). */
+  phanh: boolean;
 }
+
+/**
+ * Kiểu điều khiển thứ hai khi lái xe trên màn cảm ứng: nút mũi tên tiến / lùi / trái / phải + chân ga / chân phanh. Các nút đang
+ * giữ -> đầu vào lái. Ga = tiến + nhanh; phanh = phanh tay. THUẦN.
+ */
+export const docNutLai = (giu: ReadonlySet<string>): { ngang: number; doc: number; chay: boolean; phanh: boolean } => ({
+  ngang: (giu.has('phai') ? 1 : 0) - (giu.has('trai') ? 1 : 0),
+  doc: (giu.has('tien') || giu.has('ga') ? 1 : 0) - (giu.has('lui') ? 1 : 0),
+  chay: giu.has('ga'),
+  phanh: giu.has('phanh'),
+});
 
 import { docCan, doiTruc } from './loi/bo-cuc';
 
@@ -31,14 +48,17 @@ export const dangGoChu = (dich: unknown): boolean => {
 
 /** `dangXoay()` = vùng chơi đang bị quay 90 độ (điện thoại cầm dọc) - mọi độ dời con trỏ phải đổi trục. */
 export const ganDieuKhien = (vung: HTMLElement, dangXoay: () => boolean = () => false): TrangThaiDieuKhien => {
-  const tt: TrangThaiDieuKhien = { ngang: 0, doc: 0, chay: false, nhay: false, xoay: 0, ngang90: 0.35, khoangCach: 9, tuChay: false, lucKeo: -1e9 };
+  const tt: TrangThaiDieuKhien = { ngang: 0, doc: 0, chay: false, nhay: false, xoay: 0, ngang90: 0.35, khoangCach: 9, tuChay: false, lucKeo: -1e9, truon: false, coi: false, phanh: false };
   const phim = new Set<string>();
+  let nutCoi = false;
   const capNhatPhim = () => {
     const co = (...k: string[]) => k.some((x) => phim.has(x));
     tt.ngang = (co('KeyD', 'ArrowRight') ? 1 : 0) - (co('KeyA', 'ArrowLeft') ? 1 : 0);
     tt.doc = (co('KeyW', 'ArrowUp') ? 1 : 0) - (co('KeyS', 'ArrowDown') ? 1 : 0);
     tt.chay = co('ShiftLeft', 'ShiftRight');
     tt.nhay = co('Space');
+    tt.truon = co('KeyC');
+    tt.coi = co('KeyQ') || nutCoi;
   };
   window.addEventListener('keydown', (e) => {
     // Đang gõ trong ô nhập: phím thuộc về ô đó - không chặn, không tính là phím đi.
@@ -114,12 +134,32 @@ export const ganDieuKhien = (vung: HTMLElement, dangXoay: () => boolean = () => 
     can.addEventListener('pointercancel', nha);
   }
   for (const nut of document.querySelectorAll<HTMLElement>('[data-nut]')) {
-    const ten = nut.dataset.nut as 'nhay' | 'chay';
+    const ten = nut.dataset.nut as 'nhay' | 'chay' | 'coi';
+    if (ten === 'coi') {
+      // Chỉ đổi `coi` - gọi lại cả `capNhatPhim` là xoá hướng đi của cần điều khiển đang giữ ở tay kia.
+      nut.addEventListener('pointerdown', () => { nutCoi = true; tt.coi = true; });
+      const tha = () => { nutCoi = false; tt.coi = phim.has('KeyQ'); };
+      nut.addEventListener('pointerup', tha);
+      nut.addEventListener('pointercancel', tha);
+      nut.addEventListener('pointerleave', tha);
+      continue;
+    }
     nut.addEventListener('pointerdown', () => { tt[ten] = true; });
     const nha = () => { tt[ten] = false; };
     nut.addEventListener('pointerup', nha);
     nut.addEventListener('pointercancel', nha);
     nut.addEventListener('pointerleave', nha);
+  }
+  // Cụm nút lái (mũi tên + chân ga / phanh): mỗi nút nhớ ngón đang giữ; nhiều ngón cùng lúc được (ga + bẻ lái).
+  const giu = new Set<string>();
+  const apNutLai = () => { const v = docNutLai(giu); tt.ngang = v.ngang; tt.doc = v.doc; tt.chay = v.chay; tt.phanh = v.phanh; };
+  for (const nut of document.querySelectorAll<HTMLElement>('[data-lai]')) {
+    const ten = nut.dataset.lai as string;
+    nut.addEventListener('pointerdown', (e) => { e.preventDefault(); nut.setPointerCapture(e.pointerId); giu.add(ten); nut.classList.add('dang-giu'); apNutLai(); });
+    const tha = () => { if (!giu.delete(ten)) return; nut.classList.remove('dang-giu'); apNutLai(); };
+    nut.addEventListener('pointerup', tha);
+    nut.addEventListener('pointercancel', tha);
+    nut.addEventListener('lostpointercapture', tha);
   }
   return tt;
 };

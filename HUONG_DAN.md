@@ -12,7 +12,10 @@ Vào `https://3d.xanuicam.vn` (khi chưa có DNS: `https://ubnd-3d.pages.dev`) -
 | Chạy / Nhảy | Shift / phím cách | Nút Chạy / Nhảy góc phải | B / A |
 | Xoay góc nhìn, thu phóng | Kéo chuột, lăn chuột | Kéo một ngón | Cần phải |
 | Đổi phương tiện (đi bộ, xe đạp, xe máy, ô tô du lịch) | X | Nút ở góc dưới trái | - |
-| Đổi góc nhìn (thứ ba, thứ nhất, bay tự do) | V | Nút ở góc dưới trái | - |
+| Đổi góc nhìn (thứ ba / thứ nhất - dùng cho cả đi bộ lẫn bay) | V | Nút góc nhìn | - |
+| Đi bộ / Bay tự do (thôi bay ở trên cao thì bung dù hạ xuống đúng chỗ) | B | Nút chế độ | - |
+| Nằm trườn | Giữ C | - | - |
+| Lái xe: bóp còi / xuống xe đi bộ | Q / E | Nút Còi (thay nút Nhảy) / nút "Đi bộ" | - |
 | Ẩn giao diện để ngắm cảnh | F (Esc để hiện lại) | "Ẩn giao diện" -> "Hiện giao diện" | - |
 | Bản đồ lớn / danh sách địa danh / hướng dẫn | M / Tab / H | Bấm bản đồ nhỏ / "Địa danh" / Cài đặt | - |
 

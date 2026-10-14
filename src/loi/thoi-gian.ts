@@ -94,3 +94,5 @@ export const gioTuUrl = (truyVan: string): number | null => {
 };
 /** Từ 18:00 tới trước 05:30 là giờ BẬT ĐÈN (đèn đường, công trình, xe). */
 export const laGioBatDen = (gio: number): boolean => { const g = chuanGio(gio); return g >= 18 || g < 5.5; };
+/** Đèn XE có người lái: 18:00 tới trước 06:00 sáng hôm sau (người dùng chốt 14/10/2026). */
+export const laGioBatDenXe = (gio: number): boolean => { const g = chuanGio(gio); return g >= 18 || g < 6; };

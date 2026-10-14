@@ -55,7 +55,8 @@ await chay({
     await choGame(p, 4);
     const d3 = await doLai(p);
     kiem(d3.lai.toc > 4 && d3.lai.toc > (d2?.toc ?? 0), 'giữ ga: tốc độ tăng dần', `${d2?.toc} -> ${d3.lai.toc} m/giây`);
-    kiem(d3.trenDuong && d3.nangMat >= 0.1, 'đang chạy trên đường: xe được nâng lên MẶT ĐƯỜNG (bánh không chìm)', `nâng ${d3.nangMat} m`);
+    // Đợt 3 (14/10/2026): mặt đường là VẬT CẢN THẬT - vật lý đặt xe đúng mặt đường, không còn "nâng khi vẽ". Đo xe nằm đúng mặt đi.
+    kiem(d3.trenDuong && d3.nangMat < 0.05, 'đang chạy trên đường: xe đứng ĐÚNG mặt đường (vật cản thật, không cộng độ nâng)', `nâng ${d3.nangMat} m`);
     // Bẻ lái khi đang chạy: hướng đổi dần.
     const h0 = d3.lai.huong;
     await p.keyboard.down('KeyA');

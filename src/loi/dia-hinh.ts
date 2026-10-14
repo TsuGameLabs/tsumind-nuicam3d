@@ -33,7 +33,14 @@ export const taoDiaHinh = (mt: MoTaDiaHinh, tho: Int16Array): DiaHinh => {
   return { ...mt, cao, rong: (mt.cot - 1) * mt.buoc, dai: (mt.hang - 1) * mt.buoc };
 };
 
-/** Độ cao tại (x, z) của cảnh, nội suy song tuyến tính; ngoài lưới thì kẹp vào mép. */
+/**
+ * Độ cao tại (x, z) của cảnh - nội suy TRÊN ĐÚNG TAM GIÁC mà lưới hiển thị (`the-gioi/canh.ts`) và heightfield của Rapier cùng dùng:
+ * mỗi ô 30 m chia đôi theo đường chéo (c+1, r) - (c, r+1). Ngoài lưới thì kẹp vào mép.
+ *
+ * Đợt 3 ngày 14/10/2026, Phase 3 - GỐC RỄ "đất cắt ngang mặt đường / xe hở bánh / nhân vật nảy": trước đây hàm này nội suy SONG TUYẾN
+ * TÍNH, lệch khỏi bề mặt thật (hình vẽ + vật lý) tới 0,25-0,45 m ở ô gồ ghề (đo bằng tia của Rapier: khớp đường chéo trên ở 25/25
+ * điểm của ô gồ ghề nhất, song tuyến 0/25). Mặt đường, xe, người tự động, độ nâng của chân đều đặt theo con số lệch đó.
+ */
 export const caoTai = (d: DiaHinh, x: number, z: number): number => {
   const fx = Math.min(d.cot - 1, Math.max(0, (x - d.x0) / d.buoc));
   const fz = Math.min(d.hang - 1, Math.max(0, (z - d.z0) / d.buoc));
@@ -42,7 +49,8 @@ export const caoTai = (d: DiaHinh, x: number, z: number): number => {
   const tx = fx - ix;
   const tz = fz - iz;
   const g = (c: number, r: number) => d.cao[r * d.cot + c];
-  return (g(ix, iz) * (1 - tx) + g(ix + 1, iz) * tx) * (1 - tz) + (g(ix, iz + 1) * (1 - tx) + g(ix + 1, iz + 1) * tx) * tz;
+  if (tx + tz <= 1) return g(ix, iz) + (g(ix + 1, iz) - g(ix, iz)) * tx + (g(ix, iz + 1) - g(ix, iz)) * tz;
+  return g(ix + 1, iz + 1) + (g(ix, iz + 1) - g(ix + 1, iz + 1)) * (1 - tx) + (g(ix + 1, iz) - g(ix + 1, iz + 1)) * (1 - tz);
 };
 
 /** Độ dốc (độ) tại một điểm - từ chênh cao trên một bước lưới. */

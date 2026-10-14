@@ -136,7 +136,8 @@ describe('nón của người tự động', () => {
     expect(khoi).toContain("c.mu === 'non-la'");
     expect(khoi).not.toMatch(/c\.trangPhuc === 'ao-dai'\) \{\s*\/\/ Nón lá/);
     expect(readFileSync('src/the-gioi/nguoi-qua-lai.ts', 'utf8')).toContain('mu: muTuDong(');
-    expect(readFileSync('src/the-gioi/xe-co.ts', 'utf8')).toContain('mu: muTuDong(');
+    // Người lái xe máy đội mũ bảo hiểm (Phase 4), còn lại theo `muTuDong`.
+    expect(readFileSync('src/the-gioi/xe-co.ts', 'utf8')).toContain("mu: canMuBaoHiem(loai) ? 'bao-hiem' : muTuDong(");
   });
 });
 

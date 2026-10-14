@@ -21,6 +21,9 @@ export interface NhanVat {
 
 const vl = (mau: string | number) => new THREE.MeshLambertMaterial({ color: mau });
 
+/** Góc (rad) xoay quanh X của tay / chân hình khối khi ngồi xe - DƯƠNG = ra trước (mặt trước là -Z). Phép thử khoá dấu. */
+export const GOC_TAY_NGOI = 0.95;
+export const GOC_CHAN_NGOI = 1.15;
 export const dungNhanVat = (c: CauHinhNhanVat): NhanVat => {
   const nhom = new THREE.Group();
   nhom.name = 'nhan-vat';
@@ -123,6 +126,9 @@ export const dungNhanVat = (c: CauHinhNhanVat): NhanVat => {
   if (c.mu === 'tai-beo') {
     khoi(new THREE.CylinderGeometry(0.15, 0.16, 0.1, 12), vl('#6b5b3e'), than, 0, 1.74);
     khoi(new THREE.CylinderGeometry(0.25, 0.26, 0.02, 14), vl('#6b5b3e'), than, 0, 1.7);
+  } else if (c.mu === 'non-coi') {
+    khoi(new THREE.SphereGeometry(0.16, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), vl('#5f6b3a'), than, 0, 1.68);
+    khoi(new THREE.CylinderGeometry(0.2, 0.235, 0.03, 16), vl('#4e5830'), than, 0, 1.67);
   } else if (c.mu === 'non-la') {
     khoi(new THREE.ConeGeometry(0.34, 0.2, 18), vl('#e9dcb4'), than, 0, 1.8);
   } else if (c.mu === 'luoi-trai') {
@@ -138,11 +144,14 @@ export const dungNhanVat = (c: CauHinhNhanVat): NhanVat => {
     ngoiXe(co) { dangNgoi = co; },
     hoatAnh(pha, bienDo, boi) {
       if (dangNgoi && !boi) {
-        // Đạp xe: hai chân co, đạp lệch pha nhỏ; tay đưa ra trước.
-        chan[0].rotation.x = -1.0 + Math.sin(pha) * 0.25 * Math.min(1, bienDo * 2);
-        chan[1].rotation.x = -1.0 - Math.sin(pha) * 0.25 * Math.min(1, bienDo * 2);
-        tay[0].rotation.x = -0.9;
-        tay[1].rotation.x = -0.9;
+        // Ngồi xe: hai chân co RA TRƯỚC, đạp lệch pha nhỏ; hai tay vươn RA TRƯỚC nắm tay lái.
+        // Đợt 3 ngày 14/10/2026 - GỐC RỄ "người lái tự động đặt tay ra sau lưng": mặt trước của hình khối là -Z, tay / chân buông theo
+        // -Y; xoay quanh X một góc ÂM đưa đầu dưới sang +Z, tức RA SAU. Bản trước dùng -0,9 / -1,0 nên tay và chân của mọi người lái
+        // tự động (luôn là hình khối) quặt ra sau. Góc DƯƠNG mới đưa ra trước.
+        chan[0].rotation.x = GOC_CHAN_NGOI + Math.sin(pha) * 0.25 * Math.min(1, bienDo * 2);
+        chan[1].rotation.x = GOC_CHAN_NGOI - Math.sin(pha) * 0.25 * Math.min(1, bienDo * 2);
+        tay[0].rotation.x = GOC_TAY_NGOI;
+        tay[1].rotation.x = GOC_TAY_NGOI;
         return;
       }
       if (boi) {

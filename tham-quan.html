@@ -21,6 +21,8 @@
       <div id="lop-giao-dien">
         <div id="hang-nut">
       <div id="thanh-duoi">
+        <div class="o-menu"><button type="button" class="nut" id="doi-che-do" title="Đi bộ / Bay tự do (phím B)"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 13.5 21 6l-4.5 13-4-5.2zM12.5 13.8 21 6"/></svg><span class="nhan">Đi bộ</span></button></div>
+        <button type="button" class="nut" id="xuong-xe" title="Xuống xe, đi bộ (phím E)" hidden><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="13" cy="4.5" r="2"/><path d="m9.5 21 2-6 3 3v3M8 11l2.5-4h3l2.5 3.5H19M10.5 7 9 13.5"/></svg><span class="nhan">Đi bộ</span></button>
         <div class="o-menu"><button type="button" class="nut" id="doi-xe" title="Chọn phương tiện (phím X)"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6.5" cy="16.5" r="3"/><circle cx="17.5" cy="16.5" r="3"/><path d="M6.5 16.5 10 9h4l3.5 7.5M10 9 8.5 6H6M14 9l1-2.5h2.5"/></svg><span class="nhan">Đi bộ</span></button></div>
         <div class="o-menu"><button type="button" class="nut" id="doi-camera" title="Chọn góc nhìn (phím V)"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg><span class="nhan">Góc nhìn thứ ba</span></button></div>
         <div class="o-menu"><button type="button" class="nut" id="doi-thoi-tiet" title="Chọn thời tiết"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3"/><path d="M8 2.5v1.2M2.5 8h1.2M4.1 4.1l.9.9M7 18.5h10a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6 1.3A3 3 0 0 0 7 18.5z"/></svg><span class="nhan">Trời quang</span></button></div>
@@ -89,6 +91,8 @@
           <p class="tam">"Tự động" chọn theo cấu hình máy và tự hạ xuống khi hình bị giật.</p>
           <label class="dong"><input type="checkbox" id="hien-so-do" checked /> Hiện khung hình/giây và độ cao</label>
           <label class="dong"><input type="checkbox" id="tu-xoay" checked /> Tự xoay ngang trên điện thoại</label>
+          <label for="kieu-lai">Lái xe trên màn cảm ứng</label>
+          <select id="kieu-lai"><option value="can">Cần điều khiển</option><option value="nut">Nút mũi tên + chân ga, chân phanh</option></select>
         </fieldset>
         <fieldset>
           <legend>Thời gian và thời tiết</legend>
@@ -149,12 +153,13 @@
       <dialog id="huong-dan" aria-labelledby="huong-dan-td">
         <h2 id="huong-dan-td">Hướng dẫn nhanh</h2>
         <ul>
-          <li>Đi: W A S D hoặc phím mũi tên. Chạy: Shift. Nhảy: phím cách.</li>
-          <li>Lái xe: W ga, S phanh rồi lùi, A D bẻ lái, phím cách phanh tay. Xe phải chạy mới rẽ được - quay đầu thì tiến, lùi như xe thật.</li>
+          <li>Đi: W A S D hoặc phím mũi tên. Chạy: Shift. Nhảy: phím cách. Nằm trườn: giữ C.</li>
+          <li>Phím B hoặc nút "Đi bộ / Bay tự do": đổi chế độ. Thôi bay ở trên cao thì nhân vật bung dù hạ xuống đúng chỗ đang bay.</li>
+          <li>Lái xe: W ga, S phanh rồi lùi, A D bẻ lái, phím cách phanh tay, Q bóp còi, E xuống xe. Xe phải chạy mới rẽ được - quay đầu thì tiến, lùi như xe thật.</li>
           <li>Xoay góc nhìn: kéo chuột. Thu phóng: lăn chuột.</li>
-          <li>Phím X đổi phương tiện. Phím V đổi góc nhìn. Phím F ẩn giao diện.</li>
+          <li>Phím X đổi phương tiện. Phím V đổi góc nhìn (thứ ba / thứ nhất - dùng cho cả đi bộ lẫn bay). Phím F ẩn giao diện.</li>
           <li>Phím M mở bản đồ. Phím Tab mở danh sách địa danh. Phím H mở hướng dẫn này.</li>
-          <li>Điện thoại: cần điều khiển ở góc trái, nút Nhảy và Chạy ở góc phải, kéo một ngón để xoay góc nhìn. Giữ cần rồi vuốt lên quá vành để chạy tự động; chạm lại cần để dừng.</li>
+          <li>Điện thoại: cần điều khiển ở góc trái, nút Nhảy và Chạy ở góc phải, kéo một ngón để xoay góc nhìn. Giữ cần rồi vuốt lên tới dấu khoá để chạy tự động; chạm lại cần để dừng. Đang lái xe: nút Còi thay nút Nhảy; Cài đặt có kiểu lái bằng nút mũi tên + chân ga, chân phanh.</li>
           <li>Tay cầm game: cần trái đi, cần phải xoay góc nhìn, nút A nhảy, nút B chạy.</li>
           <li>Tới gần cột mốc địa danh để xem giới thiệu. Mỗi địa danh đã ghé được ghi vào sổ tay của bạn.</li>
         </ul>
@@ -188,6 +193,29 @@
       <div data-can aria-hidden="true"><span data-can-khoa><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"/></svg></span><span data-can-num></span></div>
       <button type="button" data-nut="chay" aria-label="Chạy">Chạy</button>
       <button type="button" data-nut="nhay" aria-label="Nhảy">Nhảy</button>
+      <button type="button" data-nut="coi" aria-label="Bóp còi">Còi</button>
+      <div id="ban-lai" aria-hidden="true">
+        <div class="ban-lai-trai">
+          <button type="button" data-lai="tien" aria-label="Tiến"><svg class="bt" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+          <button type="button" data-lai="trai" aria-label="Rẽ trái"><svg class="bt" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+          <button type="button" data-lai="phai" aria-label="Rẽ phải"><svg class="bt" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+          <button type="button" data-lai="lui" aria-label="Lùi"><svg class="bt" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+        </div>
+        <div class="ban-lai-phai">
+          <button type="button" data-lai="phanh" class="chan-phanh" aria-label="Chân phanh"><span>Phanh</span></button>
+          <button type="button" data-lai="ga" class="chan-ga" aria-label="Chân ga"><span>Ga</span></button>
+        </div>
+      </div>
+      <ul id="goi-y-phim" aria-label="Phím điều khiển xe">
+        <li><kbd>W</kbd><span>Ga</span></li>
+        <li><kbd>S</kbd><span>Phanh, lùi</span></li>
+        <li><kbd>A</kbd><kbd>D</kbd><span>Bẻ lái</span></li>
+        <li><kbd>Shift</kbd><span>Chạy nhanh</span></li>
+        <li><kbd>Cách</kbd><span>Phanh tay</span></li>
+        <li><kbd>Q</kbd><span>Còi</span></li>
+        <li><kbd>E</kbd><span>Xuống xe</span></li>
+        <li><kbd>V</kbd><span>Góc nhìn</span></li>
+      </ul>
       <div id="tai">
         <div class="tai-khoi">
           <p class="tai-ten">Núi Cấm 3D</p>

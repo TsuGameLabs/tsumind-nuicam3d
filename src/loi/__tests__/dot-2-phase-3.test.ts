@@ -49,24 +49,8 @@ describe('mặt đường', () => {
     expect(cotMatCat(16)[0]).toBe(-8);
     expect(cotMatCat(16)[4]).toBe(8);
   });
-  it('DỮ LIỆU THẬT: mặt đường KHÔNG BAO GIỜ chìm dưới đất (đỉnh, tâm tam giác, trung điểm cạnh) và 96% diện tích cách đất 7-25 cm', () => {
-    const vt = dungDuong(duong, d).geometry.attributes.position;
-    let chim = Infinity; let sat = 0; let cao = 0;
-    const lech = (x: number, y: number, z: number) => y - caoTai(d, x, z);
-    for (let i = 0; i < vt.count; i += 3) {
-      const [a, b, c] = [0, 1, 2].map((k) => [vt.getX(i + k), vt.getY(i + k), vt.getZ(i + k)]);
-      const tam = lech((a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3);
-      chim = Math.min(chim, tam, lech(a[0], a[1], a[2]), lech((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), lech((b[0] + c[0]) / 2, (b[1] + c[1]) / 2, (b[2] + c[2]) / 2));
-      if (tam > 0.07 && tam < 0.25) sat += 1;
-      cao = Math.max(cao, tam);
-    }
-    // Trước Phase 3: cả mặt cắt lấy độ cao của TIM + 0,35 m - mép đường chìm / hở tuỳ sườn dốc, và người chơi đứng thấp hơn đường 35 cm.
-    expect(chim).toBeGreaterThan(NANG_DUONG - 0.02);
-    expect(sat / (vt.count / 3)).toBeGreaterThan(0.96);
-    expect(cao).toBeLessThan(1.2);
-    // Ngân sách: lưới đường của cả xã (97 km) không quá 60 nghìn tam giác.
-    expect(vt.count / 3).toBeLessThan(60000);
-  });
+  // Phép "mặt đường không bao giờ chìm dưới đất" chuyển sang `dot-3-phase-3.test.ts` (đợt 3 ngày 14/10/2026): lưới đường nay có
+  // cả ta luy / kè đá mà chân CỐ Ý cắm dưới đất 30 cm cho khỏi hở, nên phép đo chỉ xét các mặt đi được.
   it('DỮ LIỆU THẬT: mặt đi tra từ lưới trùng độ cao đỉnh; ngoài đường thì không có', async () => {
     const { taoMatDi } = await import('../mat-duong');
     const vt = dungDuong(duong, d).geometry.attributes.position;

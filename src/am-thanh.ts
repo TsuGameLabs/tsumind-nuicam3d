@@ -7,7 +7,16 @@ export interface AmThanh {
   bat: (co: boolean) => void;
   /** Gọi mỗi khung hình. `cao` mét, `ganNuoc` 0..1. */
   capNhat: (cao: number, ganNuoc: number) => void;
+  /**
+   * Còi (đợt 3 ngày 14/10/2026, Phase 2): `loai` = loại còi đang bấm, `null` = thả. Kêu SUỐT lúc giữ, như còi thật. Còi là thao tác
+   * của người chơi nên kêu CẢ KHI âm thanh môi trường đang tắt (mỗi lần bấm là một thao tác người dùng - trình duyệt cho phát).
+   */
+  datCoi: (loai: LoaiCoi | null) => void;
 }
+
+export type LoaiCoi = 'o-to' | 'xe-may' | 'chuong';
+/** Tần số hai nốt của còi (Hz) - còi điện ô tô / xe máy là hai loa lệch nhau khoảng một quãng ba. Chuông xe đạp: một nốt cao. */
+export const NOT_COI: Record<LoaiCoi, number[]> = { 'o-to': [415, 520], 'xe-may': [620, 780], chuong: [2350] };
 
 export const taoAmThanh = (): AmThanh => {
   let ctx: AudioContext | null = null;
@@ -39,7 +48,57 @@ export const taoAmThanh = (): AmThanh => {
     nuoc.gain.value = 0;
     nguon().connect(locNuoc).connect(nuoc).connect(tong);
   };
+  let coiDang: { loai: LoaiCoi; tat: () => void } | null = null;
+  const batCoi = (loai: LoaiCoi) => {
+    const Lop = window.AudioContext ?? (window as any).webkitAudioContext;
+    if (!ctx) { if (!Lop) return; khoiDong(); }
+    if (!ctx) return;
+    void ctx.resume();
+    const c = ctx;
+    const t0 = c.currentTime;
+    const vo = c.createGain();
+    vo.gain.setValueAtTime(0, t0);
+    vo.connect(c.destination);
+    const loc = c.createBiquadFilter();
+    loc.type = 'lowpass';
+    loc.frequency.value = loai === 'chuong' ? 6000 : 2200;
+    loc.connect(vo);
+    const dao = NOT_COI[loai].map((f) => {
+      const o = c.createOscillator();
+      o.type = loai === 'chuong' ? 'sine' : 'square';
+      o.frequency.value = f;
+      o.connect(loc);
+      o.start(t0);
+      return o;
+    });
+    if (loai === 'chuong') {
+      // Chuông: gõ hai tiếng rồi ngân tắt dần - không kêu đều như còi điện.
+      for (const [k, dl] of [[0, 1], [0.18, 0.8]]) {
+        vo.gain.setValueAtTime(0.22 * dl, t0 + k);
+        vo.gain.exponentialRampToValueAtTime(0.002, t0 + k + 0.16);
+      }
+      for (const o of dao) o.stop(t0 + 0.6);
+      return { loai, tat: () => { /* tự tắt */ } };
+    }
+    vo.gain.linearRampToValueAtTime(0.09, t0 + 0.015);
+    return {
+      loai,
+      tat: () => {
+        const t1 = c.currentTime;
+        vo.gain.cancelScheduledValues(t1);
+        vo.gain.setValueAtTime(vo.gain.value, t1);
+        vo.gain.linearRampToValueAtTime(0, t1 + 0.04);
+        for (const o of dao) o.stop(t1 + 0.06);
+      },
+    };
+  };
   return {
+    datCoi(loai) {
+      if (coiDang && coiDang.loai === loai) return;
+      coiDang?.tat();
+      coiDang = null;
+      if (loai) coiDang = batCoi(loai) ?? null;
+    },
     bat(co) {
       if (co && !ctx) khoiDong();
       if (!ctx || !tong) return;

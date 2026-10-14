@@ -31,14 +31,14 @@ const BO: Record<TrangPhuc, string[]> = {
   // Cảnh sát khu vực (chỉ nhân vật tự động): áo + quần đồng phục, cấp hiệu Đại uý + thắt lưng, bảng tên "CSKV", mũ kê-pi.
   cskv: ['ao-dai-tay', 'quan', 'cskv-phu-hieu', 'cskv-bang-ten', 'mu-kepi'],
 };
-const MU: Record<Exclude<Mu, 'khong'>, string> = { 'non-la': 'non-la', 'luoi-trai': 'mu-luoi-trai', 'tai-beo': 'mu-tai-beo', 'bao-hiem': 'mu-bao-hiem' };
+const MU: Record<Exclude<Mu, 'khong'>, string> = { 'non-la': 'non-la', 'non-coi': 'non-coi', 'luoi-trai': 'mu-luoi-trai', 'tai-beo': 'mu-tai-beo', 'bao-hiem': 'mu-bao-hiem' };
 const CHE: Record<Exclude<CheMat, 'khong'>, string> = { 'khau-trang': 'khau-trang', khan: 'khan-che-mat' };
 /** Lưới LUÔN hiện. */
 const LUON = ['than', 'mat', 'giay', 'long-may', 'long-mi'];
 /** Lưới bản đồ bật / tắt LÚC CHẠY (không theo cấu hình): mũ bảo hiểm khi lên xe máy, máy ảnh khi Checkin. */
 export const LUOI_DONG = ['mu-bao-hiem', 'may-anh'] as const;
 /** Lưới gắn vào ĐẦU - ẩn hết ở góc nhìn thứ nhất (camera nằm trong đầu). */
-export const laLuoiDau = (ten: string): boolean => ten.startsWith('toc-') || ten.startsWith('mu-') || ['non-la', 'khau-trang', 'khan-che-mat', 'long-may', 'long-mi', 'mat', 'may-anh'].includes(ten);
+export const laLuoiDau = (ten: string): boolean => ten.startsWith('toc-') || ten.startsWith('mu-') || ['non-la', 'non-coi', 'khau-trang', 'khan-che-mat', 'long-may', 'long-mi', 'mat', 'may-anh'].includes(ten);
 /** Xe phải đội mũ bảo hiểm. */
 export const canMuBaoHiem = (pt: string): boolean => pt === 'xe-may' || pt === 'xe-may-dien' || pt === 'xe-dap-dien';
 

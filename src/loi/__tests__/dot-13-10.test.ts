@@ -51,8 +51,11 @@ describe('dịch chuyển khi camera bay', () => {
 
   it('mọi lượt dịch chuyển của main.ts đi qua denNoi (không gọi vl.dichChuyen rải rác)', () => {
     const ma = readFileSync('src/main.ts', 'utf8');
-    // Hai chỗ được phép: trong `denNoi`, và lượt đẩy ngược ở ranh giới (không phải dịch chuyển của người chơi).
-    expect(ma.match(/vl\.dichChuyen\(/g)?.length).toBe(2);
+    // Bốn chỗ được phép: trong `denNoi`; lượt đẩy ngược ở ranh giới; đặt xuống khi thôi bay mà ở sát đất (`roiBay`); đáp dù
+    // (đợt 3 ngày 14/10/2026 - hai chỗ sau là ĐÁP XUỐNG đúng chỗ đang bay, không phải dịch chuyển tới nơi khác).
+    expect(ma.match(/vl\.dichChuyen\(/g)?.length).toBe(4);
+    expect(ma).toMatch(/const roiBay = [\s\S]{0,500}vl\.dichChuyen\(x, mat, z\)/);
+    expect(ma).toMatch(/if \(kq\.chamDat\) \{ vl\.dichChuyen\(du\.x, du\.y, du\.z\); du = null;/);
     expect(ma).toMatch(/const denNoi = [\s\S]{0,200}vl\.dichChuyen\([\s\S]{0,200}viTriBay\.set\(/);
   });
 });
@@ -535,13 +538,14 @@ describe('Phase 7 - giao diện: menu thả xuống, biểu tượng nội tuy�
 
   it('HTML: mọi nút nổi mang biểu tượng SVG NỘI TUYẾN (không tải ngoài) và nhãn chữ; ba nút menu nằm trong khung định vị', () => {
     const html = readFileSync('tham-quan.html', 'utf8');
-    for (const id of ['ve', 'mo-dich-chuyen', 'mo-cai-dat', 'mo-nhan-vat', 'chup-anh', 'doi-xe', 'doi-camera', 'doi-thoi-tiet', 'an-giao-dien', 'tour']) {
+    for (const id of ['ve', 'mo-dich-chuyen', 'mo-cai-dat', 'mo-nhan-vat', 'chup-anh', 'doi-che-do', 'xuong-xe', 'doi-xe', 'doi-camera', 'doi-thoi-tiet', 'an-giao-dien', 'tour']) {
       const the = html.match(new RegExp(`<(a|button)[^>]*id="${id}"[^>]*>(.*?)</(a|button)>`));
       expect(the, id).toBeTruthy();
       expect(the![2], id).toMatch(/^<svg class="bt"[^>]*aria-hidden="true"[^>]*>.*<\/svg><span class="nhan">[^<]+<\/span>$/);
     }
     expect(html).not.toMatch(/<(img|use)[^>]+(src|href)="https?:/);
-    expect(html.match(/<div class="o-menu">/g)).toHaveLength(3);
+    // Bốn menu từ đợt 3 (14/10/2026): chế độ (đi bộ / bay), phương tiện, góc nhìn, thời tiết.
+    expect(html.match(/<div class="o-menu">/g)).toHaveLength(4);
     // Cài đặt chia nhóm: mỗi nhóm một fieldset có legend.
     expect(html.match(/<fieldset>\s*<legend>/g)?.length).toBe(5);
   });

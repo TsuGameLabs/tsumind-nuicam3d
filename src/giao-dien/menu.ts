@@ -26,7 +26,14 @@ export const mucKe = (phim: string, dang: number, so: number): number | null => 
 let demMenu = 0;
 const cacMenu: Array<{ dong: () => void }> = [];
 
-export const taoMenu = <T extends string>(nut: HTMLElement, muc: Array<MucMenu<T>>, layGiaTri: () => T, chon: (ma: T) => void, tieuDe = ''): Menu<T> => {
+/**
+ * `tuy.khoa(ma)` = mục đang KHOÁ (hiện mờ, bấm không ăn - vd "Bay tự do" lúc đang thả dù). `tuy.nhanNut(gt)` = chữ trên nút khác
+ * tên mục (vd nút phương tiện khi đang đi bộ ghi "Chọn phương tiện" - chữ "Đi bộ" đã thuộc về nút chế độ).
+ */
+export const taoMenu = <T extends string>(
+  nut: HTMLElement, muc: Array<MucMenu<T>>, layGiaTri: () => T, chon: (ma: T) => void, tieuDe = '',
+  tuy: { khoa?: (ma: T) => boolean; nhanNut?: (gt: T) => string | null } = {},
+): Menu<T> => {
   demMenu += 1;
   const nhan = nut.querySelector<HTMLElement>('.nhan') ?? nut;
   const ds = document.createElement('ul');
@@ -64,8 +71,11 @@ export const taoMenu = <T extends string>(nut: HTMLElement, muc: Array<MucMenu<T
 
   const dongBo = () => {
     const gt = layGiaTri();
-    nhan.textContent = muc.find((m) => m.ma === gt)?.nhan ?? '';
-    for (const b of nutMuc) b.setAttribute('aria-checked', String(b.dataset.ma === gt));
+    nhan.textContent = tuy.nhanNut?.(gt) ?? muc.find((m) => m.ma === gt)?.nhan ?? '';
+    for (const b of nutMuc) {
+      b.setAttribute('aria-checked', String(b.dataset.ma === gt));
+      b.setAttribute('aria-disabled', String(Boolean(tuy.khoa?.(b.dataset.ma as T))));
+    }
   };
   const dangMo = () => !ds.hidden;
   const dong = (traTieuDiem = false) => {
@@ -87,7 +97,7 @@ export const taoMenu = <T extends string>(nut: HTMLElement, muc: Array<MucMenu<T
   });
   ds.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[role="menuitemradio"]');
-    if (!b?.dataset.ma) return;
+    if (!b?.dataset.ma || b.getAttribute('aria-disabled') === 'true') return;
     chon(b.dataset.ma as T);
     dongBo();
     dong(true);

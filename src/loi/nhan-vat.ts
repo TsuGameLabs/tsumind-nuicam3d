@@ -13,7 +13,7 @@ export type TrangPhucChon = 'du-khach' | 'trekking' | 'ao-ba-ba' | 'ao-dai' | 'k
 /** `cskv` = đồng phục Cảnh sát khu vực: CHỈ nhân vật tự động mặc, người chơi không chọn được (`chuanHoa` không nhận). */
 export type TrangPhuc = TrangPhucChon | 'cskv';
 /** Phụ kiện (đợt 2 ngày 13/10/2026, Phase 4). Lên xe máy / xe đạp điện thì nhân vật TỰ đội mũ bảo hiểm. */
-export type Mu = 'khong' | 'non-la' | 'luoi-trai' | 'tai-beo' | 'bao-hiem';
+export type Mu = 'khong' | 'non-la' | 'non-coi' | 'luoi-trai' | 'tai-beo' | 'bao-hiem';
 export type CheMat = 'khong' | 'khau-trang' | 'khan';
 
 export interface CauHinhNhanVat {
@@ -53,7 +53,7 @@ export const NHAN_DANG: Record<Dang, string> = { gay: 'Gầy', vua: 'Vừa', dam
 export const NHAN_TOC: Record<KieuToc, string> = {
   ngan: 'Tóc ngắn', dai: 'Tóc dài', bui: 'Tóc bob ngắn', 'duoi-ngua': 'Đuôi ngựa', tet: 'Tóc tết', 'bob-dai': 'Tóc bob dài', 'cat-cao': 'Tóc cắt cao',
 };
-export const NHAN_MU: Record<Mu, string> = { khong: 'Không đội mũ', 'non-la': 'Nón lá', 'luoi-trai': 'Mũ lưỡi trai', 'tai-beo': 'Mũ tai bèo', 'bao-hiem': 'Mũ bảo hiểm' };
+export const NHAN_MU: Record<Mu, string> = { khong: 'Không đội mũ', 'non-la': 'Nón lá', 'non-coi': 'Nón cối', 'luoi-trai': 'Mũ lưỡi trai', 'tai-beo': 'Mũ tai bèo', 'bao-hiem': 'Mũ bảo hiểm' };
 export const NHAN_CHE_MAT: Record<CheMat, string> = { khong: 'Không che mặt', 'khau-trang': 'Khẩu trang', khan: 'Khăn che nắng' };
 export const NHAN_TRANG_PHUC: Record<TrangPhucChon, string> = {
   'du-khach': 'Du khách hiện đại', trekking: 'Trekking / leo núi', 'ao-ba-ba': 'Áo bà ba', 'ao-dai': 'Áo dài',
@@ -81,7 +81,8 @@ export const muTuDong = (trangPhuc: TrangPhucChon, r: number): Mu => {
   if (trangPhuc === 'ao-dai') return r < 0.55 ? 'non-la' : 'khong';
   if (trangPhuc === 'trekking') return r < 0.7 ? 'tai-beo' : 'luoi-trai';
   if (trangPhuc === 'khmer') return r < 0.25 ? 'non-la' : 'khong';
-  return r < 0.3 ? 'luoi-trai' : r < 0.4 ? 'tai-beo' : 'khong';
+  // Nón cối: một phần nhỏ người mặc đồ thường (đợt 3 ngày 14/10/2026 thêm vào ô "Mũ, nón").
+  return r < 0.3 ? 'luoi-trai' : r < 0.4 ? 'tai-beo' : r < 0.48 ? 'non-coi' : 'khong';
 };
 
 export const MAC_DINH: CauHinhNhanVat = { gioiTinh: 'nam', dang: 'vua', cao: 1.68, da: 1, toc: 'ngan', mauToc: 0, trangPhuc: 'du-khach', mauAo: 0, mu: 'khong', che: 'khong' };

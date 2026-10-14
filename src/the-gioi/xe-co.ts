@@ -10,10 +10,12 @@ import { bam } from '../loi/cay';
 import { TOC_XE, boQuaKhiLuot, capNhatKet, lechLan, tocKe, vatChan, type TrangThaiKet, type VatCan } from '../loi/giao-thong';
 import { SO_TONG_DA_TU_DONG, chuanHoa, muTuDong, trangPhucTuDong } from '../loi/nhan-vat';
 import { KICH_XE, laHaiBanh, loaiXeTuDong, mauXeTuDong, type LoaiXe } from '../loi/phuong-tien';
+import { canMuBaoHiem } from '../loi/nhan-vat-that';
 import { daiTuyen, diemTrenTuyen, quangQuaLai } from '../loi/tuyen-duong';
 import type { Duong } from './duong-nha';
 import type { BoXe } from './mo-hinh-xe';
 import { dungNhanVat, dungOTo, dungXe } from './nhan-vat';
+import { ganDenXe, type DenXe } from './den-xe';
 
 interface Xe {
   ma: number; diem: Array<[number, number]>; dai: number; rongDuong: number; loai: LoaiXe; hinh: THREE.Group; nguoiLai: THREE.Group | null;
@@ -27,12 +29,15 @@ export interface LopXe {
   capNhat: (dt: number, tam: THREE.Vector3, caoTai: (x: number, z: number) => number, vatCanNgoai: readonly VatCan[], nganSach: number) => void;
   /** Xe đang ở gần người chơi dưới dạng vật cản (cho xe của người chơi). */
   vatCan: () => VatCan[];
+  /** Bật / tắt đèn của mọi xe (mọi xe tự động đều có người lái) - 18:00 tới 06:00. */
+  datDen: (bat: boolean) => void;
   soDo: () => { hien: number; dangDung: number; loai: Record<string, number>; gan: Array<{ x: number; z: number; fx: number; fz: number; toc: number; loai: string }> };
 }
 
 export const dungXeCo = (duong: Duong[], boXe: BoXe = {}, toiDa = 30): LopXe => {
   const nhom = new THREE.Group();
   nhom.name = 'xe-co';
+  const denXe: DenXe[] = [];
   // Tuyến đủ rộng cho xe và đủ dài để thấy xe chạy; tuyến dài chở nhiều xe hơn (một xe mỗi ~700 m, tối đa ba).
   const tuyen = duong.filter((d) => d.rong >= 3 && d.diem.length >= 2).map((d) => ({ diem: d.diem, dai: daiTuyen(d.diem), rong: d.rong }))
     .filter((t) => t.dai > 200).sort((a, b) => b.dai - a.dai);
@@ -46,6 +51,7 @@ export const dungXeCo = (duong: Duong[], boXe: BoXe = {}, toiDa = 30): LopXe => 
       const mau = boXe[loai];
       const hinh = mau ? mau.tao(mauXeTuDong(loai, bam(i, luot, 34))) : laHaiBanh(loai) ? dungXe(loai.startsWith('xe-may')) : dungOTo();
       hinh.visible = false;
+      denXe.push(ganDenXe(hinh, laHaiBanh(loai)));
       // Người lái: hình khối ngồi sẵn (đặt tư thế MỘT lần), xương hông vào đúng mốc yên của xe.
       let nguoiLai: THREE.Group | null = null;
       const yen = mau?.moc.yen;
@@ -53,7 +59,9 @@ export const dungXeCo = (duong: Duong[], boXe: BoXe = {}, toiDa = 30): LopXe => 
         const h = (n: number) => bam(ma, 77, n);
         const c = chuanHoa({
           gioiTinh: h(1) < 0.6 ? 'nam' : 'nu', dang: 'vua', cao: 1.56 + h(3) * 0.2, da: Math.floor(h(4) * SO_TONG_DA_TU_DONG),
-          toc: h(5) < 0.6 ? 'ngan' : 'duoi-ngua', mauToc: 0, trangPhuc: trangPhucTuDong(h(7)), mauAo: Math.floor(h(8) * 8), mu: muTuDong(trangPhucTuDong(h(7)), h(15)),
+          toc: h(5) < 0.6 ? 'ngan' : 'duoi-ngua', mauToc: 0, trangPhuc: trangPhucTuDong(h(7)), mauAo: Math.floor(h(8) * 8),
+          // Người lái xe máy / xe đạp điện đội MŨ BẢO HIỂM (như người chơi tự đội khi lên xe); xe đạp, ô tô đội theo trang phục.
+          mu: canMuBaoHiem(loai) ? 'bao-hiem' : muTuDong(trangPhucTuDong(h(7)), h(15)),
         });
         const nv = dungNhanVat(c);
         nv.ngoiXe(true);
@@ -73,6 +81,7 @@ export const dungXeCo = (duong: Duong[], boXe: BoXe = {}, toiDa = 30): LopXe => 
   return {
     nhom,
     soXe: xe.length,
+    datDen(bat) { for (const d of denXe) d.dat(bat); },
     capNhat(dt, tam, caoTai, vatCanNgoai, nganSach) {
       // Vật cản của lượt này: người + người chơi + các xe đang ở gần (vị trí của khung hình trước - lệch một nhịp không đáng kể).
       const vatCan = [...vatCanNgoai, ...dangGan];
@@ -102,8 +111,13 @@ export const dungXeCo = (duong: Duong[], boXe: BoXe = {}, toiDa = 30): LopXe => 
         x.hinh.visible = kc < 700;
         if (!x.hinh.visible) continue;
         // `caoTai` ở đây là độ cao MẶT ĐI (địa hình + độ nâng mặt đường) - không còn cộng 0,35 m gõ tay.
-        x.hinh.position.set(x.x, caoTai(x.x, x.z), x.z);
-        x.hinh.rotation.y = Math.atan2(-fx, -fz);
+        // Bám mặt đường ở mũi và đuôi xe: ngóc / chúi theo dốc (đợt 3 ngày 14/10/2026) - trước đây xe nằm ngang trên dốc, nửa xe
+        // hở trên không, nửa chìm vào đường.
+        const L = (KICH_XE[x.loai]?.dai ?? 2) * 0.4;
+        const [hT, hS] = [caoTai(x.x + fx * L, x.z + fz * L), caoTai(x.x - fx * L, x.z - fz * L)];
+        x.hinh.position.set(x.x, Math.max(caoTai(x.x, x.z), (hT + hS) / 2), x.z);
+        x.hinh.rotation.order = 'YXZ';
+        x.hinh.rotation.set(Math.atan2(hT - hS, 2 * L), Math.atan2(-fx, -fz), 0);
         if (x.nguoiLai) x.nguoiLai.visible = kc < 90;
       }
     },

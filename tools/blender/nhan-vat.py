@@ -85,6 +85,19 @@ if NU:
     muc_tieu('chin', 'chin-width-decr', 0.2)
 muc_tieu('mouth', 'mouth-angles-up', 0.3)
 muc_tieu(os.path.join('expression', 'units', 'asian'), 'mouth-corner-puller', 0.18)
+# ---- VOC DANG GON (dot 3 ngay 14/10/2026, Phase 4 - yeu cau nguoi dung): vai va mong gon hon, hai chan khep gan nhau hon, dui thon.
+# Trong so vua phai - cong lon la nguoi trong nhu bi bop. Nu them eo thon (ao dai om than).
+muc_tieu('torso', 'measure-shoulder-dist-decr', 0.4)
+muc_tieu('torso', 'torso-scale-horiz-decr', 0.12)
+muc_tieu('hip', 'hip-scale-horiz-decr', 0.32)
+muc_tieu('buttocks', 'buttocks-volume-decr', 0.35)
+muc_tieu('torso', 'measure-hips-circ-decr', 0.22)
+muc_tieu('legs', 'measure-thigh-circ-decr', 0.2)
+for ben in 'lr':
+    # "Valgus" = goi chum vao trong: hai chan dung gan nhau hon, khong doang ra kieu chu A.
+    muc_tieu('legs', ben + '-leg-valgus-incr', 0.22)
+if NU:
+    muc_tieu('torso', 'measure-waist-circ-decr', 0.3)
 
 chon(than)
 # Gop khoa hinh macro ngay tu dau: moi buoc sau (khung xuong, toc, giay, quan ao) deu do tren dung hinh cuoi cung.
@@ -232,7 +245,8 @@ may_do('ao-dai-tay', vung_ao(True), 0.036, min_=8, ngan_sach=1900, gau_phang=Z_H
 # ---- MOI BO MOT LUOI RIENG (dot 2 ngay 13/10/2026, Phase 4). Truoc day trekking / ao ba ba / ao dai / Khmer dung CHUNG luoi
 # `ao-dai-tay`, chi khac mau quan - chon bo nao trong cung nhu nhau.
 # Ao ba ba: rong, gau PHU qua hang, mac voi quan ong rong.
-may_do('ao-ba-ba', vung_ao(True, gau=Z_HANG - 0.07, phu_dui=True), 0.066, min_=9, ngan_sach=1900, gau_phang=Z_HANG - 0.06)
+# Ao ba ba gon hon (6,6 -> 4,6 cm - dot 3: "trang phuc gon sat than"); van ngoai quan ong rong 3,8 cm.
+may_do('ao-ba-ba', vung_ao(True, gau=Z_HANG - 0.07, phu_dui=True), 0.046, min_=9, ngan_sach=1900, gau_phang=Z_HANG - 0.06)
 may_do('quan-rong', vung_quan, 0.038, min_=6)
 
 # ---- AO DAI LIEN TA (dot 2 ngay 13/10/2026, Phase 4). Truoc day ta ao la HAI TAM PHANG dat o y co dinh truoc / sau nguoi - khong om
@@ -243,7 +257,8 @@ muot_ = lambda x: max(0.0, min(1.0, x)) ** 2 * (3 - 2 * max(0.0, min(1.0, x)))
 
 
 def ao_dai():
-    than_ao = may_do('ao-dai', vung_ao(True, gau=Z_EO - 0.03, co=Z_CO + 0.035), 0.026, min_=6, ngan_sach=1700)
+    # Than ao OM SAT (dot 3 ngay 14/10/2026: 2,6 -> 1,7 cm) - dang ao dai thon tha; ta ben duoi van xoe ngoai quan ong rong.
+    than_ao = may_do('ao-dai', vung_ao(True, gau=Z_EO - 0.03, co=Z_CO + 0.035), 0.017, min_=6, ngan_sach=1700)
     me = bpy.data.meshes.new('ta')
     ob = bpy.data.objects.new('ta', me)
     bpy.context.scene.collection.objects.link(ob)
@@ -253,17 +268,27 @@ def ao_dai():
     z_goi = xuong['calf_l'].head_local.z
     HANG, MUI = 11, 20
     rx_h, yt_h, ys_h = mat_cat(Z_HANG + 0.06)
+    # Ta mac NGOAI quan ong rong: do be ngang / truoc / sau tu CHINH luoi quan o tung do cao (dot 3 ngay 14/10/2026 - do tu than nguoi
+    # thi ta thon lai la quan lo qua hai ben dui).
+    quan = bpy.data.objects['quan-rong']
+
+    def cat_quan(z, day=0.03):
+        ds = [quan.matrix_world @ v.co for v in quan.data.vertices if abs((quan.matrix_world @ v.co).z - z) < day]
+        return (max(abs(c.x) for c in ds), min(c.y for c in ds), max(c.y for c in ds)) if ds else None
     vong = []
     for i in range(HANG):
         t = i / (HANG - 1)
         z = z0 + (z1 - z0) * t
         rx, yt, ys = mat_cat(z)
+        q = cat_quan(z)
+        if q:
+            rx, yt, ys = max(rx, q[0] - 0.008), min(yt, q[1] + 0.008), max(ys, q[2] - 0.008)
         if z < Z_HANG + 0.06:
-            rx = max(rx, rx_h * (0.96 + 0.05 * t))
-            yt, ys = min(yt, yt_h * (0.95 + 0.08 * t)), max(ys, ys_h * (0.95 + 0.08 * t))
-        # Sat than o eo (trung voi than ao phong 2,6 cm), xoe dan xuong duoi.
-        # Phai NGOAI quan ong rong (phong 3,8 cm) tu hang tro xuong.
-        le = 0.03 + 0.045 * muot_((z0 - z) / 0.16) + 0.025 * t
+            # Duoi hong: hai vat ao RU THANG theo be ngang hong (khong xoe ra nhu vay) - dot 3 ngay 14/10/2026.
+            rx = max(rx, rx_h * (0.97 + 0.015 * t))
+            yt, ys = min(yt, yt_h * (0.97 + 0.03 * t)), max(ys, ys_h * (0.97 + 0.03 * t))
+        # Sat than o eo, ru thang xuong duoi; van NGOAI quan ong rong (phong 3,8 cm) tu hang tro xuong (4,2 cm >= 3,8 cm).
+        le = 0.02 + 0.006 * t
         cy, ry = (yt + ys) / 2, (ys - yt) / 2 + le
         rx += le
         vong.append((z, [bm.verts.new((rx * math.sin(2 * math.pi * k / MUI), cy - ry * math.cos(2 * math.pi * k / MUI), z)) for k in range(MUI)]))
@@ -556,6 +581,21 @@ def mu_bao_hiem():
     return gan_mot_xuong(L.thanh_doi_tuong('mu-bao-hiem', hai_mat=True), 'head')
 
 
+def non_coi():
+    """NON COI Viet Nam (dot 3 ngay 14/10/2026): vom cao, tron trieng; vanh rong xuoi xuong deu bon phia; nut tron tren dinh; quai cam.
+    Mau xanh reu cua non coi bo doi / non coi dan dung."""
+    L = Luoi()
+    reu, reu_toi = mau_hex('#5f6b3a'), mau_hex('#4e5830')
+    v = vom(L, MU_ZD - 0.1, reu, rx=MU_RX + 0.035, ry=MU_RY + 0.04, zd=MU_ZD + 0.075, hang=7, mui=20)
+    vanh(L, v, 0.075, 0.04, reu_toi)
+    # Nut dinh (chop thong hoi) + dai vai bo vien vanh trong.
+    L.hop((0, DAU_CY, MU_ZD + 0.07), (0.035, 0.035, 0.018), reu_toi)
+    vanh(L, v, 0.004, 0.016, mau_hex('#3c4425'))
+    for dau in (-1, 1):
+        L.dai([Vector((dau * (MU_RX + 0.03), DAU_CY + 0.01, MU_ZD - 0.1)), Vector((dau * (DAU_X + 0.006), DAU_CY - 0.02, DAU_ZC + 0.03)), Vector((0, DAU_YT + 0.03, DAU_ZC - 0.012))], 0.012, mau_hex('#2e3320'))
+    return gan_mot_xuong(L.thanh_doi_tuong('non-coi', hai_mat=True), 'head')
+
+
 def mu_kepi():
     """Mu ke-pi Cong an nhan dan (minh hoa): than mu mau co ua, nep do quanh mu, luoi trai den, cong an hieu o chinh giua truoc."""
     L = Luoi()
@@ -581,7 +621,7 @@ def mu_kepi():
     return gan_mot_xuong(L.thanh_doi_tuong('mu-kepi', hai_mat=True), 'head')
 
 
-for f in (non_la, mu_luoi_trai, mu_tai_beo, mu_bao_hiem, mu_kepi):
+for f in (non_la, non_coi, mu_luoi_trai, mu_tai_beo, mu_bao_hiem, mu_kepi):
     f()
 
 # Khau trang / khan che mat: chep chinh cac mat cua KHUON MAT roi day phong - om khit moi khuon mat.
@@ -591,16 +631,47 @@ may_do('khan-che-mat', lambda tam, ds: all(x in DAU_CO + ('spine_03', 'clavicle_
 
 
 def ba_lo():
+    """
+    BA LO TREKKING (lam lai dot 3 ngay 14/10/2026). Ban cu la mot hop phang dat sat lung 2,5 cm - ao trekking phong 3,6 cm nen
+    LUNG AO DAM XUYEN QUA BA LO, nhat la o ba vai. Ban nay dung tung HANG theo do cao: mat truoc cua ba lo bam DUNG duong cong lung
+    tai hang do (+ 5 cm cho ao), than ba lo to hon (36 x 21 x 52 cm), goc bo tron; ngan phu phia sau, nap tren, hai quai om vai.
+    """
     L = Luoi()
-    xanh, toi = mau_hex('#3f5d3b'), mau_hex('#2c3f2a')
-    z_d, z_t = xuong['spine_01'].head_local.z + 0.02, xuong['spine_03'].tail_local.z - 0.02
-    _, yt, ys = mat_cat((z_d + z_t) / 2, 0.06)
-    L.hop((0, ys + 0.09, z_d), (0.27, 0.13, z_t - z_d), xanh)
-    L.hop((0, ys + 0.165, z_d + 0.04), (0.2, 0.03, (z_t - z_d) * 0.42), toi)
+    xanh, toi, nap = mau_hex('#3f5d3b'), mau_hex('#2c3f2a'), mau_hex('#4b6b45')
+    z_d, z_t = xuong['spine_01'].head_local.z - 0.02, xuong['spine_03'].tail_local.z + 0.03
+    HANG, MUI, NUA_X, SAU = 8, 16, 0.18, 0.21
+    hangs = []
+    for i in range(HANG):
+        z = z_d + (z_t - z_d) * i / (HANG - 1)
+        _, _, ys = mat_cat(z, 0.03)
+        # Mat truoc ba lo: lung + ao (3,6 cm) + 1,4 cm; thu nho bon goc tren / duoi cho tron.
+        y0 = ys + 0.05
+        bo = 0.82 + 0.18 * math.sin(math.pi * i / (HANG - 1))
+        vong = []
+        for k in range(MUI):
+            g = 2 * math.pi * k / MUI
+            # Sieu e-lip (mu 4): vuong ma bo tron; nua TRUOC (sin < 0) ep phang sat lung.
+            cx, sy = math.cos(g), math.sin(g)
+            x = NUA_X * bo * math.copysign(abs(cx) ** 0.5, cx)
+            y = y0 + SAU / 2 * bo + (SAU / 2) * bo * math.copysign(abs(sy) ** 0.5, sy)
+            vong.append(Vector((x, max(y0, y), z)))
+        hangs.append(vong)
+    for i in range(HANG - 1):
+        for k in range(MUI):
+            L.mat([hangs[i][k], hangs[i][(k + 1) % MUI], hangs[i + 1][(k + 1) % MUI], hangs[i + 1][k]], xanh)
+    for vong, mau_ in ((hangs[0], toi), (hangs[-1], nap)):
+        tam = sum(vong, Vector()) / len(vong)
+        for k in range(MUI):
+            L.mat([vong[k], vong[(k + 1) % MUI], tam], mau_)
+    # Ngan phu phia sau + nap tren.
+    _, _, ys_g = mat_cat((z_d + z_t) / 2, 0.06)
+    L.hop((0, ys_g + 0.05 + SAU - 0.005, z_d + 0.06), (0.24, 0.045, (z_t - z_d) * 0.42), toi)
+    L.hop((0, ys_g + 0.05 + SAU / 2, z_t - 0.005), (NUA_X * 1.6, SAU * 0.9, 0.035), nap)
     z_vai = xuong['clavicle_l'].head_local.z + 0.05
+    _, yt, ys = mat_cat((z_d + z_t) / 2, 0.06)
     for dau in (-1, 1):
-        x = dau * 0.085
-        L.dai([Vector((x, ys + 0.03, z_t - 0.02)), Vector((x, (yt + ys) / 2, z_vai + 0.012)), Vector((x, yt - 0.045, z_vai - 0.1)), Vector((x * 1.25, yt - 0.04, z_d + 0.1)), Vector((x * 1.5, ys + 0.03, z_d + 0.03))], 0.04, toi)
+        x = dau * 0.09
+        L.dai([Vector((x, ys + 0.05, z_t - 0.03)), Vector((x, (yt + ys) / 2, z_vai + 0.016)), Vector((x, yt - 0.048, z_vai - 0.1)), Vector((x * 1.25, yt - 0.043, z_d + 0.12)), Vector((x * 1.5, ys + 0.05, z_d + 0.05))], 0.045, toi)
     return gan_mot_xuong(L.thanh_doi_tuong('ba-lo', hai_mat=True), lambda c: {'spine_03': 0.6, 'spine_02': 0.4} if c.z > (z_d + z_t) / 2 else {'spine_02': 0.5, 'spine_01': 0.5})
 
 
@@ -762,12 +833,17 @@ def xoay_tay(ra, ben, vung=0.0, khuyu=0.1, nang=0.0, ra_ngoai=0.07, xoay_trong=0
     ra[duoi] = (m.inverted() @ r_xuoi.inverted() @ r2 @ r_xuoi @ m).to_quaternion()
 
 
+# KHEP CHAN (dot 3 ngay 14/10/2026): tu the nghi cua khung xuong de hai dui mo nen nguoi dung / di dang chan chu A. Moi tu the di /
+# dung khep moi dui vao trong `KHEP` rad (ban chan gan nhau them ~2 x 5 cm).
+KHEP = 0.06
+
+
 def buoc(t, bien_chan, bien_tay, gap_goi, khuyu, nga=0.0):
     ra = {}
     s = math.sin(t)
     for ben, dau in (('l', 1), ('r', -1)):
         pha = t if dau == 1 else t + math.pi
-        xoay(ra, 'thigh_' + ben, [('X', -dau * bien_chan * s)])
+        xoay(ra, 'thigh_' + ben, [('Y', dau * KHEP), ('X', -dau * bien_chan * s)])
         # Goi gap trong nua chu ky chan vung tu sau ra truoc.
         xoay(ra, 'calf_' + ben, [('X', gap_goi * max(0.0, math.sin(pha + 0.9)))])
         # Tay vung nguoc chan; khuyu gap them mot chut khi tay o phia truoc.
@@ -798,6 +874,49 @@ def boi(t):
     return ra
 
 
+NGON = ('index', 'middle', 'ring', 'pinky')
+
+
+def _xuong_co(ten):
+    return ten in rig.data.bones
+
+
+def nam_tay(ra, ben, muc=1.0):
+    """
+    BAN TAY NAM (dot 3 ngay 14/10/2026): truoc day tu the ngoi chi dat canh tay - bon ngon xoe thang nen cam tay lai / vo lang ma
+    "bung 5 ngon" (nguoi dung bao). Moi dot ngon gap quanh TRUC KHOP NGON = duong ngang qua cac khop goc ngon (tu goc ngon ut toi goc
+    ngon tro) - khong doan truc rieng cua xuong. Chieu gap chon theo phia NGON CAI (gap ve phia long ban tay).
+    """
+    if not all(_xuong_co(f + '_01_' + ben) for f in NGON):
+        return
+    truc = (rig.data.bones['index_01_' + ben].head_local - rig.data.bones['pinky_01_' + ben].head_local).normalized()
+    cai = rig.data.bones['thumb_03_' + ben].tail_local if _xuong_co('thumb_03_' + ben) else rig.data.bones['hand_' + ben].tail_local
+    goc_doan = (0.95, 1.15, 0.85)
+    for f in NGON:
+        for k, g in enumerate(goc_doan):
+            ten = '%s_0%d_%s' % (f, k + 1, ben)
+            if not _xuong_co(ten):
+                continue
+            b = rig.data.bones[ten]
+            d = b.head_local
+            # Chieu gap: thu ca hai dau, lay dau dua dau ngon GAN ngon cai hon.
+            dau_ngon = rig.data.bones['%s_03_%s' % (f, ben)].tail_local if _xuong_co('%s_03_%s' % (f, ben)) else b.tail_local
+            kc = lambda s_: ((Matrix.Rotation(s_ * 0.8, 3, truc) @ (dau_ngon - d)) + d - cai).length
+            s_ = 1 if kc(1) < kc(-1) else -1
+            xoay(ra, ten, [(truc, s_ * g * muc)])
+    # Ngon cai khep vao om lay tay cam.
+    for k in (2, 3):
+        ten = 'thumb_0%d_%s' % (k, ben)
+        if not _xuong_co(ten):
+            continue
+        b = rig.data.bones[ten]
+        tro = rig.data.bones['index_02_' + ben].head_local
+        tr = (b.tail_local - b.head_local).cross(tro - b.head_local)
+        if tr.length < 1e-6:
+            continue
+        xoay(ra, ten, [(tr.normalized(), 0.45 * muc)])
+
+
 def ngoi(t):
     """Ngoi tren yen / ghe: dui dua ra truoc gan ngang, cang chan tha xuong, lung hoi nga truoc. TAY va CHAN duoc ban do dat lai bang
     IK theo moc cua tung xe (tay lai, cho de chan - `tools/blender/xe.py`); tu the o day la diem xuat phat khi xe khong co moc."""
@@ -806,6 +925,7 @@ def ngoi(t):
         xoay(ra, 'thigh_' + ben, [('X', -1.25), ('Y', dau * 0.1)])
         xoay(ra, 'calf_' + ben, [('X', 1.3)])
         xoay_tay(ra, ben, vung=-0.95, khuyu=0.35)
+        nam_tay(ra, ben)
     xoay(ra, 'spine_01', [('X', -0.1 + 0.01 * math.sin(t))])
     return ra
 

@@ -57,7 +57,8 @@ await chay({
     const bc = await p.evaluate(() => {
       const hop = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
       const de = (a, b) => !(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t);
-      const nut = [...document.querySelectorAll('#thanh-tren .nut, #thanh-duoi .nut')].map((n) => n.getBoundingClientRect());
+      // Nút đang ẩn (vd "Đi bộ" chỉ hiện khi đang lái - đợt 3) không bấm được nên không tính.
+      const nut = [...document.querySelectorAll('#thanh-tren .nut, #thanh-duoi .nut')].filter((n) => !n.closest('[hidden]')).map((n) => n.getBoundingClientRect());
       return {
         tran: nut.every((r) => r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight),
         nho: Math.min(...nut.map((r) => Math.min(r.width, r.height))),

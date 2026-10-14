@@ -42,6 +42,15 @@ export interface TheGioiVatLy {
   /** Bán kính thân va chạm: đi bộ 0,3 m; ngồi xe thì to theo bề ngang xe (không quá 0,8 m). */
   datBanKinh: (r: number) => void;
   soVatCan: () => number;
+  /**
+   * Thả tia từ `o` theo hướng ĐƠN VỊ `h`, tối đa `xa` mét, bỏ qua thân người chơi: khoảng cách tới vật đầu tiên (địa hình, nhà,
+   * công trình, thân cây) hoặc null. Camera dùng để không nhìn xuyên tường (đợt 3 ngày 14/10/2026, Phase 2).
+   */
+  tia: (o: { x: number; y: number; z: number }, h: { x: number; y: number; z: number }, xa: number) => number | null;
+  /** Như `tia` nhưng CHỈ tính mặt DỐC ĐỨNG (tường, kè, thân cây: pháp tuyến lệch phương đứng quá 60 độ) - mũi xe dò tường. */
+  tiaTuong: (o: { x: number; y: number; z: number }, h: { x: number; y: number; z: number }, xa: number) => number | null;
+  /** Độ cao mặt trên cùng ở (x, z) NGAY DƯỚI độ cao `y` (mái nhà, sân, địa hình). Dù hạ xuống chạm mặt này. */
+  matDuoi: (x: number, z: number, y: number) => number;
 }
 
 /** Số trụ tối đa trong bể (thân cây quanh người chơi). */
@@ -199,5 +208,19 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       nuaCao = moi;
     },
     soVatCan: () => soVatCan,
+    tia(o, h, xa) {
+      const t = world.castRay(new RAPIER.Ray(o, h), xa, true, undefined, undefined, nang);
+      return t ? t.timeOfImpact : null;
+    },
+    tiaTuong(o, h, xa) {
+      const t = world.castRayAndGetNormal(new RAPIER.Ray(o, h), xa, true, undefined, undefined, nang);
+      return t && Math.abs(t.normal.y) < 0.5 ? t.timeOfImpact : null;
+    },
+    matDuoi(x, z, y) {
+      const dat = caoTai(d, x, z);
+      if (y <= dat) return dat;
+      const t = world.castRay(new RAPIER.Ray({ x, y, z }, { x: 0, y: -1, z: 0 }), y - dat + 1, true, undefined, undefined, nang);
+      return t ? y - t.timeOfImpact : dat;
+    },
   };
 };

@@ -213,10 +213,10 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 #du-phong canvas { display: block; width: 100%; height: auto; border-radius: var(--bo-nho); }
 
 /* ---- An giao dien de ngam canh. */
-#vung.an-gd > :not(#canh):not(#hien-lai):not(dialog):not([data-can]):not([data-nut]):not(#tai) { display: none !important; }
+#vung.an-gd > :not(#canh):not(#hien-lai):not(dialog):not([data-can]):not([data-nut]):not(#ban-lai):not(#tai) { display: none !important; }
 
 /* Dang tao nhan vat: an moi thu noi tren canh de khung xem truoc chi con nhan vat. */
-#vung.tao-nv > #lop-giao-dien, #vung.tao-nv > [data-can], #vung.tao-nv > [data-nut] { display: none !important; }
+#vung.tao-nv > #lop-giao-dien, #vung.tao-nv > [data-can], #vung.tao-nv > [data-nut], #vung.tao-nv > #ban-lai, #vung.tao-nv > #goi-y-phim { display: none !important; }
 
 /* ---- Can dieu khien cam ung (chi hien khi #vung.cham). */
 [data-can], [data-nut] { position: absolute; display: none; }
@@ -264,3 +264,38 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 #vung.gon #dia-danh-mo-ta { max-height: 6rem; }
 #vung.gon #dia-danh-don-vi { max-height: 7rem; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---- DOT 3 ngay 14/10/2026, Phase 2: lai xe va che do.
+   #vung.dang-lai = dang ngoi tren xe; .lai-nut = kieu lai bang nut mui ten + chan ga / phanh (Cai dat); .dang-du = dang tha du. */
+[data-nut="coi"], #ban-lai, #goi-y-phim { display: none; }
+/* `#vung.cham [data-nut]` (dac hieu cao hon) bat moi nut tron - nut Coi chi hien khi DANG LAI (do 14/10: Coi hien ca khi di bo, tran man hinh). */
+#vung.cham:not(.dang-lai) [data-nut="coi"] { display: none; }
+#vung.cham.dang-lai [data-nut="nhay"] { display: none; }
+#vung.cham.dang-lai [data-nut="coi"] { display: block; bottom: calc(1.4rem + var(--at-duoi)); background: rgb(180 83 9 / 0.75); }
+/* Nut "Chay" doi chu thanh "Chay nhanh" khi lai (main.ts) - chu dai hon nen co nho lai cho vua vong tron. */
+#vung.cham.dang-lai [data-nut="chay"] { font-size: 0.8rem; line-height: 1.05; }
+[data-nut].dang-giu, [data-lai].dang-giu { background: var(--chinh) !important; }
+
+/* Kieu lai bang nut: cum mui ten thay can dieu khien (trai), chan phanh + chan ga thay nut Chay (phai). */
+#vung.cham.dang-lai.lai-nut [data-can], #vung.cham.dang-lai.lai-nut [data-nut="chay"] { display: none; }
+#vung.cham.dang-lai.lai-nut #ban-lai { display: block; position: absolute; inset: auto 0 0 0; height: 0; pointer-events: none; }
+#ban-lai button { position: absolute; display: grid; place-items: center; padding: 0; border: 2px solid rgb(248 250 252 / 0.5); background: rgb(15 23 42 / 0.6); color: var(--chu); font: inherit; font-weight: 700; touch-action: none; pointer-events: auto; }
+#ban-lai .bt { width: 1.6rem; height: 1.6rem; }
+.ban-lai-trai button { width: 3.4rem; height: 3.4rem; border-radius: 0.8rem; }
+.ban-lai-trai [data-lai="tien"] { left: calc(4.5rem + var(--at-trai)); bottom: calc(5.4rem + var(--at-duoi)); }
+.ban-lai-trai [data-lai="lui"] { left: calc(4.5rem + var(--at-trai)); bottom: calc(1.2rem + var(--at-duoi)); }
+.ban-lai-trai [data-lai="trai"] { left: calc(0.8rem + var(--at-trai)); bottom: calc(3.3rem + var(--at-duoi)); }
+.ban-lai-trai [data-lai="phai"] { left: calc(8.2rem + var(--at-trai)); bottom: calc(3.3rem + var(--at-duoi)); }
+/* Chan ga cao, hep (nhu ban dap ga that); chan phanh rong, thap - dat ben trai chan ga. Ca hai co gan ngang nhu mat ban dap. */
+.ban-lai-phai button { border-radius: 0.7rem; background-image: repeating-linear-gradient(0deg, transparent 0 0.45rem, rgb(248 250 252 / 0.14) 0.45rem 0.6rem); }
+.chan-ga { right: calc(1.1rem + var(--at-phai)); bottom: calc(1.4rem + var(--at-duoi)); width: 3.6rem; height: 6.4rem; }
+.chan-phanh { right: calc(5.6rem + var(--at-phai)); bottom: calc(1.4rem + var(--at-duoi)); width: 5rem; height: 4rem; }
+#vung.cham.dang-lai.lai-nut [data-nut="coi"] { bottom: calc(8.6rem + var(--at-duoi)); width: 3.4rem; height: 3.4rem; }
+
+/* Goi y phim khi lai tren may co ban phim: mot hang doc MO sat mep trai, giua chieu cao - khong che duong, khong bat chuot. */
+#vung.dang-lai:not(.cham) #goi-y-phim { display: flex; position: absolute; left: calc(0.4rem + var(--at-trai)); top: 50%; transform: translateY(-50%); flex-direction: column; gap: 0.3rem; margin: 0; padding: 0; list-style: none; opacity: 0.5; pointer-events: none; font-size: 0.78rem; }
+#vung.dang-lai.an-gd #goi-y-phim, #vung.dang-lai.thap #goi-y-phim { display: none; }
+#goi-y-phim li { display: flex; align-items: center; gap: 0.3rem; }
+#goi-y-phim kbd { min-width: 1.4rem; padding: 0.05rem 0.3rem; border-radius: 0.3rem; background: rgb(15 23 42 / 0.75); box-shadow: inset 0 -2px 0 rgb(248 250 252 / 0.25); font: 600 0.72rem/1.4 system-ui, sans-serif; text-align: center; }
+#goi-y-phim span { text-shadow: 0 1px 3px #000; }
+.menu button[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }

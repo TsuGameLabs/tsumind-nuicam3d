@@ -17,7 +17,8 @@ import { LUOI_DONG, MAU_AO_CSKV, MAU_AO_KHMER, MAU_PHU_KIEN, laLuoiDau, luoiHien
  * Đổi mỗi khi tên lưới / hoạt ảnh trong tệp nhân vật đổi. Bộ đệm ngoại tuyến (`public/sw.js`) trả bản CŨ của `/models/*` ngay rồi mới
  * tải bản mới cho lần sau: mã mới gặp tệp cũ thì gọi tên lưới không tồn tại (áo dài không có thân áo). Tham số này đổi khoá bộ đệm.
  */
-export const PHIEN_BAN_NHAN_VAT = 'd2p4';
+// Đổi khi lưới / hoạt ảnh trong tệp nhân vật đổi (sw.js trả bản cũ của /models/* trước). d3p4: dáng gọn, nón cối, ba lô mới, tay nắm.
+export const PHIEN_BAN_NHAN_VAT = 'd3p4';
 const nap = (duong: string): Promise<GLTF | null> => new GLTFLoader().loadAsync(duong).catch(() => null);
 
 /** Lưới đầu tiên của tệp, đã áp phép biến đổi của nút vào hình (để dùng cho InstancedMesh). */
@@ -155,7 +156,7 @@ export const napBoNhanVat = (): BoNhanVat => {
       let dauAn = false;
       /** Trạng thái hiện của các lưới động + mũ người chơi chọn (để cất đi khi đội mũ bảo hiểm). */
       const dong = new Map<string, boolean>();
-      const muChon = [...hien.bat].find((t) => t === 'non-la' || (t.startsWith('mu-') && t !== 'mu-kepi')) ?? null;
+      const muChon = [...hien.bat].find((t) => t === 'non-la' || t === 'non-coi' || (t.startsWith('mu-') && t !== 'mu-kepi')) ?? null;
       const apHien = () => {
         for (const [ten, ds] of theoTen) {
           let co = hien.bat.has(ten) || !hien.tatCa.has(ten);

@@ -18,7 +18,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Tóc đen': 'Black hair', 'Tóc nâu đen': 'Dark brown hair', 'Tóc nâu hạt dẻ': 'Chestnut hair', 'Tóc muối tiêu': 'Salt-and-pepper hair', 'Tóc bạc': 'Silver hair',
   'Màu áo xanh dương': 'Blue', 'Màu áo cam đất': 'Terracotta', 'Màu áo xanh lá': 'Green', 'Màu áo tím': 'Purple', 'Màu áo hồng đậm': 'Deep pink', 'Màu áo trắng': 'White', 'Màu áo nâu': 'Brown', 'Màu áo đen': 'Black',
   'Lái xe: W ga, S phanh rồi lùi, A D bẻ lái, phím cách phanh tay. Xe phải chạy mới rẽ được - quay đầu thì tiến, lùi như xe thật.': 'Driving: W accelerates, S brakes then reverses, A D steer, Space is the handbrake. A vehicle only turns while moving - to turn around, go forward and back like a real one.',
-  'Mũ, nón': 'Hat', 'Che mặt': 'Face cover', 'Không đội mũ': 'No hat', 'Nón lá': 'Conical hat (nón lá)', 'Mũ lưỡi trai': 'Cap', 'Mũ tai bèo': 'Bucket hat', 'Mũ bảo hiểm': 'Helmet',
+  'Mũ, nón': 'Hat', 'Che mặt': 'Face cover', 'Không đội mũ': 'No hat', 'Nón lá': 'Conical hat (nón lá)', 'Nón cối': 'Pith helmet (nón cối)', 'Mũ lưỡi trai': 'Cap', 'Mũ tai bèo': 'Bucket hat', 'Mũ bảo hiểm': 'Helmet',
   'Không che mặt': 'No face cover', 'Khẩu trang': 'Face mask', 'Khăn che nắng': 'Sun scarf',
   'Tóc bob ngắn': 'Short bob', 'Tóc tết': 'Braid', 'Tóc bob dài': 'Long bob', 'Tóc cắt cao': 'Short crop',
   'Nhân vật chỉ lưu trên thiết bị này. Trang phục là mẫu minh hoạ. Lên xe máy, xe đạp điện thì nhân vật tự đội mũ bảo hiểm.': 'Your character is stored on this device only. Outfits are illustrative. On a motorbike or e-bike the character puts on a helmet automatically.',
@@ -98,6 +98,24 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Về trang giới thiệu': 'Back to the introduction',
   'Trang tham quan 3D cần JavaScript và WebGL 2.': 'The 3D tour needs JavaScript and WebGL 2.',
   'Đang tải địa hình xã Núi Cấm...': 'Loading the terrain of Núi Cấm commune...',
+  // --- Đợt 3 ngày 14/10/2026, Phase 2
+  'Lái xe trên màn cảm ứng': 'Driving on touch screens', 'Cần điều khiển': 'Joystick',
+  'Nút mũi tên + chân ga, chân phanh': 'Arrow buttons + accelerator and brake pedals',
+  'Đi: W A S D hoặc phím mũi tên. Chạy: Shift. Nhảy: phím cách. Nằm trườn: giữ C.': 'Walk: W A S D or arrow keys. Run: Shift. Jump: Space. Crawl: hold C.',
+  'Phím B hoặc nút "Đi bộ / Bay tự do": đổi chế độ. Thôi bay ở trên cao thì nhân vật bung dù hạ xuống đúng chỗ đang bay.':
+    'B key or the "Walk / Free flight" button switches mode. Stop flying high up and your character opens a parachute and lands right where you were flying.',
+  'Lái xe: W ga, S phanh rồi lùi, A D bẻ lái, phím cách phanh tay, Q bóp còi, E xuống xe. Xe phải chạy mới rẽ được - quay đầu thì tiến, lùi như xe thật.':
+    'Driving: W accelerates, S brakes then reverses, A D steer, Space is the handbrake, Q sounds the horn, E gets off. Vehicles only turn while moving - like a real one.',
+  'Phím X đổi phương tiện. Phím V đổi góc nhìn (thứ ba / thứ nhất - dùng cho cả đi bộ lẫn bay). Phím F ẩn giao diện.':
+    'X changes vehicle. V changes view (third / first person - for both walking and flying). F hides the interface.',
+  'Điện thoại: cần điều khiển ở góc trái, nút Nhảy và Chạy ở góc phải, kéo một ngón để xoay góc nhìn. Giữ cần rồi vuốt lên tới dấu khoá để chạy tự động; chạm lại cần để dừng. Đang lái xe: nút Còi thay nút Nhảy; Cài đặt có kiểu lái bằng nút mũi tên + chân ga, chân phanh.':
+    'Phones: joystick bottom left, Jump and Run bottom right, drag one finger to look around. Hold the joystick and slide up to the lock mark to auto-run; touch it again to stop. While driving the Horn button replaces Jump; Settings offers arrow buttons + pedals for driving.',
+  'Còi': 'Horn', 'Phanh': 'Brake', 'Ga': 'Gas', 'Phanh, lùi': 'Brake, reverse', 'Bẻ lái': 'Steer', 'Chạy nhanh': 'Go fast', 'Cách': 'Space',
+  'Phanh tay': 'Handbrake', 'Xuống xe': 'Get off', 'Góc nhìn': 'View', 'Đi bộ / Bay tự do (phím B)': 'Walk / Free flight (B key)',
+  'Xuống xe, đi bộ (phím E)': 'Get off and walk (E key)', 'Bóp còi': 'Sound the horn', 'Tiến': 'Forward', 'Rẽ trái': 'Turn left',
+  'Rẽ phải': 'Turn right', 'Lùi': 'Reverse', 'Chân phanh': 'Brake pedal', 'Chân ga': 'Accelerator', 'Phím điều khiển xe': 'Driving keys',
+  'Chọn chế độ': 'Choose mode', 'Đang thả dù - chờ chạm đất rồi mới bay lại được.': 'Parachuting - you can fly again after landing.',
+  'W': 'W', 'S': 'S', 'A': 'A', 'D': 'D', 'Q': 'Q', 'E': 'E', 'V': 'V', 'Shift': 'Shift',
   // --- Đợt 3 ngày 14/10/2026, Phase 1
   'Đứng yên ở giờ đã kéo': 'Stay at the time I picked', 'Cách tính giờ trong trò chơi': 'How the in-game clock runs',
   'Phóng to (phím +)': 'Zoom in (+ key)', 'Thu nhỏ (phím -)': 'Zoom out (- key)', 'Phóng to': 'Zoom in', 'Thu nhỏ': 'Zoom out',
