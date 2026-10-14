@@ -99,24 +99,22 @@ export const dungVenDuong = (ds: Array<{ rong: number; viaHe?: number; diem: Arr
   const iCan = new THREE.InstancedMesh(hCan, thep, Math.max(1, den.length));
   const vlChup = new THREE.MeshBasicMaterial({ color: '#4b5156' });
   const iChup = new THREE.InstancedMesh(hChup, vlChup, Math.max(1, den.length));
-  den.forEach((d, i) => {
-    q.setFromAxisAngle(len, d.huong);
-    mt.compose(p.set(d.x, caoMat(d.x, d.z), d.z), q, one);
-    iCot.setMatrixAt(i, mt); iCan.setMatrixAt(i, mt); iChup.setMatrixAt(i, mt);
-  });
-  for (const m of [iCot, iCan, iChup]) { m.count = den.length; m.castShadow = true; nhom.add(m); }
+  const mtDen = den.map((d) => { q.setFromAxisAngle(len, d.huong); return mt.compose(p.set(d.x, caoMat(d.x, d.z), d.z), q, one).clone(); });
+  for (const m of [iCot, iCan, iChup]) { m.count = 0; m.castShadow = true; m.frustumCulled = false; nhom.add(m); }
   // Cột điện bê tông 10 m + xà, dây nối liền các cột cùng tuyến.
   const hCd = new THREE.BoxGeometry(0.28, 10, 0.28).translate(0, 5, 0);
   const hXa = new THREE.BoxGeometry(1.8, 0.12, 0.12).translate(0, 9.4, 0);
   const vlBt = new THREE.MeshLambertMaterial({ color: '#b5b1a7' });
   const iCd = new THREE.InstancedMesh(hCd, vlBt, Math.max(1, cot.length));
   const iXa = new THREE.InstancedMesh(hXa, vlBt, Math.max(1, cot.length));
-  const day: number[] = [];
+  const dayCua: number[][] = [];
+  const mtCot: THREE.Matrix4[] = [];
   cot.forEach((c, i) => {
     q.setFromAxisAngle(len, c.huong);
     const y = caoMat(c.x, c.z);
-    mt.compose(p.set(c.x, y, c.z), q, one);
-    iCd.setMatrixAt(i, mt); iXa.setMatrixAt(i, mt);
+    mtCot.push(mt.compose(p.set(c.x, y, c.z), q, one).clone());
+    const day: number[] = [];
+    dayCua.push(day);
     const n = cot[i + 1];
     if (n && Math.hypot(n.x - c.x, n.z - c.z) < 60) {
       const yn = caoMat(n.x, n.z);
@@ -131,8 +129,10 @@ export const dungVenDuong = (ds: Array<{ rong: number; viaHe?: number; diem: Arr
       }
     }
   });
-  for (const m of [iCd, iXa]) { m.count = cot.length; m.castShadow = true; nhom.add(m); }
-  nhom.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(day, 3)), new THREE.LineBasicMaterial({ color: '#222' })));
+  for (const m of [iCd, iXa]) { m.count = 0; m.castShadow = true; m.frustumCulled = false; nhom.add(m); }
+  const dayDien = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#222' }));
+  dayDien.frustumCulled = false;
+  nhom.add(dayDien);
   // Quầng sáng đèn đường (bật từ 18:00): sprite cộng màu dưới chụp đèn.
   const anh = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const b = c.getContext('2d') as CanvasRenderingContext2D; const g = b.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,236,190,1)'); g.addColorStop(1, 'rgba(255,236,190,0)'); b.fillStyle = g; b.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const quang = den.map((d) => {
@@ -144,13 +144,39 @@ export const dungVenDuong = (ds: Array<{ rong: number; viaHe?: number; diem: Arr
     return s;
   });
   let batCu: boolean | null = null;
+  // CHỈ VẼ TRONG BÁN KÍNH quanh người chơi (Phase 17 đo: toàn xã 596 đèn + 423 cột = 38.760 tam giác ở mức Thấp, gấp đôi cả địa hình).
+  // Dựng lại danh sách thể hiện khi người chơi đã đi quá 1/4 bán kính - không phải mỗi khung.
+  let tamCu: { x: number; z: number; r: number } | null = null;
+  const hienDen: boolean[] = den.map(() => false);
   return {
     nhom, soDen: den.length, soCot: cot.length,
+    dangVe: () => iCot.count + iCd.count,
+    ganCho(x: number, z: number, r: number) {
+      if (tamCu && tamCu.r === r && Math.hypot(x - tamCu.x, z - tamCu.z) < r / 4) return;
+      tamCu = { x, z, r };
+      let n = 0;
+      den.forEach((d, i) => {
+        hienDen[i] = Math.hypot(d.x - x, d.z - z) < r;
+        if (!hienDen[i]) return;
+        iCot.setMatrixAt(n, mtDen[i]); iCan.setMatrixAt(n, mtDen[i]); iChup.setMatrixAt(n, mtDen[i]); n += 1;
+      });
+      for (const m of [iCot, iCan, iChup]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
+      let k = 0;
+      cot.forEach((c, i) => { if (Math.hypot(c.x - x, c.z - z) < r) { iCd.setMatrixAt(k, mtCot[i]); iXa.setMatrixAt(k, mtCot[i]); k += 1; } });
+      for (const m of [iCd, iXa]) { m.count = k; m.instanceMatrix.needsUpdate = true; }
+      const day: number[] = [];
+      // Một nhịp dây nối cột i với cột i + 1: chỉ vẽ khi CẢ HAI cột đang hiện (không có dây treo lơ lửng ngoài bán kính).
+      const trong = (c: { x: number; z: number } | undefined) => Boolean(c) && Math.hypot((c as { x: number }).x - x, (c as { z: number }).z - z) < r;
+      cot.forEach((c, i) => { if (trong(c) && trong(cot[i + 1])) for (const v of dayCua[i]) day.push(v); });
+      dayDien.geometry.dispose();
+      dayDien.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(day, 3));
+      quang.forEach((s, i) => { s.visible = Boolean(batCu) && hienDen[i]; });
+    },
     datDen(bat: boolean) {
       if (bat === batCu) return;
       batCu = bat;
       vlChup.color.set(bat ? '#fff1c4' : '#4b5156');
-      for (const s of quang) s.visible = bat;
+      quang.forEach((s, i) => { s.visible = bat && hienDen[i]; });
     },
   };
 };

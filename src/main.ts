@@ -362,6 +362,8 @@ const khoiDong = async (): Promise<void> => {
   /** Cỏ / cây bụi theo mức đồ hoạ; mức Thấp tắt cả cỏ, người qua lại và xe (mục 10.1). */
   const SO_CO: Record<MucDoHoa, number> = { thap: 0, vua: 600, cao: 1600 };
   const CAY_GAN: Record<MucDoHoa, number> = { thap: 0, vua: 70, cao: 130 };
+  /** Đèn đường, cột điện, lan can chỉ vẽ trong bán kính này quanh người chơi (Phase 17: toàn xã tốn 48 nghìn tam giác ở mức Thấp). */
+  const BAN_KINH_VEN_DUONG: Record<MucDoHoa, number> = { thap: 200, vua: 320, cao: 480 };
   // Phương tiện của người chơi: mô hình thật (`tools/blender/xe.py`) kèm MỐC yên / tay lái / chỗ để chân; tệp nào nạp hỏng thì
   // loại đó dùng hình khối tạm và không có mốc (người lái hai bánh nhấc lên một chút, ngồi ô tô thì ẩn như trước).
   const xe = {} as Record<LoaiXe, { nhom: THREE.Group; moc: MocXe | null }>;
@@ -463,9 +465,12 @@ const khoiDong = async (): Promise<void> => {
   // quanh người chơi (bên dưới). `?va=0` tắt (gỡ lỗi).
   const coVaCham = thamSo.get('va') !== '0';
   // Lan can Hồ Thuỷ Liêm (Phase 13) là vật cản.
+  const lanCan: Array<{ nhom: THREE.Group; x: number; z: number; r: number }> = [];
   for (const h of dlNuoc.ho.filter((x) => /thu[ỷy] li[êe]m/i.test(x.ten ?? ''))) {
     const lc = dungLanCan(h.vong, (x, z) => caoTai(d, x, z));
     canh.add(lc.nhom);
+    const [cx, cz] = [h.vong.reduce((a, q) => a + q[0], 0) / h.vong.length, h.vong.reduce((a, q) => a + q[1], 0) / h.vong.length];
+    lanCan.push({ nhom: lc.nhom, x: cx, z: cz, r: Math.max(...h.vong.map((q) => Math.hypot(q[0] - cx, q[1] - cz))) });
     if (coVaCham) vl.themLuoi(lc.vaCham, Uint32Array.from({ length: lc.vaCham.length / 3 }, (_, i) => i));
   }
   // ---- NHIỀU NGƯỜI CHƠI (Phase 16): phòng chơi Durable Objects (`workers/phong`); kiosk thì không nối. Câu mẫu: máy chủ CMS hoặc mặc định.
@@ -1361,6 +1366,8 @@ const khoiDong = async (): Promise<void> => {
     nhieuNguoi.capNhat(dt, { x: p.x, z: p.z, h: nv.rotation.y, tt: dangDi ? (vao.chay ? 'chay' : 'di') : vl.dangBoi() ? 'boi' : 'dung', pt: ptDung });
     nguoiKhac.capNhat(dt, nhieuNguoi.khac, caoMat);
     venDuong.datDen(laGioBatDenXe(gio));
+    venDuong.ganCho(nv.position.x, nv.position.z, BAN_KINH_VEN_DUONG[muc]);
+    for (const l of lanCan) l.nhom.visible = Math.hypot(l.x - nv.position.x, l.z - nv.position.z) < l.r + BAN_KINH_VEN_DUONG[muc];
     bangTenDd.capNhat(nv.position, poi, caoMat);
     nutLenCap.hidden = !capTreo || Boolean(diCap) || !capTreo.ga.some((g) => Math.hypot(g.x - nv.position.x, g.z - nv.position.z) < 16);
     // CSKV: mô hình thật khi gần, chào điều lệnh khi người chơi đi bộ tới gần lần đầu, rồi nói chuyện (hộp hội thoại).
@@ -1664,7 +1671,7 @@ const khoiDong = async (): Promise<void> => {
         coAnh: Boolean(anh), soHo: dlNuoc.ho.length, soPoi: poi.length, nguonPoi, poiGan: gan?.ten ?? null, muc, luaChon,
         kiosk, mauMoi, nvThat: Boolean(nvThat), camera: bay ? 'bay' : goc, goc, cheDoDC, du: du ? { x: Math.round(du.x * 10) / 10, y: Math.round(du.y * 10) / 10, z: Math.round(du.z * 10) / 10, t: Math.round(du.t * 10) / 10 } : null, kcCam: Math.round(kcCam * 100) / 100, kcMuon: dk.khoangCach, truon, denXe: laGioBatDenXe(gio), coi: ptDung !== 'di-bo' && dk.coi ? (coBanDap(ptDung) ? 'chuong' : laHaiBanh(ptDung) ? 'xe-may' : 'o-to') : null, laiGd: vung.classList.contains('dang-lai'), mayY: may.position.y, may: may.position.toArray().map(Math.round), diemVao: diemVao.nguon, anGd: vung.classList.contains('an-gd'), boCuc: ['xoay', 'cham', 'gon', 'thap'].filter((l) => vung.classList.contains(l)).join(' '), tuChay: dk.tuChay, kichVung: [kichVung.rong, kichVung.cao], ngonNgu: document.documentElement.lang,
         daGhe: docTap(kho, KHOA_DA_GHE).size,
-        phuongTien: ptDung, lai: dangLaiDo(), vatCan: vl.soVatCan(), nangMat: Math.round((nv.position.y - vl.chan()) * 100) / 100, trenDuong: matDuong.tren(p.x, p.z), soNhaTho: nhaMauTho.length, thoiTiet: thoiTiet.dang(), tour: tour ? tour.viTri() : null, soNguoi: nguoi?.soNguoi ?? 0, nguoi: nguoi?.soDo() ?? null, xe: xeCo.soDo(), biChanTruoc, tocNguoiChoi: Math.round(tocNguoiChoi * 10) / 10, soNhaMau: khuDanCu?.soNha ?? 0, congTrinh: viTriCongTrinh.map((c) => `${c.mau}:${c.ma}`), soCongTrinh: congTrinh.soCongTrinh, soXe: xeCo.soXe, soCo: thamCo.dangVe(), soLua: ruong.soKhom(), nhieuNguoi: { noi: nhieuNguoi.dangKetNoi(), khac: nguoiKhac.so() }, dongTac, diCap: Boolean(diCap), soDen: venDuong.soDen, soCotDien: venDuong.soCot, soNguoiQuan: quanCho.soNguoi(), soCa: duoiNuoc.soCa(), soThung: rac.soThung, lanSau: Math.round(lanSau * 10) / 10, bong: ve.shadowMap.enabled,
+        phuongTien: ptDung, lai: dangLaiDo(), vatCan: vl.soVatCan(), nangMat: Math.round((nv.position.y - vl.chan()) * 100) / 100, trenDuong: matDuong.tren(p.x, p.z), soNhaTho: nhaMauTho.length, thoiTiet: thoiTiet.dang(), tour: tour ? tour.viTri() : null, soNguoi: nguoi?.soNguoi ?? 0, nguoi: nguoi?.soDo() ?? null, xe: xeCo.soDo(), biChanTruoc, tocNguoiChoi: Math.round(tocNguoiChoi * 10) / 10, soNhaMau: khuDanCu?.soNha ?? 0, congTrinh: viTriCongTrinh.map((c) => `${c.mau}:${c.ma}`), soCongTrinh: congTrinh.soCongTrinh, soXe: xeCo.soXe, soCo: thamCo.dangVe(), soLua: ruong.soKhom(), nhieuNguoi: { noi: nhieuNguoi.dangKetNoi(), khac: nguoiKhac.so() }, dongTac, diCap: Boolean(diCap), soDen: venDuong.soDen, soCotDien: venDuong.soCot, denCotDangVe: venDuong.dangVe(), soNguoiQuan: quanCho.soNguoi(), soCa: duoiNuoc.soCa(), soThung: rac.soThung, lanSau: Math.round(lanSau * 10) / 10, bong: ve.shadowMap.enabled,
         soHinh: ve.info.memory.geometries, soKetCau: ve.info.memory.textures,
         soCay: cay?.tongCay ?? 0, soCayThat: cay?.dangVeThat() ?? 0, soDuong: dlDuong.duong.length, soNha: dlNha.nha.length,
         gio, cheDoGio, phanTramTai: manTai.daTai(), nhanVat: cauHinhNv, soKhoiNhanVat: nv.children[0]?.children.length ?? 0,
@@ -1673,6 +1680,8 @@ const khoiDong = async (): Promise<void> => {
     requestAnimationFrame(vong);
   };
 
+  // Đo hiệu năng theo lớp (tools/thu/do-lop.mjs): ẩn từng nhóm con của cảnh rồi xem tam giác giảm bao nhiêu.
+  (window as any).__canh = canh;
   // Phép thử trình duyệt (tools/thu/phase-4.mjs): số đo tư thế của nhân vật thật so với mốc của xe đang lái.
   (window as any).__nguoiLai = () => {
     if (!nvThat) return null;

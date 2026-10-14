@@ -14,8 +14,11 @@ Vào `https://3d.xanuicam.vn` (khi chưa có DNS: `https://ubnd-3d.pages.dev`) -
 | Đổi phương tiện (đi bộ, xe đạp, xe máy, ô tô du lịch) | X | Nút ở góc dưới trái | - |
 | Đổi góc nhìn (thứ ba / thứ nhất - dùng cho cả đi bộ lẫn bay) | V | Nút góc nhìn | - |
 | Đi bộ / Bay tự do (thôi bay ở trên cao thì bung dù hạ xuống đúng chỗ) | B | Nút chế độ | - |
-| Nằm trườn | Giữ C | - | - |
+| Nằm trườn; đang bơi thì giữ C để lặn (phím cách để nổi) | Giữ C | - | - |
 | Lái xe: bóp còi / xuống xe đi bộ | Q / E | Nút Còi (thay nút Nhảy) / nút "Đi bộ" | - |
+| Động tác tại chỗ (ngắm sao, múa võ, nhảy, nhảy dây, thể dục, yoga, ngồi thiền) - bước đi là tự thôi | G | Nút "Động tác" | - |
+| Chào người chơi khác bằng câu mẫu | T | Nút "Chào" | - |
+| Lên cáp treo (đứng ở ga Lâm Viên / Ông Bướm) | - | Nút "Lên cáp treo" hiện khi tới ga | - |
 | Ẩn giao diện để ngắm cảnh | F (Esc để hiện lại) | "Ẩn giao diện" -> "Hiện giao diện" | - |
 | Bản đồ lớn / danh sách địa danh / hướng dẫn | M / Tab / H | Bấm bản đồ nhỏ / "Địa danh" / Cài đặt | - |
 
@@ -34,6 +37,12 @@ Vào `https://3d.xanuicam.vn` (khi chưa có DNS: `https://ubnd-3d.pages.dev`) -
   địa chỉ - bấm nút Chia sẻ > "Thêm vào Màn hình chính" rồi mở trò chơi từ biểu tượng đó thì không còn thanh trình duyệt.
 - **Bản đồ lớn**: phóng to / thu nhỏ bằng nút +, -, lăn chuột hoặc chụm hai ngón; kéo để di chuyển; phóng to quá hai lần thì hiện tên
   địa danh; nút "Về chỗ tôi đang đứng" và "Xem toàn xã".
+- **Checkin / Album**: bấm "Checkin" nhân vật tạo dáng rồi chụp; ảnh lưu vào "Album" ngay trong trình duyệt (tối đa 40 ảnh, đầy thì
+  ảnh cũ nhất bị xoá), tải về hoặc xoá từng ảnh.
+- **Chơi cùng người khác**: những ai đang ở cùng khu vực (ô 600 m) thấy nhau, có bảng tên trên đầu. Đặt tên ở "Nhân vật" > "Tên
+  hiển thị" (2-20 chữ; tên không phù hợp hiện thành "Du khách"). Chỉ nói chuyện bằng câu mẫu - không có ô gõ chữ. Mạng chập chờn
+  hoặc phòng đầy thì trò chơi tự chơi một mình và thử nối lại sau 2 phút.
+- **Âm thanh**: mặc định tắt. Cài đặt > "Âm thanh" và "Nhạc nền nhẹ", hai thanh âm lượng riêng.
 - **Riêng tư**: nhân vật, cài đặt, vị trí gần nhất, sổ tay địa danh chỉ nằm trong trình duyệt của bạn (localStorage). Ảnh chụp lưu thẳng về máy.
 - Máy không hỗ trợ WebGL 2 sẽ thấy bản đồ 2D và danh sách địa danh thay cho cảnh 3D.
 
@@ -63,6 +72,10 @@ Mọi thứ người dân đọc được về địa danh nằm ở **quantri.x
    đoán" thì máy chủ đoán theo tên. Đơn vị đang ẩn ở Bản đồ đơn vị hoặc chưa có toạ độ không lên 3D - trang ghi rõ lý do.
 6. Các dòng địa danh trước đây nhập tay cho trụ sở, công an, trạm y tế, ban ấp... nay TRÙNG với đơn vị: bản đồ tự chỉ hiện đơn vị.
    Có thể xoá các dòng nhập tay đó ở thẻ "Địa danh du lịch" cho gọn (không bắt buộc).
+
+7. **Nội dung trò chơi** (thẻ cùng trang, từ 15/10/2026): câu cán bộ CSKV nói với người chơi và bảng câu mẫu người chơi dùng để chào
+   nhau - mỗi dòng một câu, tối đa 30 câu, mỗi câu 300 ký tự. Đã nhập thì danh sách này THAY HẲN bộ câu mặc định (bộ mặc định của
+   CSKV kết thúc bằng "Tính năng này đang được xây dựng và phát triển." - muốn giữ câu đó thì chép lại). Để trống = dùng bộ mặc định.
 
 ## 4. Người phát triển
 

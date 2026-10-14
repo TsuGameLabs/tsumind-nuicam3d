@@ -8,6 +8,7 @@ Mọi thứ trong bản đồ 3D đều là dữ liệu MỞ hoặc do dự án 
 | Độ cao địa hình | Copernicus DEM GLO-30 (kho mở AWS) | Giấy phép Copernicus DEM, dùng tự do có ghi nguồn | © DLR e.V. 2010-2014 và © Airbus Defence and Space GmbH 2014-2018, cung cấp theo chương trình COPERNICUS bởi Liên minh châu Âu và ESA | `public/data/dia-hinh.bin`, `dia-hinh.json` |
 | Ảnh vệ tinh | Sentinel-2 L2A, 9 lượt bay 30/11/2025 - 14/04/2026 (kho mở AWS `sentinel-cogs`, Element 84) | Dữ liệu Copernicus Sentinel, dùng tự do có ghi nguồn | Chứa dữ liệu Copernicus Sentinel đã chỉnh sửa (2025-2026) | `public/data/ve-tinh.webp`, `ve-tinh.json` |
 | Ranh giới xã (TẠM, chưa duyệt) | OpenStreetMap | ODbL 1.0 | © những người đóng góp OpenStreetMap | `data/boundary/nui-cam.geojson`, `public/data/ranh-gioi.json` |
+| Tuyến cáp treo Núi Cấm (ga, trụ) | OpenStreetMap, way 1189688529 (`tools/geo/dung-cap-treo.mjs`) | ODbL 1.0 | © những người đóng góp OpenStreetMap | `public/data/cap-treo.json` |
 | Hồ nước, đường, công trình | OpenStreetMap | ODbL 1.0 | © những người đóng góp OpenStreetMap | `public/data/nuoc.json`, `duong.json`, `nha.json` |
 | Địa danh sơ bộ (dự phòng khi máy chủ hỏng) | OpenStreetMap | ODbL 1.0 | © những người đóng góp OpenStreetMap | `public/data/poi.json` |
 | Địa danh chính thức + nội dung giới thiệu; cơ quan, đơn vị (tên, địa chỉ, giờ làm việc; liên lạc chỉ khi đơn vị bật) | UBND xã Núi Cấm (quantri./cms/map-3d, /cms/ban-do) | Của UBND xã | - | không nằm trong kho, đọc từ máy chủ |
@@ -16,7 +17,9 @@ Mọi thứ trong bản đồ 3D đều là dữ liệu MỞ hoặc do dự án 
 | Công trình công cộng (trụ sở, văn phòng ấp, công an, trạm y tế, trường học, chợ, chùa Khmer, chùa, cổng chào) | Dựng bằng kịch bản Blender của dự án (`tools/blender/cong-trinh.py`) theo KIỂU thường gặp ở Nam Bộ - không chép hình, không trích dịch vụ bản đồ thương mại, không dựng lại một công trình cụ thể; biển tên để trống | Của dự án | - | `public/models/tru-so.glb`, `van-phong-ap.glb`, `cong-an.glb`, `tram-y-te.glb`, `truong-hoc.glb`, `cho.glb`, `chua-khmer.glb`, `chua.glb`, `cong-chao.glb` |
 | Cây (thốt nốt, dừa, xoài, tre, cây rừng) và nhà mẫu (nhà phố, nhà cấp 4, nhà tôn, quán) | Dựng bằng kịch bản Blender của dự án (`tools/blender/thot-not.py`, `cay.py`, `nha-pho.py`, `nha.py`) | Của dự án | - | `public/models/*.glb` |
 | Nhân vật nam / nữ có khung xương | MakeHuman / MPFB2: lưới gốc, da `young_asian_male` / `young_asian_female`, tóc `short02` / `short04` / `long01` / `bob01` / `ponytail01`, mắt `low-poly`, giày `shoes02` từ gói `makehuman_system_assets_cc0`. Áo, quần, tà áo dài, xà rông, khăn krama (ảnh ca-rô 64 điểm ảnh tự sinh) và 11 hoạt ảnh do kịch bản `tools/blender/nhan-vat.py` của dự án dựng từ chính lưới thân. | CC0 1.0 (tài nguyên MakeHuman); tiện ích MPFB2 là GPL-3.0 nhưng chỉ là CÔNG CỤ dựng, không nằm trong gói phát hành | không bắt buộc | `public/models/nhan-vat-nam.glb`, `nhan-vat-nu.glb` |
-| Âm thanh gió, nước | Tổng hợp bằng Web Audio trong `src/am-thanh.ts` | Của dự án | - | - |
+| Âm thanh gió, nước, còi; bước chân, tiếng máy xe, thở dốc, chợ, chuông + mõ chùa, nhạc nền (đợt 3) | Tổng hợp bằng Web Audio trong `src/am-thanh.ts`, `src/am-thanh-2.ts` - không tải tệp âm thanh nào | Của dự án | - | - |
+| Nhà cấp bốn xám mái tôn cửa kéo + ghế đá, trụ sở có nội thất + cầu thang, ô tô / xe máy điện dáng hiện đại (đợt 3) | Kịch bản Blender của dự án (`nha-pho.py`, `cong-trinh.py`, `xe.py`) - xe theo dáng chung, KHÔNG logo, KHÔNG tên hãng | Của dự án | - | `public/models/nha-pho-ghe.glb` và các tệp đã có |
+| 26 hoạt ảnh nhân vật thêm ở đợt 3 (trườn, võ, yoga, thiền...) | `tools/blender/nhan-vat.py` | Của dự án | - | `public/models/nhan-vat-*.glb` |
 | Thuyết minh | Giọng đọc có sẵn của trình duyệt (Web Speech) | - | - | - |
 
 ## Thư viện mã nguồn
@@ -27,6 +30,7 @@ Mọi thứ trong bản đồ 3D đều là dữ liệu MỞ hoặc do dự án 
 | @dimforge/rapier3d-compat | Apache-2.0 |
 | Vite, TypeScript, Vitest (chỉ lúc dựng) | MIT / Apache-2.0 |
 | geotiff, sharp, proj4 (chỉ trong `tools/geo`, không vào gói phát hành) | MIT / Apache-2.0 |
+| Cloudflare Workers + Durable Objects (máy chủ phòng chơi nhiều người, `workers/phong`, gói miễn phí) | dịch vụ - mã của dự án |
 | Blender 4.2 LTS + MPFB2 (chỉ để dựng `.glb`, không vào gói phát hành) | GPL |
 
 ## Khi thêm tài nguyên mới

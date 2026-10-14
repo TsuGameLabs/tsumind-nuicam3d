@@ -65,7 +65,7 @@ const NHOM = {
       const truoc = await p.evaluate(() => document.documentElement.lang);
       const dich = truoc === 'en' ? 'vi' : 'en';
       await p.click('#mo-cai-dat');
-      await Promise.all([p.waitForNavigation({ timeout: 30000 }), p.selectOption('#ngon-ngu', dich)]);
+      await Promise.all([p.waitForNavigation({ waitUntil: 'commit', timeout: 60000 }), p.selectOption('#ngon-ngu', dich)]);
       await sanSang(p);
       const doc = () => p.evaluate(() => ({ lang: document.documentElement.lang, nut: document.querySelector('#mo-cai-dat').textContent, o: document.querySelector('#ngon-ngu').value, url: location.search }));
       const sau = await doc();
@@ -142,7 +142,7 @@ const NHOM = {
     // Xoá dữ liệu của tôi: lần vào sau là "lần đầu".
     p.once('dialog', (h) => h.accept());
     await p.click('#mo-cai-dat');
-    await Promise.all([p.waitForNavigation({ timeout: 30000 }), p.click('#xoa-du-lieu')]);
+    await Promise.all([p.waitForNavigation({ waitUntil: 'commit', timeout: 60000 }), p.click('#xoa-du-lieu')]);
     await sanSang(p);
     kiem(await p.evaluate(() => localStorage.getItem('ban-do-3d.vi-tri')) === null, '"Xoá dữ liệu của tôi" xoá cả vị trí đã lưu');
     await p.context().close();

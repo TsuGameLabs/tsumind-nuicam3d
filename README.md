@@ -131,6 +131,19 @@ Lượt vẽ vẫn trong chỉ tiêu (<= 300 Thấp, <= 800 Cao). Lớp người
 (`?dong=0` để so). Máy của người quản lý dự án đo 60 khung/giây ở 165-183 nghìn tam giác TRƯỚC đợt này; mức Cao nay nặng hơn rõ -
 "Tự động" sẽ tự hạ nếu dưới 24 khung/giây. ⚠️ Điện thoại và máy thật SAU đợt này CHƯA đo. Phép thử: 102 đơn vị + 6 tệp trình duyệt.
 
+**Sau đợt 3 (15/10/2026, `tools/thu/do-hieu-nang.mjs`; Chromium không đầu, đứng yên 4 giây trò chơi):**
+
+| Mức | Chỗ | Tam giác | Lượt vẽ | Bóng | Khóm lúa | Sẵn sàng (s) | Bộ nhớ JS |
+|---|---|---|---|---|---|---|---|
+| Thấp | trụ sở / ruộng / ga cáp treo | 171.632 / 194.503 / 155.847 | 151 / 134 / 130 | - | 0 | 18 | 98 MB |
+| Vừa | trụ sở / ruộng / ga cáp treo | 394.663 / 415.029 / 384.646 | 233 / 190 / 217 | 1024 | 426 | 21 | 99-102 MB |
+| Cao | trụ sở / ruộng / ga cáp treo | 599.846 / 613.897 / 591.477 | 339 / 338 / 318 | 2048 | 1.091 | 21-22 | 99-102 MB |
+
+Lượt vẽ trong chỉ tiêu (<= 300 Thấp, <= 800 Cao). Số tam giác Vừa / Cao gồm cả lượt vẽ bản đồ bóng (vẽ cảnh lần hai từ phía mặt
+trời). Lớp nặng nhất ở mức Thấp là lưới đường (89 nghìn, toàn xã) và khu dân cư (41 nghìn) - `tools/thu/do-lop.mjs <mức>` in bảng
+tam giác theo lớp. Đèn đường + cột điện + lan can chỉ vẽ trong 200 / 320 / 480 m quanh người chơi. ⚠️ Máy thật / điện thoại sau
+đợt 3 CHƯA đo.
+
 ## Nghiệm thu theo mục 13 của kế hoạch
 
 | Tiêu chí | Trạng thái |
@@ -152,8 +165,8 @@ Lượt vẽ vẫn trong chỉ tiêu (<= 300 Thấp, <= 800 Cao). Lớp người
 
 ## Việc còn lại
 
-**Phần mã đã xong tới hết Giai đoạn 4.** Chưa làm, có chủ đích: nhiều người cùng tham quan (Giai đoạn 5 tuỳ chọn - cần máy chủ
-thời gian thực), cáp treo (chờ dữ liệu tuyến), dựng khu trọng điểm bằng flycam (chờ phép bay), thanh thể lực (tuỳ chọn), tuyến
+**Phần mã đã xong tới hết Giai đoạn 4 + đợt 3 (15/10/2026: động tác, bóng, lúa, cá, đời sống, quán chợ, Checkin / Album, cáp treo,
+âm thanh, nhiều người chơi - chi tiết `KE_HOACH_NANG_CAP_14_10_DOT_3.md`).** Chưa làm, có chủ đích: dựng khu trọng điểm bằng flycam (chờ phép bay), thanh thể lực (tuỳ chọn), tuyến
 tham quan soạn tay và vùng cấm ở quantri. (tour đang tự xếp theo khoảng cách).
 
 **Chờ người quản lý dự án** (không tự làm được từ mã):

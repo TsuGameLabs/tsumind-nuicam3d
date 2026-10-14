@@ -62,6 +62,8 @@ await chay({
     const q = await moi(DUONG, { kho: KHO });
     const e = await doLai(q);
     kiem(e.bong === false, 'mức Thấp: tắt bóng đổ');
+    // Phase 17: đèn + cột toàn xã từng tốn 38.760 tam giác ở mức Thấp - nay chỉ vẽ trong bán kính 200 m quanh người chơi.
+    kiem(e.denCotDangVe < (e.soDen + e.soCotDien) / 4, 'đèn + cột điện chỉ vẽ quanh người chơi', `${e.denCotDangVe} / ${e.soDen + e.soCotDien}`);
     await q.context().close();
   },
   async nuoc() {
