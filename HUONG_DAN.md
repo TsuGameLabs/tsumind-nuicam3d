@@ -25,7 +25,12 @@ Vào `https://3d.xanuicam.vn` (khi chưa có DNS: `https://ubnd-3d.pages.dev`) -
 - **Vào lại đúng chỗ cũ**: lần đầu trên một thiết bị bạn đứng ở trụ sở UBND xã Núi Cấm; các lần sau trang đưa bạn về vị trí,
   phương tiện và góc nhìn gần nhất của thiết bị đó. Mở bằng liên kết chia sẻ vị trí thì tới chỗ trong liên kết.
 - **Điện thoại**: cầm dọc thì trò chơi tự quay ngang (Android khoá ngang thật sau lượt chạm đầu; iPhone quay bằng giao diện - hãy xoay
-  máy theo). Tắt ở Cài đặt > "Tự xoay ngang trên điện thoại". Giữ cần điều khiển rồi vuốt lên quá vành để chạy tự động; chạm lại cần để dừng.
+  máy theo). Tắt ở Cài đặt > "Tự xoay ngang trên điện thoại". Giữ cần điều khiển rồi vuốt lên tới dấu khoá (cách cần một quãng,
+  có đường chấm dẫn tới) để chạy tự động; chạm lại cần để dừng. Màn hình không tự tắt trong lúc chơi (trình duyệt hỗ trợ Wake Lock).
+- **Toàn màn hình trên điện thoại**: Android vào toàn màn hình ở lượt chạm đầu. iPhone / iPad: Safari không cho trang web ẩn thanh
+  địa chỉ - bấm nút Chia sẻ > "Thêm vào Màn hình chính" rồi mở trò chơi từ biểu tượng đó thì không còn thanh trình duyệt.
+- **Bản đồ lớn**: phóng to / thu nhỏ bằng nút +, -, lăn chuột hoặc chụm hai ngón; kéo để di chuyển; phóng to quá hai lần thì hiện tên
+  địa danh; nút "Về chỗ tôi đang đứng" và "Xem toàn xã".
 - **Riêng tư**: nhân vật, cài đặt, vị trí gần nhất, sổ tay địa danh chỉ nằm trong trình duyệt của bạn (localStorage). Ảnh chụp lưu thẳng về máy.
 - Máy không hỗ trợ WebGL 2 sẽ thấy bản đồ 2D và danh sách địa danh thay cho cảnh 3D.
 

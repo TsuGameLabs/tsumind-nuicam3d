@@ -13,7 +13,9 @@
   /* Vung an toan (tai tho, thanh dieu huong). Khi vung choi bi quay, bon canh doi cho - xem #vung.xoay. */
   --at-tren: env(safe-area-inset-top, 0px); --at-phai: env(safe-area-inset-right, 0px); --at-duoi: env(safe-area-inset-bottom, 0px); --at-trai: env(safe-area-inset-left, 0px);
 }
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--nen); font: var(--co-chu)/1.4 system-ui, "Segoe UI", Roboto, sans-serif; color: var(--chu); }
+/* overscroll-behavior: none - vuot ngang khong co gi de cuon thi Chrome Android coi la cu chi "quay lai trang truoc" va dua nguoi choi
+   ra khoi tro choi (do 14/10: dien thoai cam doc, vung choi quay, vuot "len" = vuot ngang man hinh). Cung chan keo-de-tai-lai. */
+html, body { overscroll-behavior: none; margin: 0; height: 100%; overflow: hidden; background: var(--nen); font: var(--co-chu)/1.4 system-ui, "Segoe UI", Roboto, sans-serif; color: var(--chu); }
 #vung { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; container-type: size; }
 /* Dien thoai cam DOC: quay ca vung choi 90 do theo chieu kim dong ho quanh goc tren trai (main.ts dat width / height bang px).
    Canh TREN cua tro choi la canh PHAI cua man hinh, canh trai la canh tren... nen bon vung an toan doi cho theo. */
@@ -90,12 +92,11 @@ a { color: var(--lien-ket); }
 .tai-khoi { width: min(26rem, 88%); }
 .tai-ten { margin: 0 0 1.4rem; font-size: clamp(1.6rem, 5vw, 2.4rem); font-weight: 800; letter-spacing: 0.04em; color: #fff; text-shadow: 0 2px 18px rgb(34 197 94 / 0.45); }
 #tai-chu { margin: 0 0 0.9rem; min-height: 1.6em; font-size: 1.02rem; }
-#tai-chu span { display: inline-block; animation: gon-song 1.4s ease-in-out infinite; animation-delay: calc(var(--i) * 55ms); }
-#tai-chu.dung span { animation: none; }
+/* Gon song: Web Animations trong src/giao-dien/man-tai.ts (mot luot qua ca cau roi nghi 2 giay) - khong con @keyframes lap. */
+#tai-chu span { display: inline-block; }
 #tai-chu.dung { white-space: normal; }
-@keyframes gon-song { 0%, 60%, 100% { transform: translateY(0); opacity: 0.85; } 30% { transform: translateY(-0.32em); opacity: 1; } }
 #tai-thanh { height: 0.7rem; border-radius: 999px; background: rgb(248 250 252 / 0.14); box-shadow: inset 0 0 0 1px rgb(248 250 252 / 0.2); overflow: hidden; }
-#tai-ruot { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #22c55e, #a3e635, #facc15); background-size: 200% 100%; transition: width 0.25s ease-out; animation: chay-mau 2.4s linear infinite; }
+#tai-ruot { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #22c55e, #a3e635, #facc15); background-size: 200% 100%; transition: width 0.08s linear; animation: chay-mau 2.4s linear infinite; }
 @keyframes chay-mau { to { background-position: -200% 0; } }
 #tai-pt { margin: 0.5rem 0 0; font-size: 0.95rem; font-weight: 700; font-variant-numeric: tabular-nums; color: #fff; }
 
@@ -111,7 +112,12 @@ a { color: var(--lien-ket); }
 #dia-danh.gon h2 { margin-bottom: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 2rem; }
 #dia-danh.gon #dd-thu-gon { top: 0.45rem; }
 #dia-danh.gon #dd-thu-gon .bt { transform: rotate(180deg); }
-#dia-danh, dialog { touch-action: pan-y; overscroll-behavior: contain; }
+/* Cuon bang ngon tay. Man hinh ngang: trinh duyet tu cuon theo truc doc (pan-y). Vung choi DANG QUAY (dien thoai cam doc): vuot
+   "len" trong tro choi la vuot NGANG man hinh - pan-y chan no, con pan-x thi vuot qua day hop thanh cu chi "quay lai trang truoc"
+   cua Chrome (do 14/10). Nen khi quay: touch-action none, src/giao-dien/cuon-xoay.ts tu cuon theo truc cua tro choi. */
+#dia-danh, dialog, dialog * { touch-action: pan-y; }
+#vung.xoay #dia-danh, #vung.xoay #dia-danh *, #vung.xoay dialog, #vung.xoay dialog * { touch-action: none; }
+#dia-danh, dialog, #nv-bang { overscroll-behavior: none; }
 #dia-danh p { margin: 0; }
 #dia-danh-loai { color: var(--chu-phu); }
 #dia-danh-mo-ta { margin-top: 0.4rem !important; white-space: pre-line; max-height: 9rem; overflow-y: auto; user-select: text; -webkit-user-select: text; }
@@ -142,9 +148,25 @@ dialog:not(:modal) { position: absolute; inset: 0; margin: auto; height: fit-con
   #tao-nhan-vat[open] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(34%, 1fr) minmax(0, auto); }
   #nv-bang { max-height: 62cqh; }
 }
+/* ---- O chon tu ve (dot 3 ngay 14/10, Phase 1 - src/giao-dien/o-chon.ts): the select goc an di, nut + danh sach ve bang HTML nen
+   QUAY THEO vung choi khi dien thoai cam doc va cung kieu voi menu phuong tien. */
+.o-chon { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; box-sizing: border-box; width: 100%; min-height: 2.2rem; padding: 0.4rem 0.5rem 0.4rem 0.6rem; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit; text-align: left; cursor: pointer; }
+.o-chon:hover { border-color: var(--chu-phu); }
+.o-chon[aria-expanded="true"] { border-color: var(--lien-ket); }
+.o-chon-chu { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.o-chon .bt { transition: transform 0.15s; }
+.o-chon[aria-expanded="true"] .bt { transform: rotate(180deg); }
+.menu.ds-chon { position: fixed !important; bottom: auto !important; z-index: 40; min-width: 0; overflow-y: auto; box-sizing: border-box; touch-action: pan-y; overscroll-behavior: none; }
+.ds-chon:focus { outline: none; }
+.ds-chon li { display: flex; align-items: center; gap: 0.5rem; min-height: 2.2rem; padding: 0.35rem 0.6rem; border-radius: var(--bo-nho); cursor: pointer; }
+.ds-chon li::before { content: ""; width: 0.55rem; height: 0.55rem; flex: none; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--vien); }
+.ds-chon li[aria-selected="true"] { font-weight: 600; }
+.ds-chon li[aria-selected="true"]::before { background: var(--lien-ket); box-shadow: 0 0 0 1.5px var(--lien-ket); }
+.ds-chon li:hover, .ds-chon li.sang { background: var(--nen-2); }
+#vung.cham .ds-chon li { min-height: 2.6rem; }
 select, input[type="search"] { box-sizing: border-box; width: 100%; min-height: 2.2rem; padding: 0.4rem 0.5rem; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit; }
 input[type="range"] { width: 100%; accent-color: #60a5fa; }
-input[type="checkbox"] { width: 1.05rem; height: 1.05rem; accent-color: #60a5fa; }
+input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; accent-color: #60a5fa; }
 
 #dich-chuyen ul { list-style: none; margin: 0.6rem 0 0; padding: 0; max-height: 52vh; max-height: 52cqh; overflow-y: auto; }
 #dich-chuyen li { display: flex; gap: 0.25rem; }
@@ -164,7 +186,27 @@ input[type="checkbox"] { width: 1.05rem; height: 1.05rem; accent-color: #60a5fa;
 #tao-nhan-vat .luoi { display: grid; grid-template-columns: auto 1fr; gap: 0.45rem 0.7rem; align-items: center; }
 #huong-dan ul { margin: 0; padding-left: 1.2rem; }
 #huong-dan li { margin-bottom: 0.3rem; }
-#ban-do-lon-anh { display: block; width: 100%; height: auto; border-radius: var(--bo-nho); cursor: crosshair; }
+/* Ban do lon (dot 3 ngay 14/10): anh LUON nam gon trong hop (be rong bi gioi han theo chieu cao con lai) - truoc day tren dien
+   thoai nam ngang anh cao hon hop, hop mo ra da cuon xuong day va nua tren ban do khuat. Keo / chum de thu phong. */
+/* CHI khi mo: dat `display` cho #ban-do-lon tran tron se de luat an hop thoai dang dong cua trinh duyet (hop dong van nam chan
+   tren canh - do 14/10). */
+#ban-do-lon[open] { display: flex; flex-direction: column; }
+#ban-do-lon h2 { margin-bottom: 0.4rem; }
+#ban-do-lon-khung { position: relative; align-self: center; width: min(100%, calc((88cqh - 7.6rem) * 1180 / 650)); }
+#vung.gon #ban-do-lon-khung { width: min(100%, calc((92cqh - 6.4rem) * 1180 / 650)); }
+#ban-do-lon-anh { display: block; width: 100%; height: auto; aspect-ratio: 1180 / 650; border-radius: var(--bo-nho); cursor: grab; touch-action: none; }
+#ban-do-lon-anh:active { cursor: grabbing; }
+#ban-do-lon-nut { position: absolute; right: 0.4rem; top: 0.4rem; display: flex; flex-direction: column; gap: 0.3rem; }
+#ban-do-lon-nut button { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; padding: 0; border: 0; border-radius: var(--bo-nho); background: var(--kinh); color: var(--chu); box-shadow: var(--vien-sang); cursor: pointer; }
+#ban-do-lon-nut button:hover { background: var(--nen-2); }
+#ban-do-lon-bao:empty { display: none; }
+.ban-do-lon-chan { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; }
+.ban-do-lon-chan .tam { margin: 0.4rem 0 0; }
+.ban-do-lon-chan .nut-chinh { margin-top: 0.4rem; flex: none; }
+#vung.thap #ban-do-lon { padding: 0.6rem 0.8rem; }
+#vung.thap #ban-do-lon h2 { display: none; }
+#vung.thap .ban-do-lon-chan .tam { font-size: 0.72rem; }
+.nhom-chon { display: contents; }
 
 #du-phong { position: absolute; inset: 0; overflow-y: auto; padding: 1.5rem 1rem 3rem; background: var(--nen); color: #e2e8f0; user-select: text; -webkit-user-select: text; }
 #du-phong > * { max-width: 60rem; margin-left: auto; margin-right: auto; }
@@ -181,7 +223,10 @@ input[type="checkbox"] { width: 1.05rem; height: 1.05rem; accent-color: #60a5fa;
 #vung.cham [data-can] { display: block; left: calc(1.1rem + var(--at-trai)); bottom: calc(1.4rem + var(--at-duoi)); width: 7.5rem; height: 7.5rem; border-radius: 50%; background: rgb(248 250 252 / 0.18); border: 2px solid rgb(248 250 252 / 0.5); box-sizing: border-box; touch-action: none; }
 [data-can-num] { position: absolute; left: 50%; top: 50%; width: 3rem; height: 3rem; margin: -1.5rem 0 0 -1.5rem; border-radius: 50%; background: rgb(248 250 252 / 0.75); }
 /* Dau khoa chay tu dong: hien mo phia tren can khi dang giu, sang len khi ngon tay vao vung khoa, xanh khi da khoa. */
-[data-can-khoa] { position: absolute; left: 50%; top: -2.6rem; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; margin-left: -1.05rem; border-radius: 50%; background: rgb(15 23 42 / 0.55); color: var(--chu); opacity: 0.45; box-shadow: var(--vien-sang); transition: transform 0.12s, opacity 0.12s, background 0.12s; }
+/* Tam dau khoa cach tam can NGUONG_KHOA = 2,3 ban kinh (3,75rem): 8,625rem - 3,75rem - 1,05rem = 5,925rem tren mep can. */
+[data-can-khoa] { position: absolute; left: 50%; top: -5.925rem; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; margin-left: -1.05rem; border-radius: 50%; background: rgb(15 23 42 / 0.55); color: var(--chu); opacity: 0.45; box-shadow: var(--vien-sang); transition: transform 0.12s, opacity 0.12s, background 0.12s; }
+/* Duong cham noi can voi dau khoa: nguoi choi thay phai vuot XA toi dau. */
+[data-can-khoa]::after { content: ""; position: absolute; left: 50%; top: 100%; height: 3.8rem; border-left: 2px dotted rgb(248 250 252 / 0.45); }
 [data-can].sap-khoa [data-can-khoa] { opacity: 1; transform: scale(1.25); background: var(--canh-bao); }
 [data-can].khoa [data-can-khoa] { opacity: 1; background: var(--tot); }
 [data-can].khoa { border-color: #4ade80; }

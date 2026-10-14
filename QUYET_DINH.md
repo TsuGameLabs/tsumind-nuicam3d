@@ -39,3 +39,16 @@ sửa dòng tương ứng ở đây kèm ngày, đừng sửa im lặng trong m�
 - **Một nguồn chuyển toạ độ** `tools/geo/reproject.mjs` (WGS84 -> UTM 48N -> cảnh), đúng mục 3.2.
 - **Lõi thuần** (`src/loi/`: lưới độ cao, ranh giới, vật lý) không phụ thuộc three.js/DOM để test được trong Node trên chính
   dữ liệu thật của xã.
+
+## Quyết định đợt 3 ngày 14/10/2026 (người quản lý dự án chốt qua hỏi đáp)
+
+Bảng đầy đủ và kế hoạch 17 phase: `KE_HOACH_NANG_CAP_14_10_DOT_3.md`.
+
+| Mục | Chốt 14/10/2026 | Ghi chú |
+|---|---|---|
+| Phím nằm trườn | C | Không dùng Ctrl: Ctrl+W đóng thẻ trình duyệt, trang không chặn được. |
+| Xe dáng VinFast | Dáng giống, KHÔNG logo, KHÔNG tên hãng / tên mẫu | Nhãn hiệu đã đăng ký; trang của UBND gắn logo dễ bị hiểu là quảng cáo / tài trợ. |
+| Nguồn mô hình | CC0 (Poly Haven, Quaternius, Kenney, ambientCG) + Blender | Đảo một phần mục 5.4 đợt 1 ("do đội dựng mô hình giao"): agent được dùng CC0. Ghi nguồn ở `LICENSES.md`. |
+| Nội thất, cầu thang | Trụ sở UBND xã trước, đánh giá rồi mới nhân rộng | |
+| Camera chạm vách | Trượt sát nhân vật, vẫn xoay 360 độ | Không dừng xoay ở vách. |
+| Toàn màn hình iPhone | Chỉ được qua "Thêm vào Màn hình chính" (manifest `display: fullscreen`) | Giới hạn của Safari, không phải của trang. |

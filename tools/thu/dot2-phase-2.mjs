@@ -105,7 +105,11 @@ await chay({
     await n.xuong(c.x, c.y); await n.di(c.x, c.y - c.r * 0.8);
     await p.waitForTimeout(300);
     kiem(await p.evaluate(() => !document.querySelector('[data-can]').classList.contains('sap-khoa')), 'đẩy cần trong vành: chưa vào vùng khoá');
+    // Đợt 3 ngày 14/10: vùng khoá dời ra 2,3 bán kính - 1,9 bán kính (ngưỡng cũ đã khoá) nay phải CHƯA khoá.
     await n.di(c.x, c.y - c.r * 1.9);
+    await p.waitForTimeout(300);
+    kiem(await p.evaluate(() => !document.querySelector('[data-can]').classList.contains('sap-khoa')), 'đẩy cần quá vành 1,9 bán kính: VẪN chưa khoá (dấu khoá đã dời xa)');
+    await n.di(c.x, c.y - c.r * 2.6);
     await p.waitForFunction(() => document.querySelector('[data-can]').classList.contains('sap-khoa'), null, { timeout: 5000 }).catch(() => {});
     kiem(await p.evaluate(() => document.querySelector('[data-can]').classList.contains('sap-khoa')), 'vuốt lên quá vành: dấu khoá sáng lên');
     await n.nha();

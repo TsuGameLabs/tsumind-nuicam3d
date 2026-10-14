@@ -5,6 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Núi Cấm 3D" />
     <title>Tham quan 3D - xã Núi Cấm (bản thử)</title>
     <link rel="stylesheet" href="/src/tham-quan.css" />
   </head>
@@ -87,8 +94,11 @@
           <legend>Thời gian và thời tiết</legend>
           <label for="gio">Giờ trong ngày: <span id="gio-nhan">08:00</span></label>
           <input type="range" id="gio" min="0" max="24" step="0.05" value="8" />
-          <label class="dong"><input type="checkbox" id="gio-thiet-bi" checked /> Theo giờ của thiết bị</label>
-          <label class="dong"><input type="checkbox" id="gio-tu-chay" /> Thời gian tự trôi (một ngày = 24 phút)</label>
+          <div role="radiogroup" aria-label="Cách tính giờ trong trò chơi" class="nhom-chon">
+          <label class="dong"><input type="radio" name="che-do-gio" value="thiet-bi" id="gio-thiet-bi" checked /> Theo giờ của thiết bị</label>
+          <label class="dong"><input type="radio" name="che-do-gio" value="tu-troi" id="gio-tu-chay" /> Thời gian tự trôi (một ngày = 24 phút)</label>
+          <label class="dong"><input type="radio" name="che-do-gio" value="co-dinh" id="gio-co-dinh" /> Đứng yên ở giờ đã kéo</label>
+          </div>
           <p class="tam">Kéo thanh để xem cảnh ở giờ khác; từ 18:00 đèn đường, đèn nhà và đèn xe bật.</p>
           <label for="thoi-tiet">Thời tiết</label>
           <select id="thoi-tiet"></select>
@@ -117,7 +127,7 @@
         <button type="button" class="nut-chinh" id="dong-cai-dat">Đóng</button>
       </dialog>
       <dialog id="tao-nhan-vat" aria-labelledby="tao-nhan-vat-td">
-        <div id="nv-xem"><p class="tam">Kéo để xoay nhân vật</p></div>
+        <div id="nv-xem"><p class="tam">Kéo để xem toàn cảnh nhân vật</p></div>
         <div id="nv-bang">
         <h2 id="tao-nhan-vat-td">Nhân vật của bạn</h2>
         <div class="luoi">
@@ -152,10 +162,20 @@
       </dialog>
       <dialog id="ban-do-lon" aria-labelledby="ban-do-lon-td">
         <h2 id="ban-do-lon-td">Bản đồ xã Núi Cấm</h2>
+        <div id="ban-do-lon-khung">
         <canvas id="ban-do-lon-anh" width="1180" height="650" aria-label="Bản đồ lớn - bấm một điểm trong xã để dịch chuyển tới đó"></canvas>
+        <div id="ban-do-lon-nut">
+          <button type="button" id="bd-phong-to" title="Phóng to (phím +)" aria-label="Phóng to"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button type="button" id="bd-thu-nho" title="Thu nhỏ (phím -)" aria-label="Thu nhỏ"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg></button>
+          <button type="button" id="bd-ve-giua" title="Về chỗ tôi đang đứng" aria-label="Về chỗ tôi đang đứng"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+          <button type="button" id="bd-toan-xa" title="Xem toàn xã" aria-label="Xem toàn xã"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        </div>
+        </div>
         <p id="ban-do-lon-bao" role="status" class="tam"></p>
-        <p class="tam">Bấm một điểm trong ranh giới để dịch chuyển tới đó. Chấm màu là địa danh.</p>
+        <div class="ban-do-lon-chan">
+        <p class="tam">Kéo để di chuyển, lăn chuột hoặc chụm hai ngón để phóng to. Bấm một điểm trong ranh giới để dịch chuyển tới đó.</p>
         <button type="button" class="nut-chinh" id="dong-ban-do-lon">Đóng</button>
+        </div>
       </dialog>
       <section id="du-phong" hidden>
         <h1>Bản đồ xã Núi Cấm</h1>

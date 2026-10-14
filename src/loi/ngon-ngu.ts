@@ -12,7 +12,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   // --- Thanh trên, thanh dưới, nhãn nổi
   'BẢN THỬ KỸ THUẬT (đang phát triển)': 'TECHNICAL PREVIEW (in development)',
   'Đang tải tài nguyên...': 'Loading resources...', 'Đang khởi động...': 'Starting up...', 'Tiến độ tải': 'Loading progress', 'Núi Cấm 3D': 'Núi Cấm 3D',
-  'Kéo để xoay nhân vật': 'Drag to rotate the character', 'Tự xoay ngang trên điện thoại': 'Auto-rotate to landscape on phones',
+  'Kéo để xem toàn cảnh nhân vật': 'Drag to see the whole character', 'Tự xoay ngang trên điện thoại': 'Auto-rotate to landscape on phones',
   'Điện thoại: cần điều khiển ở góc trái, nút Nhảy và Chạy ở góc phải, kéo một ngón để xoay góc nhìn. Giữ cần rồi vuốt lên quá vành để chạy tự động; chạm lại cần để dừng.': 'Phone: joystick bottom left, Jump and Run buttons bottom right, drag one finger to look around. Hold the joystick and swipe up past its rim to auto-run; touch the joystick again to stop.',
   'Tông da trắng': 'Fair skin', 'Tông da vàng': 'Light golden skin', 'Tông da bánh mật': 'Honey skin', 'Tông da rám nắng': 'Tanned skin', 'Tông da sạm': 'Dark tanned skin',
   'Tóc đen': 'Black hair', 'Tóc nâu đen': 'Dark brown hair', 'Tóc nâu hạt dẻ': 'Chestnut hair', 'Tóc muối tiêu': 'Salt-and-pepper hair', 'Tóc bạc': 'Silver hair',
@@ -89,7 +89,6 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Bắt đầu tham quan': 'Start exploring',
   // --- Bản đồ, dự phòng, thông báo
   'Bản đồ xã Núi Cấm': 'Map of Núi Cấm commune',
-  'Bấm một điểm trong ranh giới để dịch chuyển tới đó. Chấm màu là địa danh.': 'Click a point inside the boundary to travel there. Coloured dots are places.',
   'Điểm đó nằm ngoài ranh giới xã.': 'That point is outside the commune boundary.',
   'Bản đồ nhỏ của xã - bấm để mở bản đồ lớn': 'Mini map of the commune - click to open the large map',
   'Bản đồ lớn - bấm một điểm trong xã để dịch chuyển tới đó': 'Large map - click a point inside the commune to travel there',
@@ -99,6 +98,14 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Về trang giới thiệu': 'Back to the introduction',
   'Trang tham quan 3D cần JavaScript và WebGL 2.': 'The 3D tour needs JavaScript and WebGL 2.',
   'Đang tải địa hình xã Núi Cấm...': 'Loading the terrain of Núi Cấm commune...',
+  // --- Đợt 3 ngày 14/10/2026, Phase 1
+  'Đứng yên ở giờ đã kéo': 'Stay at the time I picked', 'Cách tính giờ trong trò chơi': 'How the in-game clock runs',
+  'Phóng to (phím +)': 'Zoom in (+ key)', 'Thu nhỏ (phím -)': 'Zoom out (- key)', 'Phóng to': 'Zoom in', 'Thu nhỏ': 'Zoom out',
+  'Về chỗ tôi đang đứng': 'Back to where I am', 'Xem toàn xã': 'Show the whole commune',
+  'Kéo để di chuyển, lăn chuột hoặc chụm hai ngón để phóng to. Bấm một điểm trong ranh giới để dịch chuyển tới đó.':
+    'Drag to move, scroll or pinch to zoom. Tap a point inside the boundary to teleport there.',
+  'Chơi toàn màn hình trên iPhone: bấm nút Chia sẻ rồi chọn "Thêm vào Màn hình chính".':
+    'Full screen on iPhone: tap Share, then "Add to Home Screen".',
   'Không khởi động được bản đồ 3D:': 'The 3D map could not start:', 'Trình duyệt cần hỗ trợ WebGL 2.': 'The browser must support WebGL 2.',
 };
 

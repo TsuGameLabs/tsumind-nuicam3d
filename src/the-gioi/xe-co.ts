@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { bam } from '../loi/cay';
 import { TOC_XE, boQuaKhiLuot, capNhatKet, lechLan, tocKe, vatChan, type TrangThaiKet, type VatCan } from '../loi/giao-thong';
-import { SO_TONG_DA_TU_DONG, chuanHoa, trangPhucTuDong } from '../loi/nhan-vat';
+import { SO_TONG_DA_TU_DONG, chuanHoa, muTuDong, trangPhucTuDong } from '../loi/nhan-vat';
 import { KICH_XE, laHaiBanh, loaiXeTuDong, mauXeTuDong, type LoaiXe } from '../loi/phuong-tien';
 import { daiTuyen, diemTrenTuyen, quangQuaLai } from '../loi/tuyen-duong';
 import type { Duong } from './duong-nha';
@@ -53,7 +53,7 @@ export const dungXeCo = (duong: Duong[], boXe: BoXe = {}, toiDa = 30): LopXe => 
         const h = (n: number) => bam(ma, 77, n);
         const c = chuanHoa({
           gioiTinh: h(1) < 0.6 ? 'nam' : 'nu', dang: 'vua', cao: 1.56 + h(3) * 0.2, da: Math.floor(h(4) * SO_TONG_DA_TU_DONG),
-          toc: h(5) < 0.6 ? 'ngan' : 'duoi-ngua', mauToc: 0, trangPhuc: trangPhucTuDong(h(7)), mauAo: Math.floor(h(8) * 8),
+          toc: h(5) < 0.6 ? 'ngan' : 'duoi-ngua', mauToc: 0, trangPhuc: trangPhucTuDong(h(7)), mauAo: Math.floor(h(8) * 8), mu: muTuDong(trangPhucTuDong(h(7)), h(15)),
         });
         const nv = dungNhanVat(c);
         nv.ngoiXe(true);

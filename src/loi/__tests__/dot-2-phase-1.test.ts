@@ -135,9 +135,9 @@ describe('Phase 2 - bố cục theo thiết bị', () => {
     expect(docCan(0, -0.5)).toEqual({ ngang: 0, doc: 0.5, khoa: false });
     const xa = docCan(3, -4);
     expect(Math.hypot(xa.ngang, xa.doc)).toBeCloseTo(1, 6);
-    expect(docCan(0, -1.2).khoa).toBe(false);
-    expect(docCan(0, -1.6).khoa).toBe(true);
-    expect(docCan(1.5, -1.6).khoa).toBe(false);
+    expect(docCan(0, -2.0).khoa).toBe(false); // đợt 3: ngưỡng 2,3 bán kính, xa vành cần
+    expect(docCan(0, -2.4).khoa).toBe(true);
+    expect(docCan(1.5, -2.4).khoa).toBe(false);
     expect(docCan(0, 1.8).khoa).toBe(false);
   });
   it('tên màu: mỗi màu một tên, có bản dịch', async () => {

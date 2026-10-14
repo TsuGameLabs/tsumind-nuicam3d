@@ -1,0 +1,110 @@
+# Kế hoạch nâng cấp bản đồ 3D - đợt 3 ngày 14/10/2026
+
+Nguồn: yêu cầu của người dùng sáng 14/10/2026 (19 nhóm việc cho `3d.xanuicam.vn` + `quantri./cms/map-3d`). Đợt này GỘP luôn
+Phase 5-10 còn dở của đợt 2 (`KE_HOACH_NANG_CAP_13_10_DOT_2.md`), xếp theo rủi ro: lỗi người chơi đang gặp trước, tính năng lớn
+(nhiều người chơi) sau cùng. Bảng "Tiến độ" của đợt 2 dừng ở Phase 4; từ nay chỉ ghi tiến độ ở tệp này.
+
+Mỗi PHASE = MỘT phiên. Cuối phase: test xanh -> commit + push -> phát hành `3d.xanuicam.vn` -> ghi bảng "Tiến độ" -> tắt mọi tiến
+trình nền (vite, Blender, trình duyệt không đầu, monitor) -> nhả lock -> mở phiếu bàn giao cho phase kế -> đóng phiên.
+Phiên sau đọc: tệp này + `QUYET_DINH.md` + `./agents.sh inbox agent-tong` ở repo `xanuicam/ubnd`. Phase đụng Blender đọc thêm
+`tools/blender/README.md`. Cách chạy phép thử trình duyệt: đầu tệp `tools/thu/chung.mjs`.
+
+## Quyết định đã chốt với người dùng (14/10/2026, đợt 3)
+
+| Mục | Chốt |
+|---|---|
+| Phím nằm trườn | **C** (không dùng Ctrl: Ctrl+W đóng thẻ trình duyệt, trang không chặn được). |
+| Xe dáng VinFast | Dáng thân / đèn chữ V / nội thất / vô lăng theo VF3, VF5, VF6, Evo200, Feliz - **KHÔNG gắn logo, KHÔNG ghi tên hãng / tên mẫu**. |
+| Nguồn mô hình | Được dùng thư viện **CC0** (Poly Haven, Quaternius, Kenney, ambientCG) + Blender để chỉnh, giảm đỉnh, gộp. Ghi nguồn từng tệp ở `LICENSES.md`. Chỉ CC0 - không CC-BY-NC, không "free for personal use". |
+| Thứ tự | Gộp đợt 2 còn dở, xếp theo rủi ro (bảng Phase dưới). |
+| Nội thất + cầu thang | Làm TRỌN cho **trụ sở UBND xã trước** (phòng mở cửa, bàn ghế, cầu thang lên lầu, bậc tam cấp + dốc cho xe). Đánh giá xong mới nhân rộng. |
+| Camera chạm vách | Camera **trượt lại sát nhân vật** (không bao giờ nhìn xuyên tường), vẫn xoay 360 độ, thoáng thì tự lùi về khoảng cũ. |
+| Toàn màn hình điện thoại | Android: Fullscreen API + khoá ngang (đã có). iPhone Safari KHÔNG cho trang web ẩn thanh địa chỉ - lời giải duy nhất là "Thêm vào Màn hình chính" (manifest `display: fullscreen`), trang hiện gợi ý một lần. Ghi rõ với người dùng, đừng hứa ẩn được trong Safari. |
+| Màn hình không tắt | Screen Wake Lock API (Chrome/Edge/Safari 16.4+); trình duyệt không hỗ trợ thì thôi, không dùng mẹo video ẩn. |
+| 0 đồng | Giữ nguyên quyết định đợt 2: không bật gói trả tiền nào. |
+
+## Các phase (xếp theo rủi ro)
+
+### Phase 1 - Giao diện, điện thoại, màn tải (chỉ mã)
+Modal cuộn được và nút Xong / Đóng / Lưu luôn chạm tới trên điện thoại; ô chọn thả xuống TỰ VẼ (ô `select` gốc của hệ điều hành
+không quay theo giao diện đã xoay ngang); ô "Theo giờ của thiết bị" / "Thời gian tự trôi" thành nút radio; "Bản đồ xã Núi Cấm"
+thu phóng + kéo, không tràn màn hình; ảnh chụp không chồng chữ; nút khoá chạy tự động đặt xa cần điều khiển; màn tải gợn sóng MỘT
+lượt từ chữ đầu tới "..." rồi nghỉ 2 giây, phần trăm chạy từng 1%; "Kéo để xem toàn cảnh nhân vật"; Wake Lock; manifest toàn màn
+hình + gợi ý iPhone; lỗi MẤT NÓN LÁ khi tới gần; phép thử đo hộp bao mọi hộp thoại trên ma trận khung nhìn.
+
+### Phase 2 - Điều khiển, camera, chế độ
+Gộp "Bay tự do / Đi bộ" thành MỘT nút chế độ; góc nhìn thứ nhất / thứ ba dùng được cho CẢ hai chế độ; đổi từ bay sang đi bộ = thả dù
+tới khi chạm đất (lúc đang dù khoá nút bay); thoát bay thì nhân vật Ở NGAY vị trí camera đang bay; bay lùi camera tự lùi xa thấy
+toàn thân; camera trượt sát chống xuyên tường; trườn phím C; khi lái xe: phím Q còi, nút "Đi bộ", bảng gợi ý phím mờ dọc mép trái
+(chỉ màn rộng có bàn phím); điện thoại khi lái: nút Còi thay nút Nhảy, "Chạy" thành "Chạy nhanh"; kiểu điều khiển thứ hai cho ô tô
+(mũi tên tiến / lùi / trái / phải + chân ga / chân phanh), chọn trong Cài đặt; đèn xe tự bật 18:00-06:00 cho MỌI xe có người lái.
+
+### Phase 3 - Đường, vỉa hè, xe chạm vật
+Đo và sửa đường chồng lấn; "Đường lên Núi Cấm - Chùa Vạn Linh" rộng gấp đôi; vỉa hè CAO hơn mặt đường có bó vỉa + rãnh / miệng
+cống dọc đường lớn; vạch giữa VÀNG nét đứt NGẮN ở đường rộng, vạch ngã tư (vạch dừng, vạch người đi bộ); mặt đường làm PHẲNG theo
+mặt cắt ngang (không gồ theo địa hình thô) -> hết nảy; taluy / ụ đất nối mép đường với đất; đất không còn cắt ngang đường; xe
+nghiêng theo dốc (bốn điểm bánh), bánh quay tới / lùi theo tốc độ thật, hết hở bánh trên không; xe lùi không xuyên xe / người; xe
+chạm nhà không lấn vào tường (thân xe là hộp, không phải viên nang).
+
+### Phase 4 - Nhân vật: dáng, trang phục, bàn tay (Blender)
+Vai và mông gọn, hai chân sát hơn; áo dài ôm thân; ba lô trekking to hơn, ôm lưng, không xuyên thân; thêm NÓN CỐI vào "Mũ, nón";
+bàn tay có ngón cong NẮM tay lái / vô lăng (hết xoè 5 ngón); sửa tay người lái TỰ ĐỘNG bị vặn ra sau lưng (đo bằng
+`tools/thu/do-tu-the.mjs` trên đúng nhánh mã của xe tự động).
+
+### Phase 5 - Hoạt ảnh và động tác (Blender + mã)
+Trườn; nhảy co chân; lấy đà + vượt chướng ngại; bơi đánh tay chân + nước văng; lặn; thả dù (có mô hình dù); bảng ĐỘNG TÁC tại chỗ:
+ngắm sao (nam: hai tay gối đầu, gác chân; nữ: một tay gối đầu, tay kia cầm hoa, bắt chéo chân), võ, nhảy hiện đại, nhảy dây, thể
+dục, yoga, ngồi thiền; cử chỉ hội thoại (hai tay kể chuyện, bất ngờ, cười ha hả, vẫy tay từ xa).
+
+### Phase 6 - Xe dáng VinFast (Blender)
+Ô tô (VF3, VF5/VF6), xe máy điện (Evo200, Feliz): thân, đèn, la-zăng, nội thất (taplo, ghế, màn hình giữa), không logo. Góc nhìn
+thứ nhất trong ô tô: thấy hai tay trên vô lăng, vô lăng XOAY theo góc lái.
+
+### Phase 7 - Mặt trời, bóng, nước, lúa, cây (CC0 + shader)
+Mặt trời / mặt trăng chạy theo giờ trong trò chơi, bóng đổ theo hướng nắng (bóng tầng - cascaded shadow, ba mức đồ hoạ); đèn xe /
+đèn đường chiếu sáng thật (số đèn giới hạn theo mức); nước gợn sóng, phản chiếu bầu trời; ruộng lúa có bông, gió lùa, mưa làm rạp
+lúa; cây lớn có cành + tán + bóng; cỏ, bụi, thảm thực vật chuyển động theo gió; khử răng cưa + pháp tuyến mượt (không thấy góc cạnh).
+
+### Phase 8 - Dưới nước, cá, rác
+Đáy sông / hồ có đá to nhỏ; cảnh dưới nước (sương xanh, tia nắng); cá nước ngọt An Giang (chép, rô phi, lóc dẫn đàn con...), Hồ Thuỷ
+Liêm nhiều cá chép to nhỏ; rác, giấy, bọc ni lông, thùng rác rải theo mật độ (instancing).
+
+### Phase 9 - Nhà cửa và trụ sở UBND
+Nhà 2 tầng màu vàng -> nhà cấp bốn màu xám, mái tôn lượn sóng, cửa kéo; vài nhà có ghế đá trước sân; mọi mái bít kín với tường (đo
+khe hở bằng tia); trụ sở UBND: phòng mở cửa có bàn ghế / tủ / máy tính, cầu thang lên lầu, bậc tam cấp + dốc cho xe; vật dụng trong
+các địa danh khác (bàn ghế, bảng, chậu cây).
+
+### Phase 10 - Nhân vật tự động: đi lại, tránh vật, hội thoại
+NPC chỉ đi trên vỉa hè / công viên / lối đi bộ / sân trong hàng rào, sang đường ở vạch; tránh vật cản và tránh nhau (lái né kiểu
+steering, không xuyên); tụ họp nói chuyện, gọi nhau + vẫy tay từ xa rồi chạy lại; chạy bộ, đạp xe thể thao (đợt 2 P5.1).
+
+### Phase 11 - Chợ, quán, buôn bán, đậu xe
+Sạp hàng có hàng hoá / trái cây; người bán mời chào; khách lựa hàng; quán nước có bàn ghế, ly; khách tới ngồi, nhân viên mang nước;
+NPC lái xe tới quán / cửa hàng đậu sát lề rồi đi bộ vào.
+
+### Phase 12 - CSKV, Checkin, Album (đợt 2 P5.2-5.3)
+
+### Phase 13 - Cáp treo, cột điện, đèn đường, bảng tên, lan can (đợt 2 P6)
+Vẫn chờ người dùng vẽ bổ sung OSM quanh chợ An Hảo cho mục đường / nhà; cáp treo làm được ngay vì OSM đã có tuyến.
+
+### Phase 14 - Âm thanh (đợt 2 P7; còi đã có từ Phase 2)
+
+### Phase 15 - `quantri./cms/map-3d` (repo `ubnd`, cần `verify-local.sh --push`)
+Chỉ thêm thứ trò chơi thật sự đọc: CSKV theo đơn vị + nội dung hội thoại, bảng câu mẫu, kiểu bảng tên / cổng, quán / sạp theo địa
+danh, công tắc âm thanh nền. `GET /api/ban-do-3d/public` chỉ THÊM trường.
+
+### Phase 16 - Tên + nhiều người chơi (đợt 2 P8)
+
+### Phase 17 - Kiểm thử tổng, đo hiệu năng ba mức, tài liệu, bảng nghiệm thu
+
+## Việc của người dùng
+1. Vẽ đường / nhà còn thiếu quanh chợ An Hảo trên openstreetmap.org (trước Phase 13).
+2. Thử trên điện thoại thật sau Phase 1 và Phase 2 (iPhone: thử "Thêm vào Màn hình chính").
+3. Ý kiến Công an xã về nhân vật CSKV (trước khi gỡ `noindex`).
+
+## Tiến độ
+
+| Phase | Trạng thái | Ghi chú |
+|---|---|---|
+| 1 | XONG, ĐÃ PHÁT HÀNH 14/10 | GỐC RỄ đo bằng trình duyệt không đầu: (1) hộp thoại không cuộn trên điện thoại cầm DỌC - vùng chơi quay 90 độ nên vuốt "lên" là vuốt NGANG màn hình, `touch-action: pan-y` chặn; mở `pan-x` thì vuốt qua đáy hộp thành cử chỉ "quay lại trang trước" của Chrome (người chơi bị đá ra khỏi trò chơi, `overscroll-behavior` KHÔNG chặn được) -> khi quay: `touch-action: none` + `giao-dien/cuon-xoay.ts` tự cuộn theo trục trò chơi, có quán tính, nuốt cú click sau khi kéo; màn ngang giữ `pan-y`. (2) Nón lá mất khi lại gần: hình khối ở xa suy nón từ TRANG PHỤC, mô hình thật ở gần đọc `mu` mà người tự động không bao giờ đặt -> `muTuDong`, cả hai mức đọc `c.mu`. (3) Bản đồ lớn mở ra đã cuộn xuống đáy (tiêu điểm nhảy tới nút Đóng) -> `moHop` về đầu hộp, ảnh bản đồ giới hạn theo chiều cao còn lại. SỬA THÊM: ô chọn tự vẽ `giao-dien/o-chon.ts` (select gốc vẫn là kho giá trị; danh sách `position: fixed` trong hộp thoại nên quay theo vùng chơi); radio giờ (thêm "Đứng yên ở giờ đã kéo"); bản đồ lớn thu phóng 1-12 lần (nút, lăn chuột, chụm hai ngón, kéo; tên địa danh khi k >= 2); dải chữ ảnh chụp ĐO bề rộng, không vừa thì hai hàng (`loi/anh-chup.ts`); màn tải một lượt sóng + nghỉ 2 giây (Web Animations), số % tăng từng 1; khoá chạy tự động 2,3 bán kính kèm đường chấm; Wake Lock + manifest `fullscreen` + gợi ý iPhone một lần (`giao-dien/toan-man-hinh.ts`). 165 phép thử đơn vị (đối chứng mã cũ: 12/17 phép mới đỏ); `tools/thu/dot3-phase-1.mjs` 53/53; dot2-phase-1, dot2-phase-2, phase-1, phase-7 đạt. BẪY: (a) đặt `display` cho `#ban-do-lon` trần trụi đè luật ẩn hộp thoại đang ĐÓNG - chỉ đặt cho `[open]`; (b) `overscroll-behavior` trên `dialog *` làm chữ `overflow: hidden` trong nút thành hộp cuộn nuốt cú vuốt; (c) `Input.synthesizeScrollGesture` không cuộn gì trong bản không đầu - dùng `vuot()` ở `chung.mjs`; (d) `pkill -f "vite ..."` tự giết chính shell - tắt bằng `fuser -k 3008/tcp`. CHƯA đo trên điện thoại thật. |
+| 2-17 | CHƯA | |

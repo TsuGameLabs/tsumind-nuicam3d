@@ -71,6 +71,19 @@ export const trangPhucTuDong = (r: number): TrangPhucChon => {
   return 'du-khach';
 };
 
+/**
+ * Mũ, nón cho người TỰ ĐỘNG (đợt 3 ngày 14/10/2026). Trước đây hình khối ở XA tự đội nón theo trang phục (áo bà ba / áo dài -> nón
+ * lá, trekking -> tai bèo) còn mô hình thật ở GẦN đọc trường `mu` - mà cấu hình người tự động không bao giờ đặt `mu`, nên đi lại gần
+ * là nón biến mất (lỗi người dùng báo 14/10). Nay `mu` được chọn MỘT lần ở đây và cả hai mức chi tiết cùng đọc nó. THUẦN.
+ */
+export const muTuDong = (trangPhuc: TrangPhucChon, r: number): Mu => {
+  if (trangPhuc === 'ao-ba-ba') return r < 0.75 ? 'non-la' : 'khong';
+  if (trangPhuc === 'ao-dai') return r < 0.55 ? 'non-la' : 'khong';
+  if (trangPhuc === 'trekking') return r < 0.7 ? 'tai-beo' : 'luoi-trai';
+  if (trangPhuc === 'khmer') return r < 0.25 ? 'non-la' : 'khong';
+  return r < 0.3 ? 'luoi-trai' : r < 0.4 ? 'tai-beo' : 'khong';
+};
+
 export const MAC_DINH: CauHinhNhanVat = { gioiTinh: 'nam', dang: 'vua', cao: 1.68, da: 1, toc: 'ngan', mauToc: 0, trangPhuc: 'du-khach', mauAo: 0, mu: 'khong', che: 'khong' };
 
 const trong = <T extends string>(x: unknown, ds: Record<T, string>, md: T): T => (typeof x === 'string' && x in ds ? (x as T) : md);

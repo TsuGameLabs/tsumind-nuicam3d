@@ -63,3 +63,17 @@ export const chay = async (nhom) => {
   console.log(hong ? `\n❌ ${hong} mục hỏng.` : '\n✓ Mọi mục đạt.');
   process.exit(hong ? 1 : 0);
 };
+
+/**
+ * Vuốt bằng NGÓN TAY qua CDP (đợt 3 ngày 14/10/2026). `Input.synthesizeScrollGesture` không cuộn gì trong bản không đầu - đo ở đối
+ * chứng dương: trang trơn có hộp cuộn được vẫn đứng 0. Chuỗi touchStart / touchMove / touchEnd thì cuộn thật. Trang PHẢI có thẻ
+ * meta viewport, không thì `isMobile` dựng trang 980 px và hộp nào cũng cao hơn màn hình.
+ */
+export const vuot = async (p, x, y, dx, dy, buoc = 12) => {
+  const cdp = await p.context().newCDPSession(p);
+  const g = (type, px, py) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: Math.round(px), y: Math.round(py), id: 1 }] });
+  await g('touchStart', x, y);
+  for (let i = 1; i <= buoc; i += 1) { await g('touchMove', x + (dx * i) / buoc, y + (dy * i) / buoc); await p.waitForTimeout(16); }
+  await g('touchEnd');
+  await cdp.detach();
+};

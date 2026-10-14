@@ -33,6 +33,9 @@ import { CAC_MAU_CONG_TRINH, banKinh, trongKhuonVien, truocCong, xepCongTrinh, t
 import { dungCongTrinh } from './the-gioi/cong-trinh';
 import { vatChan, type VatCan } from './loi/giao-thong';
 import { coMenuMo, taoMenu } from './giao-dien/menu';
+import { nangCapMoiOChon } from './giao-dien/o-chon';
+import { ganCuonKhiXoay } from './giao-dien/cuon-xoay';
+import { batGiuManHinh, goiYManHinhChinh } from './giao-dien/toan-man-hinh';
 import { KICH_XE } from './loi/phuong-tien';
 import { dungKhuDanCu } from './the-gioi/khu-dan-cu';
 import { CAC_MAU_NHA, gocNha, laDatXayDung, locNhaChong, sinhNhaVenDuong, type KichNha, type MauNha } from './loi/khu-dan-cu';
@@ -45,6 +48,7 @@ import {
 import { buocGio, chuGio, docCheDoGio, gioThietBi, gioTuUrl, luuCheDoGio, type CheDoGio } from './loi/thoi-gian';
 import { taoManTai, tongCanTai } from './giao-dien/man-tai';
 import { taoBanDoNho } from './ban-do-nho';
+import { datDaiChuAnh } from './loi/anh-chup';
 import { ganDieuKhien } from './dieu-khien';
 import { boCuc, doiTruc } from './loi/bo-cuc';
 import { moRongDuong, taoChiMucDuong, taoMatDi } from './loi/mat-duong';
@@ -356,6 +360,7 @@ const khoiDong = async (): Promise<void> => {
 
   const may = new THREE.PerspectiveCamera(60, 1, 0.3, 30000);
   const vung = hoi('#vung');
+  ganCuonKhiXoay(vung);
   const dk = ganDieuKhien(vung, () => vung.classList.contains('xoay'));
   // Nhìn về phía TÂY (núi Cấm) lúc bắt đầu: camera đứng phía đông của nhân vật.
   dk.xoay = tuDaLuu ? tuDaLuu.xoay : Math.PI / 2;
@@ -389,7 +394,14 @@ const khoiDong = async (): Promise<void> => {
   };
   window.addEventListener('pointerup', khoaNgang, { once: true });
   /** Mở hộp thoại. Vùng chơi đang bị quay thì mở KHÔNG modal: hộp modal thuộc lớp trên cùng của trình duyệt, không quay theo. */
-  const moHop = (h: HTMLDialogElement) => { if (h.open) return; if (vung.classList.contains('xoay')) h.show(); else h.showModal(); };
+  const moHop = (h: HTMLDialogElement) => {
+    if (h.open) return;
+    if (vung.classList.contains('xoay')) h.show(); else h.showModal();
+    // Luôn mở từ ĐẦU hộp: trình duyệt dời tiêu điểm tới nút cuối (vd "Đóng") rồi cuộn theo - bản đồ lớn trên điện thoại từng mở ra
+    // đã cuộn xuống đáy, nửa trên bản đồ khuất (lỗi 14/10/2026).
+    h.scrollTop = 0;
+    for (const c of h.querySelectorAll<HTMLElement>('#nv-bang')) c.scrollTop = 0;
+  };
 
   // ---- Giao diện: bảng địa danh, danh sách dịch chuyển nhanh, bản đồ nhỏ.
   const hud = hoi('#hud');
@@ -579,18 +591,20 @@ const khoiDong = async (): Promise<void> => {
   const oGio = hoi<HTMLInputElement>('#gio');
   const oTuChay = hoi<HTMLInputElement>('#gio-tu-chay');
   const oGioThietBi = hoi<HTMLInputElement>('#gio-thiet-bi');
+  const oGioCoDinh = hoi<HTMLInputElement>('#gio-co-dinh');
   const nhanGio = hoi('#gio-nhan');
   const datCheDoGio = (c: CheDoGio, luu = true) => {
     cheDoGio = c;
     oTuChay.checked = c === 'tu-troi';
     oGioThietBi.checked = c === 'thiet-bi';
+    oGioCoDinh.checked = c === 'co-dinh';
     if (luu && !kiosk) luuCheDoGio(kho, c);
   };
   datCheDoGio(cheDoGio, false);
   oGio.value = gio.toFixed(2);
   oGio.addEventListener('input', () => { gio = Number(oGio.value); datCheDoGio('co-dinh'); });
-  oTuChay.addEventListener('change', () => datCheDoGio(oTuChay.checked ? 'tu-troi' : 'co-dinh'));
-  oGioThietBi.addEventListener('change', () => datCheDoGio(oGioThietBi.checked ? 'thiet-bi' : 'co-dinh'));
+  // Ba nút radio cùng nhóm (đợt 3 ngày 14/10/2026 thay hai ô tích): chọn một nút là bỏ hai nút kia.
+  for (const r of [oTuChay, oGioThietBi, oGioCoDinh]) r.addEventListener('change', () => { if (r.checked) datCheDoGio(r.value as CheDoGio); });
 
   // ---- Tạo / đổi nhân vật: các ô chọn dựng từ bảng lựa chọn ở `loi/nhan-vat.ts`; đổi ô nào là nhân vật đổi ngay.
   const hopNv = hoi<HTMLDialogElement>('#tao-nhan-vat');
@@ -714,17 +728,62 @@ const khoiDong = async (): Promise<void> => {
   // Bản đồ lớn: bấm vào bản đồ nhỏ để mở; bấm một điểm TRONG xã để dịch chuyển tới đó.
   const hopBanDo = hoi<HTMLDialogElement>('#ban-do-lon');
   const khungLon = hoi<HTMLCanvasElement>('#ban-do-lon-anh');
-  const banDoLon = taoBanDoNho(khungLon, d, ranh, dlNuoc.ho, poi);
+  const banDoLon = taoBanDoNho(khungLon, d, ranh, dlNuoc.ho, poi, true);
   const baoBanDo = hoi('#ban-do-lon-bao');
   const moBanDo = () => { baoBanDo.textContent = ''; moHop(hopBanDo); };
   hoi('#ban-do').addEventListener('click', moBanDo);
   hoi('#dong-ban-do-lon').addEventListener('click', () => hopBanDo.close());
+  // Thu phóng + kéo (đợt 3 ngày 14/10/2026): lăn chuột / chụm hai ngón quanh điểm dưới con trỏ, kéo một ngón để dời, bốn nút.
+  // Toạ độ lấy bằng `offsetX / offsetY` - hệ RIÊNG của phần tử, đúng cả khi vùng chơi đang bị quay 90 độ.
+  const anhTl = () => khungLon.width / Math.max(1, khungLon.clientWidth);
+  const ngon = new Map<number, { x: number; y: number }>();
+  let daKeo = 0;
+  khungLon.addEventListener('pointerdown', (e) => {
+    ngon.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+    if (ngon.size === 1) daKeo = 0;
+    khungLon.setPointerCapture(e.pointerId);
+  });
+  khungLon.addEventListener('pointermove', (e) => {
+    const cu = ngon.get(e.pointerId);
+    if (!cu) return;
+    const moi = { x: e.offsetX, y: e.offsetY };
+    if (ngon.size === 1) {
+      banDoLon.keo((moi.x - cu.x) * anhTl(), (moi.y - cu.y) * anhTl());
+      daKeo += Math.hypot(moi.x - cu.x, moi.y - cu.y);
+    } else if (ngon.size === 2) {
+      const khac = [...ngon.entries()].find(([id]) => id !== e.pointerId)?.[1];
+      if (khac) {
+        const truoc = Math.hypot(cu.x - khac.x, cu.y - khac.y);
+        const sau = Math.hypot(moi.x - khac.x, moi.y - khac.y);
+        if (truoc > 4) banDoLon.phong(sau / truoc, ((moi.x + khac.x) / 2) * anhTl(), ((moi.y + khac.y) / 2) * anhTl());
+      }
+      daKeo = Infinity;
+    }
+    ngon.set(e.pointerId, moi);
+  });
+  const nhaNgon = (e: PointerEvent) => { ngon.delete(e.pointerId); };
+  khungLon.addEventListener('pointerup', nhaNgon);
+  khungLon.addEventListener('pointercancel', nhaNgon);
+  khungLon.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    banDoLon.phong(e.deltaY > 0 ? 1 / 1.25 : 1.25, e.offsetX * anhTl(), e.offsetY * anhTl());
+  }, { passive: false });
   khungLon.addEventListener('click', (e) => {
-    // `offsetX / offsetY` là toạ độ trong hệ RIÊNG của phần tử - đúng cả khi vùng chơi đang bị quay 90 độ.
-    const [x, z] = banDoLon.tuDiemAnh((e.offsetX / khungLon.clientWidth) * khungLon.width, (e.offsetY / khungLon.clientHeight) * khungLon.height);
+    // Vừa kéo / chụm thì KHÔNG dịch chuyển - chỉ một cú chạm gọn (lệch dưới 8 điểm ảnh) mới tính là bấm.
+    if (daKeo > 8) return;
+    const [x, z] = banDoLon.tuDiemAnh(e.offsetX * anhTl(), e.offsetY * anhTl());
     if (!trongXa(ranh, x, z)) { baoBanDo.textContent = t('Điểm đó nằm ngoài ranh giới xã.'); return; }
     denNoi(x, z);
     hopBanDo.close();
+  });
+  const giuaAnh = (): [number, number] => [khungLon.width / 2, khungLon.height / 2];
+  hoi('#bd-phong-to').addEventListener('click', () => banDoLon.phong(1.6, ...giuaAnh()));
+  hoi('#bd-thu-nho').addEventListener('click', () => banDoLon.phong(1 / 1.6, ...giuaAnh()));
+  hoi('#bd-ve-giua').addEventListener('click', () => { const q = vl.viTri(); banDoLon.datTam(q.x, q.z, Math.max(3, banDoLon.doPhong())); });
+  hoi('#bd-toan-xa').addEventListener('click', () => banDoLon.datTam(d.x0 + d.rong / 2, d.z0 + d.dai / 2, 1));
+  hopBanDo.addEventListener('keydown', (e) => {
+    if (e.key === '+' || e.key === '=') { e.preventDefault(); banDoLon.phong(1.6, ...giuaAnh()); }
+    if (e.key === '-' || e.key === '_') { e.preventDefault(); banDoLon.phong(1 / 1.6, ...giuaAnh()); }
   });
 
   // Mốc khung hình trước: lấy ở KHUNG ĐẦU TIÊN, không lấy `performance.now()` ở đây. Mốc `requestAnimationFrame` truyền vào là
@@ -1061,16 +1120,20 @@ const khoiDong = async (): Promise<void> => {
         but.canvas.width = w;
         but.canvas.height = h;
         but.drawImage(khung, 0, 0);
-        const dai = Math.max(34, Math.round(h * 0.07));
+        // Dải chữ ở đáy: tên bên trái, dòng "Vị trí địa lý..." bên phải. ĐO chữ trước khi vẽ - khung hẹp (điện thoại) thì hai dòng
+        // xếp chồng, chữ co lại cho vừa (lỗi 14/10/2026: hai dòng đè lên nhau trên ảnh chụp ở điện thoại).
+        const bo = datDaiChuAnh(w, h, (co, dam) => { but.font = `${dam ? 600 : 400} ${co}px system-ui, sans-serif`; return (s: string) => but.measureText(s).width; },
+          'Núi Cấm - An Giang', t('Vị trí địa lý đang được xây dựng và phát triển'));
         but.fillStyle = 'rgba(15, 23, 42, 0.78)';
-        but.fillRect(0, h - dai, w, dai);
+        but.fillRect(0, h - bo.cao, w, bo.cao);
         but.fillStyle = '#f8fafc';
-        but.font = `600 ${Math.round(dai * 0.5)}px system-ui, sans-serif`;
         but.textBaseline = 'middle';
-        but.fillText('Núi Cấm - An Giang', Math.round(dai * 0.5), h - dai / 2);
-        but.textAlign = 'right';
-        but.font = `${Math.round(dai * 0.34)}px system-ui, sans-serif`;
-        but.fillText(t('Vị trí địa lý đang được xây dựng và phát triển'), w - Math.round(dai * 0.5), h - dai / 2);
+        but.font = `600 ${bo.coTen}px system-ui, sans-serif`;
+        but.textAlign = 'left';
+        but.fillText('Núi Cấm - An Giang', bo.le, bo.yTen);
+        but.font = `${bo.coPhu}px system-ui, sans-serif`;
+        but.textAlign = bo.haiDong ? 'left' : 'right';
+        but.fillText(t('Vị trí địa lý đang được xây dựng và phát triển'), bo.haiDong ? bo.le : w - bo.le, bo.yPhu);
         nguon = but.canvas;
       }
       nguon.toBlob((tep) => {
@@ -1162,12 +1225,17 @@ const khoiDong = async (): Promise<void> => {
     rong948: dlDuong.duong.find((x) => x.ten === 'Đường tỉnh 948')?.rong ?? null,
     nhaTrenDuong: nhaMau.filter((n) => { const k = kichNha[n.mau]; return k ? gocNha(n, k).some(([x, z]) => matDuong.tren(x, z, 0)) : false; }).length,
   });
+  (window as any).__banDoLon = () => ({ k: banDoLon.doPhong() });
   // Lối cho phép thử tự động và cho gỡ lỗi: dịch chuyển tới một toạ độ cảnh.
   (window as any).__den = (x: number, z: number) => denNoi(x, z);
   (window as any).__vl = { chan: () => vl.chan(), dat: () => { const q = vl.viTri(); return caoTai(d, q.x, q.z); }, dungDat: () => vl.dangDungDat(), nhatKy };
 
   // Chờ mô hình nhân vật của cả hai giới (người chơi + người qua lại) rồi mới mở cảnh: không còn cảnh hình khối đổi sang người thật.
   if (boNv) await Promise.all([boNv.nap('nam'), boNv.nap('nu')]);
+  // Mọi ô chọn đã có đủ lựa chọn: đổi sang ô chọn tự vẽ (quay theo vùng chơi trên điện thoại cầm dọc).
+  nangCapMoiOChon(document, vung);
+  batGiuManHinh();
+  goiYManHinhChinh(kho, bao, t('Chơi toàn màn hình trên iPhone: bấm nút Chia sẻ rồi chọn "Thêm vào Màn hình chính".'));
   manTai.xong();
   requestAnimationFrame(vong);
   // Lần đầu vào: hướng dẫn nhanh (bỏ qua được) rồi tới màn tạo nhân vật (mục 5.1, 7.3).

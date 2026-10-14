@@ -118,14 +118,18 @@ export const dungNhanVat = (c: CauHinhNhanVat): NhanVat => {
     const lon = c.trangPhuc === 'trekking';
     khoi(new THREE.BoxGeometry(lon ? 0.34 : 0.28, lon ? 0.5 : 0.36, lon ? 0.2 : 0.15), vl(lon ? '#3f4d2e' : '#374151'), than, 0, lon ? 1.16 : 1.18, vai + (lon ? 0.11 : 0.08));
   }
-  if (c.trangPhuc === 'trekking') {
-    // Mũ tai bèo.
+  // Mũ, nón theo `c.mu` - CÙNG trường mà mô hình thật ở gần đọc (đợt 3 ngày 14/10/2026: trước đây suy từ trang phục nên lại gần
+  // là nón biến mất). Mũ bảo hiểm khi lên xe do mô hình thật tự đội.
+  if (c.mu === 'tai-beo') {
     khoi(new THREE.CylinderGeometry(0.15, 0.16, 0.1, 12), vl('#6b5b3e'), than, 0, 1.74);
     khoi(new THREE.CylinderGeometry(0.25, 0.26, 0.02, 14), vl('#6b5b3e'), than, 0, 1.7);
-  }
-  if (c.trangPhuc === 'ao-ba-ba' || c.trangPhuc === 'ao-dai') {
-    // Nón lá.
+  } else if (c.mu === 'non-la') {
     khoi(new THREE.ConeGeometry(0.34, 0.2, 18), vl('#e9dcb4'), than, 0, 1.8);
+  } else if (c.mu === 'luoi-trai') {
+    khoi(new THREE.SphereGeometry(0.115, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), vl('#22324f'), than, 0, 1.69);
+    khoi(new THREE.BoxGeometry(0.16, 0.015, 0.12), vl('#22324f'), than, 0, 1.7, -0.13);
+  } else if (c.mu === 'bao-hiem') {
+    khoi(new THREE.SphereGeometry(0.135, 14, 8, 0, Math.PI * 2, 0, Math.PI / 1.8), vl('#d1d5db'), than, 0, 1.66);
   }
 
   let dangNgoi = false;

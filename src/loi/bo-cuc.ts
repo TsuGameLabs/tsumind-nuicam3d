@@ -36,7 +36,9 @@ export const doiTruc = (dx: number, dy: number, xoay: boolean): [number, number]
  * Trả hướng đi (độ dài <= 1) và `khoa` = ngón tay đã vuốt LÊN quá vành cần một quãng (vùng khoá chạy tự động): nhả tay ở đó thì
  * nhân vật tự chạy thẳng tới khi chạm lại cần.
  */
-export const NGUONG_KHOA = 1.45;
+// 2,3 bán kính (đợt 3 ngày 14/10/2026, trước là 1,45): ở 1,45 dấu khoá nằm sát vành cần nên đẩy cần đi tới hơi mạnh tay là khoá
+// chạy tự động ngoài ý muốn. Dấu khoá trong CSS (`[data-can-khoa]`) đặt đúng tại ngưỡng này.
+export const NGUONG_KHOA = 2.3;
 export const docCan = (dx: number, dy: number): { ngang: number; doc: number; khoa: boolean } => {
   const dai = Math.hypot(dx, dy);
   const k = dai > 1 ? 1 / dai : 1;
