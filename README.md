@@ -150,7 +150,7 @@ tam giác theo lớp. Đèn đường + cột điện + lan can chỉ vẽ trong
 |---|---|
 | 13.1 Tạo nhân vật nam / nữ, lưu và nạp lại | ĐẠT (phép thử + trình duyệt) |
 | 13.1 Đi / chạy / nhảy, bám địa hình, không kẹt vĩnh viễn | ĐẠT (có nút Thoát kẹt) |
-| 13.1 Không ra ngoài ranh giới | ĐẠT (kể cả camera bay và liên kết chia sẻ) |
+| 13.1 Không ra ngoài ranh giới (từ đợt 4: tối đa 100 m ngoài ranh, có cảnh báo hai bậc) | ĐẠT (kể cả camera bay, dù và liên kết chia sẻ) |
 | 13.1 Địa danh đúng vị trí, mở đúng thông tin, liên kết bài viết | Mã ĐẠT; NỘI DUNG chờ cán bộ rà soát 26 địa danh |
 | 13.1 Dịch chuyển nhanh, bản đồ nhỏ / lớn, tìm kiếm | ĐẠT |
 | 13.1 Ngày đêm, thời tiết, âm thanh, bật tắt từng thứ | ĐẠT |

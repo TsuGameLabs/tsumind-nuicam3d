@@ -66,7 +66,7 @@ import { CAC_LOAI_DU, NHAN_LOAI_DU, docLoaiDu, type LoaiDu, CAO_TOI_THIEU_DU, KC
 import { ganDenXe, taoDenChieu, type DenXe } from './the-gioi/den-xe';
 import { dungChongChong, dungDu } from './the-gioi/du';
 import { danhDauBong, dungMatTroi, taoBong } from './the-gioi/mat-troi';
-import { datGio, ganGio, gioTheoThoiTiet, taoVatLieuNuoc } from './the-gioi/gio-nuoc';
+import { datGio, ganGio, gioTheoThoiTiet, heSoGioCao, taoVatLieuNuoc } from './the-gioi/gio-nuoc';
 import { NGUONG_MET, NGUONG_MO_HOI, buocPhoiNang, buocUot, cuChiMet, timVungNuoc, type BeMat } from './loi/thoi-tiet-loi';
 import { dungRuongLua } from './the-gioi/ruong-lua';
 import { dungDuoiNuoc, dungRac } from './the-gioi/duoi-nuoc';
@@ -324,6 +324,7 @@ const khoiDong = async (): Promise<void> => {
   const thoiTiet = taoThoiTiet(canh, matTroi, moiTruong, doBeMat, timVungNuoc(d, (x, z) => trongVungChoi(ranh, x, z) && nuoc.mucTai(x, z) === null, dlDuong.duong), caoMat);
   diaHinh.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m && m.color && !vatLieuUot.some((v) => v.m === m)) vatLieuUot.push({ m, mau: m.color.clone(), nham: m.roughness ?? 1, k: 0.8, nhamUot: Math.min(m.roughness ?? 1, 0.55) }); });
   let doUot = 0;
+  let heCaoCuoi = 1;
   let uotDaAp = -1;
   let phoiNang = 0;
   let lanMet = 0;
@@ -1613,6 +1614,11 @@ const khoiDong = async (): Promise<void> => {
     // Gió (cỏ, lúa, cây) + mặt nước theo đồng hồ trò chơi; mưa làm lúa rạp.
     const tgNay = (window as any).__tg as number;
     const gioNay = gioTheoThoiTiet(thoiTiet.dang());
+    // Gió mạnh dần theo độ cao người chơi (đợt 4 Phase A8) - cây, cỏ, lúa cùng lắc mạnh hơn khi bay cao / đứng trên núi.
+    const caoTrenDat = Math.max(0, may.position.y - caoTai(d, may.position.x, may.position.z));
+    const heCao = heSoGioCao(caoTrenDat, may.position.y);
+    gioNay.manh *= heCao;
+    heCaoCuoi = heCao;
     datGio(tgNay, gioNay.manh, gioNay.rap);
     vlNuoc.capNhat(tgNay);
     ruong.capNhat(nv.position, BAN_KINH_LUA[muc], caoMat);
@@ -1915,7 +1921,7 @@ const khoiDong = async (): Promise<void> => {
       vl.datTru(cay.quanh(p.x, p.z, 45, SO_TRU).map((c) => ({ x: c.x, y: c.y - 0.5, z: c.z, r: THAN_CAY[c.loai].r * c.tiLe, cao: THAN_CAY[c.loai].cao * c.tiLe + 0.5 })));
     }
     // Gần nước: đang bơi = 1; đứng trong tầm 60 m quanh hồ thì nghe nhỏ dần.
-    amThanh.capNhat(p.y, vl.dangBoi() ? 1 : dlNuoc.ho.some((h) => Math.hypot(h.tam[0] - p.x, h.tam[1] - p.z) < 160) ? 0.4 : 0);
+    amThanh.capNhat(p.y, vl.dangBoi() ? 1 : dlNuoc.ho.some((h) => Math.hypot(h.tam[0] - p.x, h.tam[1] - p.z) < 160) ? 0.4 : 0, Math.min(1, Math.max(0, (heCao - 1) / 1.1) + (bay && vao.chay && !dung ? 0.25 : 0)));
     if (!nguonDaDat && hoi<HTMLInputElement>('#am-thanh').checked) {
       nguonDaDat = true;
       amThanh2.datNguon(poi.filter((q) => q.loai === 'cho' || (q.loai === 'tin-nguong' && /chùa/i.test(q.ten))).map((q) => ({ loai: q.loai === 'cho' ? 'cho' as const : 'chua' as const, x: q.x, z: q.z })));
@@ -2040,6 +2046,8 @@ const khoiDong = async (): Promise<void> => {
 
   // Đo hiệu năng theo lớp (tools/thu/do-lop.mjs): ẩn từng nhóm con của cảnh rồi xem tam giác giảm bao nhiêu.
   (window as any).__canh = canh;
+  (window as any).__ve = ve;
+  (window as any).__gio = () => ({ heCao: heCaoCuoi });
   (window as any).__thoiTiet = (uot?: number, nang?: number) => { if (uot !== undefined) doUot = uot; if (nang !== undefined) phoiNang = nang; let tia = 0; canh.traverse((o) => { if ((o as THREE.LineSegments).isLineSegments && (o as THREE.LineSegments).geometry.attributes.color) { const a = (o as THREE.LineSegments).geometry.attributes.position.array; for (let i = 1; i < a.length; i += 30) if (a[i] > -1e4) tia += 1; } }); let vung = false; canh.traverse((o) => { if ((o as THREE.InstancedMesh).isInstancedMesh && ((o as THREE.InstancedMesh).material as THREE.Material).transparent && (o as THREE.InstancedMesh).geometry.type === 'CircleGeometry') vung = o.visible; }); return { uot: doUot, nang: phoiNang, tia, vung, cuChi: cuChiMetDang }; };
   (window as any).__ranh = { vung: (x: number, z: number) => vungRanh(ranh, x, z), kc: (x: number, z: number) => kcToiRanh(ranh, x, z), vong: ranh.vong[0] };
   (window as any).__denXe = () => ({ che: cheDoDen, tam: denChieu.den.distance, cuongDo: denChieu.den.intensity, bong: denChieu.den.castShadow, goi: goiXe ? { loai: goiXe.loai, pha: goiXe.pha } : null });

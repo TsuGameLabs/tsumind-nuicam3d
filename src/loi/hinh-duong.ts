@@ -27,8 +27,9 @@ const TA_LUY_MAX = 18;
 /** Ta luy: ngang / cao. */
 export const DOC_TA_LUY = 1.5;
 
+/** `via` (đợt 4 Phase A8): gạch vỉa hè CAM phổ biến ở Việt Nam - màu này còn là KHOÁ để shader vẽ hoa văn gạch (`duong-nha.ts`). */
 export const MAU = {
-  nhua: [0.31, 0.32, 0.345], beTong: [0.54, 0.545, 0.53], dat: [0.6, 0.52, 0.4], via: [0.66, 0.645, 0.6], boVia: [0.79, 0.775, 0.74],
+  nhua: [0.31, 0.32, 0.345], beTong: [0.54, 0.545, 0.53], dat: [0.6, 0.52, 0.4], via: [0.79, 0.43, 0.22], boVia: [0.79, 0.775, 0.74],
   ranh: [0.43, 0.425, 0.4], taLuy: [0.42, 0.43, 0.29], ke: [0.52, 0.5, 0.46], trang: [0.91, 0.9, 0.86], vang: [0.95, 0.75, 0.15], cong: [0.16, 0.17, 0.18],
   /** Vách đá dựng đứng phía trong đường lên núi: hai tông (chân sẫm, đỉnh sáng) + khe co giãn của mặt bê tông. */
   da: [0.47, 0.44, 0.4], daToi: [0.36, 0.34, 0.31], khe: [0.38, 0.385, 0.37],

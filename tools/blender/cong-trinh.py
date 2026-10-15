@@ -144,7 +144,27 @@ def huy_hieu(L, vi_tri, bk=0.42):
     L.mat(list(reversed(trong)), DO)
 
 
+# Dot 4 Phase A7-A8 (yeu cau 15/10/2026): tru so UBND, van phong ap, cong an (va Ban CHQS dung chung mau tru so) mau XAM HIEN DAI
+# thay tuong vang + ngoi do. Doi mau LUC XUAT (anh xa bang mau tren tung goc mat) - khong phai sua tung ham dung.
+CONG_VU = {'tru-so', 'van-phong-ap', 'cong-an'}
+XAM, XAM_DAM, MAI_XAM, MAI_XAM_DAM = mau('#a3a8ad'), mau('#7c8288'), mau('#4f565d'), mau('#3a4046')
+BANG_XAM = [(VANG, XAM), (VANG_DAM, XAM_DAM), (NGOI, MAI_XAM), (NGOI_DAM, MAI_XAM_DAM), (KEM, mau('#d9dcdf'))]
+
+
+def doi_mau(L, bang):
+    gan = lambda a, b: all(abs(a[i] - b[i]) < 1e-3 for i in range(3))
+    for f in L.bm.faces:
+        for l in f.loops:
+            c = l[L.lop]
+            for cu, moi in bang:
+                if gan(c, cu):
+                    l[L.lop] = moi
+                    break
+
+
 def xong(ten, L, xa=1.9):
+    if ten in CONG_VU:
+        doi_mau(L, BANG_XAM)
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
     ob = L.thanh_doi_tuong(ten, hai_mat=True)

@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { caoTai, type DiaHinh } from '../loi/dia-hinh';
-import { dungHinhDuong } from '../loi/hinh-duong';
+import { MAU, dungHinhDuong } from '../loi/hinh-duong';
 
 export interface Duong { cap: string; rong: number; ten: string | null; diem: Array<[number, number]>; viaHe?: number; nui?: boolean }
 export interface Nha { cao: number; loai: 'nha' | 'chua'; vong: Array<[number, number]> }
@@ -15,6 +15,42 @@ export interface Nha { cao: number; loai: 'nha' | 'chua'; vong: Array<[number, n
  * giao) là lưới CHA - `geometry` của nó là nguồn của `taoMatDi` (chân người, bánh xe chạm đúng mặt đã vẽ); vạch sơn và miệng cống là
  * hai lưới CON, đẩy độ sâu mạnh hơn cho khỏi nhấp nháy với mặt đường.
  */
+/**
+ * GẠCH VỈA HÈ (đợt 4 Phase A8): mặt vỉa hè vẽ hoa văn gạch con sâu / gạch hoa màu CAM phổ biến ở Việt Nam bằng shader theo toạ độ
+ * thế giới - lưới đường chỉ có màu đỉnh, không có UV. Nhận ra mặt vỉa hè nhờ màu đỉnh đúng bằng `MAU.via` (khoá). Viên 40 cm, mạch
+ * vữa xám, xen hai tông, hình thoi + chấm giữa viên.
+ */
+const ganGachViaHe = (vl: THREE.MeshLambertMaterial, khoaVao: THREE.Color) => {
+  // Sao chép NGAY: `onBeforeCompile` chạy lúc vẽ khung đầu, khi đó màu truyền vào (biến dùng chung) đã bị ghi đè.
+  const khoa = khoaVao.clone();
+  vl.onBeforeCompile = (sh) => {
+    sh.uniforms.uKhoaVia = { value: khoa };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vViTriTG;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvViTriTG = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vViTriTG;\nuniform vec3 uKhoaVia;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+#ifdef USE_COLOR
+if (distance(vColor.rgb, uKhoaVia) < 0.025) {
+  vec2 p = vViTriTG.xz / 0.4;
+  vec2 f = fract(p);
+  vec2 id = floor(p);
+  vec2 c = f - 0.5;
+  float vua = step(0.045, f.x) * step(0.045, f.y) * step(f.x, 0.955) * step(f.y, 0.955);
+  float thoi = 1.0 - smoothstep(0.26, 0.29, abs(c.x) + abs(c.y));
+  float cham = 1.0 - smoothstep(0.07, 0.09, length(c));
+  vec3 g = uKhoaVia * mix(1.0, 0.86, mod(id.x + id.y, 2.0));
+  g = mix(g, uKhoaVia * 1.15, thoi * 0.55);
+  g = mix(g, uKhoaVia * 0.72, cham * 0.7);
+  g = mix(vec3(0.33, 0.32, 0.31), g, vua);
+  diffuseColor.rgb = g * diffuse;
+}
+#endif`);
+  };
+  vl.customProgramCacheKey = () => 'gach-via-he';
+};
+
 export const dungDuong = (ds: Duong[], d: DiaHinh): THREE.Mesh => {
   const h = dungHinhDuong(ds, (x, z) => caoTai(d, x, z));
   // Màu trong `MAU` là sRGB; thuộc tính màu đỉnh của three.js là màu TUYẾN TÍNH.
@@ -30,6 +66,7 @@ export const dungDuong = (ds: Duong[], d: DiaHinh): THREE.Mesh => {
     return m;
   };
   const luoiDuong = luoi(h.mat, 'duong', -4);
+  ganGachViaHe(luoiDuong.material as THREE.MeshLambertMaterial, c.setRGB(MAU.via[0], MAU.via[1], MAU.via[2], THREE.SRGBColorSpace));
   luoiDuong.add(luoi(h.vach, 'vach-son', -8), luoi(h.cong, 'mieng-cong', -8));
   luoiDuong.userData.soDo = h.soDo;
   return luoiDuong;

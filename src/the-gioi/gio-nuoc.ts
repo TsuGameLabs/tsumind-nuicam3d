@@ -24,6 +24,13 @@ export const datGio = (t: number, manh: number, rap: number): void => {
 };
 
 /** Sức gió + độ rạp theo thời tiết. THUẦN. */
+/**
+ * Gió MẠNH DẦN THEO ĐỘ CAO người chơi (đợt 4 Phase A8): trên mặt đất x1; bay cao 120 m trên mặt đất thêm tới 90%; đứng ở độ cao
+ * tuyệt đối 600 m (đỉnh núi Cấm 703 m) thêm tới 50%. THUẦN.
+ */
+export const heSoGioCao = (caoTrenDat: number, caoTuyetDoi: number): number =>
+  1 + Math.min(1, Math.max(0, caoTrenDat) / 120) * 0.9 + Math.min(1, Math.max(0, caoTuyetDoi) / 600) * 0.5;
+
 export const gioTheoThoiTiet = (tt: string): { manh: number; rap: number } => {
   if (tt === 'mua') return { manh: 0.7, rap: 0.6 };
   if (tt === 'suong-mu') return { manh: 0.12, rap: 0 };
@@ -55,6 +62,13 @@ uniform float uDongHo; uniform float uGioManh; uniform float uGioRap; uniform ve
   float con = 0.5 + 0.5 * sin(dot(goc.xz, uHuongGio) * 0.05 - uDongHo * 1.1);
   float lac = (sin(pha) * 0.6 + sin(pha * 2.7 + 1.3) * 0.25) * (0.35 + 0.65 * con);
   float bien = ${deo.toFixed(2)} * uGioManh * 0.22 * h * h;
+  ${caoHinh > 2.5 ? `// Đợt 4 Phase A8: cây CAO lắc mạnh hơn cây thấp (chiều cao thật = cỡ bản sao x chiều cao hình), cây trên núi cao lắc mạnh hơn.
+  #ifdef USE_INSTANCING
+    float caoThat = length(instanceMatrix[1].xyz) * ${caoHinh.toFixed(3)};
+  #else
+    float caoThat = ${caoHinh.toFixed(3)};
+  #endif
+  bien *= mix(0.75, 1.8, clamp((caoThat - 4.0) / 14.0, 0.0, 1.0)) * (1.0 + clamp(goc.y / 450.0, 0.0, 1.0) * 0.7);` : ''}
   transformed.xz += uHuongGio * (lac * bien + bien * 0.6 * con);
   ${lua ? `// RẠP: mưa lớn làm ngọn lúa ngả hẳn theo hướng gió, thân hạ thấp xuống.
   float rap = uGioRap * h * h;

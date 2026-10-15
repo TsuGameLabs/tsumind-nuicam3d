@@ -6,7 +6,8 @@
 export interface AmThanh {
   bat: (co: boolean) => void;
   /** Gọi mỗi khung hình. `cao` mét, `ganNuoc` 0..1. */
-  capNhat: (cao: number, ganNuoc: number) => void;
+  /** `muRit` 0..1 = tiếng gió rít (lên cao / bay nhanh - đợt 4 Phase A8). */
+  capNhat: (cao: number, ganNuoc: number, muRit?: number) => void;
   /**
    * Còi (đợt 3 ngày 14/10/2026, Phase 2): `loai` = loại còi đang bấm, `null` = thả. Kêu SUỐT lúc giữ, như còi thật. Còi là thao tác
    * của người chơi nên kêu CẢ KHI âm thanh môi trường đang tắt (mỗi lần bấm là một thao tác người dùng - trình duyệt cho phát).
@@ -22,6 +23,8 @@ export const taoAmThanh = (): AmThanh => {
   let ctx: AudioContext | null = null;
   let gio: GainNode | null = null;
   let nuoc: GainNode | null = null;
+  let rit: GainNode | null = null;
+  let locRit: BiquadFilterNode | null = null;
   let tong: GainNode | null = null;
   const khoiDong = () => {
     const Lop = window.AudioContext ?? (window as any).webkitAudioContext;
@@ -40,6 +43,14 @@ export const taoAmThanh = (): AmThanh => {
     gio = ctx.createGain();
     gio.gain.value = 0.05;
     nguon().connect(locGio).connect(gio).connect(tong);
+    // Gió RÍT (đợt 4 Phase A8): nhiễu lọc thông dải hẹp tần cao, to dần khi lên cao / bay nhanh, tần số trượt theo sức gió.
+    locRit = ctx.createBiquadFilter();
+    locRit.type = 'bandpass';
+    locRit.frequency.value = 1500;
+    locRit.Q.value = 7;
+    rit = ctx.createGain();
+    rit.gain.value = 0;
+    nguon().connect(locRit).connect(rit).connect(tong);
     const locNuoc = ctx.createBiquadFilter();
     locNuoc.type = 'bandpass';
     locNuoc.frequency.value = 1400;
@@ -105,9 +116,13 @@ export const taoAmThanh = (): AmThanh => {
       if (co) void ctx.resume();
       tong.gain.setTargetAtTime(co ? 1 : 0, ctx.currentTime, 0.3);
     },
-    capNhat(cao, ganNuoc) {
+    capNhat(cao, ganNuoc, muRit = 0) {
       if (!ctx || !gio || !nuoc) return;
-      gio.gain.setTargetAtTime(0.04 + Math.min(1, Math.max(0, cao) / 700) * 0.16, ctx.currentTime, 0.5);
+      gio.gain.setTargetAtTime(0.04 + Math.min(1, Math.max(0, cao) / 700) * 0.16 + muRit * 0.1, ctx.currentTime, 0.5);
+      if (rit && locRit) {
+        rit.gain.setTargetAtTime(muRit * muRit * 0.09, ctx.currentTime, 0.6);
+        locRit.frequency.setTargetAtTime(1200 + muRit * 1400 + Math.sin(ctx.currentTime * 0.7) * 180, ctx.currentTime, 0.8);
+      }
       nuoc.gain.setTargetAtTime(Math.min(1, Math.max(0, ganNuoc)) * 0.12, ctx.currentTime, 0.4);
     },
   };
