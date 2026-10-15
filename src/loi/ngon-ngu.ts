@@ -88,6 +88,21 @@ export const TU_DIEN_EN: Record<string, string> = {
     'Dragging and resizing each button on phones and tablets is coming in the next update.',
   'Bạn đang chơi với tư cách khách. Đăng nhập bằng Google (tuỳ chọn, không bắt buộc) để lưu điểm theo tài khoản sẽ có ở bản cập nhật sau.':
     'You are playing as a guest. Optional Google sign-in to keep points with your account is coming in a later update.',
+  // --- Nút cảm ứng, làm gọn (đợt 4, Phase A2)
+  'Thả dù': 'Open parachute', 'Đáp đất ngay': 'Land now', 'Nút Chạy': 'Run button', 'Nút Nhảy': 'Jump button', 'Nút Còi': 'Horn button',
+  'Cụm mũi tên lái': 'Steering arrows', 'Chân ga, chân phanh': 'Throttle and brake pedals',
+  'Mở các nút bên trái': 'Open left buttons', 'Mở các nút bên phải': 'Open right buttons',
+  'Đổi vị trí, cỡ và độ mờ của cần điều khiển, nút Chạy / Nhảy / Còi và cụm nút lái. Màn ngang và màn dọc lưu riêng.':
+    'Change the position, size and opacity of the joystick, the Run / Jump / Horn buttons and the driving controls. Landscape and portrait are saved separately.',
+  'Hình minh hoạ vị trí các nút trên màn hình': 'Illustration of button positions on screen',
+  'Chỉnh vị trí và cỡ nút': 'Adjust button position and size', 'Khôi phục mặc định': 'Restore defaults',
+  'Làm gọn giao diện: gom các nút hai bên vào nút ≡': 'Compact interface: fold side buttons into ≡',
+  'Hợp với điện thoại: màn chơi thoáng hơn, bấm ≡ bên trái hoặc bên phải để mở các nút khi cần.':
+    'Good for phones: a clearer screen; tap the left or right ≡ to open the buttons when needed.',
+  'Đã đưa mọi nút về vị trí mặc định.': 'All buttons are back in their default positions.',
+  'Kéo từng nút tới chỗ bạn muốn. Chọn một nút để đổi cỡ và độ mờ.': 'Drag each button where you want it. Select a button to change its size and opacity.',
+  'Bộ nút đang chỉnh': 'Button set being edited', 'Bộ nút đi bộ': 'Walking buttons', 'Bộ nút lái xe (kiểu nút)': 'Driving buttons (button style)',
+  'Cỡ': 'Size', 'Độ mờ': 'Opacity', 'Nút này về mặc định': 'Reset this button', 'Tất cả về mặc định': 'Reset all', 'Huỷ': 'Cancel', 'Lưu': 'Save', 'Đang chọn': 'Selected',
   // --- Hướng dẫn
   'Hướng dẫn nhanh': 'Quick guide',
   'Đi: W A S D hoặc phím mũi tên. Chạy: Shift. Nhảy: phím cách.': 'Move: W A S D or the arrow keys. Run: Shift. Jump: space bar.',

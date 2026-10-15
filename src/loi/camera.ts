@@ -64,18 +64,20 @@ export const TOC_HA_DU = 4.5;
 export const TOC_NGANG_DU = 5;
 /** Cao dưới ngần này mét so với mặt dưới chân thì không bung dù - đặt thẳng xuống. */
 export const CAO_TOI_THIEU_DU = 3;
-export interface Du { x: number; y: number; z: number; t: number }
+/** `nhanh` = "Đáp đất ngay" (đợt 4 Phase A2): hạ `TOC_DAP_NHANH` m/giây, không lái ngang. */
+export interface Du { x: number; y: number; z: number; t: number; nhanh?: boolean }
+export const TOC_DAP_NHANH = 16;
 export const buocDu = (du: Du, huong: { x: number; z: number }, dt: number, san: (x: number, z: number, y: number) => number): { du: Du; chamDat: boolean } => {
   const dai = Math.hypot(huong.x, huong.z);
-  const k = dai > 1 ? 1 / dai : 1;
+  const k = du.nhanh ? 0 : dai > 1 ? 1 / dai : 1;
   const x = du.x + huong.x * k * TOC_NGANG_DU * dt;
   const z = du.z + huong.z * k * TOC_NGANG_DU * dt;
   // Hai giây đầu dù mới bung: rơi nhanh rồi chậm dần về tốc độ hạ đều (người chơi thấy dù "phanh" lại).
-  const toc = TOC_HA_DU * (1 + 2.5 * Math.max(0, 1 - du.t / 1.2));
+  const toc = du.nhanh ? TOC_DAP_NHANH : TOC_HA_DU * (1 + 2.5 * Math.max(0, 1 - du.t / 1.2));
   const y = du.y - toc * dt;
   const mat = san(x, z, du.y);
-  if (y <= mat) return { du: { x, y: mat, z, t: du.t + dt }, chamDat: true };
-  return { du: { x, y, z, t: du.t + dt }, chamDat: false };
+  if (y <= mat) return { du: { ...du, x, y: mat, z, t: du.t + dt }, chamDat: true };
+  return { du: { ...du, x, y, z, t: du.t + dt }, chamDat: false };
 };
 
 /**

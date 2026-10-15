@@ -52,6 +52,8 @@ import { taoBanDoNho } from './ban-do-nho';
 import { datDaiChuAnh } from './loi/anh-chup';
 import { ganDieuKhien } from './dieu-khien';
 import { ganTheTab } from './giao-dien/the-tab';
+import { ganBoTriNut } from './giao-dien/chinh-nut';
+import { CAC_NUT, NHAN_VIEC, huongMan, nutNguCanh, type MaNut, type ViecNut } from './loi/bo-tri-nut';
 import { boCuc, doiTruc } from './loi/bo-cuc';
 import { chuanBiDuong, taoChiMucDuong, taoMatDi } from './loi/mat-duong';
 import { tuyenNganNhat } from './loi/hinh-duong';
@@ -901,7 +903,71 @@ const khoiDong = async (): Promise<void> => {
   chonKieuLai.addEventListener('change', () => { apKieuLai(); try { kho?.setItem('ban-do-3d.kieu-lai', chonKieuLai.value); } catch { /* riêng tư */ } });
   apKieuLai();
   const nutChay = document.querySelector<HTMLElement>('[data-nut="chay"]');
+  const nutNhay = document.querySelector<HTMLElement>('[data-nut="nhay"]');
   let laiGiaoDien: boolean | null = null;
+
+  // ---- ĐỢT 4 Phase A2: bố trí nút cảm ứng (kéo đổi chỗ / cỡ / độ mờ), làm gọn giao diện, nút theo ngữ cảnh.
+  const boTri = ganBoTriNut(vung, kho, t, () => vung.classList.contains('xoay'));
+  new ResizeObserver(() => boTri.apDung()).observe(vung);
+  // Hình minh hoạ trong thẻ "Nút cảm ứng": màn hình + vị trí từng nút theo bố trí đã lưu (nút chưa chỉnh vẽ ở chỗ mặc định).
+  const MAC_DINH_NUT: Record<'ngang' | 'doc', Record<MaNut, [number, number, number]>> = {
+    ngang: { can: [0.1, 0.78, 15], chay: [0.93, 0.62, 9], nhay: [0.93, 0.86, 9], coi: [0.85, 0.86, 7], 'lai-trai': [0.15, 0.8, 14], 'lai-phai': [0.86, 0.8, 12] },
+    doc: { can: [0.22, 0.88, 17], chay: [0.85, 0.8, 10], nhay: [0.85, 0.92, 10], coi: [0.66, 0.92, 8], 'lai-trai': [0.27, 0.9, 16], 'lai-phai': [0.75, 0.9, 13] },
+  };
+  const veMinhHoa = () => {
+    const svg = hoi('#minh-hoa-nut');
+    const h = huongMan(vung.offsetWidth, vung.offsetHeight);
+    const bt = boTri.hoSo()[h];
+    const [w, hh] = h === 'ngang' ? [240, 112] : [80, 116];
+    const x0 = (240 - w) / 2;
+    let ve = `<rect x="${x0}" y="4" width="${w}" height="${hh}" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.5"/>`;
+    for (const ma of CAC_NUT) {
+      if (ma === 'coi' || ma === 'lai-trai' || ma === 'lai-phai') continue;
+      const md = MAC_DINH_NUT[h][ma];
+      const v = bt[ma];
+      const [cx, cy, r] = [x0 + (v?.cx ?? md[0]) * w, 4 + (v?.cy ?? md[1]) * hh, md[2] * (v?.co ?? 1) * (h === 'ngang' ? 1 : 0.6)];
+      ve += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${v ? '#facc15' : 'currentColor'}" fill-opacity="${(0.35 + 0.5 * (v?.mo ?? 1)).toFixed(2)}"/>`;
+    }
+    svg.innerHTML = ve;
+  };
+  veMinhHoa();
+  hoi('#mo-chinh-nut').addEventListener('click', () => { hopCaiDat.close(); boTri.moChinh(() => { moHop(hopCaiDat); veMinhHoa(); }); });
+  hoi('#khoi-phuc-nut').addEventListener('click', () => { boTri.khoiPhuc(); veMinhHoa(); bao(t('Đã đưa mọi nút về vị trí mặc định.')); });
+  // Làm gọn: hai nút ≡ mở dải nút bên trái / phải; chạm vào cảnh thì gập lại.
+  const oLamGon = hoi<HTMLInputElement>('#lam-gon');
+  try { oLamGon.checked = kho?.getItem('ban-do-3d.lam-gon') === '1'; } catch { /* riêng tư */ }
+  const datMo = (ben: 'trai' | 'phai', mo: boolean) => { vung.classList.toggle(`mo-${ben}`, mo); hoi(`#gon-${ben}`).setAttribute('aria-expanded', String(mo)); };
+  const apLamGon = () => { vung.classList.toggle('lam-gon', oLamGon.checked); datMo('trai', false); datMo('phai', false); };
+  oLamGon.addEventListener('change', () => { apLamGon(); try { kho?.setItem('ban-do-3d.lam-gon', oLamGon.checked ? '1' : '0'); } catch { /* riêng tư */ } });
+  apLamGon();
+  for (const ben of ['trai', 'phai'] as const) hoi(`#gon-${ben}`).addEventListener('click', () => datMo(ben, !vung.classList.contains(`mo-${ben}`)));
+  khung.addEventListener('pointerdown', () => { if (vung.classList.contains('lam-gon')) { datMo('trai', false); datMo('phai', false); } });
+  // Nút theo ngữ cảnh: "Thả dù" / "Đáp đất ngay" là HÀNH ĐỘNG một lần, chặn ở pha capture để trình nghe giữ-phím (chạy / nhảy) không nhận.
+  const lamViec = (viec: ViecNut) => {
+    if (viec === 'tha-du') { roiBay(true); menuCheDo.dongBo(); menuXe.dongBo(); }
+    else if (viec === 'dap-dat') {
+      if (cheDoDC === 'bay') { roiBay(true); menuCheDo.dongBo(); menuXe.dongBo(); }
+      if (du) du = { ...du, nhanh: true };
+    }
+  };
+  vung.addEventListener('pointerdown', (e) => {
+    if (vung.classList.contains('chinh-nut')) return;
+    const nut = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-nut]') : null;
+    const viec = nut?.dataset.viec as ViecNut | undefined;
+    if (viec === 'tha-du' || viec === 'dap-dat') { e.stopPropagation(); lamViec(viec); }
+  }, true);
+  let khoaNguCanh = '';
+  const datNutNguCanh = (lai: boolean) => {
+    const nc = nutNguCanh({ lai, bay: cheDoDC === 'bay', du: du !== null });
+    const khoa = `${nc.tren}|${nc.duoi}`;
+    if (khoa === khoaNguCanh) return;
+    khoaNguCanh = khoa;
+    for (const [el, viec] of [[nutChay, nc.tren], [nutNhay, nc.duoi]] as const) {
+      if (!el) continue;
+      el.hidden = viec === null;
+      if (viec) { el.dataset.viec = viec; el.textContent = t(NHAN_VIEC[viec]); el.setAttribute('aria-label', el.textContent); }
+    }
+  };
 
   // ---- Ẩn giao diện để ngắm cảnh / chụp ảnh (phím F); nút mờ "Hiện giao diện" để quay lại trên màn cảm ứng.
   const nutHienLai = hoi('#hien-lai');
@@ -1536,8 +1602,8 @@ const khoiDong = async (): Promise<void> => {
       laiGiaoDien = laiGd;
       vung.classList.toggle('dang-lai', laiGd);
       hoi('#xuong-xe').hidden = !laiGd;
-      if (nutChay) { nutChay.textContent = t(laiGd ? 'Chạy nhanh' : 'Chạy'); nutChay.setAttribute('aria-label', nutChay.textContent); }
     }
+    datNutNguCanh(laiGd);
     { const a = anhSangLuc(gio); vHuongTroi.set(a.huong[0], a.huong[1], a.huong[2]).normalize(); troiSao.capNhat(vHuongTroi, may.position); }
     // Camera DƯỚI mặt nước: sương xanh đục, tầm nhìn 22 m (thấy đá, cá ở đáy) - như lặn thật.
     {

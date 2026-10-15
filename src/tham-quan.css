@@ -294,18 +294,21 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 
 /* Kieu lai bang nut: cum mui ten thay can dieu khien (trai), chan phanh + chan ga thay nut Chay (phai). */
 #vung.cham.dang-lai.lai-nut [data-can], #vung.cham.dang-lai.lai-nut [data-nut="chay"] { display: none; }
-#vung.cham.dang-lai.lai-nut #ban-lai { display: block; position: absolute; inset: auto 0 0 0; height: 0; pointer-events: none; }
+#vung.cham.dang-lai.lai-nut #ban-lai { display: block; position: absolute; inset: 0; pointer-events: none; }
+/* Hai cum la KHOI dinh vi duoc (dot 4 Phase A2: keo ca cum o man chinh nut); nut con dat theo khoi. */
+.ban-lai-trai { position: absolute; left: calc(0.8rem + var(--at-trai)); bottom: calc(1.2rem + var(--at-duoi)); width: 10.8rem; height: 7.6rem; transform-origin: center; }
+.ban-lai-phai { position: absolute; right: calc(1.1rem + var(--at-phai)); bottom: calc(1.4rem + var(--at-duoi)); width: 9.5rem; height: 6.4rem; transform-origin: center; }
 #ban-lai button { position: absolute; display: grid; place-items: center; padding: 0; border: 2px solid rgb(248 250 252 / 0.5); background: rgb(15 23 42 / 0.6); color: var(--chu); font: inherit; font-weight: 700; touch-action: none; pointer-events: auto; }
 #ban-lai .bt { width: 1.6rem; height: 1.6rem; }
 .ban-lai-trai button { width: 3.4rem; height: 3.4rem; border-radius: 0.8rem; }
-.ban-lai-trai [data-lai="tien"] { left: calc(4.5rem + var(--at-trai)); bottom: calc(5.4rem + var(--at-duoi)); }
-.ban-lai-trai [data-lai="lui"] { left: calc(4.5rem + var(--at-trai)); bottom: calc(1.2rem + var(--at-duoi)); }
-.ban-lai-trai [data-lai="trai"] { left: calc(0.8rem + var(--at-trai)); bottom: calc(3.3rem + var(--at-duoi)); }
-.ban-lai-trai [data-lai="phai"] { left: calc(8.2rem + var(--at-trai)); bottom: calc(3.3rem + var(--at-duoi)); }
+.ban-lai-trai [data-lai="tien"] { left: 3.7rem; bottom: 4.2rem; }
+.ban-lai-trai [data-lai="lui"] { left: 3.7rem; bottom: 0; }
+.ban-lai-trai [data-lai="trai"] { left: 0; bottom: 2.1rem; }
+.ban-lai-trai [data-lai="phai"] { left: 7.4rem; bottom: 2.1rem; }
 /* Chan ga cao, hep (nhu ban dap ga that); chan phanh rong, thap - dat ben trai chan ga. Ca hai co gan ngang nhu mat ban dap. */
 .ban-lai-phai button { border-radius: 0.7rem; background-image: repeating-linear-gradient(0deg, transparent 0 0.45rem, rgb(248 250 252 / 0.14) 0.45rem 0.6rem); }
-.chan-ga { right: calc(1.1rem + var(--at-phai)); bottom: calc(1.4rem + var(--at-duoi)); width: 3.6rem; height: 6.4rem; }
-.chan-phanh { right: calc(5.6rem + var(--at-phai)); bottom: calc(1.4rem + var(--at-duoi)); width: 5rem; height: 4rem; }
+.chan-ga { right: 0; bottom: 0; width: 3.6rem; height: 6.4rem; }
+.chan-phanh { right: 4.5rem; bottom: 0; width: 5rem; height: 4rem; }
 #vung.cham.dang-lai.lai-nut [data-nut="coi"] { bottom: calc(8.6rem + var(--at-duoi)); width: 3.4rem; height: 3.4rem; }
 
 /* Goi y phim khi lai tren may co ban phim: mot hang doc MO sat mep trai, giua chieu cao - khong che duong, khong bat chuot. */
@@ -331,3 +334,31 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 #album-ds .hang-nut { margin: 0.3rem !important; }
 
 #tao-nhan-vat input[type="text"] { box-sizing: border-box; width: 100%; min-height: 2.2rem; padding: 0.4rem 0.5rem; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit; }
+
+/* ---- DOT 4 Phase A2: lam gon giao dien (hai nut ba gach) + man chinh vi tri nut cam ung. */
+#gon-trai, #gon-phai { display: none; }
+#vung.lam-gon #gon-trai, #vung.lam-gon #gon-phai { display: inline-flex; }
+#vung.lam-gon:not(.mo-trai) #thanh-duoi > :not(#gon-trai) { display: none !important; }
+#vung.lam-gon:not(.mo-phai) #thanh-tren > :not(#gon-phai) { display: none !important; }
+#vung.lam-gon.mo-trai #gon-trai, #vung.lam-gon.mo-phai #gon-phai { background: var(--chinh); }
+#vung.chinh-nut [data-can], #vung.chinh-nut [data-nut], #vung.chinh-nut #ban-lai { display: block !important; }
+#vung.chinh-nut #ban-lai { position: absolute; inset: 0; pointer-events: none; }
+#vung.chinh-nut .ban-lai-trai, #vung.chinh-nut .ban-lai-phai { pointer-events: auto; outline: 2px dashed rgb(248 250 252 / 0.6); outline-offset: 4px; border-radius: 0.8rem; }
+#vung.chinh-nut [data-can], #vung.chinh-nut [data-nut] { outline: 2px dashed rgb(248 250 252 / 0.6); outline-offset: 4px; cursor: grab; }
+#vung.chinh-nut .cn-dang-chon { outline: 3px solid #facc15 !important; }
+#vung.chinh-nut:not(.cn-bo-lai) #ban-lai, #vung.chinh-nut.cn-bo-lai [data-can], #vung.chinh-nut.cn-bo-lai [data-nut="chay"], #vung.chinh-nut.cn-bo-lai [data-nut="nhay"] { display: none !important; }
+#vung.chinh-nut [data-nut="coi"] { bottom: calc(11.4rem + var(--at-duoi)); }
+#chinh-nut-bang .cn-bo { display: flex; gap: 0.3rem; }
+#chinh-nut-bang .cn-bo button { flex: 1; min-height: 2.2rem; border: 1px solid var(--nen-3); border-radius: var(--bo-nho); background: transparent; color: var(--chu); font: inherit; }
+#chinh-nut-bang .cn-bo button[aria-checked="true"] { background: var(--chinh); color: #fff; border-color: var(--chinh); }
+#vung.chinh-nut > #lop-giao-dien { opacity: 0.25; pointer-events: none; }
+#chinh-nut-bang { position: absolute; top: calc(0.6rem + var(--at-tren)); left: 50%; transform: translateX(-50%); z-index: 30; width: min(26rem, 92cqw); padding: 0.7rem 0.9rem; border-radius: var(--bo); background: var(--nen); color: var(--chu); box-shadow: var(--bong); font-size: var(--co-nho); }
+#chinh-nut-bang p { margin: 0 0 0.4rem; }
+#chinh-nut-bang .cn-td { font-weight: 600; }
+#chinh-nut-bang label { display: flex; align-items: center; gap: 0.5rem; margin: 0.3rem 0; }
+#chinh-nut-bang input[type="range"] { flex: 1; }
+#chinh-nut-bang .hang-nut { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.4rem 0 0; }
+#chinh-nut-bang .nut-chinh { margin-top: 0; }
+#minh-hoa-nut { display: block; width: 100%; max-width: 20rem; margin: 0.4rem 0; border-radius: var(--bo-nho); background: var(--nen-3); }
+#vung:not(.chinh-nut) [data-nut][hidden] { display: none !important; }
+#chinh-nut-bang .cn-luu { background: var(--chinh); color: #fff; font-weight: 600; border: 0; }
