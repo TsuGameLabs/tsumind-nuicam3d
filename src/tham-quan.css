@@ -382,3 +382,4 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 #tour.dang-tour .bt-chay { display: none; }
 #tour.dang-tour .bt-dung { display: block; }
 #tour-tien-do { font-weight: 600; }
+#tour.dap-dat { background: rgb(180 83 9 / 0.95); box-shadow: 0 0 0 2px rgb(253 230 138 / 0.8); }

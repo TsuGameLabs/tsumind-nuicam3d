@@ -112,6 +112,8 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Không đọc được toạ độ. Gõ "vĩ độ, kinh độ" như 10.48172, 104.99001 hoặc "x -1812 z -679".':
     'Could not read the coordinates. Type "latitude, longitude" like 10.48172, 104.99001 or "x -1812 z -679".',
   'Sáng': 'Morning', 'Trưa': 'Noon', 'Chiều': 'Afternoon', 'Tối': 'Evening', 'Đêm': 'Night',
+  // --- Dù (đợt 4, Phase A4)
+  'Loại dù': 'Parachute type', 'Dù lượn': 'Paraglider', 'Dù lượn gắn động cơ': 'Paramotor', 'Động cơ đeo lưng': 'Jetpack',
   // --- Hướng dẫn
   'Hướng dẫn nhanh': 'Quick guide',
   'Đi: W A S D hoặc phím mũi tên. Chạy: Shift. Nhảy: phím cách.': 'Move: W A S D or the arrow keys. Run: Shift. Jump: space bar.',

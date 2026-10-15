@@ -64,18 +64,35 @@ export const TOC_HA_DU = 4.5;
 export const TOC_NGANG_DU = 5;
 /** Cao dưới ngần này mét so với mặt dưới chân thì không bung dù - đặt thẳng xuống. */
 export const CAO_TOI_THIEU_DU = 3;
-/** `nhanh` = "Đáp đất ngay" (đợt 4 Phase A2): hạ `TOC_DAP_NHANH` m/giây, không lái ngang. */
-export interface Du { x: number; y: number; z: number; t: number; nhanh?: boolean }
+/** Loại dù (đợt 4 Phase A4): dù lượn, dù lượn gắn động cơ, động cơ đeo lưng. */
+export type LoaiDu = 'luon' | 'dong-co' | 'phan-luc';
+export const CAC_LOAI_DU: LoaiDu[] = ['luon', 'dong-co', 'phan-luc'];
+export const NHAN_LOAI_DU: Record<LoaiDu, string> = { luon: 'Dù lượn', 'dong-co': 'Dù lượn gắn động cơ', 'phan-luc': 'Động cơ đeo lưng' };
+export const docLoaiDu = (v: unknown): LoaiDu => (CAC_LOAI_DU.includes(v as LoaiDu) ? (v as LoaiDu) : 'luon');
+/** Tốc độ hạ đều / tốc độ lên khi giữ phím cách / tốc độ ngang (m/giây) của từng loại. */
+export const THONG_SO_DU: Record<LoaiDu, { ha: number; len: number; ngang: number }> = {
+  luon: { ha: TOC_HA_DU, len: 0, ngang: TOC_NGANG_DU },
+  'dong-co': { ha: 1.2, len: 2.6, ngang: 9 },
+  'phan-luc': { ha: 2.2, len: 5.5, ngang: 7 },
+};
+/** `nhanh` = "Đáp đất ngay" (đợt 4 Phase A2): hạ `TOC_DAP_NHANH` m/giây, không lái ngang. `loai` mặc định dù lượn. */
+export interface Du { x: number; y: number; z: number; t: number; nhanh?: boolean; loai?: LoaiDu }
 export const TOC_DAP_NHANH = 16;
-export const buocDu = (du: Du, huong: { x: number; z: number }, dt: number, san: (x: number, z: number, y: number) => number): { du: Du; chamDat: boolean } => {
+/** Trần độ cao (so với mặt dưới chân) khi giữ phím cách với dù động cơ / động cơ đeo lưng - không bay vô hạn. */
+export const TRAN_DU = 220;
+export const buocDu = (
+  du: Du, huong: { x: number; z: number }, dt: number, san: (x: number, z: number, y: number) => number, len = false,
+): { du: Du; chamDat: boolean } => {
+  const ts = THONG_SO_DU[du.loai ?? 'luon'];
   const dai = Math.hypot(huong.x, huong.z);
   const k = du.nhanh ? 0 : dai > 1 ? 1 / dai : 1;
-  const x = du.x + huong.x * k * TOC_NGANG_DU * dt;
-  const z = du.z + huong.z * k * TOC_NGANG_DU * dt;
-  // Hai giây đầu dù mới bung: rơi nhanh rồi chậm dần về tốc độ hạ đều (người chơi thấy dù "phanh" lại).
-  const toc = du.nhanh ? TOC_DAP_NHANH : TOC_HA_DU * (1 + 2.5 * Math.max(0, 1 - du.t / 1.2));
-  const y = du.y - toc * dt;
+  const x = du.x + huong.x * k * ts.ngang * dt;
+  const z = du.z + huong.z * k * ts.ngang * dt;
   const mat = san(x, z, du.y);
+  // Hai giây đầu dù lượn mới bung: rơi nhanh rồi chậm dần (người chơi thấy dù "phanh" lại). Động cơ thì lên được tới trần.
+  const bung = (du.loai ?? 'luon') === 'luon' ? 1 + 2.5 * Math.max(0, 1 - du.t / 1.2) : 1;
+  const vy = du.nhanh ? -TOC_DAP_NHANH : len && ts.len > 0 && du.y - mat < TRAN_DU ? ts.len : -ts.ha * bung;
+  const y = du.y + vy * dt;
   if (y <= mat) return { du: { ...du, x, y: mat, z, t: du.t + dt }, chamDat: true };
   return { du: { ...du, x, y, z, t: du.t + dt }, chamDat: false };
 };
