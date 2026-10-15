@@ -60,7 +60,7 @@ describe('trang phục', () => {
 });
 
 describe.each(['nu', 'nam'])('tệp nhân vật %s', (g) => {
-  const duong = `public/models/nhan-vat-${g}.glb`;
+  const duong = `tai-nguyen-goc/models/nhan-vat-${g}.glb`;
   const t = docGlb(duong);
   const luoi = new Set(t.nodes.filter((n) => n.mesh !== undefined).map((n) => n.name ?? ''));
   it('có MỌI lưới mà bản đồ có thể bật (mọi bộ, mọi tóc, mọi mũ, che mặt, lưới động)', () => {

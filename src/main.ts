@@ -224,6 +224,8 @@ const khoiDong = async (): Promise<void> => {
   // MÔ HÌNH THẬT (.glb dựng bằng Blender, `tools/blender/`): cây, nhà mẫu, nhân vật có khung xương. Tệp nào nạp hỏng thì thứ đó
   // dùng lại hình khối. `?mau-moi=0` tắt hẳn (so sánh / gỡ lỗi). Bộ nạp .glb nạp ĐỘNG, song song với phần còn lại.
   const mauMoi = new URLSearchParams(window.location.search).get('mau-moi') !== '0';
+  // AssetManager (đợt 4 Phase R2-R3): khởi tạo bộ nạp Meshopt + KTX2 với renderer và đọc manifest TRƯỚC khi nạp mô hình.
+  if (mauMoi) await import('./tai-nguyen/quan-ly').then((q) => q.khoiTao(ve)).catch(() => undefined);
   const moHinh = mauMoi ? await import('./the-gioi/mo-hinh').catch(() => null) : null;
   const TEN_CAY: LoaiCay[] = ['thot-not', 'dua', 'xoai', 'tre', 'cay-rung'];
   const moHinhXe = mauMoi ? await import('./the-gioi/mo-hinh-xe').catch(() => null) : null;

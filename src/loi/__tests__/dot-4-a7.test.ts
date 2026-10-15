@@ -58,6 +58,6 @@ describe('nắng gắt', () => {
     const { NHAN_THOI_TIET } = await import('../../the-gioi/thoi-tiet');
     expect(NHAN_THOI_TIET['nang-gat']).toBe('Nắng gắt');
     expect(TU_DIEN_EN['Nắng gắt']).toBeTruthy();
-    for (const g of ['nu', 'nam']) expect(readFileSync(`public/models/nhan-vat-${g}.glb`).includes('lau-mo-hoi')).toBe(true);
+    for (const g of ['nu', 'nam']) expect(readFileSync(`tai-nguyen-goc/models/nhan-vat-${g}.glb`).includes('lau-mo-hoi')).toBe(true);
   });
 });

@@ -24,7 +24,7 @@ describe('nón cối', () => {
   });
   for (const g of ['nu', 'nam']) {
     it(`tệp nhân vật ${g} có lưới non-coi`, () => {
-      expect(docGlb(`public/models/nhan-vat-${g}.glb`).nodes.some((n) => n.name === 'non-coi' && n.mesh !== undefined)).toBe(true);
+      expect(docGlb(`tai-nguyen-goc/models/nhan-vat-${g}.glb`).nodes.some((n) => n.name === 'non-coi' && n.mesh !== undefined)).toBe(true);
     });
   }
 });
@@ -32,7 +32,7 @@ describe('nón cối', () => {
 describe('bàn tay nắm khi ngồi lái', () => {
   for (const g of ['nu', 'nam']) {
     it(`${g}: hoạt ảnh "ngoi" xoay đủ ba đốt của bốn ngón mỗi tay + ngón cái`, () => {
-      const t = docGlb(`public/models/nhan-vat-${g}.glb`);
+      const t = docGlb(`tai-nguyen-goc/models/nhan-vat-${g}.glb`);
       const ngoi = t.animations?.find((a) => a.name === 'ngoi');
       expect(ngoi).toBeTruthy();
       const ten = new Set(ngoi!.channels.filter((c) => c.target.path === 'rotation').map((c) => t.nodes[c.target.node].name));

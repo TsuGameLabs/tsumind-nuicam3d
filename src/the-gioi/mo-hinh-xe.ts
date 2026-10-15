@@ -5,7 +5,7 @@
  * Toạ độ mốc trả về ở hệ của XE trong bản đồ: đầu xe hướng -Z, bên trái là -X (tệp gốc: đầu xe +Z của glTF nên quay nửa vòng).
  */
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { hinhTheGioi, lay } from '../tai-nguyen/quan-ly';
 import { CAC_LOAI_XE, type LoaiXe } from '../loi/phuong-tien';
 
 export const TEN_MOC = ['yen', 'tay-trai', 'tay-phai', 'chan-trai', 'chan-phai', 'ban-dap', 'vo-lang-tam', 'vo-lang-truc'] as const;
@@ -61,13 +61,13 @@ const docMau = (g: THREE.Group): MauXe | null => {
     }
   });
   if (!son || !khac) return null;
-  const [hinhSon, hinhKhac] = [son as THREE.Mesh, khac as THREE.Mesh].map((m) => m.geometry.clone().applyMatrix4(m.matrixWorld).rotateY(Math.PI));
+  const [hinhSon, hinhKhac] = [son as THREE.Mesh, khac as THREE.Mesh].map((m) => hinhTheGioi(m).rotateY(Math.PI));
   const vlKhac = new THREE.MeshLambertMaterial({ vertexColors: true });
   const vlSon = new Map<string, THREE.MeshLambertMaterial>();
   const dem = (h: THREE.BufferGeometry) => (h.index ? h.index.count : h.attributes.position.count) / 3;
   // Mỗi bánh: hình dời về TÂM bánh (tâm hộp bao) để xoay tại chỗ; bán kính = nửa chiều cao hộp bao.
   const hinhBanh = banh.map((b) => {
-    const h = b.m.geometry.clone().applyMatrix4(b.m.matrixWorld).rotateY(Math.PI);
+    const h = hinhTheGioi(b.m).rotateY(Math.PI);
     h.computeBoundingBox();
     const tam = h.boundingBox!.getCenter(new THREE.Vector3());
     h.translate(-tam.x, -tam.y, -tam.z);
@@ -76,7 +76,7 @@ const docMau = (g: THREE.Group): MauXe | null => {
   const vlBanh = new THREE.MeshLambertMaterial({ vertexColors: true });
   const tamVl = moc['vo-lang-tam'];
   const trucVl = tamVl && moc['vo-lang-truc'] ? moc['vo-lang-truc'].clone().sub(tamVl).normalize() : null;
-  const hinhVl = voLang && tamVl ? (voLang as THREE.Mesh).geometry.clone().applyMatrix4((voLang as THREE.Mesh).matrixWorld).rotateY(Math.PI).translate(-tamVl.x, -tamVl.y, -tamVl.z) : null;
+  const hinhVl = voLang && tamVl ? hinhTheGioi(voLang as THREE.Mesh).rotateY(Math.PI).translate(-tamVl.x, -tamVl.y, -tamVl.z) : null;
   return {
     moc,
     soTamGiac: dem(hinhSon) + dem(hinhKhac) + hinhBanh.reduce((t, b) => t + dem(b.h), 0) + (hinhVl ? dem(hinhVl) : 0),
@@ -95,7 +95,7 @@ const docMau = (g: THREE.Group): MauXe | null => {
 export const napBoXe = async (): Promise<BoXe> => {
   const bo: BoXe = {};
   await Promise.all(CAC_LOAI_XE.map(async (loai) => {
-    const g = await new GLTFLoader().loadAsync(`/models/${loai}.glb`).catch(() => null);
+    const g = await lay(loai, 3).catch(() => null);
     const mau = g ? docMau(g.scene) : null;
     if (mau) bo[loai] = mau;
   }));

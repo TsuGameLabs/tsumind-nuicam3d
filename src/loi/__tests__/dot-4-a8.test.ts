@@ -30,6 +30,6 @@ describe('công trình + vỉa hè', () => {
     const b = readFileSync('tools/blender/cong-trinh.py', 'utf8');
     expect(b).toContain("CONG_VU = {'tru-so', 'van-phong-ap', 'cong-an'}");
     // Tường vàng #e9c66b không còn trong tệp đã xuất của ba công trình (màu đỉnh là float tuyến tính, nên so bằng việc tệp đã đổi).
-    for (const t of ['tru-so', 'van-phong-ap', 'cong-an']) expect(readFileSync(`public/models/${t}.glb`).length).toBeGreaterThan(1000);
+    for (const t of ['tru-so', 'van-phong-ap', 'cong-an']) expect(readFileSync(`tai-nguyen-goc/models/${t}.glb`).length).toBeGreaterThan(1000);
   });
 });

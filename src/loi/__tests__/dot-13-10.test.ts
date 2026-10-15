@@ -127,8 +127,8 @@ describe('bỏ nhà sàn', () => {
   it('không còn trong bộ nhà mẫu, không còn tệp mô hình, kịch bản Blender không dựng nữa', () => {
     // Đợt 3 Phase 9 (14/10/2026): thêm 'nha-pho-ghe' (nhà cấp bốn xám có ghế đá trước hiên).
     expect(CAC_MAU_NHA).toEqual(['nha-pho', 'nha-pho-ghe', 'nha-cap-4', 'nha-ton', 'quan']);
-    expect(existsSync('public/models/nha-san.glb')).toBe(false);
-    for (const m of CAC_MAU_NHA) expect(existsSync(`public/models/${m}.glb`)).toBe(true);
+    expect(existsSync('tai-nguyen-goc/models/nha-san.glb')).toBe(false);
+    for (const m of CAC_MAU_NHA) expect(existsSync(`tai-nguyen-goc/models/${m}.glb`)).toBe(true);
     expect(readFileSync('tools/blender/nha.py', 'utf8')).not.toMatch(/nha[-_]san/);
   });
 
@@ -174,7 +174,7 @@ describe('Phase 3 - nhân vật: khung xương khớp lưới, trang phục Khme
 
   it.each(['nu', 'nam'])('tệp nhân vật %s có đủ lưới và hoạt ảnh mà bản đồ gọi tên', async (g) => {
     const { CU_CHI, HOAT_ANH_MOI, HOAT_ANH_DOT_3, HOAT_ANH_DOT_4 } = await import('../nhan-vat-that');
-    const t = docGlb(`public/models/nhan-vat-${g}.glb`);
+    const t = docGlb(`tai-nguyen-goc/models/nhan-vat-${g}.glb`);
     const luoi = nutLuoi(t).map((n) => n.name ?? '');
     for (const ten of ['than', 'mat', 'giay', 'quan', 'ao-ngan-tay', 'ao-dai-tay', 'xa-rong', 'khan-krama', 'toc-ngan', 'toc-dai', 'toc-bui', 'toc-duoi-ngua']) {
       expect(luoi, ten).toContain(ten);
@@ -184,7 +184,7 @@ describe('Phase 3 - nhân vật: khung xương khớp lưới, trang phục Khme
 
   it.each(['nu', 'nam'])('khung xương %s KHỚP lưới thân: khớp vai nằm dưới cằm, đỉnh đầu của xương không vượt đỉnh đầu của lưới', (g) => {
     // Trước 13/10 khung xương là cỡ người mặc định 1,67 m gắn vào lưới thấp hơn ~12%: khớp vai ngang tầm mắt - gốc rễ của "tay cong".
-    const t = docGlb(`public/models/nhan-vat-${g}.glb`);
+    const t = docGlb(`tai-nguyen-goc/models/nhan-vat-${g}.glb`);
     const than = t.meshes[nutLuoi(t).find((n) => n.name === 'than')!.mesh!];
     const caoLuoi = Math.max(...than.primitives.map((p) => t.accessors[p.attributes.POSITION].max![1]));
     // Độ cao tuyệt đối của một xương: nhân dồn ma trận của nó và mọi nút cha (xương có phép quay nên không cộng thẳng được).
@@ -241,7 +241,7 @@ describe('Phase 3 - nhân vật: khung xương khớp lưới, trang phục Khme
 
 describe('Phase 4 - phương tiện: bảy mô hình xe, mốc tay lái / yên / chỗ để chân, IK hai xương', () => {
   const docNut = (ten: string) => {
-    const b = readFileSync(`public/models/${ten}.glb`);
+    const b = readFileSync(`tai-nguyen-goc/models/${ten}.glb`);
     const t = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')) as { nodes: Array<{ name?: string; mesh?: number; translation?: [number, number, number] }> };
     return new Map(t.nodes.map((n) => [n.name ?? '', n]));
   };
@@ -465,7 +465,7 @@ describe('Phase 6 - công trình công cộng: chọn mẫu, quay mặt ra đư�
   it('mỗi mẫu có tệp .glb; khuôn viên khai đủ', async () => {
     const { CAC_MAU_CONG_TRINH, KICH_CONG_TRINH } = await import('../cong-trinh');
     for (const m of CAC_MAU_CONG_TRINH) {
-      expect(existsSync(`public/models/${m}.glb`), m).toBe(true);
+      expect(existsSync(`tai-nguyen-goc/models/${m}.glb`), m).toBe(true);
       expect(KICH_CONG_TRINH[m].rong).toBeGreaterThan(5);
     }
   });

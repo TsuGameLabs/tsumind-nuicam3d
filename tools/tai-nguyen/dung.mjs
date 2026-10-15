@@ -58,7 +58,7 @@ if (!BASISU) console.warn('⚠️  Không thấy basisu: giữ ảnh WebP (chỉ
 // Xoá bản có hash cũ (giữ tệp không phải mô hình nếu có).
 for (const f of await readdir(RA)) if (/^.+\.[0-9a-f]{8}\.glb$/.test(f) || (f.endsWith('.glb') && tep.includes(f))) await rm(join(RA, f));
 
-const manifest = { phienBan: PHIEN_BAN, tao: new Date().toISOString().slice(0, 10), tep: {} };
+const manifest = { phienBan: PHIEN_BAN, tep: {} };
 let tongTho = 0;
 let tongRa = 0;
 for (const f of tep) {

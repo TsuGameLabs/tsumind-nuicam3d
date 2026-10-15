@@ -7,7 +7,8 @@
  * voi và năm cử chỉ (`CU_CHI`).
  */
 import * as THREE from 'three';
-import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { hinhTheGioi, lay } from '../tai-nguyen/quan-ly';
 import { clone as nhanBan } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { MAU_AO, MAU_DA, MAU_TOC, type CauHinhNhanVat, type GioiTinh } from '../loi/nhan-vat';
 import { ikHaiXuong, xoayQuanhTruc } from '../loi/ik';
@@ -19,7 +20,8 @@ import { LUOI_DONG, MAU_AO_CSKV, MAU_AO_KHMER, MAU_PHU_KIEN, laLuoiDau, luoiHien
  */
 // Đổi khi lưới / hoạt ảnh trong tệp nhân vật đổi (sw.js trả bản cũ của /models/* trước). d3p4: dáng gọn, nón cối, ba lô mới, tay nắm.
 export const PHIEN_BAN_NHAN_VAT = 'd3p4';
-const nap = (duong: string): Promise<GLTF | null> => new GLTFLoader().loadAsync(duong).catch(() => null);
+// Mọi tệp đi qua AssetManager (đợt 4 Phase R2-R3): manifest có hash, Meshopt + KTX2, hàng đợi, thử lại, gộp yêu cầu trùng.
+const nap = (duong: string): Promise<GLTF | null> => lay(duong).catch(() => null);
 
 /** Lưới đầu tiên của tệp, đã áp phép biến đổi của nút vào hình (để dùng cho InstancedMesh). */
 export const napHinh = async (duong: string): Promise<THREE.BufferGeometry | null> => {
@@ -27,7 +29,7 @@ export const napHinh = async (duong: string): Promise<THREE.BufferGeometry | nul
   let ra: THREE.BufferGeometry | null = null;
   g?.scene.updateMatrixWorld(true);
   g?.scene.traverse((o) => {
-    if (!ra && (o as THREE.Mesh).isMesh) ra = (o as THREE.Mesh).geometry.clone().applyMatrix4(o.matrixWorld);
+    if (!ra && (o as THREE.Mesh).isMesh) ra = hinhTheGioi(o as THREE.Mesh);
   });
   return ra;
 };
@@ -85,7 +87,7 @@ export const napBoNhanVat = (): BoNhanVat => {
   const dangNap = new Map<GioiTinh, Promise<boolean>>();
   return {
     nap(g) {
-      if (!dangNap.has(g)) dangNap.set(g, nap(`/models/nhan-vat-${g}.glb?v=${PHIEN_BAN_NHAN_VAT}`).then((x) => { if (x) tep.set(g, x); return Boolean(x); }));
+      if (!dangNap.has(g)) dangNap.set(g, lay(`nhan-vat-${g}`, 1).catch(() => null).then((x) => { if (x) tep.set(g, x); return Boolean(x); }));
       return dangNap.get(g)!;
     },
     tao(c) {
