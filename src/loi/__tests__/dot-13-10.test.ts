@@ -173,13 +173,13 @@ describe('Phase 3 - nhân vật: khung xương khớp lưới, trang phục Khme
   const nutLuoi = (t: Glb) => t.nodes.filter((n) => n.mesh !== undefined);
 
   it.each(['nu', 'nam'])('tệp nhân vật %s có đủ lưới và hoạt ảnh mà bản đồ gọi tên', async (g) => {
-    const { CU_CHI, HOAT_ANH_MOI, HOAT_ANH_DOT_3 } = await import('../nhan-vat-that');
+    const { CU_CHI, HOAT_ANH_MOI, HOAT_ANH_DOT_3, HOAT_ANH_DOT_4 } = await import('../nhan-vat-that');
     const t = docGlb(`public/models/nhan-vat-${g}.glb`);
     const luoi = nutLuoi(t).map((n) => n.name ?? '');
     for (const ten of ['than', 'mat', 'giay', 'quan', 'ao-ngan-tay', 'ao-dai-tay', 'xa-rong', 'khan-krama', 'toc-ngan', 'toc-dai', 'toc-bui', 'toc-duoi-ngua']) {
       expect(luoi, ten).toContain(ten);
     }
-    expect(t.animations.map((a) => a.name).sort()).toEqual(['boi', 'chay', 'di', 'dung', 'ngoi', 'voi', ...CU_CHI, ...HOAT_ANH_MOI, ...HOAT_ANH_DOT_3].sort());
+    expect(t.animations.map((a) => a.name).sort()).toEqual(['boi', 'chay', 'di', 'dung', 'ngoi', 'voi', ...CU_CHI, ...HOAT_ANH_MOI, ...HOAT_ANH_DOT_3, ...HOAT_ANH_DOT_4].sort());
   });
 
   it.each(['nu', 'nam'])('khung xương %s KHỚP lưới thân: khớp vai nằm dưới cằm, đỉnh đầu của xương không vượt đỉnh đầu của lưới', (g) => {

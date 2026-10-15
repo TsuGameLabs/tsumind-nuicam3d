@@ -978,6 +978,17 @@ def gai_dau(t):
     return ra
 
 
+def lau_mo_hoi(t):
+    # Dot 4 Phase A7 (Nang gat): tay phai dua len tran, vuot ngang tran hai luot roi ha xuong; dau hoi cui, vai so xuong (met).
+    ra = dung_yen(t)
+    k = math.sin(min(math.pi, t * 1.05)) ** 0.5 if t < math.pi / 1.05 else 0.0
+    vuot = math.sin(t * 5.2) * k
+    xoay_tay(ra, 'r', vung=-1.7 * k, khuyu=0.1 + 2.35 * k, xoay_trong=(0.15 + 0.45 * vuot) * k, nang=0.25 * vuot)
+    xoay(ra, 'head', [('X', 0.2 * k), ('Y', -0.08 * vuot)])
+    xoay(ra, 'spine_03', [('X', 0.08 * k)])
+    return ra
+
+
 def giat_minh(t):
     ra = dung_yen(t)
     k = math.sin(min(math.pi, t * 1.4)) ** 0.6 if t < math.pi / 1.4 else 0.0
@@ -1322,6 +1333,8 @@ tao_hanh_dong('ke-chuyen', 72, ke_chuyen)
 tao_hanh_dong('bat-ngo', 36, bat_ngo)
 tao_hanh_dong('cuoi-lon', 48, cuoi_lon)
 tao_hanh_dong('vay-xa', 48, vay_xa)
+# Dot 4 ngay 16/10/2026, Phase A7 - HOP DONG voi `HOAT_ANH_DOT_4` trong src/loi/nhan-vat-that.ts.
+tao_hanh_dong('lau-mo-hoi', 72, lau_mo_hoi)
 
 for o in bpy.data.objects:
     if o.type == 'MESH':

@@ -120,6 +120,8 @@ export const TU_DIEN_EN: Record<string, string> = {
   'km/h': 'km/h', 'L': 'L', 'Đèn cos / pha (giữ: nháy pha)': 'Low / high beam (hold: flash)', 'Đồng hồ tốc độ': 'Speedometer',
   // --- Ranh giới (đợt 4, Phase A6)
   'Bạn đang bên ngoài địa bàn xã Núi Cấm': 'You are outside Núi Cấm commune', 'Điểm đó cách ranh giới xã quá 100 m.': 'That point is more than 100 m beyond the commune boundary.',
+  // --- Thời tiết (đợt 4, Phase A7)
+  'Nắng gắt': 'Scorching sun',
   // --- Hướng dẫn
   'Hướng dẫn nhanh': 'Quick guide',
   'Đi: W A S D hoặc phím mũi tên. Chạy: Shift. Nhảy: phím cách.': 'Move: W A S D or the arrow keys. Run: Shift. Jump: space bar.',
