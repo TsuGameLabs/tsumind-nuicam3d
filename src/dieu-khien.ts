@@ -36,6 +36,7 @@ export const docNutLai = (giu: ReadonlySet<string>): { ngang: number; doc: numbe
 });
 
 import { docCan, doiTruc } from './loi/bo-cuc';
+import { BoGiuPhim, maPhim } from './loi/ban-phim';
 
 /**
  * Đích của sự kiện là nơi người dùng đang GÕ CHỮ (ô nhập, ô chọn, vùng soạn). Lỗi 13/10/2026: phím cách bị chặn trên toàn trang
@@ -46,13 +47,24 @@ export const dangGoChu = (dich: unknown): boolean => {
   return Boolean(e && (e.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(String(e.tagName ?? '').toUpperCase())));
 };
 
-/** `dangXoay()` = vùng chơi đang bị quay 90 độ (điện thoại cầm dọc) - mọi độ dời con trỏ phải đổi trục. */
-export const ganDieuKhien = (vung: HTMLElement, dangXoay: () => boolean = () => false): TrangThaiDieuKhien => {
+/**
+ * `dangXoay()` = vùng chơi đang bị quay 90 độ (điện thoại cầm dọc) - mọi độ dời con trỏ phải đổi trục.
+ * `khiBamPhim(ma, e)` = phím vừa đổi từ NHẢ sang GIỮ (mã vật lý đã chuẩn hoá qua bộ gõ) - nơi đặt phím tắt bật / tắt. Gói lặp của bộ
+ * gõ tiếng Việt không gọi lại, nên giữ X không đổi xe liên tục (đợt 4, Phase A1).
+ * `khiThayBoGo()` = lần đầu thấy phím do bộ gõ gửi ra (để nhắc người chơi một lần).
+ */
+export const ganDieuKhien = (
+  vung: HTMLElement,
+  dangXoay: () => boolean = () => false,
+  khiBamPhim?: (ma: string, e: KeyboardEvent) => void,
+  khiThayBoGo?: () => void,
+): TrangThaiDieuKhien => {
   const tt: TrangThaiDieuKhien = { ngang: 0, doc: 0, chay: false, nhay: false, xoay: 0, ngang90: 0.35, khoangCach: 9, tuChay: false, lucKeo: -1e9, truon: false, coi: false, phanh: false };
-  const phim = new Set<string>();
+  const phim = new BoGiuPhim();
   let nutCoi = false;
+  let daNhacBoGo = false;
   const capNhatPhim = () => {
-    const co = (...k: string[]) => k.some((x) => phim.has(x));
+    const co = (...k: string[]) => phim.co(...k);
     tt.ngang = (co('KeyD', 'ArrowRight') ? 1 : 0) - (co('KeyA', 'ArrowLeft') ? 1 : 0);
     tt.doc = (co('KeyW', 'ArrowUp') ? 1 : 0) - (co('KeyS', 'ArrowDown') ? 1 : 0);
     tt.chay = co('ShiftLeft', 'ShiftRight');
@@ -60,17 +72,32 @@ export const ganDieuKhien = (vung: HTMLElement, dangXoay: () => boolean = () => 
     tt.truon = co('KeyC');
     tt.coi = co('KeyQ') || nutCoi;
   };
+  // Phím do bộ gõ gửi không có keyup thật: hẹn giờ nhả theo hạn gần nhất.
+  let hen: ReturnType<typeof setTimeout> | undefined;
+  const henNhip = () => {
+    clearTimeout(hen);
+    const h = phim.hanGanNhat();
+    if (h === Infinity) return;
+    hen = setTimeout(() => { if (phim.nhip(performance.now())) capNhatPhim(); henNhip(); }, Math.max(0, h - performance.now()) + 2);
+  };
   window.addEventListener('keydown', (e) => {
     // Đang gõ trong ô nhập: phím thuộc về ô đó - không chặn, không tính là phím đi.
     if (dangGoChu(e.target)) return;
-    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
-    phim.add(e.code);
+    const ma = maPhim(e);
+    if (ma && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(ma)) e.preventDefault();
+    const kq = phim.nhan(e, performance.now());
+    if (!kq.ma) return;
+    if (!daNhacBoGo && phim.coBoGo()) { daNhacBoGo = true; khiThayBoGo?.(); }
     // Bấm một phím đi là thôi chạy tự động.
-    if (/^(Key[WASD]|Arrow)/.test(e.code)) tt.tuChay = false;
+    if (/^(Key[WASD]|Arrow)/.test(kq.ma)) tt.tuChay = false;
     capNhatPhim();
+    henNhip();
+    if (kq.moi && !e.repeat) khiBamPhim?.(kq.ma, e);
   });
-  window.addEventListener('keyup', (e) => { phim.delete(e.code); capNhatPhim(); });
-  window.addEventListener('blur', () => { phim.clear(); capNhatPhim(); });
+  window.addEventListener('keyup', (e) => { phim.nha(e, performance.now()); henNhip(); });
+  const xoaHet = () => { phim.xoaHet(); capNhatPhim(); };
+  window.addEventListener('blur', xoaHet);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) xoaHet(); });
 
   // Xoay camera: kéo trên vùng cảnh (chuột hoặc ngón tay không nằm trên cần điều khiển).
   let dangKeo: number | null = null;
@@ -138,7 +165,7 @@ export const ganDieuKhien = (vung: HTMLElement, dangXoay: () => boolean = () => 
     if (ten === 'coi') {
       // Chỉ đổi `coi` - gọi lại cả `capNhatPhim` là xoá hướng đi của cần điều khiển đang giữ ở tay kia.
       nut.addEventListener('pointerdown', () => { nutCoi = true; tt.coi = true; });
-      const tha = () => { nutCoi = false; tt.coi = phim.has('KeyQ'); };
+      const tha = () => { nutCoi = false; tt.coi = phim.co('KeyQ'); };
       nut.addEventListener('pointerup', tha);
       nut.addEventListener('pointercancel', tha);
       nut.addEventListener('pointerleave', tha);

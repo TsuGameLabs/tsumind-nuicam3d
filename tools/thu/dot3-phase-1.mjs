@@ -7,7 +7,7 @@
  *  - bando:   bản đồ lớn mở ra KHÔNG bị cuộn, ảnh nằm gọn; nút phóng to / lăn chuột đổi độ phóng; kéo không dịch chuyển.
  * Đối chứng: chạy trên mã trước Phase 1 thì `hop` (điện thoại dọc) và `chon`, `bando` đỏ.
  */
-import { chay, kiem, moi, vuot, ANH } from './chung.mjs';
+import { chay, kiem, moi, vuot, ANH, moThe } from './chung.mjs';
 
 const KHO = { 'ban-do-3d.da-xem-huong-dan': '1', 'ban-do-3d.do-hoa': 'thap', 'ban-do-3d.nhan-vat': '{"gioiTinh":"nu"}' };
 const KHUNG = [
@@ -93,6 +93,7 @@ await chay({
     await p.evaluate(() => document.querySelector('#mo-cai-dat').click());
     const doc = () => p.evaluate(() => ['#gio-thiet-bi', '#gio-tu-chay', '#gio-co-dinh'].map((s) => document.querySelector(s).checked));
     kiem(JSON.stringify(await doc()) === '[true,false,false]', 'mặc định: Theo giờ của thiết bị');
+    await moThe(p, 'the-gioi');
     await p.check('#gio-tu-chay');
     kiem(JSON.stringify(await doc()) === '[false,true,false]', 'chọn "Thời gian tự trôi": hai nút kia bỏ chọn');
     await p.evaluate(() => { const o = document.querySelector('#gio'); o.value = '19'; o.dispatchEvent(new Event('input', { bubbles: true })); });

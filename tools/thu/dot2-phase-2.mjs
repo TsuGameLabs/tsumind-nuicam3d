@@ -3,7 +3,7 @@
  * thứ gì tràn khỏi màn hình), tự xoay ngang trên điện thoại, cần điều khiển khoá chạy, hộp nhân vật có khung xem trước, tên màu.
  * Cách chạy: đầu `chung.mjs`. Nhóm `bo-cuc` chụp ảnh từng cỡ vào ANH.
  */
-import { ANH, chay, doLai, duLieu, kiem, moi } from './chung.mjs';
+import { ANH, chay, doLai, duLieu, kiem, moi, moThe } from './chung.mjs';
 
 const KHO = { 'ban-do-3d.da-xem-huong-dan': '1', 'ban-do-3d.do-hoa': 'thap', 'ban-do-3d.nhan-vat': '{"gioiTinh":"nu"}' };
 const MAY_CHU = duLieu('ban-do-3d-public-phase-2.json');
@@ -89,6 +89,7 @@ await chay({
     const hop = await p.evaluate(() => { const h = document.querySelector('#cai-dat'); const o = h.getBoundingClientRect(); return { mo: h.open, modal: h.matches(':modal'), trong: o.left >= -1 && o.top >= -1 && o.right <= innerWidth + 1 && o.bottom <= innerHeight + 1, cao: o.height > o.width }; });
     kiem(hop.mo && !hop.modal && hop.trong && hop.cao, 'hộp Cài đặt mở trong vùng đã quay, nằm trọn màn hình', JSON.stringify(hop));
     if (ANH) await p.screenshot({ path: `${ANH}/dot2-p2-xoay-cai-dat.png` });
+    await moThe(p, 'dieu-khien');
     await p.uncheck('#tu-xoay');
     const d2 = await doLai(p);
     kiem(!/xoay/.test(d2.boCuc) && d2.kichVung[0] === 390, 'bỏ tích "Tự xoay ngang": về màn dọc', `${d2.boCuc} ${d2.kichVung}`);

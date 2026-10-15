@@ -49,7 +49,7 @@ export const TEN_MAU_TOC = ['Tóc đen', 'Tóc nâu đen', 'Tóc nâu hạt dẻ
 export const TEN_MAU_AO = ['Màu áo xanh dương', 'Màu áo cam đất', 'Màu áo xanh lá', 'Màu áo tím', 'Màu áo hồng đậm', 'Màu áo trắng', 'Màu áo nâu', 'Màu áo đen'];
 
 export const NHAN_GIOI_TINH: Record<GioiTinh, string> = { nam: 'Nam', nu: 'Nữ' };
-export const NHAN_DANG: Record<Dang, string> = { gay: 'Gầy', vua: 'Vừa', dam: 'Đậm' };
+export const NHAN_DANG: Record<Dang, string> = { gay: 'Gầy', vua: 'Vừa', dam: 'Ú' };
 export const NHAN_TOC: Record<KieuToc, string> = {
   ngan: 'Tóc ngắn', dai: 'Tóc dài', bui: 'Tóc bob ngắn', 'duoi-ngua': 'Đuôi ngựa', tet: 'Tóc tết', 'bob-dai': 'Tóc bob dài', 'cat-cao': 'Tóc cắt cao',
 };

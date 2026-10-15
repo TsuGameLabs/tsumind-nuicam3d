@@ -57,6 +57,9 @@ const moi = async (duong, { kho = DA_QUA_MAN_DAU, mayChu = true } = {}) => {
   return p;
 };
 
+// Cài đặt chia thẻ từ đợt 4 (Phase A1): mở đúng thẻ trước khi bấm ô trong đó.
+const moThe = (p, the) => p.click(`#cd-the-${the}`);
+
 const NHOM = {
   async 'ngon-ngu'() {
     console.log('ĐỔI NGÔN NGỮ bằng ô chọn trong Cài đặt');
@@ -65,6 +68,7 @@ const NHOM = {
       const truoc = await p.evaluate(() => document.documentElement.lang);
       const dich = truoc === 'en' ? 'vi' : 'en';
       await p.click('#mo-cai-dat');
+      await moThe(p, 'ngon-ngu-tab');
       await Promise.all([p.waitForNavigation({ waitUntil: 'commit', timeout: 60000 }), p.selectOption('#ngon-ngu', dich)]);
       await sanSang(p);
       const doc = () => p.evaluate(() => ({ lang: document.documentElement.lang, nut: document.querySelector('#mo-cai-dat').textContent, o: document.querySelector('#ngon-ngu').value, url: location.search }));
@@ -136,12 +140,14 @@ const NHOM = {
     kiem(d.diemVao === 'lien-ket' && cach(d, { x: 900, z: 100 }) < 5, 'liên kết chia sẻ ?x=&z= thắng vị trí đã lưu');
     // Thoát kẹt: về trụ sở, không về điểm vào.
     await p.click('#mo-cai-dat');
+    await moThe(p, 'du-lieu');
     await p.click('#thoat-ket');
     d = await doLai(p);
     kiem(cach(d, UBND) < 45, 'Thoát kẹt đưa về trụ sở UBND', `cách ${Math.round(cach(d, UBND))} m`);
     // Xoá dữ liệu của tôi: lần vào sau là "lần đầu".
     p.once('dialog', (h) => h.accept());
     await p.click('#mo-cai-dat');
+    await moThe(p, 'du-lieu');
     await Promise.all([p.waitForNavigation({ waitUntil: 'commit', timeout: 60000 }), p.click('#xoa-du-lieu')]);
     await sanSang(p);
     kiem(await p.evaluate(() => localStorage.getItem('ban-do-3d.vi-tri')) === null, '"Xoá dữ liệu của tôi" xoá cả vị trí đã lưu');

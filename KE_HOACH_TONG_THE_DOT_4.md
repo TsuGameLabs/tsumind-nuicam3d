@@ -10,6 +10,7 @@ Nguồn: yêu cầu của người dùng ngày 15/10/2026 (12 nhóm việc) + 8 
 | `20261014-ke-hoach-sso-offline-game-3d-xanuicam.md` | Đợt E |
 | `20261014-ke-hoach-photo-cinema-mode.md` | Đợt F |
 | `20261014-KE-HOACH-BAO-MAT-WORLD-EDITOR-3D-XANUICAM.md` + `20260912-huong-dan-che-giau-comment-production.md` (gốc repo ubnd) | Đợt G, và cổng bảo mật xuyên suốt |
+| `20261016-technical_specification_game_assets_v2.md` (gốc repo ubnd, thêm 16/10/2026) | Đợt R (tái cấu trúc đồ hoạ và tài nguyên) |
 | `20261014-KE-HOACH-TONG-THE-GAME-3D-XANUICAM-v4.md`, `20261015-ke-hoach-tong-the-game-3d-xanuicam-v4.md`, `20261015-KE-HOACH-BAO-MAT-WORLD-EDITOR-3D-XANUICAM.md` | Đợt D (NPC, câu hỏi, luật, vi phạm), Đợt E (điểm) |
 
 Tệp này THAY THẾ phần mâu thuẫn của 8 tài liệu trên. Các tài liệu đó viết khi CHƯA xem mã (ai cũng hỏi "Three.js hay Babylon?",
@@ -17,7 +18,7 @@ Tệp này THAY THẾ phần mâu thuẫn của 8 tài liệu trên. Các tài l
 
 ## 0. Cách làm việc - đọc trước mỗi phiên
 
-Mỗi PHASE = MỘT phiên. Phiên mới đọc: **mục 0-3 của tệp này** + `QUYET_DINH.md` + đúng mục phase của mình + phiếu bàn giao
+Tổng: 38 phase (A8, R5, B5, C4, D6, E4, F2, G4). Mỗi PHASE = MỘT phiên. Phiên mới đọc: **mục 0-3 của tệp này** + `QUYET_DINH.md` + đúng mục phase của mình + phiếu bàn giao
 (`./agents.sh inbox agent-tong` ở repo `xanuicam/ubnd`). Phase đụng Blender đọc thêm `tools/blender/README.md`; phép thử trình
 duyệt đọc đầu `tools/thu/chung.mjs`. Đừng nạp lại 8 tài liệu gợi ý - phần cần thiết đã chép vào đây.
 
@@ -63,7 +64,7 @@ mọi luật của `CLAUDE.md` bên đó (verify-local, không push thẳng main
 | Q1 | Máy chủ + CSDL của trò chơi | **Cloudflare Workers + D1 (SQLite) + R2**, mã nằm trong repo này (`workers/`). Bỏ đề xuất "Supabase thứ hai + Edge Functions" của các tài liệu gợi ý: Supabase miễn phí tự tạm dừng sau 7 ngày, thêm nhà cung cấp; Workers không ngủ đông, đã dùng cho phòng chơi. Đăng nhập tự viết trên Worker. |
 | Q2 | Trang quản trị / World Editor / Content Studio | **Tên miền con RIÊNG** (đề xuất `studio3d.xanuicam.vn`, Pages project `ubnd-3d-studio`; người dùng đổi tên được tới trước phase C3) + **Cloudflare Access** (Zero Trust miễn phí tới 50 người, OTP email) chặn ở biên + phân quyền vai trò trong app. Mã editor KHÔNG BAO GIỜ nằm trong gói của trò chơi. |
 | Q3 | Chống sao chép / DevTools cho trò chơi | **Mức cân bằng**: xoá comment/console/sourcemap, làm rối mã CÓ CHỌN LỌC, chặn chuột phải/bôi đen/kéo ảnh trên vùng chơi và HUD, watermark ảnh chụp; phát hiện DevTools CHỈ ghi nhận + báo máy chủ, không khoá người chơi. KHÔNG chặn F12, KHÔNG bẫy `debugger` (vượt qua trong 1 phút, báo nhầm, làm nặng máy yếu - chính tài liệu bảo mật mục 0 và 5.5 kết luận vậy). Phím Alt+F, menu trình duyệt KHÔNG chặn được về kỹ thuật. |
-| Q4 | Thứ tự | **Lối chơi trước**: A lối chơi -> B nhân vật v2 -> C tách máy chủ -> D editor + NPC + vi phạm -> E đăng nhập + điểm + offline -> F chụp ảnh/quay phim -> G bảo mật + giám sát + đóng gói. Ngoại lệ có chủ đích: lớp bảo mật của studio (Access + vai trò + nhật ký) làm NGAY ở C3, không đợi G. |
+| Q4 | Thứ tự | **Lối chơi trước**: A lối chơi -> R tài nguyên (thêm 16/10, đặt trước B để tài nguyên nhân vật v2 sinh ra là đi qua pipeline mới) -> B nhân vật v2 -> C tách máy chủ -> D editor + NPC + vi phạm -> E đăng nhập + điểm + offline -> F chụp ảnh/quay phim -> G bảo mật + giám sát + đóng gói. Ngoại lệ có chủ đích: lớp bảo mật của studio (Access + vai trò + nhật ký) làm NGAY ở C3, không đợi G. |
 | Q5 | Đăng nhập | **Google trước** (đợt E1); Zalo + Facebook viết mã sẵn, bật khi người dùng có khoá ứng dụng (E4). Khách luôn chơi được, đăng nhập là tuỳ chọn. |
 | Q6 | Trích luật trong câu hỏi / thông báo vi phạm | **Bước duyệt pháp lý BẮT BUỘC**: vai trò "Thẩm định pháp lý" (cán bộ Tư pháp / Công an xã do người dùng chỉ định). Câu nào gắn điều luật thì chưa được người này duyệt sẽ không xuất bản được. Agent chỉ soạn bản nháp. Luật có phiên bản + hiệu lực từ/đến. Lưu ý: NĐ 100/2019 đã bị **NĐ 168/2024** thay thế từ 01/01/2025, mọi ví dụ trong tài liệu gợi ý là minh hoạ chưa thẩm định. |
 | Q7 | Giám sát tài khoản / thiết bị / IP | **Đầy đủ, có thông báo và hạn lưu**: IP lưu rõ 30 ngày rồi chỉ giữ bản băm; mã thiết bị NGẪU NHIÊN (không vân tay trình duyệt) + tên tự đặt kiểu "Chrome trên Android #A7F2", người chơi đổi được; tự tạm khoá khi bị nhiều người tố cáo / vượt ngưỡng spam; quản trị viên chặn, khoá, yêu cầu giải trình; có trang Chính sách riêng tư (NĐ 13/2023) + nút kháng nghị. |
@@ -72,6 +73,7 @@ mọi luật của `CLAUDE.md` bên đó (verify-local, không push thẳng main
 | Q10 | Kênh phát hành | **PWA trước** (0 đồng, iPhone qua "Thêm vào Màn hình chính"); APK Android + bộ cài Tauri tải thẳng từ trang của xã ở phase G4. Không lên Google Play / App Store trong đợt này. |
 | Q11 | Lưu tài nguyên trên thiết bị | Kho của trình duyệt (Cache Storage + OPFS + IndexedDB, `storage.persist()`, trang quản lý dung lượng) **+ thư mục THẬT khi trình duyệt cho phép** (File System Access trên Chrome/Edge máy tính: chọn thư mục lưu ảnh/video/gói tài nguyên). Safari, Firefox và điện thoại không có API này nên dùng kho trình duyệt. Ảnh/video người chơi KHÔNG tải lên máy chủ. |
 | Q12 | Tạo hình nhân vật v2 | **Tiếp tục Blender tự động + CC0** (MPFB2), mở rộng pipeline hiện có. Không dùng MetaHuman (giấy phép gắn Unreal). Người dùng duyệt ảnh "giống người Việt" sau mỗi vòng. |
+| Q14 | Engine đồ hoạ (tài liệu tài nguyên v2, 16/10/2026) | **GIỮ three.js**, tái cấu trúc tài nguyên theo đợt R. Đã cân nhắc Babylon.js (framework trọn gói, WebGPU trưởng thành) và PlayCanvas (editor đám mây): không đổi vì (1) chính tài liệu v2 mục 3 khuyên không vừa đổi engine vừa tái cấu trúc tài nguyên; (2) ~12.000 dòng mã + shader tự viết (`onBeforeCompile` cho gió, lúa, nước) phải viết lại; (3) World Editor (đợt D) tự dựng trên chính mã của game, không cần editor của PlayCanvas; (4) PlayCanvas Editor là dịch vụ đám mây có giới hạn gói miễn phí, trái nguyên tắc 0 đồng + mã nằm trong repo. WebGPU (`WebGPURenderer` + TSL) đánh giá lại SAU đợt G, bật theo cờ, giữ WebGL2 làm chính. |
 | Q13 | Uỷ quyền commit/push/merge/phát hành | **UỶ QUYỀN TOÀN BỘ đợt 4 (16/10/2026)**: agent tự làm lần lượt mọi phase tới hết kế hoạch, tự commit / push / PR / merge / `wrangler deploy`. Ở repo ubnd (C2, C4) vẫn theo đủ luật `CLAUDE.md` bên đó: nhánh + PR, `verify-local.sh --push` xanh trước khi merge, không push thẳng main. |
 
 ## 3. Kiến trúc đích (điều chỉnh tài liệu gợi ý cho đúng hệ thống)
@@ -186,6 +188,47 @@ Cỡ: S = nửa phiên, M = một phiên, L = phiên dài (có thể tách đôi
 - Trụ sở UBND, văn phòng ấp, công an, Ban Chỉ huy quân sự: màu XÁM hiện đại (sửa mẫu Blender `cong-trinh`).
 - Vỉa hè: gạch hoa văn màu cam phổ biến ở Việt Nam (texture thủ tục, lặp theo bề rộng hè).
 - Nghiệm thu: ảnh trước/sau gửi duyệt; tam giác không tăng quá 5%.
+
+### ĐỢT R - Tái cấu trúc đồ hoạ và tài nguyên (theo tài liệu tài nguyên v2, đã chỉnh)
+
+Hiện trạng đo 16/10/2026 (khác giả định của tài liệu v2): tài nguyên ĐÃ ở dạng đúng (`.glb` cho mô hình, `.webp` ảnh vệ tinh,
+`.bin` địa hình, `.json` dữ liệu) - không có `.ts` nào chứa mảng đỉnh / Base64 (`grep` theo mục 12.1 của tài liệu: 0 kết quả). Đường,
+địa hình, mặt nước là hình học SINH bằng mã từ dữ liệu `.json` / `.bin` lúc chạy - đó là mã, không phải dữ liệu nhúng, giữ nguyên. Việc
+thật còn thiếu: (1) không nén Meshopt / KTX2 (`public/models` 7,9 MB, hai tệp nhân vật ~3 MB mỗi tệp, phần lớn là kênh hoạt ảnh);
+(2) không manifest, không tên tệp có hash (cập nhật mô hình phải dựa vào `sw.js` đoán phiên bản); (3) hai nơi tự `new GLTFLoader()`
+riêng, không hàng đợi, không đếm tham chiếu; (4) cả mã nguồn chỉ có 5 lời gọi `dispose()` - rủi ro rò bộ nhớ khi dịch chuyển / đổi
+nhân vật / đổi mức đồ hoạ nhiều lần trên điện thoại.
+
+**R1 - Kiểm toán + số liệu gốc (S)**: `docs/kiem-toan-tai-nguyen.md`: bảng tệp (cỡ thô / gzip, số tam giác, số vật liệu, số kênh
+hoạt ảnh), phân tích gói JS (`rollup-plugin-visualizer`, chỉ chạy tay), mọi chỗ `new THREE.*Geometry/*Material/*Texture` và có/không
+`dispose`; bài đo vào/ra 20 lần (dịch chuyển giữa 5 địa danh + đổi nhân vật + đổi mức) ghi `renderer.info.memory` + heap trước/sau
+(`tools/thu/do-ro-ri.mjs`). Đây là số GỐC để đợt R chứng minh cải thiện.
+
+**R2 - Pipeline tài nguyên (M)**: `npm run tai-nguyen` (`tools/tai-nguyen/`): `@gltf-transform/cli` + `@gltf-transform/functions`
+(MIT, chỉ là phụ thuộc lúc dựng): dedup, prune, weld, resample + quantize hoạt ảnh, nén **Meshopt** (`EXT_meshopt_compression` - hợp mô
+hình có xương / morph, không dùng Draco song song); ảnh trong mô hình -> **KTX2** (UASTC cho normal map, ETC1S cho màu / AO, có mipmap,
+sRGB đúng kênh) bằng `toktx` bản di động (không cần sudo, như JDK di động); thiếu công cụ thì lùi về WebP (`EXT_texture_webp`). Kiểm
+bằng glTF Validator (Khronos). Sinh `public/models/manifest.json`: id, đường dẫn có HASH nội dung (`nhan-vat-nu.3f9c1b.glb`), cỡ, số tam
+giác, phiên bản. Blender (`npm run mo-hinh`) xuất bản thô vào `tools/blender/out/` (không phát hành), pipeline mới ghi vào `public/`.
+Nghiệm thu: tổng `public/models` giảm >= 40%, hoạt ảnh nhân vật không lệch (so ảnh chụp 6 tư thế trước/sau).
+
+**R3 - AssetManager (M)**: `src/tai-nguyen/` - MỘT `GLTFLoader` cấu hình sẵn `MeshoptDecoder` + `KTX2Loader` (`detectSupport`,
+transcoder Basis chép vào `public/basis/` cùng nguồn - CSP đã có `wasm-unsafe-eval` + `worker-src blob:`); hàng đợi tối đa 6 yêu cầu
+song song, mức ưu tiên (nhân vật người chơi > xe gần > công trình > cây xa), gộp yêu cầu trùng (cùng một Promise), đếm tham chiếu
+`lay(id)` / `tra(id)`, thử lại có lùi dần, mô hình hình khối dự phòng khi hỏng (giữ hành vi hiện có), tiến trình thật cho màn tải (thay
+`__KICH_THUOC__`), `renderer.compileAsync` để vật liệu mới không giật khung đầu. Thay `mo-hinh.ts` + `mo-hinh-xe.ts`.
+
+**R4 - Bộ nhớ + quản lý ô (M)**: `huyDoiTuong()` chuẩn (geometry, vật liệu, mọi texture, skeleton, `AnimationMixer.uncacheRoot`,
+`InstancedMesh.dispose`) chỉ gọi qua AssetManager cho tài nguyên dùng chung; rà mọi lớp `the-gioi` (ô địa hình, ô cây, khu dân cư, đám
+đông, mưa) cho đủ vòng đời. `QuanLyO` chung cho mọi lớp chia ô: tải trong `R_tai`, huỷ ngoài `R_huy > R_tai` (trễ, chống nhấp nháy), tải
+trước theo hướng đi, huỷ yêu cầu đang chờ bằng `AbortController`, giới hạn số việc dựng mỗi khung; dữ liệu ô lớn (lớp sửa đè của đợt D)
+phân tích trong Web Worker. Nghiệm thu: bài đo R1 - `geometries` / `textures` về mức gốc (sai số <= 2%), heap không tăng dần.
+
+**R5 - Phân phối + ngân sách (S)**: `_headers`: tệp có hash `Cache-Control: public, max-age=31536000, immutable`, `manifest.json`
+`no-cache`, MIME `model/gltf-binary`, `image/ktx2`, `application/wasm`; Brotli do Cloudflare tự bật cho JSON/JS/WASM (không nén lại `.glb`
+Meshopt và `.ktx2`). `sw.js` precache theo manifest (nền cho Pack Manager ở E3). Script ngân sách trong `kiem-tra-phat-hanh` (thay CI vì
+Actions không chạy): một `.glb` <= 5 MB, ảnh <= 2048 px, gói JS khởi động không chứa dữ liệu, lượt vẽ <= 300 (Thấp) / 800 (Cao), bài đo
+rò rỉ đạt. Cập nhật `tools/blender/README.md`: quy ước xuất (mét, Y lên, áp transform, tên ASCII không dấu, `_LOD0/_LOD1`).
 
 ### ĐỢT B - Tạo hình nhân vật v2 kiểu người Việt (theo tài liệu tạo hình, đã chỉnh)
 
@@ -339,7 +382,7 @@ cập nhật `README.md`, `HUONG_DAN.md`, `LICENSES.md`.
 | Phase | Trạng thái | Ghi chú |
 |---|---|---|
 | Kế hoạch | XONG 15/10 | Tệp này + bảng quyết định đợt 4 ở `QUYET_DINH.md`. |
-| A1 | CHƯA | |
+| A1 | XONG 16/10 | GỐC RỄ: Unikey/EVKey gửi gói ký tự (VK_PACKET: `code` rỗng, mỗi gói keydown + keyup liền nhau, nghỉ ~500 ms sau gói đầu) - trang đọc `e.code` nên nhân vật đi một nhịp rồi đứng. `src/loi/ban-phim.ts`: `maPhim` suy phím từ code / KÝ TỰ bộ gõ gửi (ư ơ ă -> W, đ -> D, dấu thanh -> S F R X J, dấu mũ -> nguyên âm) / keyCode; `BoGiuPhim` giữ phím bộ gõ tới hạn (650 ms gói đầu, 140 ms gói lặp), bỏ keyup giả, phím thật nhả trễ 40 ms; phím tắt chỉ gọi khi phím đổi nhả -> giữ (gói lặp không đổi xe liên tục) nhưng keydown sau keyup THẬT luôn là lần bấm mới. Nhắc chuyển kiểu gõ E một lần. "Đậm" -> "Ú" (en "Chubby"). Cài đặt 9 thẻ dọc (`giao-dien/the-tab.ts`, ARIA tabs, nhớ thẻ), biểu tượng bánh răng; màn thấp/hẹp: thẻ chỉ biểu tượng, nút Đóng lên đầu hộp. 234 phép thử đơn vị; `tools/thu/dot4-a1.mjs` 15/15; hồi quy các nhóm đụng Cài đặt (phase-1 ngon-ngu + diem-vao, phase-7 menu, dot2-p1 gio, dot2-p2 xoay, dot3-p1 gio, dot3-p5-16 am) xanh. BẪY: (a) ô trong thẻ ẩn không bấm được - phép thử cũ phải `moThe(p, ten)` (`chung.mjs`); (b) đặt `position: relative` cho dialog modal phá căn giữa của nó; (c) Chrome cho vùng cuộn nhận tiêu điểm -> viền trắng quanh dải thẻ; (d) độ trễ nhả 40 ms nuốt lần bấm X liên tiếp - đã sửa bằng cờ `daNha`. CHƯA thử Unikey trên máy thật (việc người dùng). |
 | A2 | CHƯA | |
 | A3 | CHƯA | |
 | A4 | CHƯA | |
@@ -347,6 +390,7 @@ cập nhật `README.md`, `HUONG_DAN.md`, `LICENSES.md`.
 | A6 | CHƯA | |
 | A7 | CHƯA | |
 | A8 | CHƯA | |
+| R1-R5 | CHƯA | |
 | B1-B5 | CHƯA | |
 | C1-C4 | CHƯA | |
 | D1-D6 | CHƯA | |
@@ -356,7 +400,9 @@ cập nhật `README.md`, `HUONG_DAN.md`, `LICENSES.md`.
 
 ## 7. Phiếu bàn giao
 
-**PHIẾU A1 (mở 16/10/2026, sau phiên lập kế hoạch)** - Việc: phase A1 ở mục 4. Bắt đầu từ `src/dieu-khien.ts` (bảng `phim`, dòng ~63-73)
+**PHIẾU A2 (mở 16/10/2026 sau A1)** - Việc: phase A2 mục 4. ĐÃ SOẠN SẴN (chưa nối, chưa commit ở nhánh dot4-a1): `src/loi/bo-tri-nut.ts` (lõi thuần), `src/giao-dien/chinh-nut.ts` (màn chỉnh kéo thả), `src/loi/__tests__/dot-4-a2.test.ts`. Còn: HTML thẻ Nút cảm ứng (`mo-chinh-nut`, `khoi-phuc-nut`, `minh-hoa-nut`), ô `lam-gon` + nút `gon-trai` / `gon-phai`, CSS cụm `.ban-lai-trai/.ban-lai-phai` thành khối + `#ban-lai { inset: 0 }`, nối `nutNguCanh` vào vòng lặp (thay đoạn đổi nhãn nút Chạy ở main.ts ~1539), hành động Thả dù / Đáp đất ngay (thêm cờ nhanh cho `Du`).
+
+**PHIẾU A1 (ĐÃ XONG)** - Việc: phase A1 ở mục 4. Bắt đầu từ `src/dieu-khien.ts` (bảng `phim`, dòng ~63-73)
 và `src/loi/nhan-vat.ts` (`NHAN_DANG`), bản dịch `src/loi/ngon-ngu.ts` dòng ~75; hộp Cài đặt hiện chia 5 nhóm ở `tham-quan.html` +
 `src/main.ts`. Bẫy đã biết: (a) mọi phím chữ đều bị bộ gõ chặn, không riêng WASD; (b) chưa tái hiện được Unikey trên máy dev (Linux/WSL) -
 phải dựng chuỗi sự kiện giả trong phép thử và xin người dùng thử máy thật; (c) đổi bố cục hộp thoại phải giữ cơ chế cuộn khi màn quay 90 độ

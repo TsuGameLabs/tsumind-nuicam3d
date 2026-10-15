@@ -165,7 +165,7 @@ tam giác theo lớp. Đèn đường + cột điện + lan can chỉ vẽ trong
 
 ## Việc còn lại
 
-**Đợt 4 (từ 16/10/2026): kế hoạch tổng thể 33 phase ở `KE_HOACH_TONG_THE_DOT_4.md`.**
+**Đợt 4 (từ 16/10/2026): kế hoạch tổng thể 38 phase ở `KE_HOACH_TONG_THE_DOT_4.md`.**
 
 **Phần mã đã xong tới hết Giai đoạn 4 + đợt 3 (15/10/2026: động tác, bóng, lúa, cá, đời sống, quán chợ, Checkin / Album, cáp treo,
 âm thanh, nhiều người chơi - chi tiết `KE_HOACH_NANG_CAP_14_10_DOT_3.md`).** Chưa làm, có chủ đích: dựng khu trọng điểm bằng flycam (chờ phép bay), thanh thể lực (tuỳ chọn), tuyến

@@ -23,7 +23,7 @@ describe('phím trong ô nhập', () => {
   it('mã nguồn: trình nghe keydown bỏ qua khi đang gõ TRƯỚC khi chặn phím cách; wheel chỉ chặn trên cảnh', () => {
     const ma = readFileSync('src/dieu-khien.ts', 'utf8');
     expect(ma.indexOf('if (dangGoChu(e.target)) return;')).toBeGreaterThan(0);
-    expect(ma.indexOf('if (dangGoChu(e.target)) return;')).toBeLessThan(ma.indexOf("if (['Space'"));
+    expect(ma.indexOf('if (dangGoChu(e.target)) return;')).toBeLessThan(ma.indexOf("if (ma && ['Space'"));
     const wheel = ma.slice(ma.indexOf("addEventListener('wheel'"));
     expect(wheel.indexOf("e.target.id !== 'canh') return;")).toBeLessThan(wheel.indexOf('e.preventDefault()'));
   });

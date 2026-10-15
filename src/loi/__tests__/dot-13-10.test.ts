@@ -547,8 +547,8 @@ describe('Phase 7 - giao diện: menu thả xuống, biểu tượng nội tuy�
     expect(html).not.toMatch(/<(img|use)[^>]+(src|href)="https?:/);
     // Sáu menu từ đợt 3 (14/10/2026): chế độ (đi bộ / bay), phương tiện, góc nhìn, động tác (Phase 5), câu chào (Phase 16), thời tiết.
     expect(html.match(/<div class="o-menu">/g)).toHaveLength(6);
-    // Cài đặt chia nhóm: mỗi nhóm một fieldset có legend.
-    expect(html.match(/<fieldset>\s*<legend>/g)?.length).toBe(5);
+    // Cài đặt chia nhóm: mỗi nhóm một fieldset có legend - từ đợt 4 (Phase A1) là 9 thẻ, mỗi thẻ một nhóm.
+    expect(html.match(/<fieldset>\s*<legend>/g)?.length).toBe(9);
   });
 
   it('CSS: màu khai MỘT lần ở :root - phần còn lại dùng biến, không rải mã màu nền tối', () => {

@@ -31,6 +31,8 @@ export const doLai = async (p) => {
   await p.waitForFunction(() => window.__do && !window.__do._cu, null, { timeout: 60000 });
   return p.evaluate(() => window.__do);
 };
+/** Cài đặt chia thẻ từ đợt 4 (Phase A1): ô nằm trong thẻ đang ẩn thì không bấm được - mở đúng thẻ trước. */
+export const moThe = (p, the) => p.click(`#cd-the-${the}`);
 export const cach = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /**

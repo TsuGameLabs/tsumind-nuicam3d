@@ -55,14 +55,15 @@ Bảng đầy đủ và kế hoạch 17 phase: `KE_HOACH_NANG_CAP_14_10_DOT_3.md
 
 ## Quyết định đợt 4 ngày 15/10/2026 (người quản lý dự án chốt qua hỏi đáp)
 
-Bảng đầy đủ (Q1-Q13), kiến trúc đích và 33 phase: `KE_HOACH_TONG_THE_DOT_4.md` mục 2-4. Tóm tắt:
+Bảng đầy đủ (Q1-Q14), kiến trúc đích và 38 phase: `KE_HOACH_TONG_THE_DOT_4.md` mục 2-4. Tóm tắt:
 
 | Mục | Chốt 15/10/2026 |
 |---|---|
 | Máy chủ trò chơi | Cloudflare Workers + D1 + R2 trong repo này; TÁCH khỏi backend ubnd (không dùng Supabase thứ hai). |
 | Studio (World Editor + nội dung + giám sát) | Tên miền con riêng (đề xuất `studio3d.xanuicam.vn`) sau Cloudflare Access + vai trò trong app. |
 | Chống sao chép | Mức cân bằng: vệ sinh bản build, chặn chuột phải/bôi đen trên vùng chơi, watermark; DevTools chỉ ghi nhận, không khoá. |
-| Thứ tự | A lối chơi -> B nhân vật v2 -> C tách máy chủ -> D editor/NPC/vi phạm -> E tài khoản/điểm/offline -> F chụp/quay -> G bảo mật/giám sát/đóng gói. |
+| Engine (16/10) | GIỮ three.js; tái cấu trúc tài nguyên (Meshopt, KTX2, manifest có hash, AssetManager đếm tham chiếu) ở đợt R. Không đổi sang Babylon.js / PlayCanvas. |
+| Thứ tự | A lối chơi -> R tài nguyên -> B nhân vật v2 -> C tách máy chủ -> D editor/NPC/vi phạm -> E tài khoản/điểm/offline -> F chụp/quay -> G bảo mật/giám sát/đóng gói. |
 | Đăng nhập | Google trước; Zalo + Facebook khi có khoá. Khách luôn chơi được. |
 | Trích luật | Bắt buộc duyệt bởi vai trò "Thẩm định pháp lý" trước khi xuất bản. |
 | Giám sát | IP lưu 30 ngày rồi băm; mã thiết bị ngẫu nhiên + tên tự đặt; tự tạm khoá theo ngưỡng; có kháng nghị + Chính sách riêng tư. |

@@ -51,6 +51,7 @@ import { taoManTai, tongCanTai } from './giao-dien/man-tai';
 import { taoBanDoNho } from './ban-do-nho';
 import { datDaiChuAnh } from './loi/anh-chup';
 import { ganDieuKhien } from './dieu-khien';
+import { ganTheTab } from './giao-dien/the-tab';
 import { boCuc, doiTruc } from './loi/bo-cuc';
 import { chuanBiDuong, taoChiMucDuong, taoMatDi } from './loi/mat-duong';
 import { tuyenNganNhat } from './loi/hinh-duong';
@@ -516,7 +517,8 @@ const khoiDong = async (): Promise<void> => {
   const may = new THREE.PerspectiveCamera(60, 1, 0.3, 30000);
   const vung = hoi('#vung');
   ganCuonKhiXoay(vung);
-  const dk = ganDieuKhien(vung, () => vung.classList.contains('xoay'));
+  let khiBamPhimTat: (ma: string, e: KeyboardEvent) => void = () => {};
+  const dk = ganDieuKhien(vung, () => vung.classList.contains('xoay'), (ma, e) => khiBamPhimTat(ma, e), () => nhacBoGo());
   // Nhìn về phía TÂY (núi Cấm) lúc bắt đầu: camera đứng phía đông của nhân vật.
   dk.xoay = tuDaLuu ? tuDaLuu.xoay : Math.PI / 2;
   if (tuDaLuu) nv.rotation.y = tuDaLuu.huong;
@@ -618,6 +620,7 @@ const khoiDong = async (): Promise<void> => {
     window.clearTimeout(henThongBao);
     henThongBao = window.setTimeout(() => { thongBao.hidden = true; }, 3500);
   };
+  const nhacBoGo = () => bao(t('Đang bật bộ gõ tiếng Việt: trò chơi vẫn đọc đúng phím, nhưng chuyển sang kiểu gõ E (tiếng Anh) sẽ mượt nhất.'));
   const sanTai = (x: number, z: number) => Math.max(caoTai(d, x, z), nuoc.mucTai(x, z) ?? -Infinity);
   // ---- GÓC NHÌN (thứ ba / thứ nhất, phím V) và CHẾ ĐỘ (đi bộ / bay tự do, phím B) - hai trục riêng từ đợt 3 ngày 14/10/2026.
   // `viTriBay` = vị trí ĐẦU người đang bay: góc nhìn thứ nhất đặt camera ở đó, thứ ba đặt camera sau lưng. Thôi bay thì thả dù
@@ -685,6 +688,8 @@ const khoiDong = async (): Promise<void> => {
 
   // Cài đặt: mức đồ hoạ.
   const hopCaiDat = hoi<HTMLDialogElement>('#cai-dat');
+  // Cài đặt chia THẺ dọc (đợt 4, Phase A1). Đổi thẻ thì cuộn hộp về đầu - bảng mới có thể ngắn hơn chỗ đang cuộn.
+  ganTheTab(hoi('.cd-the'), () => { hopCaiDat.scrollTop = 0; });
   const chonMuc = hoi<HTMLSelectElement>('#chon-muc');
   const ghiChuMuc = hoi('#muc-dang-dung');
   for (const k of Object.keys(NHAN_MUC) as LuaChon[]) chonMuc.add(new Option(t(NHAN_MUC[k]), k));
@@ -1083,21 +1088,23 @@ const khoiDong = async (): Promise<void> => {
 
   // ---- Phím tắt (mục 7.1). Đang gõ trong ô nhập hoặc đang mở một hộp thoại thì không bắt.
   const coHopMo = () => hop.open || hopCaiDat.open || hopBanDo.open || hopNv.open || hopHd.open;
-  window.addEventListener('keydown', (e) => {
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-    if (e.code === 'Escape' && vung.classList.contains('an-gd')) { anGiaoDien(false); return; }
+  // Mã phím nhận từ `ganDieuKhien` đã chuẩn hoá qua bộ gõ tiếng Việt (Telex gửi "ư" thay cho W...) và chỉ gọi khi phím vừa được
+  // bấm (gói lặp của bộ gõ không gọi lại) - đợt 4, Phase A1.
+  khiBamPhimTat = (ma, e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+    if (ma === 'Escape' && vung.classList.contains('an-gd')) { anGiaoDien(false); return; }
     if (coHopMo() || coMenuMo()) return;
-    if (e.code === 'KeyX') doiXe();
-    else if (e.code === 'KeyV') doiCamera();
-    else if (e.code === 'KeyB') doiCheDo();
-    else if (e.code === 'KeyE') xuongXe();
-    else if (e.code === 'KeyG') hoi<HTMLButtonElement>('#dong-tac').click();
-    else if (e.code === 'KeyT') hoi<HTMLButtonElement>('#cau-mau').click();
-    else if (e.code === 'KeyF') anGiaoDien(!vung.classList.contains('an-gd'));
-    else if (e.code === 'KeyM') moBanDo();
-    else if (e.code === 'KeyH') moHop(hopHd);
-    else if (e.code === 'Tab') { e.preventDefault(); moDs(); }
-  });
+    if (ma === 'KeyX') doiXe();
+    else if (ma === 'KeyV') doiCamera();
+    else if (ma === 'KeyB') doiCheDo();
+    else if (ma === 'KeyE') xuongXe();
+    else if (ma === 'KeyG') hoi<HTMLButtonElement>('#dong-tac').click();
+    else if (ma === 'KeyT') hoi<HTMLButtonElement>('#cau-mau').click();
+    else if (ma === 'KeyF') anGiaoDien(!vung.classList.contains('an-gd'));
+    else if (ma === 'KeyM') moBanDo();
+    else if (ma === 'KeyH') moHop(hopHd);
+    else if (ma === 'Tab') { e.preventDefault(); moDs(); }
+  };
 
   let truoc = -1;
   const [vBay, vPhai, vLenCam, LEN_TROI, mtBay] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0), new THREE.Matrix4()];

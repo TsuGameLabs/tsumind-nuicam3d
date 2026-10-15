@@ -2,7 +2,7 @@
  * PHÉP THỬ TRÌNH DUYỆT - Phase 7 đợt 13/10/2026: giao diện. Menu thả xuống bằng chuột và bàn phím, đồng bộ thời tiết giữa menu
  * nhanh và Cài đặt, bố cục điện thoại. Cách chạy: đầu `chung.mjs`.
  */
-import { ANH, chay, doLai, kiem, moi } from './chung.mjs';
+import { ANH, chay, doLai, kiem, moi, moThe } from './chung.mjs';
 
 const KHO = { 'ban-do-3d.da-xem-huong-dan': '1', 'ban-do-3d.do-hoa': 'thap', 'ban-do-3d.nhan-vat': '{"gioiTinh":"nu"}' };
 const nhan = (p, id) => p.evaluate((i) => document.querySelector(`#${i}`).textContent, id);
@@ -44,9 +44,10 @@ await chay({
     const d = await doLai(p);
     kiem(d.thoiTiet === 'mua' && await p.evaluate(() => document.querySelector('#thoi-tiet').value === 'mua'), 'chọn Mưa ở menu nhanh: cảnh mưa, ô chọn trong Cài đặt theo kịp', d.thoiTiet);
     await p.click('#mo-cai-dat');
+    await moThe(p, 'the-gioi');
     await p.selectOption('#thoi-tiet', 'quang');
     kiem((await nhan(p, 'doi-thoi-tiet')) === 'Trời quang', 'đổi ở Cài đặt: nhãn menu nhanh theo kịp');
-    kiem(await p.evaluate(() => document.querySelectorAll('#cai-dat fieldset > legend').length === 5), 'Cài đặt chia 5 nhóm');
+    kiem(await p.evaluate(() => document.querySelectorAll('#cai-dat fieldset > legend').length === 9), 'Cài đặt chia 9 thẻ');
     if (ANH) await p.screenshot({ path: `${ANH}/phase-7-cai-dat.png` });
     await p.context().close();
   },

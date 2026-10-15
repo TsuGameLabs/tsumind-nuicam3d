@@ -35,7 +35,7 @@
       <div id="thanh-tren">
       <a id="ve" class="nut" href="/"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 6 4 12l6 6M4 12h11a5 5 0 0 1 5 5v1"/></svg><span class="nhan">Thoát</span></a>
       <button type="button" class="nut" id="mo-dich-chuyen"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span class="nhan">Địa danh</span></button>
-      <button type="button" class="nut" id="mo-cai-dat"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg><span class="nhan">Cài đặt</span></button>
+      <button type="button" class="nut" id="mo-cai-dat"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.0 9.8 L21.7 10.4 L21.7 13.6 L19.0 14.2 L18.5 15.4 L20.0 17.7 L17.7 20.0 L15.4 18.5 L14.2 19.0 L13.6 21.7 L10.4 21.7 L9.8 19.0 L8.6 18.5 L6.3 20.0 L4.0 17.7 L5.5 15.4 L5.0 14.2 L2.3 13.6 L2.3 10.4 L5.0 9.8 L5.5 8.6 L4.0 6.3 L6.3 4.0 L8.6 5.5 L9.8 5.0 L10.4 2.3 L13.6 2.3 L14.2 5.0 L15.4 5.5 L17.7 4.0 L20.0 6.3 L18.5 8.6 Z"/><circle cx="12" cy="12" r="3"/></svg><span class="nhan">Cài đặt</span></button>
       <button type="button" class="nut" id="mo-nhan-vat"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/></svg><span class="nhan">Nhân vật</span></button>
       <button type="button" class="nut" id="len-cap" title="Lên cáp treo" hidden><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 5 21 3M12 4v4M7 8h10l1 9H6z"/><path d="M8 11h8"/></svg><span class="nhan">Lên cáp treo</span></button>
       <button type="button" class="nut" id="mo-album" title="Album ảnh Checkin"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16v13H4zM4 15l4.5-4 4 3.5 3-2.5L20 15"/><circle cx="15.5" cy="9.5" r="1.4"/></svg><span class="nhan">Album</span></button>
@@ -92,19 +92,30 @@
       </dialog>
       <dialog id="cai-dat" aria-labelledby="cai-dat-td">
         <h2 id="cai-dat-td">Cài đặt</h2>
-        <div class="cd-luoi">
-        <fieldset>
+        <div class="cd-khung">
+        <div class="cd-the" role="tablist" aria-orientation="vertical" aria-label="Nhóm cài đặt">
+          <button type="button" role="tab" id="cd-the-do-hoa" aria-controls="cd-o-do-hoa" aria-selected="true" tabindex="0"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="nhan">Đồ hoạ</span></button>
+          <button type="button" role="tab" id="cd-the-the-gioi" aria-controls="cd-o-the-gioi" aria-selected="false" tabindex="-1"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="3.5"/><path d="M9 2v1.5M2 9h1.5M4 4l1 1M14 4l-1 1M8 20a4 4 0 0 1 0-8h1a5 5 0 0 1 9.6 1.5A3.3 3.3 0 0 1 18 20z"/></svg><span class="nhan">Thời gian và thời tiết</span></button>
+          <button type="button" role="tab" id="cd-the-am-thanh-tab" aria-controls="cd-o-am-thanh-tab" aria-selected="false" tabindex="-1"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span class="nhan">Âm thanh</span></button>
+          <button type="button" role="tab" id="cd-the-dieu-khien" aria-controls="cd-o-dieu-khien" aria-selected="false" tabindex="-1"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="7" width="20" height="10" rx="5"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg><span class="nhan">Điều khiển</span></button>
+          <button type="button" role="tab" id="cd-the-nut-cam-ung" aria-controls="cd-o-nut-cam-ung" aria-selected="false" tabindex="-1"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="2"/><circle cx="10" cy="15" r="2.2"/><circle cx="15" cy="11" r="1.2"/></svg><span class="nhan">Nút cảm ứng</span></button>
+          <button type="button" role="tab" id="cd-the-giao-dien" aria-controls="cd-o-giao-dien" aria-selected="false" tabindex="-1"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 9v11"/></svg><span class="nhan">Giao diện</span></button>
+          <button type="button" role="tab" id="cd-the-tai-khoan" aria-controls="cd-o-tai-khoan" aria-selected="false" tabindex="-1"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="nhan">Tài khoản</span></button>
+          <button type="button" role="tab" id="cd-the-du-lieu" aria-controls="cd-o-du-lieu" aria-selected="false" tabindex="-1"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span class="nhan">Dữ liệu và riêng tư</span></button>
+          <button type="button" role="tab" id="cd-the-ngon-ngu-tab" aria-controls="cd-o-ngon-ngu-tab" aria-selected="false" tabindex="-1"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="nhan">Ngôn ngữ</span></button>
+        </div>
+        <div class="cd-noi-dung">
+          <section role="tabpanel" id="cd-o-do-hoa" aria-labelledby="cd-the-do-hoa">
+          <fieldset>
           <legend>Đồ hoạ</legend>
           <label for="chon-muc">Chất lượng đồ hoạ</label>
           <select id="chon-muc"></select>
           <p id="muc-dang-dung" class="tam"></p>
           <p class="tam">"Tự động" chọn theo cấu hình máy và tự hạ xuống khi hình bị giật.</p>
-          <label class="dong"><input type="checkbox" id="hien-so-do" checked /> Hiện khung hình/giây và độ cao</label>
-          <label class="dong"><input type="checkbox" id="tu-xoay" checked /> Tự xoay ngang trên điện thoại</label>
-          <label for="kieu-lai">Lái xe trên màn cảm ứng</label>
-          <select id="kieu-lai"><option value="can">Cần điều khiển</option><option value="nut">Nút mũi tên + chân ga, chân phanh</option></select>
         </fieldset>
-        <fieldset>
+          </section>
+          <section role="tabpanel" id="cd-o-the-gioi" aria-labelledby="cd-the-the-gioi" hidden>
+          <fieldset>
           <legend>Thời gian và thời tiết</legend>
           <label for="gio">Giờ trong ngày: <span id="gio-nhan">08:00</span></label>
           <input type="range" id="gio" min="0" max="24" step="0.05" value="8" />
@@ -117,23 +128,50 @@
           <label for="thoi-tiet">Thời tiết</label>
           <select id="thoi-tiet"></select>
         </fieldset>
-        <fieldset>
-          <legend>Âm thanh và ảnh chụp</legend>
+          </section>
+          <section role="tabpanel" id="cd-o-am-thanh-tab" aria-labelledby="cd-the-am-thanh-tab" hidden>
+          <fieldset>
+          <legend>Âm thanh</legend>
           <label class="dong"><input type="checkbox" id="am-thanh" /> Âm thanh (gió, nước, bước chân, xe, chợ, chùa)</label>
           <label class="dong"><input type="checkbox" id="nhac-nen" /> Nhạc nền nhẹ</label>
           <label for="am-hieu-ung">Âm lượng hiệu ứng</label>
           <input type="range" id="am-hieu-ung" min="0" max="1" step="0.05" value="0.8" />
           <label for="am-nhac">Âm lượng nhạc nền</label>
           <input type="range" id="am-nhac" min="0" max="1" step="0.05" value="0.35" />
+        </fieldset>
+          </section>
+          <section role="tabpanel" id="cd-o-dieu-khien" aria-labelledby="cd-the-dieu-khien" hidden>
+          <fieldset>
+          <legend>Điều khiển</legend>
+          <label for="kieu-lai">Lái xe trên màn cảm ứng</label>
+          <select id="kieu-lai"><option value="can">Cần điều khiển</option><option value="nut">Nút mũi tên + chân ga, chân phanh</option></select>
+          <label class="dong"><input type="checkbox" id="tu-xoay" checked /> Tự xoay ngang trên điện thoại</label>
+          <p class="tam">Bàn phím: W A S D hoặc mũi tên để đi, Shift chạy, phím cách nhảy, C trườn, B bay / thả dù, X phương tiện, V góc nhìn, E xuống xe, Q còi, G động tác, T câu chào, M bản đồ, F ẩn giao diện, H hướng dẫn.</p>
+          <p class="tam">Bật bộ gõ tiếng Việt (Telex, VNI) vẫn điều khiển được; chuyển sang kiểu gõ E (tiếng Anh) là mượt nhất.</p>
+        </fieldset>
+          </section>
+          <section role="tabpanel" id="cd-o-nut-cam-ung" aria-labelledby="cd-the-nut-cam-ung" hidden>
+          <fieldset>
+          <legend>Nút cảm ứng</legend>
+          <p class="tam" id="cd-nut-tam">Kéo đổi vị trí, đổi cỡ từng nút trên điện thoại và máy tính bảng sẽ có ở bản cập nhật kế tiếp.</p>
+        </fieldset>
+          </section>
+          <section role="tabpanel" id="cd-o-giao-dien" aria-labelledby="cd-the-giao-dien" hidden>
+          <fieldset>
+          <legend>Giao diện</legend>
+          <label class="dong"><input type="checkbox" id="hien-so-do" checked /> Hiện khung hình/giây và độ cao</label>
           <label class="dong"><input type="checkbox" id="khung-anh" checked /> Ảnh chụp có khung "Núi Cấm - An Giang"</label>
         </fieldset>
-        <fieldset>
-          <legend>Ngôn ngữ</legend>
-          <label for="ngon-ngu" class="an-chu">Ngôn ngữ</label>
-          <select id="ngon-ngu"><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
+          </section>
+          <section role="tabpanel" id="cd-o-tai-khoan" aria-labelledby="cd-the-tai-khoan" hidden>
+          <fieldset>
+          <legend>Tài khoản</legend>
+          <p class="tam">Bạn đang chơi với tư cách khách. Đăng nhập bằng Google (tuỳ chọn, không bắt buộc) để lưu điểm theo tài khoản sẽ có ở bản cập nhật sau.</p>
         </fieldset>
-        <fieldset>
-          <legend>Trợ giúp và dữ liệu</legend>
+          </section>
+          <section role="tabpanel" id="cd-o-du-lieu" aria-labelledby="cd-the-du-lieu" hidden>
+          <fieldset>
+          <legend>Dữ liệu và riêng tư</legend>
           <p class="hang-nut">
             <button type="button" id="mo-huong-dan">Hướng dẫn</button>
             <button type="button" id="thoat-ket">Thoát kẹt</button>
@@ -142,6 +180,15 @@
           </p>
           <p class="tam">Trang không yêu cầu đăng ký. Nhân vật, cài đặt, vị trí gần nhất và sổ tay địa danh chỉ lưu trên thiết bị này, không gửi về máy chủ.</p>
         </fieldset>
+          </section>
+          <section role="tabpanel" id="cd-o-ngon-ngu-tab" aria-labelledby="cd-the-ngon-ngu-tab" hidden>
+          <fieldset>
+          <legend>Ngôn ngữ</legend>
+          <label for="ngon-ngu" class="an-chu">Ngôn ngữ</label>
+          <select id="ngon-ngu"><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
+        </fieldset>
+          </section>
+        </div>
         </div>
         <button type="button" class="nut-chinh" id="dong-cai-dat">Đóng</button>
       </dialog>

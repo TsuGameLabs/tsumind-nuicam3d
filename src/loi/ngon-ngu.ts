@@ -72,9 +72,22 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Kiểu tóc': 'Hairstyle', 'Màu tóc': 'Hair colour', 'Trang phục': 'Outfit', 'Màu trang phục': 'Outfit colour', 'Xong': 'Done',
   'Nhân vật chỉ lưu trên thiết bị này. Trang phục là mẫu minh hoạ.':
     'Your character is stored only on this device. Outfits are illustrative.',
-  'Nam': 'Male', 'Nữ': 'Female', 'Gầy': 'Slim', 'Đậm': 'Sturdy', 'Tóc ngắn': 'Short hair', 'Tóc dài': 'Long hair', 'Tóc búi': 'Bun', 'Đuôi ngựa': 'Ponytail',
+  'Nam': 'Male', 'Nữ': 'Female', 'Gầy': 'Slim', 'Ú': 'Chubby', 'Tóc ngắn': 'Short hair', 'Tóc dài': 'Long hair', 'Tóc búi': 'Bun', 'Đuôi ngựa': 'Ponytail',
   'Du khách hiện đại': 'Modern visitor', 'Trekking / leo núi': 'Trekking', 'Áo bà ba': 'Áo bà ba', 'Áo dài': 'Áo dài', 'Trang phục Khmer (minh hoạ)': 'Khmer attire (illustrative)',
   'Tông da': 'Skin tone', 'Màu áo': 'Colour',
+  'Đang bật bộ gõ tiếng Việt: trò chơi vẫn đọc đúng phím, nhưng chuyển sang kiểu gõ E (tiếng Anh) sẽ mượt nhất.':
+    'A Vietnamese input method is on: the game still reads your keys, but switching to English input is smoothest.',
+  // --- Cài đặt dạng thẻ (đợt 4, Phase A1)
+  'Âm thanh': 'Sound', 'Điều khiển': 'Controls', 'Nút cảm ứng': 'Touch buttons', 'Giao diện': 'Interface', 'Tài khoản': 'Account',
+  'Dữ liệu và riêng tư': 'Data and privacy', 'Nhóm cài đặt': 'Settings groups',
+  'Bàn phím: W A S D hoặc mũi tên để đi, Shift chạy, phím cách nhảy, C trườn, B bay / thả dù, X phương tiện, V góc nhìn, E xuống xe, Q còi, G động tác, T câu chào, M bản đồ, F ẩn giao diện, H hướng dẫn.':
+    'Keyboard: W A S D or arrows to move, Shift run, space jump, C crawl, B fly / parachute, X vehicle, V view, E get off, Q horn, G gestures, T greetings, M map, F hide interface, H help.',
+  'Bật bộ gõ tiếng Việt (Telex, VNI) vẫn điều khiển được; chuyển sang kiểu gõ E (tiếng Anh) là mượt nhất.':
+    'Controls still work with a Vietnamese input method (Telex, VNI) on; English input is smoothest.',
+  'Kéo đổi vị trí, đổi cỡ từng nút trên điện thoại và máy tính bảng sẽ có ở bản cập nhật kế tiếp.':
+    'Dragging and resizing each button on phones and tablets is coming in the next update.',
+  'Bạn đang chơi với tư cách khách. Đăng nhập bằng Google (tuỳ chọn, không bắt buộc) để lưu điểm theo tài khoản sẽ có ở bản cập nhật sau.':
+    'You are playing as a guest. Optional Google sign-in to keep points with your account is coming in a later update.',
   // --- Hướng dẫn
   'Hướng dẫn nhanh': 'Quick guide',
   'Đi: W A S D hoặc phím mũi tên. Chạy: Shift. Nhảy: phím cách.': 'Move: W A S D or the arrow keys. Run: Shift. Jump: space bar.',

@@ -8,7 +8,7 @@
  *  - am:      bật âm thanh + nhạc nền không lỗi JS.
  *  - nhieu:   máy chủ phòng GIẢ (routeWebSocket): người chơi khác hiện ra, câu chào (phím T) gửi đúng chỉ số.
  */
-import { chay, kiem, moi, doLai, cach, ANH, br, GOC, sanSang, duLieu } from './chung.mjs';
+import { chay, kiem, moi, doLai, cach, ANH, br, GOC, sanSang, duLieu, moThe } from './chung.mjs';
 
 const KHO = { 'ban-do-3d.da-xem-huong-dan': '1', 'ban-do-3d.do-hoa': 'thap', 'ban-do-3d.nhan-vat': '{"gioiTinh":"nu"}' };
 const KHO_CAO = { ...KHO, 'ban-do-3d.do-hoa': 'cao' };
@@ -106,6 +106,7 @@ await chay({
     const p = await moi(DUONG, { kho: KHO });
     await p.evaluate(() => { document.querySelector('#mo-cai-dat').click(); });
     await p.waitForTimeout(300);
+    await moThe(p, 'am-thanh-tab');
     await p.check('#am-thanh');
     await p.check('#nhac-nen');
     await p.fill('#am-nhac', '0.6');

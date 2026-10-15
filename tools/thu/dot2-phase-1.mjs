@@ -2,7 +2,7 @@
  * PHÉP THỬ TRÌNH DUYỆT - ĐỢT 2 ngày 13/10/2026, Phase 1: gõ dấu cách THẬT trong ô tìm địa danh, lăn chuột THẬT trên bảng thông tin
  * và trong hộp thoại, màn tải có phần trăm, giờ theo thiết bị, thu gọn bảng, nhãn mới. Cách chạy: đầu `chung.mjs`.
  */
-import { ANH, GOC, br, chay, doLai, duLieu, kiem, moi } from './chung.mjs';
+import { ANH, GOC, br, chay, doLai, duLieu, kiem, moi, moThe } from './chung.mjs';
 
 const KHO = { 'ban-do-3d.da-xem-huong-dan': '1', 'ban-do-3d.do-hoa': 'thap', 'ban-do-3d.nhan-vat': '{"gioiTinh":"nu"}' };
 const MAY_CHU = duLieu('ban-do-3d-public-phase-2.json');
@@ -93,6 +93,7 @@ await chay({
     const d1 = await doLai(p);
     const d2 = await doLai(p);
     kiem(d1.cheDoGio === 'co-dinh' && d1.gio === 19 && d2.gio === 19 && !(await p.isChecked('#gio-thiet-bi')), 'kéo thanh tới 19:00: giờ ĐỨNG ở 19:00, hai ô tích tắt');
+    await moThe(p, 'the-gioi');
     await p.check('#gio-tu-chay');
     const d3 = await doLai(p);
     const d4 = await doLai(p);
