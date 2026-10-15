@@ -7,7 +7,7 @@
  * Sửa: mặt đường chỉ nhô `NANG_DUONG` và bám địa hình ở TỪNG mép; mọi thứ đứng trên đường (người chơi, xe, người tự động) lấy độ
  * cao qua `nang(x, z)` của chỉ mục này - một nguồn, không còn hai con số gõ tay ở hai nơi.
  */
-export interface DuongRong { cap: string; rong: number; ten: string | null; diem: Array<[number, number]>; viaHe?: number; nui?: boolean }
+export interface DuongRong { cap: string; rong: number; ten: string | null; diem: Array<[number, number]>; viaHe?: number; nui?: boolean; /** Đoạn ngoài xã (đợt 4 Phase A6): dựng giản lược. */ ngoaiXa?: boolean }
 
 /** Bề rộng mặt đường (mét) theo cấp OpenStreetMap. Đường tỉnh (secondary: ĐT 948, 949, 945) rộng GẤP ĐÔI bản trước (8 -> 16). */
 export const RONG_THEO_CAP: Record<string, number> = {
@@ -24,7 +24,7 @@ export const TEN_DUONG_LEN_NUI = 'Đường lên Núi Cấm - Chùa Vạn Linh';
  */
 export const chuanBiDuong = <T extends DuongRong>(ds: T[], lenNui: ReadonlySet<number>): T[] => moRongDuong(ds).map((d, i) => (lenNui.has(i)
   ? { ...d, rong: d.rong * 2, ten: d.ten ?? TEN_DUONG_LEN_NUI, nui: true, viaHe: 0 }
-  : { ...d, viaHe: CAP_CO_VIA_HE.has(d.cap) ? 2.5 : 0 }));
+  : { ...d, viaHe: CAP_CO_VIA_HE.has(d.cap) && !d.ngoaiXa ? 2.5 : 0 }));
 
 /** Mặt đường nhô trên mặt đất ngần này (mét). */
 export const NANG_DUONG = 0.15;

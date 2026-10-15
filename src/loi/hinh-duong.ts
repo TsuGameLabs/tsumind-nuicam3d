@@ -15,7 +15,7 @@
  *  6. GỘP MẶT CẮT: lấy mẫu 4 m rồi bỏ những mặt cắt thẳng hàng (lệch dưới 4 cm cao, 15 cm ngang) - đường thẳng phẳng còn vài mặt cắt.
  * Hướng: X đông, Z nam, Y lên. Pháp tuyến n = (-tz, tx) chỉ sang PHẢI của chiều đi theo thứ tự điểm.
  */
-export interface DuongVao { cap: string; rong: number; ten: string | null; diem: Array<[number, number]>; viaHe?: number; nui?: boolean }
+export interface DuongVao { cap: string; rong: number; ten: string | null; diem: Array<[number, number]>; viaHe?: number; nui?: boolean; ngoaiXa?: boolean }
 
 export const NANG_MAT = 0.15;
 export const VIA_HE = 2.5;

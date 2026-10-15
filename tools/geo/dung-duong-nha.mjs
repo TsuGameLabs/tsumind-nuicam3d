@@ -1,6 +1,7 @@
 /**
  * ĐƯỜNG và NHÀ từ OpenStreetMap (Giai đoạn 1-2, mục 8.5). Kết quả (public/data/): duong.json, nha.json - toạ độ CẢNH (mét),
- * chỉ phần nằm trong xã. Hình dựng là KHỐI ĐƠN GIẢN (dải đường bám địa hình, nhà là hộp đùn từ móng) - tài nguyên thật của
+ * phần nằm trong xã + dải 250 m quanh ranh giới (đường, từ đợt 4 Phase A6: người chơi được đi ra ngoài xã 100 m, cảnh ngoài
+ * ranh không được trống). Hình dựng là KHỐI ĐƠN GIẢN (dải đường bám địa hình, nhà là hộp đùn từ móng) - tài nguyên thật của
  * công trình trọng điểm do đội dựng mô hình giao sau. Giấy phép: ODbL 1.0, © những người đóng góp OpenStreetMap.
  * Chạy: npm run duong
  */
@@ -21,7 +22,23 @@ const trongXa = (x, z) => {
 };
 const lon = ranh.features[0].geometry.coordinates[0].map((p) => p[0]);
 const lat = ranh.features[0].geometry.coordinates[0].map((p) => p[1]);
-const hop = `${Math.min(...lat)},${Math.min(...lon)},${Math.max(...lat)},${Math.max(...lon)}`;
+// Hộp truy vấn nới 0,006 độ (~650 m) mỗi phía để lấy được đường ngoài ranh giới.
+const NOI = 0.006;
+const hop = `${Math.min(...lat) - NOI},${Math.min(...lon) - NOI},${Math.max(...lat) + NOI},${Math.max(...lon) + NOI}`;
+/** Khoảng cách (m) từ (x, z) tới ranh giới; trong xã = 0. */
+const kcRanh = (x, z) => {
+  if (trongXa(x, z)) return 0;
+  let m = Infinity;
+  for (let i = 0, j = vongXa.length - 1; i < vongXa.length; j = i, i += 1) {
+    const [ax, az] = vongXa[j], [bx, bz] = vongXa[i];
+    const [dx, dz] = [bx - ax, bz - az];
+    const l = dx * dx + dz * dz;
+    const t = l > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l)) : 0;
+    m = Math.min(m, Math.hypot(x - (ax + t * dx), z - (az + t * dz)));
+  }
+  return m;
+};
+const DAI_DEM = 250;
 const MAY_CHU = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 
 const hoi = async (truyVan) => {
@@ -44,10 +61,22 @@ const duong = [];
 for (const e of duongTho) {
   if (!e.geometry || e.geometry.length < 2) continue;
   const diem = e.geometry.map((g) => canh.tuLonLat(g.lon, g.lat));
-  // Cắt theo ranh giới: giữ các ĐOẠN LIÊN TIẾP nằm trong xã.
+  // Cắt theo ranh giới + dải đệm 250 m (ngân sách tam giác của lưới đường): giữ các ĐOẠN LIÊN TIẾP nằm trong vùng đó.
+  // Đoạn NGOÀI xã mang cờ `ngoaiXa` (bản đồ dựng giản lược: không vỉa hè / bó vỉa / cống - chỉ là cảnh rìa); cắt tại điểm qua ranh,
+  // hai đoạn kề nhau dùng chung điểm đó nên mặt đường liền mạch.
   let doan = [];
-  const day = () => { if (doan.length >= 2) duong.push({ cap: e.tags.highway, rong: RONG[e.tags.highway], ten: e.tags.name ?? null, diem: doan.map((p) => [tron(p[0]), tron(p[1])]) }); doan = []; };
-  for (const p of diem) { if (trongXa(p[0], p[1])) doan.push(p); else day(); }
+  let ngoaiDang = null;
+  const day = () => {
+    if (doan.length >= 2) duong.push({ cap: e.tags.highway, rong: RONG[e.tags.highway], ten: e.tags.name ?? null, ...(ngoaiDang ? { ngoaiXa: true } : {}), diem: doan.map((p) => [tron(p[0]), tron(p[1])]) });
+    doan = [];
+  };
+  for (const p of diem) {
+    if (kcRanh(p[0], p[1]) > DAI_DEM) { day(); ngoaiDang = null; continue; }
+    const ngoai = !trongXa(p[0], p[1]);
+    if (ngoaiDang !== null && ngoai !== ngoaiDang && doan.length) { const cuoi = doan[doan.length - 1]; day(); doan.push(cuoi); }
+    ngoaiDang = ngoai;
+    doan.push(p);
+  }
   day();
 }
 

@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { caoTai, taoDiaHinh, type MoTaDiaHinh } from './loi/dia-hinh';
-import { tamXa, trongXa, type RanhGioi } from './loi/ranh-gioi';
+import { kcToiRanh, tamXa, trongVungChoi, trongXa, vungRanh, type RanhGioi, type VungRanh } from './loi/ranh-gioi';
 import { khoetLongHo, taoLopNuoc, type Ho } from './loi/nuoc';
 import { NHAN_LOAI, diemXuatPhat, poiGanNhat, type Poi } from './loi/poi';
 import { chonDiemVao, diemMacDinh, docViTri, luuViTri, timTruSo } from './loi/vi-tri';
@@ -574,6 +574,29 @@ const khoiDong = async (): Promise<void> => {
   // ---- Giao diện: bảng địa danh, danh sách dịch chuyển nhanh, bản đồ nhỏ.
   const hud = hoi('#hud');
   const canhBao = hoi('#canh-bao');
+  const vienDo = hoi('#vien-do');
+  let ranhDang: VungRanh = 'trong';
+  const giamCd = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const datCanhBaoRanh = (vr: VungRanh) => {
+    if (vr === ranhDang) return;
+    const truoc = ranhDang;
+    ranhDang = vr;
+    canhBao.getAnimations().forEach((a) => a.cancel());
+    vienDo.hidden = vr !== 'ngoai';
+    canhBao.classList.toggle('ngoai', vr === 'ngoai');
+    if (vr === 'trong') { canhBao.hidden = true; return; }
+    const chu = vr === 'ngoai' ? t('Bạn đang bên ngoài địa bàn xã Núi Cấm') : t('Bạn đã tới ranh giới xã Núi Cấm.');
+    canhBao.hidden = false;
+    if (vr === 'ngoai' && truoc === 'cham' && !giamCd) {
+      // Chữ cũ THU vào tâm rồi chữ mới BUNG ra (Web Animations - không thêm thư viện).
+      canhBao.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(0.05)', opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' })
+        .finished.then(() => {
+          if (ranhDang !== 'ngoai') return;
+          canhBao.textContent = chu;
+          canhBao.animate([{ transform: 'scale(0.05)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 360, easing: 'ease-out', fill: 'forwards' });
+        }).catch(() => { /* bị huỷ vì trạng thái đổi tiếp */ });
+    } else canhBao.textContent = chu;
+  };
   const bang = hoi('#dia-danh');
   const bangTen = hoi('#dia-danh-ten');
   const bangLoai = hoi('#dia-danh-loai');
@@ -667,7 +690,7 @@ const khoiDong = async (): Promise<void> => {
     if (kiosk || daXoa) return;
     const q = vl.viTri();
     // Đang bị đẩy ngược ở ranh giới thì toạ độ vật lý có thể nằm NGOÀI xã trong một khung hình: không ghi chỗ đó.
-    if (!trongXaTai(q.x, q.z)) return;
+    if (!trongVungChoi(ranh, q.x, q.z)) return;
     luuViTri(kho, { x: q.x, z: q.z, huong: nv.rotation.y, xoay: dk.xoay, phuongTien, camera: gopCheDo(gocNhin, cheDoDC) });
   };
   window.addEventListener('pagehide', ghiViTri);
@@ -1186,7 +1209,7 @@ const khoiDong = async (): Promise<void> => {
     const xz = docToaDo(o.value, mt.gocUtm);
     if (!xz) { baoBanDo.textContent = t('Không đọc được toạ độ. Gõ "vĩ độ, kinh độ" như 10.48172, 104.99001 hoặc "x -1812 z -679".'); return; }
     // Cho đi tới cả dải 100 m ngoài ranh giới (A6) - còn trước đó, chỉ trong xã.
-    if (!trongXa(ranh, xz[0], xz[1])) { baoBanDo.textContent = t('Điểm đó nằm ngoài ranh giới xã.'); return; }
+    if (!trongVungChoi(ranh, xz[0], xz[1])) { baoBanDo.textContent = t('Điểm đó cách ranh giới xã quá 100 m.'); return; }
     denNoi(xz[0], xz[1]);
     hopBanDo.close();
   });
@@ -1200,7 +1223,7 @@ const khoiDong = async (): Promise<void> => {
     // Vừa kéo / chụm thì KHÔNG dịch chuyển - chỉ một cú chạm gọn (lệch dưới 8 điểm ảnh) mới tính là bấm.
     if (daKeo > 8) return;
     const [x, z] = banDoLon.tuDiemAnh(e.offsetX * anhTl(), e.offsetY * anhTl());
-    if (!trongXa(ranh, x, z)) { baoBanDo.textContent = t('Điểm đó nằm ngoài ranh giới xã.'); return; }
+    if (!trongVungChoi(ranh, x, z)) { baoBanDo.textContent = t('Điểm đó cách ranh giới xã quá 100 m.'); return; }
     denNoi(x, z);
     hopBanDo.close();
   });
@@ -1329,7 +1352,7 @@ const khoiDong = async (): Promise<void> => {
     // (bay nhanh 160 m/giây là trễ vài mét). Không ra khỏi xã: ra ngoài thì giữ vị trí ngang, chỉ đổi độ cao.
     if (bay && !dung) {
       const moi = buocBay(viTriBay, dk.xoay, dk.ngang90, { ngang: vao.ngang, doc: vao.doc, len: vao.nhay, nhanh: vao.chay }, dt, sanTai);
-      if (trongXa(ranh, moi.x, moi.z)) viTriBay.set(moi.x, moi.y, moi.z); else viTriBay.y = Math.max(sanTai(viTriBay.x, viTriBay.z) + 2, moi.y);
+      if (trongVungChoi(ranh, moi.x, moi.z)) viTriBay.set(moi.x, moi.y, moi.z); else viTriBay.y = Math.max(sanTai(viTriBay.x, viTriBay.z) + 2, moi.y);
     }
     // Tham quan tự động: tới giờ thì nhảy sang địa danh kế; trong lúc đó camera tự xoay, người chơi không điều khiển.
     if (tour) {
@@ -1429,7 +1452,7 @@ const khoiDong = async (): Promise<void> => {
           huongDu = { x: -Math.sin(dk.xoay) * tien, z: -Math.cos(dk.xoay) * tien };
         }
         const kq = buocDu(du, dung ? { x: 0, z: 0 } : huongDu, dt, (x, z, y) => Math.max(vl.matDuoi(x, z, y + 0.5), nuoc.mucTai(x, z) ?? -Infinity), !dung && vao.nhay);
-        du = trongXa(ranh, kq.du.x, kq.du.z) ? kq.du : { ...kq.du, x: du.x, z: du.z };
+        du = trongVungChoi(ranh, kq.du.x, kq.du.z) ? kq.du : { ...kq.du, x: du.x, z: du.z };
         if (kq.chamDat) { vl.dichChuyen(du.x, du.y, du.z); du = null; menuCheDo.dongBo(); menuXe.dongBo(); }
       } else {
         // LẶN (đợt 3 Phase 8): đang bơi giữ C thì lặn xuống, phím cách thì nổi lên.
@@ -1451,14 +1474,17 @@ const khoiDong = async (): Promise<void> => {
     viTriTruoc.x = p.x; viTriTruoc.z = p.z;
     if (nhatKy.length < 40) nhatKy.push([Math.round(dt * 1000), Math.round(vl.chan() * 100) / 100, Math.round(caoTai(d, p.x, p.z) * 100) / 100]);
 
-    // Rời xã (mục 3.1): đưa về điểm cuối cùng còn trong ranh giới + cảnh báo.
-    if (trongXa(ranh, p.x, p.z)) {
-      trongLanCuoi = { x: p.x, z: p.z };
-      canhBao.hidden = true;
-    } else {
-      vl.dichChuyen(trongLanCuoi.x, caoTai(d, trongLanCuoi.x, trongLanCuoi.z), trongLanCuoi.z);
-      p = vl.viTri();
-      canhBao.hidden = false;
+    // Ranh giới (đợt 4 Phase A6): được đi ra ngoài xã tối đa 100 m; quá dải đó thì đưa về điểm cuối còn trong vùng chơi.
+    // Cảnh báo hai bậc: chạm ranh -> "Bạn đã tới ranh giới"; ra ngoài -> chữ thu vào tâm rồi bung thành "Bạn đang bên ngoài..."
+    // + viền màn hình nhấp nháy đỏ.
+    {
+      const vr = vungRanh(ranh, p.x, p.z);
+      if (vr !== 'vuot') trongLanCuoi = { x: p.x, z: p.z };
+      else {
+        vl.dichChuyen(trongLanCuoi.x, caoTai(d, trongLanCuoi.x, trongLanCuoi.z), trongLanCuoi.z);
+        p = vl.viTri();
+      }
+      datCanhBaoRanh(vr === 'vuot' ? 'ngoai' : vr);
     }
 
     // Đứng trên đường thì chân ở MẶT ĐƯỜNG (nhô `NANG_DUONG` trên địa hình) - hết cảnh bánh xe chìm vào đường.
@@ -1952,6 +1978,7 @@ const khoiDong = async (): Promise<void> => {
 
   // Đo hiệu năng theo lớp (tools/thu/do-lop.mjs): ẩn từng nhóm con của cảnh rồi xem tam giác giảm bao nhiêu.
   (window as any).__canh = canh;
+  (window as any).__ranh = { vung: (x: number, z: number) => vungRanh(ranh, x, z), kc: (x: number, z: number) => kcToiRanh(ranh, x, z), vong: ranh.vong[0] };
   (window as any).__denXe = () => ({ che: cheDoDen, tam: denChieu.den.distance, cuongDo: denChieu.den.intensity, bong: denChieu.den.castShadow, goi: goiXe ? { loai: goiXe.loai, pha: goiXe.pha } : null });
   // Phép thử trình duyệt (tools/thu/phase-4.mjs): số đo tư thế của nhân vật thật so với mốc của xe đang lái.
   (window as any).__nguoiLai = () => {
