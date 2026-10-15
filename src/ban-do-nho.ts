@@ -161,3 +161,13 @@ export const taoBanDoNho = (khung: HTMLCanvasElement, d: DiaHinh, ranh: RanhGioi
     },
   };
 };
+
+/**
+ * CHỤM HAI NGÓN (đợt 4, Phase A3): một ngón dời từ `a0` sang `a1`, ngón kia đứng ở `b`. Trả hệ số phóng, điểm tâm mới (để phóng
+ * quanh nó) và độ dời của TÂM hai ngón - áp cả hai thì điểm dưới ngón đứng yên: vừa thu phóng vừa kéo được (bản trước chỉ phóng).
+ */
+export const chumHaiNgon = (a0: { x: number; y: number }, a1: { x: number; y: number }, b: { x: number; y: number }): { k: number; cx: number; cy: number; dx: number; dy: number } => {
+  const truoc = Math.hypot(a0.x - b.x, a0.y - b.y);
+  const sau = Math.hypot(a1.x - b.x, a1.y - b.y);
+  return { k: truoc > 4 ? sau / truoc : 1, cx: (a1.x + b.x) / 2, cy: (a1.y + b.y) / 2, dx: (a1.x - a0.x) / 2, dy: (a1.y - a0.y) / 2 };
+};

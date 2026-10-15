@@ -542,7 +542,7 @@ describe('Phase 7 - giao diện: menu thả xuống, biểu tượng nội tuy�
     for (const id of ['ve', 'mo-dich-chuyen', 'mo-cai-dat', 'mo-nhan-vat', 'chup-anh', 'doi-che-do', 'xuong-xe', 'doi-xe', 'doi-camera', 'doi-thoi-tiet', 'an-giao-dien', 'tour']) {
       const the = html.match(new RegExp(`<(a|button)[^>]*id="${id}"[^>]*>(.*?)</(a|button)>`));
       expect(the, id).toBeTruthy();
-      expect(the![2], id).toMatch(/^<svg class="bt"[^>]*aria-hidden="true"[^>]*>.*<\/svg><span class="nhan">[^<]+<\/span>$/);
+      expect(the![2], id).toMatch(/^<svg class="bt[^"]*"[^>]*aria-hidden="true"[^>]*>.*<\/svg><span class="nhan">[^<]+<\/span>$/);
     }
     expect(html).not.toMatch(/<(img|use)[^>]+(src|href)="https?:/);
     // Sáu menu từ đợt 3 (14/10/2026): chế độ (đi bộ / bay), phương tiện, góc nhìn, động tác (Phase 5), câu chào (Phase 16), thời tiết.

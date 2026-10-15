@@ -48,7 +48,8 @@ import {
 } from './loi/nhan-vat';
 import { anhSangLuc, buocGio, chuGio, docCheDoGio, gioThietBi, gioTuUrl, laGioBatDenXe, luuCheDoGio, type CheDoGio } from './loi/thoi-gian';
 import { taoManTai, tongCanTai } from './giao-dien/man-tai';
-import { taoBanDoNho } from './ban-do-nho';
+import { chumHaiNgon, taoBanDoNho } from './ban-do-nho';
+import { gioBuoi, chuToaDo, docToaDo, sangLonLat } from './loi/toa-do';
 import { datDaiChuAnh } from './loi/anh-chup';
 import { ganDieuKhien } from './dieu-khien';
 import { ganTheTab } from './giao-dien/the-tab';
@@ -609,6 +610,8 @@ const khoiDong = async (): Promise<void> => {
   bangTam.hidden = nguonPoi === 'may-chu';
   const trangThai = hoi('#trang-thai');
   const banDo = taoBanDoNho(hoi<HTMLCanvasElement>('#ban-do'), d, ranh, dlNuoc.ho, poi);
+  const [tdLl, tdXz, dhGio, dhBuoi] = [hoi('#toa-do .td-ll'), hoi('#toa-do .td-xz'), hoi('#dong-ho .dh-gio'), hoi('#dong-ho .dh-buoi')];
+  const hudToaDo = { ll: '', xz: '', gio: '' };
   const hop = hoi<HTMLDialogElement>('#dich-chuyen');
   const ds = hoi('#dich-chuyen-ds');
   // Sổ tay: địa danh đã ghé + yêu thích (lưu ở máy). Danh sách dựng lại mỗi lần mở / gõ ô tìm / bấm sao.
@@ -749,6 +752,15 @@ const khoiDong = async (): Promise<void> => {
       .catch(() => window.prompt(t('Liên kết tới vị trí này:'), lk));
   };
   hoi('#chep-vi-tri').addEventListener('click', () => { const q = vl.viTri(); hopCaiDat.close(); chepLienKet(q.x, q.z); });
+  // Bấm vào toạ độ dưới bản đồ nhỏ: chép "vĩ độ, kinh độ" (dán thẳng vào Google Maps / ô Đi tới toạ độ) kèm toạ độ cảnh.
+  hoi('#toa-do').addEventListener('click', () => {
+    const q = vl.viTri();
+    const [kd, vd] = sangLonLat(q.x, q.z, mt.gocUtm);
+    const chu = `${vd.toFixed(5)}, ${kd.toFixed(5)} (x ${Math.round(q.x)}, z ${Math.round(q.z)})`;
+    (navigator.clipboard?.writeText(chu) ?? Promise.reject(new Error('khong co bang tam')))
+      .then(() => bao(t('Đã chép toạ độ.')))
+      .catch(() => window.prompt(t('Toạ độ chỗ bạn đứng:'), chu));
+  });
   // Thoát kẹt (mục 7.2): về điểm MẶC ĐỊNH (trụ sở UBND / cổng khu du lịch) - không về điểm vào, vì điểm vào có thể chính là chỗ
   // đang kẹt mà thiết bị đã ghi nhớ.
   hoi('#thoat-ket').addEventListener('click', () => { denNoi(macDinh.x, macDinh.z); hopCaiDat.close(); });
@@ -988,7 +1000,7 @@ const khoiDong = async (): Promise<void> => {
   const nutTour = hoi('#tour');
   const tienDoTour = hoi('#tour-tien-do');
   const nhanTour = nutTour.querySelector<HTMLElement>('.nhan') ?? nutTour;
-  const dungTour = () => { tour = null; nhanTour.textContent = t('Tham quan tự động'); tienDoTour.hidden = true; };
+  const dungTour = () => { tour = null; nhanTour.textContent = t('Tham quan tự động'); tienDoTour.hidden = true; nutTour.classList.remove('dang-tour'); nutTour.setAttribute('aria-pressed', 'false'); };
   const giamChuyenDong = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   nutTour.hidden = poi.length === 0;
   const batTour = () => {
@@ -996,6 +1008,8 @@ const khoiDong = async (): Promise<void> => {
     tour = taoTour(xepTuyen(poi, { x: q.x, z: q.z }));
     nhanTour.textContent = t('Dừng tham quan');
     tienDoTour.hidden = false;
+    nutTour.classList.add('dang-tour');
+    nutTour.setAttribute('aria-pressed', 'true');
   };
   nutTour.addEventListener('click', () => { if (tour) dungTour(); else batTour(); });
 
@@ -1096,15 +1110,37 @@ const khoiDong = async (): Promise<void> => {
     } else if (ngon.size === 2) {
       const khac = [...ngon.entries()].find(([id]) => id !== e.pointerId)?.[1];
       if (khac) {
-        const truoc = Math.hypot(cu.x - khac.x, cu.y - khac.y);
-        const sau = Math.hypot(moi.x - khac.x, moi.y - khac.y);
-        if (truoc > 4) banDoLon.phong(sau / truoc, ((moi.x + khac.x) / 2) * anhTl(), ((moi.y + khac.y) / 2) * anhTl());
+        // Dời theo TÂM hai ngón rồi phóng quanh tâm mới: vừa thu phóng vừa kéo (đợt 4 Phase A3).
+        const c = chumHaiNgon(cu, moi, khac);
+        banDoLon.keo(c.dx * anhTl(), c.dy * anhTl());
+        banDoLon.phong(c.k, c.cx * anhTl(), c.cy * anhTl());
       }
       daKeo = Infinity;
     }
     ngon.set(e.pointerId, moi);
   });
   const nhaNgon = (e: PointerEvent) => { ngon.delete(e.pointerId); };
+  // Toạ độ dưới con trỏ / ngón tay (đợt 4 Phase A3): rê chuột hoặc chạm giữ trên bản đồ lớn.
+  const bdToaDo = hoi('#bd-toa-do');
+  const hienToaDoBd = (e: PointerEvent) => {
+    const [x, z] = banDoLon.tuDiemAnh(e.offsetX * anhTl(), e.offsetY * anhTl());
+    const [kd, vd] = sangLonLat(x, z, mt.gocUtm);
+    bdToaDo.textContent = `${chuToaDo(kd, vd, document.documentElement.lang === 'en')} · x ${Math.round(x)} z ${Math.round(z)}`;
+    bdToaDo.hidden = false;
+  };
+  khungLon.addEventListener('pointermove', (e) => { if (ngon.size <= 1) hienToaDoBd(e); });
+  khungLon.addEventListener('pointerdown', hienToaDoBd);
+  khungLon.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') bdToaDo.hidden = true; });
+  hoi<HTMLFormElement>('#bd-di-toi').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const o = hoi<HTMLInputElement>('#bd-o-toa-do');
+    const xz = docToaDo(o.value, mt.gocUtm);
+    if (!xz) { baoBanDo.textContent = t('Không đọc được toạ độ. Gõ "vĩ độ, kinh độ" như 10.48172, 104.99001 hoặc "x -1812 z -679".'); return; }
+    // Cho đi tới cả dải 100 m ngoài ranh giới (A6) - còn trước đó, chỉ trong xã.
+    if (!trongXa(ranh, xz[0], xz[1])) { baoBanDo.textContent = t('Điểm đó nằm ngoài ranh giới xã.'); return; }
+    denNoi(xz[0], xz[1]);
+    hopBanDo.close();
+  });
   khungLon.addEventListener('pointerup', nhaNgon);
   khungLon.addEventListener('pointercancel', nhaNgon);
   khungLon.addEventListener('wheel', (e) => {
@@ -1120,6 +1156,7 @@ const khoiDong = async (): Promise<void> => {
     hopBanDo.close();
   });
   const giuaAnh = (): [number, number] => [khungLon.width / 2, khungLon.height / 2];
+  (window as any).__bdLon = () => ({ k: banDoLon.doPhong(), tam: banDoLon.tuDiemAnh(...giuaAnh()) });
   hoi('#bd-phong-to').addEventListener('click', () => banDoLon.phong(1.6, ...giuaAnh()));
   hoi('#bd-thu-nho').addEventListener('click', () => banDoLon.phong(1 / 1.6, ...giuaAnh()));
   hoi('#bd-ve-giua').addEventListener('click', () => { const q = vl.viTri(); banDoLon.datTam(q.x, q.z, Math.max(3, banDoLon.doPhong())); });
@@ -1724,6 +1761,16 @@ const khoiDong = async (): Promise<void> => {
       }, 'image/png');
     }
     banDo.ve(p.x, p.z, huongNv);
+    // Toạ độ + đồng hồ dưới bản đồ nhỏ (đợt 4 Phase A3): ghi lại DOM chỉ khi chữ đổi.
+    {
+      const [kd, vd] = sangLonLat(p.x, p.z, mt.gocUtm);
+      const ll = chuToaDo(kd, vd, document.documentElement.lang === 'en');
+      const xz = `x ${Math.round(p.x)} · z ${Math.round(p.z)}`;
+      if (ll !== hudToaDo.ll) { hudToaDo.ll = ll; tdLl.textContent = ll; }
+      if (xz !== hudToaDo.xz) { hudToaDo.xz = xz; tdXz.textContent = xz; }
+      const g = gioBuoi(gio);
+      if (g.hhmm !== hudToaDo.gio) { hudToaDo.gio = g.hhmm; dhGio.textContent = g.hhmm; dhBuoi.textContent = t(g.buoi); }
+    }
     if (hopBanDo.open) banDoLon.ve(p.x, p.z, huongNv);
 
     khung1s += 1;

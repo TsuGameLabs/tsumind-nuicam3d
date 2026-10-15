@@ -103,6 +103,15 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Kéo từng nút tới chỗ bạn muốn. Chọn một nút để đổi cỡ và độ mờ.': 'Drag each button where you want it. Select a button to change its size and opacity.',
   'Bộ nút đang chỉnh': 'Button set being edited', 'Bộ nút đi bộ': 'Walking buttons', 'Bộ nút lái xe (kiểu nút)': 'Driving buttons (button style)',
   'Cỡ': 'Size', 'Độ mờ': 'Opacity', 'Nút này về mặc định': 'Reset this button', 'Tất cả về mặc định': 'Reset all', 'Huỷ': 'Cancel', 'Lưu': 'Save', 'Đang chọn': 'Selected',
+  // --- Toạ độ, đồng hồ, bản đồ lớn (đợt 4, Phase A3)
+  'Đi tới toạ độ': 'Go to coordinates', 'Đi tới': 'Go',
+  'Kéo để di chuyển, lăn chuột hoặc chụm hai ngón để phóng to và kéo cùng lúc. Rê chuột hoặc chạm giữ để xem toạ độ. Bấm một điểm trong ranh giới để dịch chuyển tới đó.':
+    'Drag to move; scroll or pinch to zoom and pan at once. Hover or touch and hold to see coordinates. Click a point inside the boundary to go there.',
+  'Toạ độ chỗ bạn đứng - bấm để chép': 'Your coordinates - click to copy', '10.48172, 104.99001': '10.48172, 104.99001',
+  'Đã chép toạ độ.': 'Coordinates copied.', 'Toạ độ chỗ bạn đứng:': 'Your coordinates:',
+  'Không đọc được toạ độ. Gõ "vĩ độ, kinh độ" như 10.48172, 104.99001 hoặc "x -1812 z -679".':
+    'Could not read the coordinates. Type "latitude, longitude" like 10.48172, 104.99001 or "x -1812 z -679".',
+  'Sáng': 'Morning', 'Trưa': 'Noon', 'Chiều': 'Afternoon', 'Tối': 'Evening', 'Đêm': 'Night',
   // --- Hướng dẫn
   'Hướng dẫn nhanh': 'Quick guide',
   'Đi: W A S D hoặc phím mũi tên. Chạy: Shift. Nhảy: phím cách.': 'Move: W A S D or the arrow keys. Run: Shift. Jump: space bar.',

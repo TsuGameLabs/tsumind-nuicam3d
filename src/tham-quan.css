@@ -362,3 +362,23 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 #minh-hoa-nut { display: block; width: 100%; max-width: 20rem; margin: 0.4rem 0; border-radius: var(--bo-nho); background: var(--nen-3); }
 #vung:not(.chinh-nut) [data-nut][hidden] { display: none !important; }
 #chinh-nut-bang .cn-luu { background: var(--chinh); color: #fff; font-weight: 600; border: 0; }
+
+/* ---- DOT 4 Phase A3: toa do + dong ho duoi ban do nho, toa do tren ban do lon, nut tham quan noi bat. */
+#toa-do, #dong-ho { pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; margin: 0; padding: 0.2rem 0.5rem; border: 0; border-radius: var(--bo-nho); background: var(--kinh); color: var(--chu); font: 600 0.72rem/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-align: right; cursor: copy; }
+#toa-do .td-xz { font-weight: 400; opacity: 0.75; }
+#dong-ho { flex-direction: row; align-items: center; gap: 0.35rem; cursor: default; font-family: inherit; font-size: 0.8rem; }
+#dong-ho .bt { width: 1rem; height: 1rem; }
+#dong-ho .dh-gio { font-variant-numeric: tabular-nums; }
+#dong-ho .dh-buoi { font-weight: 400; opacity: 0.8; }
+#vung.thap #toa-do .td-xz { display: none; }
+#bd-toa-do { position: absolute; left: 0.4rem; bottom: 0.4rem; margin: 0; padding: 0.2rem 0.5rem; border-radius: var(--bo-nho); background: rgb(15 23 42 / 0.82); color: #f8fafc; font: 600 0.75rem/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; pointer-events: none; }
+.bd-di-toi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.4rem 0; }
+.bd-di-toi input { flex: 1 1 11rem; min-height: 2.2rem; padding: 0.2rem 0.5rem; border: 1px solid var(--nen-3); border-radius: var(--bo-nho); background: var(--nen-2, var(--nen)); color: var(--chu); font: inherit; }
+.bd-di-toi button { min-height: 2.2rem; }
+.o-tour { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
+#tour .bt-dung { display: none; }
+#tour { background: rgb(21 128 61 / 0.85); color: #fff; }
+#tour.dang-tour { background: rgb(185 28 28 / 0.92); box-shadow: 0 0 0 2px rgb(254 202 202 / 0.7); }
+#tour.dang-tour .bt-chay { display: none; }
+#tour.dang-tour .bt-dung { display: block; }
+#tour-tien-do { font-weight: 600; }
