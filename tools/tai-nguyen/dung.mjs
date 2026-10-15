@@ -27,7 +27,11 @@ import sharp from 'sharp';
 const GOC = resolve(process.env.TN_GOC ?? 'tai-nguyen-goc/models');
 const RA = resolve(process.env.TN_RA ?? 'public/models');
 const PHIEN_BAN = 1;
-const BASISU = process.env.BASISU ?? [join(process.env.HOME ?? '', 'tools/basisu/usr/bin/basisu'), '/usr/bin/basisu'].find((p) => existsSync(p));
+// KTX2 TẮT MẶC ĐỊNH (16/10/2026, đo trên production): bộ giải mã Basis (Emscripten + embind) tạo hàm từ CHUỖI trong worker -> CSP
+// `script-src 'self' 'wasm-unsafe-eval'` của trang chặn ('unsafe-eval' không được phép), trang treo ở màn tải. Máy dev không có CSP nên
+// không thấy. Không nới CSP (làm yếu bảo mật - đợt G); giữ ảnh WebP trong tệp (EXT_texture_webp), Meshopt vẫn chạy (không cần eval).
+// Bật lại bằng TN_KTX2=1 CHỈ khi đã có bộ giải mã không cần eval và đã thử trên bản phát hành có CSP.
+const BASISU = process.env.TN_KTX2 === '1' ? process.env.BASISU ?? [join(process.env.HOME ?? '', 'tools/basisu/usr/bin/basisu'), '/usr/bin/basisu'].find((p) => existsSync(p)) : undefined;
 
 await MeshoptEncoder.ready;
 await MeshoptDecoder.ready;
@@ -53,7 +57,7 @@ const tenHoatAnh = (doc) => doc.getRoot().listAnimations().map((a) => a.getName(
 
 const tep = (await readdir(GOC)).filter((f) => f.endsWith('.glb')).sort();
 if (!tep.length) throw new Error(`Không có tệp thô trong ${GOC} - chạy npm run mo-hinh trước.`);
-if (!BASISU) console.warn('⚠️  Không thấy basisu: giữ ảnh WebP (chỉ nén hình học). Xem đầu tệp này để cài bản di động.');
+if (!BASISU) console.warn('KTX2 tắt (TN_KTX2 != 1) hoặc thiếu basisu: giữ ảnh WebP, chỉ nén hình học.');
 
 // Xoá bản có hash cũ (giữ tệp không phải mô hình nếu có).
 for (const f of await readdir(RA)) if (/^.+\.[0-9a-f]{8}\.glb$/.test(f) || (f.endsWith('.glb') && tep.includes(f))) await rm(join(RA, f));

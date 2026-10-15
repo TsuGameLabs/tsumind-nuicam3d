@@ -18,11 +18,14 @@ describe('manifest + tệp phát hành', () => {
     // Không còn tệp tên trần trong public/models.
     expect(readdirSync('public/models').filter((f) => f.endsWith('.glb') && !/\.[0-9a-f]{8}\.glb$/.test(f))).toEqual([]);
   });
-  it('tệp phát hành dùng Meshopt + lượng tử hoá; ảnh nhân vật là KTX2', () => {
+  it('tệp phát hành dùng Meshopt + lượng tử hoá; KHÔNG dùng KTX2 (bộ giải mã Basis cần eval - CSP chặn, trang treo trên production)', () => {
     const doc = (p: string) => { const b = readFileSync(p); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()); };
     const nv = doc(`public${manifest.tep['nhan-vat-nu'].duong}`);
-    expect(nv.extensionsRequired).toEqual(expect.arrayContaining(['EXT_meshopt_compression', 'KHR_mesh_quantization', 'KHR_texture_basisu']));
-    expect(new Set(nv.images.map((i: { mimeType: string }) => i.mimeType))).toEqual(new Set(['image/ktx2']));
+    expect(nv.extensionsRequired).toEqual(expect.arrayContaining(['EXT_meshopt_compression', 'KHR_mesh_quantization']));
+    expect(nv.extensionsUsed ?? []).not.toContain('KHR_texture_basisu');
+    const csp = readFileSync('public/_headers', 'utf8').split('\n').find((d) => d.trim().startsWith('Content-Security-Policy:')) ?? '';
+    expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval'");
+    expect(csp).not.toContain("'unsafe-eval'");
     const tong = (Object.values(manifest.tep) as Array<{ co: number; coTho: number }>).reduce((a, v) => [a[0] + v.co, a[1] + v.coTho], [0, 0]);
     expect(tong[0] / tong[1]).toBeLessThan(0.6); // giảm >= 40% (nghiệm thu R2)
   });

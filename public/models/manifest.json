@@ -1,6 +1,5 @@
 {
  "phienBan": 1,
- "tao": "2026-10-15",
  "tep": {
   "cay-rung": {
    "duong": "/models/cay-rung.cfbc92d4.glb",
@@ -80,15 +79,15 @@
    "hoatAnh": 0
   },
   "nhan-vat-nam": {
-   "duong": "/models/nhan-vat-nam.c3881887.glb",
-   "co": 1856104,
+   "duong": "/models/nhan-vat-nam.4ae104ca.glb",
+   "co": 1669976,
    "coTho": 2954572,
    "tamGiac": 30554,
    "hoatAnh": 34
   },
   "nhan-vat-nu": {
-   "duong": "/models/nhan-vat-nu.870f2e7b.glb",
-   "co": 1894324,
+   "duong": "/models/nhan-vat-nu.58aab024.glb",
+   "co": 1723948,
    "coTho": 3045228,
    "tamGiac": 30305,
    "hoatAnh": 34
