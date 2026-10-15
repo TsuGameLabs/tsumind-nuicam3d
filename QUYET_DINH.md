@@ -52,3 +52,22 @@ Bảng đầy đủ và kế hoạch 17 phase: `KE_HOACH_NANG_CAP_14_10_DOT_3.md
 | Nội thất, cầu thang | Trụ sở UBND xã trước, đánh giá rồi mới nhân rộng | |
 | Camera chạm vách | Trượt sát nhân vật, vẫn xoay 360 độ | Không dừng xoay ở vách. |
 | Toàn màn hình iPhone | Chỉ được qua "Thêm vào Màn hình chính" (manifest `display: fullscreen`) | Giới hạn của Safari, không phải của trang. |
+
+## Quyết định đợt 4 ngày 15/10/2026 (người quản lý dự án chốt qua hỏi đáp)
+
+Bảng đầy đủ (Q1-Q13), kiến trúc đích và 33 phase: `KE_HOACH_TONG_THE_DOT_4.md` mục 2-4. Tóm tắt:
+
+| Mục | Chốt 15/10/2026 |
+|---|---|
+| Máy chủ trò chơi | Cloudflare Workers + D1 + R2 trong repo này; TÁCH khỏi backend ubnd (không dùng Supabase thứ hai). |
+| Studio (World Editor + nội dung + giám sát) | Tên miền con riêng (đề xuất `studio3d.xanuicam.vn`) sau Cloudflare Access + vai trò trong app. |
+| Chống sao chép | Mức cân bằng: vệ sinh bản build, chặn chuột phải/bôi đen trên vùng chơi, watermark; DevTools chỉ ghi nhận, không khoá. |
+| Thứ tự | A lối chơi -> B nhân vật v2 -> C tách máy chủ -> D editor/NPC/vi phạm -> E tài khoản/điểm/offline -> F chụp/quay -> G bảo mật/giám sát/đóng gói. |
+| Đăng nhập | Google trước; Zalo + Facebook khi có khoá. Khách luôn chơi được. |
+| Trích luật | Bắt buộc duyệt bởi vai trò "Thẩm định pháp lý" trước khi xuất bản. |
+| Giám sát | IP lưu 30 ngày rồi băm; mã thiết bị ngẫu nhiên + tên tự đặt; tự tạm khoá theo ngưỡng; có kháng nghị + Chính sách riêng tư. |
+| Dữ liệu cms/map-3d | Chép một lần sang D1 rồi cắt khỏi ubnd. |
+| Điểm thưởng | Chỉ vật phẩm trong game, không quà thật. |
+| Phát hành | PWA trước; APK + Tauri tải thẳng ở cuối; không lên cửa hàng ứng dụng. |
+| Lưu cục bộ | Kho trình duyệt + thư mục thật (File System Access) khi trình duyệt hỗ trợ. |
+| Nhân vật v2 | Blender tự động + CC0 (MPFB2); người dùng duyệt ảnh từng vòng. |

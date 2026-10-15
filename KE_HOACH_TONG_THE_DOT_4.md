@@ -1,0 +1,363 @@
+# Kế hoạch tổng thể đợt 4 - trò chơi 3D xã Núi Cấm (15/10/2026)
+
+Nguồn: yêu cầu của người dùng ngày 15/10/2026 (12 nhóm việc) + 8 tài liệu gợi ý lưu ở máy người dùng
+`C:\Users\devng\Downloads\` (KHÔNG commit, là bản nháp của người dùng):
+
+| Tài liệu gợi ý | Phần được dùng trong kế hoạch này |
+|---|---|
+| `20261014-ke-hoach-phat-trien-he-thong-tao-hinh-nhan-vat-3d-dac-trung-nguoi-viet-nam.md` | Đợt B |
+| `20261014-world-editor-3d-xanuicam.md` | Đợt C, D |
+| `20261014-ke-hoach-sso-offline-game-3d-xanuicam.md` | Đợt E |
+| `20261014-ke-hoach-photo-cinema-mode.md` | Đợt F |
+| `20261014-KE-HOACH-BAO-MAT-WORLD-EDITOR-3D-XANUICAM.md` + `20260912-huong-dan-che-giau-comment-production.md` (gốc repo ubnd) | Đợt G, và cổng bảo mật xuyên suốt |
+| `20261014-KE-HOACH-TONG-THE-GAME-3D-XANUICAM-v4.md`, `20261015-ke-hoach-tong-the-game-3d-xanuicam-v4.md`, `20261015-KE-HOACH-BAO-MAT-WORLD-EDITOR-3D-XANUICAM.md` | Đợt D (NPC, câu hỏi, luật, vi phạm), Đợt E (điểm) |
+
+Tệp này THAY THẾ phần mâu thuẫn của 8 tài liệu trên. Các tài liệu đó viết khi CHƯA xem mã (ai cũng hỏi "Three.js hay Babylon?",
+"hiện trạng mã ra sao?"), nên giả định của chúng phải đối chiếu với mục 1 trước khi làm theo.
+
+## 0. Cách làm việc - đọc trước mỗi phiên
+
+Mỗi PHASE = MỘT phiên. Phiên mới đọc: **mục 0-3 của tệp này** + `QUYET_DINH.md` + đúng mục phase của mình + phiếu bàn giao
+(`./agents.sh inbox agent-tong` ở repo `xanuicam/ubnd`). Phase đụng Blender đọc thêm `tools/blender/README.md`; phép thử trình
+duyệt đọc đầu `tools/thu/chung.mjs`. Đừng nạp lại 8 tài liệu gợi ý - phần cần thiết đã chép vào đây.
+
+Cuối mỗi phase, theo đúng thứ tự:
+1. `npm run type-check` + `npm test` xanh; phép thử trình duyệt của phase (`tools/thu/dot4-<phase>.mjs`) xanh.
+2. Commit (Conventional Commits, gạch nối ASCII), push nhánh, merge vào `main` (đã uỷ quyền - mục 2, Q13).
+3. Phát hành: `npm run build && npx wrangler pages deploy dist --project-name ubnd-3d --branch main` (push KHÔNG tự deploy -
+   Pages `ubnd-3d` là kiểu tải thẳng). Đo bản đang phục vụ bằng tệp chỉ có ở bản mới, đừng tin mã 200.
+4. Ghi một dòng vào bảng **Tiến độ** (mục 6): đã làm gì, gốc rễ lỗi tìm ra, BẪY gặp phải, số phép thử.
+5. Tắt mọi tiến trình nền của mình: vite (`fuser -k 3008/tcp`), Blender, Chromium không đầu, Monitor.
+6. Nhả lock: `./agents.sh unlock "agent-tong · ban-do-3d · <Phase>"` (mẫu HẸP - lệnh khớp chuỗi con).
+7. Ghi PHIẾU BÀN GIAO cho phase kế vào mục 7 của tệp này (nguồn chính, commit cùng mã). Thêm bản sao: `./agents.sh handoff agent-tong agent-tong "ban-do-3d <Phase kế>" "<việc còn lại + bẫy>"`, rồi
+   commit `AGENTS_LOG.md` ở repo ubnd ngay (dòng nhật ký chưa commit sẽ mất khi agent khác gộp main).
+8. Báo người dùng và gợi ý đóng phiên.
+
+Đầu phiên: `./agents.sh lock "agent-tong · ban-do-3d · <Phase>"`. Phase nào đụng repo ubnd (C4) thì lock ĐÚNG tệp ở ubnd và theo
+mọi luật của `CLAUDE.md` bên đó (verify-local, không push thẳng main).
+
+## 1. Hiện trạng thật (đo ngày 15/10/2026)
+
+- **Repo riêng `xanuicam/ban-do-3d`**, nhánh `main` = `319ede3`. Gồm three.js 0.170, Rapier 0.14 (WASM), TypeScript 5.6, Vite 5,
+  Vitest. KHÔNG React, KHÔNG monorepo. Hai trang: `index.html` (giới thiệu tĩnh) + `tham-quan.html`. `src/main.ts` 1.774 dòng là vòng lặp + HUD.
+- `src/loi/` là lõi thuần (không three.js/DOM), có test chạy trên dữ liệu thật của xã. `src/the-gioi/` là lớp three.js,
+  `src/giao-dien/` là HUD/menu.
+- Dữ liệu sinh từ nguồn mở bằng script: DEM Copernicus (lưới 590 x 325, bước 30 m, phủ 17,7 x 9,75 km, rộng hơn ranh giới xã),
+  Sentinel-2, OSM (đường, nhà, hồ, địa danh, cáp treo). Mô hình dựng bằng Blender chạy ngầm (`tools/blender/`, MPFB2/MakeHuman CC0).
+- Đã có: ba mức đồ hoạ, ngày đêm, ba kiểu thời tiết, xe 7 loại (IK người lái), bay tự do + thả dù cơ bản, bơi/lặn, đám đông + giao thông,
+  nhiều người chơi (Worker `workers/phong`, Durable Objects SQLite), album IndexedDB, `public/sw.js` bộ đệm ngoại tuyến cơ bản,
+  bản đồ lớn thu phóng 1-12 lần, hai ngôn ngữ.
+- **Máy chủ dữ liệu đang nằm trong hệ thống điều hành của xã**: `quantri.xanuicam.vn/cms/map-3d` + backend `ubnd`
+  (`backend/src/modules/banDo3d/`, migration 223 `dia_danh`, 224 `don_vi_3d`, 227 `cau_hinh_3d`). Trò chơi đọc
+  `GET /api/ban-do-3d/public?kem=don-vi` qua Pages Function `functions/api/[[path]].js`. Bảng 224 đọc THẲNG `cms.don_vi_ban_do`
+  của `/cms/ban-do`. Đây là chỗ phải tách (đợt C).
+- Phát hành: `wrangler pages deploy` lên Pages `ubnd-3d`. GitHub Actions KHÔNG chạy được (billing), nên đừng đặt bước nào sống còn vào CI.
+- Lỗi Telex (yêu cầu 1): `src/dieu-khien.ts` đã đọc `e.code` (đúng hướng). Thủ phạm là Unikey/EVKey/bộ gõ của hệ điều hành chặn
+  W/A/S/D ở tầng hệ điều hành (W -> "ư", S -> dấu sắc, D -> "đ"), gửi phím thay thế (VK_PACKET, `e.key === 'Process'`,
+  `keyCode 229/231`, `e.code` rỗng). Trình duyệt nhận `keyup` sớm hoặc mất `keydown` lặp, nên nhân vật khựng. Sửa ở phase A1.
+
+## 2. Quyết định đã chốt với người dùng (15/10/2026, hỏi đáp)
+
+| # | Câu hỏi | Chốt |
+|---|---|---|
+| Q1 | Máy chủ + CSDL của trò chơi | **Cloudflare Workers + D1 (SQLite) + R2**, mã nằm trong repo này (`workers/`). Bỏ đề xuất "Supabase thứ hai + Edge Functions" của các tài liệu gợi ý: Supabase miễn phí tự tạm dừng sau 7 ngày, thêm nhà cung cấp; Workers không ngủ đông, đã dùng cho phòng chơi. Đăng nhập tự viết trên Worker. |
+| Q2 | Trang quản trị / World Editor / Content Studio | **Tên miền con RIÊNG** (đề xuất `studio3d.xanuicam.vn`, Pages project `ubnd-3d-studio`; người dùng đổi tên được tới trước phase C3) + **Cloudflare Access** (Zero Trust miễn phí tới 50 người, OTP email) chặn ở biên + phân quyền vai trò trong app. Mã editor KHÔNG BAO GIỜ nằm trong gói của trò chơi. |
+| Q3 | Chống sao chép / DevTools cho trò chơi | **Mức cân bằng**: xoá comment/console/sourcemap, làm rối mã CÓ CHỌN LỌC, chặn chuột phải/bôi đen/kéo ảnh trên vùng chơi và HUD, watermark ảnh chụp; phát hiện DevTools CHỈ ghi nhận + báo máy chủ, không khoá người chơi. KHÔNG chặn F12, KHÔNG bẫy `debugger` (vượt qua trong 1 phút, báo nhầm, làm nặng máy yếu - chính tài liệu bảo mật mục 0 và 5.5 kết luận vậy). Phím Alt+F, menu trình duyệt KHÔNG chặn được về kỹ thuật. |
+| Q4 | Thứ tự | **Lối chơi trước**: A lối chơi -> B nhân vật v2 -> C tách máy chủ -> D editor + NPC + vi phạm -> E đăng nhập + điểm + offline -> F chụp ảnh/quay phim -> G bảo mật + giám sát + đóng gói. Ngoại lệ có chủ đích: lớp bảo mật của studio (Access + vai trò + nhật ký) làm NGAY ở C3, không đợi G. |
+| Q5 | Đăng nhập | **Google trước** (đợt E1); Zalo + Facebook viết mã sẵn, bật khi người dùng có khoá ứng dụng (E4). Khách luôn chơi được, đăng nhập là tuỳ chọn. |
+| Q6 | Trích luật trong câu hỏi / thông báo vi phạm | **Bước duyệt pháp lý BẮT BUỘC**: vai trò "Thẩm định pháp lý" (cán bộ Tư pháp / Công an xã do người dùng chỉ định). Câu nào gắn điều luật thì chưa được người này duyệt sẽ không xuất bản được. Agent chỉ soạn bản nháp. Luật có phiên bản + hiệu lực từ/đến. Lưu ý: NĐ 100/2019 đã bị **NĐ 168/2024** thay thế từ 01/01/2025, mọi ví dụ trong tài liệu gợi ý là minh hoạ chưa thẩm định. |
+| Q7 | Giám sát tài khoản / thiết bị / IP | **Đầy đủ, có thông báo và hạn lưu**: IP lưu rõ 30 ngày rồi chỉ giữ bản băm; mã thiết bị NGẪU NHIÊN (không vân tay trình duyệt) + tên tự đặt kiểu "Chrome trên Android #A7F2", người chơi đổi được; tự tạm khoá khi bị nhiều người tố cáo / vượt ngưỡng spam; quản trị viên chặn, khoá, yêu cầu giải trình; có trang Chính sách riêng tư (NĐ 13/2023) + nút kháng nghị. |
+| Q8 | Dữ liệu cũ ở `quantri./cms/map-3d` | **Chép một lần rồi cắt hẳn**: chép địa danh, cấu hình 3D, câu CSKV, thông tin đơn vị (tên, địa chỉ, giờ; SĐT chỉ của đơn vị đã bật hiện) sang D1. Từ đó sửa ở studio, không liên quan `/cms/ban-do`. Chạy song song một thời gian, rồi gỡ menu + tuyến + bảng ở ubnd (phase C4). |
+| Q9 | Điểm thưởng dùng vào đâu | **Chỉ vật phẩm trong game** (trang phục, loại dù, phương tiện, danh hiệu, xếp hạng chỉ tính điểm đã xác minh). Không có cuộc thi quà thật, nên không cần bộ câu hỏi chỉ-online và quy chế thi. |
+| Q10 | Kênh phát hành | **PWA trước** (0 đồng, iPhone qua "Thêm vào Màn hình chính"); APK Android + bộ cài Tauri tải thẳng từ trang của xã ở phase G4. Không lên Google Play / App Store trong đợt này. |
+| Q11 | Lưu tài nguyên trên thiết bị | Kho của trình duyệt (Cache Storage + OPFS + IndexedDB, `storage.persist()`, trang quản lý dung lượng) **+ thư mục THẬT khi trình duyệt cho phép** (File System Access trên Chrome/Edge máy tính: chọn thư mục lưu ảnh/video/gói tài nguyên). Safari, Firefox và điện thoại không có API này nên dùng kho trình duyệt. Ảnh/video người chơi KHÔNG tải lên máy chủ. |
+| Q12 | Tạo hình nhân vật v2 | **Tiếp tục Blender tự động + CC0** (MPFB2), mở rộng pipeline hiện có. Không dùng MetaHuman (giấy phép gắn Unreal). Người dùng duyệt ảnh "giống người Việt" sau mỗi vòng. |
+| Q13 | Uỷ quyền commit/push/merge/phát hành | **UỶ QUYỀN TOÀN BỘ đợt 4 (16/10/2026)**: agent tự làm lần lượt mọi phase tới hết kế hoạch, tự commit / push / PR / merge / `wrangler deploy`. Ở repo ubnd (C2, C4) vẫn theo đủ luật `CLAUDE.md` bên đó: nhánh + PR, `verify-local.sh --push` xanh trước khi merge, không push thẳng main. |
+
+## 3. Kiến trúc đích (điều chỉnh tài liệu gợi ý cho đúng hệ thống)
+
+```
+3d.xanuicam.vn (Pages ubnd-3d)            studio3d.xanuicam.vn (Pages ubnd-3d-studio)
+  trò chơi: apps/game                       World Editor + Content Studio + Giám sát: apps/studio
+  /api/* -> Pages Function                  sau Cloudflare Access (OTP email, <= 50 người)
+        |  service binding                        |  service binding (JWT của Access + vai trò)
+        v                                         v
+  workers/api  (Worker, router nhỏ, kiểm schema mọi đầu vào, rate limit)
+     |-- D1 `ban-do-3d`: nội dung (địa danh, đơn vị, NPC, câu hỏi, luật), thế giới (lớp sửa đè, bản nháp / xuất bản / ảnh chụp),
+     |                   người chơi (tài khoản, thiết bị, phiên), sổ cái điểm, tố cáo, nhật ký quản trị
+     |-- R2 `ban-do-3d`: gói thế giới / gói nội dung đã xuất bản (tên có hash), mô hình do studio tải lên
+     `-- Cron Trigger: băm IP quá 30 ngày, tổng hợp xếp hạng, sao lưu D1 -> R2
+  workers/phong (đã có): phòng nhiều người chơi, Durable Objects
+```
+
+Điều chỉnh so với tài liệu gợi ý:
+1. **Không đập đi xây lại thành monorepo `apps/packages` một lần.** Chuyển dần sang npm workspaces ở phase D1:
+   `packages/loi` (lõi thuần hiện có), `packages/the-gioi` (lớp three.js), `apps/game`, `apps/studio`, `workers/api`, `workers/phong`.
+   Studio import CHÍNH mã dựng hình của game, đúng nguyên tắc "một engine" của tài liệu World Editor.
+2. **Thế giới = dữ liệu sinh từ nguồn mở + LỚP SỬA ĐÈ.** Đường, nhà, cây, địa hình hiện SINH TỪ OSM/DEM bằng script. Studio không
+   thay thế chúng mà lưu lớp sửa đè (đổi tên đường, đổi mặt bê tông, thêm gờ giảm tốc, nâng/hạ ô địa hình, thêm vật thể, vẽ vùng)
+   theo ô 256 m, có `draft -> chơi thử -> publish -> rollback`. Chạy lại script OSM không xoá công sức biên tập.
+   Định danh đối tượng sinh = OSM id + loại, để lớp sửa đè bám đúng đối tượng sau khi dựng lại.
+3. **Không Zod/React cho game.** Game giữ TypeScript thuần (gói tải nhỏ). Studio được dùng UI framework nhẹ (Preact hoặc Lit, chốt ở
+   C3), lược đồ kiểm bằng hàm TS thuần dùng chung với Worker. Lý do: mỗi kB thêm vào game là thời gian tải trên điện thoại yếu.
+4. **Không GitHub Actions.** Kiểm tra trước phát hành chạy ở máy: `npm run kiem-tra-phat-hanh` (type-check + test + build + quét bản build
+   theo mục G1) và ghi dấu như `verify-local` của ubnd.
+5. **Agent AI dựng cảnh = CLI tạo đề xuất JSON**, không chạy mã: `tools/studio-cli` kiểm lược đồ rồi gửi vào hàng chờ duyệt của studio
+   bằng khoá riêng cho agent (vai trò "Agent", chỉ được ghi vào khu nháp). Người duyệt trong studio mới được áp dụng. Mô hình AI nếu cần thì
+   chỉ dùng Gemini bậc miễn phí (quyết định 16/09 ở repo ubnd).
+6. **Điểm do máy chủ quyết.** Máy khách chấm tạm để phản hồi ngay (kể cả offline), gửi hành động thô qua Outbox idempotent, Worker
+   chấm lại. Gói câu hỏi offline chỉ mang `answerHash` (HMAC theo bản phát hành). Người rành kỹ thuật vẫn dò được đáp án: chấp nhận được vì
+   điểm chỉ đổi vật phẩm trong game (Q9).
+
+## 4. Các đợt và phase
+
+Cỡ: S = nửa phiên, M = một phiên, L = phiên dài (có thể tách đôi khi làm). Mỗi phase ghi: VIỆC, CÁCH LÀM, NGHIỆM THU.
+
+### ĐỢT A - Lối chơi, điều khiển, giao diện (chỉ repo này)
+
+**A1 - Nhập liệu chống bộ gõ + khung Cài đặt dạng thẻ (M)**
+- Telex/IME: bảng phím đọc `e.code`; khi `e.code` rỗng hoặc `e.key === 'Process'` thì suy từ `e.keyCode` (87/65/83/68...). Bỏ qua
+  `keyCode 231` (VK_PACKET), `isComposing`. Nhả phím có độ trễ 90 ms và huỷ nếu `keydown` lặp tới ngay (bộ gõ chèn `keyup` giả giữa chuỗi lặp).
+  Xoá hết phím khi `blur` / `visibilitychange`. Canvas luôn giữ tiêu điểm (không để ô nhập nào giữ tiêu điểm khi đang chơi).
+  Áp cho MỌI phím chữ (B, C, E, G, H, M, Q, T, V, X cũng bị bộ gõ chặn).
+- "Đậm" -> "Ú" (`NHAN_DANG`, bản dịch tiếng Anh giữ "Sturdy" hoặc "Chubby" - chốt khi làm).
+- Cài đặt thành hộp có THẺ BÊN TRÁI (điện thoại: thẻ thành dải biểu tượng dọc): Đồ hoạ · Âm thanh · Điều khiển · Nút cảm ứng ·
+  Giao diện · Tài khoản (khung trống, dùng ở E1) · Dữ liệu & riêng tư · Ngôn ngữ. Nút Cài đặt dùng biểu tượng BÁNH RĂNG.
+- Nghiệm thu: phép thử phát chuỗi sự kiện bộ gõ giả (keydown W -> keyup W giả -> keydown repeat) mà nhân vật đi liên tục; hộp thoại
+  thẻ chạy bằng bàn phím + cảm ứng màn dọc/ngang; xin người dùng thử với Unikey/EVKey trên máy thật.
+
+**A2 - Tuỳ biến nút cảm ứng + làm gọn giao diện (M)**
+- Thẻ "Nút cảm ứng": màn chỉnh bố cục vẽ hình minh hoạ đúng nút thật (cần điều khiển tròn, kiểu mũi tên, nút Nhảy/Chạy/...), kéo để
+  đổi vị trí, thanh trượt cỡ + độ mờ từng nút, nút "Khôi phục mặc định", xem trước bố cục sau khi lưu. Lưu theo thiết bị, tách màn dọc / ngang.
+- Thẻ "Giao diện": bật "Làm gọn giao diện" -> các biểu tượng góc trái / góc phải gom vào nút `≡` trái / phải (mở thành dải, bấm ngoài thì đóng).
+- Nút theo ngữ cảnh (dùng chung một bảng trạng thái, A4/A5 dùng lại): bay -> "Chạy" thành "Thả dù", "Nhảy" thành "Đáp đất ngay";
+  lái xe -> "Chạy nhanh" thành "Đèn cos/pha".
+- Nghiệm thu: kéo nút giữa màn hình, lưu, nạp lại vẫn đúng chỗ; làm gọn bật/tắt không mất chức năng nào.
+
+**A3 - HUD toạ độ, giờ trò chơi, bản đồ lớn, tham quan (M)**
+- Dưới bản đồ nhỏ: vĩ độ, kinh độ (WGS84, 5 chữ số thập phân) + toạ độ cảnh `x, z` (cho agent / lập trình viên trao đổi); chạm để chép.
+  Đổi toạ độ bằng hàm ngược của `tools/geo/reproject.mjs` đưa vào `src/loi/toa-do.ts` (một nguồn, có test hai chiều).
+- Bản đồ lớn: rê chuột / chạm giữ hiện toạ độ điểm đó; ô "Đi tới toạ độ". **Chụm hai ngón = thu phóng VÀ di chuyển cùng lúc**
+  (bản hiện tại chỉ thu phóng: phải tính tâm hai ngón và dịch theo độ dời của tâm, giữ điểm dưới ngón đứng yên).
+- Đồng hồ trò chơi trên HUD (giờ:phút + biểu tượng buổi sáng / trưa / chiều / tối).
+- "Tham quan tự động" / "Dừng tham quan": màu và biểu tượng riêng, nổi bật. Màn rộng thì hộp "Điểm .../..." nằm cạnh nút Dừng.
+- Nghiệm thu: toạ độ khớp điểm đã biết (trụ sở UBND, đỉnh núi Cấm) sai số < 2 m; chụm kéo bằng `Input.dispatchTouchEvent` hai ngón.
+
+**A4 - Bay tự do, thả dù, các loại dù, chong chóng (L, có Blender)**
+- Bay tự do: thân nằm song song mặt đất (camera thấy lưng), tay chân dạng tư thế bay; camera xoay 360 độ quanh nhân vật bằng kéo/chạm.
+  Chong chóng tre trên đầu quay khi bay.
+- Đang bay: nút "Đi bộ" thành "Thả dù" (phím B giữ nguyên). Bấm thì dù BUNG từ lưng (hoạt ảnh mở ~1 giây), hai tay nắm tay
+  điều khiển; người + dù nghiêng theo hướng lái. Đang dù: "Tham quan tự động" thành "Đáp đất ngay" (hạ nhanh có kiểm soát, không dịch chuyển tức thì).
+- Dù chân thực: cánh ram-air có ô (cell) + mặt trên/dưới, dây dù theo nhóm A/B/C/brake đúng tỉ lệ, dây điều khiển nối tay, vải phồng theo gió nhẹ.
+- Chọn loại dù (thẻ Nhân vật hoặc menu): dù lượn tay (mặc định), dù lượn gắn động cơ (paramotor, có tiếng máy + bay ngang được lâu),
+  động cơ đeo lưng (jetpack, bay lên được). Khoá / mở bằng điểm ở đợt E (trước đó mở hết).
+- Nghiệm thu: ảnh chụp 4 góc mỗi trạng thái gửi người dùng duyệt; đáp đúng chỗ (lệch < 5 m) khi không lái; nút ngữ cảnh đổi đúng trên PC + điện thoại.
+
+**A5 - Phương tiện: đèn, gọi xe, chống chân, góc nhìn thứ nhất (L, có Blender)**
+- Đèn cos/pha: phím **L** (bấm đổi cos <-> pha, giữ để nháy pha); cảm ứng dùng nút ngữ cảnh của A2. Đèn chiếu là `SpotLight` CÓ BÓNG
+  cho xe người chơi ở mức Vừa/Cao (bóng ngắn/dài theo khoảng cách vật cản); mức Thấp không bóng. Giữ quy tắc "một đèn chiếu cho cả cảnh"
+  (thêm/bớt đèn làm three.js biên dịch lại mọi shader - bẫy đợt 3). Đèn phanh sáng khi phím cách / chân phanh.
+- Gọi xe: xe chạy từ phía sau / ngoài tầm nhìn tới đỗ cạnh nhân vật (đi trên mặt đường nếu có), nhân vật đi bộ tới cửa ghế lái, mở cửa,
+  ngồi vào (ô tô); đi tới xe máy/xe đạp rồi leo lên. Có nút bỏ qua hoạt cảnh.
+- Xe hai bánh đứng yên: chân trái chống đất; LÙI xe: hai chân chống đẩy lùi + quay đầu nhìn sau.
+- Góc nhìn thứ nhất: hạ camera vào mắt người lái, thấy tay trên vô lăng / tay lái, mặt đồng hồ trong xe (tốc độ vẽ lên texture); HUD đồng hồ
+  tốc độ km/h cho mọi góc nhìn khi lái.
+- Nghiệm thu: đo bóng đèn có/không vật cản; ảnh góc nhìn thứ nhất từng loại xe gửi duyệt; gọi xe ở chỗ hẹp không kẹt (có lối dự phòng: xe hiện cạnh).
+
+**A6 - Vượt ranh giới 100 m (M)**
+- Cho đi tới 100 m ngoài ranh giới (tường vô hình ở 100 m, camera bay cũng vậy). Dựng thêm đường/nhà OSM trong dải đệm 500 m quanh xã
+  (`npm run osm`, `npm run duong` với vùng mở rộng) để cảnh ngoài ranh không trống; cây/nhà ngoài ranh dùng mức chi tiết thấp.
+- Thông báo: chạm ranh -> "Bạn đã tới ranh giới xã Núi Cấm" như hiện tại; đi tiếp ra ngoài -> chữ đó THU vào tâm rồi BUNG thành
+  "Bạn đang bên ngoài địa bàn xã Núi Cấm" + viền màn hình nhấp nháy đỏ (tôn trọng "giảm chuyển động": chỉ đổi màu, không nhấp nháy).
+- Nghiệm thu: test thuần khoảng cách tới đa giác (trong / chạm / ngoài / quá 100 m); bản đồ nhỏ vẫn đúng ngoài ranh.
+
+**A7 - Thời tiết: mưa thật, nắng gắt (L, có Blender)**
+- Mưa: hạt rơi theo GPU; tia nước bắn khi chạm, KIỂU theo bề mặt (đường nhựa/bê tông: tia trắng thấp; đất/cỏ: tia đục; mái/nhân vật/cây:
+  văng tung toé). Lấy độ cao va chạm từ heightfield + hộp mái nhà (không raycast từng hạt). Mặt đường ướt (roughness giảm, phản chiếu).
+  Vũng nước ở chỗ trũng: tính sẵn từ DEM (cực tiểu cục bộ) + mặt đường, lớn dần theo thời gian mưa. Bánh xe / bước chân qua vũng hoặc đường
+  ướt thì bắn nước theo tốc độ.
+- "Nắng gắt" (kiểu thời tiết mới): ánh sáng gắt, sóng nhiệt mờ xa; nhân vật đổ mồ hôi (lớp bóng da + giọt), sau một lúc ngoài nắng thì
+  cử chỉ mệt: lau trán, cúi người thở, quay đầu tìm bóng mát (3 hoạt ảnh Blender mới); đứng dưới bóng cây / mái thì hết.
+- Nghiệm thu: lượt vẽ vẫn trong chỉ tiêu (<= 300 Thấp, <= 800 Cao); mức Thấp tắt tia nước và vũng.
+
+**A8 - Gió theo độ cao, màu công trình, vỉa hè cam (M)**
+- Gió lùa: cường độ tăng theo độ cao người chơi (âm thanh gió rít Web Audio to dần); cây cao lắc cành/lá mạnh hơn cây thấp (biên độ shader
+  theo chiều cao cây + độ cao nền), cùng một trường gió với lúa (đợt 3 Phase 7).
+- Trụ sở UBND, văn phòng ấp, công an, Ban Chỉ huy quân sự: màu XÁM hiện đại (sửa mẫu Blender `cong-trinh`).
+- Vỉa hè: gạch hoa văn màu cam phổ biến ở Việt Nam (texture thủ tục, lặp theo bề rộng hè).
+- Nghiệm thu: ảnh trước/sau gửi duyệt; tam giác không tăng quá 5%.
+
+### ĐỢT B - Tạo hình nhân vật v2 kiểu người Việt (theo tài liệu tạo hình, đã chỉnh)
+
+Giữ của tài liệu gợi ý: hồ sơ nhân vật là DỮ LIỆU (`CharacterProfile` có số phiên bản để di trú), slot độc lập, biểu cảm tách khỏi
+thần thái, ngân sách hiệu năng theo hạng, chỉ nhân vật người lớn. Bỏ / đổi: không React (modal là DOM thuần như HUD hiện tại);
+không 54 dân tộc ngay (trang phục dân tộc vẫn CHỜ người am hiểu tư vấn - quyết định đợt 1); thanh trượt mặt ~20 kênh, không phải đủ bộ
+điêu khắc; biểu cảm dùng tập con ARKit ~20 shape key.
+
+**B1 - Hồ sơ v2 + danh mục slot (M)**: `CharacterProfile v2` (giới, dáng Gầy/Vừa/Ú, chiều cao, da, mặt[], biểu cảm, thần thái, tóc,
+râu, lông mày, áo, quần, toàn thân, giày dép, mũ/nón, phụ kiện, màu + hoa văn từng món). Di trú tự động từ hồ sơ đang lưu (4 bộ đồ cũ
+-> áo + quần tương ứng). Bảng tương thích: slot xung đột (áo dài là toàn thân, chặn áo + quần), món theo giới. Mã chia sẻ nhân vật. Test di trú.
+
+**B2 - Khuôn mặt + biểu cảm + thần thái trong Blender (L)**: shape key mặt (mắt: cỡ / độ xếch / mí; mũi: sống / cánh; môi: dày / rộng;
+cằm, gò má, hàm, mặt dài/tròn) với giới hạn chống méo; preset khởi đầu kiểu người Việt Bắc / Trung / Nam (người dùng duyệt ảnh).
+Biểu cảm: vui vẻ, tức giận, hậm hực, buồn, ngạc nhiên, cuốn hút, xinh đẹp (nụ cười nhẹ + ánh mắt), thông minh, trí tuệ, cao quý.
+"Thần thái" = tư thế đầu/vai, ánh nhìn, nhịp chớp mắt, kiểu đứng chờ, không chỉ là gương mặt.
+
+**B3 - Trang phục tách slot + hoa văn (L)**: áo (cộc tay, dài tay, croptop, thun cổ tròn, polo, sơ mi, sơ mi cách điệu, áo bà ba,
+áo khoác), quần (dài, tây, thể thao, ống loe, lửng/cộc, đùi, quần bơi), váy/chân váy (nữ), giày dép (dép tổ ong, dép lào, sandal, giày
+thể thao, giày da, guốc). Dựng từ lưới thân như hiện nay (không lòi da khi cử động). Hoa văn bằng shader chung: trơn, sọc, caro, kẻ ô,
+chấm bi, hoa, rằn; 2-3 màu mỗi món. Tóc tách theo giới (6-8 kiểu mỗi giới).
+
+**B4 - Mũ/nón ôm đầu + modal "Nhân vật của bạn" v2 (M)**: mũ/nón co theo kiểu tóc (shape key "ép tóc" dưới mũ), cỡ theo vòng đầu thật
+(nón lá, nón cối, mũ lưỡi trai, mũ bảo hiểm, khăn rằn). Modal: khung xem 3D (máy tính bên trái ~60%, điện thoại phía trên + bảng kéo
+dưới), camera tự lia theo thẻ (Mặt = cận mặt), thẻ Cơ bản / Thân / Mặt / Biểu cảm / Tóc / Trang phục / Lưu; hoàn tác/làm lại, ngẫu
+nhiên có khoá từng vùng, 5 ô lưu nhân vật.
+
+**B5 - Tích hợp, NPC, hiệu năng (M)**: NPC sinh từ seed bằng cùng hệ thống; ngân sách tam giác/nhân vật (Thấp <= 15k, Vừa <= 25k, Cao <= 40k);
+kiểm thử tổ hợp ngẫu nhiên 1.000 hồ sơ không lỗi tải / không xuyên áo rõ; đo dung lượng tệp (gzip) không phình quá 30% so với hiện tại.
+
+### ĐỢT C - Tách máy chủ khỏi hệ thống điều hành của xã
+
+**C1 - Worker API + D1 + R2 (M)**: `workers/api` (router nhỏ không phụ thuộc nặng), D1 lược đồ v1 (địa danh, đơn vị 3D, cấu hình, nhật
+ký), tuyến công khai thay `GET /api/ban-do-3d/public`. Pages Function `functions/api/[[path]].js` chuyển sang gọi Worker qua service
+binding (không đi qua `api.xanuicam.vn` nữa). Game giữ lối lùi `poi.json` khi máy chủ hỏng. Migration D1 đánh số, BẤT BIẾN như ubnd.
+
+**C2 - Chép dữ liệu một lần (S)**: script ĐỌC ở repo ubnd (`backend/scripts/xuat-du-lieu-3d.ts`, chỉ SELECT, lọc SĐT theo cờ `hien_sdt`,
+danh bạ theo `hien_danh_ba` + `cong_khai`) xuất JSON -> `wrangler d1 execute` nhập vào D1. Người dùng chạy bằng `!` vì cần biến CSDL
+production (agent không đăng nhập production được). Đối chiếu số dòng hai bên.
+
+**C3 - Studio: khung + bảo mật + chuyển chức năng map-3d (L)**: Pages project `ubnd-3d-studio` + tên miền con (việc của người dùng: DNS,
+ứng dụng Cloudflare Access + danh sách email). Worker kiểm JWT của Access (`Cf-Access-Jwt-Assertion`) bằng khoá công khai của Access,
+rồi kiểm vai trò trong D1: Quản trị · Biên tập · Thẩm định pháp lý · Xuất bản · Giám sát · Agent. Nhật ký quản trị chỉ-thêm. Chuyển các
+màn đang có ở `quantri./cms/map-3d` (địa danh, đơn vị 3D, câu CSKV / câu mẫu) sang studio. CSP riêng cho studio.
+
+**C4 - Cắt khỏi ubnd (S, đụng repo ubnd)**: sau >= 7 ngày studio chạy ổn: PR ở ubnd gỡ menu `/cms/map-3d`, trang, tuyến
+`/api/ban-do-3d`, mục trong `banDoTrang.ts`; migration MỚI xoá bảng 223/224/227 (không sửa migration cũ). Theo đủ luật `CLAUDE.md`
+của ubnd (verify-local, PR, không push thẳng main). Mở phiếu cho agent-1/agent-2 nếu họ đang giữ lock vùng đó.
+
+### ĐỢT D - World Editor, NPC và câu hỏi, vi phạm giao thông
+
+**D1 - Workspaces + lược đồ thế giới (M)**: tách `packages/loi`, `packages/the-gioi`, `apps/game`, `apps/studio` (npm workspaces). Lược đồ
+`WorldPatch` theo ô 256 m: thêm / sửa / ẩn đối tượng (định danh sinh = OSM id + loại), thuộc tính đường, ô chỉnh độ cao, vùng. Phiên bản
+lược đồ + hàm di trú. Gói thế giới xuất bản = JSON có hash trên R2; game nạp và áp lớp sửa đè lên dữ liệu sinh.
+
+**D2 - Khung nhìn studio + đặt vật thể (L)**: dùng chính `the-gioi` của game; chọn, kéo, xoay, co giãn (TransformControls), bám lưới / bám
+mặt đất; thư viện tài sản (mô hình trong `public/models` + tệp `.glb` tải lên R2, kiểm cỡ + số tam giác); lệnh hoàn tác/làm lại (mọi thao
+tác là Command); tự lưu nháp; khoá mềm theo ô khi hai người cùng sửa; "Chơi thử" mở game ở chế độ nháp.
+
+**D3 - Đường + địa hình (L)**: thuộc tính đường (tên, mặt nhựa / bê tông / đất đỏ, bề rộng, vỉa hè, chiều đi, tốc độ tối đa theo đoạn, gờ
+giảm tốc, biển báo); bút địa hình (nâng / hạ / san phẳng / làm mượt) lưu ô chênh độ cao; hồ, suối (đa giác + mực nước), vách đá dựng đứng,
+vùng cấm đi vào (Rapier dựng tường). Kéo nút đường thì vật gắn theo tham số `s` đi theo.
+
+**D4 - Khoanh vùng + Agent dựng cảnh (M)**: vùng: ruộng lúa, hàng rào, khu dân cư, vườn cây, bãi đỗ, khu cấm. `tools/studio-cli`: agent
+ở terminal đọc vùng, sinh đề xuất JSON (đối tượng + tham số), CLI kiểm lược đồ + ngân sách tam giác + không đè đường/nhà, gửi vào hàng
+chờ; người duyệt xem trước khác biệt trong studio rồi áp dụng / bác.
+
+**D5 - Content Studio: NPC, câu hỏi, luật (L)**: NPC (vai: CSKV, CSGT, trưởng ấp, hướng dẫn viên...; vị trí đặt trong khung nhìn; lời
+thoại theo lượt / cây hội thoại đơn giản); ngân hàng câu hỏi (CRUD, chủ đề ANTT / TTATGT / địa phương, độ khó, giải thích, nhập/xuất CSV
+báo đúng dòng lỗi); thư viện luật có phiên bản (số hiệu văn bản, điều/khoản, hiệu lực từ/đến, nguồn); quy trình Soạn -> Duyệt -> Thẩm định
+pháp lý (bắt buộc khi gắn luật, Q6) -> Xuất bản -> Rollback; người soạn không tự duyệt; câu gắn luật hết hiệu lực không xuất bản được.
+Gói nội dung (JSON, `answerHash`) lên R2.
+
+**D6 - Gameplay NPC + phát hiện vi phạm (L)**: tới gần NPC -> hội thoại -> hộp trắc nghiệm (offline được), điểm tạm tính; bộ phát hiện
+thuần dữ liệu trong `packages/loi` chạy 10 lần/giây: leo vỉa hè (điểm-trong-dải hè, ngoại lệ lối vào nhà / vạch qua đường, lọc trễ),
+quá tốc độ theo đoạn, đi ngược chiều. Thẻ nhắc hiện trích luật ĐÃ THẨM ĐỊNH + "làm thế nào cho đúng", có nút "Báo thông báo sai"; Sổ
+tay luật; chế độ "chỉ nhắc nhở". Nghiệm thu: bộ kịch bản tổng hợp, tỉ lệ báo nhầm < 2%.
+
+### ĐỢT E - Tài khoản, điểm, chơi offline
+
+**E1 - Danh tính + Google (M)**: khách mặc định; mã thiết bị ngẫu nhiên + tên thiết bị (Q7); đăng nhập Google trên Worker (mã ủy quyền +
+PKCE + `state`, chỉ xin `openid profile`); cookie phiên HttpOnly trên `3d.xanuicam.vn`; ô Tên nhân vật TỰ ĐIỀN chỉ khi người chơi chưa sửa,
+luôn xoá/sửa được; lọc tên ở trình duyệt + máy chủ (dùng chung bộ lọc của `workers/phong`); gộp tiến trình khách -> tài khoản một lần,
+idempotent. Nút đăng nhập trong thẻ "Tài khoản" của Cài đặt. Hướng dẫn mở bằng trình duyệt ngoài khi đang trong trình duyệt nhúng của
+Zalo/Facebook (Google chặn đăng nhập trong WebView).
+
+**E2 - Sổ cái điểm + cửa hàng (M)**: ba loại số: điểm thưởng (tiêu được), điểm ý thức giao thông (uy tín), XP/cấp. Sổ cái CHỈ-THÊM
+trong D1; Outbox ở IndexedDB gửi sự kiện có `event_id` (gửi lại không cộng trùng); Worker chấm lại câu hỏi từ bản gốc; trần theo ngày + theo
+quãng đường thật chống cày điểm; xếp hạng chỉ điểm đã xác minh; cửa hàng vật phẩm trong game (trang phục, loại dù, xe, danh hiệu), mua
+chỉ khi online.
+
+**E3 - Offline v2 (L)**: manifest có hash cho mọi tệp; Pack Manager: gói Lõi (đủ chơi một vòng) / Khu vực / Chất lượng cao; trang "Dữ liệu
+offline" (dung lượng từng gói, tải / xoá / cập nhật, tạm dừng / tiếp tục); `storage.persist()` + `estimate()`; cập nhật nền, áp dụng khi
+người chơi về menu (không tráo mã giữa ván); File System Access: chọn thư mục thật trên Chrome/Edge máy tính (Q11); Outbox đồng bộ khi mở
+trang / sự kiện `online` / tab hiện lại / định kỳ (Background Sync chỉ là thêm, Safari và Firefox không có). Nghiệm thu: chế độ máy bay vào
+được và chơi được trên Chrome, Safari iOS, Firefox; tải đứt giữa chừng tiếp tục được.
+
+**E4 - Zalo + Facebook + riêng tư + góp ý (M, chờ khoá của người dùng)**: OAuth Zalo (PKCE) và Facebook trên Worker; trang Chính sách riêng
+tư + Điều khoản (NĐ 13/2023), URL xoá dữ liệu cho Meta, nút "Xoá tài khoản của tôi"; góp ý / báo lỗi (ảnh nhỏ, Turnstile chỉ ở bước
+gửi, không chặn chơi) tính điểm đóng góp sau khi người duyệt chấp nhận.
+
+### ĐỢT F - Chụp ảnh và quay phim trong game (theo tài liệu Photo/Cinema, đã chỉnh)
+
+**F1 - Chế độ chụp ảnh (M)**: camera tự do / quỹ đạo 360 độ / bám theo (dùng lại bộ chống xuyên tường đợt 3), tiêu cự 20-120 mm, khẩu độ
+(DoF), phơi sáng, bộ lọc màu, khung ngắm 1/3, tỉ lệ khung; ẩn HUD / NPC, đóng băng thế giới; xuất PNG/JPEG/WebP, ảnh 2x/4x bằng RENDER LẠI
+theo ô (`camera.setViewOffset`) chứ không phóng ảnh, tự hạ khi vượt `MAX_TEXTURE_SIZE` / giới hạn canvas iOS; watermark "Núi Cấm - An
+Giang" (Q3). Hậu kỳ `postprocessing` (pmndrs) nạp lười, không vào gói đầu.
+
+**F2 - Chế độ quay phim (L)**: flycam quỹ đạo 360 độ, đường dolly bằng điểm khoá (spline), mẫu chuyển động (đẩy vào, vòng quanh, cần cẩu).
+Ghi bằng WebCodecs + `mp4-muxer` (H.264, phát được trên iPhone), lùi về MediaRecorder; trần 30 giây (Cao/Vừa) / 15 giây (Thấp), tự dừng;
+ghi theo khúc xuống OPFS (không giữ cả tệp trong RAM); trộn âm thanh trò chơi; lưu: tải về / Web Share (iOS "Lưu vào Ảnh") / thư mục thật
+(Q11). Thư viện gộp với Album hiện có. Không có gì tải lên máy chủ.
+
+### ĐỢT G - Bảo mật, giám sát, đóng gói
+
+**G1 - Vệ sinh bản build + chống sao chép mức cân bằng (M)**: theo `20260912-huong-dan-che-giau-comment-production.md`: esbuild
+`drop: ['console','debugger']`, `legalComments: 'none'` (giấy phép thư viện chuyển sang tệp `LICENSES.md` / trang giới thiệu, không xoá
+khỏi phân phối), không sourcemap; script quét `dist/` (0 comment, 0 `console.`, 0 `debugger`, 0 `.map`, 0 chuỗi bí mật, 0 đường dẫn máy
+dev) chạy trong `kiem-tra-phat-hanh`. Làm rối mã chỉ cho mã của dự án (không cho three.js/Rapier - tốn hiệu năng, vô ích vì mã nguồn mở),
+đo FPS trước/sau, bỏ nếu chậm hơn 3%. Chặn chuột phải / bôi đen / kéo ảnh trên canvas + HUD (ô nhập vẫn chọn được), `user-select: none`.
+Tín hiệu DevTools / trình duyệt tự động gửi về Worker để GHI NHẬN (Q3), không khoá.
+
+**G2 - Biên Cloudflare (S)**: luật WAF + giới hạn tần suất (gói miễn phí có số luật hạn chế: dồn vào tuyến ghi của API); giới hạn tần suất
+trong Worker theo thiết bị + IP (Durable Object đếm); Turnstile cho góp ý / tố cáo; chống hotlink mô hình; tiêu đề bảo mật studio chặt hơn game.
+
+**G3 - Giám sát và kiểm duyệt (L)**: trang trong studio: tài khoản, thiết bị (tên, lần cuối, trình duyệt), IP (băm sau 30 ngày bằng Cron),
+lịch sử phiên, tố cáo; người chơi tố cáo người khác trong game (lý do chọn sẵn); tự gắn cờ + tạm khoá theo ngưỡng cấu hình được (ví dụ >= 3
+người khác nhau tố cáo trong 24 giờ, spam câu mẫu, tên vi phạm); thao tác chặn / tạm khoá (có hạn) / yêu cầu giải trình; người chơi thấy lý
+do + nút kháng nghị; mọi thao tác vào nhật ký quản trị; phòng chơi từ chối thiết bị/tài khoản đang bị khoá.
+
+**G4 - Đóng gói + kiểm tra cuối (M)**: PWA hoàn chỉnh (cài được, offline, biểu tượng); APK (Capacitor hoặc TWA tải thẳng) và Tauri
+(Windows/macOS/Linux) đóng sẵn gói Lõi; trang tải bộ cài; bảng kiểm OWASP cho Worker; đo trên thiết bị thật (việc của người dùng);
+cập nhật `README.md`, `HUONG_DAN.md`, `LICENSES.md`.
+
+## 5. Việc của người dùng (agent không tự làm được)
+
+| Khi nào | Việc |
+|---|---|
+| Sau A1 | Thử điều khiển với Unikey/EVKey bật Telex trên máy thật. |
+| A4, A5, A7, A8, B2-B4 | Duyệt ảnh chụp (dù, góc nhìn thứ nhất, nắng gắt, màu công trình, khuôn mặt người Việt, trang phục). |
+| Trước C3 | Chốt tên miền studio (đề xuất `studio3d.xanuicam.vn`); tạo bản ghi DNS; tạo ứng dụng Cloudflare Access + danh sách email được vào. |
+| C2 | Chạy script xuất dữ liệu bằng `!` (cần biến CSDL production). |
+| Trước D5 | Chỉ định người "Thẩm định pháp lý"; cung cấp/duyệt danh sách điều luật đợt đầu (NĐ 168/2024...). |
+| Trước E1 | Tạo OAuth client Google (Google Cloud Console, màn đồng ý chỉ `openid profile`), gửi Client ID; secret đặt bằng `wrangler secret put`. |
+| Trước E4 | Ứng dụng Zalo (developers.zalo.me) + ứng dụng Meta ở chế độ Live; nội dung Chính sách riêng tư do UBND xã chịu trách nhiệm. |
+| G4 | Thử trên điện thoại / máy thật theo ma trận thiết bị. |
+| Luôn luôn | Ranh giới chính thức + người có thẩm quyền duyệt bản đồ mới gỡ `noindex`; ý kiến Công an xã về NPC công an. |
+
+## 6. Tiến độ
+
+| Phase | Trạng thái | Ghi chú |
+|---|---|---|
+| Kế hoạch | XONG 15/10 | Tệp này + bảng quyết định đợt 4 ở `QUYET_DINH.md`. |
+| A1 | CHƯA | |
+| A2 | CHƯA | |
+| A3 | CHƯA | |
+| A4 | CHƯA | |
+| A5 | CHƯA | |
+| A6 | CHƯA | |
+| A7 | CHƯA | |
+| A8 | CHƯA | |
+| B1-B5 | CHƯA | |
+| C1-C4 | CHƯA | |
+| D1-D6 | CHƯA | |
+| E1-E4 | CHƯA | |
+| F1-F2 | CHƯA | |
+| G1-G4 | CHƯA | |
+
+## 7. Phiếu bàn giao
+
+**PHIẾU A1 (mở 16/10/2026, sau phiên lập kế hoạch)** - Việc: phase A1 ở mục 4. Bắt đầu từ `src/dieu-khien.ts` (bảng `phim`, dòng ~63-73)
+và `src/loi/nhan-vat.ts` (`NHAN_DANG`), bản dịch `src/loi/ngon-ngu.ts` dòng ~75; hộp Cài đặt hiện chia 5 nhóm ở `tham-quan.html` +
+`src/main.ts`. Bẫy đã biết: (a) mọi phím chữ đều bị bộ gõ chặn, không riêng WASD; (b) chưa tái hiện được Unikey trên máy dev (Linux/WSL) -
+phải dựng chuỗi sự kiện giả trong phép thử và xin người dùng thử máy thật; (c) đổi bố cục hộp thoại phải giữ cơ chế cuộn khi màn quay 90 độ
+(`giao-dien/cuon-xoay.ts`, bẫy đợt 3 Phase 1); (d) phím còn trống cho phase sau: I, J, K, L (dành cho đèn ở A5), N, O, P, R, U, Y, Z.
