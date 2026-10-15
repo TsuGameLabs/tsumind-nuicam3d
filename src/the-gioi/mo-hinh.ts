@@ -270,7 +270,14 @@ export const napBoNhanVat = (): BoNhanVat => {
         },
         datLuoiDong(ten, co) { if (dong.get(ten) === co) return; dong.set(ten, co); apHien(); },
         anDau(co) { if (dauAn === co) return; dauAn = co; apHien(); },
-        huy() { tron.stopAllAction(); for (const v of rieng) v.dispose(); },
+        // Giải phóng ĐỦ (đợt 4 Phase R1 - đo được rò 8 texture GPU mỗi lần đổi tóc): mỗi SkinnedMesh nhân bản có Skeleton riêng và
+        // renderer tạo cho nó một BONE TEXTURE; chỉ dispose vật liệu thì bone texture còn mãi. Thêm: bỏ bộ nhớ đệm của bộ trộn.
+        huy() {
+          tron.stopAllAction();
+          tron.uncacheRoot(canh);
+          canh.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh) m.skeleton.dispose(); });
+          for (const v of rieng) v.dispose();
+        },
       };
     },
   };

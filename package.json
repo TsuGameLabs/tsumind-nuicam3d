@@ -15,16 +15,21 @@
     "osm": "node tools/geo/dung-osm.mjs",
     "duong": "node tools/geo/dung-duong-nha.mjs",
     "cap-treo": "node tools/geo/dung-cap-treo.mjs",
-    "mo-hinh": "B=${BLENDER:-$HOME/tools/blender/blender.sh}; for m in thot-not nha-pho cay nha xe cong-trinh; do $B -b --python tools/blender/$m.py -- public/models || exit 1; done; for g in nu nam; do $B -b --python tools/blender/nhan-vat.py -- public/models $g || exit 1; done"
+    "mo-hinh": "B=${BLENDER:-$HOME/tools/blender/blender.sh}; for m in thot-not nha-pho cay nha xe cong-trinh; do $B -b --python tools/blender/$m.py -- public/models || exit 1; done; for g in nu nam; do $B -b --python tools/blender/nhan-vat.py -- public/models $g || exit 1; done",
+    "tai-nguyen": "node tools/tai-nguyen/dung.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.14.0",
     "three": "0.170.0"
   },
   "devDependencies": {
+    "@gltf-transform/core": "4.1.1",
+    "@gltf-transform/extensions": "4.1.1",
+    "@gltf-transform/functions": "4.1.1",
     "@types/node": "^20.19.43",
     "@types/three": "0.170.0",
     "geotiff": "2.1.3",
+    "meshoptimizer": "0.22.0",
     "proj4": "2.12.1",
     "sharp": "^0.33.5",
     "typescript": "5.6.3",

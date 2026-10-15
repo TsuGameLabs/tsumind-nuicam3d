@@ -4,3 +4,4 @@ dist/
 *.log
 # DEM tho tai ve (hang chuc MB) - sinh lai bang `npm run geo`
 data/dem/
+__pycache__/
