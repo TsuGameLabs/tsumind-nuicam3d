@@ -44,6 +44,8 @@ export interface TuTheNgoi {
   trai: THREE.Vector3;
   /** Hướng LÊN của xe (xe hai bánh nghiêng vào cua thì không còn thẳng đứng). Thiếu = thẳng đứng. */
   len?: THREE.Vector3;
+  /** Quay đầu (rad, dương = sang PHẢI) quanh trục lên - lùi xe thì ngoái nhìn ra sau (đợt 4 Phase A5). */
+  quayDau?: number;
 }
 
 export interface NhanVatThat {
@@ -240,6 +242,13 @@ export const napBoNhanVat = (): BoNhanVat => {
             if (ngoi.tay && t1 && t2 && t3) ikHaiXuong(t1, t2, t3, ngoi.tay[ben], cuc.copy(ngoi.len ?? LEN).multiplyScalar(-1).addScaledVector(ngoi.trai, dau * 0.45).addScaledVector(ngoi.truoc, -0.25));
             const [c1, c2, c3] = CHAN[ben];
             if (ngoi.chan && c1 && c2 && c3) ikHaiXuong(c1, c2, c3, ngoi.chan[ben], cuc.copy(ngoi.len ?? LEN).multiplyScalar(0.7).addScaledVector(ngoi.truoc, 1).addScaledVector(ngoi.trai, dau * 0.3));
+          }
+          // Ngoái đầu: chia cho cổ và đầu (người thật xoay cổ trước), trục là hướng lên của xe.
+          const dauX = xuong.get('head');
+          if (ngoi.quayDau && dauX) {
+            const coX = xuong.get('neck01') ?? xuong.get('neck_01') ?? xuong.get('neck');
+            if (coX) xoayQuanhTruc(coX, ngoi.len ?? LEN, -ngoi.quayDau * 0.45);
+            xoayQuanhTruc(dauX, ngoi.len ?? LEN, -ngoi.quayDau * (coX ? 0.55 : 1));
           }
         },
         soDo() {

@@ -8,7 +8,7 @@
  */
 import * as THREE from 'three';
 
-export interface DenXe { dat: (bat: boolean) => void; /** Giữa mũi xe, hệ riêng của xe - chỗ đặt đèn chiếu. */ mui: THREE.Vector3 }
+export interface DenXe { dat: (bat: boolean, phanh?: boolean) => void; /** Giữa mũi xe, hệ riêng của xe - chỗ đặt đèn chiếu. */ mui: THREE.Vector3 }
 
 const anhQuang = (() => {
   let tx: THREE.Texture | null = null;
@@ -35,6 +35,8 @@ const VL = {
   phaTat: new THREE.MeshStandardMaterial({ color: '#cfd6dc', roughness: 0.2, metalness: 0.3 }),
   hauBat: new THREE.MeshBasicMaterial({ color: '#ff2a1a', toneMapped: false }),
   hauTat: new THREE.MeshStandardMaterial({ color: '#7a1410', roughness: 0.3 }),
+  // Đèn PHANH (đợt 4 Phase A5): đỏ chói hơn đèn hậu thường, sáng cả ban ngày.
+  hauPhanh: new THREE.MeshBasicMaterial({ color: '#ff5a4a', toneMapped: false }),
 };
 const quang = (mau: string, co: number): THREE.Sprite => {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: anhQuang(), color: mau, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false }));
@@ -86,30 +88,49 @@ export const ganDenXe = (xe: THREE.Object3D, haiBanh: boolean): DenXe => {
     }
   }
   xe.add(nhom);
-  let dang: boolean | null = null;
+  let dang = '';
+  const quangHau = quangs.slice(pha.length);
+  const quangPha = quangs.slice(0, pha.length);
   return {
-    dat(bat) {
-      if (bat === dang) return;
-      dang = bat;
+    dat(bat, phanh = false) {
+      const khoa = `${bat}|${phanh}`;
+      if (khoa === dang) return;
+      dang = khoa;
       for (const m of pha) m.material = bat ? VL.phaBat : VL.phaTat;
-      for (const m of hau) m.material = bat ? VL.hauBat : VL.hauTat;
-      for (const q of quangs) q.visible = bat;
+      for (const m of hau) m.material = phanh ? VL.hauPhanh : bat ? VL.hauBat : VL.hauTat;
+      for (const q of quangPha) q.visible = bat;
+      for (const q of quangHau) { q.visible = bat || phanh; q.scale.setScalar(phanh ? 0.95 : 0.45); }
     },
     mui: new THREE.Vector3((hop.min.x + hop.max.x) / 2, vt.pha[0].y, vt.pha[0].z),
   };
 };
 
-/** Đèn chiếu duy nhất của cảnh: soi trước mũi xe người chơi. Gọi `dat` mỗi khung (null = tắt). */
-export const taoDenChieu = (canh: THREE.Scene) => {
+/**
+ * Đèn chiếu duy nhất của cảnh: soi trước mũi xe người chơi. Gọi `dat` mỗi khung (null = tắt). Đợt 4 Phase A5: cos / pha đổi tầm,
+ * góc, cường độ; `bong` = đèn ĐỔ BÓNG (mức Vừa / Cao): vật cản trước đèn tạo vùng tối dài ngắn theo khoảng cách. `castShadow` đặt
+ * MỘT lần lúc tạo (bật / tắt giữa chừng làm three.js biên dịch lại mọi shader).
+ */
+export const taoDenChieu = (canh: THREE.Scene, bong = false) => {
   const den = new THREE.SpotLight('#fff1d0', 0, 48, 0.5, 0.5, 1.3);
+  den.castShadow = bong;
+  if (bong) {
+    den.shadow.mapSize.set(1024, 1024);
+    den.shadow.camera.near = 0.5;
+    den.shadow.camera.far = 120;
+    den.shadow.bias = -0.0004;
+    den.shadow.normalBias = 0.02;
+  }
   canh.add(den, den.target);
   const v = new THREE.Vector3();
   return {
-    dat(xe: THREE.Object3D | null, mui: THREE.Vector3 | null) {
+    den,
+    dat(xe: THREE.Object3D | null, mui: THREE.Vector3 | null, ts: { cuongDo: number; tam: number; goc: number; nhinXa: number } = { cuongDo: 60, tam: 48, goc: 0.5, nhinXa: 16 }) {
       if (!xe || !mui) { den.intensity = 0; return; }
-      den.intensity = 60;
+      den.intensity = ts.cuongDo;
+      den.distance = ts.tam;
+      den.angle = ts.goc;
       den.position.copy(xe.localToWorld(v.copy(mui)));
-      den.target.position.copy(xe.localToWorld(v.set(mui.x, 0, mui.z - 16)));
+      den.target.position.copy(xe.localToWorld(v.set(mui.x, 0, mui.z - ts.nhinXa)));
     },
   };
 };

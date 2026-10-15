@@ -80,8 +80,8 @@ export const TU_DIEN_EN: Record<string, string> = {
   // --- Cài đặt dạng thẻ (đợt 4, Phase A1)
   'Âm thanh': 'Sound', 'Điều khiển': 'Controls', 'Nút cảm ứng': 'Touch buttons', 'Giao diện': 'Interface', 'Tài khoản': 'Account',
   'Dữ liệu và riêng tư': 'Data and privacy', 'Nhóm cài đặt': 'Settings groups',
-  'Bàn phím: W A S D hoặc mũi tên để đi, Shift chạy, phím cách nhảy, C trườn, B bay / thả dù, X phương tiện, V góc nhìn, E xuống xe, Q còi, G động tác, T câu chào, M bản đồ, F ẩn giao diện, H hướng dẫn.':
-    'Keyboard: W A S D or arrows to move, Shift run, space jump, C crawl, B fly / parachute, X vehicle, V view, E get off, Q horn, G gestures, T greetings, M map, F hide interface, H help.',
+  'Bàn phím: W A S D hoặc mũi tên để đi, Shift chạy, phím cách nhảy, C trườn, B bay / thả dù, X phương tiện (đổi nhanh), V góc nhìn, E xuống xe, Q còi, L đèn cos / pha, G động tác, T câu chào, M bản đồ, F ẩn giao diện, H hướng dẫn.':
+    'Keyboard: W A S D or arrows to move, Shift run, space jump, C crawl, B fly / parachute, X vehicle (quick switch), V view, E get off, Q horn, L low / high beam, G gestures, T greetings, M map, F hide interface, H help.',
   'Bật bộ gõ tiếng Việt (Telex, VNI) vẫn điều khiển được; chuyển sang kiểu gõ E (tiếng Anh) là mượt nhất.':
     'Controls still work with a Vietnamese input method (Telex, VNI) on; English input is smoothest.',
   'Kéo đổi vị trí, đổi cỡ từng nút trên điện thoại và máy tính bảng sẽ có ở bản cập nhật kế tiếp.':
@@ -114,6 +114,10 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Sáng': 'Morning', 'Trưa': 'Noon', 'Chiều': 'Afternoon', 'Tối': 'Evening', 'Đêm': 'Night',
   // --- Dù (đợt 4, Phase A4)
   'Loại dù': 'Parachute type', 'Dù lượn': 'Paraglider', 'Dù lượn gắn động cơ': 'Paramotor', 'Động cơ đeo lưng': 'Jetpack',
+  // --- Phương tiện (đợt 4, Phase A5)
+  'Đèn cos/pha': 'Low / high beam', 'Đèn tự động': 'Lights: auto', 'Đèn cos': 'Low beam', 'Đèn pha': 'High beam',
+  'Hoạt cảnh gọi xe: xe chạy tới, nhân vật đi lại lên xe': 'Vehicle arrival scene: it drives up and your character walks over and gets on',
+  'km/h': 'km/h', 'L': 'L', 'Đèn cos / pha (giữ: nháy pha)': 'Low / high beam (hold: flash)', 'Đồng hồ tốc độ': 'Speedometer',
   // --- Hướng dẫn
   'Hướng dẫn nhanh': 'Quick guide',
   'Đi: W A S D hoặc phím mũi tên. Chạy: Shift. Nhảy: phím cách.': 'Move: W A S D or the arrow keys. Run: Shift. Jump: space bar.',

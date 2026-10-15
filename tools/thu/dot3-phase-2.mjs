@@ -11,7 +11,8 @@
  */
 import { chay, kiem, moi, doLai, cach, ANH } from './chung.mjs';
 
-const KHO = { 'ban-do-3d.da-xem-huong-dan': '1', 'ban-do-3d.do-hoa': 'thap', 'ban-do-3d.nhan-vat': '{"gioiTinh":"nu"}' };
+// Đợt 4 Phase A5: chọn xe ở menu có hoạt cảnh gọi xe - các phép thử cũ cần lên xe NGAY nên tắt hoạt cảnh.
+const KHO = { 'ban-do-3d.da-xem-huong-dan': '1', 'ban-do-3d.do-hoa': 'thap', 'ban-do-3d.nhan-vat': '{"gioiTinh":"nu"}', 'ban-do-3d.hoat-canh-xe': '0' };
 // Giữa Đường tỉnh 948 (chỗ trống, xem dot2-phase-2.mjs).
 const DUONG = '/tham-quan.html?gio=10&x=-1812&z=-679&dong=0';
 const chonMenu = async (p, nut, chu) => {
@@ -119,8 +120,8 @@ await chay({
     const p = await moi(DUONG, { kho: KHO, khung: { width: 1280, height: 720 } });
     await chonMenu(p, '#doi-xe', 'Xe máy');
     await doLai(p);
-    const gd = await p.evaluate(() => ({ lai: document.querySelector('#vung').classList.contains('dang-lai'), goiY: getComputedStyle(document.querySelector('#goi-y-phim')).display, diBo: !document.querySelector('#xuong-xe').hidden, r: document.querySelector('#goi-y-phim').getBoundingClientRect().left }));
-    kiem(gd.lai && gd.goiY === 'flex' && gd.r < 20 && gd.diBo, 'máy tính đang lái: gợi ý phím hiện sát mép trái, có nút "Đi bộ"', JSON.stringify(gd));
+    const gd = await p.evaluate(() => ({ lai: document.querySelector('#vung').classList.contains('dang-lai'), goiY: getComputedStyle(document.querySelector('#goi-y-phim')).display, diBo: !document.querySelector('#xuong-xe').hidden, r: innerWidth - document.querySelector('#goi-y-phim').getBoundingClientRect().right }));
+    kiem(gd.lai && gd.goiY === 'flex' && gd.r < 20 && gd.diBo, 'máy tính đang lái: gợi ý phím hiện sát mép PHẢI (đợt 4: chuyển khỏi cột nút bên trái), có nút "Đi bộ"', JSON.stringify(gd));
     if (ANH) await p.screenshot({ path: `${ANH}/dot3-p2-lai-may-tinh.png` });
     await p.keyboard.down('KeyQ');
     const c = await doLai(p);
@@ -135,7 +136,7 @@ await chay({
     await chonMenu(m, '#doi-xe', 'Ô tô 7 chỗ');
     await doLai(m);
     const cu = await m.evaluate(() => ({ coi: getComputedStyle(document.querySelector('[data-nut="coi"]')).display, nhay: getComputedStyle(document.querySelector('[data-nut="nhay"]')).display, chay: document.querySelector('[data-nut="chay"]').textContent }));
-    kiem(cu.coi === 'block' && cu.nhay === 'none' && cu.chay === 'Chạy nhanh', 'cảm ứng đang lái: nút Còi thay Nhảy, "Chạy" thành "Chạy nhanh"', JSON.stringify(cu));
+    kiem(cu.coi === 'block' && cu.nhay === 'none' && /^Đèn/.test(cu.chay), 'cảm ứng đang lái: nút Còi thay Nhảy, "Chạy" thành nút Đèn (đợt 4 Phase A5)', JSON.stringify(cu));
     await m.evaluate(() => { const s = document.querySelector('#kieu-lai'); s.value = 'nut'; s.dispatchEvent(new Event('change')); });
     const nut = await m.evaluate(() => ({ ban: getComputedStyle(document.querySelector('#ban-lai')).display, can: getComputedStyle(document.querySelector('[data-can]')).display }));
     kiem(nut.ban === 'block' && nut.can === 'none', 'kiểu lái NÚT: cụm mũi tên + chân ga / phanh thay cần điều khiển', JSON.stringify(nut));

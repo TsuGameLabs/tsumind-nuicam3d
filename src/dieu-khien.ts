@@ -22,6 +22,8 @@ export interface TrangThaiDieuKhien {
   coi: boolean;
   /** Phanh (chân phanh của kiểu điều khiển nút bấm). */
   phanh: boolean;
+  /** Đang giữ phím L (đợt 4 Phase A5): bấm nhanh đổi đèn, giữ là nháy pha. */
+  giuDen: boolean;
 }
 
 /**
@@ -58,8 +60,9 @@ export const ganDieuKhien = (
   dangXoay: () => boolean = () => false,
   khiBamPhim?: (ma: string, e: KeyboardEvent) => void,
   khiThayBoGo?: () => void,
+  khiNhaPhim?: (ma: string) => void,
 ): TrangThaiDieuKhien => {
-  const tt: TrangThaiDieuKhien = { ngang: 0, doc: 0, chay: false, nhay: false, xoay: 0, ngang90: 0.35, khoangCach: 9, tuChay: false, lucKeo: -1e9, truon: false, coi: false, phanh: false };
+  const tt: TrangThaiDieuKhien = { ngang: 0, doc: 0, chay: false, nhay: false, xoay: 0, ngang90: 0.35, khoangCach: 9, tuChay: false, lucKeo: -1e9, truon: false, coi: false, phanh: false, giuDen: false };
   const phim = new BoGiuPhim();
   let nutCoi = false;
   let daNhacBoGo = false;
@@ -71,6 +74,7 @@ export const ganDieuKhien = (
     tt.nhay = co('Space');
     tt.truon = co('KeyC');
     tt.coi = co('KeyQ') || nutCoi;
+    tt.giuDen = co('KeyL');
   };
   // Phím do bộ gõ gửi không có keyup thật: hẹn giờ nhả theo hạn gần nhất.
   let hen: ReturnType<typeof setTimeout> | undefined;
@@ -94,7 +98,7 @@ export const ganDieuKhien = (
     henNhip();
     if (kq.moi && !e.repeat) khiBamPhim?.(kq.ma, e);
   });
-  window.addEventListener('keyup', (e) => { phim.nha(e, performance.now()); henNhip(); });
+  window.addEventListener('keyup', (e) => { phim.nha(e, performance.now()); henNhip(); const ma = maPhim(e); if (ma && !dangGoChu(e.target)) khiNhaPhim?.(ma); });
   const xoaHet = () => { phim.xoaHet(); capNhatPhim(); };
   window.addEventListener('blur', xoaHet);
   document.addEventListener('visibilitychange', () => { if (document.hidden) xoaHet(); });

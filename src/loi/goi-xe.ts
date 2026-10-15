@@ -1,0 +1,75 @@
+/**
+ * PHƯƠNG TIỆN (đợt 4, Phase A5) - phần THUẦN: đèn cos / pha, đèn phanh, gọi xe chạy tới rồi lên xe, chân chống.
+ * Toạ độ cảnh: hướng `huong` (rad) là góc quay quanh trục Y; mũi xe / mặt người nhìn về (-sin huong, -cos huong).
+ */
+import { KICH_XE, laHaiBanh, type LoaiXe } from './phuong-tien';
+
+// ---- Đèn: phím L (hoặc nút "Đèn" khi lái trên màn cảm ứng) đổi lần lượt tự động -> cos -> pha -> tự động.
+export type CheDoDen = 'tu-dong' | 'cos' | 'pha';
+export const THU_TU_DEN: CheDoDen[] = ['tu-dong', 'cos', 'pha'];
+export const NHAN_DEN: Record<CheDoDen, string> = { 'tu-dong': 'Đèn tự động', cos: 'Đèn cos', pha: 'Đèn pha' };
+export const denKeTiep = (c: CheDoDen): CheDoDen => THU_TU_DEN[(THU_TU_DEN.indexOf(c) + 1) % THU_TU_DEN.length];
+/** Đèn đang bật không (tự động = theo giờ tối) và đang chiếu xa không (giữ phím L = nháy pha). */
+export const trangThaiDen = (c: CheDoDen, laToi: boolean, nhayPha = false): { bat: boolean; pha: boolean } => {
+  const bat = c !== 'tu-dong' || laToi || nhayPha;
+  return { bat, pha: bat && (c === 'pha' || nhayPha) };
+};
+/** Thông số đèn chiếu (SpotLight) của xe người chơi: cos soi gần, chúc xuống; pha xa, hẹp, sáng hơn. */
+export const THONG_SO_DEN = {
+  cos: { cuongDo: 60, tam: 48, goc: 0.5, nhinXa: 16 },
+  pha: { cuongDo: 150, tam: 120, goc: 0.36, nhinXa: 45 },
+} as const;
+
+/** Xe đang PHANH (đèn hậu sáng mạnh): phanh tay / chân phanh, hoặc đạp ngược chiều đang chạy. */
+export const dangPhanh = (s: { phanhTay: boolean; ga: number; toc: number }): boolean =>
+  s.phanhTay || (s.ga < -0.1 && s.toc > 0.4) || (s.ga > 0.1 && s.toc < -0.4);
+
+// ---- Gọi xe: xe xuất hiện từ PHÍA SAU người chơi, chạy tới đỗ bên phải người, người đi bộ tới cửa (bên trái xe) rồi lên.
+export const QUANG_GOI = 28; // xe xuất hiện cách điểm đỗ (m), phía sau người chơi
+export const GIAY_CHAY = 2.6;
+export interface GoiXe {
+  loai: LoaiXe;
+  pha: 'chay' | 'di';
+  t: number;
+  tu: [number, number];
+  den: [number, number];
+  /** Hướng của xe khi đỗ (song song hướng người đang nhìn). */
+  huong: number;
+  cua: [number, number];
+}
+
+export const batDauGoi = (loai: LoaiXe, x: number, z: number, huong: number): GoiXe => {
+  const [fx, fz] = [-Math.sin(huong), -Math.cos(huong)];
+  const [px, pz] = [-fz, fx]; // bên PHẢI người (nhìn theo hướng f)
+  const k = KICH_XE[loai];
+  const ngang = k.rong / 2 + (laHaiBanh(loai) ? 0.55 : 0.75);
+  const den: [number, number] = [x + px * ngang + fx * 0.2, z + pz * ngang + fz * 0.2];
+  const tu: [number, number] = [den[0] - fx * QUANG_GOI, den[1] - fz * QUANG_GOI];
+  // Cửa ghế lái (bên TRÁI xe, hơi lùi về sau mũi): ô tô cách thân 0,5 m; xe hai bánh đứng sát bên trái yên.
+  const cuaNgang = k.rong / 2 + (laHaiBanh(loai) ? 0.35 : 0.5);
+  const cua: [number, number] = [den[0] - px * cuaNgang + fx * (laHaiBanh(loai) ? -0.1 : 0.35), den[1] - pz * cuaNgang + fz * (laHaiBanh(loai) ? -0.1 : 0.35)];
+  return { loai, pha: 'chay', t: 0, tu, den, huong, cua };
+};
+
+/** Vị trí xe đang được gọi tới (chậm dần khi tới nơi), và đã tới chưa. */
+export const viTriGoi = (g: GoiXe): { x: number; z: number; toi: boolean; toc: number } => {
+  const k = Math.min(1, g.t / GIAY_CHAY);
+  const e = 1 - (1 - k) ** 2;
+  return { x: g.tu[0] + (g.den[0] - g.tu[0]) * e, z: g.tu[1] + (g.den[1] - g.tu[1]) * e, toi: k >= 1, toc: (QUANG_GOI * 2 * (1 - k)) / GIAY_CHAY };
+};
+
+/** Hướng đi (vectơ đơn vị thế giới) từ người chơi tới cửa xe; `null` = đã tới (<= 0,45 m). */
+export const huongToiCua = (g: GoiXe, x: number, z: number): { x: number; z: number } | null => {
+  const [dx, dz] = [g.cua[0] - x, g.cua[1] - z];
+  const d = Math.hypot(dx, dz);
+  return d <= 0.45 ? null : { x: dx / d, z: dz / d };
+};
+
+// ---- Xe hai bánh đứng yên: chân trái chống đất; lùi xe: hai chân chống, quay đầu nhìn ra sau.
+export type TuTheChan = 'gac' | 'chong-trai' | 'chong-hai';
+export const tuTheChan = (loai: LoaiXe, toc: number): TuTheChan => {
+  if (!laHaiBanh(loai)) return 'gac';
+  if (toc < -0.15) return 'chong-hai';
+  if (Math.abs(toc) < 0.3) return 'chong-trai';
+  return 'gac';
+};

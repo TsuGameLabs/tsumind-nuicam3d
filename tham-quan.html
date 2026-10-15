@@ -152,7 +152,8 @@
           <label for="kieu-lai">Lái xe trên màn cảm ứng</label>
           <select id="kieu-lai"><option value="can">Cần điều khiển</option><option value="nut">Nút mũi tên + chân ga, chân phanh</option></select>
           <label class="dong"><input type="checkbox" id="tu-xoay" checked /> Tự xoay ngang trên điện thoại</label>
-          <p class="tam">Bàn phím: W A S D hoặc mũi tên để đi, Shift chạy, phím cách nhảy, C trườn, B bay / thả dù, X phương tiện, V góc nhìn, E xuống xe, Q còi, G động tác, T câu chào, M bản đồ, F ẩn giao diện, H hướng dẫn.</p>
+          <label class="dong"><input type="checkbox" id="hoat-canh-xe" checked /> Hoạt cảnh gọi xe: xe chạy tới, nhân vật đi lại lên xe</label>
+          <p class="tam">Bàn phím: W A S D hoặc mũi tên để đi, Shift chạy, phím cách nhảy, C trườn, B bay / thả dù, X phương tiện (đổi nhanh), V góc nhìn, E xuống xe, Q còi, L đèn cos / pha, G động tác, T câu chào, M bản đồ, F ẩn giao diện, H hướng dẫn.</p>
           <p class="tam">Bật bộ gõ tiếng Việt (Telex, VNI) vẫn điều khiển được; chuyển sang kiểu gõ E (tiếng Anh) là mượt nhất.</p>
         </fieldset>
           </section>
@@ -298,11 +299,18 @@
           <button type="button" data-lai="ga" class="chan-ga" aria-label="Chân ga"><span>Ga</span></button>
         </div>
       </div>
+      <div id="dong-ho-toc" role="img" aria-label="Đồng hồ tốc độ" hidden>
+        <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><path class="dht-vanh" d="M24.6 95.4A50 50 0 1 1 95.4 95.4"/><path class="dht-do" d="M86 26A50 50 0 0 1 95.4 95.4"/></svg>
+        <span class="dht-kim"></span>
+        <span class="dht-so">0</span><span class="dht-dv">km/h</span>
+        <span class="dht-den" data-den="tat"></span>
+      </div>
       <ul id="goi-y-phim" aria-label="Phím điều khiển xe">
         <li><kbd>W</kbd><span>Ga</span></li>
         <li><kbd>S</kbd><span>Phanh, lùi</span></li>
         <li><kbd>A</kbd><kbd>D</kbd><span>Bẻ lái</span></li>
         <li><kbd>Shift</kbd><span>Chạy nhanh</span></li>
+        <li><kbd>L</kbd><span>Đèn cos / pha (giữ: nháy pha)</span></li>
         <li><kbd>Cách</kbd><span>Phanh tay</span></li>
         <li><kbd>Q</kbd><span>Còi</span></li>
         <li><kbd>E</kbd><span>Xuống xe</span></li>

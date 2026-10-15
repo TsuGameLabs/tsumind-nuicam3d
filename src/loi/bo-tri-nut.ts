@@ -70,18 +70,18 @@ export const kieuNut = (v: ViTriNut): Record<string, string> => ({
 });
 
 // ---- Nút theo ngữ cảnh: hai nút tròn bên phải đổi nghĩa theo trạng thái người chơi.
-export type ViecNut = 'chay' | 'chay-nhanh' | 'nhay' | 'coi' | 'tha-du' | 'dap-dat';
+export type ViecNut = 'chay' | 'chay-nhanh' | 'nhay' | 'coi' | 'tha-du' | 'dap-dat' | 'den';
 export const NHAN_VIEC: Record<ViecNut, string> = {
-  chay: 'Chạy', 'chay-nhanh': 'Chạy nhanh', nhay: 'Nhảy', coi: 'Còi', 'tha-du': 'Thả dù', 'dap-dat': 'Đáp đất ngay',
+  chay: 'Chạy', 'chay-nhanh': 'Chạy nhanh', nhay: 'Nhảy', coi: 'Còi', 'tha-du': 'Thả dù', 'dap-dat': 'Đáp đất ngay', den: 'Đèn cos/pha',
 };
 
 /**
  * Nút trên (`chay`) và nút dưới (`nhay`) đang làm việc gì. `null` = ẩn. Bay tự do: "Thả dù" + "Đáp đất ngay" (yêu cầu 15/10);
- * đang treo dù: chỉ "Đáp đất ngay"; lái xe: "Chạy nhanh" + "Còi" (Còi đã là nút riêng, nút Nhảy ẩn).
+ * đang treo dù: chỉ "Đáp đất ngay"; lái xe: nút trên thành "Đèn" (cos / pha, yêu cầu 15/10 - đợt 4 Phase A5), Còi là nút riêng.
  */
 export const nutNguCanh = (s: { lai: boolean; bay: boolean; du: boolean }): { tren: ViecNut | null; duoi: ViecNut | null } => {
   if (s.du) return { tren: null, duoi: 'dap-dat' };
   if (s.bay) return { tren: 'tha-du', duoi: 'dap-dat' };
-  if (s.lai) return { tren: 'chay-nhanh', duoi: null };
+  if (s.lai) return { tren: 'den', duoi: null };
   return { tren: 'chay', duoi: 'nhay' };
 };

@@ -40,6 +40,9 @@ export const cach = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
  * máy chủ địa danh không trả lời (trang lùi về tệp tạm). Lỗi JS trên trang tính là một mục hỏng.
  */
 export const moi = async (duong, { kho = DA_QUA_MAN_DAU, mayChu = null, khung = { width: 1100, height: 700 }, camUng = false } = {}) => {
+  // Đợt 4 Phase A5: chọn xe ở menu có hoạt cảnh gọi xe (vài giây). Phép thử cũ cần lên xe NGAY nên mặc định tắt; bài thử
+  // hoạt cảnh tự bật bằng `'ban-do-3d.hoat-canh-xe': '1'`.
+  kho = { 'ban-do-3d.hoat-canh-xe': '0', ...kho };
   const ctx = await br.newContext({ viewport: khung, hasTouch: camUng, isMobile: camUng });
   // Chỉ gieo localStorage ở lần mở ĐẦU của phiên - các lần nạp lại phải thấy đúng thứ trang đã tự ghi.
   await ctx.addInitScript((k) => {
