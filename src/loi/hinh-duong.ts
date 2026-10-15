@@ -30,10 +30,15 @@ export const DOC_TA_LUY = 1.5;
 export const MAU = {
   nhua: [0.31, 0.32, 0.345], beTong: [0.54, 0.545, 0.53], dat: [0.6, 0.52, 0.4], via: [0.66, 0.645, 0.6], boVia: [0.79, 0.775, 0.74],
   ranh: [0.43, 0.425, 0.4], taLuy: [0.42, 0.43, 0.29], ke: [0.52, 0.5, 0.46], trang: [0.91, 0.9, 0.86], vang: [0.95, 0.75, 0.15], cong: [0.16, 0.17, 0.18],
+  /** Vách đá dựng đứng phía trong đường lên núi: hai tông (chân sẫm, đỉnh sáng) + khe co giãn của mặt bê tông. */
+  da: [0.47, 0.44, 0.4], daToi: [0.36, 0.34, 0.31], khe: [0.38, 0.385, 0.37],
 } as const;
 type Mau = readonly [number, number, number] | readonly number[];
 
-export const laNhua = (d: Pick<DuongVao, 'rong'>): boolean => d.rong >= 6.5;
+/** Đường lên Núi Cấm - Chùa Vạn Linh (`nui`) là đường BÊ TÔNG dù rộng (đợt 3 ngày 15/10/2026, người dùng xác nhận). */
+export const laNhua = (d: Pick<DuongVao, 'rong' | 'nui'>): boolean => d.rong >= 6.5 && !d.nui;
+/** Vách đá phía trong đường lên núi: thấp nhất / cao nhất so với mặt đường (m), và độ chênh hai bên đường (m) mới coi là sườn núi. */
+export const VACH_DA = { thap: 3.5, cao: 16, chenh: 1.2 } as const;
 /** Hạng để xếp chồng ở nút giao: đường lớn hơn nằm trên (cao hơn vài cm) - không z-fighting giữa hai mặt đường. */
 const HANG: Record<string, number> = { trunk: 5, primary: 5, secondary: 4, tertiary: 3, unclassified: 2, residential: 2, service: 1, track: 0, path: 0, footway: 0, steps: 0 };
 export const hangDuong = (d: Pick<DuongVao, 'cap' | 'rong'>): number => Math.max(HANG[d.cap] ?? 1, d.rong >= 10 ? 4 : 0);
@@ -49,7 +54,7 @@ export interface HinhDuong {
   /** Miệng cống. */
   cong: KhoHinh;
   /** Số đo để thử / báo cáo. */
-  soDo: { soMatCat: number; soMatCatGoc: number; soNut: number; taLuyCaoNhat: number; /** Kè đá đứng cao nhất (sườn dốc hơn 45 độ). */ keCaoNhat: number; congDem: number };
+  soDo: { soMatCat: number; soMatCatGoc: number; soNut: number; taLuyCaoNhat: number; /** Kè đá đứng cao nhất (sườn dốc hơn 45 độ). */ keCaoNhat: number; congDem: number; /** Đường lên núi: mét dài có vách đá phía trong + số khe co giãn. */ vachDaMet: number; kheDem: number };
 }
 
 const khoaDiem = (p: readonly [number, number]) => `${Math.round(p[0] * 10)},${Math.round(p[1] * 10)}`;
@@ -160,6 +165,10 @@ export const dungHinhDuong = (ds: readonly DuongVao[], caoTai: (x: number, z: nu
   let taLuyCaoNhat = 0;
   let keCaoNhat = 0;
   let congDem = 0;
+  let vachDaMet = 0;
+  let kheDem = 0;
+  /** Nhiễu tất định theo quãng đường dọc tuyến: mặt cắt chung của hai ô kề nhau lấy cùng một giá trị - vách liền, không hở. */
+  const nhieu = (s: number, k: number) => { const v = Math.sin(s * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
 
   for (const { d, via, mc } of tuyen) {
     soMatCatGoc += mc.length;
@@ -202,6 +211,25 @@ export const dungHinhDuong = (ds: readonly DuongVao[], caoTai: (x: number, z: nu
     const chanTruoc = new Map<number, { t: number; y: number; ke: boolean }[]>();
     const layChan = (i: number) => chanTruoc.get(i) ?? chanTruoc.set(i, [chan(mc[i], -1), chan(mc[i], 1)]).get(i)!;
     const diemO = (m: Mc, o: number, y: number): D3 => [m.x + m.nx * o, y, m.z + m.nz * o];
+    // Đường lên núi: bên nào đất CAO hơn (đo cách mép 12 m, làm mượt +-5 mặt cắt cho khỏi đổi bên lắt nhắt) là phía TRONG - dựng vách
+    // đá dựng đứng thay ta luy. Đất hai bên chênh dưới `VACH_DA.chenh` (đoạn bằng) thì giữ ta luy như mọi đường.
+    const benTrong = d.nui
+      ? truotTb(mc.map((m) => caoTai(m.x + m.nx * (a + 12), m.z + m.nz * (a + 12)) - caoTai(m.x - m.nx * (a + 12), m.z - m.nz * (a + 12))), 5)
+        .map((c) => (Math.abs(c) < VACH_DA.chenh ? 0 : Math.sign(c)))
+      : null;
+    /** Vách tại một mặt cắt: chân, lưng chừng, đỉnh, gờ đá trên đỉnh; rồi điểm lưng vách (cỏ) cắm vào sườn. */
+    const vachTai = (m: Mc, ben: number, y: number): D3[] => {
+      const dinh = Math.min(y + VACH_DA.cao, Math.max(y + VACH_DA.thap, caoTai(m.x + m.nx * ben * (a + 10), m.z + m.nz * ben * (a + 10)) + 1.5));
+      const giua = y + (dinh - y) * (0.45 + 0.15 * nhieu(m.s, 1));
+      const lung = a + 6.6;
+      return [
+        diemO(m, (a + 0.02) * ben, y - 0.05),
+        diemO(m, (a + 0.1 + 0.35 * nhieu(m.s, 2)) * ben, giua),
+        diemO(m, (a + 0.25 + 0.4 * nhieu(m.s, 3)) * ben, dinh),
+        diemO(m, (a + 1.4) * ben, dinh - 0.25),
+        diemO(m, lung * ben, Math.max(dinh - 1.5, caoTai(m.x + m.nx * ben * lung, m.z + m.nz * ben * lung) - 0.5)),
+      ];
+    };
     for (let q = 0; q < giu.length - 1; q += 1) {
       const [m0, m1] = [mc[giu[q]], mc[giu[q + 1]]];
       const [y0, y1] = [Y(m0), Y(m1)];
@@ -225,7 +253,18 @@ export const dungHinhDuong = (ds: readonly DuongVao[], caoTai: (x: number, z: nu
       // của nhánh này sẽ chồi lên mặt nhánh kia (vệt chéo đo được ở ảnh 14/10).
       const [c0, c1] = [layChan(giu[q]), layChan(giu[q + 1])];
       const quaNut = trongNut(m0, 4) || trongNut(m1, 4);
+      const trong = benTrong && benTrong[giu[q]] !== 0 && benTrong[giu[q]] === benTrong[giu[q + 1]] ? benTrong[giu[q]] : 0;
+      if (trong && !quaNut) {
+        const [v0, v1] = [vachTai(m0, trong, y0), vachTai(m1, trong, y1)];
+        for (let k = 0; k < 4; k += 1) {
+          // Chân sẫm, thân + gờ đỉnh màu đá, lưng vách màu cỏ như ta luy - không thành một dải xám rộng trông như làn đường thứ hai.
+          const mauV = k === 0 ? MAU.daToi : k === 3 ? MAU.taLuy : MAU.da;
+          if (trong < 0) tu(mat, v0[k + 1], v0[k], v1[k + 1], v1[k], mauV); else tu(mat, v0[k], v0[k + 1], v1[k], v1[k + 1], mauV);
+        }
+        vachDaMet += m1.s - m0.s;
+      }
       for (const [ben, k] of quaNut ? [] : [[-1, 0], [1, 1]] as const) {
+        if (ben === trong) continue;
         const ngoai = coVia ? b : a;
         const yT0 = y0 + (coVia ? CAO_BO_VIA : 0) - (via && !coVia ? 0.01 : 0);
         const yT1 = y1 + (coVia ? CAO_BO_VIA : 0) - (via && !coVia ? 0.01 : 0);
@@ -257,6 +296,8 @@ export const dungHinhDuong = (ds: readonly DuongVao[], caoTai: (x: number, z: nu
       tu(kho, diemO(p.m, o0, p.y), diemO(p.m, o1, p.y), diemO(q.m, o0, q.y), diemO(q.m, o1, q.y), mauV);
     };
     const tronNut = (s: number, them = 0) => moc.some((n) => Math.abs(s - n.s) < dsNut[n.nut].r + them);
+    // Đường bê tông lên núi: không vạch sơn, chỉ KHE CO GIÃN cắt ngang mặt mỗi 5 m (tấm bê tông đổ từng đoạn).
+    if (d.nui) for (let s = 2.5; s < dai; s += 5) if (!tronNut(s, 1)) { dai2(s, s + 0.06, -a + 0.05, a - 0.05, MAU.khe); kheDem += 1; }
     if (laNhua(d)) {
       const rong = d.rong >= 10;
       const [son, nghi, mauTim] = rong ? [2, 4, MAU.vang] : [3, 5, MAU.trang];
@@ -317,7 +358,7 @@ export const dungHinhDuong = (ds: readonly DuongVao[], caoTai: (x: number, z: nu
   // MỌI tam giác của mặt đi quay pháp tuyến LÊN (mặt đứng: ra ngoài tuỳ ý). Vật lý bật FIX_INTERNAL_EDGES - cờ đó coi lưới là CÓ
   // HƯỚNG; tam giác úp ngược bị coi như trần nhà và bộ điều khiển nhân vật không bao giờ báo "đứng đất" (đo 15/10/2026).
   datHuongLen(mat.vt);
-  return { mat, vach, cong, soDo: { soMatCat, soMatCatGoc, soNut: dsNut.length, taLuyCaoNhat, keCaoNhat, congDem } };
+  return { mat, vach, cong, soDo: { soMatCat, soMatCatGoc, soNut: dsNut.length, taLuyCaoNhat, keCaoNhat, congDem, vachDaMet, kheDem } };
 };
 
 /**

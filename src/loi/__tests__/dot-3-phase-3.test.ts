@@ -41,13 +41,43 @@ describe('Đường lên Núi Cấm - Chùa Vạn Linh', () => {
       expect(ds[i].viaHe).toBe(0);
     }
   });
+  it('mặt BÊ TÔNG (không nhựa, không vạch sơn) có khe co giãn mỗi 5 m; mặt nút giữa hai đoạn cũng bê tông', () => {
+    const chiNui = dungHinhDuong(lenNui.map((i) => ds[i]), (x, z) => caoTai(d, x, z));
+    let nhua = 0; let beTong = 0;
+    for (let i = 0; i < chiNui.mat.mau.length; i += 9) { const m = chiNui.mat.mau; if (Math.abs(m[i] - MAU.nhua[0]) < 1e-6 && Math.abs(m[i + 1] - MAU.nhua[1]) < 1e-6) nhua += 1; if (Math.abs(m[i] - MAU.beTong[0]) < 1e-6 && Math.abs(m[i + 1] - MAU.beTong[1]) < 1e-6) beTong += 1; }
+    expect(nhua).toBe(0);
+    expect(beTong).toBeGreaterThan(100);
+    expect(chiNui.soDo.kheDem).toBeGreaterThan(800);
+    for (let i = 0; i < chiNui.vach.mau.length; i += 3) expect([...chiNui.vach.mau.slice(i, i + 3)]).toEqual([...MAU.khe]);
+  });
+  it('phía TRONG (sườn cao) là VÁCH ĐÁ DỰNG ĐỨNG cao >= 3,5 m, đứng sát mép đường; phía ngoài vẫn ta luy / kè', () => {
+    expect(h.soDo.vachDaMet).toBeGreaterThan(1500);
+    const v = h.mat.vt;
+    let dem = 0;
+    let caoNhat = 0;
+    for (let i = 0; i < v.length; i += 9) {
+      if (!la(i, MAU.daToi)) continue;
+      dem += 1;
+      // Ô chân vách gần THẲNG ĐỨNG: pháp tuyến gần nằm ngang (nghiêng quá 75 độ so với mặt bằng).
+      const [ux, uy, uz, wx, wy, wz] = [v[i + 3] - v[i], v[i + 4] - v[i + 1], v[i + 5] - v[i + 2], v[i + 6] - v[i], v[i + 7] - v[i + 1], v[i + 8] - v[i + 2]];
+      const [nx, ny, nz] = [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx];
+      expect(Math.abs(ny) / Math.hypot(nx, ny, nz)).toBeLessThan(Math.cos((75 * Math.PI) / 180));
+      caoNhat = Math.max(caoNhat, Math.max(v[i + 1], v[i + 4], v[i + 7]) - Math.min(v[i + 1], v[i + 4], v[i + 7]));
+    }
+    expect(dem).toBeGreaterThan(200);
+    // Chân vách (sẫm) chiếm 45-60 % chiều cao: vách thấp nhất 3,5 m thì chân đã >= 1,5 m.
+    expect(caoNhat).toBeGreaterThan(1.5);
+    // Đường thường không có vách.
+    const thuong = dungHinhDuong(ds.filter((_, i) => !lenNui.includes(i)), (x, z) => caoTai(d, x, z));
+    expect(thuong.soDo.vachDaMet).toBe(0);
+  });
 });
 
 describe('lưới đường', () => {
   it('MẶT ĐI KHÔNG BAO GIỜ thấp hơn đất (tâm + đỉnh mọi tam giác, trừ ta luy / bó vỉa / kè)', () => {
     let chim = Infinity;
     for (let i = 0; i < h.mat.vt.length; i += 9) {
-      if (la(i, MAU.taLuy) || la(i, MAU.boVia) || la(i, MAU.ke)) continue;
+      if (la(i, MAU.taLuy) || la(i, MAU.boVia) || la(i, MAU.ke) || la(i, MAU.da) || la(i, MAU.daToi)) continue;
       const v = h.mat.vt;
       const tam = [(v[i] + v[i + 3] + v[i + 6]) / 3, (v[i + 1] + v[i + 4] + v[i + 7]) / 3, (v[i + 2] + v[i + 5] + v[i + 8]) / 3];
       for (const [x, y, z] of [tam, [v[i], v[i + 1], v[i + 2]], [v[i + 3], v[i + 4], v[i + 5]]]) chim = Math.min(chim, y - caoTai(d, x, z));
