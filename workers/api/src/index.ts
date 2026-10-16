@@ -6,6 +6,8 @@ import { xuLy } from './xu-ly';
 import { NGUON_UBND, dongBo, type CsdlGhi } from './dong-bo';
 import { xuLyDanhTinh, type MoiTruong } from './danh-tinh';
 import { xuLyDiem } from './diem';
+import { donGioiHan, kiemGioiHan } from './gioi-han';
+import { docCookie } from './danh-tinh';
 
 interface Env extends MoiTruong { DB: D1Database }
 
@@ -18,7 +20,13 @@ const boc = (d: D1Database): CsdlGhi => ({
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     try {
-      if (env.DB) { const db = boc(env.DB); const r = (await xuLyDanhTinh(req, db, env)) ?? (await xuLyDiem(req, db, env)); if (r) return r; }
+      if (env.DB) {
+        const db = boc(env.DB);
+        // Giới hạn tần suất các tuyến GHI (đợt 4 Phase G2) - trước mọi xử lý.
+        if (env.PHIEN_KHOA) { const chan = await kiemGioiHan(req, db, env.PHIEN_KHOA, await docCookie(req.headers.get('cookie'), env.PHIEN_KHOA)); if (chan) return chan; }
+        const r = (await xuLyDanhTinh(req, db, env)) ?? (await xuLyDiem(req, db, env));
+        if (r) return r;
+      }
       return await xuLy(req, env.DB ? boc(env.DB) : null);
     } catch {
       // Lỗi CSDL: báo "trống" để Pages Function lùi về máy chủ cũ thay vì làm hỏng trò chơi.
@@ -27,6 +35,7 @@ export default {
   },
   // Đợt 4 Phase C2: cron đồng bộ bản công khai từ máy chủ UBND (xem `dong-bo.ts`; tắt bằng cau_hinh.dong_bo_tu_ubnd = '0').
   async scheduled(_e: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(donGioiHan(boc(env.DB)).catch(() => {}));
     ctx.waitUntil(dongBo(boc(env.DB), async () => {
       const tl = await fetch(NGUON_UBND, { headers: { accept: 'application/json', 'user-agent': 'ban-do-3d-api/dong-bo' } });
       if (!tl.ok) throw new Error(`HTTP ${tl.status}`);

@@ -43,7 +43,8 @@ export async function onRequest({ request, params, env }) {
   if (TUYEN_DANH_TINH.has(duong)) {
     if (!env?.API) return new Response(JSON.stringify({ message: 'Máy chủ tài khoản chưa sẵn sàng.' }), { status: 503, headers: JSON_CT });
     const h = new Headers();
-    for (const k of ['cookie', 'origin', 'user-agent', 'content-type']) { const v = request.headers.get(k); if (v) h.set(k, v); }
+    // cf-connecting-ip: Worker BĂM nó cho giới hạn tần suất (G2), không lưu IP thô.
+    for (const k of ['cookie', 'origin', 'user-agent', 'content-type', 'cf-connecting-ip']) { const v = request.headers.get(k); if (v) h.set(k, v); }
     const tl = await env.API.fetch(new Request(`https://api.noi-bo/api/${duong}${new URL(request.url).search}`, { method: request.method, headers: h, body: ['GET', 'HEAD'].includes(request.method) ? undefined : await request.text() }));
     const ra = new Headers({ 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
     for (const k of ['content-type', 'set-cookie', 'location']) { const v = tl.headers.get(k); if (v) ra.set(k, v); }
