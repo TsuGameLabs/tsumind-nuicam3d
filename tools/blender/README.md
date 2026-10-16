@@ -3,7 +3,7 @@
 Mỗi mô hình là MỘT kịch bản Python; chạy lại lúc nào cũng ra đúng tệp `.glb` đó. Không ai phải mở Blender.
 
 ```bash
-npm run mo-hinh        # dựng lại MỌI tệp trong public/models/ (5 cây, 4 nhà, 7 xe, 9 công trình, 2 nhân vật; khoảng 5 phút)
+npm run mo-hinh        # dựng lại MỌI tệp THÔ trong tai-nguyen-goc/models/ rồi tự chạy npm run tai-nguyen (đợt 4) (5 cây, 4 nhà, 7 xe, 9 công trình, 2 nhân vật; khoảng 5 phút)
 ~/tools/blender/blender.sh -b --python tools/blender/thot-not.py -- public/models /tmp/xem.png   # kèm ảnh xem thử
 ```
 
@@ -66,3 +66,17 @@ npm run mo-hinh        # dựng lại MỌI tệp trong public/models/ (5 cây, 
 - Ảnh xem thử của nhân vật: `<tên>.png` (đang bước), `-truoc`, `-ngang`, `-sau`, `-mat` (cận mặt), `-cu-chi` (các hoạt ảnh mới).
 - Mũ lấy kích thước lớn hơn giữa đầu và MỌI kiểu tóc (`MU_RX`, `MU_RY`, `MU_ZD`) nên trùm được tóc; khẩu trang / khăn che mặt chép chính các
   mặt của khuôn mặt rồi đẩy phồng (ôm khít mọi khuôn mặt).
+
+## Đợt 4 (16/10/2026, đợt R) - pipeline tài nguyên + quy ước xuất
+
+- Blender ghi bản THÔ vào `tai-nguyen-goc/models/` (không phát hành). `npm run tai-nguyen` (`tools/tai-nguyen/dung.mjs`) sinh
+  `public/models/<id>.<hash8>.glb` + `manifest.json`: dedup, prune (GIỮ nút lá - mốc xe), resample hoạt ảnh, lượng tử hoá, Meshopt.
+  Mã nạp qua `src/tai-nguyen/quan-ly.ts` theo MÃ (`lay('xe-may')`), không bao giờ ghi cứng đường dẫn tệp.
+- **KTX2 TẮT**: bộ giải mã Basis cần eval, CSP chặn, trang treo trên production (16/10). Ảnh giữ WebP. `TN_KTX2=1` chỉ để thử.
+- Quy ước: mét, Y lên trong glTF (Blender Z lên, bộ xuất tự đổi), ÁP transform trước khi xuất, tên nút / lưới ASCII không dấu, không
+  khoảng trắng (tên là HỢP ĐỒNG với mã); mô hình lặp nhiều (cây, nhà) là MỘT lưới màu theo đỉnh (một lượt vẽ, InstancedMesh);
+  công trình / nhân vật quan trọng nên có `_LOD0` / `_LOD1` khi thêm mới.
+- Lấy hình học từ tệp đã nén phải qua `hinhTheGioi()` (đổi thuộc tính lượng tử hoá về Float32 trước `applyMatrix4` - không thì toạ độ
+  rác, Rapier bẫy "unreachable").
+- Trước khi phát hành: `npm run kiem-tra-phat-hanh` (type-check + test + build + `tools/kiem-tra/ngan-sach.mjs`: .glb <= 5 MB, tổng
+  mô hình gzip <= 2,5 MB, gói khởi động gzip <= 300 kB, không .map, CSP không `'unsafe-eval'`, ảnh <= 2048 px).

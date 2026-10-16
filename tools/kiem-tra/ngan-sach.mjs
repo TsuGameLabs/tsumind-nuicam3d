@@ -1,0 +1,48 @@
+/**
+ * NGÂN SÁCH PHÁT HÀNH (đợt 4, Phase R5; tài liệu tài nguyên v2 mục 10, 14). Chạy SAU `vite build` (trong `npm run kiem-tra-phat-hanh`).
+ * GitHub Actions không chạy được (billing) - đây là cổng ở máy, thoát 1 nếu vượt ngân sách. In bảng số đo để so lần sau.
+ */
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { join } from 'node:path';
+
+const NGAN_SACH = {
+  glbToiDa: 5 * 1024 * 1024, // một tệp .glb
+  anhToiDa: 2048, // cạnh ảnh (px) - đọc từ glTF images không có kích thước; kiểm ảnh rời trong public/
+  jsKhoiDongGzip: 300 * 1024, // gói tham-quan (gzip)
+  tongModelsGzip: 2.5 * 1024 * 1024,
+};
+let hong = 0;
+const kiem = (dung, ten, chi = '') => { if (!dung) hong += 1; console.log(`${dung ? '  ✓' : '  ❌'} ${ten}${chi ? ` - ${chi}` : ''}`); };
+const duyet = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? duyet(join(d, f)) : [join(d, f)]));
+
+if (!existsSync('dist')) { console.error('Chưa có dist/ - chạy vite build trước.'); process.exit(1); }
+const tep = duyet('dist');
+// 1. Mô hình: có manifest, mọi tệp có hash, không tệp nào vượt trần.
+const mf = JSON.parse(readFileSync('dist/models/manifest.json', 'utf8'));
+const glb = tep.filter((f) => f.endsWith('.glb'));
+kiem(glb.every((f) => /\.[0-9a-f]{8}\.glb$/.test(f)), 'mọi .glb phát hành có HASH trong tên', `${glb.length} tệp`);
+kiem(Object.values(mf.tep).every((v) => existsSync(join('dist', v.duong))), 'manifest trỏ đúng tệp có trong dist');
+const lonNhat = glb.map((f) => [f, statSync(f).size]).sort((a, b) => b[1] - a[1])[0];
+kiem(lonNhat[1] <= NGAN_SACH.glbToiDa, `.glb lớn nhất <= ${NGAN_SACH.glbToiDa / 1048576} MB`, `${lonNhat[0]} ${(lonNhat[1] / 1048576).toFixed(2)} MB`);
+const gzModels = glb.reduce((a, f) => a + gzipSync(readFileSync(f), { level: 9 }).length, 0);
+kiem(gzModels <= NGAN_SACH.tongModelsGzip, `tổng mô hình (gzip) <= ${NGAN_SACH.tongModelsGzip / 1048576} MB`, `${(gzModels / 1048576).toFixed(2)} MB`);
+// 2. Gói JS khởi động: nhỏ, không chứa dữ liệu đồ hoạ nhúng.
+const jsChinh = tep.filter((f) => /assets\/tham-quan-[A-Za-z0-9_-]+\.js$/.test(f));
+for (const f of jsChinh) {
+  const s = readFileSync(f, 'utf8');
+  const gz = gzipSync(Buffer.from(s), { level: 9 }).length;
+  kiem(gz <= NGAN_SACH.jsKhoiDongGzip, `gói khởi động (gzip) <= ${NGAN_SACH.jsKhoiDongGzip / 1024} kB`, `${(gz / 1024).toFixed(0)} kB`);
+  kiem(!/data:(image|model)\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/]{2000,}/.test(s), 'gói khởi động không nhúng ảnh / mô hình Base64');
+}
+// 3. Không lộ sourcemap.
+kiem(!tep.some((f) => f.endsWith('.map')), 'không có tệp .map trong bản phát hành');
+// 4. CSP không có unsafe-eval (bài học KTX2 16/10/2026).
+const csp = readFileSync('dist/_headers', 'utf8').split('\n').find((d) => d.trim().startsWith('Content-Security-Policy:')) ?? '';
+kiem(csp.includes("'wasm-unsafe-eval'") && !csp.includes("'unsafe-eval'"), "CSP: có 'wasm-unsafe-eval', KHÔNG có 'unsafe-eval'");
+// 5. Không ảnh rời quá 2048 px (WebP / PNG trong dist): đọc kích thước từ đầu tệp.
+const canhAnh = (f) => { const b = readFileSync(f); if (b.slice(0, 4).toString() === 'RIFF' && b.slice(12, 16).toString() === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)]; if (b.readUInt32BE(0) === 0x89504e47) return [b.readUInt32BE(16), b.readUInt32BE(20)]; return null; };
+const anhTo = tep.filter((f) => /\.(webp|png)$/.test(f)).map((f) => [f, canhAnh(f)]).filter(([, k]) => k && Math.max(...k) > NGAN_SACH.anhToiDa && !f.includes('ve-tinh'));
+kiem(anhTo.length === 0, `ảnh rời <= ${NGAN_SACH.anhToiDa} px (trừ ảnh vệ tinh nền)`, anhTo.map(([f, k]) => `${f} ${k.join('x')}`).join(', '));
+console.log(hong ? `\n❌ ${hong} mục vượt ngân sách.` : '\n✓ Trong ngân sách.');
+process.exit(hong ? 1 : 0);
