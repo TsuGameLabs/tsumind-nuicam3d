@@ -58,6 +58,11 @@
         <button type="button" id="xoa" title="Xoá / ẩn (Delete)">Xoá / ẩn</button>
         <button type="button" id="hien-lai">Hiện lại nhà</button>
       </div>
+      <h2>Đề xuất của agent</h2>
+      <p class="tam">Dán JSON do <code>tools/studio-cli</code> / agent sinh ra, xem trước rồi Áp dụng hoặc Bác.</p>
+      <textarea id="de-xuat" rows="4" spellcheck="false" placeholder='{"thaoTac":[...]}'></textarea>
+      <div class="hang"><button type="button" id="dx-xem">Xem trước</button><button type="button" id="dx-ap" disabled>Áp dụng</button><button type="button" id="dx-bac" disabled>Bác</button></div>
+      <pre id="dx-kq" class="tam"></pre>
       <h2>Bản nháp</h2>
       <p id="thong-ke" class="tam" role="status"></p>
       <div class="hang">

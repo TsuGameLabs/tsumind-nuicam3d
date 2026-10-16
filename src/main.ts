@@ -255,6 +255,16 @@ const khoiDong = async (): Promise<void> => {
       }
     });
   }
+  // Hiệu ứng vùng (đợt 4 Phase D4) - module nạp trễ, chỉ khi gói có vùng.
+  let soVatVung = 0;
+  if (tg?.vung.length) {
+    void import('./the-gioi/vung').then(({ dungVung }) => {
+      const v = dungVung(tg.vung, { caoMat, trenDuong: (x, z, le) => matDuong.tren(x, z, le), nha: dlNha.nha });
+      canh.add(v.nhom);
+      return v.xong.then(() => { v.nhom.traverse(() => { soVatVung += 1; }); });
+    });
+  }
+  (window as any).__vung = () => ({ soVat: soVatVung, nhom: canh.getObjectByName('vung-studio')?.children.length ?? 0 });
   (window as any).__caoTai = (x: number, z: number) => caoTai(d, x, z);
   (window as any).__theGioi = () => ({ coGoi: Boolean(tg), boQua: tg?.boQua ?? [], them: tg?.them.length ?? 0, nha: dlNha.nha.length, duong: dlDuongTho.duong.length });
   // Cây tự sinh theo ảnh vệ tinh (không có ảnh / không đọc được điểm ảnh thì không có cây - cảnh vẫn chạy).

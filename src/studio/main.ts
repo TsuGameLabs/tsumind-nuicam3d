@@ -11,6 +11,8 @@ import { apDoCao, apPatch, maDuong, maNha, type KieuVung, type ThaoTac } from '.
 import { dungCanh, dungDiaHinh, napAnhVeTinh } from '../the-gioi/canh';
 import { dungDuong, dungNha, type Duong, type Nha } from '../the-gioi/duong-nha';
 import { khoiTao, lay } from '../tai-nguyen/quan-ly';
+import { chuanBiDuong, taoChiMucDuong } from '../loi/mat-duong';
+import { kiemDeXuat } from '../loi/vung-the-gioi';
 import { LichSu, docNhap, doiMoHinh, duongGanNhat, hienLai, luuNhap, suaDuong, themDoCao, themMoHinh, themVung, xoaDoiTuong, xuatPatch } from './trinh-sua';
 
 const hoi = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
@@ -263,6 +265,25 @@ const khoiDong = async (): Promise<void> => {
     if (m !== 'duong') chonDuong(-1);
   };
   for (const b of document.querySelectorAll<HTMLButtonElement>('#cong-cu button')) b.addEventListener('click', () => datCongCu(b.dataset.cc as typeof cc));
+
+  // ---- Đề xuất của agent (đợt 4 Phase D4): cùng bộ kiểm với tools/studio-cli.
+  const chiMucDuong = taoChiMucDuong(chuanBiDuong(dlDuong.duong, new Set()));
+  let deXuatNhan: ThaoTac[] = [];
+  hoi('#dx-xem').addEventListener('click', () => {
+    let tho: unknown;
+    try { tho = JSON.parse(hoi<HTMLTextAreaElement>('#de-xuat').value); } catch { hoi('#dx-kq').textContent = 'JSON không hợp lệ.'; return; }
+    const kq = kiemDeXuat(tho, {
+      moHinh: Object.fromEntries(Object.entries(mf.tep).filter(([k]) => !k.startsWith('nhan-vat')).map(([k, v]) => [k, v.tamGiac])),
+      trenDuong: (x, z, le) => chiMucDuong.tren(x, z, le), nha: dlNha.nha,
+    }, ds);
+    deXuatNhan = kq.nhan;
+    hoi('#dx-kq').textContent = [`Nhận ${kq.nhan.length} thao tác (${kq.tamGiac.toLocaleString('vi-VN')} tam giác).`, ...kq.loi.map((l) => `Lỗi: ${l}`)].join('\n');
+    hoi<HTMLButtonElement>('#dx-ap').disabled = !kq.nhan.length;
+    hoi<HTMLButtonElement>('#dx-bac').disabled = false;
+    veVung([...ds, ...kq.nhan]); // xem trước viền vùng
+  });
+  hoi('#dx-ap').addEventListener('click', () => { apLenh([...ds, ...deXuatNhan]); deXuatNhan = []; hoi<HTMLButtonElement>('#dx-ap').disabled = true; hoi<HTMLButtonElement>('#dx-bac').disabled = true; hoi('#dx-kq').textContent = 'Đã áp dụng vào bản nháp.'; });
+  hoi('#dx-bac').addEventListener('click', () => { deXuatNhan = []; veVung(ds); hoi<HTMLButtonElement>('#dx-ap').disabled = true; hoi<HTMLButtonElement>('#dx-bac').disabled = true; hoi('#dx-kq').textContent = 'Đã bác đề xuất.'; });
 
   const datCheDo = (m: 'translate' | 'rotate' | 'scale') => {
     gizmo.setMode(m);
