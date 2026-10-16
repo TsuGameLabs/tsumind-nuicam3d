@@ -6,6 +6,7 @@
  *   GET /api/ban-do-3d/public              -> { status, data: DiaDanh[] }                      (hợp đồng CŨ, bản trang trong bộ đệm)
  *   GET /api/ban-do-3d/public?kem=don-vi   -> { status, data: { diaDanh, donVi, cskv?, cauMau? } }
  *   GET /api/suc-khoe                      -> { status, data: { ok, luocDo } }
+ *   GET /api/the-gioi                      -> { status, data: { bam, patch } } gói WorldPatch mới nhất (đợt 4 D1); chưa có -> 404
  * Hình dạng y hệt `GET api.xanuicam.vn/api/ban-do-3d/public` (backend/src/modules/banDo3d ở repo ubnd) - trò chơi không phải đổi gì.
  *
  * D1 CHỈ chứa BẢN CÔNG KHAI: lúc chép (Phase C2) SĐT đơn vị chỉ đi theo khi `hien_sdt` bật, nhân sự chỉ đi theo khi `hien_danh_ba`
@@ -20,7 +21,7 @@ export interface CsdlDoc {
   tatCa: <T = Record<string, unknown>>(sql: string, ...thamSo: unknown[]) => Promise<T[]>;
 }
 
-export const PHIEN_BAN_LUOC_DO = 1;
+export const PHIEN_BAN_LUOC_DO = 2;
 
 export interface DiaDanhCongKhai { ma: string; ten: string; loai: string; viDo: number; kinhDo: number; moTa: string | null; lienKet: string | null }
 export interface NhanSuCongKhai { hoTen: string; chucVu: string | null; sdt: string | null }
@@ -69,6 +70,13 @@ export const xuLy = async (req: Request, db: CsdlDoc | null): Promise<Response> 
     if (!db) return loi(503, 'Chưa nối CSDL.');
     const [{ n }] = await db.tatCa<{ n: number }>('SELECT COUNT(*) AS n FROM dia_danh');
     return json({ status: 'success', data: { ok: true, luocDo: PHIEN_BAN_LUOC_DO, diaDanh: n } }, 200, { 'cache-control': 'no-store' });
+  }
+  if (url.pathname === '/api/the-gioi') {
+    if (!db) return loi(503, 'Chưa nối CSDL.');
+    const [g] = await db.tatCa<{ bam: string; noiDung: string }>('SELECT bam, noi_dung AS noiDung FROM goi_the_gioi WHERE moi_nhat = 1 LIMIT 1');
+    if (!g) return loi(404, 'Chưa có gói thế giới.', { 'cache-control': 'public, max-age=60' });
+    // Gói đã kiểm lúc xuất bản; trò chơi vẫn kiểm lại (`diTruPatch`). Mã băm trong ETag để trình duyệt hỏi lại rẻ.
+    return new Response(`{"status":"success","data":{"bam":${JSON.stringify(g.bam)},"patch":${g.noiDung}}}`, { status: 200, headers: { ...HEADER_CHUNG, 'cache-control': 'public, max-age=60, s-maxage=300', etag: `"${g.bam}"`, 'x-nguon': 'd1' } });
   }
   if (url.pathname !== '/api/ban-do-3d/public') return loi(404, 'Không tìm thấy.');
   if (!db) return loi(503, 'Chưa nối CSDL.', { 'x-nguon': 'trong' });

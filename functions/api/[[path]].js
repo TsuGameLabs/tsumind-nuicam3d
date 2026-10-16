@@ -10,6 +10,8 @@
  * Vì sao có nó: trang 3D là webapp tĩnh ở origin riêng; gọi thẳng `api.xanuicam.vn` thì bị CORS của máy chủ chặn (danh sách
  * trắng origin). Chuyển tiếp ở biên thì lượt gọi là cùng-origin và CSP `connect-src 'self'` giữ nguyên.
  *
+ * Đợt 4 D1 thêm ĐÚNG MỘT tuyến nữa: GET /api/the-gioi (gói thế giới, chỉ từ Worker riêng).
+ *
  * ⛔ KHÔNG mở rộng thành proxy chung cho `/api/*`: trang này công khai và không có đăng nhập - mọi tuyến khác của máy chủ
  * không có lý do gì đi qua đây. Không chuyển cookie, không chuyển header của người gọi.
  */
@@ -33,6 +35,16 @@ const quaWorker = async (env, kem) => {
 
 export async function onRequest({ request, params, env }) {
   const duong = Array.isArray(params.path) ? params.path.join('/') : String(params.path ?? '');
+  // Đợt 4 Phase D1: tuyến THỨ HAI - gói thế giới (lớp sửa của studio), chỉ có ở Worker riêng (không có lối lùi về máy chủ UBND).
+  if (request.method === 'GET' && duong === 'the-gioi') {
+    if (!env?.API) return new Response(JSON.stringify({ message: 'Chưa có gói thế giới.' }), { status: 404, headers: JSON_CT });
+    try {
+      const tl = await env.API.fetch(new Request('https://api.noi-bo/api/the-gioi', { headers: { accept: 'application/json' } }));
+      return new Response(tl.body, { status: tl.status, headers: { ...JSON_CT, 'cache-control': tl.headers.get('cache-control') ?? 'no-store', 'x-content-type-options': 'nosniff' } });
+    } catch {
+      return new Response(JSON.stringify({ message: 'Chưa có gói thế giới.' }), { status: 404, headers: JSON_CT });
+    }
+  }
   if (request.method !== 'GET' || duong !== 'ban-do-3d/public') {
     return new Response(JSON.stringify({ message: 'Không tìm thấy.' }), { status: 404, headers: JSON_CT });
   }

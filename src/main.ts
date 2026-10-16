@@ -115,7 +115,7 @@ const kho = ((): Storage | null => { try { return window.localStorage; } catch {
 const khoiDong = async (): Promise<void> => {
   apDungNgonNgu(document, docNgonNgu(kho, window.location.search));
   manTai.chu([t('Đang tải tài nguyên...'), t('Đang tải địa hình xã Núi Cấm...')]);
-  const [mt, bin, ranh, dlNuoc, dlPoi, anh, dlDuongTho, dlNha, dlMayChu, dlCapTreo] = await Promise.all([
+  const [mt, bin, ranh, dlNuoc, dlPoi, anh, dlDuongGoc, dlNhaGoc, dlMayChu, dlCapTreo, dlTheGioi] = await Promise.all([
     fetch('/data/dia-hinh.json').then((r) => r.json() as Promise<MoTaDiaHinh>),
     fetch('/data/dia-hinh.bin').then((r) => r.arrayBuffer()),
     fetch('/data/ranh-gioi.json').then((r) => r.json() as Promise<RanhGioi>),
@@ -129,7 +129,16 @@ const khoiDong = async (): Promise<void> => {
     layJson<unknown>('/api/ban-do-3d/public?kem=don-vi', null),
     // Cáp treo Núi Cấm (OpenStreetMap, `npm run cap-treo`) - tuỳ chọn.
     layJson<{ diem: Array<{ x: number; z: number; loai: string; ten: string | null }> }>('/data/cap-treo.json', { diem: [] }),
+    // Gói thế giới (đợt 4 Phase D1): lớp sửa của studio đè lên dữ liệu sinh. Chưa xuất bản / hỏng -> null = thế giới sinh nguyên bản.
+    layJson<{ data?: { bam?: string; patch?: unknown } } | null>('/api/the-gioi', null),
   ]);
+  // Module patch nạp TRỄ, chỉ khi có gói (gói khởi động đang sát trần 300 kB gzip).
+  const tg = dlTheGioi?.data?.patch ? await import('./loi/the-gioi-patch').then((m) => {
+    const p = m.diTruPatch(dlTheGioi.data!.patch);
+    return p ? m.apPatch(p.patch, dlNhaGoc.nha, dlDuongGoc.duong) : null;
+  }).catch(() => null) : null;
+  const dlDuongTho = tg ? { duong: tg.duong } : dlDuongGoc;
+  const dlNha = tg ? { nha: tg.nha } : dlNhaGoc;
   const d = taoDiaHinh(mt, new Int16Array(bin));
   // BỀ RỘNG theo cấp đường (đường tỉnh gấp đôi bản trước) + chỉ mục "điểm này có trên đường không" - dùng chung cho mặt đi, lọc
   // nhà / cây đè lên đường, cột điện (Phase 6), âm thanh.
@@ -226,6 +235,23 @@ const khoiDong = async (): Promise<void> => {
   });
   const luoiNhaOsm = nhaOsm.length ? dungNha(nhaOsm, d) : null;
   if (luoiNhaOsm) canh.add(luoiNhaOsm);
+  // Mô hình THÊM bởi studio (đợt 4 Phase D1): mã mô hình = mã trong manifest, bám mặt đi nếu gói không cho độ cao.
+  if (tg?.them.length) {
+    void import('./tai-nguyen/quan-ly').then(async ({ lay }) => {
+      for (const t of tg.them) {
+        const g = await lay(t.mo);
+        if (!g) continue;
+        const o = g.scene.clone(true);
+        o.name = `them:${t.id}`;
+        o.position.set(t.x, t.y ?? caoMat(t.x, t.z), t.z);
+        o.rotation.y = t.xoay;
+        o.scale.setScalar(t.co);
+        danhDauBong(o, true, true);
+        canh.add(o);
+      }
+    });
+  }
+  (window as any).__theGioi = () => ({ coGoi: Boolean(tg), boQua: tg?.boQua ?? [], them: tg?.them.length ?? 0, nha: dlNha.nha.length, duong: dlDuongTho.duong.length });
   // Cây tự sinh theo ảnh vệ tinh (không có ảnh / không đọc được điểm ảnh thì không có cây - cảnh vẫn chạy).
   // MÔ HÌNH THẬT (.glb dựng bằng Blender, `tools/blender/`): cây, nhà mẫu, nhân vật có khung xương. Tệp nào nạp hỏng thì thứ đó
   // dùng lại hình khối. `?mau-moi=0` tắt hẳn (so sánh / gỡ lỗi). Bộ nạp .glb nạp ĐỘNG, song song với phần còn lại.
