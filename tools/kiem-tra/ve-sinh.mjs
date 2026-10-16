@@ -1,0 +1,38 @@
+/**
+ * VỆ SINH BẢN PHÁT HÀNH (đợt 4, Phase G1) - quét `dist/` sau `vite build`, chạy trong `npm run kiem-tra-phat-hanh`:
+ * 0 `console.` / `debugger` trong JS, 0 chú thích giữ lại (`/*!`, `/**`, `//# sourceMappingURL`), 0 tệp `.map`, 0 chú thích HTML / CSS,
+ * 0 đường dẫn máy dev, 0 chuỗi trông như bí mật; có `LICENSES.md` đi kèm.
+ * Ngoại lệ: thư viện giải mã Basis (`dist/basis/`) - mã bên thứ ba nạp động, không qua esbuild, không nằm trong gói khởi động.
+ */
+import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
+import { join, extname } from 'node:path';
+
+const GOC = 'dist';
+const tep = [];
+const duyet = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) { if (!p.startsWith(join(GOC, 'basis'))) duyet(p); } else tep.push(p); } };
+duyet(GOC);
+let hong = 0;
+const kiem = (dung, ten, ct = '') => { if (!dung) hong += 1; console.log(`${dung ? '  ✓' : '  ❌'} ${ten}${ct ? ` - ${ct}` : ''}`); };
+// Khoá kiểu AWS / Google chỉ tính khi đứng TRONG dấu nháy: khối WASM base64 của Rapier chứa chuỗi trông giống (dương tính giả đo 16/10).
+const BI_MAT = [/["'`]AKIA[0-9A-Z]{16}["'`]/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bghp_[A-Za-z0-9]{36}\b/, /\bxox[baprs]-[A-Za-z0-9-]{10,}/, /GOOGLE_CLIENT_SECRET\s*[:=]\s*["'][^"']+/, /PHIEN_KHOA\s*[:=]\s*["'][^"']+/, /["'`]AIza[0-9A-Za-z_-]{35}["'`]/];
+const DEV = [/\/home\/[a-z0-9_-]+\//i, /[A-Z]:\\Users\\/, /localhost:3008/];
+
+const js = tep.filter((f) => extname(f) === '.js');
+const loi = (dk, f) => js.filter((x) => dk.test(readFileSync(x, 'utf8'))).map((x) => x.replace(`${GOC}/`, ''));
+console.log('VỆ SINH BẢN PHÁT HÀNH');
+kiem(loi(/\bconsole\.(log|warn|error|info|debug|trace)\s*\(/, null).length === 0, '0 lời gọi console trong JS', loi(/\bconsole\.(log|warn|error|info|debug|trace)\s*\(/).join(', '));
+kiem(loi(/\bdebugger\b/).length === 0, '0 debugger', loi(/\bdebugger\b/).join(', '));
+kiem(loi(/\/\*[!*]/).length === 0, '0 chú thích giữ lại (/*! hoặc /**) trong JS', loi(/\/\*[!*]/).join(', '));
+kiem(loi(/sourceMappingURL/).length === 0 && !tep.some((f) => f.endsWith('.map')), '0 sourcemap');
+const html = tep.filter((f) => extname(f) === '.html').filter((f) => /<!--(?!\[if)/.test(readFileSync(f, 'utf8')));
+kiem(html.length === 0, '0 chú thích HTML', html.join(', '));
+const css = tep.filter((f) => extname(f) === '.css').filter((f) => /\/\*/.test(readFileSync(f, 'utf8')));
+kiem(css.length === 0, '0 chú thích CSS', css.join(', '));
+const chu = tep.filter((f) => ['.js', '.html', '.css', '.json', '.webmanifest', '.txt', '.md'].includes(extname(f)));
+const dev = chu.filter((f) => DEV.some((r) => r.test(readFileSync(f, 'utf8'))));
+kiem(dev.length === 0, '0 đường dẫn máy dev', dev.join(', '));
+const bm = chu.filter((f) => BI_MAT.some((r) => r.test(readFileSync(f, 'utf8'))));
+kiem(bm.length === 0, '0 chuỗi trông như bí mật', bm.join(', '));
+kiem(existsSync(join(GOC, 'LICENSES.md')), 'LICENSES.md phát hành kèm (ghi công thư viện)');
+console.log(hong ? `\n❌ ${hong} mục hỏng.` : '\n✓ Sạch.');
+process.exit(hong ? 1 : 0);

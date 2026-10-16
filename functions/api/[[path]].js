@@ -19,7 +19,7 @@
 const DICH = 'https://api.xanuicam.vn/api/ban-do-3d/public';
 const JSON_CT = { 'content-type': 'application/json; charset=utf-8' };
 // E2 thêm điểm / cửa hàng / gói nội dung - cùng cách chuyển (cookie thiết bị).
-const TUYEN_DANH_TINH = new Set(['toi', 'thiet-bi', 'dang-nhap/google', 'dang-nhap/google/ve', 'dang-xuat', 'su-kien', 'diem', 'xep-hang', 'cua-hang', 'mua', 'noi-dung']);
+const TUYEN_DANH_TINH = new Set(['toi', 'thiet-bi', 'dang-nhap/google', 'dang-nhap/google/ve', 'dang-xuat', 'su-kien', 'diem', 'xep-hang', 'cua-hang', 'mua', 'noi-dung', 'tin-hieu']);
 
 /**
  * Đợt 4 Phase C1: nguồn CHÍNH là Worker `ban-do-3d-api` + D1 (service binding `API`, khai ở `wrangler.toml` gốc repo). Worker báo

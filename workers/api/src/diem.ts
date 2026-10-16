@@ -38,6 +38,18 @@ export const xuLyDiem = async (req: Request, db: CsdlGhi, env: MoiTruong, bayGio
       "SELECT k.ten AS ten, SUM(s.diem) AS diem FROM so_cai s JOIN tai_khoan k ON k.id = s.chu WHERE s.loai = 'thuong' AND s.diem > 0 GROUP BY s.chu ORDER BY diem DESC LIMIT 20");
     return json(r.map((x, i) => ({ hang: i + 1, ten: (x.ten ?? 'Người chơi').slice(0, 20), diem: x.diem })));
   }
+  // Đợt 4 Phase G1 (Q3): tín hiệu trình duyệt tự động - CHỈ ghi nhận (một dòng / thiết bị / loại / giờ), không khoá, không chặn.
+  if (p === '/api/tin-hieu' && req.method === 'POST') {
+    if (!NGUON_DUOC.some((r) => r.test(req.headers.get('origin') ?? ''))) return json('Nguồn gọi không hợp lệ.', 403);
+    const tb = env.PHIEN_KHOA ? await docCookie(req.headers.get('cookie'), env.PHIEN_KHOA) : null;
+    let tho: { loai?: unknown; chiTiet?: unknown } = {};
+    try { tho = await req.json(); } catch { /* rỗng */ }
+    const loai = ['webdriver', 'tu-dong'].includes(String(tho.loai)) ? String(tho.loai) : null;
+    if (!loai) return json('Loại tín hiệu không hợp lệ.', 400);
+    const [gan] = await db.tatCa<{ n: number }>("SELECT COUNT(*) AS n FROM tin_hieu WHERE thiet_bi_id IS ?1 AND loai = ?2 AND luc > datetime('now', '-1 hour')", tb, loai);
+    if (!gan?.n) await db.chayLo([{ sql: 'INSERT INTO tin_hieu (thiet_bi_id, loai, chi_tiet) VALUES (?1, ?2, ?3)', thamSo: [tb, loai, String(tho.chiTiet ?? '').slice(0, 200)] }]);
+    return json({ ok: true });
+  }
   if (!['/api/su-kien', '/api/diem', '/api/cua-hang', '/api/mua'].includes(p)) return null;
   if (!env.PHIEN_KHOA) return json('Máy chủ chưa cấu hình phiên.', 503);
   if (req.method !== 'GET' && !NGUON_DUOC.some((r) => r.test(req.headers.get('origin') ?? ''))) return json('Nguồn gọi không hợp lệ.', 403);

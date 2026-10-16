@@ -564,6 +564,16 @@ const khoiDong = async (): Promise<void> => {
   const cauMau = (): string[] => {
     return noiDungMayChu.cauMau ?? CAU_MAU_MAC_DINH;
   };
+  // ---- Chống sao chép mức CÂN BẰNG (đợt 4 Phase G1, Q3): không menu chuột phải / không kéo ảnh trên khung chơi (ô nhập, hộp
+  // thoại có chữ vẫn chọn / dán được); tín hiệu trình duyệt tự động chỉ GHI NHẬN về máy chủ, không khoá ai.
+  hoi('#vung').addEventListener('contextmenu', (e) => { if (!(e.target as HTMLElement).closest('input, textarea, [contenteditable], #dia-danh-mo-ta, #dia-danh-don-vi')) e.preventDefault(); });
+  hoi('#vung').addEventListener('dragstart', (e) => { if ((e.target as HTMLElement).tagName === 'IMG' || (e.target as HTMLElement).tagName === 'CANVAS') e.preventDefault(); });
+  try {
+    if (navigator.webdriver && !kiosk && !sessionStorage.getItem('ban-do-3d.tin-hieu')) {
+      sessionStorage.setItem('ban-do-3d.tin-hieu', '1');
+      setTimeout(() => { void fetch('/api/tin-hieu', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ loai: 'webdriver' }) }).catch(() => null); }, 8000);
+    }
+  } catch { /* riêng tư */ }
   /** Ghi một sự kiện điểm vào Outbox (đợt 4 Phase E2) - gán thật ở khối Tài khoản bên dưới. */
   let ghiSuKien: (s: Record<string, unknown>) => void = () => {};
   const oTen = hoi<HTMLInputElement>('#nv-ten');

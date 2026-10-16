@@ -28,6 +28,10 @@ Mọi thứ trong bản đồ 3D đều là dữ liệu MỞ hoặc do dự án 
 |---|---|
 | three.js | MIT |
 | @dimforge/rapier3d-compat | Apache-2.0 |
+| meshoptimizer - bộ giải mã Meshopt (`three/examples/jsm/libs/meshopt_decoder.module.js`) | MIT (c) Arseny Kapoulkine |
+| gltf-transform (chỉ trong `tools/tai-nguyen`, không vào gói phát hành) | MIT |
+
+Bản phát hành bỏ chú thích giấy phép trong mã đã nén (đợt 4 Phase G1, `legalComments: 'none'`) - toàn văn ghi công nằm ở CHÍNH tệp này, được phát hành kèm tại `/LICENSES.md`.
 | Vite, TypeScript, Vitest (chỉ lúc dựng) | MIT / Apache-2.0 |
 | geotiff, sharp, proj4 (chỉ trong `tools/geo`, không vào gói phát hành) | MIT / Apache-2.0 |
 | Cloudflare Workers + Durable Objects (máy chủ phòng chơi nhiều người, `workers/phong`, gói miễn phí) | dịch vụ - mã của dự án |
