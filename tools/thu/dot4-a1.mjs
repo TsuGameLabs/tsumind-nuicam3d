@@ -32,6 +32,7 @@ await chay({
     const p = await moi(DUONG, { kho: KHO });
     await p.click('#canh', { position: { x: 550, y: 350 } }).catch(() => {});
     const truoc = await doLai(p);
+    const tg0 = await p.evaluate(() => window.__tg);
     // Đo vị trí ở nhiều nhịp trong lúc đang phát gói.
     const dangPhat = phatGoi(p, 'ư', 9000);
     const mau = [];
@@ -41,7 +42,11 @@ await chay({
     const buoc = mau.map((m, i) => cach(m, i ? mau[i - 1] : truoc));
     const dung = buoc.slice(1).filter((b) => b < 0.05).length;
     kiem(mau.length >= 3, 'có đủ nhịp đo', `${mau.length} nhịp`);
-    kiem(cach(mau.at(-1), truoc) > 3, 'nhân vật đã đi khi chỉ nhận gói "ư"', `${cach(mau.at(-1), truoc).toFixed(1)} m`);
+    // Đo theo ĐỒNG HỒ TRÒ CHƠI (`__tg`), không theo đồng hồ thật: máy không card đồ hoạ chỉ 1-2 khung/giây, mỗi khung mô phỏng tối
+    // đa 0,1 s - quãng đi trong 8 giây thật tỉ lệ theo SỐ KHUNG (lượt 16/10/2026 đo 1,7 m vẫn là đang đi bình thường).
+    const tgDi = (await p.evaluate(() => window.__tg)) - tg0;
+    const tocDo = cach(mau.at(-1), truoc) / Math.max(0.1, tgDi);
+    kiem(tocDo > 0.8, 'nhân vật đã đi khi chỉ nhận gói "ư" (tốc độ theo đồng hồ trò chơi)', `${cach(mau.at(-1), truoc).toFixed(1)} m / ${tgDi.toFixed(1)} s trò chơi = ${tocDo.toFixed(2)} m/s`);
     kiem(dung === 0, 'không nhịp đo nào đứng yên giữa chừng', `bước: ${buoc.map((b) => b.toFixed(2)).join(' ')}`);
     await p.waitForTimeout(400);
     const a = await doLai(p);

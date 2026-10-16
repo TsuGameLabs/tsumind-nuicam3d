@@ -258,7 +258,7 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 #du-phong canvas { display: block; width: 100%; height: auto; border-radius: var(--bo-nho); }
 
 /* ---- An giao dien de ngam canh. */
-#vung.an-gd > :not(#canh):not(#hien-lai):not(dialog):not([data-can]):not([data-nut]):not(#ban-lai):not(#tai) { display: none !important; }
+#vung.an-gd > :not(#canh):not(#hien-lai):not(dialog):not([data-can]):not([data-nut]):not([data-anh]):not(#ban-lai):not(#tai) { display: none !important; }
 
 /* Dang tao nhan vat: an moi thu noi tren canh de khung xem truoc chi con nhan vat. */
 #vung.tao-nv > #lop-giao-dien, #vung.tao-nv > [data-can], #vung.tao-nv > [data-nut], #vung.tao-nv > #ban-lai, #vung.tao-nv > #goi-y-phim { display: none !important; }
@@ -457,3 +457,18 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 .tk-ds li { margin-bottom: 0.35rem; }
 .tk-ds button { margin-left: 0.4rem; min-height: 1.9rem; padding: 0.15rem 0.55rem; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit; cursor: pointer; }
 .tk-ds button:disabled { opacity: 0.5; cursor: default; }
+
+/* Chế độ chụp ảnh (đợt 4 Phase F1): bảng bên phải, lưới 1/3, mặt nạ tỉ lệ khung. */
+#bang-anh { pointer-events: auto; position: absolute; top: 0.6rem; right: 0.6rem; z-index: 8; width: min(19rem, calc(100% - 1.2rem)); max-height: calc(100% - 1.2rem); overflow-y: auto; box-sizing: border-box; padding: 0.7rem 0.8rem; border-radius: var(--bo); background: rgb(15 23 42 / 0.9); color: var(--chu); box-shadow: var(--vien-sang); }
+#bang-anh h2 { margin: 0 0 0.4rem; font-size: 1rem; }
+#bang-anh label { display: block; margin: 0.35rem 0; font-size: 0.85rem; color: var(--chu-phu); }
+#bang-anh label.dong { display: flex; gap: 0.4rem; align-items: center; }
+#bang-anh select, #bang-anh input[type="range"] { display: block; width: 100%; margin-top: 0.15rem; }
+#bang-anh select { min-height: 2rem; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit; }
+#bang-anh .hang-nut { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.5rem; }
+#bang-anh .hang-nut button { min-height: 2.1rem; padding: 0.3rem 0.6rem; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit; cursor: pointer; }
+#luoi-anh { position: absolute; z-index: 7; pointer-events: none; background-image: linear-gradient(to right, transparent calc(33.33% - 0.5px), rgb(255 255 255 / 0.55) calc(33.33% - 0.5px), rgb(255 255 255 / 0.55) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgb(255 255 255 / 0.55) calc(66.66% - 0.5px), rgb(255 255 255 / 0.55) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px)), linear-gradient(to bottom, transparent calc(33.33% - 0.5px), rgb(255 255 255 / 0.55) calc(33.33% - 0.5px), rgb(255 255 255 / 0.55) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgb(255 255 255 / 0.55) calc(66.66% - 0.5px), rgb(255 255 255 / 0.55) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px)); }
+#luoi-anh[hidden], #mat-na-anh[hidden] { display: none !important; }
+/* Chế độ ảnh ẩn mọi thứ khác kể cả nút cảm ứng và nút "hiện lại giao diện" (thoát bằng nút Thoát / Esc). */
+#vung.che-do-anh > [data-nut], #vung.che-do-anh > #hien-lai { display: none !important; }
+#mat-na-anh { position: absolute; inset: 0; z-index: 7; pointer-events: none; background: rgb(0 0 0 / 0.55); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 var(--y), var(--x) var(--y), var(--x) calc(var(--y) + var(--h)), calc(var(--x) + var(--w)) calc(var(--y) + var(--h)), calc(var(--x) + var(--w)) var(--y), 0 var(--y)); }

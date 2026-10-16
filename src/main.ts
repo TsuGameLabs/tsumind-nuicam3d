@@ -1588,6 +1588,22 @@ const khoiDong = async (): Promise<void> => {
   };
   hoi('#mo-album').addEventListener('click', () => { void veAlbum().then(() => moHop(hopAlbum)); });
   hoi('#dong-album').addEventListener('click', () => hopAlbum.close());
+  // ---- Chế độ chụp ảnh (đợt 4 Phase F1): module nạp trễ; khi mở thì vòng lặp chính đóng băng thế giới (xem đầu `vong`).
+  let cheDoAnh: { khung: (dt: number) => void; dong: () => void } | null = null;
+  const moCheDoAnh = () => {
+    if (cheDoAnh || coHopMo()) return;
+    void import('./giao-dien/che-do-anh').then((m) => {
+      cheDoAnh = m.moCheDoAnh({
+        ve, canh, may, vung, tam: () => nv.position.clone(), t, bao,
+        anTuDong: (an) => { if (nguoi) nguoi.nhom.visible = !an; xeCo.nhom.visible = !an && muc !== 'thap'; },
+        vaoAlbum: (b, ten) => { void album.them(b, ten); },
+        thoat: () => { cheDoAnh = null; },
+      });
+    });
+  };
+  hoi('#che-do-anh').addEventListener('click', moCheDoAnh);
+  addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey && !(e.target as HTMLElement).closest?.('input, textarea, select') && !coHopMo()) moCheDoAnh(); });
+  (window as any).__cheDoAnh = () => cheDoAnh;
   const bayVaoAlbum = (blob: Blob) => {
     const loe = hoi('#loe'); loe.hidden = false; loe.style.animation = 'none'; void loe.offsetWidth; loe.style.animation = '';
     window.setTimeout(() => { loe.hidden = true; }, 520);
@@ -1763,6 +1779,8 @@ const khoiDong = async (): Promise<void> => {
   const vong = (bayGio: number) => {
     const dt = truoc < 0 ? 0 : Math.min(0.1, Math.max(0, (bayGio - truoc) / 1000));
     truoc = bayGio;
+    // Chế độ chụp ảnh (F1): THẾ GIỚI ĐÓNG BĂNG - chỉ camera của chế độ ảnh chạy, vẽ rồi sang khung sau.
+    if (cheDoAnh) { cheDoAnh.khung(dt); ve.render(canh, may); requestAnimationFrame(vong); return; }
     // Đồng hồ TRÒ CHƠI (giây đã mô phỏng) - phép thử trình duyệt chờ theo nó: máy không card đồ hoạ chỉ 1-3 khung/giây, mỗi khung
     // tối đa 0,1 giây, nên chờ theo đồng hồ thật là đo sai.
     (window as any).__tg = ((window as any).__tg ?? 0) + dt;
