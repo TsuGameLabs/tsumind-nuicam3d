@@ -39,7 +39,7 @@ export const cach = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
  * Mở một phiên MỚI (localStorage trống + `kho`). `mayChu` = đường dẫn tệp JSON trả cho `/api/ban-do-3d/public`, hoặc `null` =
  * máy chủ địa danh không trả lời (trang lùi về tệp tạm). Lỗi JS trên trang tính là một mục hỏng.
  */
-export const moi = async (duong, { kho = DA_QUA_MAN_DAU, mayChu = null, khung = { width: 1100, height: 700 }, camUng = false } = {}) => {
+export const moi = async (duong, { kho = DA_QUA_MAN_DAU, mayChu = null, khung = { width: 1100, height: 700 }, camUng = false, choGame = true } = {}) => {
   // Đợt 4 Phase A5: chọn xe ở menu có hoạt cảnh gọi xe (vài giây). Phép thử cũ cần lên xe NGAY nên mặc định tắt; bài thử
   // hoạt cảnh tự bật bằng `'ban-do-3d.hoat-canh-xe': '1'`.
   kho = { 'ban-do-3d.hoat-canh-xe': '0', ...kho };
@@ -56,7 +56,8 @@ export const moi = async (duong, { kho = DA_QUA_MAN_DAU, mayChu = null, khung = 
   p.on('pageerror', (e) => { hong += 1; console.log('  ❌ lỗi JS trên trang:', e.message); });
   await p.route('**/api/ban-do-3d/public*', (r) => (mayChu ? r.fulfill({ path: mayChu, contentType: 'application/json' }) : r.fulfill({ status: 502, body: '{}' })));
   await p.goto(GOC + duong);
-  await sanSang(p);
+  // `choGame: false` cho trang không phải trò chơi (studio - đợt 4 Phase D2).
+  if (choGame) await sanSang(p);
   return p;
 };
 

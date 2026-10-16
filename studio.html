@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Studio Núi Cấm 3D</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/studio/studio.css" />
+  </head>
+  <body>
+    <div id="khung"></div>
+    <aside id="bang" aria-label="Công cụ studio">
+      <h1>Studio thế giới</h1>
+      <p class="tam">Bản nháp lưu trên máy này. Chưa có quyền xuất bản cho tới khi studio có đăng nhập (Cloudflare Access).</p>
+      <div class="hang">
+        <button type="button" id="hoan-tac" title="Hoàn tác (Ctrl+Z)">Hoàn tác</button>
+        <button type="button" id="lam-lai" title="Làm lại (Ctrl+Y)">Làm lại</button>
+      </div>
+      <h2>Thư viện mô hình</h2>
+      <p class="tam">Chọn một mô hình rồi bấm lên mặt đất để đặt.</p>
+      <div id="thu-vien" class="luoi-mo"></div>
+      <h2>Đối tượng đang chọn</h2>
+      <p id="dang-chon" class="tam">Chưa chọn. Bấm vào mô hình đã đặt hoặc vào một ngôi nhà.</p>
+      <div class="hang">
+        <button type="button" id="di-chuyen" title="Di chuyển (W)">Di chuyển</button>
+        <button type="button" id="xoay" title="Xoay (E)">Xoay</button>
+        <button type="button" id="co-gian" title="Co giãn (R)">Co giãn</button>
+      </div>
+      <div class="hang">
+        <button type="button" id="xoa" title="Xoá / ẩn (Delete)">Xoá / ẩn</button>
+        <button type="button" id="hien-lai">Hiện lại nhà</button>
+      </div>
+      <h2>Bản nháp</h2>
+      <p id="thong-ke" class="tam" role="status"></p>
+      <div class="hang">
+        <button type="button" id="xuat">Tải JSON</button>
+        <button type="button" id="choi-thu">Chơi thử</button>
+      </div>
+    </aside>
+    <script type="module" src="/src/studio/main.ts"></script>
+  </body>
+</html>

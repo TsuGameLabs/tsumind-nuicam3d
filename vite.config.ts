@@ -17,6 +17,8 @@ export default defineConfig({
   preview: { port: 3008 },
   build: {
     sourcemap: false,
-    rollupOptions: { input: { index: resolve(__dirname, 'index.html'), 'tham-quan': resolve(__dirname, 'tham-quan.html') } },
+    // Studio (đợt 4 Phase D2) KHÔNG vào bản phát hành của trò chơi: chỉ build khi STUDIO=1 (Pages project riêng sau Cloudflare Access - C3).
+    // Máy dev vẫn mở được http://localhost:3008/studio.html (Vite dev phục vụ mọi trang ở gốc).
+    rollupOptions: { input: { index: resolve(__dirname, 'index.html'), 'tham-quan': resolve(__dirname, 'tham-quan.html'), ...(process.env.STUDIO === '1' ? { studio: resolve(__dirname, 'studio.html') } : {}) } },
   },
 });

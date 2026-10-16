@@ -130,7 +130,10 @@ const khoiDong = async (): Promise<void> => {
     // Cáp treo Núi Cấm (OpenStreetMap, `npm run cap-treo`) - tuỳ chọn.
     layJson<{ diem: Array<{ x: number; z: number; loai: string; ten: string | null }> }>('/data/cap-treo.json', { diem: [] }),
     // Gói thế giới (đợt 4 Phase D1): lớp sửa của studio đè lên dữ liệu sinh. Chưa xuất bản / hỏng -> null = thế giới sinh nguyên bản.
-    layJson<{ data?: { bam?: string; patch?: unknown } } | null>('/api/the-gioi', null),
+    // `?nhap=1` (nút "Chơi thử" của studio, Phase D2): dùng BẢN NHÁP studio lưu trên máy này thay cho gói đã xuất bản.
+    new URLSearchParams(window.location.search).get('nhap') === '1'
+      ? Promise.resolve((() => { try { const t = kho?.getItem('ban-do-3d.studio-nhap'); return t ? { data: { bam: 'nhap', patch: JSON.parse(t) as unknown } } : null; } catch { return null; } })())
+      : layJson<{ data?: { bam?: string; patch?: unknown } } | null>('/api/the-gioi', null),
   ]);
   // Module patch nạp TRỄ, chỉ khi có gói (gói khởi động đang sát trần 300 kB gzip).
   const tg = dlTheGioi?.data?.patch ? await import('./loi/the-gioi-patch').then((m) => {
