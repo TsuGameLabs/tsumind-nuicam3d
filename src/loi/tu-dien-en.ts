@@ -427,4 +427,5 @@ export const TU_DIEN_EN: Record<string, string> = {
   "Cài ứng dụng lên máy": "Install the app",
   "Trên iPhone / iPad: bấm nút Chia sẻ của Safari rồi chọn \"Thêm vào Màn hình chính\" để cài như ứng dụng.": "On iPhone / iPad: tap Safari's Share button, then \"Add to Home Screen\" to install it as an app.",
   "Đã cài ứng dụng.": "App installed.",
+  "Khẩu độ (mờ hậu cảnh)": "Aperture (background blur)",
 };

@@ -44,4 +44,28 @@ await chay({
     kiem((await p.evaluate(() => window.__tg)) > tg2, 'thoát: thế giới chạy lại');
     await p.context().close();
   },
+  async dof() {
+    console.log('KHẨU ĐỘ (DoF)');
+    const p = await moi('/tham-quan.html?gio=10&x=-1812&z=-679&dong=0', { kho: { 'ban-do-3d.da-xem-huong-dan': '1', 'ban-do-3d.nhan-vat': '{"gioiTinh":"nam"}' }, khung: { width: 900, height: 600 } });
+    await doLai(p);
+    await p.click('#che-do-anh');
+    await p.waitForSelector('#bang-anh');
+    // Độ sắc nét = trung bình |chênh lệch| giữa hai điểm ảnh kề nhau ở dải trên cùng ảnh (nền xa). DoF bật thì phải thấp hơn rõ.
+    const doSac = () => p.evaluate(() => {
+      const c = window.__cheDoAnh().dungAnh(); const g = c.getContext('2d');
+      const { data, width } = g.getImageData(0, 0, c.width, Math.floor(c.height * 0.3));
+      let s = 0; let n = 0;
+      for (let i = 0; i + 4 < data.length; i += 16) { if (((i / 4) % width) === width - 1) continue; s += Math.abs(data[i] - data[i + 4]) + Math.abs(data[i + 1] - data[i + 5]); n += 1; }
+      return { sac: s / n, w: c.width, h: c.height };
+    });
+    const truoc = await doSac();
+    const r = await p.$$('#bang-anh input[type="range"]');
+    await r[2].evaluate((x) => { x.value = '10'; x.dispatchEvent(new Event('input', { bubbles: true })); });
+    await p.waitForFunction(() => window.__cheDoAnh()?.trangThai().hauKy, null, { timeout: 30000 });
+    kiem(true, 'bật khẩu độ: bộ hậu kỳ (BokehPass) nạp trễ');
+    const sau = await doSac();
+    kiem(sau.w === truoc.w && sau.h === truoc.h, 'ảnh vẫn dựng đúng cỡ qua bộ hậu kỳ', JSON.stringify({ truoc, sau }));
+    kiem(sau.sac < truoc.sac * 0.8, 'nền xa mờ hơn rõ khi bật khẩu độ (độ sắc nét giảm)', `${truoc.sac.toFixed(2)} -> ${sau.sac.toFixed(2)}`);
+    await p.context().close();
+  },
 });

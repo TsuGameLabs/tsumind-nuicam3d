@@ -4,6 +4,8 @@
  *  - Camera: Quỹ đạo quanh nhân vật (kéo xoay, lăn thu phóng) hoặc Tự do (kéo + W A S D / Q E dời điểm nhìn).
  *  - Tiêu cự 20-120 mm (khổ phim 35 mm), phơi sáng, bộ lọc màu (xem trước bằng CSS filter, ảnh xuất vẽ lại với ctx.filter), lưới 1/3,
  *    tỉ lệ khung (gốc / 16:9 / 4:3 / 1:1 / 9:16), dải chữ "Núi Cấm - An Giang" (Q3).
+ *  - Khẩu độ (DoF): BokehPass của three.js, NẠP TRỄ chỉ khi người chơi bật (thanh "Khẩu độ" > 0); lấy nét vào nhân vật. Áp cả khi
+ *    xem trước lẫn khi dựng ảnh theo ô (mỗi ô vẽ qua bộ hậu kỳ với cùng camera đã dời tâm).
  *  - Ảnh 1x / 2x / 4x RENDER LẠI THEO Ô bằng `camera.setViewOffset` (không phóng ảnh); tự hạ hệ số khi vượt MAX_TEXTURE_SIZE / trần
  *    16,7 triệu điểm ảnh của canvas trên iOS. Xuất PNG / JPEG / WebP: tải về hoặc vào Album. Không gửi gì lên máy chủ.
  */
@@ -48,6 +50,25 @@ export const moCheDoAnh = (d: PhuThuoc) => {
   // Phơi sáng = `brightness()` của CSS filter: renderer của trò chơi không bật tone mapping nên `toneMappingExposure` vô tác dụng.
   let phoi = 1;
   const locCss = () => [BO_LOC[boLoc].css === 'none' ? '' : BO_LOC[boLoc].css, phoi !== 1 ? `brightness(${phoi})` : ''].filter(Boolean).join(' ') || 'none';
+  // ---- Khẩu độ / DoF (nạp trễ). `khauDo` 0 = tắt.
+  let khauDo = 0;
+  let hauKy: { ve: () => void; coGian: (w: number, h: number) => void; datNet: (kc: number, kd: number) => void; huy: () => void } | null = null;
+  const batHauKy = async () => {
+    if (hauKy) return;
+    const [{ EffectComposer }, { RenderPass }, { BokehPass }, { OutputPass }] = await Promise.all([
+      import('three/examples/jsm/postprocessing/EffectComposer.js'), import('three/examples/jsm/postprocessing/RenderPass.js'),
+      import('three/examples/jsm/postprocessing/BokehPass.js'), import('three/examples/jsm/postprocessing/OutputPass.js'),
+    ]);
+    const cp = new EffectComposer(ve);
+    cp.addPass(new RenderPass(canh, may));
+    const bk = new BokehPass(canh, may, { focus: 10, aperture: 0.0002, maxblur: 0.012 });
+    cp.addPass(bk);
+    cp.addPass(new OutputPass());
+    const kt = new THREE.Vector2(); ve.getSize(kt); cp.setPixelRatio(ve.getPixelRatio()); cp.setSize(kt.x, kt.y);
+    const u = bk.uniforms as unknown as Record<string, { value: number }>;
+    hauKy = { ve: () => cp.render(), coGian: (w, h) => cp.setSize(w, h), datNet: (kc, kd) => { u.focus.value = kc; u.aperture.value = kd; }, huy: () => cp.dispose() };
+  };
+  const datNetTheoNhanVat = () => { if (hauKy) hauKy.datNet(may.position.distanceTo(d.tam()), khauDo * 0.00012); };
   let boLoc = 'goc'; let tiLe = 'goc'; let heSo = 1; let dinhDang = 'image/png'; let khungChu = true; let anTuDong = false;
   const phim = new Set<string>();
   const xuong = (e: KeyboardEvent) => { phim.add(e.key.toLowerCase()); if (e.key === 'Escape') dong(); };
@@ -88,6 +109,7 @@ export const moCheDoAnh = (d: PhuThuoc) => {
     chon('Camera', { 'quy-dao': 'Quỹ đạo quanh nhân vật', 'tu-do': 'Tự do (W A S D, Q E)' }, kieu, (v) => { kieu = v as typeof kieu; }),
     truot('Tiêu cự (mm)', 20, 120, 1, Math.min(120, Math.max(20, tieuCu())), (v) => { may.setFocalLength(v); may.updateProjectionMatrix(); }),
     truot('Phơi sáng', 0.4, 2, 0.05, 1, (v) => { phoi = v; ve.domElement.style.filter = locCss(); }),
+    truot('Khẩu độ (mờ hậu cảnh)', 0, 10, 1, 0, (v) => { khauDo = v; if (v > 0) void batHauKy().then(datNetTheoNhanVat); }),
     chon('Bộ lọc màu', Object.fromEntries(Object.entries(BO_LOC).map(([k, v]) => [k, v.ten])), boLoc, (v) => { boLoc = v; ve.domElement.style.filter = locCss(); }),
     chon('Tỉ lệ khung', { goc: 'Theo màn hình', '16:9': '16:9', '4:3': '4:3', '1:1': '1:1 (vuông)', '9:16': '9:16 (dọc)' }, tiLe, (v) => { tiLe = v; apTiLe(); }),
     oDanh('Lưới 1/3', false, (v) => { luoi.hidden = !v; }),
@@ -119,7 +141,7 @@ export const moCheDoAnh = (d: PhuThuoc) => {
     const g = lon.getContext('2d')!;
     for (let iy = 0; iy < k; iy += 1) for (let ix = 0; ix < k; ix += 1) {
       may.setViewOffset(cw * k, ch * k, ix * cw, iy * ch, cw, ch);
-      ve.render(canh, may);
+      veKhung();
       g.drawImage(ve.domElement, ix * cw, iy * ch);
     }
     may.clearViewOffset();
@@ -152,6 +174,8 @@ export const moCheDoAnh = (d: PhuThuoc) => {
     }, dinhDang, 0.92);
   });
 
+  /** Vẽ một khung: qua bộ hậu kỳ khi khẩu độ > 0, không thì vẽ thẳng. Vòng lặp chính gọi hàm này thay cho `ve.render`. */
+  const veKhung = () => { if (khauDo > 0 && hauKy) { datNetTheoNhanVat(); hauKy.ve(); } else ve.render(canh, may); };
   const tam = new THREE.Vector3(); const phai = new THREE.Vector3(); const LEN = new THREE.Vector3(0, 1, 0);
   const khung = (dt: number) => {
     if (kieu === 'tu-do' && phim.size) {
@@ -166,12 +190,12 @@ export const moCheDoAnh = (d: PhuThuoc) => {
   };
   const dong = () => {
     removeEventListener('keydown', xuong); removeEventListener('keyup', len); removeEventListener('resize', apTiLe);
-    qd.dispose(); bang.remove(); luoi.remove(); mat.remove();
+    qd.dispose(); bang.remove(); luoi.remove(); mat.remove(); hauKy?.huy(); hauKy = null;
     ve.domElement.style.filter = '';
     may.fov = goc.fov; may.position.copy(goc.pos); may.quaternion.copy(goc.quat); may.updateProjectionMatrix();
     if (anTuDong) d.anTuDong(false);
     vung.classList.remove('an-gd', 'che-do-anh');
     d.thoat();
   };
-  return { khung, dong, dungAnh, trangThai: () => ({ kieu, boLoc, tiLe, heSo, tieuCu: tieuCu() }) };
+  return { khung, veKhung, dong, dungAnh, trangThai: () => ({ kieu, boLoc, tiLe, heSo, tieuCu: tieuCu(), khauDo, hauKy: Boolean(hauKy) }) };
 };
