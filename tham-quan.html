@@ -57,6 +57,13 @@
       <p id="nhan-thu">BẢN THỬ KỸ THUẬT (đang phát triển)</p>
       <p id="canh-bao" role="status" hidden>Bạn đã tới ranh giới xã Núi Cấm.</p>
       <p id="thong-bao" role="status" hidden></p>
+      <button type="button" id="npc-noi" hidden></button>
+      <section id="nhac-vp" role="alert" hidden>
+        <h2 id="nhac-vp-td"></h2>
+        <p id="nhac-vp-chu"></p>
+        <p id="nhac-vp-luat" class="tam" hidden></p>
+        <div class="hang-nut"><button type="button" id="nhac-vp-sai">Báo thông báo sai</button><button type="button" id="nhac-vp-dong">Đã hiểu</button></div>
+      </section>
           </div>
           <div id="cot-phai">
       <canvas id="ban-do" width="236" height="130" role="button" tabindex="0" aria-label="Bản đồ nhỏ của xã - bấm để mở bản đồ lớn"></canvas>
@@ -154,6 +161,7 @@
           <select id="kieu-lai"><option value="can">Cần điều khiển</option><option value="nut">Nút mũi tên + chân ga, chân phanh</option></select>
           <label class="dong"><input type="checkbox" id="tu-xoay" checked /> Tự xoay ngang trên điện thoại</label>
           <label class="dong"><input type="checkbox" id="hoat-canh-xe" checked /> Hoạt cảnh gọi xe: xe chạy tới, nhân vật đi lại lên xe</label>
+          <label class="dong"><input type="checkbox" id="nhac-vi-pham" checked /> Nhắc nhở khi vi phạm giao thông (leo vỉa hè, quá tốc độ, ngược chiều) - chỉ nhắc, không phạt</label>
           <p class="tam">Bàn phím: W A S D hoặc mũi tên để đi, Shift chạy, phím cách nhảy, C trườn, B bay / thả dù, X phương tiện (đổi nhanh), V góc nhìn, E xuống xe, Q còi, L đèn cos / pha, G động tác, T câu chào, M bản đồ, F ẩn giao diện, H hướng dẫn.</p>
           <p class="tam">Bật bộ gõ tiếng Việt (Telex, VNI) vẫn điều khiển được; chuyển sang kiểu gõ E (tiếng Anh) là mượt nhất.</p>
         </fieldset>
@@ -262,6 +270,11 @@
         </section>
         <button type="button" class="nut-chinh" id="xong-nhan-vat">Xong</button>
         </div>
+      </dialog>
+      <dialog id="hoi-dap-npc" aria-labelledby="hoi-dap-npc-td">
+        <h2 id="hoi-dap-npc-td" class="ht-ten"></h2>
+        <div class="ht-than"></div>
+        <button type="button" class="nut-chinh" id="dong-hoi-dap-npc">Đóng</button>
       </dialog>
       <dialog id="huong-dan" aria-labelledby="huong-dan-td">
         <h2 id="huong-dan-td">Hướng dẫn nhanh</h2>

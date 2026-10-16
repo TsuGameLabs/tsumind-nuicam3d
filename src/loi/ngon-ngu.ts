@@ -289,6 +289,27 @@ export const TU_DIEN_EN: Record<string, string> = {
   "Thân": "Body",
   "Lưu vào ô": "Save to slot",
   "Mặc": "Wear",
+  // Đợt 4 Phase D6: nhắc vi phạm.
+  "Nhắc nhở khi vi phạm giao thông (leo vỉa hè, quá tốc độ, ngược chiều) - chỉ nhắc, không phạt": "Remind me about traffic violations (riding on the sidewalk, speeding, wrong way) - reminders only, no penalties",
+  "Báo thông báo sai": "Report a wrong reminder",
+  "Đã hiểu": "Got it",
+  "Cảm ơn bạn - đã ghi nhận thông báo sai để điều chỉnh.": "Thank you - the wrong reminder has been recorded.",
+  "Xe đang chạy trên vỉa hè": "You are riding on the sidewalk",
+  "Vỉa hè dành cho người đi bộ. Hãy đưa xe xuống lòng đường, đi sát lề phải.": "Sidewalks are for pedestrians. Move back onto the road and keep to the right.",
+  "Vượt tốc độ cho phép": "Over the speed limit",
+  "Giảm ga, giữ tốc độ dưới mức tối đa của đoạn đường và quan sát người đi bộ.": "Ease off, stay under the limit for this road and watch for pedestrians.",
+  "Đi ngược chiều": "Wrong way",
+  "Đây là đường một chiều. Hãy quay lại đi đúng chiều hoặc chọn đường khác.": "This is a one-way road. Turn around or take another road.",
+  // Đợt 4 Phase D6: hội thoại NPC.
+  "Điểm tạm tính": "Provisional points",
+  "Trò chuyện với": "Talk to",
+  "Câu hỏi": "Question",
+  "Chính xác!": "Correct!",
+  "Chưa đúng.": "Not quite.",
+  "Câu tiếp": "Next question",
+  "Tiếp tục": "Continue",
+  "Tạm biệt": "Goodbye",
+  "Trả lời câu hỏi": "Answer the questions",
 };
 
 let hienTai: NgonNgu = 'vi';

@@ -348,8 +348,8 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 .menu button[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
 
 /* ---- DOT 3 Phase 12: hoi thoai CSKV, Checkin (loe trang + anh bay vao Album), Album. */
-#lop-giao-dien #hoi-thoai { pointer-events: auto; }
-#hoi-thoai { box-sizing: border-box; width: min(28rem, 100%); padding: 0.7rem 0.9rem; border-radius: var(--bo); background: rgb(15 23 42 / 0.92); box-shadow: var(--bong), var(--vien-sang); border-left: 4px solid #facc15; }
+#lop-giao-dien #hoi-dap-npc { pointer-events: auto; }
+#hoi-dap-npc { box-sizing: border-box; width: min(28rem, 100%); padding: 0.7rem 0.9rem; border-radius: var(--bo); background: rgb(15 23 42 / 0.92); box-shadow: var(--bong), var(--vien-sang); border-left: 4px solid #facc15; }
 #hoi-thoai p { margin: 0 0 0.35rem; }
 .hoi-thoai-ten { font-weight: 700; color: #facc15; font-size: var(--co-nho); }
 #loe { position: absolute; inset: 0; z-index: 25; background: #fff; pointer-events: none; animation: loe 0.5s ease-out forwards; }
@@ -431,3 +431,21 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 @keyframes vien-do { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #vien-do { animation: none; opacity: 0.8; } }
 #canh-bao.ngoai { background: rgb(153 27 27 / 0.96); font-size: 1.05rem; padding: 0.45rem 0.9rem; box-shadow: 0 0 0 2px rgb(254 202 202 / 0.6); }
+
+/* Thẻ nhắc vi phạm giao thông (đợt 4 Phase D6): góc trên giữa, không chặn điều khiển. */
+#nhac-vp { pointer-events: auto; position: absolute; top: 4.2rem; left: 50%; transform: translateX(-50%); z-index: 6; width: min(26rem, calc(100% - 2rem)); box-sizing: border-box; padding: 0.7rem 0.9rem; border-radius: var(--bo); background: rgb(127 29 29 / 0.92); border: 1px solid #fca5a5; color: #fff; box-shadow: 0 6px 24px rgb(0 0 0 / 0.35); }
+#nhac-vp[hidden] { display: none; }
+#nhac-vp h2 { margin: 0 0 0.25rem; font-size: 1rem; }
+#nhac-vp p { margin: 0 0 0.5rem; font-size: 0.9rem; }
+#nhac-vp .hang-nut { display: flex; gap: 0.4rem; justify-content: flex-end; }
+#nhac-vp button { min-height: 2rem; padding: 0.25rem 0.6rem; border-radius: var(--bo-nho); border: 1px solid #fecaca; background: rgb(0 0 0 / 0.25); color: #fff; font: inherit; cursor: pointer; }
+
+/* Hội thoại NPC + trắc nghiệm (đợt 4 Phase D6). */
+#npc-noi { pointer-events: auto; align-self: center; min-height: 2.4rem; padding: 0.35rem 0.9rem; border-radius: 999px; border: 1px solid #93c5fd; background: rgb(30 64 175 / 0.92); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+#npc-noi[hidden] { display: none; }
+#hoi-dap-npc { max-width: min(30rem, calc(100% - 2rem)); }
+#hoi-dap-npc .ht-chon { display: flex; flex-direction: column; gap: 0.4rem; margin: 0.6rem 0; }
+#hoi-dap-npc .ht-chon button, #hoi-dap-npc .ht-than > button { min-height: 2.3rem; padding: 0.35rem 0.7rem; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit; text-align: left; cursor: pointer; }
+#hoi-dap-npc .ht-cau { font-weight: 600; }
+#hoi-dap-npc .ht-dung { color: #4ade80; font-weight: 700; }
+#hoi-dap-npc .ht-sai { color: #f87171; font-weight: 700; }

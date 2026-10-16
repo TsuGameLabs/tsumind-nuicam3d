@@ -1142,6 +1142,76 @@ const khoiDong = async (): Promise<void> => {
     phuongTien = ma;
   };
   const oHoatCanhXe = hoi<HTMLInputElement>('#hoat-canh-xe');
+  // ---- Nhắc vi phạm giao thông (đợt 4 Phase D6). Chỉ nhắc, không phạt. Lời nhắc chỉ kèm trích luật khi gói nội dung có văn bản
+  // ĐÃ THẨM ĐỊNH (Q6) - chưa có thì chỉ hướng dẫn cách làm đúng, không bịa trích dẫn.
+  const oNhacVp = hoi<HTMLInputElement>('#nhac-vi-pham');
+  try { oNhacVp.checked = kho?.getItem('ban-do-3d.nhac-vi-pham') !== '0'; } catch { /* riêng tư */ }
+  oNhacVp.addEventListener('change', () => { try { kho?.setItem('ban-do-3d.nhac-vi-pham', oNhacVp.checked ? '1' : '0'); } catch { /* riêng tư */ } });
+  let boViPham: { buoc: (m: { t: number; x: number; z: number; toc: number; fx: number; fz: number; laiXe: boolean }) => Array<{ loai: string; t: number; ten: string | null; tocDoKmh?: number; gioiHan?: number }> } | null = null;
+  let loiNhacVp: Record<string, { tieuDe: string; dung: string }> = {};
+  let demVp = 0;
+  void import('./loi/vi-pham').then((m) => { boViPham = m.taoBoPhatHien(matDuong); loiNhacVp = m.LOI_NHAC; });
+  const theVp = hoi('#nhac-vp');
+  let vpDang: { loai: string; t: number; ten: string | null } | null = null;
+  let anVp: number | null = null;
+  const ghiNhatKyVp = (khoa: string, ban: object) => {
+    try { const ds = JSON.parse(kho?.getItem(khoa) ?? '[]') as object[]; ds.push(ban); kho?.setItem(khoa, JSON.stringify(ds.slice(-50))); } catch { /* riêng tư */ }
+  };
+  const hienViPham = (v: { loai: string; t: number; ten: string | null; tocDoKmh?: number; gioiHan?: number }) => {
+    const l = loiNhacVp[v.loai];
+    if (!l) return;
+    vpDang = v;
+    hoi('#nhac-vp-td').textContent = t(l.tieuDe);
+    hoi('#nhac-vp-chu').textContent = `${v.tocDoKmh !== undefined ? `${v.tocDoKmh} / ${v.gioiHan} km/h. ` : ''}${t(l.dung)}`;
+    theVp.hidden = false;
+    ghiNhatKyVp('ban-do-3d.vi-pham', { loai: v.loai, luc: Date.now(), ten: v.ten });
+    if (anVp) clearTimeout(anVp);
+    anVp = window.setTimeout(() => { theVp.hidden = true; }, 9000);
+  };
+  hoi('#nhac-vp-dong').addEventListener('click', () => { theVp.hidden = true; });
+  hoi('#nhac-vp-sai').addEventListener('click', () => {
+    if (vpDang) ghiNhatKyVp('ban-do-3d.bao-sai', { loai: vpDang.loai, luc: Date.now(), ten: vpDang.ten, ...vl.viTri() });
+    theVp.hidden = true;
+    bao(t('Cảm ơn bạn - đã ghi nhận thông báo sai để điều chỉnh.'));
+  });
+  (window as any).__viPham = { hien: hienViPham, sanSang: () => Boolean(boViPham) };
+  // ---- NPC + trắc nghiệm (đợt 4 Phase D6): gói nội dung ĐÃ XUẤT BẢN (chưa có thì không có NPC nào). Nạp sau khởi động, không chặn.
+  const hopHt = hoi<HTMLDialogElement>('#hoi-dap-npc');
+  const nutNpc = hoi<HTMLButtonElement>('#npc-noi');
+  let dsNpc: Array<{ npc: import('./loi/noi-dung').Npc; hinh: THREE.Object3D }> = [];
+  let goiNd: import('./loi/noi-dung').GoiNoiDung | null = null;
+  let npcGan: (typeof dsNpc)[number] | null = null;
+  let demNpc = 0;
+  hoi('#dong-hoi-dap-npc').addEventListener('click', () => hopHt.close());
+  void layJson<{ data?: unknown } | null>('/api/noi-dung', null).then((tho) => {
+    const g = (tho?.data ?? null) as import('./loi/noi-dung').GoiNoiDung | null;
+    if (!g || g.v !== 1 || !Array.isArray(g.npc) || !g.npc.length) return;
+    goiNd = g;
+    const TP: Record<string, CauHinhNhanVat['trangPhuc']> = { cskv: 'cskv', csgt: 'cskv', 'truong-ap': 'du-khach', 'huong-dan-vien': 'ao-ba-ba', 'nguoi-dan': 'du-khach' };
+    dsNpc = g.npc.filter((n) => Number.isFinite(n.x) && Number.isFinite(n.z)).map((npc) => {
+      const hinh = dungNhanVat(chuanHoa({ gioiTinh: 'nam', trangPhuc: TP[npc.vai] ?? 'du-khach' })).nhom;
+      hinh.position.set(npc.x, caoMat(npc.x, npc.z), npc.z);
+      hinh.name = `npc:${npc.id}`;
+      canh.add(hinh);
+      return { npc, hinh };
+    });
+  });
+  nutNpc.addEventListener('click', () => {
+    if (!npcGan || !goiNd) return;
+    nutNpc.hidden = true;
+    void import('./giao-dien/hoi-thoai').then(({ moHoiThoai }) => moHoiThoai(hopHt, npcGan!.npc, goiNd!, t, kho, (d) => { if (d > 0) bao(`${t('Điểm tạm tính')} +${d}`); }));
+  });
+  /** Gọi mỗi khung: hiện nút "Trò chuyện" khi đứng gần NPC (đi bộ). */
+  const buocNpc = (dt: number, x: number, z: number, diBo: boolean) => {
+    if (!dsNpc.length) return;
+    demNpc += dt;
+    if (demNpc < 0.25) return;
+    demNpc = 0;
+    npcGan = diBo && !hopHt.open ? dsNpc.find((n) => Math.hypot(n.npc.x - x, n.npc.z - z) < 3.5) ?? null : null;
+    nutNpc.hidden = !npcGan;
+    if (npcGan) nutNpc.textContent = `${t('Trò chuyện với')} ${npcGan.npc.ten}`;
+  };
+  (window as any).__npc = () => ({ so: dsNpc.length, gan: npcGan?.npc.id ?? null });
   try { oHoatCanhXe.checked = kho?.getItem('ban-do-3d.hoat-canh-xe') !== '0'; } catch { /* riêng tư */ }
   oHoatCanhXe.addEventListener('change', () => { try { kho?.setItem('ban-do-3d.hoat-canh-xe', oHoatCanhXe.checked ? '1' : '0'); } catch { /* riêng tư */ } });
   const menuXe = taoMenu<PhuongTien>(nutXe, THU_TU_PT.map((ma) => ({ ma, nhan: t(NHAN_PT[ma]) })), () => goiXe?.loai ?? phuongTien, chonXe, t('Chọn phương tiện'),
@@ -1610,6 +1680,7 @@ const khoiDong = async (): Promise<void> => {
     // ---- LÁI XE (`loi/lai-xe.ts`): xe có hướng + tốc độ + góc lái riêng. Tiến / lùi = ga; trái / phải = bẻ lái; phím cách = phanh tay.
     // Đang tham quan tự động / bay tự do / mở hộp thoại thì nhả ga (xe trôi rồi dừng).
     const dangLai = ptDung !== 'di-bo';
+    { const q = vl.viTri(); buocNpc(dt, q.x, q.z, !dangLai && cheDoDC !== 'bay' && !du && !tour); }
     // Vật lý chỉ nhận bước tối đa 1/20 giây: máy chậm (khung hình dài tới 0,1 giây) thì chia thành nhiều bước con - trước đây máy
     // dưới 20 khung/giây đi CHẬM hơn thật (đo: còn một nửa ở 2 khung/giây).
     const soBuoc = Math.max(1, Math.ceil(dt / 0.05));
@@ -1630,6 +1701,15 @@ const khoiDong = async (): Promise<void> => {
       const kich = KICH_XE[ptDung as LoaiXe];
       const lui = trangThaiXe.toc < 0;
       const [hx, hz] = lui ? [-fx, -fz] : [fx, fz];
+      // Phát hiện vi phạm (đợt 4 Phase D6): 10 lần/giây, bộ phát hiện nạp trễ.
+      if (boViPham && oNhacVp.checked && !tour) {
+        demVp += dt;
+        if (demVp >= 0.1) {
+          demVp = 0;
+          const q = vl.viTri();
+          for (const v of boViPham.buoc({ t: performance.now() / 1000, x: q.x, z: q.z, toc: Math.abs(trangThaiXe.toc), fx: hx, fz: hz, laiXe: true })) hienViPham(v);
+        }
+      }
       if (muc !== 'thap' && Math.abs(trangThaiXe.toc) > 0.2) {
         const q0 = vl.viTri();
         const vatCanXe: VatCan[] = [...(nguoi?.vatCan() ?? []), ...xeCo.vatCan()];
@@ -2325,6 +2405,7 @@ const khoiDong = async (): Promise<void> => {
   (window as any).__banDoLon = () => ({ k: banDoLon.doPhong() });
   (window as any).__dk = dk;
   (window as any).__duongGan = (x: number, z: number) => matDuong.gan(x, z);
+  (window as any).__datHuongXe = (h: number) => { trangThaiXe = { ...trangThaiXe, huong: h, toc: 0 }; nv.rotation.y = h; };
   // Nhà mẫu gần (x, z) nhất: phép thử camera chống xuyên tường đứng cạnh một căn nhà thật.
   (window as any).__nhaGan = (x: number, z: number) => {
     let tot: { x: number; z: number; huong: number; rong: number; sau: number; goc: Array<[number, number]> } | null = null;
