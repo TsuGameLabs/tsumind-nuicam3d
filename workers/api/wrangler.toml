@@ -1,0 +1,15 @@
+# MAY CHU RIENG CUA TRO CHOI 3D (dot 4, Phase C1): Worker + D1 thay `api.xanuicam.vn/api/ban-do-3d/public`. Goi MIEN PHI (0 dong):
+# D1 5 GB, 5 trieu luot doc / ngay; Worker 100.000 luot / ngay.
+# Trien khai (tu thu muc nay): npx wrangler d1 migrations apply ban-do-3d --remote && npx wrangler deploy
+# KHONG mo workers.dev: chi Pages Function cua 3d.xanuicam.vn goi toi qua service binding `API` (wrangler.toml o goc repo).
+name = "ban-do-3d-api"
+main = "src/index.ts"
+compatibility_date = "2026-09-01"
+workers_dev = false
+preview_urls = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ban-do-3d"
+database_id = "465adca6-714d-4b10-80d2-3c6de45456ec"
+migrations_dir = "migrations"

@@ -1,0 +1,9 @@
+# Cau hinh Pages project `ubnd-3d` (3d.xanuicam.vn) - dot 4, Phase C1. `npx wrangler pages deploy dist --project-name ubnd-3d` doc tep nay:
+# tu day BINDING cua Pages lay o DAY (khong lay o dashboard). Worker `ban-do-3d-api` o workers/api.
+name = "ubnd-3d"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-09-01"
+
+[[services]]
+binding = "API"
+service = "ban-do-3d-api"
