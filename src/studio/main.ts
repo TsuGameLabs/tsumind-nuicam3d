@@ -13,6 +13,7 @@ import { dungDuong, dungNha, type Duong, type Nha } from '../the-gioi/duong-nha'
 import { khoiTao, lay } from '../tai-nguyen/quan-ly';
 import { chuanBiDuong, taoChiMucDuong } from '../loi/mat-duong';
 import { kiemDeXuat } from '../loi/vung-the-gioi';
+import { nhapCsvCauHoi, xuatCsvCauHoi, type CauHoi } from '../loi/noi-dung';
 import { LichSu, docNhap, doiMoHinh, duongGanNhat, hienLai, luuNhap, suaDuong, themDoCao, themMoHinh, themVung, xoaDoiTuong, xuatPatch } from './trinh-sua';
 
 const hoi = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
@@ -284,6 +285,27 @@ const khoiDong = async (): Promise<void> => {
   });
   hoi('#dx-ap').addEventListener('click', () => { apLenh([...ds, ...deXuatNhan]); deXuatNhan = []; hoi<HTMLButtonElement>('#dx-ap').disabled = true; hoi<HTMLButtonElement>('#dx-bac').disabled = true; hoi('#dx-kq').textContent = 'Đã áp dụng vào bản nháp.'; });
   hoi('#dx-bac').addEventListener('click', () => { deXuatNhan = []; veVung(ds); hoi<HTMLButtonElement>('#dx-ap').disabled = true; hoi<HTMLButtonElement>('#dx-bac').disabled = true; hoi('#dx-kq').textContent = 'Đã bác đề xuất.'; });
+
+  // ---- Ngân hàng câu hỏi (đợt 4 Phase D5): nháp trên máy; quy trình duyệt cần danh tính (C3).
+  const KHOA_CH = 'ban-do-3d.studio-cau-hoi';
+  let cauHoi: CauHoi[] = (() => { try { return nhapCsvCauHoi(kho?.getItem(KHOA_CH) ?? '').cauHoi; } catch { return []; } })();
+  const veCh = (them = '') => { hoi('#csv-kq').textContent = `${cauHoi.length} câu hỏi trong bản nháp.${them}`; };
+  veCh();
+  hoi('#csv-nhap').addEventListener('click', () => {
+    const r = nhapCsvCauHoi(hoi<HTMLTextAreaElement>('#csv-cau-hoi').value);
+    const moi = new Map(cauHoi.map((c) => [c.id, c]));
+    for (const c of r.cauHoi) moi.set(c.id, c);
+    cauHoi = [...moi.values()];
+    try { kho?.setItem(KHOA_CH, xuatCsvCauHoi(cauHoi)); } catch { /* đầy / riêng tư */ }
+    veCh(['', `Nhận ${r.cauHoi.length} dòng.`, ...r.loi.map((l) => `Dòng ${l.dong}: ${l.loi}`)].join('\n'));
+  });
+  hoi('#csv-tai').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([`\uFEFF${xuatCsvCauHoi(cauHoi)}`], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'cau-hoi.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
 
   const datCheDo = (m: 'translate' | 'rotate' | 'scale') => {
     gizmo.setMode(m);
