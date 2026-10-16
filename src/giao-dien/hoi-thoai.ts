@@ -16,7 +16,7 @@ const tao = <K extends keyof HTMLElementTagNameMap>(the: K, chu?: string, lop?: 
 export const diemTam = (kho: Pick<Storage, 'getItem'> | null): number => { try { return Number(kho?.getItem('ban-do-3d.diem-tam')) || 0; } catch { return 0; } };
 
 /** Mở hộp hội thoại với một NPC. `xong` nhận số điểm tạm cộng thêm trong lượt. */
-export const moHoiThoai = (hop: HTMLDialogElement, npc: Npc, goi: GoiNoiDung, t: T, kho: Storage | null, xong: (diem: number) => void): void => {
+export const moHoiThoai = (hop: HTMLDialogElement, npc: Npc, goi: GoiNoiDung, t: T, kho: Storage | null, xong: (diem: number) => void, ghiTraLoi: (cauHoi: string, chon: number) => void = () => {}): void => {
   const than = hop.querySelector('.ht-than') as HTMLElement;
   hop.querySelector('.ht-ten')!.textContent = npc.ten;
   let cong = 0;
@@ -36,6 +36,7 @@ export const moHoiThoai = (hop: HTMLDialogElement, npc: Npc, goi: GoiNoiDung, t:
     const hang = tao('div', undefined, 'ht-chon');
     c.luaChon.forEach((lc, k) => hang.append(nut(lc, () => {
       const dung = chamTam(goi, c, k);
+      ghiTraLoi(c.id, k); // máy chủ chấm lại từ bản gốc (E2) - điểm ở đây chỉ là tạm tính
       if (dung) cong += c.doKho * 10;
       const luat = c.luatIds.map((id) => luatTheoId.get(id)).filter(Boolean);
       than.replaceChildren(

@@ -449,3 +449,10 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 #hoi-dap-npc .ht-cau { font-weight: 600; }
 #hoi-dap-npc .ht-dung { color: #4ade80; font-weight: 700; }
 #hoi-dap-npc .ht-sai { color: #f87171; font-weight: 700; }
+
+/* Điểm / cửa hàng / xếp hạng trong thẻ Tài khoản (đợt 4 Phase E2). */
+.tk-muc { margin: 0.9rem 0 0.3rem; font-size: 0.95rem; }
+.tk-ds { margin: 0; padding-left: 1.2rem; }
+.tk-ds li { margin-bottom: 0.35rem; }
+.tk-ds button { margin-left: 0.4rem; min-height: 1.9rem; padding: 0.15rem 0.55rem; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit; cursor: pointer; }
+.tk-ds button:disabled { opacity: 0.5; cursor: default; }

@@ -564,6 +564,8 @@ const khoiDong = async (): Promise<void> => {
   const cauMau = (): string[] => {
     return noiDungMayChu.cauMau ?? CAU_MAU_MAC_DINH;
   };
+  /** Ghi một sự kiện điểm vào Outbox (đợt 4 Phase E2) - gán thật ở khối Tài khoản bên dưới. */
+  let ghiSuKien: (s: Record<string, unknown>) => void = () => {};
   const oTen = hoi<HTMLInputElement>('#nv-ten');
   try { oTen.value = kho?.getItem('ban-do-3d.ten') ?? ''; } catch { /* riêng tư */ }
   oTen.addEventListener('change', () => { try { kho?.setItem('ban-do-3d.ten', oTen.value.slice(0, 20)); kho?.setItem('ban-do-3d.ten-tu-sua', '1'); } catch { /* riêng tư */ } });
@@ -596,6 +598,36 @@ const khoiDong = async (): Promise<void> => {
       if (r?.thietBi) { oTb.value = r.thietBi.ten; bao(t('Đã lưu tên thiết bị.')); }
     });
     nutGg.addEventListener('click', () => { window.location.href = '/api/dang-nhap/google'; });
+    // ---- Điểm / cửa hàng / xếp hạng (đợt 4 Phase E2): tải khi mở thẻ Tài khoản.
+    const veDiem = async () => {
+      const [d, ch, xh] = await Promise.all([goi('/api/diem'), goi('/api/cua-hang'), goi('/api/xep-hang')]);
+      hoi('#tk-diem').textContent = d ? `${t('Điểm thưởng')}: ${d.thuong} · ${t('Ý thức giao thông')}: ${d.yThuc} · XP ${d.xp} (${t('cấp')} ${d.cap})` : t('Chưa tải được điểm (đang offline?) - điểm vẫn được giữ trên máy và gửi khi có mạng.');
+      hoi('#tk-danh-hieu').textContent = d?.danhHieu?.length ? `${t('Danh hiệu')}: ${d.danhHieu.join(', ')}` : '';
+      hoi('#tk-cua-hang').replaceChildren(...((ch?.vatPham ?? []) as Array<{ ma: string; ten: string; gia: number; co: boolean }>).map((v) => {
+        const li = document.createElement('li');
+        li.textContent = `${v.ten} - ${v.gia} ${t('điểm')}`;
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = v.co ? t('Đã có') : t('Đổi'); b.disabled = v.co || (ch?.soDu ?? 0) < v.gia || !navigator.onLine;
+        b.addEventListener('click', async () => { const r = await goi('/api/mua', { method: 'POST', body: JSON.stringify({ ma: v.ma }) }); if (r) bao(`${t('Đã đổi')}: ${v.ten}`); void veDiem(); });
+        li.append(b);
+        return li;
+      }));
+      hoi('#tk-xep-hang').replaceChildren(...((xh ?? []) as Array<{ ten: string; diem: number }>).map((x) => { const li = document.createElement('li'); li.textContent = `${x.ten} - ${x.diem}`; return li; }));
+    };
+    hoi('#cd-the-tai-khoan').addEventListener('click', () => { void outbox?.gui().then(veDiem); });
+    // ---- Outbox sự kiện (nạp trễ). `ghiSuKien` gọi trước khi Outbox sẵn sàng thì xếp tạm trong bộ nhớ.
+    let outbox: Awaited<ReturnType<typeof import('./giao-dien/outbox')['taoOutbox']>> | null = null;
+    const choGhi: Array<Record<string, unknown>> = [];
+    ghiSuKien = (s) => { if (kiosk) return; if (outbox) void outbox.them(s as never); else choGhi.push(s); };
+    if (!kiosk) void import('./giao-dien/outbox').then(({ taoOutbox }) => {
+      outbox = taoOutbox(async (lo) => goi('/api/su-kien', { method: 'POST', body: JSON.stringify({ suKien: lo }) }));
+      for (const s of choGhi.splice(0)) void outbox.them(s as never);
+      const guiNgay = () => { void outbox?.gui(); };
+      setTimeout(guiNgay, 4000);
+      addEventListener('online', guiNgay);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') guiNgay(); });
+      setInterval(guiNgay, 60_000);
+    });
     nutRa.addEventListener('click', async () => { await goi('/api/dang-xuat', { method: 'POST', body: '{}' }); ve(await goi('/api/toi')); });
     const kq = thamSo.get('dang-nhap');
     if (kq === 'ok') setTimeout(() => bao(t('Đăng nhập Google thành công.')), 1500);
@@ -1199,6 +1231,7 @@ const khoiDong = async (): Promise<void> => {
     hoi('#nhac-vp-chu').textContent = `${v.tocDoKmh !== undefined ? `${v.tocDoKmh} / ${v.gioiHan} km/h. ` : ''}${t(l.dung)}`;
     theVp.hidden = false;
     ghiNhatKyVp('ban-do-3d.vi-pham', { loai: v.loai, luc: Date.now(), ten: v.ten });
+    ghiSuKien({ loai: 'vi-pham', kieu: v.loai });
     if (anVp) clearTimeout(anVp);
     anVp = window.setTimeout(() => { theVp.hidden = true; }, 9000);
   };
@@ -1233,8 +1266,10 @@ const khoiDong = async (): Promise<void> => {
   nutNpc.addEventListener('click', () => {
     if (!npcGan || !goiNd) return;
     nutNpc.hidden = true;
-    void import('./giao-dien/hoi-thoai').then(({ moHoiThoai }) => moHoiThoai(hopHt, npcGan!.npc, goiNd!, t, kho, (d) => { if (d > 0) bao(`${t('Điểm tạm tính')} +${d}`); }));
+    void import('./giao-dien/hoi-thoai').then(({ moHoiThoai }) => moHoiThoai(hopHt, npcGan!.npc, goiNd!, t, kho, (d) => { if (d > 0) bao(`${t('Điểm tạm tính')} +${d}`); }, (cauHoi, chon) => ghiSuKien({ loai: 'tra-loi', cauHoi, chon })));
   });
+  let viTriQd: { x: number; z: number } | null = null;
+  let metQd = 0;
   /** Gọi mỗi khung: hiện nút "Trò chuyện" khi đứng gần NPC (đi bộ). */
   const buocNpc = (dt: number, x: number, z: number, diBo: boolean) => {
     if (!dsNpc.length) return;
@@ -1714,7 +1749,11 @@ const khoiDong = async (): Promise<void> => {
     // ---- LÁI XE (`loi/lai-xe.ts`): xe có hướng + tốc độ + góc lái riêng. Tiến / lùi = ga; trái / phải = bẻ lái; phím cách = phanh tay.
     // Đang tham quan tự động / bay tự do / mở hộp thoại thì nhả ga (xe trôi rồi dừng).
     const dangLai = ptDung !== 'di-bo';
-    { const q = vl.viTri(); buocNpc(dt, q.x, q.z, !dangLai && cheDoDC !== 'bay' && !du && !tour); }
+    { const q = vl.viTri(); buocNpc(dt, q.x, q.z, !dangLai && cheDoDC !== 'bay' && !du && !tour);
+      // Quãng đường cho sổ cái điểm (E2): bỏ bước nhảy > 15 m trong một khung (dịch chuyển, vào lại trang), không tính bay / tham quan tự động.
+      if (viTriQd && cheDoDC !== 'bay' && !tour) { const b = Math.hypot(q.x - viTriQd.x, q.z - viTriQd.z); if (b < 15) metQd += b; }
+      viTriQd = { x: q.x, z: q.z };
+      if (metQd >= 200) { ghiSuKien({ loai: 'quang-duong', met: Math.round(metQd), laiXe: dangLai }); metQd = 0; } }
     // Vật lý chỉ nhận bước tối đa 1/20 giây: máy chậm (khung hình dài tới 0,1 giây) thì chia thành nhiều bước con - trước đây máy
     // dưới 20 khung/giây đi CHẬM hơn thật (đo: còn một nửa ở 2 khung/giây).
     const soBuoc = Math.max(1, Math.ceil(dt / 0.05));

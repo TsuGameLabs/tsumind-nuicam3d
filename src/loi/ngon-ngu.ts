@@ -324,6 +324,20 @@ export const TU_DIEN_EN: Record<string, string> = {
   "Đăng nhập bằng Google": "Sign in with Google",
   "Đăng nhập là tuỳ chọn: chỉ nhận tên hiển thị, không lấy email. Trong ứng dụng Zalo / Facebook, hãy mở trang bằng trình duyệt ngoài (Chrome, Safari) để đăng nhập Google.": "Signing in is optional: only your display name is used, never your email. Inside the Zalo / Facebook apps, open this page in an external browser (Chrome, Safari) to sign in with Google.",
   "Đăng xuất": "Sign out",
+  // Đợt 4 Phase E2: điểm / cửa hàng.
+  "Bảng xếp hạng": "Leaderboard",
+  "Chưa tải được điểm (đang offline?) - điểm vẫn được giữ trên máy và gửi khi có mạng.": "Could not load your points (offline?) - they are kept on this device and sent when you are back online.",
+  "Cửa hàng (chỉ đổi khi có mạng)": "Shop (online only)",
+  "Danh hiệu": "Titles",
+  "Xếp hạng chỉ tính điểm đã được máy chủ chấm lại và chỉ hiện người chơi đã đăng nhập.": "The leaderboard only counts points re-checked by the server and only shows signed-in players.",
+  "cấp": "level",
+  "Ý thức giao thông": "Road safety",
+  "Điểm của bạn": "Your points",
+  "Điểm thưởng": "Reward points",
+  "Đã có": "Owned",
+  "Đã đổi": "Redeemed",
+  "Đổi": "Redeem",
+  "điểm": "points",
 };
 
 let hienTai: NgonNgu = 'vi';
