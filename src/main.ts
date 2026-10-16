@@ -576,6 +576,22 @@ const khoiDong = async (): Promise<void> => {
       setTimeout(() => { void fetch('/api/tin-hieu', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ loai: 'webdriver' }) }).catch(() => null); }, 8000);
     }
   } catch { /* riêng tư */ }
+  // ---- Cài ứng dụng (PWA, đợt 4 Phase G4): trình duyệt phát `beforeinstallprompt` ngay khi nạp trang - giữ lại, hiện nút trong
+  // thẻ "Dữ liệu và riêng tư". iOS không có sự kiện này: hướng dẫn "Thêm vào Màn hình chính".
+  {
+    let moiCai: (Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }) | null = null;
+    const dangCai = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || (navigator as any).standalone === true;
+    addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); moiCai = e as typeof moiCai; hoi('#cai-ung-dung-hang').hidden = false; });
+    hoi('#cai-ung-dung').addEventListener('click', async () => {
+      if (!moiCai) return;
+      await moiCai.prompt();
+      const kq = await moiCai.userChoice;
+      if (kq.outcome === 'accepted') { hoi('#cai-ung-dung-hang').hidden = true; bao(t('Đã cài ứng dụng.')); }
+      moiCai = null;
+    });
+    addEventListener('appinstalled', () => { hoi('#cai-ung-dung-hang').hidden = true; });
+    hoi('#cai-ios').hidden = dangCai || !/iPhone|iPad|iPod/.test(navigator.userAgent);
+  }
   // ---- Dữ liệu offline (đợt 4 Phase E3): gói trong Cache API (bộ đệm riêng `ban-do-3d-goi`, sw.js tìm thấy qua caches.match). Module nạp trễ khi mở thẻ; đã cài gói thì
   // tự cập nhật nền (sau khi trang chạy ổn) khi có bản phát hành mới - áp dụng ở lần mở trang sau, không tráo mã giữa ván.
   if ('caches' in window && !kiosk) {

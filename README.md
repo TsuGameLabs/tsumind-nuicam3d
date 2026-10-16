@@ -165,7 +165,10 @@ tam giác theo lớp. Đèn đường + cột điện + lan can chỉ vẽ trong
 
 ## Việc còn lại
 
-**Đợt 4 (từ 16/10/2026): kế hoạch tổng thể 38 phase ở `KE_HOACH_TONG_THE_DOT_4.md`.**
+**Đợt 4 (từ 16/10/2026): kế hoạch tổng thể 38 phase ở `KE_HOACH_TONG_THE_DOT_4.md` - bảng Tiến độ (mục 6) ghi từng phase đã xong,
+phần còn mở và việc CHỜ NGƯỜI DÙNG (mục 5: tên miền + Cloudflare Access cho studio, OAuth Google / Zalo / Facebook, người thẩm định
+pháp lý, đo trên thiết bị thật).** Máy chủ riêng của trò chơi: `workers/api` (Worker + D1 `ban-do-3d`) và `workers/phong`
+(phòng chơi nhiều người); bảng kiểm bảo mật `docs/bao-mat-may-chu.md`.
 
 **Phần mã đã xong tới hết Giai đoạn 4 + đợt 3 (15/10/2026: động tác, bóng, lúa, cá, đời sống, quán chợ, Checkin / Album, cáp treo,
 âm thanh, nhiều người chơi - chi tiết `KE_HOACH_NANG_CAP_14_10_DOT_3.md`).** Chưa làm, có chủ đích: dựng khu trọng điểm bằng flycam (chờ phép bay), thanh thể lực (tuỳ chọn), tuyến
@@ -209,8 +212,17 @@ assets/_placeholder/            tài nguyên TẠM (mục 1.3) - hiện trống,
 đã gắn vào project. Phát hành một bản mới:
 
 ```bash
-npm run build && npx wrangler pages deploy dist --project-name ubnd-3d --branch main
+npm run kiem-tra-phat-hanh            # tsc + vitest + build + ngân sách + vệ sinh bản build
+npx wrangler pages deploy dist --project-name ubnd-3d --branch main
+# Máy chủ (khi đổi workers/api hoặc migration): từ workers/api
+npx wrangler d1 migrations apply ban-do-3d --remote && npx wrangler deploy
+# Phòng chơi (khi đổi workers/phong): từ workers/phong
+npx wrangler deploy
 ```
+
+Bí mật Worker (KHÔNG có trong repo, đặt bằng `npx wrangler secret put <TÊN>`): `PHIEN_KHOA` (CÙNG giá trị ở `workers/api` và
+`workers/phong` - xoay thì đặt lại cả hai, cookie thiết bị cũ mất hiệu lực), `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (khi có).
+Migration D1 BẤT BIẾN: thêm tệp `000N_...sql` mới + một dòng mã băm vào `workers/api/migrations/MA_BAM.txt`.
 
 1. **CÒN THIẾU (việc người dùng)**: bản ghi DNS `CNAME 3d -> ubnd-3d.pages.dev` (Proxied) trong zone `xanuicam.vn` - thiếu nó
    thì `3d.xanuicam.vn` chưa mở được; trong lúc đó dùng `https://ubnd-3d.pages.dev`.

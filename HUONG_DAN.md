@@ -21,6 +21,8 @@ Vào `https://3d.xanuicam.vn` (khi chưa có DNS: `https://ubnd-3d.pages.dev`) -
 | Lên cáp treo (đứng ở ga Lâm Viên / Ông Bướm) | - | Nút "Lên cáp treo" hiện khi tới ga | - |
 | Ẩn giao diện để ngắm cảnh | F (Esc để hiện lại) | "Ẩn giao diện" -> "Hiện giao diện" | - |
 | Bản đồ lớn / danh sách địa danh / hướng dẫn | M / Tab / H | Bấm bản đồ nhỏ / "Địa danh" / Cài đặt | - |
+| Chế độ chụp ảnh (thế giới đóng băng, camera tự do, tiêu cự, bộ lọc, ảnh gấp 2 / 4) | P | Nút "Chế độ ảnh" | - |
+| Quay phim (quỹ đạo, đẩy vào, cần cẩu, dolly qua điểm khoá; tối đa 30 s) | R | Nút "Quay phim" trong chế độ ảnh | - |
 
 - **Địa danh**: tới gần cột mốc 30 m là hiện bảng giới thiệu; có nút Yêu thích, Chia sẻ vị trí, Nghe giới thiệu (giọng đọc của
   trình duyệt, chỉ hiện khi địa danh có đoạn giới thiệu). Hộp "Địa danh" có ô tìm (gõ không dấu cũng được), dấu ✓ cho nơi đã
@@ -44,6 +46,19 @@ Vào `https://3d.xanuicam.vn` (khi chưa có DNS: `https://ubnd-3d.pages.dev`) -
   hoặc phòng đầy thì trò chơi tự chơi một mình và thử nối lại sau 2 phút.
 - **Âm thanh**: mặc định tắt. Cài đặt > "Âm thanh" và "Nhạc nền nhẹ", hai thanh âm lượng riêng.
 - **Riêng tư**: nhân vật, cài đặt, vị trí gần nhất, sổ tay địa danh chỉ nằm trong trình duyệt của bạn (localStorage). Ảnh chụp lưu thẳng về máy.
+- **Nhân vật** (đợt 4): 6 thẻ Cơ bản / Mặt (11 thanh trượt) / Biểu cảm / Tóc / Trang phục (áo, quần, giày dép, hoa văn, mũ) / Lưu
+  (5 ô lưu + mã chia sẻ `NC2...`); Ngẫu nhiên có khoá từng vùng; Hoàn tác / Làm lại (Ctrl+Z / Ctrl+Y).
+- **Nhắc an toàn giao thông**: lái xe trên vỉa hè, quá tốc độ, đi ngược đường một chiều thì hiện thẻ nhắc cách làm đúng (chỉ nhắc,
+  không phạt; tắt ở Cài đặt > Điều khiển). Thẻ có nút "Báo thông báo sai" nếu nhắc nhầm.
+- **NPC và câu hỏi**: khi có nội dung đã duyệt, đứng gần NPC (cảnh sát khu vực, hướng dẫn viên...) hiện nút "Trò chuyện với ..." ->
+  hội thoại và câu hỏi trắc nghiệm (chấm ngay cả khi không có mạng; trích luật chỉ hiện khi đã qua thẩm định pháp lý).
+- **Tài khoản và điểm** (Cài đặt > Tài khoản): mặc định là khách - mỗi thiết bị một danh tính ẩn danh, đặt tên thiết bị được. Điểm
+  thưởng (đổi vật phẩm trong game), điểm ý thức giao thông, XP / cấp - máy chủ chấm lại trước khi công nhận; chơi offline vẫn tích, có
+  mạng thì gửi. Đăng nhập Google tuỳ chọn (khi máy chủ đã bật). Tố cáo người chơi cùng khu vực (tên xấu, spam, quấy rối); bị nhiều
+  người khác nhau tố cáo thì tạm khoá chơi nhiều người 24 giờ, có ô gửi giải trình.
+- **Chơi khi không có mạng** (Cài đặt > Dữ liệu và riêng tư > Dữ liệu offline): tải gói "Lõi" (~8 MB) rồi bật chế độ máy bay vẫn
+  vào được trò chơi. Tải đứt thì lần sau tải tiếp; Chrome / Edge máy tính chép / nạp gói qua thư mục thật được. Nút "Cài ứng dụng"
+  hiện khi trình duyệt cho phép cài.
 - Máy không hỗ trợ WebGL 2 sẽ thấy bản đồ 2D và danh sách địa danh thay cho cảnh 3D.
 
 ## 2. Màn hình kiosk (trụ sở, điểm du lịch)

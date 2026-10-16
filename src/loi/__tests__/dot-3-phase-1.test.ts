@@ -156,7 +156,9 @@ describe('toàn màn hình, màn hình không tắt', () => {
     const m = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'));
     expect(m.display).toBe('fullscreen');
     expect(m.orientation).toBe('landscape');
-    expect(m.start_url).toBe('/tham-quan.html');
+    // Đợt 4 Phase G4: đường dẫn "đẹp" - Pages phục vụ trang ở /tham-quan, /tham-quan.html bị chuyển hướng 308 mỗi lần mở ứng dụng.
+    expect(m.start_url).toBe('/tham-quan');
+    expect(m.icons.some((i: { purpose?: string }) => i.purpose === 'maskable')).toBe(true);
     for (const f of ['index.html', 'tham-quan.html']) expect(readFileSync(f, 'utf8')).toContain('<link rel="manifest" href="/manifest.webmanifest" />');
   });
 });

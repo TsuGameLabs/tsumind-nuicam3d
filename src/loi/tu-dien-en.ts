@@ -423,4 +423,8 @@ export const TU_DIEN_EN: Record<string, string> = {
   "Đã ghi nhận tố cáo. Cảm ơn bạn.": "Report received. Thank you.",
   "Chưa gửi được tố cáo - thử lại sau.": "Report not sent - try again later.",
   "Chưa có người chơi nào gần bạn.": "No players near you yet.",
+  // Đợt 4 Phase G4: PWA.
+  "Cài ứng dụng lên máy": "Install the app",
+  "Trên iPhone / iPad: bấm nút Chia sẻ của Safari rồi chọn \"Thêm vào Màn hình chính\" để cài như ứng dụng.": "On iPhone / iPad: tap Safari's Share button, then \"Add to Home Screen\" to install it as an app.",
+  "Đã cài ứng dụng.": "App installed.",
 };

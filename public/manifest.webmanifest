@@ -1,17 +1,25 @@
 {
+  "id": "/tham-quan",
   "name": "Núi Cấm 3D - tham quan xã Núi Cấm (bản thử)",
   "short_name": "Núi Cấm 3D",
+  "description": "Bản đồ 3D kiểu trò chơi của xã Núi Cấm, An Giang: đi bộ, lái xe, bay, tham quan địa danh, học luật giao thông. Chơi được khi không có mạng sau khi tải dữ liệu offline.",
   "lang": "vi",
-  "start_url": "/tham-quan.html",
+  "dir": "ltr",
+  "start_url": "/tham-quan",
   "scope": "/",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],
   "orientation": "landscape",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
+  "categories": ["games", "travel", "education"],
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "screenshots": [
+    { "src": "/anh-pwa/choi-1100x700.webp", "sizes": "1100x700", "type": "image/webp", "form_factor": "wide", "label": "Lái xe đạp điện trên đường tỉnh 948, thẻ nhắc an toàn giao thông" }
   ]
 }
