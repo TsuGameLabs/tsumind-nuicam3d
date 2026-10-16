@@ -4,8 +4,9 @@
  */
 import { xuLy } from './xu-ly';
 import { NGUON_UBND, dongBo, type CsdlGhi } from './dong-bo';
+import { xuLyDanhTinh, type MoiTruong } from './danh-tinh';
 
-interface Env { DB: D1Database }
+interface Env extends MoiTruong { DB: D1Database }
 
 const boc = (d: D1Database): CsdlGhi => ({
   tatCa: async <T>(sql: string, ...thamSo: unknown[]) => (await d.prepare(sql).bind(...thamSo).all<T>()).results,
@@ -16,6 +17,7 @@ const boc = (d: D1Database): CsdlGhi => ({
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     try {
+      if (env.DB) { const r = await xuLyDanhTinh(req, boc(env.DB), env); if (r) return r; }
       return await xuLy(req, env.DB ? boc(env.DB) : null);
     } catch {
       // Lỗi CSDL: báo "trống" để Pages Function lùi về máy chủ cũ thay vì làm hỏng trò chơi.

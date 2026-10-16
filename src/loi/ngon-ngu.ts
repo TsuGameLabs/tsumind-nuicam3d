@@ -310,6 +310,20 @@ export const TU_DIEN_EN: Record<string, string> = {
   "Tiếp tục": "Continue",
   "Tạm biệt": "Goodbye",
   "Trả lời câu hỏi": "Answer the questions",
+  // Đợt 4 Phase E1: tài khoản.
+  "Bạn đang chơi với tư cách khách.": "You are playing as a guest.",
+  "Lưu tên thiết bị": "Save device name",
+  "Máy chủ tài khoản chưa trả lời - vẫn chơi bình thường với tư cách khách.": "The account server is not responding - you can keep playing as a guest.",
+  "Tên thiết bị này": "This device's name",
+  "Ví dụ: Điện thoại của Lan": "Example: Lan's phone",
+  "Đã lưu tên thiết bị.": "Device name saved.",
+  "Đã đăng nhập Google": "Signed in with Google",
+  "Đăng nhập Google chưa thành công - thử lại sau.": "Google sign-in did not complete - please try again later.",
+  "Đăng nhập Google chưa được bật trên máy chủ.": "Google sign-in is not enabled on the server yet.",
+  "Đăng nhập Google thành công.": "Signed in with Google.",
+  "Đăng nhập bằng Google": "Sign in with Google",
+  "Đăng nhập là tuỳ chọn: chỉ nhận tên hiển thị, không lấy email. Trong ứng dụng Zalo / Facebook, hãy mở trang bằng trình duyệt ngoài (Chrome, Safari) để đăng nhập Google.": "Signing in is optional: only your display name is used, never your email. Inside the Zalo / Facebook apps, open this page in an external browser (Chrome, Safari) to sign in with Google.",
+  "Đăng xuất": "Sign out",
 };
 
 let hienTai: NgonNgu = 'vi';

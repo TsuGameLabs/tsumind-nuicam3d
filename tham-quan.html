@@ -189,7 +189,15 @@
           <section role="tabpanel" id="cd-o-tai-khoan" aria-labelledby="cd-the-tai-khoan" hidden>
           <fieldset>
           <legend>Tài khoản</legend>
-          <p class="tam">Bạn đang chơi với tư cách khách. Đăng nhập bằng Google (tuỳ chọn, không bắt buộc) để lưu điểm theo tài khoản sẽ có ở bản cập nhật sau.</p>
+          <p id="tk-trang-thai" class="tam" role="status">Bạn đang chơi với tư cách khách.</p>
+          <label for="tk-ten-thiet-bi">Tên thiết bị này</label>
+          <input type="text" id="tk-ten-thiet-bi" maxlength="40" autocomplete="off" placeholder="Ví dụ: Điện thoại của Lan" />
+          <p class="hang-nut">
+            <button type="button" id="tk-luu-thiet-bi">Lưu tên thiết bị</button>
+            <button type="button" id="tk-google">Đăng nhập bằng Google</button>
+            <button type="button" id="tk-dang-xuat" hidden>Đăng xuất</button>
+          </p>
+          <p id="tk-ghi-chu" class="tam">Đăng nhập là tuỳ chọn: chỉ nhận tên hiển thị, không lấy email. Trong ứng dụng Zalo / Facebook, hãy mở trang bằng trình duyệt ngoài (Chrome, Safari) để đăng nhập Google.</p>
         </fieldset>
           </section>
           <section role="tabpanel" id="cd-o-du-lieu" aria-labelledby="cd-the-du-lieu" hidden>

@@ -566,7 +566,41 @@ const khoiDong = async (): Promise<void> => {
   };
   const oTen = hoi<HTMLInputElement>('#nv-ten');
   try { oTen.value = kho?.getItem('ban-do-3d.ten') ?? ''; } catch { /* riêng tư */ }
-  oTen.addEventListener('change', () => { try { kho?.setItem('ban-do-3d.ten', oTen.value.slice(0, 20)); } catch { /* riêng tư */ } });
+  oTen.addEventListener('change', () => { try { kho?.setItem('ban-do-3d.ten', oTen.value.slice(0, 20)); kho?.setItem('ban-do-3d.ten-tu-sua', '1'); } catch { /* riêng tư */ } });
+  // ---- Tài khoản (đợt 4 Phase E1): khách = thiết bị (cookie HttpOnly của máy chủ trò chơi); Google tuỳ chọn. Không chặn khởi động.
+  {
+    const trangThaiTk = hoi('#tk-trang-thai');
+    const oTb = hoi<HTMLInputElement>('#tk-ten-thiet-bi');
+    const nutGg = hoi<HTMLButtonElement>('#tk-google');
+    const nutRa = hoi<HTMLButtonElement>('#tk-dang-xuat');
+    const goi = (duong: string, init: RequestInit = {}) => fetch(duong, { credentials: 'same-origin', ...init, headers: { 'content-type': 'application/json', ...(init.headers ?? {}) } })
+      .then(async (r) => (r.ok ? ((await r.json()) as { data?: any }).data ?? null : null)).catch(() => null);
+    const tenMacDinh = () => { const u = navigator.userAgent; return /iPhone|Android.*Mobile/.test(u) ? 'Điện thoại' : /iPad|Tablet|Android/.test(u) ? 'Máy tính bảng' : 'Máy tính'; };
+    const ve = (d: { thietBi: { ten: string } | null; taiKhoan: { ten: string | null } | null; google: boolean } | null) => {
+      if (!d) { trangThaiTk.textContent = t('Máy chủ tài khoản chưa trả lời - vẫn chơi bình thường với tư cách khách.'); nutGg.disabled = true; return; }
+      if (d.thietBi) oTb.value = d.thietBi.ten;
+      trangThaiTk.textContent = d.taiKhoan ? `${t('Đã đăng nhập Google')}: ${d.taiKhoan.ten ?? ''}` : t('Bạn đang chơi với tư cách khách.');
+      nutGg.hidden = Boolean(d.taiKhoan); nutRa.hidden = !d.taiKhoan;
+      nutGg.disabled = !d.google;
+      nutGg.title = d.google ? '' : t('Đăng nhập Google chưa được bật trên máy chủ.');
+      // Tên nhân vật TỰ ĐIỀN từ tài khoản chỉ khi người chơi chưa tự sửa; luôn xoá / sửa lại được.
+      let tuSua = false; try { tuSua = kho?.getItem('ban-do-3d.ten-tu-sua') === '1'; } catch { /* riêng tư */ }
+      if (d.taiKhoan?.ten && !tuSua && !oTen.value) { oTen.value = d.taiKhoan.ten.slice(0, 20); try { kho?.setItem('ban-do-3d.ten', oTen.value); } catch { /* riêng tư */ } }
+    };
+    if (!kiosk) void goi('/api/toi').then(async (d) => {
+      if (d && !d.thietBi) { await goi('/api/thiet-bi', { method: 'POST', body: JSON.stringify({ ten: tenMacDinh() }) }); d = await goi('/api/toi'); }
+      ve(d);
+    });
+    hoi('#tk-luu-thiet-bi').addEventListener('click', async () => {
+      const r = await goi('/api/thiet-bi', { method: 'POST', body: JSON.stringify({ ten: oTb.value }) });
+      if (r?.thietBi) { oTb.value = r.thietBi.ten; bao(t('Đã lưu tên thiết bị.')); }
+    });
+    nutGg.addEventListener('click', () => { window.location.href = '/api/dang-nhap/google'; });
+    nutRa.addEventListener('click', async () => { await goi('/api/dang-xuat', { method: 'POST', body: '{}' }); ve(await goi('/api/toi')); });
+    const kq = thamSo.get('dang-nhap');
+    if (kq === 'ok') setTimeout(() => bao(t('Đăng nhập Google thành công.')), 1500);
+    else if (kq === 'loi') setTimeout(() => bao(t('Đăng nhập Google chưa thành công - thử lại sau.')), 1500);
+  }
   const nhieuNguoi = taoNhieuNguoi(PHONG_URL, () => oTen.value, () => cauHinhNv);
   const nguoiKhac = dungNguoiChoiKhac(cauMau);
   canh.add(nguoiKhac.nhom);

@@ -11,12 +11,14 @@
  * trắng origin). Chuyển tiếp ở biên thì lượt gọi là cùng-origin và CSP `connect-src 'self'` giữ nguyên.
  *
  * Đợt 4 D1 thêm ĐÚNG MỘT tuyến nữa: GET /api/the-gioi (gói thế giới, chỉ từ Worker riêng).
+ * Đợt 4 E1 thêm nhóm tuyến danh tính (`TUYEN_DANH_TINH`) - chỉ tới Worker riêng của trò chơi, không bao giờ tới máy chủ UBND.
  *
  * ⛔ KHÔNG mở rộng thành proxy chung cho `/api/*`: trang này công khai và không có đăng nhập - mọi tuyến khác của máy chủ
  * không có lý do gì đi qua đây. Không chuyển cookie, không chuyển header của người gọi.
  */
 const DICH = 'https://api.xanuicam.vn/api/ban-do-3d/public';
 const JSON_CT = { 'content-type': 'application/json; charset=utf-8' };
+const TUYEN_DANH_TINH = new Set(['toi', 'thiet-bi', 'dang-nhap/google', 'dang-nhap/google/ve', 'dang-xuat']);
 
 /**
  * Đợt 4 Phase C1: nguồn CHÍNH là Worker `ban-do-3d-api` + D1 (service binding `API`, khai ở `wrangler.toml` gốc repo). Worker báo
@@ -35,6 +37,17 @@ const quaWorker = async (env, kem) => {
 
 export async function onRequest({ request, params, env }) {
   const duong = Array.isArray(params.path) ? params.path.join('/') : String(params.path ?? '');
+  // Đợt 4 Phase E1: tuyến DANH TÍNH của Worker riêng - chuyển nguyên phương thức, thân, cookie `tb` (HttpOnly, chỉ của máy chủ trò chơi),
+  // Origin (Worker kiểm chống CSRF) và User-Agent; trả nguyên Set-Cookie / Location. Đúng danh sách dưới đây, không hơn.
+  if (TUYEN_DANH_TINH.has(duong)) {
+    if (!env?.API) return new Response(JSON.stringify({ message: 'Máy chủ tài khoản chưa sẵn sàng.' }), { status: 503, headers: JSON_CT });
+    const h = new Headers();
+    for (const k of ['cookie', 'origin', 'user-agent', 'content-type']) { const v = request.headers.get(k); if (v) h.set(k, v); }
+    const tl = await env.API.fetch(new Request(`https://api.noi-bo/api/${duong}${new URL(request.url).search}`, { method: request.method, headers: h, body: ['GET', 'HEAD'].includes(request.method) ? undefined : await request.text() }));
+    const ra = new Headers({ 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+    for (const k of ['content-type', 'set-cookie', 'location']) { const v = tl.headers.get(k); if (v) ra.set(k, v); }
+    return new Response(tl.body, { status: tl.status, headers: ra });
+  }
   // Đợt 4 Phase D1: tuyến THỨ HAI - gói thế giới (lớp sửa của studio), chỉ có ở Worker riêng (không có lối lùi về máy chủ UBND).
   if (request.method === 'GET' && duong === 'the-gioi') {
     if (!env?.API) return new Response(JSON.stringify({ message: 'Chưa có gói thế giới.' }), { status: 404, headers: JSON_CT });

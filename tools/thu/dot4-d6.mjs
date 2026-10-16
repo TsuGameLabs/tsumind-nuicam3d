@@ -30,12 +30,14 @@ const laiThu = async (p, lech, giayGa) => {
   await p.keyboard.press('x'); // lên xe (đổi nhanh, không hoạt cảnh)
   await doLai(p);
   await p.evaluate((h) => window.__datHuongXe(h), vt.h);
-  await p.evaluate(() => { document.querySelector('#nhac-vp').hidden = true; });
+  await p.evaluate(() => { document.querySelector('#nhac-vp').hidden = true; localStorage.removeItem('ban-do-3d.vi-pham'); });
   await p.keyboard.down('w');
   for (let i = 0; i < giayGa; i += 1) await doLai(p);
   const d = await doLai(p);
   await p.keyboard.up('w');
-  return { vt, hien: await p.evaluate(() => !document.querySelector('#nhac-vp').hidden), td: await p.textContent('#nhac-vp-td') };
+  // Thẻ tự ẩn sau 9 s (máy nhanh có thể qua mốc đó trước lúc đo) - đo NHẬT KÝ vi phạm đã ghi, không đo trạng thái hiện tức thời.
+  const nk = await p.evaluate(() => JSON.parse(localStorage.getItem('ban-do-3d.vi-pham') ?? '[]').map((x) => x.loai));
+  return { vt, hien: nk.includes('leo-via-he'), nk, td: await p.textContent('#nhac-vp-td') };
 };
 
 await chay({
@@ -45,10 +47,11 @@ await chay({
     await p.waitForFunction(() => window.__viPham?.sanSang(), null, { timeout: 60000 });
     kiem(true, 'bộ phát hiện nạp trễ xong');
     const giua = await laiThu(p, 4, 6);
-    kiem(!giua.hien, 'lái giữa làn đường tỉnh: không nhắc', JSON.stringify(giua.vt?.g));
+    kiem(!giua.nk.length, 'lái giữa làn đường tỉnh: không nhắc', JSON.stringify(giua.vt?.g));
     const he = await laiThu(p, 9.2, 8);
     kiem(he.hien && /vỉa hè/.test(he.td), 'lái trên vỉa hè: thẻ nhắc leo vỉa hè', `${he.td} ${JSON.stringify(he.vt?.g)}`);
     if (ANH) await p.screenshot({ path: `${ANH}/dot4-d6.png` });
+    await p.evaluate(() => window.__viPham.hien({ loai: 'leo-via-he', t: 0, ten: 'Đường tỉnh 948' }));
     await p.click('#nhac-vp-sai');
     const sai = await p.evaluate(() => JSON.parse(localStorage.getItem('ban-do-3d.bao-sai') ?? '[]'));
     kiem(sai.length === 1 && sai[0].loai === 'leo-via-he', '"Báo thông báo sai" ghi nhận', JSON.stringify(sai[0]));
