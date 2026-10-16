@@ -2,6 +2,7 @@
  * NHÂN VẬT THẬT - phần THUẦN: từ cấu hình của màn tạo nhân vật suy ra lưới nào của tệp .glb được hiện và màu quần.
  * Tên lưới là hợp đồng với `tools/blender/nhan-vat.py`.
  */
+import type { Ao, Giay, HoSoV2, Quan } from './nhan-vat-v2';
 import type { CauHinhNhanVat, CheMat, KieuToc, Mu, TrangPhuc } from './nhan-vat';
 
 /** Cử chỉ (Phase 3 đợt 13/10): người tự động làm khi gặp nhau / bị bất ngờ; `voi` = bước vội. Tên là tên hoạt ảnh trong tệp .glb. */
@@ -46,12 +47,40 @@ export const laLuoiDau = (ten: string): boolean => ten.startsWith('toc-') || ten
 /** Xe phải đội mũ bảo hiểm. */
 export const canMuBaoHiem = (pt: string): boolean => pt === 'xe-may' || pt === 'xe-may-dien' || pt === 'xe-dap-dien';
 
-export const luoiHien = (c: Pick<CauHinhNhanVat, 'toc' | 'trangPhuc'> & Partial<Pick<CauHinhNhanVat, 'mu' | 'che'>>): { bat: Set<string>; tatCa: Set<string> } => {
-  const bat = new Set([TOC[c.toc], ...BO[c.trangPhuc], ...LUON]);
+/**
+ * SLOT v2 (đợt 4 Phase B3) -> lưới. Món trùng dáng với lưới đã có thì dùng lại (thun cổ tròn = áo ngắn tay, quần tây = quần dài,
+ * chân váy = xà rông...). Tên lưới là HỢP ĐỒNG với `tools/blender/nhan-vat.py`.
+ */
+export const AO_LUOI: Record<Exclude<Ao, 'theo-bo'>, string> = {
+  'thun-co-tron': 'ao-ngan-tay', 'coc-tay': 'ao-ngan-tay', polo: 'ao-polo', 'so-mi': 'ao-so-mi', 'so-mi-cach-dieu': 'ao-so-mi',
+  'dai-tay': 'ao-dai-tay', croptop: 'ao-croptop', 'ba-ba': 'ao-ba-ba', khoac: 'ao-khoac',
+};
+export const QUAN_LUOI: Record<Exclude<Quan, 'theo-bo'>, string[]> = {
+  dai: ['quan'], tay: ['quan'], 'the-thao': ['quan'], 'ong-loe': ['quan-rong'], lung: ['quan-lung'], dui: ['quan-dui'], boi: ['quan-boi'],
+  'chan-vay': ['xa-rong'], vay: ['xa-rong'],
+};
+/** Dép / guốc: đế + quai riêng; giày MPFB vẫn hiện nhưng tô MÀU DA (bàn chân trần - mặt nạ giày đã xoá lưới bàn chân của thân). */
+export const GIAY_LUOI: Record<Exclude<Giay, 'theo-bo'>, { de?: string; chanTran: boolean }> = {
+  'the-thao': { chanTran: false }, 'giay-da': { chanTran: false }, 'dep-to-ong': { de: 'de-dep', chanTran: true },
+  'dep-lao': { de: 'de-dep', chanTran: true }, sandal: { de: 'de-dep', chanTran: true }, guoc: { de: 'de-guoc', chanTran: true },
+};
+const LUOI_SLOT = [...new Set([...Object.values(AO_LUOI), ...Object.values(QUAN_LUOI).flat(), 'de-dep', 'de-guoc'])];
+const laAo = (t: string) => t.startsWith('ao-');
+const laQuan = (t: string) => t.startsWith('quan') || t === 'xa-rong';
+
+export const luoiHien = (c: Pick<CauHinhNhanVat, 'toc' | 'trangPhuc'> & Partial<Pick<CauHinhNhanVat, 'mu' | 'che'>> & Partial<Pick<HoSoV2, 'ao' | 'quan' | 'giay'>>): { bat: Set<string>; tatCa: Set<string> } => {
+  let bo = [...BO[c.trangPhuc]];
+  // Slot v2 khác "theo bộ" thay phần áo / quần của bộ (đồ toàn thân đã bị `chuanHoaV2` ép về theo bộ).
+  if (c.ao && c.ao !== 'theo-bo') bo = [...bo.filter((t) => !laAo(t)), AO_LUOI[c.ao]];
+  if (c.quan && c.quan !== 'theo-bo') bo = [...bo.filter((t) => !laQuan(t)), ...QUAN_LUOI[c.quan]];
+  if (c.quan === 'vay' && (!c.ao || c.ao === 'theo-bo')) bo = [...bo.filter((t) => !laAo(t)), 'ao-ngan-tay'];
+  const de = c.giay && c.giay !== 'theo-bo' ? GIAY_LUOI[c.giay].de : undefined;
+  if (de) bo.push(de);
+  const bat = new Set([TOC[c.toc], ...bo, ...LUON]);
   // Đồng phục đã có mũ kê-pi: không đội thêm mũ khác.
   if (c.mu && c.mu !== 'khong' && c.trangPhuc !== 'cskv') bat.add(MU[c.mu]);
   if (c.che && c.che !== 'khong') bat.add(CHE[c.che]);
-  return { bat, tatCa: new Set([...Object.values(TOC), ...Object.values(BO).flat(), ...Object.values(MU), ...Object.values(CHE), ...LUON, ...LUOI_DONG]) };
+  return { bat, tatCa: new Set([...Object.values(TOC), ...Object.values(BO).flat(), ...Object.values(MU), ...Object.values(CHE), ...LUON, ...LUOI_DONG, ...LUOI_SLOT]) };
 };
 
 /** Quần: jean xanh đậm (du khách), kaki (trekking), đen (bà ba), trắng (áo dài). */

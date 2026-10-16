@@ -9,7 +9,8 @@
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { hinhTheGioi, lay } from '../tai-nguyen/quan-ly';
-import { KENH_MAT, type BieuCam, type HoSoV2 } from '../loi/nhan-vat-v2';
+import { KENH_MAT, type BieuCam, type HoaVan, type HoSoV2 } from '../loi/nhan-vat-v2';
+import { GIAY_LUOI } from '../loi/nhan-vat-that';
 
 /**
  * THẦN THÁI (đợt 4 Phase B2): biểu cảm không chỉ ở mặt - tư thế đầu đi kèm. [ngẩng (+) / cúi (-), nghiêng sang trái (+)] rad.
@@ -18,6 +19,35 @@ export const THAN_THAI: Record<BieuCam, [number, number]> = {
   'binh-thuong': [0, 0], 'vui-ve': [0.04, 0.03], 'tuc-gian': [-0.06, 0], 'ham-huc': [-0.08, -0.06], buon: [-0.16, 0.04], 'ngac-nhien': [0.06, 0],
   'cuon-hut': [0.03, 0.08], 'xinh-dep': [0.05, 0.06], 'thong-minh': [0.02, -0.07], 'tri-tue': [-0.03, 0.03], 'cao-quy': [0.12, 0],
 };
+const MA_HOA_VAN: Record<HoaVan, number> = { tron: 0, soc: 1, caro: 2, 'ke-o': 3, 'cham-bi': 4, hoa: 5, ran: 6 };
+/**
+ * HOA VĂN VẢI (đợt 4 Phase B3): vẽ theo toạ độ TƯ THẾ NGHỈ của đỉnh (`position` trước khi có xương) - họa tiết dính vào vải khi
+ * nhân vật cử động, không trôi. Màu phụ = màu chính pha trắng (hoặc sẫm với rằn). Đơn vị: mét của mô hình.
+ */
+export const ganHoaVan = (vl: THREE.MeshStandardMaterial, kieu: HoaVan): void => {
+  const ma = MA_HOA_VAN[kieu] ?? 0;
+  if (!ma) return;
+  vl.userData.hoaVan = kieu; // móc kiểm (tools/thu/dot4-b3.mjs)
+  vl.onBeforeCompile = (sh) => {
+    sh.uniforms.uKieuHv = { value: ma };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPosNghi;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPosNghi = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPosNghi;\nuniform int uKieuHv;').replace('#include <color_fragment>', `#include <color_fragment>
+{
+  vec2 p = vec2(vPosNghi.x + vPosNghi.z * 0.7, vPosNghi.y);
+  vec3 phu = mix(diffuseColor.rgb, vec3(1.0), 0.72);
+  float k = 0.0;
+  if (uKieuHv == 1) k = step(0.5, fract(p.y * 9.0));
+  else if (uKieuHv == 2) k = (step(0.5, fract(p.x * 8.0)) + step(0.5, fract(p.y * 8.0))) * 0.5;
+  else if (uKieuHv == 3) k = 1.0 - step(0.06, fract(p.x * 10.0)) * step(0.06, fract(p.y * 10.0));
+  else if (uKieuHv == 4) k = 1.0 - step(0.22, length(fract(p * 14.0) - 0.5));
+  else if (uKieuHv == 5) { vec2 c = fract(p * 7.0) - 0.5; float a = atan(c.y, c.x); float r = length(c); k = (1.0 - step(0.16 + 0.11 * abs(cos(a * 2.5)), r)) * step(0.04, r); }
+  else if (uKieuHv == 6) { float g = (step(0.5, fract(p.x * 6.0)) + step(0.5, fract(p.y * 6.0))); k = g * 0.5; phu = mix(diffuseColor.rgb, vec3(0.06), 0.65); k = max(k, 1.0 - step(0.08, fract(p.x * 12.0)) * step(0.08, fract(p.y * 12.0))) ; }
+  diffuseColor.rgb = mix(diffuseColor.rgb, phu, clamp(k, 0.0, 1.0));
+}`);
+  };
+  vl.customProgramCacheKey = () => `hoa-van-${ma}`;
+};
+
 /** Trọng số các khoá hình từ hồ sơ: kênh dương -> khoá `+`, âm -> khoá `-`; biểu cảm -> khoá `bc-...`. THUẦN. */
 export const trongSoKhoa = (h: Partial<Pick<HoSoV2, 'mat' | 'bieuCam'>>): Record<string, number> => {
   const ra: Record<string, number> = {};
@@ -121,6 +151,7 @@ export const napBoNhanVat = (): BoNhanVat => {
       const theoTen = new Map<string, THREE.Mesh[]>();
       const mauChinh = MAU_AO[c.mauAo] ?? MAU_AO[0];
       const mauAo = c.trangPhuc === 'khmer' ? MAU_AO_KHMER : c.trangPhuc === 'cskv' ? MAU_AO_CSKV : mauChinh;
+      const v2 = c as Partial<HoSoV2>;
       canh.traverse((o) => {
         const m = o as THREE.SkinnedMesh;
         if (!m.isMesh) return;
@@ -141,13 +172,18 @@ export const napBoNhanVat = (): BoNhanVat => {
         if (ten === 'than') vl.color.copy(heSoDa(c.da));
         else if (ten.startsWith('toc-')) vl.color.set(MAU_TOC[c.mauToc] ?? MAU_TOC[0]).multiplyScalar(2.4);
         else if (ten === 'long-may') vl.color.set(MAU_TOC[Math.min(c.mauToc, 2)] ?? MAU_TOC[0]).multiplyScalar(1.6);
+        else if (ten.startsWith('quan') && v2.quan && v2.quan !== 'theo-bo') vl.color.set(MAU_AO[v2.mauQuan ?? 7] ?? MAU_AO[7]);
         else if (ten === 'quan' || ten === 'quan-rong') vl.color.set(mauQuan(c.trangPhuc));
+        // Dép / guốc: giày MPFB tô màu da, BỎ ảnh chất liệu (nhân màu lên ảnh giày vẫn ra giày xám + tất trắng) = bàn chân trần (mặt nạ giày đã xoá bàn chân của thân); giày v2 khác thì đổi màu giày.
+        else if (ten === 'giay' && v2.giay && v2.giay !== 'theo-bo') { if (GIAY_LUOI[v2.giay].chanTran) { vl.map = null; vl.normalMap = null; vl.color.set(MAU_DA[c.da] ?? MAU_DA[1]).multiplyScalar(0.36); vl.roughness = 0.8; vl.metalness = 0; vl.needsUpdate = true; } else vl.color.set(MAU_AO[v2.mauGiay ?? 7] ?? MAU_AO[7]); }
         else if (ten === 'xa-rong') vl.color.set(mauXaRong(mauChinh));
         else if (ten.startsWith('ao-')) vl.color.set(mauAo);
         else if (ten === 'mu-bao-hiem') vl.color.set(phaTrang(mauChinh, 0.15));
         else if (ten === 'khan-che-mat') vl.color.set(phaTrang(mauChinh, 0.6));
         else if (MAU_PHU_KIEN[ten]) vl.color.set(MAU_PHU_KIEN[ten]);
         // Các lưới còn lại (nón lá, mũ tai bèo, kê-pi, cấp hiệu, ba lô, khăn krama, máy ảnh, bảng tên) giữ màu của tệp.
+        if (ten.startsWith('ao-') && v2.hoaVanAo) ganHoaVan(vl, v2.hoaVanAo);
+        if ((ten.startsWith('quan') || ten === 'xa-rong') && v2.hoaVanQuan) ganHoaVan(vl, v2.hoaVanQuan);
       });
       // Khuôn mặt + biểu cảm (đợt 4 Phase B2): khoá hình trên thân, lông mày, lông mi cùng một trọng số theo TÊN khoá.
       const tsKhoa = trongSoKhoa(c as Partial<HoSoV2>);

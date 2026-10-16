@@ -327,6 +327,41 @@ may_do('ao-dai-tay', vung_ao(True), 0.036, min_=8, ngan_sach=1900, gau_phang=Z_H
 may_do('ao-ba-ba', vung_ao(True, gau=Z_HANG - 0.07, phu_dui=True), 0.046, min_=9, ngan_sach=1900, gau_phang=Z_HANG - 0.06)
 may_do('quan-rong', vung_quan, 0.038, min_=6)
 
+# ---- Dot 4 Phase B3: AO / QUAN / GIAY DEP TACH SLOT (ho so v2). Ten luoi la HOP DONG voi `AO_LUOI` / `QUAN_LUOI` / `GIAY_LUOI` trong
+# src/loi/nhan-vat-that.ts. Mon nao trung dang voi luoi da co thi dung lai luoi do (thun co tron = ao ngan tay, quan tay = quan...).
+Z_GOI = xuong['calf_l'].head_local.z   # dau goi
+may_do('ao-polo', vung_ao(False, co=Z_CO + 0.03), 0.034, min_=7, gau_phang=Z_HANG + 0.09)
+may_do('ao-so-mi', vung_ao(True, co=Z_CO + 0.025), 0.03, min_=7, ngan_sach=1900, gau_phang=Z_HANG + 0.06)
+may_do('ao-croptop', vung_ao(False, gau=Z_HANG + 0.24), 0.026, min_=6, gau_phang=Z_HANG + 0.24)
+may_do('ao-khoac', vung_ao(True, gau=Z_HANG - 0.05, phu_dui=True), 0.058, min_=9, ngan_sach=1900, gau_phang=Z_HANG - 0.04)
+may_do('quan-dui', lambda tam, ds: tam.z > Z_GOI + 0.12 and vung_quan(tam, ds), 0.016, min_=3)
+may_do('quan-lung', lambda tam, ds: tam.z > Z_GOI - 0.14 and vung_quan(tam, ds), 0.016, min_=3)
+may_do('quan-boi', lambda tam, ds: tam.z > Z_HANG - 0.07 and vung_quan(tam, ds), 0.012, min_=2)
+
+
+def de_dep(ten, day, got=0.0, quai=True):
+    """De dep / guoc duoi moi ban chan: hop theo hop bao cua giay tung ben (giay MPFB da om dung ban chan), them quai ngang mu chan."""
+    from chung import Luoi, mau as mau_hex
+    g = bpy.data.objects['giay']
+    L = Luoi()
+    for dau in (1, -1):
+        vs = [g.matrix_world @ v.co for v in g.data.vertices if (g.matrix_world @ v.co).x * dau > 0]
+        if not vs:
+            continue
+        x0, x1 = min(v.x for v in vs), max(v.x for v in vs)
+        y0, y1 = min(v.y for v in vs), max(v.y for v in vs)
+        z0 = min(v.z for v in vs)
+        dai, rong = y1 - y0, x1 - x0
+        L.hop(((x0 + x1) / 2, (y0 + y1) / 2, z0 - day * 0.5), (rong * 1.08, dai * 1.04, day), mau_hex('#3a3a3a'))
+        if got:
+            L.hop(((x0 + x1) / 2, y1 - dai * 0.16, z0 - day * 0.5 - got), (rong * 0.7, dai * 0.24, got), mau_hex('#5a3d28'))
+        if quai:
+            L.hop(((x0 + x1) / 2, y0 + dai * 0.32, z0 + 0.012), (rong * 1.02, 0.03, 0.035), mau_hex('#2f6fb7'))
+    ob = L.thanh_doi_tuong(ten, hai_mat=True)
+    chan = {b: xuong['foot_' + b].head_local for b in 'lr'}
+    return gan_mot_xuong(ob, lambda co: {('foot_l' if (co - chan['l']).length < (co - chan['r']).length else 'foot_r'): 1.0})
+
+
 # ---- AO DAI LIEN TA (dot 2 ngay 13/10/2026, Phase 4). Truoc day ta ao la HAI TAM PHANG dat o y co dinh truoc / sau nguoi - khong om
 # than, khong noi voi than ao: nhin nhu hai o vuong treo lo lung. Nay: than ao om sat co co dung + mot ONG vay do tu chinh than
 # (nhu xa rong) bat dau TREN gau than ao, xe hai ben tu hang xuong thanh ta truoc / ta sau; gop voi than ao thanh MOT luoi.
@@ -583,6 +618,11 @@ def gan_mot_xuong(ob, bang):
     ob.parent = rig
     ob.modifiers.new('xuong', 'ARMATURE').object = rig
     return ob
+
+
+# Dep / guoc (dot 4 Phase B3) - goi SAU gan_mot_xuong (goi som hon la NameError, Blender van thoat 0 va xuat tep CU).
+de_dep('de-dep', 0.018)
+de_dep('de-guoc', 0.03, got=0.03, quai=True)
 
 
 def vom(L, z_vanh, mau_, rx=None, ry=None, zd=None, hang=5, mui=16, nghieng=0.0):
