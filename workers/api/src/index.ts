@@ -2,12 +2,15 @@
  * Worker `ban-do-3d-api` (đợt 4, Phase C1): nối D1 vào `xu-ly.ts`. KHÔNG mở `workers.dev` - chỉ Pages Function của 3d.xanuicam.vn
  * gọi tới qua service binding `API` (xem `wrangler.toml` ở gốc repo và `functions/api/[[path]].js`).
  */
-import { xuLy, type CsdlDoc } from './xu-ly';
+import { xuLy } from './xu-ly';
+import { NGUON_UBND, dongBo, type CsdlGhi } from './dong-bo';
 
 interface Env { DB: D1Database }
 
-const boc = (d: D1Database): CsdlDoc => ({
+const boc = (d: D1Database): CsdlGhi => ({
   tatCa: async <T>(sql: string, ...thamSo: unknown[]) => (await d.prepare(sql).bind(...thamSo).all<T>()).results,
+  // D1 batch = MỘT giao dịch: lỗi giữa chừng thì không dòng nào được ghi.
+  chayLo: async (lenh) => { await d.batch(lenh.map((l) => d.prepare(l.sql).bind(...l.thamSo))); },
 });
 
 export default {
@@ -18,5 +21,13 @@ export default {
       // Lỗi CSDL: báo "trống" để Pages Function lùi về máy chủ cũ thay vì làm hỏng trò chơi.
       return new Response(JSON.stringify({ status: 'error', message: 'Lỗi máy chủ.' }), { status: 503, headers: { 'content-type': 'application/json; charset=utf-8', 'x-nguon': 'trong' } });
     }
+  },
+  // Đợt 4 Phase C2: cron đồng bộ bản công khai từ máy chủ UBND (xem `dong-bo.ts`; tắt bằng cau_hinh.dong_bo_tu_ubnd = '0').
+  async scheduled(_e: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(dongBo(boc(env.DB), async () => {
+      const tl = await fetch(NGUON_UBND, { headers: { accept: 'application/json', 'user-agent': 'ban-do-3d-api/dong-bo' } });
+      if (!tl.ok) throw new Error(`HTTP ${tl.status}`);
+      return tl.json();
+    }).then((kq) => console.log('dong-bo', kq)));
   },
 };

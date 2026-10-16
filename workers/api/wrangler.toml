@@ -13,3 +13,7 @@ binding = "DB"
 database_name = "ban-do-3d"
 database_id = "465adca6-714d-4b10-80d2-3c6de45456ec"
 migrations_dir = "migrations"
+
+# Dot 4 Phase C2: dong bo ban cong khai tu may chu UBND moi 15 phut (cron mien phi). Tat: cau_hinh.dong_bo_tu_ubnd = '0'.
+[triggers]
+crons = ["*/15 * * * *"]
