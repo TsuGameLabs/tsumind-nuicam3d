@@ -3,6 +3,7 @@
  * không cần `InstancedMesh`). Nền móng của mô hình chìm 3 m nên đặt trên sườn dốc không hở chân. Ẩn khi xa hơn tầm vẽ.
  */
 import * as THREE from 'three';
+import { hienCoTre } from '../loi/quan-ly-o';
 import { banKinh, type MauCongTrinh, type ViTriCongTrinh } from '../loi/cong-trinh';
 
 export interface LopCongTrinh {
@@ -35,6 +36,6 @@ export const dungCongTrinh = (
     nhom,
     soCongTrinh: luoi.length,
     dat: luoi.map((m) => ({ mau: m.name.split(':')[0] as MauCongTrinh, x: m.position.x, y: m.position.y, z: m.position.z, huong: m.rotation.y })),
-    capNhat(may, tam) { for (const m of luoi) m.visible = Math.hypot(m.position.x - may.x, m.position.z - may.z) < tam; },
+    capNhat(may, tam) { for (const m of luoi) m.visible = hienCoTre(m.visible, Math.hypot(m.position.x - may.x, m.position.z - may.z), tam); },
   };
 };

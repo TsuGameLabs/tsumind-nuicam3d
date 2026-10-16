@@ -3,6 +3,7 @@
  * Mỗi căn một màu sơn (nhân vào màu đỉnh - tường sáng nên ăn màu rõ, mái và cửa tối nên gần như giữ nguyên).
  */
 import * as THREE from 'three';
+import { hienCoTre } from '../loi/quan-ly-o';
 import type { MauNha, NhaMau } from '../loi/khu-dan-cu';
 
 export interface LopNha { nhom: THREE.Group; soNha: number; capNhat: (may: THREE.Vector3, tam: number) => void }
@@ -40,6 +41,6 @@ export const dungKhuDanCu = (ds: NhaMau[], hinh: Partial<Record<MauNha, THREE.Bu
   return {
     nhom,
     soNha: tong,
-    capNhat(may, tam) { for (const x of o) x.luoi.visible = Math.hypot(x.x - may.x, x.z - may.z) < tam + CANH_O * 0.7; },
+    capNhat(may, tam) { for (const x of o) x.luoi.visible = hienCoTre(x.luoi.visible, Math.hypot(x.x - may.x, x.z - may.z), tam + CANH_O * 0.7); },
   };
 };

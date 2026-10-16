@@ -43,7 +43,9 @@ export const dungXeCo = (duong: Duong[], boXe: BoXe = {}, toiDa = 30): LopXe => 
   nhom.name = 'xe-co';
   const denXe: DenXe[] = [];
   // Tuyến đủ rộng cho xe và đủ dài để thấy xe chạy; tuyến dài chở nhiều xe hơn (một xe mỗi ~700 m, tối đa ba).
-  const tuyen = duong.filter((d) => d.rong >= 3 && d.diem.length >= 2).map((d) => ({ diem: d.diem, dai: daiTuyen(d.diem), rong: d.rong }))
+  // Đường NGOÀI xã (`ngoaiXa`, đợt 4 Phase A6) chỉ là cảnh nền: không cho xe tự động chạy - không thì các tuyến dài dọc ranh giới
+  // giành hết xe, trung tâm xã vắng xe (hồi quy đo bằng tools/thu/phase-5.mjs, sửa ở Phase R4).
+  const tuyen = duong.filter((d) => d.rong >= 3 && d.diem.length >= 2 && !(d as { ngoaiXa?: boolean }).ngoaiXa).map((d) => ({ diem: d.diem, dai: daiTuyen(d.diem), rong: d.rong }))
     .filter((t) => t.dai > 200).sort((a, b) => b.dai - a.dai);
   const xe: Xe[] = [];
   for (let luot = 0; luot < 3 && xe.length < toiDa; luot += 1) {

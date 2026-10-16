@@ -3,6 +3,7 @@
  * địa hình và từng loài; ô nào xa hơn tầm cây của mức đồ hoạ thì ẩn cả ô. Mô hình cây thật (mục 6.3) thay vào `HINH` sau.
  */
 import * as THREE from 'three';
+import { hienCoTre } from '../loi/quan-ly-o';
 import { ganGio } from './gio-nuoc';
 import { CAC_LOAI, sinhCay, type Cay, type DauVaoCay, type LoaiCay } from '../loi/cay';
 
@@ -168,7 +169,8 @@ export const dungCay = (v: DauVaoCay, that: Partial<Record<LoaiCay, THREE.Buffer
       return ra.sort((a, b) => a.kc - b.kc).slice(0, toiDa).map((t) => t.c);
     },
     capNhat(may, tam, gan = 0, quanh = may) {
-      for (const x of o) x.g.visible = tam > 0 && Math.hypot(x.x - may.x, x.z - may.z) < tam + nuaO;
+      // Trễ chống nhấp nháy ở mép tầm (đợt 4 Phase R4).
+      for (const x of o) x.g.visible = tam > 0 && hienCoTre(x.g.visible, Math.hypot(x.x - may.x, x.z - may.z), tam + nuaO);
       const g = tam > 0 ? gan : 0;
       // Đổi bể khi đi quá 12 m hoặc mức đồ hoạ đổi.
       if (be.size && (g !== ganCu || Math.hypot(quanh.x - tamX, quanh.z - tamZ) > 12)) { tamX = quanh.x; tamZ = quanh.z; ganCu = g; doiBe(quanh.x, quanh.z, g); }
