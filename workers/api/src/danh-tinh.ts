@@ -69,11 +69,11 @@ export const xuLyDanhTinh = async (req: Request, db: CsdlGhi, env: MoiTruong, la
 
   if (p === '/api/toi' && req.method === 'GET') {
     if (!ma) return json({ status: 'success', data: { thietBi: null, taiKhoan: null, google: coGoogle } });
-    const [r] = await db.tatCa<{ ten: string; tk: string | null; tkTen: string | null; ncc: string | null }>(
-      'SELECT t.ten, t.tai_khoan_id AS tk, k.ten AS tkTen, k.nha_cung_cap AS ncc FROM thiet_bi t LEFT JOIN tai_khoan k ON k.id = t.tai_khoan_id WHERE t.id = ?1', ma);
+    const [r] = await db.tatCa<{ ten: string; tk: string | null; tkTen: string | null; ncc: string | null; khoa?: string | null; lyDo?: string | null }>(
+      "SELECT t.ten, t.tai_khoan_id AS tk, k.ten AS tkTen, k.nha_cung_cap AS ncc, CASE WHEN t.bi_khoa_den > datetime('now') THEN t.bi_khoa_den END AS khoa, t.ly_do_khoa AS lyDo FROM thiet_bi t LEFT JOIN tai_khoan k ON k.id = t.tai_khoan_id WHERE t.id = ?1", ma);
     if (!r) return json({ status: 'success', data: { thietBi: null, taiKhoan: null, google: coGoogle } });
     await db.chayLo([{ sql: "UPDATE thiet_bi SET lan_cuoi = datetime('now') WHERE id = ?1", thamSo: [ma] }]);
-    return json({ status: 'success', data: { thietBi: { ma, ten: r.ten }, taiKhoan: r.tk ? { ten: r.tkTen, nhaCungCap: r.ncc } : null, google: coGoogle } });
+    return json({ status: 'success', data: { thietBi: { ma, ten: r.ten }, taiKhoan: r.tk ? { ten: r.tkTen, nhaCungCap: r.ncc } : null, google: coGoogle, ...(r.khoa ? { khoa: { den: r.khoa, lyDo: r.lyDo } } : {}) } });
   }
   if (p === '/api/thiet-bi' && req.method === 'POST') {
     let tho: { ten?: unknown } = {};

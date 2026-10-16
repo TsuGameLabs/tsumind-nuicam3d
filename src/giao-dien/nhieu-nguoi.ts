@@ -10,7 +10,7 @@ import { locTen, tenPhong } from '../../workers/phong/src/loc';
 export const CAU_MAU_MAC_DINH = ['Xin chào!', 'Rất vui được gặp bạn!', 'Đẹp quá!', 'Cảm ơn bạn!', 'Đi cùng nhé!', 'Hẹn gặp lại!', 'Bạn từ đâu tới?', 'Chụp ảnh chung nhé!'];
 export const NHIP_GUI = 1 / 3;
 
-export interface NguoiKhac { id: number; ten: string; hinh: Record<string, string | number>; x: number; z: number; h: number; tt: string; pt: string; xt: number; zt: number; ht: number; luc: number; cau: { i: number; luc: number } | null }
+export interface NguoiKhac { id: number; ten: string; hinh: Record<string, string | number>; x: number; z: number; h: number; tt: string; pt: string; xt: number; zt: number; ht: number; luc: number; cau: { i: number; luc: number } | null; /** Mã tố cáo do phòng cấp (đợt 4 Phase G3), mã hoá - không lộ mã thiết bị. */ ma?: string }
 
 /** Có nên gửi vị trí mới không: đủ nhịp VÀ đã đi > 0,25 m hoặc quay > 0,15 rad hoặc đổi trạng thái. THUẦN. */
 export const nenGui = (cu: { x: number; z: number; h: number; tt: string } | null, moi: { x: number; z: number; h: number; tt: string }, tuLan: number): boolean =>
@@ -29,20 +29,43 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
   let tuLan = 0;
   let toiId = 0;
   let tenDuyet = '';
+  /** Thiết bị đang bị tạm khoá phòng chơi (đợt 4 Phase G3) - API từ chối cấp vé. */
+  let biKhoa: { den: string; lyDo: string | null } | null = null;
+  let dangXinVe = false;
+  const layVe = async (): Promise<string | null | 'khoa'> => {
+    try {
+      const r = await fetch('/api/ve-phong', { credentials: 'same-origin' });
+      if (r.status === 403) { const j = await r.json().catch(() => null) as { khoa?: { den: string; lyDo: string | null } } | null; biKhoa = j?.khoa ?? { den: '', lyDo: null }; return 'khoa'; }
+      return r.ok ? ((await r.json()) as { data?: { ve?: string } }).data?.ve ?? null : null;
+    } catch { return null; }
+  };
   const dong = () => { try { ws?.close(); } catch { /* bỏ qua */ } ws = null; khac.clear(); };
   const ketNoi = (p: string) => {
     if (!url || Date.now() < nghiToi) return;
     dong();
     phong = p;
     let mo = false;
-    try { ws = new WebSocket(`${url}/phong/${p}`); } catch { nghiToi = Date.now() + 120000; return; }
-    ws.onopen = () => { mo = true; loi = 0; ws?.send(JSON.stringify({ t: 'chao', ten: locTen(layTen(), 0), hinh: layHinh() })); cuoi = null; };
-    ws.onmessage = (e) => {
+    // Đang xin vé: CỜ, không phải mốc thời gian - máy chậm xin vé lâu hơn mốc thì từng mở kết nối thứ hai (đo 16/10: thấy chính mình
+    // trong danh sách người cùng phòng).
+    if (dangXinVe) return;
+    dangXinVe = true;
+    void layVe().finally(() => { dangXinVe = false; }).then((ve) => {
+      // Bị khoá: không vào phòng, chơi một mình (thử lại sau 1 giờ). Không xin được vé (máy dev / API lỗi): vẫn thử - phòng có bật
+      // vé bắt buộc sẽ đóng 4003 và lùi như lỗi thường.
+      if (ve === 'khoa') { nghiToi = Date.now() + 3600_000; return; }
+      if (phong !== p) return;
+      try { ws = new WebSocket(`${url}/phong/${p}`); } catch { nghiToi = Date.now() + 120000; return; }
+      nghiToi = 0;
+      moKetNoi(ws, ve);
+    });
+    const moKetNoi = (w: WebSocket, ve: string | null) => {
+    w.onopen = () => { mo = true; loi = 0; w.send(JSON.stringify({ t: 'chao', ten: locTen(layTen(), 0), hinh: layHinh(), ...(ve ? { ve } : {}) })); cuoi = null; };
+    w.onmessage = (e) => {
       let m: any;
       try { m = JSON.parse(String(e.data)); } catch { return; }
-      if (m.t === 'chao-mung') { toiId = m.id; for (const d of m.dang ?? []) khac.set(d.id, { id: d.id, ten: d.ten, hinh: d.hinh ?? {}, x: NaN, z: NaN, h: 0, tt: 'dung', pt: 'di-bo', xt: NaN, zt: NaN, ht: 0, luc: Date.now(), cau: null }); }
+      if (m.t === 'chao-mung') { toiId = m.id; for (const d of m.dang ?? []) khac.set(d.id, { id: d.id, ten: d.ten, hinh: d.hinh ?? {}, x: NaN, z: NaN, h: 0, tt: 'dung', pt: 'di-bo', xt: NaN, zt: NaN, ht: 0, luc: Date.now(), cau: null, ma: d.ma }); }
       else if (m.t === 'ten') tenDuyet = m.ten;
-      else if (m.t === 'vao') khac.set(m.id, { id: m.id, ten: m.ten, hinh: m.hinh ?? {}, x: NaN, z: NaN, h: 0, tt: 'dung', pt: 'di-bo', xt: NaN, zt: NaN, ht: 0, luc: Date.now(), cau: null });
+      else if (m.t === 'vao') khac.set(m.id, { id: m.id, ten: m.ten, hinh: m.hinh ?? {}, x: NaN, z: NaN, h: 0, tt: 'dung', pt: 'di-bo', xt: NaN, zt: NaN, ht: 0, luc: Date.now(), cau: null, ma: m.ma });
       else if (m.t === 'ra') khac.delete(m.id);
       else if (m.t === 'vt') {
         const k = khac.get(m.id) ?? { id: m.id, ten: '...', hinh: {}, x: NaN, z: NaN, h: 0, tt: 'dung', pt: 'di-bo', xt: NaN, zt: NaN, ht: 0, luc: 0, cau: null };
@@ -51,22 +74,28 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
         khac.set(m.id, k);
       } else if (m.t === 'cau') { const k = khac.get(m.id); if (k) k.cau = { i: m.i, luc: Date.now() }; }
     };
-    ws.onclose = (e) => {
+    w.onclose = (e) => {
+      // Kết nối CŨ bị phòng thay (4001) đóng sau khi kết nối mới đã mở: không được xoá kết nối mới.
+      if (ws !== w) return;
       ws = null; khac.clear();
       // Phòng đầy (503 ở máy chủ thành đóng 1006) / lỗi liên tiếp: nghỉ 2 phút rồi mới thử lại - chơi một mình trong lúc đó.
       if (!mo || e.code !== 1000) { loi += 1; if (loi >= 2) nghiToi = Date.now() + 120000; }
+    };
     };
   };
   return {
     khac,
     dangKetNoi: () => ws?.readyState === WebSocket.OPEN,
     tenCuaToi: () => tenDuyet,
+    biKhoa: () => biKhoa,
+    /** Người cùng phòng có mã tố cáo (đợt 4 Phase G3). */
+    danhSach: () => [...khac.values()].filter((k) => k.id !== toiId).map((k) => ({ id: k.id, ten: k.ten, ma: k.ma })),
     id: () => toiId,
     /** Mỗi khung hình. */
     capNhat(dt: number, toi: { x: number; z: number; h: number; tt: string; pt: string }) {
       if (!url) return;
       const p = tenPhong(toi.x, toi.z);
-      if (p !== phong || (!ws && Date.now() >= nghiToi)) ketNoi(p);
+      if ((p !== phong && !dangXinVe) || (!ws && !dangXinVe && Date.now() >= nghiToi)) ketNoi(p);
       tuLan += dt;
       if (ws?.readyState === WebSocket.OPEN && nenGui(cuoi, toi, tuLan)) {
         ws.send(JSON.stringify({ t: 'vt', x: Math.round(toi.x * 10) / 10, z: Math.round(toi.z * 10) / 10, h: Math.round(toi.h * 100) / 100, tt: toi.tt, pt: toi.pt }));
@@ -75,7 +104,8 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
       }
       const bay = Date.now();
       for (const k of khac.values()) {
-        if (Number.isNaN(k.xt)) continue;
+        // Chưa từng gửi vị trí mà im lặng quá 30 giây (kết nối ma còn trong danh sách phòng): bỏ.
+        if (Number.isNaN(k.xt)) { if (bay - k.luc > 30000) khac.delete(k.id); continue; }
         k.x = noiSuy(k.x, k.xt, dt); k.z = noiSuy(k.z, k.zt, dt);
         k.h += Math.atan2(Math.sin(k.ht - k.h), Math.cos(k.ht - k.h)) * Math.min(1, dt / 0.25);
         // Im lặng quá 20 giây: coi như đã rời đi.

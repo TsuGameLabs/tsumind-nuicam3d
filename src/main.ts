@@ -630,7 +630,11 @@ const khoiDong = async (): Promise<void> => {
     });
     nutGg.addEventListener('click', () => { window.location.href = '/api/dang-nhap/google'; });
     // ---- Điểm / cửa hàng / xếp hạng (đợt 4 Phase E2): module nạp trễ khi mở thẻ Tài khoản.
-    const veDiem = () => import('./giao-dien/the-tai-khoan').then((m) => m.veDiem({ hoi, t, bao, goi }));
+    const veDiem = () => import('./giao-dien/the-tai-khoan').then(async (m) => {
+      void m.veDiem({ hoi, t, bao, goi });
+      const toi = await goi('/api/toi');
+      m.veToCao({ hoi, t, bao, goi, danhSach: () => nhieuNguoi.danhSach(), khoa: toi?.khoa ?? nhieuNguoi.biKhoa() });
+    });
     hoi('#cd-the-tai-khoan').addEventListener('click', () => { void outbox?.gui().then(veDiem); });
     // ---- Outbox sự kiện (nạp trễ). `ghiSuKien` gọi trước khi Outbox sẵn sàng thì xếp tạm trong bộ nhớ.
     let outbox: Awaited<ReturnType<typeof import('./giao-dien/outbox')['taoOutbox']>> | null = null;

@@ -6,12 +6,14 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import { kiemTin, locHinh, locTen } from './loc';
+import { docVe, taoMaToCao } from '../../api/src/ve-phong';
 
-interface Env { PHONG: DurableObjectNamespace<PhongChoi> }
+// PHIEN_KHOA: cùng khoá bí mật với Worker API (đợt 4 Phase G3) - có thì BẮT BUỘC vé phòng hợp lệ, không có thì chạy như trước.
+interface Env { PHONG: DurableObjectNamespace<PhongChoi>; PHIEN_KHOA?: string }
 const TOI_DA = 40;
 const NGUON_DUOC = [/^https:\/\/3d\.xanuicam\.vn$/, /^https:\/\/([a-z0-9-]+\.)?ubnd-3d\.pages\.dev$/, /^http:\/\/localhost(:\d+)?$/];
 
-interface The { id: number; ten: string; hinh: Record<string, string | number>; tin: number; moc: number }
+interface The { id: number; ten: string; hinh: Record<string, string | number>; tin: number; moc: number; tb?: string }
 
 export class PhongChoi extends DurableObject<Env> {
   private dem = 0;
@@ -24,7 +26,8 @@ export class PhongChoi extends DurableObject<Env> {
     this.ctx.acceptWebSocket(may);
     may.serializeAttachment(the);
     // Người mới nhận danh sách người đang có.
-    const dang = this.ctx.getWebSockets().filter((w) => w !== may).map((w) => w.deserializeAttachment() as The).map((t) => ({ id: t.id, ten: t.ten, hinh: t.hinh }));
+    const bi = this.env.PHIEN_KHOA;
+    const dang = await Promise.all(this.ctx.getWebSockets().filter((w) => w !== may).map((w) => w.deserializeAttachment() as The).map(async (t) => ({ id: t.id, ten: t.ten, hinh: t.hinh, ...(bi && t.tb ? { ma: await taoMaToCao(bi, t.tb) } : {}) })));
     may.send(JSON.stringify({ t: 'chao-mung', id: the.id, dang }));
     return new Response(null, { status: 101, webSocket: khach });
   }
@@ -41,7 +44,22 @@ export class PhongChoi extends DurableObject<Env> {
     if (the.tin > 8) { ws.serializeAttachment(the); return; }
     const tin = kiemTin(tho);
     if (!tin) return;
-    if (tin.t === 'chao') { the.ten = locTen(tin.ten, the.id % 1000); the.hinh = locHinh(tin.hinh); ws.serializeAttachment(the); this.phat(ws, { t: 'vao', id: the.id, ten: the.ten, hinh: the.hinh }); ws.send(JSON.stringify({ t: 'ten', ten: the.ten })); return; }
+    if (tin.t === 'chao') {
+      const bi = this.env.PHIEN_KHOA;
+      if (bi) {
+        // Đợt 4 Phase G3: vé phòng bắt buộc - thiết bị đang bị khoá không được API cấp vé nên không vào được phòng.
+        const tb = await docVe(bi, tin.ve);
+        if (!tb) { ws.close(4003, 've khong hop le'); return; }
+        the.tb = tb;
+        // Cùng thiết bị vào lại (mạng chập chờn, hai thẻ): đóng kết nối CŨ - mỗi thiết bị một chỗ trong phòng.
+        for (const w of this.ctx.getWebSockets()) if (w !== ws && (w.deserializeAttachment() as The).tb === tb) { try { w.close(4001, 'thay ket noi'); } catch { /* đã đóng */ } }
+      }
+      the.ten = locTen(tin.ten, the.id % 1000); the.hinh = locHinh(tin.hinh); ws.serializeAttachment(the);
+      // Mã tố cáo mã hoá RIÊNG cho từng người nhận (IV ngẫu nhiên) - không lộ, không so khớp được mã thiết bị.
+      for (const w of this.ctx.getWebSockets()) if (w !== ws) { try { w.send(JSON.stringify({ t: 'vao', id: the.id, ten: the.ten, hinh: the.hinh, ...(bi && the.tb ? { ma: await taoMaToCao(bi, the.tb) } : {}) })); } catch { /* đã đóng */ } }
+      ws.send(JSON.stringify({ t: 'ten', ten: the.ten }));
+      return;
+    }
     ws.serializeAttachment(the);
     this.phat(ws, { ...tin, id: the.id });
   }

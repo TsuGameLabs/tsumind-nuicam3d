@@ -26,7 +26,7 @@ export const tenPhong = (x: number, z: number): string => `o${Math.floor(x / O_P
 
 export interface TinVaoTri { t: 'vt'; x: number; z: number; h: number; tt: string; pt: string }
 export interface TinCau { t: 'cau'; i: number }
-export type TinVao = TinVaoTri | TinCau | { t: 'chao'; ten: string; hinh: unknown };
+export type TinVao = TinVaoTri | TinCau | { t: 'chao'; ten: string; hinh: unknown; ve?: string };
 
 const so = (v: unknown, lo: number, hi: number): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v : null);
 const chuoi = (v: unknown, max: number): string | null => (typeof v === 'string' && v.length <= max && /^[a-z0-9-]*$/.test(v) ? v : null);
@@ -42,7 +42,8 @@ export const kiemTin = (tho: string): TinVao | null => {
     return x === null || z === null || h === null || tt === null || pt === null ? null : { t: 'vt', x, z, h, tt, pt };
   }
   if (o.t === 'cau') { const i = so(o.i, 0, 29); return i === null ? null : { t: 'cau', i: Math.floor(i) }; }
-  if (o.t === 'chao' && typeof o.ten === 'string') return { t: 'chao', ten: o.ten, hinh: o.hinh };
+  // `ve`: vé phòng do Worker API cấp (đợt 4 Phase G3) - chuỗi base64url, phòng tự giải / kiểm.
+  if (o.t === 'chao' && typeof o.ten === 'string') return { t: 'chao', ten: o.ten, hinh: o.hinh, ...(typeof o.ve === 'string' && o.ve.length <= 600 ? { ve: o.ve } : {}) };
   return null;
 };
 

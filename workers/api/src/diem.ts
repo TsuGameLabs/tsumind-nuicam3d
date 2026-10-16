@@ -57,7 +57,8 @@ export const xuLyDiem = async (req: Request, db: CsdlGhi, env: MoiTruong, bayGio
   if (!tb) return json('Chưa có thiết bị - tải lại trang.', 401);
   const [tt] = await db.tatCa<{ tk: string | null; khoa: string | null }>('SELECT tai_khoan_id AS tk, bi_khoa_den AS khoa FROM thiet_bi WHERE id = ?1', tb);
   if (!tt) return json('Thiết bị không tồn tại.', 401);
-  if (tt.khoa && tt.khoa > new Date(bayGio).toISOString()) return json('Thiết bị đang bị tạm khoá.', 403);
+  // `bi_khoa_den` là datetime của SQLite ("YYYY-MM-DD HH:MM:SS", UTC) - so với CÙNG định dạng (chuỗi ISO có chữ T thì trong cùng ngày luôn lớn hơn).
+  if (tt.khoa && tt.khoa > new Date(bayGio).toISOString().replace('T', ' ').slice(0, 19)) return json('Thiết bị đang bị tạm khoá.', 403);
   const chu = tt.tk ?? `tb:${tb}`;
 
   if (p === '/api/diem' && req.method === 'GET') {

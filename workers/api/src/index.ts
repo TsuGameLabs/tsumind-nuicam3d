@@ -7,6 +7,7 @@ import { NGUON_UBND, dongBo, type CsdlGhi } from './dong-bo';
 import { xuLyDanhTinh, type MoiTruong } from './danh-tinh';
 import { xuLyDiem } from './diem';
 import { donGioiHan, kiemGioiHan } from './gioi-han';
+import { xuLyToCao } from './to-cao';
 import { docCookie } from './danh-tinh';
 
 interface Env extends MoiTruong { DB: D1Database }
@@ -24,7 +25,7 @@ export default {
         const db = boc(env.DB);
         // Giới hạn tần suất các tuyến GHI (đợt 4 Phase G2) - trước mọi xử lý.
         if (env.PHIEN_KHOA) { const chan = await kiemGioiHan(req, db, env.PHIEN_KHOA, await docCookie(req.headers.get('cookie'), env.PHIEN_KHOA)); if (chan) return chan; }
-        const r = (await xuLyDanhTinh(req, db, env)) ?? (await xuLyDiem(req, db, env));
+        const r = (await xuLyDanhTinh(req, db, env)) ?? (await xuLyDiem(req, db, env)) ?? (await xuLyToCao(req, db, env));
         if (r) return r;
       }
       return await xuLy(req, env.DB ? boc(env.DB) : null);
