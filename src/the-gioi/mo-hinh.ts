@@ -9,6 +9,22 @@
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { hinhTheGioi, lay } from '../tai-nguyen/quan-ly';
+import { KENH_MAT, type BieuCam, type HoSoV2 } from '../loi/nhan-vat-v2';
+
+/**
+ * THẦN THÁI (đợt 4 Phase B2): biểu cảm không chỉ ở mặt - tư thế đầu đi kèm. [ngẩng (+) / cúi (-), nghiêng sang trái (+)] rad.
+ */
+export const THAN_THAI: Record<BieuCam, [number, number]> = {
+  'binh-thuong': [0, 0], 'vui-ve': [0.04, 0.03], 'tuc-gian': [-0.06, 0], 'ham-huc': [-0.08, -0.06], buon: [-0.16, 0.04], 'ngac-nhien': [0.06, 0],
+  'cuon-hut': [0.03, 0.08], 'xinh-dep': [0.05, 0.06], 'thong-minh': [0.02, -0.07], 'tri-tue': [-0.03, 0.03], 'cao-quy': [0.12, 0],
+};
+/** Trọng số các khoá hình từ hồ sơ: kênh dương -> khoá `+`, âm -> khoá `-`; biểu cảm -> khoá `bc-...`. THUẦN. */
+export const trongSoKhoa = (h: Partial<Pick<HoSoV2, 'mat' | 'bieuCam'>>): Record<string, number> => {
+  const ra: Record<string, number> = {};
+  for (const k of KENH_MAT) { const v = h.mat?.[k] ?? 0; if (v > 0) ra[`mat-${k}+`] = v; else if (v < 0) ra[`mat-${k}-`] = -v; }
+  if (h.bieuCam && h.bieuCam !== 'binh-thuong') ra[`bc-${h.bieuCam}`] = 1;
+  return ra;
+};
 import { clone as nhanBan } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { MAU_AO, MAU_DA, MAU_TOC, type CauHinhNhanVat, type GioiTinh } from '../loi/nhan-vat';
 import { ikHaiXuong, xoayQuanhTruc } from '../loi/ik';
@@ -133,6 +149,21 @@ export const napBoNhanVat = (): BoNhanVat => {
         else if (MAU_PHU_KIEN[ten]) vl.color.set(MAU_PHU_KIEN[ten]);
         // Các lưới còn lại (nón lá, mũ tai bèo, kê-pi, cấp hiệu, ba lô, khăn krama, máy ảnh, bảng tên) giữ màu của tệp.
       });
+      // Khuôn mặt + biểu cảm (đợt 4 Phase B2): khoá hình trên thân, lông mày, lông mi cùng một trọng số theo TÊN khoá.
+      const tsKhoa = trongSoKhoa(c as Partial<HoSoV2>);
+      const coKhoa: THREE.Mesh[] = [];
+      canh.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh || !m.morphTargetDictionary || !m.morphTargetInfluences) return;
+        coKhoa.push(m);
+        m.morphTargetInfluences.fill(0);
+        for (const [ten, w] of Object.entries(tsKhoa)) { const i = m.morphTargetDictionary[ten]; if (i !== undefined) m.morphTargetInfluences[i] = w; }
+      });
+      const thanThai = THAN_THAI[(c as Partial<HoSoV2>).bieuCam ?? 'binh-thuong'] ?? [0, 0];
+      // Chớp mắt: mỗi 2,5-5,5 giây một lần ~0,16 giây (nhịp người thật); tất định theo đồng hồ riêng của nhân vật.
+      let dongHoChop = 0;
+      let lanChop = 2 + Math.random() * 2;
+      const datChop = (k: number) => { for (const m of coKhoa) { const i = m.morphTargetDictionary!['chop-mat']; if (i !== undefined) m.morphTargetInfluences![i] = k; } };
       // Co giãn: chiều cao theo lựa chọn; dáng gầy / đậm đổi bề ngang.
       // Chiều cao gốc đo trên lưới THÂN: đo cả cảnh thì nón lá, ba lô (đang ẩn vẫn được tính) làm người lùn đi.
       const hopThan = new THREE.Box3();
@@ -197,6 +228,14 @@ export const napBoNhanVat = (): BoNhanVat => {
             dang = trangThai;
           }
           tron.update(dt);
+          // Chớp mắt + thần thái (đợt 4 Phase B2). Xương đầu vào `daChinh` để khung sau trả về tư thế hoạt ảnh trước khi xoay lại.
+          dongHoChop += dt;
+          if (dongHoChop > lanChop) { const k = (dongHoChop - lanChop) / 0.16; datChop(k < 1 ? Math.sin(k * Math.PI) : 0); if (k >= 1) { dongHoChop = 0; lanChop = 2.5 + Math.random() * 3; } }
+          if (xuongDau && (thanThai[0] || thanThai[1]) && !ngoi) {
+            daChinh.push([xuongDau, xuongDau.quaternion.clone()]);
+            xuongDau.rotateX(-thanThai[0]);
+            xuongDau.rotateZ(thanThai[1]);
+          }
           // Đầu thu về một điểm ở góc nhìn thứ nhất: đặt lại MỖI khung hình (bộ trộn có thể ghi đè co giãn khi đổi hoạt ảnh).
           if (xuongDau) xuongDau.scale.setScalar(dauAn ? 0.001 : 1);
           if (!ngoi || !chau) return;

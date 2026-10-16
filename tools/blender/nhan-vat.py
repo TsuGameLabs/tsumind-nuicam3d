@@ -99,6 +99,84 @@ for ben in 'lr':
 if NU:
     muc_tieu('torso', 'measure-waist-circ-decr', 0.3)
 
+
+# ---- Dot 4 Phase B2: KHOA HINH khuon mat (11 kenh x 2 chieu) + 10 BIEU CAM + chop mat (don vi bieu cam MakeHuman bien the chau A, CC0).
+# Do do doi cua tung khoa TRUOC khi gop khoa hinh (sau do co the tron, mat na xoa dinh tro giup, doi vi tri): do doi tinh trong HE THE GIOI,
+# danh dau chi so dinh goc bang thuoc tinh 'cs_goc' (song qua bo loc MASK), cuoi kich ban moi dung khoa hinh len luoi than da xong.
+import numpy as np
+from mathutils import kdtree
+_DV = os.path.join('expression', 'units', 'asian')
+_hai = lambda nhom, mau, w=1.0: [(nhom, mau.format(b), w) for b in 'lr']
+D_MAT = {
+    'matTo': (_hai('eyes', '{}-eye-scale-incr'), _hai('eyes', '{}-eye-scale-decr')),
+    'matXech': (_hai('eyes', '{}-eye-corner2-up'), _hai('eyes', '{}-eye-corner2-down')),
+    'miMat': (_hai('eyes', '{}-eye-eyefold-down'), _hai('eyes', '{}-eye-eyefold-up')),
+    'songMui': ([('nose', 'nose-hump-incr', 1), ('nose', 'nose-scale-depth-incr', 0.5)], [('nose', 'nose-hump-decr', 1), ('nose', 'nose-scale-depth-decr', 0.5)]),
+    'canhMui': ([('nose', 'nose-flaring-incr', 1), ('nose', 'nose-nostrils-width-incr', 0.5)], [('nose', 'nose-flaring-decr', 1), ('nose', 'nose-nostrils-width-decr', 0.5)]),
+    'moiDay': ([('mouth', 'mouth-upperlip-volume-incr', 1), ('mouth', 'mouth-lowerlip-volume-incr', 1)], [('mouth', 'mouth-upperlip-volume-decr', 1), ('mouth', 'mouth-lowerlip-volume-decr', 1)]),
+    'moiRong': ([('mouth', 'mouth-scale-horiz-incr', 1)], [('mouth', 'mouth-scale-horiz-decr', 1)]),
+    'cam': ([('chin', 'chin-prominent-incr', 1)], [('chin', 'chin-prominent-decr', 1)]),
+    'goMa': (_hai('cheek', '{}-cheek-bones-incr'), _hai('cheek', '{}-cheek-bones-decr')),
+    'ham': ([('chin', 'chin-width-incr', 1), ('chin', 'chin-bones-incr', 0.5)], [('chin', 'chin-width-decr', 1), ('chin', 'chin-bones-decr', 0.5)]),
+    'matDai': ([('head', 'head-scale-vert-incr', 0.6)], [('head', 'head-scale-vert-decr', 0.6)]),
+}
+_mat = lambda ten, w: [(_DV, 'eye-left-' + ten, w), (_DV, 'eye-right-' + ten, w)]
+_may = lambda ten, w: [(_DV, 'eyebrows-left-' + ten, w), (_DV, 'eyebrows-right-' + ten, w)]
+D_BC = {
+    # Vui ve: cuoi ro (anh duyet 16/10: 0,85 gan nhu khong thay).
+    'vui-ve': [(_DV, 'mouth-corner-puller', 1.0), (_DV, 'mouth-elevation', 0.25), (_DV, 'mouth-parling', 0.12)] + _mat('slit', 0.35),
+    'tuc-gian': _may('down', 0.9) + [(_DV, 'mouth-compression', 0.5), (_DV, 'nose-left-elevation', 0.3), (_DV, 'nose-right-elevation', 0.3)] + _mat('slit', 0.3),
+    'ham-huc': [(_DV, 'mouth-depression', 0.6), (_DV, 'mouth-protusion', 0.4)] + _may('down', 0.4) + _may('inner-up', 0.2),
+    'buon': _may('inner-up', 0.8) + [(_DV, 'mouth-depression', 0.6)] + _mat('closure', 0.15),
+    # Ngac nhien: ha mieng NHE - mouth-open 0,5 lo phan trong mieng (rang, luoi) bi vo hinh (anh duyet 16/10).
+    'ngac-nhien': _may('up', 0.9) + _mat('opened-up', 0.7) + [(_DV, 'mouth-open', 0.15), (_DV, 'mouth-pursing', 0.2)],
+    'cuon-hut': [(_DV, 'mouth-corner-puller', 0.4)] + _may('extern-up', 0.3) + _mat('slit', 0.15),
+    'xinh-dep': [(_DV, 'mouth-corner-puller', 0.35)] + _mat('opened-up', 0.25) + _may('up', 0.15),
+    'thong-minh': [(_DV, 'eyebrows-left-up', 0.45), (_DV, 'mouth-corner-puller', 0.2)] + _mat('slit', 0.1),
+    'tri-tue': _mat('slit', 0.2) + [(_DV, 'mouth-compression', 0.15)] + _may('down', 0.1),
+    'cao-quy': [(_DV, 'mouth-compression', 0.2)] + _mat('slit', 0.12),
+}
+_n = len(than.data.vertices)
+_a = than.data.attributes.new('cs_goc', 'INT', 'POINT')
+_a.data.foreach_set('value', np.arange(_n, dtype=np.int32))
+
+
+def _toa_do_tron():
+    k = than.shape_key_add(name='__tam', from_mix=True)
+    a = np.empty(_n * 3, dtype=np.float64)
+    k.data.foreach_get('co', a)
+    than.shape_key_remove(k)
+    return a.reshape(-1, 3)
+
+
+_goc = _toa_do_tron()
+_M3 = np.array(than.matrix_world.to_3x3())
+
+
+def _do_khoa(ds):
+    moi = []
+    for nhom, ten, w in ds:
+        d = os.path.join(MUC_TIEU, nhom, ten + '.target.gz')
+        if not os.path.exists(d):
+            print('THIEU MUC TIEU', d)
+            continue
+        TargetService.load_target(than, d, weight=w, name='__' + ten)
+        moi.append('__' + ten)
+    a = _toa_do_tron()
+    for t in moi:
+        than.shape_key_remove(than.data.shape_keys.key_blocks[t])
+    return ((a - _goc) @ _M3.T).astype(np.float32)
+
+
+KHOA_HINH = {}
+for k, (duong, am) in D_MAT.items():
+    KHOA_HINH['mat-' + k + '+'] = _do_khoa(duong)
+    KHOA_HINH['mat-' + k + '-'] = _do_khoa(am)
+for k, ds in D_BC.items():
+    KHOA_HINH['bc-' + k] = _do_khoa(ds)
+KHOA_HINH['chop-mat'] = _do_khoa(_mat('closure', 1.0))
+print('KHOA HINH', len(KHOA_HINH))
+
 chon(than)
 # Gop khoa hinh macro ngay tu dau: moi buoc sau (khung xuong, toc, giay, quan ao) deu do tren dung hinh cuoi cung.
 if than.data.shape_keys:
@@ -1404,4 +1482,40 @@ if len(ts) > 2:
 for pb in rig.pose.bones:
     pb.rotation_quaternion = (1, 0, 0, 0)
 bpy.ops.object.select_all(action='SELECT')
+
+# ---- Dot 4 Phase B2: dung khoa hinh (morph target) tren luoi than DA XONG + long may / long mi (theo dinh than gan nhat).
+def _dung_khoa(ob, do_doi_cua_dinh):
+    m = ob.data
+    nn = len(m.vertices)
+    Minv = np.array(ob.matrix_world.to_3x3().inverted())
+    co0 = np.empty(nn * 3, dtype=np.float64)
+    m.vertices.foreach_get('co', co0)
+    co0 = co0.reshape(-1, 3)
+    if not m.shape_keys:
+        ob.shape_key_add(name='Basis', from_mix=False)
+    for ten, dl in KHOA_HINH.items():
+        loc = do_doi_cua_dinh(dl) @ Minv.T
+        if not np.any(np.abs(loc) > 1e-6):
+            continue
+        k = ob.shape_key_add(name=ten, from_mix=False)
+        k.data.foreach_set('co', (co0 + loc).ravel())
+        k.value = 0.0
+
+
+_cs = np.empty(len(than.data.vertices), dtype=np.int32)
+than.data.attributes['cs_goc'].data.foreach_get('value', _cs)
+_dung_khoa(than, lambda dl: dl[_cs])
+_cay = kdtree.KDTree(len(than.data.vertices))
+for i, v in enumerate(than.data.vertices):
+    _cay.insert(than.matrix_world @ v.co, i)
+_cay.balance()
+for _ten in ('long-may', 'long-mi'):
+    _ob = bpy.data.objects.get(_ten)
+    if _ob is None:
+        continue
+    _gan = np.array([_cs[_cay.find(_ob.matrix_world @ v.co)[1]] for v in _ob.data.vertices], dtype=np.int64)
+    _dung_khoa(_ob, lambda dl, g=_gan: dl[g])
+than.data.attributes.remove(than.data.attributes['cs_goc'])
+print('KHOA HINH than', len(than.data.shape_keys.key_blocks) - 1)
+
 xuat(os.path.join(ts[0], 'nhan-vat-' + ('nu' if NU else 'nam') + '.glb'), None, hoat_anh=True)

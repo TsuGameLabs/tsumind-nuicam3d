@@ -20,7 +20,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve, basename } from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, KHRTextureBasisu, EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions';
-import { dedup, prune, resample, quantize, meshopt } from '@gltf-transform/functions';
+import { dedup, prune, resample, quantize, meshopt, sparse } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 import sharp from 'sharp';
 
@@ -86,7 +86,8 @@ for (const f of tep) {
       for (const e of doc.getRoot().listExtensionsUsed()) if (e.extensionName === 'EXT_texture_webp') e.dispose();
     }
   }
-  await doc.transform(quantize(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+  // `sparse`: khoá hình khuôn mặt / biểu cảm (đợt 4 Phase B2) chỉ dời vùng đầu - lưu THƯA thay vì đủ mọi đỉnh của cả thân.
+  await doc.transform(sparse({ ratio: 1 / 3 }), quantize(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
   doc.createExtension(KHRMeshQuantization).setRequired(true);
   doc.createExtension(EXTMeshoptCompression).setRequired(true);
   const ra = await io.writeBinary(doc);

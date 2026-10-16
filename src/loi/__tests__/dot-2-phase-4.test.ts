@@ -80,8 +80,12 @@ describe.each(['nu', 'nam'])('tệp nhân vật %s', (g) => {
   // 3,2 MB và thêm trần cho dung lượng TRUYỀN THẬT (gzip, cái người chơi phải tải) là 1,35 MB.
   it('tệp không phình: thô dưới 3,2 MB, gzip dưới 1,35 MB; không ảnh chất liệu nào trên 150 kB (ảnh tóc 2048 điểm ảnh từng làm tệp nặng 4,9 MB)', () => {
     const tho = readFileSync(duong);
-    expect(tho.byteLength).toBeLessThan(3.2 * 1024 * 1024);
-    expect(gzipSync(tho, { level: 9 }).byteLength).toBeLessThan(1.35 * 1024 * 1024);
+    // Đợt 4 (R2 + B2): bản THÔ có thêm 33 khoá hình khuôn mặt / biểu cảm (trần thô 4 MB); thứ người chơi TẢI là bản phát hành đã
+    // nén Meshopt + khoá hình thưa (`public/models`, manifest) - trần 2,2 MB.
+    expect(tho.byteLength).toBeLessThan(4 * 1024 * 1024);
+    const mf = JSON.parse(readFileSync('public/models/manifest.json', 'utf8'));
+    const id = duong.replace(/^.*\//, '').replace('.glb', '');
+    expect(readFileSync(`public${mf.tep[id].duong}`).byteLength).toBeLessThan(2.2 * 1024 * 1024);
     for (const im of t.images ?? []) expect(t.bufferViews[im.bufferView].byteLength, im.name).toBeLessThan(150 * 1024);
   });
 });

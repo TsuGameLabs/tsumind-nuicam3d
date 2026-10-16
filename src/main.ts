@@ -54,6 +54,7 @@ import { gioBuoi, chuToaDo, docToaDo, sangLonLat } from './loi/toa-do';
 import { datDaiChuAnh } from './loi/anh-chup';
 import { ganDieuKhien } from './dieu-khien';
 import { ganTheTab } from './giao-dien/the-tab';
+import { MAC_DINH_V2, chuanHoaV2, docHoSo, luuHoSo, type HoSoV2 } from './loi/nhan-vat-v2';
 import { ganBoTriNut } from './giao-dien/chinh-nut';
 import { CAC_NUT, NHAN_VIEC, huongMan, nutNguCanh, type MaNut, type ViecNut } from './loi/bo-tri-nut';
 import { boCuc, doiTruc } from './loi/bo-cuc';
@@ -438,8 +439,9 @@ const khoiDong = async (): Promise<void> => {
   const diaDanh = dungDiaDanh(poi);
   canh.add(diaDanh.nhom);
   // Nhân vật: cấu hình đã lưu ở máy, chưa có thì dùng mặc định và mở màn tạo nhân vật sau khi cảnh sẵn sàng.
-  const daLuu = docNhanVat(kho);
-  let cauHinhNv: CauHinhNhanVat = daLuu ?? MAC_DINH;
+  // Hồ sơ v2 (đợt 4 Phase B1): cùng khoá lưu, hồ sơ v1 tự di trú; slot mới giữ qua mọi lần sửa ở màn tạo nhân vật.
+  const daLuu = docHoSo(kho);
+  let cauHinhNv: HoSoV2 = daLuu ?? MAC_DINH_V2;
   let nhanVat: NhanVat = dungNhanVat(cauHinhNv);
   let nv = nhanVat.nhom;
   canh.add(nv);
@@ -463,7 +465,7 @@ const khoiDong = async (): Promise<void> => {
     const xoay = nv.rotation.y;
     canh.remove(nv);
     nhanVat.huy();
-    cauHinhNv = chuanHoa(c);
+    cauHinhNv = chuanHoaV2({ ...cauHinhNv, ...c });
     nhanVat = dungNhanVat(cauHinhNv);
     nv = nhanVat.nhom;
     nv.position.copy(vt);
@@ -690,6 +692,8 @@ const khoiDong = async (): Promise<void> => {
   let du: Du | null = null;
   // Đợt 4 Phase A5: chế độ đèn xe (phím L / nút Đèn) và xe đang được gọi tới.
   let cheDoDen: CheDoDen = 'tu-dong';
+  /** Nâng điểm nhìn của camera thứ ba lên tới mặt (chỉ móc chụp ảnh khuôn mặt dùng). */
+  let nangNhinMat = 0;
   let goiXe: GoiXe | null = null;
   let giuDenTu = -1;
   let loaiDu: LoaiDu = 'luon';
@@ -907,7 +911,7 @@ const khoiDong = async (): Promise<void> => {
     vung.classList.add('tao-nv');
   };
   hoi('#mo-nhan-vat').addEventListener('click', moTaoNv);
-  hopNv.addEventListener('close', () => { luuNhanVat(kho, cauHinhNv); dk.khoangCach = kcTruocKhiTao; may.clearViewOffset(); vung.classList.remove('tao-nv'); });
+  hopNv.addEventListener('close', () => { luuHoSo(kho, cauHinhNv); dk.khoangCach = kcTruocKhiTao; may.clearViewOffset(); vung.classList.remove('tao-nv'); });
   {
     let id: number | null = null; let kx = 0; let ky = 0;
     khungXem.addEventListener('pointerdown', (e) => { id = e.pointerId; kx = e.clientX; ky = e.clientY; khungXem.setPointerCapture(e.pointerId); });
@@ -1780,9 +1784,9 @@ const khoiDong = async (): Promise<void> => {
       // trượt sát vào trước vật đó (vẫn xoay 360 độ được), thoáng thì lùi dần về khoảng cũ.
       vTam.set(Math.sin(dk.xoay) * Math.cos(dk.ngang90), Math.sin(dk.ngang90), Math.cos(dk.xoay) * Math.cos(dk.ngang90));
       // Đang treo dù: nhắm cao lên giữa người và cánh, lùi xa ít nhất 15 m - thấy trọn cánh dù và dây (đợt 4 Phase A4).
-      const nangDu = du && (du.loai ?? 'luon') !== 'phan-luc' ? 3.2 : 0;
+      const nangDu = du && (du.loai ?? 'luon') !== 'phan-luc' ? 3.2 : nangNhinMat;
       vGoc.set(p.x, p.y + 0.6 + nangDu, p.z);
-      const muon = nangDu > 0 ? Math.max(dk.khoangCach, 15) : dk.khoangCach;
+      const muon = du && nangDu > 0 ? Math.max(dk.khoangCach, 15) : dk.khoangCach;
       kcCam = hopNv.open ? muon : lamMuotKc(kcCam, kcAnToan(muon, vl.tia(vGoc, vTam, muon)), dt);
       const cx = vGoc.x + vTam.x * kcCam;
       const cz = vGoc.z + vTam.z * kcCam;
@@ -2048,6 +2052,17 @@ const khoiDong = async (): Promise<void> => {
 
   // Đo hiệu năng theo lớp (tools/thu/do-lop.mjs): ẩn từng nhóm con của cảnh rồi xem tam giác giảm bao nhiêu.
   (window as any).__canh = canh;
+  // Camera ra TRƯỚC MẶT nhân vật, gần (ảnh duyệt khuôn mặt / biểu cảm - đợt 4 Phase B2).
+  (window as any).__chieuDau = () => { const d = nvThat?.soDo().dau; if (!d) return null; const v = d.clone().project(may); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; };
+  (window as any).__nhinMat = (kc = 0.75) => {
+    // Hướng MẶT đo thật: lưới mắt nằm trước tâm đầu (mô hình thật còn quay nửa vòng bên trong nên không suy từ nv.rotation.y được).
+    let xoay = nv.rotation.y;
+    const dau = nvThat?.soDo().dau;
+    let mat: THREE.Vector3 | null = null;
+    nvThat?.nhom.traverse((o) => { if (!mat && o.name.startsWith('mat') && (o as THREE.Mesh).isMesh) { const b = new THREE.Box3().setFromObject(o); mat = b.getCenter(new THREE.Vector3()); } });
+    if (dau && mat) xoay = Math.atan2((mat as THREE.Vector3).x - dau.x, (mat as THREE.Vector3).z - dau.z);
+    dk.xoay = xoay; dk.ngang90 = 0.02; dk.khoangCach = kc; dk.lucKeo = performance.now() + 1e9; nangNhinMat = 0.3;
+  };
   (window as any).__ve = ve;
   (window as any).__gio = () => ({ heCao: heCaoCuoi });
   (window as any).__thoiTiet = (uot?: number, nang?: number) => { if (uot !== undefined) doUot = uot; if (nang !== undefined) phoiNang = nang; let tia = 0; canh.traverse((o) => { if ((o as THREE.LineSegments).isLineSegments && (o as THREE.LineSegments).geometry.attributes.color) { const a = (o as THREE.LineSegments).geometry.attributes.position.array; for (let i = 1; i < a.length; i += 30) if (a[i] > -1e4) tia += 1; } }); let vung = false; canh.traverse((o) => { if ((o as THREE.InstancedMesh).isInstancedMesh && ((o as THREE.InstancedMesh).material as THREE.Material).transparent && (o as THREE.InstancedMesh).geometry.type === 'CircleGeometry') vung = o.visible; }); return { uot: doUot, nang: phoiNang, tia, vung, cuChi: cuChiMetDang }; };
