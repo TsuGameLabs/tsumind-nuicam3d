@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
 // Kích thước (byte, chưa nén) của mọi tệp dữ liệu / mô hình - màn tải dùng để hiện phần trăm THẬT (`src/giao-dien/man-tai.ts`).
 const kichThuoc: Record<string, number> = {};
@@ -18,6 +19,20 @@ export default defineConfig({
   esbuild: process.env.NODE_ENV === 'production' || process.argv.includes('build') ? { drop: ['console', 'debugger'], legalComments: 'none' } : {},
   plugins: [
     { name: 'giay-phep', apply: 'build', generateBundle() { this.emitFile({ type: 'asset', fileName: 'LICENSES.md', source: readFileSync(resolve(__dirname, 'LICENSES.md'), 'utf8') }); } },
+    // Đợt 4 Phase E3: danh mục gói offline - MỌI tệp phát hành (trừ bộ giải mã Basis đang tắt, sw.js, tệp cấu hình Pages) kèm cỡ +
+    // mã băm; trang HTML kèm cả đường dẫn "đẹp" (/tham-quan) vì Pages phục vụ trang ở đó và Cache API so khớp theo URL.
+    {
+      name: 'danh-muc-offline', apply: 'build', closeBundle() {
+        const goc = resolve(__dirname, 'dist');
+        const tep: Array<{ u: string; c: number; b: string }> = [];
+        const duyet = (d: string) => { for (const f of readdirSync(d)) { const p = resolve(d, f); if (statSync(p).isDirectory()) { if (f !== 'basis') duyet(p); continue; } const u = p.slice(goc.length).replace(/\\/g, '/'); if (['/sw.js', '/_headers', '/_redirects', '/offline-manifest.json'].includes(u)) continue; const n = readFileSync(p); tep.push({ u, c: n.length, b: createHash('sha256').update(n).digest('hex').slice(0, 12) }); } };
+        duyet(goc);
+        const html = tep.filter((x) => x.u.endsWith('.html'));
+        for (const h of html) tep.push({ ...h, u: h.u === '/index.html' ? '/' : h.u.replace(/\.html$/, '') });
+        const ban = createHash('sha256').update(tep.map((x) => x.u + x.b).sort().join('|')).digest('hex').slice(0, 12);
+        writeFileSync(resolve(goc, 'offline-manifest.json'), JSON.stringify({ v: 1, ban, goi: [{ ma: 'loi', ten: 'Lõi trò chơi', moTa: 'Trang, mã, địa hình, đường, nhà, mô hình - đủ để chơi khi không có mạng.', tep: tep.sort((a, b) => a.u.localeCompare(b.u)) }] }));
+      },
+    },
     // Chú thích HTML là ghi chú nội bộ của người phát triển - không gửi ra trình duyệt người chơi.
     { name: 'bo-chu-thich-html', apply: 'build', transformIndexHtml: (html: string) => html.replace(/<!--(?!\[if)[\s\S]*?-->\s*/g, '') },
   ],

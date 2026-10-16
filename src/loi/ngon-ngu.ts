@@ -338,6 +338,24 @@ export const TU_DIEN_EN: Record<string, string> = {
   "Đã đổi": "Redeemed",
   "Đổi": "Redeem",
   "điểm": "points",
+  // Đợt 4 Phase E3: dữ liệu offline.
+  "- tải trước để chơi khi không có mạng (chế độ máy bay). Tải đứt giữa chừng thì lần sau tải tiếp phần còn thiếu.": "- download ahead to play without a connection (airplane mode). An interrupted download resumes where it stopped.",
+  "Chép gói ra thư mục...": "Copy packs to a folder...",
+  "Chưa có danh mục gói (bản chạy thử trên máy dev).": "No pack list yet (development build).",
+  "Dữ liệu offline": "Offline data",
+  "Nạp gói từ thư mục...": "Load packs from a folder...",
+  "Tạm dừng": "Pause",
+  "Tải chưa xong (mất mạng?) - bấm Tải để tải tiếp.": "Download incomplete (connection lost?) - press Download to resume.",
+  "Tải": "Download",
+  "sẵn sàng offline": "ready offline",
+  "trình duyệt sẽ không tự xoá": "protected from automatic clearing",
+  "tệp": "files",
+  "Đang dùng": "Using",
+  "Đã chép": "Copied",
+  "Đã nạp": "Loaded",
+  "Đã tạm dừng - bấm Tải để tải tiếp.": "Paused - press Download to continue.",
+  "Đã tải xong dữ liệu offline.": "Offline data downloaded.",
+  "Lõi trò chơi": "Game core",
 };
 
 let hienTai: NgonNgu = 'vi';

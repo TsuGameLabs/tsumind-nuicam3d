@@ -5,6 +5,8 @@
  *  - /models/manifest.json: hoi MANG TRUOC (manifest cu tro toi tep da xoa = nhan vat / xe thanh hinh khoi), mat mang moi dung ban luu.
  *  - /data/*: tra ban trong bo dem NGAY, dong thoi tai ban moi cho lan sau.
  *  - Trang HTML va /api/*: LUON hoi mang truoc, mat mang moi dung ban da luu - khong bao gio de HTML cu troi ve ban JS da go.
+ *  - Goi offline (dot 4 Phase E3, src/giao-dien/goi-offline.ts) nam o bo dem RIENG `ban-do-3d-goi`; caches.match quet moi bo dem nen
+ *    cac nhanh "mat mang dung ban luu" o duoi tu tim thay.
  * Doi PHIEN_BAN la bo dem cu bi xoa o lan kich hoat ke tiep.
  */
 // v2 (dot 4 Phase R2-R3): bo ban .glb ten tran cua v1 khoi bo dem.
@@ -12,7 +14,8 @@ const PHIEN_BAN = 'ban-do-3d-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ds) => Promise.all(ds.filter((k) => k !== PHIEN_BAN).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  // Bo dem `ban-do-3d-goi` = goi offline nguoi choi tu tai (dot 4 Phase E3) - KHONG xoa khi doi phien ban.
+  e.waitUntil(caches.keys().then((ds) => Promise.all(ds.filter((k) => k !== PHIEN_BAN && k !== 'ban-do-3d-goi').map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 const luu = async (yeuCau, traLoi) => {
@@ -39,5 +42,8 @@ self.addEventListener('fetch', (e) => {
     }));
     return;
   }
-  e.respondWith(fetch(yc).then((r) => luu(yc, r)).catch(() => caches.match(yc).then((co) => co || Response.error())));
+  // Trang (dieu huong): mat mang thi dung ban da luu, BO QUA tham so (?x=..&z=.. cua lien ket vi tri) - goi offline (dot 4 Phase E3)
+  // luu trang theo duong dan khong tham so.
+  const boQs = yc.mode === 'navigate';
+  e.respondWith(fetch(yc).then((r) => luu(yc, r)).catch(() => caches.match(yc, { ignoreSearch: boQs }).then((co) => co || Response.error())));
 });
