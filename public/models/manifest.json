@@ -2,197 +2,197 @@
  "phienBan": 1,
  "tep": {
   "cay-rung": {
-   "duong": "/models/cay-rung.cfbc92d4.glb",
-   "co": 27136,
+   "duong": "/models/cay-rung.ff332cde.glb",
+   "co": 21960,
    "coTho": 86200,
    "tamGiac": 756,
    "hoatAnh": 0
   },
   "cho": {
-   "duong": "/models/cho.112798aa.glb",
-   "co": 20644,
+   "duong": "/models/cho.f2bc4fe6.glb",
+   "co": 17740,
    "coTho": 97000,
    "tamGiac": 1228,
    "hoatAnh": 0
   },
   "chua-khmer": {
-   "duong": "/models/chua-khmer.a8b0c9f3.glb",
-   "co": 25000,
+   "duong": "/models/chua-khmer.65a587fb.glb",
+   "co": 21104,
    "coTho": 119776,
    "tamGiac": 1482,
    "hoatAnh": 0
   },
   "chua": {
-   "duong": "/models/chua.7f83eba0.glb",
-   "co": 24664,
+   "duong": "/models/chua.a8629f07.glb",
+   "co": 20768,
    "coTho": 110532,
    "tamGiac": 1324,
    "hoatAnh": 0
   },
   "cong-an": {
-   "duong": "/models/cong-an.9c0a5a7c.glb",
-   "co": 20528,
+   "duong": "/models/cong-an.ecae1f54.glb",
+   "co": 17444,
    "coTho": 95588,
    "tamGiac": 1196,
    "hoatAnh": 0
   },
   "cong-chao": {
-   "duong": "/models/cong-chao.77b26414.glb",
-   "co": 7020,
+   "duong": "/models/cong-chao.5c952f30.glb",
+   "co": 6224,
    "coTho": 21520,
    "tamGiac": 240,
    "hoatAnh": 0
   },
   "dua": {
-   "duong": "/models/dua.c634d242.glb",
-   "co": 12124,
+   "duong": "/models/dua.23750fa3.glb",
+   "co": 10172,
    "coTho": 40728,
    "tamGiac": 464,
    "hoatAnh": 0
   },
   "nha-cap-4": {
-   "duong": "/models/nha-cap-4.1784405a.glb",
-   "co": 5184,
+   "duong": "/models/nha-cap-4.8d4364b7.glb",
+   "co": 4748,
    "coTho": 15700,
    "tamGiac": 186,
    "hoatAnh": 0
   },
   "nha-pho-ghe": {
-   "duong": "/models/nha-pho-ghe.0e161b83.glb",
-   "co": 19184,
+   "duong": "/models/nha-pho-ghe.71d13e65.glb",
+   "co": 16248,
    "coTho": 81388,
    "tamGiac": 1032,
    "hoatAnh": 0
   },
   "nha-pho": {
-   "duong": "/models/nha-pho.53699587.glb",
-   "co": 18608,
+   "duong": "/models/nha-pho.94e94670.glb",
+   "co": 15784,
    "coTho": 77632,
    "tamGiac": 984,
    "hoatAnh": 0
   },
   "nha-ton": {
-   "duong": "/models/nha-ton.39d05bd6.glb",
-   "co": 3920,
+   "duong": "/models/nha-ton.ee8ee48c.glb",
+   "co": 3688,
    "coTho": 9036,
    "tamGiac": 105,
    "hoatAnh": 0
   },
   "nhan-vat-nam": {
-   "duong": "/models/nhan-vat-nam.25ced505.glb",
-   "co": 2037676,
-   "coTho": 3906280,
-   "tamGiac": 41687,
+   "duong": "/models/nhan-vat-nam.dda8be5b.glb",
+   "co": 1912788,
+   "coTho": 4115580,
+   "tamGiac": 44037,
    "hoatAnh": 34
   },
   "nhan-vat-nu": {
-   "duong": "/models/nhan-vat-nu.fa731bfd.glb",
-   "co": 2113480,
-   "coTho": 4041972,
-   "tamGiac": 41145,
+   "duong": "/models/nhan-vat-nu.2b2a6676.glb",
+   "co": 1966392,
+   "coTho": 4229820,
+   "tamGiac": 43744,
    "hoatAnh": 34
   },
   "o-to": {
-   "duong": "/models/o-to.8bda8a80.glb",
-   "co": 41916,
+   "duong": "/models/o-to.20aaa31d.glb",
+   "co": 36680,
    "coTho": 158820,
    "tamGiac": 2622,
    "hoatAnh": 0
   },
   "quan": {
-   "duong": "/models/quan.a225c284.glb",
-   "co": 5680,
+   "duong": "/models/quan.4ce91629.glb",
+   "co": 5132,
    "coTho": 19400,
    "tamGiac": 234,
    "hoatAnh": 0
   },
   "thot-not": {
-   "duong": "/models/thot-not.9b0a3562.glb",
-   "co": 16772,
+   "duong": "/models/thot-not.811687d9.glb",
+   "co": 13784,
    "coTho": 53232,
    "tamGiac": 542,
    "hoatAnh": 0
   },
   "tram-y-te": {
-   "duong": "/models/tram-y-te.ed7e0695.glb",
-   "co": 15460,
+   "duong": "/models/tram-y-te.2d27a242.glb",
+   "co": 13220,
    "coTho": 66804,
    "tamGiac": 814,
    "hoatAnh": 0
   },
   "tre": {
-   "duong": "/models/tre.cf921662.glb",
-   "co": 19240,
+   "duong": "/models/tre.3d77583b.glb",
+   "co": 16056,
    "coTho": 67416,
    "tamGiac": 832,
    "hoatAnh": 0
   },
   "tru-so": {
-   "duong": "/models/tru-so.bf595c5a.glb",
-   "co": 81876,
+   "duong": "/models/tru-so.65947911.glb",
+   "co": 67844,
    "coTho": 460960,
    "tamGiac": 5918,
    "hoatAnh": 0
   },
   "truong-hoc": {
-   "duong": "/models/truong-hoc.01e11b03.glb",
-   "co": 30992,
+   "duong": "/models/truong-hoc.5d7ca362.glb",
+   "co": 26088,
    "coTho": 151508,
    "tamGiac": 1910,
    "hoatAnh": 0
   },
   "van-phong-ap": {
-   "duong": "/models/van-phong-ap.63f1ca53.glb",
-   "co": 12508,
+   "duong": "/models/van-phong-ap.06ca0f6d.glb",
+   "co": 10868,
    "coTho": 50988,
    "tamGiac": 628,
    "hoatAnh": 0
   },
   "xe-dap-dien": {
-   "duong": "/models/xe-dap-dien.a0a2f52d.glb",
-   "co": 14156,
+   "duong": "/models/xe-dap-dien.19e7bcc4.glb",
+   "co": 13268,
    "coTho": 43992,
    "tamGiac": 520,
    "hoatAnh": 0
   },
   "xe-dap": {
-   "duong": "/models/xe-dap.10d9f3ed.glb",
-   "co": 14592,
+   "duong": "/models/xe-dap.83473a79.glb",
+   "co": 13512,
    "coTho": 45456,
    "tamGiac": 544,
    "hoatAnh": 0
   },
   "xe-dien": {
-   "duong": "/models/xe-dien.87f1ad7a.glb",
-   "co": 33324,
+   "duong": "/models/xe-dien.6431f9d3.glb",
+   "co": 29728,
    "coTho": 105920,
    "tamGiac": 1282,
    "hoatAnh": 0
   },
   "xe-khach": {
-   "duong": "/models/xe-khach.e7afde51.glb",
-   "co": 36688,
+   "duong": "/models/xe-khach.9dd9ae29.glb",
+   "co": 32704,
    "coTho": 132584,
    "tamGiac": 1618,
    "hoatAnh": 0
   },
   "xe-may-dien": {
-   "duong": "/models/xe-may-dien.a580980f.glb",
-   "co": 19948,
+   "duong": "/models/xe-may-dien.54cc4951.glb",
+   "co": 17696,
    "coTho": 68160,
    "tamGiac": 1288,
    "hoatAnh": 0
   },
   "xe-may": {
-   "duong": "/models/xe-may.8fa45b78.glb",
-   "co": 15656,
+   "duong": "/models/xe-may.82328c4b.glb",
+   "co": 14532,
    "coTho": 50700,
    "tamGiac": 600,
    "hoatAnh": 0
   },
   "xoai": {
-   "duong": "/models/xoai.cb0736ed.glb",
-   "co": 22012,
+   "duong": "/models/xoai.043f35c2.glb",
+   "co": 17916,
    "coTho": 68344,
    "tamGiac": 602,
    "hoatAnh": 0

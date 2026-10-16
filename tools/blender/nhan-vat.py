@@ -195,7 +195,9 @@ for loai, tai_san, ten_moi in (('Eyebrows', 'eyebrow001' if NU else 'eyebrow006'
     for o in set(bpy.data.objects) - truoc:
         o.name = ten_moi
 TOC = {'toc-ngan': 'short04' if NU else 'short02', 'toc-dai': 'long01', 'toc-bui': 'bob01', 'toc-duoi-ngua': 'ponytail01',
-       'toc-tet': 'braid01', 'toc-bob-dai': 'bob02', 'toc-cat-cao': 'short01' if NU else 'short03'}
+       'toc-tet': 'braid01', 'toc-bob-dai': 'bob02', 'toc-cat-cao': 'short01' if NU else 'short03',
+       # Dot 4 Phase B4: moi gioi 6-8 kieu - lay not kieu short dang chi co o gioi kia + afro01 (kho CC0 MPFB chi co 10 kieu toc).
+       'toc-ngan-2': 'short02' if NU else 'short04', 'toc-xoan': 'afro01'}
 for ten, tai_san in TOC.items():
     truoc = set(bpy.data.objects)
     HumanService.add_mhclo_asset(tep('hair', tai_san, tai_san + '.mhclo'), than, asset_type='Hair', **kw)
@@ -704,13 +706,14 @@ def non_coi():
     Mau xanh reu cua non coi bo doi / non coi dan dung."""
     L = Luoi()
     reu, reu_toi = mau_hex('#5f6b3a'), mau_hex('#4e5830')
-    v = vom(L, MU_ZD - 0.1, reu, rx=MU_RX + 0.035, ry=MU_RY + 0.04, zd=MU_ZD + 0.075, hang=7, mui=20)
-    vanh(L, v, 0.075, 0.04, reu_toi)
+    # Dot 4 Phase B4: vanh nang 3,5 cm (truoc: MU_ZD - 0.1, xe 0.04 -> mep vanh ngang MAT, che mat khi mu da co theo dau).
+    v = vom(L, MU_ZD - 0.075, reu, rx=MU_RX + 0.035, ry=MU_RY + 0.04, zd=MU_ZD + 0.075, hang=7, mui=20)
+    vanh(L, v, 0.075, 0.03, reu_toi)
     # Nut dinh (chop thong hoi) + dai vai bo vien vanh trong.
     L.hop((0, DAU_CY, MU_ZD + 0.07), (0.035, 0.035, 0.018), reu_toi)
     vanh(L, v, 0.004, 0.016, mau_hex('#3c4425'))
     for dau in (-1, 1):
-        L.dai([Vector((dau * (MU_RX + 0.03), DAU_CY + 0.01, MU_ZD - 0.1)), Vector((dau * (DAU_X + 0.006), DAU_CY - 0.02, DAU_ZC + 0.03)), Vector((0, DAU_YT + 0.03, DAU_ZC - 0.012))], 0.012, mau_hex('#2e3320'))
+        L.dai([Vector((dau * (MU_RX + 0.03), DAU_CY + 0.01, MU_ZD - 0.075)), Vector((dau * (DAU_X + 0.006), DAU_CY - 0.02, DAU_ZC + 0.03)), Vector((0, DAU_YT + 0.03, DAU_ZC - 0.012))], 0.012, mau_hex('#2e3320'))
     return gan_mot_xuong(L.thanh_doi_tuong('non-coi', hai_mat=True), 'head')
 
 

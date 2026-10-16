@@ -20,8 +20,10 @@ export const DAI_MOT_LUOT = { 'chup-anh': 3, chao: 2.5, 'leo-rao': 1.25, nhay: 2
 /** Thời lượng một lượt của từng cử chỉ (giây) - khớp số khung ở `tools/blender/nhan-vat.py` (24 khung/giây). */
 export const DAI_CU_CHI: Record<CuChi, number> = { 'gai-dau': 2, 'giat-minh': 1.25, 'vay-tay': 2, 'nhin-quanh': 3, 'noi-chuyen': 3 };
 
-const TOC: Record<KieuToc, string> = {
+/** `troc` (đầu cạo) không có lưới tóc. */
+const TOC: Record<Exclude<KieuToc, 'troc'>, string> = {
   ngan: 'toc-ngan', dai: 'toc-dai', bui: 'toc-bui', 'duoi-ngua': 'toc-duoi-ngua', tet: 'toc-tet', 'bob-dai': 'toc-bob-dai', 'cat-cao': 'toc-cat-cao',
+  'ngan-2': 'toc-ngan-2', xoan: 'toc-xoan',
 };
 /**
  * MỖI BỘ MỘT TẬP LƯỚI RIÊNG (đợt 2 ngày 13/10/2026, Phase 4). Trước đây trekking / áo bà ba / áo dài / Khmer dùng chung lưới
@@ -76,7 +78,8 @@ export const luoiHien = (c: Pick<CauHinhNhanVat, 'toc' | 'trangPhuc'> & Partial<
   if (c.quan === 'vay' && (!c.ao || c.ao === 'theo-bo')) bo = [...bo.filter((t) => !laAo(t)), 'ao-ngan-tay'];
   const de = c.giay && c.giay !== 'theo-bo' ? GIAY_LUOI[c.giay].de : undefined;
   if (de) bo.push(de);
-  const bat = new Set([TOC[c.toc], ...bo, ...LUON]);
+  const bat = new Set([...bo, ...LUON]);
+  if (c.toc !== 'troc') bat.add(TOC[c.toc]);
   // Đồng phục đã có mũ kê-pi: không đội thêm mũ khác.
   if (c.mu && c.mu !== 'khong' && c.trangPhuc !== 'cskv') bat.add(MU[c.mu]);
   if (c.che && c.che !== 'khong') bat.add(CHE[c.che]);

@@ -44,7 +44,10 @@ export const NHAN_KENH_MAT: Record<KenhMat, string> = {
 /** Món chỉ hợp một giới (người chơi vẫn tự do chọn - đây là MẶC ĐỊNH lọc danh sách, có nút "Hiện tất cả" ở B4). */
 export const CHI_NU = { ao: ['croptop'] as Ao[], quan: ['vay', 'chan-vay'] as Quan[], giay: ['guoc'] as Giay[] };
 /** Kiểu tóc theo giới (danh sách gợi ý; tóc vẫn chọn chéo được). */
-export const TOC_THEO_GIOI: Record<GioiTinh, KieuToc[]> = { nam: ['ngan', 'cat-cao', 'bui'], nu: ['dai', 'bui', 'duoi-ngua', 'tet', 'bob-dai', 'ngan'] };
+export const TOC_THEO_GIOI: Record<GioiTinh, KieuToc[]> = {
+  nam: ['ngan', 'cat-cao', 'ngan-2', 'bui', 'xoan', 'duoi-ngua', 'troc'],
+  nu: ['dai', 'bui', 'duoi-ngua', 'tet', 'bob-dai', 'ngan', 'cat-cao', 'xoan'],
+};
 /** Bộ trang phục TOÀN THÂN: khoá slot áo + quần (giày vẫn đổi được). */
 export const BO_TOAN_THAN: TrangPhuc[] = ['ao-dai', 'khmer', 'cskv'];
 

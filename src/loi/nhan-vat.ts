@@ -7,7 +7,7 @@
  */
 export type GioiTinh = 'nam' | 'nu';
 export type Dang = 'gay' | 'vua' | 'dam';
-export type KieuToc = 'ngan' | 'dai' | 'bui' | 'duoi-ngua' | 'tet' | 'bob-dai' | 'cat-cao';
+export type KieuToc = 'ngan' | 'dai' | 'bui' | 'duoi-ngua' | 'tet' | 'bob-dai' | 'cat-cao' | 'ngan-2' | 'xoan' | 'troc';
 /** Trang phục người chơi CHỌN được. */
 export type TrangPhucChon = 'du-khach' | 'trekking' | 'ao-ba-ba' | 'ao-dai' | 'khmer';
 /** `cskv` = đồng phục Cảnh sát khu vực: CHỈ nhân vật tự động mặc, người chơi không chọn được (`chuanHoa` không nhận). */
@@ -52,6 +52,8 @@ export const NHAN_GIOI_TINH: Record<GioiTinh, string> = { nam: 'Nam', nu: 'Nữ'
 export const NHAN_DANG: Record<Dang, string> = { gay: 'Gầy', vua: 'Vừa', dam: 'Ú' };
 export const NHAN_TOC: Record<KieuToc, string> = {
   ngan: 'Tóc ngắn', dai: 'Tóc dài', bui: 'Tóc bob ngắn', 'duoi-ngua': 'Đuôi ngựa', tet: 'Tóc tết', 'bob-dai': 'Tóc bob dài', 'cat-cao': 'Tóc cắt cao',
+  // Đợt 4 Phase B4: thêm để mỗi giới có 6-8 kiểu (kho tóc CC0 của MPFB chỉ có 10 kiểu - `troc` không có lưới, không tốn dung lượng).
+  'ngan-2': 'Tóc ngắn rẽ ngôi', xoan: 'Tóc xoăn', troc: 'Đầu cạo',
 };
 export const NHAN_MU: Record<Mu, string> = { khong: 'Không đội mũ', 'non-la': 'Nón lá', 'non-coi': 'Nón cối', 'luoi-trai': 'Mũ lưỡi trai', 'tai-beo': 'Mũ tai bèo', 'bao-hiem': 'Mũ bảo hiểm' };
 export const NHAN_CHE_MAT: Record<CheMat, string> = { khong: 'Không che mặt', 'khau-trang': 'Khẩu trang', khan: 'Khăn che nắng' };

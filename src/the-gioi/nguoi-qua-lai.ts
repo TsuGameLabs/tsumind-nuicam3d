@@ -11,7 +11,8 @@ import * as THREE from 'three';
 import { bam } from '../loi/cay';
 import { SO_NGUOI_THEO_LOAI, TAM_THAT, buocNguoi, xuLyGapNhau, type NguoiChoi, type NguoiTuDong } from '../loi/dam-dong';
 import type { VatCan } from '../loi/giao-thong';
-import { SO_TONG_DA_TU_DONG, chuanHoa, muTuDong, trangPhucTuDong, type CauHinhNhanVat } from '../loi/nhan-vat';
+import type { CauHinhNhanVat } from '../loi/nhan-vat';
+import { hoSoNpc } from '../loi/nhan-vat-npc';
 import { buocGoiNhau, goiNhau, tachNhau, tuHop, type NguoiDoiSong } from '../loi/doi-song';
 import type { TrangThaiNv } from '../loi/nhan-vat-that';
 import type { Poi } from '../loi/poi';
@@ -49,11 +50,8 @@ export const dungNguoiQuaLai = (poi: Poi[], moiDiem = 6, toiDa = 110, taoThat?: 
     poi.forEach((p, i) => {
       if (ds.length >= toiDa || k >= (SO_NGUOI_THEO_LOAI[p.loai] ?? 2)) return;
       const h = (n: number) => bam(i, k, n);
-      const cauHinh = chuanHoa({
-        gioiTinh: h(1) < 0.5 ? 'nam' : 'nu', dang: h(2) < 0.3 ? 'gay' : h(2) < 0.8 ? 'vua' : 'dam', cao: 1.52 + h(3) * 0.3,
-        da: Math.floor(h(4) * SO_TONG_DA_TU_DONG), toc: ['ngan', 'dai', 'bui', 'duoi-ngua'][Math.floor(h(5) * 4)], mauToc: Math.floor(h(6) * 3),
-        trangPhuc: trangPhucTuDong(h(7)), mauAo: Math.floor(h(8) * 8), mu: muTuDong(trangPhucTuDong(h(7)), h(15)),
-      });
+      // Đợt 4 Phase B5: hồ sơ v2 từ seed (áo / quần / giày, hoa văn, biểu cảm, khuôn mặt, đủ kiểu tóc theo giới).
+      const cauHinh = hoSoNpc(i, k);
       const goc = new THREE.Group();
       goc.visible = false;
       goc.position.set(p.x + (h(9) - 0.5) * 30, p.cao, p.z + (h(10) - 0.5) * 30);

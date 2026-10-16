@@ -200,6 +200,34 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 #cai-dat .nut-chinh { margin-top: 0.2rem; }
 
 #tao-nhan-vat .luoi { display: grid; grid-template-columns: auto 1fr; gap: 0.45rem 0.7rem; align-items: center; }
+/* Modal nhan vat v2 (dot 4 Phase B4): thanh cong cu + the + tung o the. */
+#tao-nhan-vat h2 { margin-top: 0; }
+.nv-cong-cu { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-bottom: 0.6rem; }
+.nv-cong-cu button { min-height: 2.2rem; min-width: 2.2rem; padding: 0.3rem 0.6rem; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit; cursor: pointer; }
+.nv-cong-cu button:disabled { opacity: 0.45; cursor: default; }
+#nv-khoa { position: relative; }
+#nv-khoa summary { cursor: pointer; padding: 0.35rem 0.4rem; color: var(--chu-phu); }
+#nv-khoa-ds { display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; padding: 0.3rem 0.2rem; }
+#nv-khoa-ds label { display: flex; gap: 0.3rem; align-items: center; }
+.nv-the { display: flex; flex-wrap: nowrap; gap: 0.1rem; overflow-x: auto; scrollbar-width: thin; margin-bottom: 0.7rem; border-bottom: 1px solid var(--vien); }
+.nv-the button { flex: none; padding: 0.45rem 0.5rem; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--chu-phu); font: inherit; cursor: pointer; }
+.nv-the button[aria-selected="true"] { color: var(--chu); border-bottom-color: var(--lien-ket); font-weight: 600; }
+.nv-o-the { margin-bottom: 0.8rem; }
+.nv-o-the[hidden] { display: none; }
+.nv-truot { display: contents; }
+.nv-truot input[type="range"] { width: 100%; }
+#nv-mat-goc { grid-column: 1 / -1; justify-self: start; }
+.nv-hien-het { grid-column: 1 / -1; display: flex; gap: 0.4rem; align-items: center; }
+.nv-chip { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.nv-chip button { padding: 0.45rem 0.75rem; border-radius: 999px; border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit; cursor: pointer; }
+.nv-chip button[aria-checked="true"] { border-color: var(--lien-ket); box-shadow: inset 0 0 0 1px var(--lien-ket); font-weight: 600; }
+.nv-o-luu { margin: 0 0 0.8rem; padding-left: 1.3rem; }
+.nv-o-luu li { margin-bottom: 0.4rem; }
+.nv-o-luu .dong { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.nv-o-luu button, .nv-ma button, #nv-mat-goc { min-height: 2rem; padding: 0.25rem 0.55rem; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit; cursor: pointer; }
+.nv-o-luu button:disabled { opacity: 0.45; cursor: default; }
+.nv-ma { display: flex; gap: 0.35rem; margin: 0.3rem 0; }
+.nv-ma input { flex: 1; min-width: 0; }
 #huong-dan ul { margin: 0; padding-left: 1.2rem; }
 #huong-dan li { margin-bottom: 0.3rem; }
 /* Ban do lon (dot 3 ngay 14/10): anh LUON nam gon trong hop (be rong bi gioi han theo chieu cao con lai) - truoc day tren dien

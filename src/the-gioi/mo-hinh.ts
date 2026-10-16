@@ -24,6 +24,9 @@ const MA_HOA_VAN: Record<HoaVan, number> = { tron: 0, soc: 1, caro: 2, 'ke-o': 3
  * HOA VĂN VẢI (đợt 4 Phase B3): vẽ theo toạ độ TƯ THẾ NGHỈ của đỉnh (`position` trước khi có xương) - họa tiết dính vào vải khi
  * nhân vật cử động, không trôi. Màu phụ = màu chính pha trắng (hoặc sẫm với rằn). Đơn vị: mét của mô hình.
  */
+/** Lưới mũ / nón co theo đầu + kiểu tóc (đợt 4 Phase B4). */
+const MU_CO_DUOC = ['non-la', 'non-coi', 'mu-luoi-trai', 'mu-tai-beo', 'mu-bao-hiem', 'mu-kepi'];
+
 export const ganHoaVan = (vl: THREE.MeshStandardMaterial, kieu: HoaVan): void => {
   const ma = MA_HOA_VAN[kieu] ?? 0;
   if (!ma) return;
@@ -58,6 +61,7 @@ export const trongSoKhoa = (h: Partial<Pick<HoSoV2, 'mat' | 'bieuCam'>>): Record
 import { clone as nhanBan } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { MAU_AO, MAU_DA, MAU_TOC, type CauHinhNhanVat, type GioiTinh } from '../loi/nhan-vat';
 import { ikHaiXuong, xoayQuanhTruc } from '../loi/ik';
+import { coDich, coMuTheoToc, dinhNghi, ganCoMu, ganEpToc, maTranNghi, soDoDau, tinhVuaMu } from './vua-mu';
 import { LUOI_DONG, MAU_AO_CSKV, MAU_AO_KHMER, MAU_PHU_KIEN, laLuoiDau, luoiHien, mauQuan, mauXaRong, phaTrang, type TrangThaiNv } from '../loi/nhan-vat-that';
 
 /**
@@ -185,6 +189,42 @@ export const napBoNhanVat = (): BoNhanVat => {
         if (ten.startsWith('ao-') && v2.hoaVanAo) ganHoaVan(vl, v2.hoaVanAo);
         if ((ten.startsWith('quan') || ten === 'xa-rong') && v2.hoaVanQuan) ganHoaVan(vl, v2.hoaVanQuan);
       });
+      // Mũ ôm đầu + ép tóc (đợt 4 Phase B4) - xem `vua-mu.ts`. Đo lúc xương còn ở tư thế nghỉ (trước bộ trộn hoạt ảnh).
+      const epToc: Array<{ value: number }> = [];
+      {
+        let xDau: THREE.Bone | null = null;
+        canh.traverse((o) => { if (!xDau && (o as THREE.Bone).isBone && o.name === 'head') xDau = o as THREE.Bone; });
+        const than0 = (theoTen.get('than') ?? [])[0] as THREE.SkinnedMesh | undefined;
+        const qThan = xDau && than0?.isSkinnedMesh ? maTranNghi(than0, xDau, canh) : null;
+        const dau = xDau && than0 && qThan ? soDoDau(than0, xDau, qThan) : null;
+        if (xDau && dau) {
+          const dinhToc = (chiChon: boolean) => {
+            const ra: THREE.Vector3[] = [];
+            for (const [ten, ds] of theoTen) {
+              if (!ten.startsWith('toc-') || (chiChon && !hien.bat.has(ten))) continue;
+              for (const m of ds) { const q = (m as THREE.SkinnedMesh).isSkinnedMesh ? maTranNghi(m as THREE.SkinnedMesh, xDau!, canh) : null; if (q) ra.push(...dinhNghi(m, q)); }
+            }
+            return ra;
+          };
+          const dung = coMuTheoToc(dau, dinhToc(false));
+          const vua = tinhVuaMu(dau, dung, coDich(dau, coMuTheoToc(dau, dinhToc(true))));
+          for (const [ten, ds] of theoTen) {
+            const laMu = MU_CO_DUOC.includes(ten);
+            if (!laMu && !(ten.startsWith('toc-') && hien.bat.has(ten))) continue;
+            for (const m of ds) {
+              const sm = m as THREE.SkinnedMesh;
+              if (!sm.isSkinnedMesh || !rieng.includes(sm.material as THREE.MeshStandardMaterial)) continue;
+              const q = maTranNghi(sm, xDau, canh);
+              if (!q) continue;
+              if (laMu) ganCoMu(sm.material as THREE.Material, q, vua);
+              else epToc.push(ganEpToc(sm.material as THREE.Material, q, vua));
+            }
+          }
+          nhom.userData.vuaMu = vua; // móc kiểm (tools/thu/dot4-b4.mjs)
+          const doiLucDung = MU_CO_DUOC.some((ten) => theoTen.get(ten)?.some((m) => m.visible));
+          for (const u of epToc) u.value = doiLucDung ? 1 : 0;
+        }
+      }
       // Khuôn mặt + biểu cảm (đợt 4 Phase B2): khoá hình trên thân, lông mày, lông mi cùng một trọng số theo TÊN khoá.
       const tsKhoa = trongSoKhoa(c as Partial<HoSoV2>);
       const coKhoa: THREE.Mesh[] = [];
@@ -236,6 +276,8 @@ export const napBoNhanVat = (): BoNhanVat => {
           if (dauAn && laLuoiDau(ten)) co = false;
           for (const m of ds) m.visible = co;
         }
+        const doiMu = MU_CO_DUOC.some((ten) => theoTen.get(ten)?.some((m) => m.visible));
+        for (const u of epToc) u.value = doiMu ? 1 : 0;
       };
       // Tư thế NGHỈ của đầu / cột sống so với thân (đo một lần lúc dựng, trước mọi hoạt ảnh).
       nhom.updateMatrixWorld(true);

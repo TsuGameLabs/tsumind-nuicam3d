@@ -45,7 +45,7 @@ import { docTai } from './loi/dia-hinh';
 import { taoBauTroi } from './the-gioi/troi';
 import {
   MAC_DINH, TEN_MAU_AO, TEN_MAU_DA, TEN_MAU_TOC, NHAN_CHE_MAT, NHAN_DANG, NHAN_GIOI_TINH, NHAN_MU, NHAN_TOC, NHAN_TRANG_PHUC, chuanHoa, docNhanVat, luuNhanVat,
-  type CauHinhNhanVat,
+  type CauHinhNhanVat, type GioiTinh, type KieuToc,
 } from './loi/nhan-vat';
 import { anhSangLuc, buocGio, chuGio, docCheDoGio, gioThietBi, gioTuUrl, laGioBatDenXe, luuCheDoGio, type CheDoGio } from './loi/thoi-gian';
 import { taoManTai, tongCanTai } from './giao-dien/man-tai';
@@ -54,7 +54,12 @@ import { gioBuoi, chuToaDo, docToaDo, sangLonLat } from './loi/toa-do';
 import { datDaiChuAnh } from './loi/anh-chup';
 import { ganDieuKhien } from './dieu-khien';
 import { ganTheTab } from './giao-dien/the-tab';
-import { MAC_DINH_V2, chuanHoaV2, docHoSo, luuHoSo, type HoSoV2 } from './loi/nhan-vat-v2';
+import {
+  CHI_NU, KENH_MAT, KEP_MAT, MAC_DINH_V2, MAT_GOC, NHAN_AO, NHAN_BIEU_CAM, NHAN_GIAY, NHAN_HOA_VAN, NHAN_KENH_MAT, NHAN_QUAN, TOC_THEO_GIOI, chuanHoaV2, docHoSo, docMaChiaSe, luuHoSo,
+  maChiaSe, monTheoGioi, slotKhoa, type BieuCam, type HoSoV2, type KenhMat,
+} from './loi/nhan-vat-v2';
+import { LichSuNv, NHAN_THE_NV, NHAN_VUNG_NV, THE_NV, VUNG_NV, cameraTheoThe, docOLuu, ghiOLuu, ngauNhienNv, type TheNv, type VungNv } from './loi/nhan-vat-modal';
+import { GIAY_LUOI } from './loi/nhan-vat-that';
 import { ganBoTriNut } from './giao-dien/chinh-nut';
 import { CAC_NUT, NHAN_VIEC, huongMan, nutNguCanh, type MaNut, type ViecNut } from './loi/bo-tri-nut';
 import { boCuc, doiTruc } from './loi/bo-cuc';
@@ -460,7 +465,7 @@ const khoiDong = async (): Promise<void> => {
     });
   };
   dungNvThat();
-  const doiNhanVat = (c: CauHinhNhanVat) => {
+  const doiNhanVat = (c: Partial<HoSoV2>) => {
     const vt = nv.position.clone();
     const xoay = nv.rotation.y;
     canh.remove(nv);
@@ -859,41 +864,189 @@ const khoiDong = async (): Promise<void> => {
   // Ba nút radio cùng nhóm (đợt 3 ngày 14/10/2026 thay hai ô tích): chọn một nút là bỏ hai nút kia.
   for (const r of [oTuChay, oGioThietBi, oGioCoDinh]) r.addEventListener('change', () => { if (r.checked) datCheDoGio(r.value as CheDoGio); });
 
-  // ---- Tạo / đổi nhân vật: các ô chọn dựng từ bảng lựa chọn ở `loi/nhan-vat.ts`; đổi ô nào là nhân vật đổi ngay.
+  // ---- Modal "Nhân vật của bạn" v2 (đợt 4 Phase B4): thẻ Cơ bản / Mặt / Biểu cảm / Tóc / Trang phục / Lưu; mọi ô đổi là nhân vật
+  // đổi ngay + ghi một bước vào lịch sử hoàn tác. Phần thuần (lịch sử, ngẫu nhiên, ô lưu) ở `loi/nhan-vat-modal.ts`.
   const hopNv = hoi<HTMLDialogElement>('#tao-nhan-vat');
-  const them = (id: string, ds: Record<string, string>) => {
-    const o = hoi<HTMLSelectElement>(id);
-    for (const [k, n] of Object.entries(ds)) o.add(new Option(t(n), k));
-    return o;
+  const datLuaChon = (o: HTMLSelectElement, ds: Array<[string, string]>) => {
+    const cu = o.value;
+    o.replaceChildren(...ds.map(([k, n]) => new Option(t(n), k)));
+    if (ds.some(([k]) => k === cu)) o.value = cu;
   };
+  const them = (id: string, ds: Record<string, string>) => { const o = hoi<HTMLSelectElement>(id); datLuaChon(o, Object.entries(ds)); return o; };
   // Màu: ô chọn hiện TÊN màu ("Tông da trắng", "Màu áo tím"...) thay cho số thứ tự.
-  const mauO = (id: string, ten: string[]) => {
-    const o = hoi<HTMLSelectElement>(id);
-    ten.forEach((n, i) => o.add(new Option(t(n), String(i))));
-    return o;
-  };
+  const mauO = (id: string, ten: string[]) => { const o = hoi<HTMLSelectElement>(id); datLuaChon(o, ten.map((n, i) => [String(i), n])); return o; };
   const o = {
-    gioiTinh: them('#nv-gioi-tinh', NHAN_GIOI_TINH), dang: them('#nv-dang', NHAN_DANG), toc: them('#nv-toc', NHAN_TOC),
+    gioiTinh: them('#nv-gioi-tinh', NHAN_GIOI_TINH), dang: them('#nv-dang', NHAN_DANG), toc: hoi<HTMLSelectElement>('#nv-toc'),
     trangPhuc: them('#nv-trang-phuc', NHAN_TRANG_PHUC), da: mauO('#nv-da', TEN_MAU_DA), mauToc: mauO('#nv-mau-toc', TEN_MAU_TOC),
     mauAo: mauO('#nv-mau-ao', TEN_MAU_AO), cao: hoi<HTMLInputElement>('#nv-cao'), mu: them('#nv-mu', NHAN_MU), che: them('#nv-che', NHAN_CHE_MAT),
+    ao: hoi<HTMLSelectElement>('#nv-ao'), quan: hoi<HTMLSelectElement>('#nv-quan'), giay: hoi<HTMLSelectElement>('#nv-giay'),
+    hoaVanAo: them('#nv-hv-ao', NHAN_HOA_VAN), hoaVanQuan: them('#nv-hv-quan', NHAN_HOA_VAN),
+    mauQuan: mauO('#nv-mau-quan', TEN_MAU_AO), mauGiay: mauO('#nv-mau-giay', TEN_MAU_AO),
+  };
+  const oHienHet = hoi<HTMLInputElement>('#nv-hien-het');
+  // Danh sách theo GIỚI (tóc, món chỉ-nữ); "Hiện cả kiểu của giới kia" bỏ lọc. Món đang mặc luôn có trong danh sách.
+  const locTheoGioi = () => {
+    const g = cauHinhNv.gioiTinh;
+    const het = oHienHet.checked;
+    const toc = het ? Object.keys(NHAN_TOC) as KieuToc[] : [...new Set([...TOC_THEO_GIOI[g], cauHinhNv.toc])];
+    datLuaChon(o.toc, toc.map((k) => [k, NHAN_TOC[k]]));
+    const mon = <T extends string>(ds: Record<T, string>, chiNu: T[], dang: T) => [...new Set([...(het ? Object.keys(ds) as T[] : monTheoGioi(ds, chiNu, g)), dang])].map((k): [string, string] => [k, ds[k]]);
+    datLuaChon(o.ao, mon(NHAN_AO, CHI_NU.ao, cauHinhNv.ao));
+    datLuaChon(o.quan, mon(NHAN_QUAN, CHI_NU.quan, cauHinhNv.quan));
+    datLuaChon(o.giay, mon(NHAN_GIAY, CHI_NU.giay, cauHinhNv.giay));
   };
   const nhanCao = hoi('#nv-cao-nhan');
+  const oMat = new Map<KenhMat, HTMLInputElement>();
+  {
+    const ds = hoi('#nv-mat-ds');
+    for (const k of KENH_MAT) {
+      const nhan = document.createElement('label');
+      nhan.htmlFor = `nv-mat-${k}`;
+      nhan.textContent = t(NHAN_KENH_MAT[k]);
+      const r = document.createElement('input');
+      Object.assign(r, { type: 'range', id: `nv-mat-${k}`, min: String(-KEP_MAT[k]), max: String(KEP_MAT[k]), step: '0.05' });
+      ds.append(nhan, r);
+      oMat.set(k, r);
+    }
+  }
+  const oBieuCam = hoi('#nv-bieu-cam');
+  for (const [k, n] of Object.entries(NHAN_BIEU_CAM)) {
+    const b = document.createElement('button');
+    Object.assign(b, { type: 'button', textContent: t(n) });
+    b.dataset.bc = k;
+    b.setAttribute('role', 'radio');
+    b.addEventListener('click', () => doiVaGhi({ bieuCam: k as BieuCam }));
+    oBieuCam.append(b);
+  }
+  const nutHoanTac = hoi<HTMLButtonElement>('#nv-hoan-tac');
+  const nutLamLai = hoi<HTMLButtonElement>('#nv-lam-lai');
+  let lichSu = new LichSuNv(cauHinhNv);
   const doVaoO = () => {
-    o.gioiTinh.value = cauHinhNv.gioiTinh; o.dang.value = cauHinhNv.dang; o.toc.value = cauHinhNv.toc; o.trangPhuc.value = cauHinhNv.trangPhuc;
-    o.da.value = String(cauHinhNv.da); o.mauToc.value = String(cauHinhNv.mauToc); o.mauAo.value = String(cauHinhNv.mauAo);
-    o.cao.value = String(Math.round(cauHinhNv.cao * 100));
-    o.mu.value = cauHinhNv.mu; o.che.value = cauHinhNv.che;
-    nhanCao.textContent = `${Math.round(cauHinhNv.cao * 100)} cm`;
+    locTheoGioi();
+    const c = cauHinhNv;
+    o.gioiTinh.value = c.gioiTinh; o.dang.value = c.dang; o.toc.value = c.toc; o.trangPhuc.value = c.trangPhuc;
+    o.da.value = String(c.da); o.mauToc.value = String(c.mauToc); o.mauAo.value = String(c.mauAo);
+    o.cao.value = String(Math.round(c.cao * 100));
+    o.mu.value = c.mu; o.che.value = c.che;
+    o.ao.value = c.ao; o.quan.value = c.quan; o.giay.value = c.giay; o.hoaVanAo.value = c.hoaVanAo; o.hoaVanQuan.value = c.hoaVanQuan;
+    o.mauQuan.value = String(c.mauQuan); o.mauGiay.value = String(c.mauGiay);
+    const khoa = slotKhoa(c);
+    for (const x of [o.ao, o.hoaVanAo]) x.disabled = khoa.ao;
+    for (const x of [o.quan, o.hoaVanQuan, o.mauQuan]) x.disabled = khoa.quan;
+    o.mauGiay.disabled = c.giay === 'theo-bo' || GIAY_LUOI[c.giay].chanTran;
+    for (const [k, r] of oMat) r.value = String(c.mat[k]);
+    for (const b of oBieuCam.querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-checked', String(b.dataset.bc === c.bieuCam));
+    nhanCao.textContent = `${Math.round(c.cao * 100)} cm`;
+    nutHoanTac.disabled = !lichSu.coHoanTac; nutLamLai.disabled = !lichSu.coLamLai;
   };
-  const docTuO = () => {
-    doiNhanVat({
-      gioiTinh: o.gioiTinh.value, dang: o.dang.value, toc: o.toc.value, trangPhuc: o.trangPhuc.value,
-      da: Number(o.da.value), mauToc: Number(o.mauToc.value), mauAo: Number(o.mauAo.value), cao: Number(o.cao.value) / 100, mu: o.mu.value, che: o.che.value,
-    } as CauHinhNhanVat);
-    nhanCao.textContent = `${Math.round(cauHinhNv.cao * 100)} cm`;
+  /** Đổi nhân vật + ghi lịch sử + vẽ lại các ô (ô khoá / danh sách theo giới phụ thuộc giá trị mới). */
+  const doiVaGhi = (c: Partial<HoSoV2>) => { doiNhanVat(c); lichSu.them(cauHinhNv); doVaoO(); };
+  const docTuO = () => doiVaGhi({
+    gioiTinh: o.gioiTinh.value as GioiTinh, dang: o.dang.value as CauHinhNhanVat['dang'], toc: o.toc.value as KieuToc, trangPhuc: o.trangPhuc.value as CauHinhNhanVat['trangPhuc'],
+    da: Number(o.da.value), mauToc: Number(o.mauToc.value), mauAo: Number(o.mauAo.value), cao: Number(o.cao.value) / 100,
+    mu: o.mu.value as CauHinhNhanVat['mu'], che: o.che.value as CauHinhNhanVat['che'],
+    ao: o.ao.value as HoSoV2['ao'], quan: o.quan.value as HoSoV2['quan'], giay: o.giay.value as HoSoV2['giay'],
+    hoaVanAo: o.hoaVanAo.value as HoSoV2['hoaVanAo'], hoaVanQuan: o.hoaVanQuan.value as HoSoV2['hoaVanQuan'],
+    mauQuan: Number(o.mauQuan.value), mauGiay: Number(o.mauGiay.value),
+  });
+  for (const x of Object.values(o)) x.addEventListener(x === o.cao ? 'change' : 'input', docTuO);
+  // Thanh trượt chiều cao / khuôn mặt: kéo thì đổi ngay (không ghi lịch sử từng nấc), thả tay mới ghi MỘT bước.
+  o.cao.addEventListener('input', () => { doiNhanVat({ cao: Number(o.cao.value) / 100 }); nhanCao.textContent = `${o.cao.value} cm`; });
+  const docMat = () => Object.fromEntries([...oMat].map(([k, r]) => [k, Number(r.value)])) as HoSoV2['mat'];
+  for (const r of oMat.values()) {
+    r.addEventListener('input', () => doiNhanVat({ mat: docMat() }));
+    r.addEventListener('change', () => doiVaGhi({ mat: docMat() }));
+  }
+  hoi('#nv-mat-goc').addEventListener('click', () => doiVaGhi({ mat: { ...MAT_GOC } }));
+  oHienHet.addEventListener('change', locTheoGioi);
+  const apLichSu = (h: HoSoV2 | null) => { if (!h) return; doiNhanVat(h); doVaoO(); };
+  nutHoanTac.addEventListener('click', () => apLichSu(lichSu.hoanTac()));
+  nutLamLai.addEventListener('click', () => apLichSu(lichSu.lamLai()));
+  hopNv.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || (e.target as HTMLElement).tagName === 'INPUT' && (e.target as HTMLInputElement).type === 'text') return;
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); apLichSu(lichSu.hoanTac()); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); apLichSu(lichSu.lamLai()); }
+  });
+  // Ngẫu nhiên có khoá vùng (lựa chọn khoá nhớ trên thiết bị).
+  const khoaVung = new Set<VungNv>();
+  try { for (const v of JSON.parse(kho?.getItem('ban-do-3d.nv-khoa-vung') ?? '[]') as string[]) if ((VUNG_NV as readonly string[]).includes(v)) khoaVung.add(v as VungNv); } catch { /* hỏng / riêng tư */ }
+  {
+    const ds = hoi('#nv-khoa-ds');
+    for (const v of VUNG_NV) {
+      const nhan = document.createElement('label');
+      const x = document.createElement('input');
+      Object.assign(x, { type: 'checkbox', checked: khoaVung.has(v) });
+      x.dataset.vung = v;
+      x.addEventListener('change', () => {
+        if (x.checked) khoaVung.add(v); else khoaVung.delete(v);
+        try { kho?.setItem('ban-do-3d.nv-khoa-vung', JSON.stringify([...khoaVung])); } catch { /* riêng tư */ }
+      });
+      nhan.append(x, ` ${t(NHAN_VUNG_NV[v])}`);
+      ds.append(nhan);
+    }
+  }
+  hoi('#nv-ngau-nhien').addEventListener('click', () => doiVaGhi(ngauNhienNv(cauHinhNv, khoaVung)));
+  // Thẻ + camera tự lia theo thẻ (Mặt / Biểu cảm / Tóc = cận mặt).
+  const oThe = hoi('#nv-the');
+  let theDang: TheNv = 'co-ban';
+  let heSoKcNv = 1;
+  const chonThe = (the: TheNv, lia = true) => {
+    theDang = the;
+    for (const b of oThe.querySelectorAll<HTMLButtonElement>('button')) { const c = b.dataset.the === the; b.setAttribute('aria-selected', String(c)); b.tabIndex = c ? 0 : -1; }
+    for (const sec of hopNv.querySelectorAll<HTMLElement>('.nv-o-the')) sec.hidden = sec.dataset.the !== the;
+    if (!lia) return;
+    const cam = cameraTheoThe(the);
+    heSoKcNv = cam.canMat ? cam.khoangCach / 3.4 : 1;
+    if (cam.canMat) nhinMat(cam.khoangCach);
+    else { dk.khoangCach = cam.khoangCach; dk.ngang90 = 0.2; nangNhinMat = 0; dk.xoay = huongLucMo + Math.PI; dk.lucKeo = performance.now() + 1e9; }
+    if (the === 'luu') { veOLuu(); oMa.value = maChiaSe(cauHinhNv); }
   };
-  for (const x of Object.values(o)) x.addEventListener('input', docTuO);
-  // Loại dù (đợt 4 Phase A4) - lưu riêng, không đổi lược đồ nhân vật (gộp vào hồ sơ nhân vật v2 ở đợt B).
+  for (const the of THE_NV) {
+    const b = document.createElement('button');
+    Object.assign(b, { type: 'button', textContent: t(NHAN_THE_NV[the]), id: `nv-the-${the}` });
+    b.dataset.the = the;
+    b.setAttribute('role', 'tab');
+    b.addEventListener('click', () => chonThe(the));
+    oThe.append(b);
+  }
+  oThe.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const i = (THE_NV.indexOf(theDang) + (e.key === 'ArrowRight' ? 1 : THE_NV.length - 1)) % THE_NV.length;
+    chonThe(THE_NV[i]);
+    hoi<HTMLButtonElement>(`#nv-the-${THE_NV[i]}`).focus();
+  });
+  // Thẻ Lưu: 5 ô + mã chia sẻ.
+  const oMa = hoi<HTMLInputElement>('#nv-ma');
+  const baoNv = hoi('#nv-bao');
+  const veOLuu = () => {
+    const ds = docOLuu(kho);
+    hoi('#nv-o-luu').replaceChildren(...ds.map((x, i) => {
+      const li = document.createElement('li');
+      const dong = document.createElement('div');
+      dong.className = 'dong';
+      const nhan = document.createElement('span');
+      nhan.textContent = x ? `${t(NHAN_GIOI_TINH[x.hoSo.gioiTinh])}, ${t(NHAN_TRANG_PHUC[x.hoSo.trangPhuc as keyof typeof NHAN_TRANG_PHUC] ?? '')} - ${new Date(x.luuLuc).toLocaleDateString('vi-VN')}` : t('Ô trống');
+      const nut = (chu: string, f: () => void, tat = false) => { const b = document.createElement('button'); Object.assign(b, { type: 'button', textContent: t(chu), disabled: tat }); b.dataset.o = String(i); b.addEventListener('click', f); return b; };
+      dong.append(nhan,
+        nut('Lưu vào ô', () => { ghiOLuu(kho, i, cauHinhNv); veOLuu(); baoNv.textContent = `${t('Đã lưu vào ô')} ${i + 1}.`; }),
+        nut('Mặc', () => { if (x) { doiVaGhi(x.hoSo); baoNv.textContent = `${t('Đã mặc ô')} ${i + 1}.`; } }, !x),
+        nut('Xoá', () => { ghiOLuu(kho, i, null); veOLuu(); }, !x));
+      li.append(dong);
+      return li;
+    }));
+  };
+  hoi('#nv-chep-ma').addEventListener('click', () => {
+    oMa.value = maChiaSe(cauHinhNv);
+    oMa.select();
+    void navigator.clipboard?.writeText(oMa.value).then(() => { baoNv.textContent = t('Đã sao chép mã nhân vật.'); }, () => { baoNv.textContent = t('Hãy tự sao chép mã trong ô.'); });
+  });
+  hoi('#nv-ap-ma').addEventListener('click', () => {
+    const h = docMaChiaSe(oMa.value);
+    if (!h) { baoNv.textContent = t('Mã nhân vật không hợp lệ.'); return; }
+    doiVaGhi(h);
+    baoNv.textContent = t('Đã áp dụng nhân vật từ mã.');
+  });
+  // Loại dù (đợt 4 Phase A4) - lưu riêng, không đổi lược đồ nhân vật.
   const oDu = them('#nv-du', NHAN_LOAI_DU);
   try { loaiDu = docLoaiDu(kho?.getItem('ban-do-3d.loai-du')); } catch { /* riêng tư */ }
   oDu.value = loaiDu;
@@ -904,14 +1057,20 @@ const khoiDong = async (): Promise<void> => {
   const khungXem = hoi('#nv-xem');
   let huongLucMo = 0;
   const moTaoNv = () => {
+    lichSu = new LichSuNv(cauHinhNv);
+    baoNv.textContent = '';
     doVaoO(); kcTruocKhiTao = dk.khoangCach; dk.ngang90 = 0.2; huongLucMo = dk.xoay + Math.PI;
     if (cheDoDC === 'bay' || du) roiBay(false);
     if (gocNhin !== 'thu-ba') { gocNhin = 'thu-ba'; menuCamera.dongBo(); }
     moHop(hopNv);
     vung.classList.add('tao-nv');
+    chonThe(theDang);
   };
   hoi('#mo-nhan-vat').addEventListener('click', moTaoNv);
-  hopNv.addEventListener('close', () => { luuHoSo(kho, cauHinhNv); dk.khoangCach = kcTruocKhiTao; may.clearViewOffset(); vung.classList.remove('tao-nv'); });
+  hopNv.addEventListener('close', () => {
+    luuHoSo(kho, cauHinhNv); dk.khoangCach = kcTruocKhiTao; nangNhinMat = 0; dk.lucKeo = 0;
+    may.clearViewOffset(); vung.classList.remove('tao-nv');
+  });
   {
     let id: number | null = null; let kx = 0; let ky = 0;
     khungXem.addEventListener('pointerdown', (e) => { id = e.pointerId; kx = e.clientX; ky = e.clientY; khungXem.setPointerCapture(e.pointerId); });
@@ -925,7 +1084,8 @@ const khoiDong = async (): Promise<void> => {
     khungXem.addEventListener('pointerup', tha);
     khungXem.addEventListener('pointercancel', tha);
   }
-  hoi('#xong-nhan-vat').addEventListener('click', () => hopNv.close());
+  // Lưu NGAY khi bấm Xong: sự kiện `close` của dialog Chromium phát ở bước vẽ khung kế tiếp (máy yếu / thẻ nền thì trễ cả giây).
+  hoi('#xong-nhan-vat').addEventListener('click', () => { luuHoSo(kho, cauHinhNv); hopNv.close(); });
 
   // ---- Phương tiện: nút mở MENU tám lựa chọn (Phase 7); phím X vẫn đổi vòng (`THU_TU_PT`).
   const nutXe = hoi('#doi-xe');
@@ -1758,7 +1918,8 @@ const khoiDong = async (): Promise<void> => {
       // Tâm ảnh dời vào giữa khung xem trước; khoảng cách chọn sao cho cả người vừa khoảng 45% chiều cao khung.
       const [w, h] = [kichVung.rong, kichVung.cao];
       const kh = Math.max(80, khungXem.offsetHeight);
-      dk.khoangCach = Math.min(9, Math.max(3.4, (3.4 * h) / kh));
+      // Thẻ Mặt / Biểu cảm / Tóc (đợt 4 Phase B4): cận mặt = cùng phép vừa khung nhân hệ số của thẻ.
+      dk.khoangCach = Math.min(9, Math.max(3.4 * heSoKcNv, (3.4 * heSoKcNv * h) / kh));
       may.setViewOffset(w, h, w / 2 - (khungXem.offsetLeft + khungXem.offsetWidth / 2), h / 2 - (khungXem.offsetTop + khungXem.offsetHeight / 2), w, h);
     }
     // Mặt cắt gần: góc nhìn thứ nhất / bay cần thấy bàn tay ở sát camera.
@@ -2054,7 +2215,7 @@ const khoiDong = async (): Promise<void> => {
   (window as any).__canh = canh;
   // Camera ra TRƯỚC MẶT nhân vật, gần (ảnh duyệt khuôn mặt / biểu cảm - đợt 4 Phase B2).
   (window as any).__chieuDau = () => { const d = nvThat?.soDo().dau; if (!d) return null; const v = d.clone().project(may); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; };
-  (window as any).__nhinMat = (kc = 0.75) => {
+  function nhinMat(kc = 0.75): void {
     // Hướng MẶT đo thật: lưới mắt nằm trước tâm đầu (mô hình thật còn quay nửa vòng bên trong nên không suy từ nv.rotation.y được).
     let xoay = nv.rotation.y;
     const dau = nvThat?.soDo().dau;
@@ -2062,7 +2223,9 @@ const khoiDong = async (): Promise<void> => {
     nvThat?.nhom.traverse((o) => { if (!mat && o.name.startsWith('mat') && (o as THREE.Mesh).isMesh) { const b = new THREE.Box3().setFromObject(o); mat = b.getCenter(new THREE.Vector3()); } });
     if (dau && mat) xoay = Math.atan2((mat as THREE.Vector3).x - dau.x, (mat as THREE.Vector3).z - dau.z);
     dk.xoay = xoay; dk.ngang90 = 0.02; dk.khoangCach = kc; dk.lucKeo = performance.now() + 1e9; nangNhinMat = 0.3;
-  };
+  }
+  (window as any).__nhinMat = nhinMat;
+  (window as any).__nvHoSo = () => cauHinhNv;
   (window as any).__ve = ve;
   (window as any).__gio = () => ({ heCao: heCaoCuoi });
   (window as any).__thoiTiet = (uot?: number, nang?: number) => { if (uot !== undefined) doUot = uot; if (nang !== undefined) phoiNang = nang; let tia = 0; canh.traverse((o) => { if ((o as THREE.LineSegments).isLineSegments && (o as THREE.LineSegments).geometry.attributes.color) { const a = (o as THREE.LineSegments).geometry.attributes.position.array; for (let i = 1; i < a.length; i += 30) if (a[i] > -1e4) tia += 1; } }); let vung = false; canh.traverse((o) => { if ((o as THREE.InstancedMesh).isInstancedMesh && ((o as THREE.InstancedMesh).material as THREE.Material).transparent && (o as THREE.InstancedMesh).geometry.type === 'CircleGeometry') vung = o.visible; }); return { uot: doUot, nang: phoiNang, tia, vung, cuChi: cuChiMetDang }; };

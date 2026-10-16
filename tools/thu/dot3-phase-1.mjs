@@ -61,6 +61,9 @@ await chay({
       const p = await moi('/tham-quan.html?gio=10', { kho: KHO, khung, camUng });
       await p.evaluate(() => document.querySelector('#mo-nhan-vat').click());
       await p.waitForTimeout(500);
+      // Đợt 4 Phase B4: modal chia thẻ - ô "Mũ, nón" nằm ở thẻ Trang phục.
+      await p.evaluate(() => document.querySelector('#nv-the-trang-phuc').click());
+      await p.waitForTimeout(200);
       const co = await p.evaluate(() => Boolean(document.querySelector('#nv-mu-nut')) && document.querySelector('#nv-mu').classList.contains('an-chu'));
       kiem(co, `${ten}: "Mũ, nón" là nút tự vẽ, thẻ select gốc đã ẩn`);
       await p.evaluate(() => document.querySelector('#nv-mu-nut').scrollIntoView({ block: 'center' }));

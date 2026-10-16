@@ -211,22 +211,55 @@
         <div id="nv-xem"><p class="tam">Kéo để xem toàn cảnh nhân vật</p></div>
         <div id="nv-bang">
         <h2 id="tao-nhan-vat-td">Nhân vật của bạn</h2>
-        <div class="luoi">
+        <div class="nv-cong-cu">
+          <button type="button" id="nv-hoan-tac" title="Hoàn tác (Ctrl+Z)" aria-label="Hoàn tác"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+          <button type="button" id="nv-lam-lai" title="Làm lại (Ctrl+Y)" aria-label="Làm lại"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+          <button type="button" id="nv-ngau-nhien" title="Ngẫu nhiên (giữ vùng đã khoá)">Ngẫu nhiên</button>
+          <details id="nv-khoa"><summary>Khoá vùng</summary><div id="nv-khoa-ds"></div></details>
+        </div>
+        <div class="nv-the" role="tablist" aria-label="Nhóm tuỳ chỉnh" id="nv-the"></div>
+        <section class="nv-o-the luoi" role="tabpanel" data-the="co-ban">
           <label for="nv-ten">Tên hiển thị</label><input type="text" id="nv-ten" maxlength="20" autocomplete="nickname" placeholder="Du khách" />
           <label for="nv-gioi-tinh">Giới tính</label><select id="nv-gioi-tinh"></select>
           <label for="nv-dang">Dáng người</label><select id="nv-dang"></select>
           <label for="nv-cao">Chiều cao: <span id="nv-cao-nhan"></span></label><input type="range" id="nv-cao" min="150" max="185" step="1" />
           <label for="nv-da">Màu da</label><select id="nv-da"></select>
+        </section>
+        <section class="nv-o-the luoi" role="tabpanel" data-the="mat" hidden>
+          <div id="nv-mat-ds" class="nv-truot"></div>
+          <button type="button" id="nv-mat-goc">Đặt lại khuôn mặt</button>
+        </section>
+        <section class="nv-o-the" role="tabpanel" data-the="bieu-cam" hidden>
+          <div id="nv-bieu-cam" class="nv-chip" role="radiogroup" aria-label="Biểu cảm"></div>
+        </section>
+        <section class="nv-o-the luoi" role="tabpanel" data-the="toc" hidden>
           <label for="nv-toc">Kiểu tóc</label><select id="nv-toc"></select>
           <label for="nv-mau-toc">Màu tóc</label><select id="nv-mau-toc"></select>
-          <label for="nv-trang-phuc">Trang phục</label><select id="nv-trang-phuc"></select>
-          <label for="nv-mau-ao">Màu trang phục</label><select id="nv-mau-ao"></select>
+          <label class="nv-hien-het"><input type="checkbox" id="nv-hien-het" /> Hiện cả kiểu của giới kia</label>
+        </section>
+        <section class="nv-o-the luoi" role="tabpanel" data-the="trang-phuc" hidden>
+          <label for="nv-trang-phuc">Bộ trang phục</label><select id="nv-trang-phuc"></select>
+          <label for="nv-mau-ao">Màu áo</label><select id="nv-mau-ao"></select>
+          <label for="nv-ao">Áo</label><select id="nv-ao"></select>
+          <label for="nv-hv-ao">Hoa văn áo</label><select id="nv-hv-ao"></select>
+          <label for="nv-quan">Quần, váy</label><select id="nv-quan"></select>
+          <label for="nv-mau-quan">Màu quần</label><select id="nv-mau-quan"></select>
+          <label for="nv-hv-quan">Hoa văn quần</label><select id="nv-hv-quan"></select>
+          <label for="nv-giay">Giày dép</label><select id="nv-giay"></select>
+          <label for="nv-mau-giay">Màu giày</label><select id="nv-mau-giay"></select>
           <label for="nv-mu">Mũ, nón</label><select id="nv-mu"></select>
           <label for="nv-che">Che mặt</label><select id="nv-che"></select>
           <label for="nv-du">Loại dù</label><select id="nv-du"></select>
-        </div>
-        <p class="tam">Tên hiển thị (2-20 chữ) hiện trên đầu nhân vật khi chơi cùng người khác; tên không phù hợp bị thay bằng "Du khách".</p>
-        <p class="tam">Nhân vật chỉ lưu trên thiết bị này. Trang phục là mẫu minh hoạ. Lên xe máy, xe đạp điện thì nhân vật tự đội mũ bảo hiểm.</p>
+          <p class="tam">Bộ toàn thân (áo dài, Khmer) khoá ô áo và quần. Lên xe máy, xe đạp điện thì nhân vật tự đội mũ bảo hiểm.</p>
+        </section>
+        <section class="nv-o-the" role="tabpanel" data-the="luu" hidden>
+          <ol id="nv-o-luu" class="nv-o-luu"></ol>
+          <label for="nv-ma">Mã chia sẻ nhân vật</label>
+          <div class="nv-ma"><input type="text" id="nv-ma" autocomplete="off" spellcheck="false" placeholder="NC2...." /><button type="button" id="nv-chep-ma">Sao chép</button><button type="button" id="nv-ap-ma">Áp dụng</button></div>
+          <p id="nv-bao" class="tam" role="status"></p>
+          <p class="tam">Tên hiển thị (2-20 chữ) hiện trên đầu nhân vật khi chơi cùng người khác; tên không phù hợp bị thay bằng "Du khách". Mã chia sẻ không chứa tên.</p>
+          <p class="tam">Nhân vật chỉ lưu trên thiết bị này. Trang phục là mẫu minh hoạ.</p>
+        </section>
         <button type="button" class="nut-chinh" id="xong-nhan-vat">Xong</button>
         </div>
       </dialog>

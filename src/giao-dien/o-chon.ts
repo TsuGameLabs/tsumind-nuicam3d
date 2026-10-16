@@ -76,6 +76,10 @@ export const nangCapOChon = (chon: HTMLSelectElement, vung: HTMLElement): void =
   chon.addEventListener('change', veNhan);
   chon.addEventListener('input', veNhan);
   veNhan();
+  // Ô gốc bị khoá (`disabled`, vd ô áo / quần khi mặc bộ toàn thân - đợt 4 Phase B4) thì nút tự vẽ cũng khoá.
+  const dongBoKhoa = () => { nut.disabled = chon.disabled; };
+  new MutationObserver(dongBoKhoa).observe(chon, { attributes: true, attributeFilter: ['disabled'] });
+  dongBoKhoa();
 
   const ds = document.createElement('ul');
   ds.className = 'menu ds-chon';

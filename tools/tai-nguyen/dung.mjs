@@ -87,7 +87,9 @@ for (const f of tep) {
     }
   }
   // `sparse`: khoá hình khuôn mặt / biểu cảm (đợt 4 Phase B2) chỉ dời vùng đầu - lưu THƯA thay vì đủ mọi đỉnh của cả thân.
-  await doc.transform(sparse({ ratio: 1 / 3 }), quantize(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+  // Meshopt mức `high` (đợt 4 Phase B5, đo 16/10): bật bộ lọc (pháp tuyến bát diện, quaternion, mũ) - bản nữ gzip 1.052 -> 847 kB,
+  // cùng độ chính xác lượng tử. Bộ giải mã MeshoptDecoder của three.js hiểu đủ các bộ lọc này (không cần eval - CSP an toàn).
+  await doc.transform(sparse({ ratio: 1 / 3 }), quantize(), meshopt({ encoder: MeshoptEncoder, level: 'high' }));
   doc.createExtension(KHRMeshQuantization).setRequired(true);
   doc.createExtension(EXTMeshoptCompression).setRequired(true);
   const ra = await io.writeBinary(doc);

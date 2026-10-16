@@ -1,4 +1,5 @@
 /** Phase 1 đợt 13/10/2026: đổi ngôn ngữ, dịch chuyển khi camera bay, ghi nhớ vị trí, điểm vào, bỏ nhà sàn, tông da người tự động. */
+import { hoSoNpc } from '../nhan-vat-npc';
 import { existsSync, readFileSync } from 'node:fs';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
@@ -153,7 +154,9 @@ describe('tông da', () => {
 
   it('người tự động chỉ dùng ba tông đầu', () => {
     expect(SO_TONG_DA_TU_DONG).toBe(3);
-    expect(readFileSync('src/the-gioi/nguoi-qua-lai.ts', 'utf8')).toContain('da: Math.floor(h(4) * SO_TONG_DA_TU_DONG)');
+    // Đợt 4 Phase B5: hồ sơ người qua lại sinh ở `nhan-vat-npc.ts` - kiểm HÀNH VI thay vì khớp chuỗi mã.
+    for (let n = 0; n < 300; n += 1) expect(hoSoNpc(n % 50, Math.floor(n / 50)).da).toBeLessThan(SO_TONG_DA_TU_DONG);
+    expect(readFileSync('src/the-gioi/nguoi-qua-lai.ts', 'utf8')).toContain('hoSoNpc(i, k)');
   });
 });
 
