@@ -161,3 +161,40 @@ export const apPatch = (p: WorldPatch, nha: Nha[], duong: Duong[]): KetQuaAp => 
   kq.boQua = [...tro].filter((id) => !coThat.has(id));
   return kq;
 };
+
+// ---- Đợt 4 Phase D3: địa hình + vùng cấm.
+
+/** Lưới độ cao tối thiểu cần cho `apDoCao` (khớp `DiaHinh` của `loi/dia-hinh.ts`). */
+export interface LuoiCao { cot: number; hang: number; buoc: number; x0: number; z0: number; cao: Float32Array }
+
+/**
+ * Áp các nét bút địa hình lên lưới (ĐỔI TẠI CHỖ - gọi TRƯỚC khi dựng lưới đất, Rapier và mọi thứ đặt theo `caoTai`). Mỗi nét nâng / hạ
+ * `doi` mét ở tâm, giảm mượt (smoothstep) về 0 ở `banKinh`. Lưới 30 m/ô nên nét nhỏ hơn một ô vẫn chạm ít nhất đỉnh lưới gần nhất.
+ */
+export const apDoCao = (d: LuoiCao, ds: ReadonlyArray<Extract<ThaoTac, { loai: 'do-cao' }>>): number => {
+  let doi = 0;
+  for (const t of ds) {
+    const r = Math.max(t.banKinh, d.buoc * 0.75);
+    const c0 = Math.max(0, Math.floor((t.x - r - d.x0) / d.buoc)); const c1 = Math.min(d.cot - 1, Math.ceil((t.x + r - d.x0) / d.buoc));
+    const h0 = Math.max(0, Math.floor((t.z - r - d.z0) / d.buoc)); const h1 = Math.min(d.hang - 1, Math.ceil((t.z + r - d.z0) / d.buoc));
+    for (let h = h0; h <= h1; h += 1) for (let c = c0; c <= c1; c += 1) {
+      const k = Math.hypot(d.x0 + c * d.buoc - t.x, d.z0 + h * d.buoc - t.z) / r;
+      if (k >= 1) continue;
+      const w = 1 - k * k * (3 - 2 * k);
+      d.cao[h * d.cot + c] += t.doi * w;
+      doi += 1;
+    }
+  }
+  return doi;
+};
+
+/**
+ * Tường vô hình cho vùng `khu-cam`: mỗi cạnh của đa giác (khép kín) một hộp mỏng 0,3 m, cao `nuaCao * 2`. `huong` theo quy ước
+ * `quay()` của `loi/vat-ly.ts` (quaternion quanh trục đứng): trục x cục bộ của hộp chạy dọc cạnh.
+ */
+export const tuongVung = (vong: ReadonlyArray<[number, number]>, nuaCao = 4): Array<{ x: number; z: number; nuaX: number; nuaY: number; nuaZ: number; huong: number }> =>
+  vong.map(([x1, z1], i) => {
+    const [x2, z2] = vong[(i + 1) % vong.length];
+    const dx = x2 - x1; const dz = z2 - z1;
+    return { x: (x1 + x2) / 2, z: (z1 + z2) / 2, nuaX: Math.hypot(dx, dz) / 2 + 0.15, nuaY: nuaCao, nuaZ: 0.15, huong: Math.atan2(-dz, dx) };
+  }).filter((t) => t.nuaX > 0.2);

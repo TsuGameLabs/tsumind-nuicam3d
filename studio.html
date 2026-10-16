@@ -17,6 +17,33 @@
         <button type="button" id="hoan-tac" title="Hoàn tác (Ctrl+Z)">Hoàn tác</button>
         <button type="button" id="lam-lai" title="Làm lại (Ctrl+Y)">Làm lại</button>
       </div>
+      <h2>Công cụ</h2>
+      <div class="hang" role="radiogroup" aria-label="Công cụ" id="cong-cu">
+        <button type="button" data-cc="chon" aria-pressed="true">Chọn / đặt</button>
+        <button type="button" data-cc="duong">Đường</button>
+        <button type="button" data-cc="dia-hinh">Địa hình</button>
+        <button type="button" data-cc="vung">Vùng</button>
+      </div>
+      <form id="o-duong" class="o-cc" hidden>
+        <p id="duong-chon" class="tam">Bấm gần một con đường để chọn.</p>
+        <label>Tên đường <input id="duong-ten" maxlength="120" /></label>
+        <label>Mặt đường <select id="duong-mat"><option value="">(giữ nguyên)</option><option value="nhua">Nhựa</option><option value="be-tong">Bê tông</option><option value="dat-do">Đất đỏ</option></select></label>
+        <label>Bề rộng (m) <input id="duong-rong" type="number" min="1.5" max="40" step="0.5" /></label>
+        <label>Tốc độ tối đa (km/h) <input id="duong-toc-do" type="number" min="5" max="120" step="5" /></label>
+        <label class="dong"><input id="duong-mot-chieu" type="checkbox" /> Đường một chiều</label>
+        <button type="submit">Lưu thuộc tính đường</button>
+      </form>
+      <div id="o-dia-hinh" class="o-cc" hidden>
+        <p class="tam">Bấm lên mặt đất để nâng / hạ. Lưới độ cao 30 m mỗi ô.</p>
+        <label>Bán kính (m) <input id="but-ban-kinh" type="number" min="10" max="200" step="10" value="60" /></label>
+        <label>Độ đổi (m, âm = hạ) <input id="but-doi" type="number" min="-50" max="50" step="1" value="5" /></label>
+      </div>
+      <div id="o-vung" class="o-cc" hidden>
+        <p class="tam">Bấm từng đỉnh lên mặt đất, xong thì bấm "Khép vùng" (hoặc Enter).</p>
+        <label>Loại vùng <select id="vung-kieu"><option value="khu-cam">Khu cấm đi vào</option><option value="ruong-lua">Ruộng lúa</option><option value="hang-rao">Hàng rào</option><option value="khu-dan-cu">Khu dân cư</option><option value="vuon-cay">Vườn cây</option><option value="bai-do">Bãi đỗ xe</option></select></label>
+        <div class="hang"><button type="button" id="vung-khep">Khép vùng</button><button type="button" id="vung-huy">Huỷ vùng đang vẽ</button></div>
+        <p id="vung-dem" class="tam"></p>
+      </div>
       <h2>Thư viện mô hình</h2>
       <p class="tam">Chọn một mô hình rồi bấm lên mặt đất để đặt.</p>
       <div id="thu-vien" class="luoi-mo"></div>

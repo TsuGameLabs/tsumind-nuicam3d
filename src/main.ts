@@ -136,13 +136,14 @@ const khoiDong = async (): Promise<void> => {
       : layJson<{ data?: { bam?: string; patch?: unknown } } | null>('/api/the-gioi', null),
   ]);
   // Module patch nạp TRỄ, chỉ khi có gói (gói khởi động đang sát trần 300 kB gzip).
-  const tg = dlTheGioi?.data?.patch ? await import('./loi/the-gioi-patch').then((m) => {
-    const p = m.diTruPatch(dlTheGioi.data!.patch);
-    return p ? m.apPatch(p.patch, dlNhaGoc.nha, dlDuongGoc.duong) : null;
-  }).catch(() => null) : null;
+  const tgMod = dlTheGioi?.data?.patch ? await import('./loi/the-gioi-patch').catch(() => null) : null;
+  const tgGoi = tgMod ? tgMod.diTruPatch(dlTheGioi!.data!.patch) : null;
+  const tg = tgMod && tgGoi ? tgMod.apPatch(tgGoi.patch, dlNhaGoc.nha, dlDuongGoc.duong) : null;
   const dlDuongTho = tg ? { duong: tg.duong } : dlDuongGoc;
   const dlNha = tg ? { nha: tg.nha } : dlNhaGoc;
   const d = taoDiaHinh(mt, new Int16Array(bin));
+  // Bút địa hình của studio (đợt 4 Phase D3): áp TRƯỚC mọi thứ đọc độ cao (hồ, lưới đất, Rapier, đường, nhà, cây).
+  if (tgMod && tg?.doCao.length) tgMod.apDoCao(d, tg.doCao);
   // BỀ RỘNG theo cấp đường (đường tỉnh gấp đôi bản trước) + chỉ mục "điểm này có trên đường không" - dùng chung cho mặt đi, lọc
   // nhà / cây đè lên đường, cột điện (Phase 6), âm thanh.
   // "Đường lên Núi Cấm - Chùa Vạn Linh" (đợt 3 ngày 14/10/2026): OSM không đặt tên tuyến - là đường ngắn nhất trên mạng đường từ
@@ -254,6 +255,7 @@ const khoiDong = async (): Promise<void> => {
       }
     });
   }
+  (window as any).__caoTai = (x: number, z: number) => caoTai(d, x, z);
   (window as any).__theGioi = () => ({ coGoi: Boolean(tg), boQua: tg?.boQua ?? [], them: tg?.them.length ?? 0, nha: dlNha.nha.length, duong: dlDuongTho.duong.length });
   // Cây tự sinh theo ảnh vệ tinh (không có ảnh / không đọc được điểm ảnh thì không có cây - cảnh vẫn chạy).
   // MÔ HÌNH THẬT (.glb dựng bằng Blender, `tools/blender/`): cây, nhà mẫu, nhân vật có khung xương. Tệp nào nạp hỏng thì thứ đó
@@ -530,6 +532,8 @@ const khoiDong = async (): Promise<void> => {
   const tuDaLuu = diemVao.nguon === 'da-luu' ? viTriLuu : null;
   manTai.chu([t('Đang khởi động...')]);
   const vl = await taoVatLy(d, { x: bx, z: bz, cao: caoTai(d, bx, bz) }, nuoc);
+  // Vùng cấm đi vào của studio (đợt 4 Phase D3): tường vô hình dọc mép.
+  if (tgMod && tg) for (const v of tg.vung) if (v.kieu === 'khu-cam') for (const t of tgMod.tuongVung(v.vong)) vl.themHop({ ...t, y: caoTai(d, t.x, t.z) + t.nuaY - 1 });
   // ---- VẬT CẢN (đợt 2 ngày 13/10/2026, Phase 3): trước đây vật lý chỉ có địa hình nên nhân vật đi xuyên mọi thứ. Nhà mẫu = hộp theo
   // hộp bao của mô hình; công trình (có sân, cổng, tường rào) và nhà OSM = lưới tam giác của chính hình vẽ; thân cây = bể trụ
   // quanh người chơi (bên dưới). `?va=0` tắt (gỡ lỗi).

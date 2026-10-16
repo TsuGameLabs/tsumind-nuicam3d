@@ -3,7 +3,7 @@
  * `WorldPatch`); mỗi lệnh tạo danh sách MỚI (bất biến) nên hoàn tác / làm lại chỉ là di chuyển con trỏ trong lịch sử.
  * Xuất bản = `xuatPatch` (đi qua `diTruPatch` - cùng bộ kiểm với trò chơi, thao tác hỏng không lọt ra ngoài).
  */
-import { diTruPatch, type ThaoTac, type WorldPatch } from '../loi/the-gioi-patch';
+import { diTruPatch, type KieuVung, type SuaDuong, type ThaoTac, type WorldPatch } from '../loi/the-gioi-patch';
 
 export const KHOA_NHAP = 'ban-do-3d.studio-nhap';
 
@@ -61,4 +61,36 @@ export const docNhap = (kho: Pick<Storage, 'getItem'> | null): ThaoTac[] => {
 };
 export const luuNhap = (kho: Pick<Storage, 'setItem'> | null, ds: readonly ThaoTac[]): void => {
   try { kho?.setItem(KHOA_NHAP, JSON.stringify(xuatPatch(ds).patch)); } catch { /* riêng tư / đầy */ }
+};
+
+// ---- Đợt 4 Phase D3: đường, địa hình, vùng.
+
+/** Ghi thuộc tính đường: GỘP vào thao tác `sua-duong` sẵn có của cùng đường (một đường một thao tác). */
+export const suaDuong = (ds: readonly ThaoTac[], id: string, gt: SuaDuong): ThaoTac[] => {
+  const cu = ds.find((t): t is Extract<ThaoTac, { loai: 'sua-duong' }> => t.loai === 'sua-duong' && t.id === id);
+  const moi: ThaoTac = { loai: 'sua-duong', id, gt: { ...cu?.gt, ...gt } };
+  return cu ? ds.map((t) => (t === cu ? moi : t)) : [...ds, moi];
+};
+
+const soLonNhat = (ds: readonly ThaoTac[], tien: string) => ds.reduce((n, t) => { const m = new RegExp(`^${tien}-(\\d+)$`).exec(t.id); return m ? Math.max(n, Number(m[1])) : n; }, 0);
+
+export const themDoCao = (ds: readonly ThaoTac[], x: number, z: number, banKinh: number, doi: number): ThaoTac[] =>
+  [...ds, { loai: 'do-cao', id: `dc-${soLonNhat(ds, 'dc') + 1}`, x: Math.round(x), z: Math.round(z), banKinh, doi }];
+
+export const themVung = (ds: readonly ThaoTac[], kieu: KieuVung, vong: Array<[number, number]>): ThaoTac[] =>
+  vong.length < 3 ? [...ds] : [...ds, { loai: 'vung', id: `vung-${soLonNhat(ds, 'vung') + 1}`, kieu, vong: vong.map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10] as [number, number]) }];
+
+/** Đường gần điểm (x, z) nhất (khoảng cách tới đoạn thẳng), trong `toiDa` mét; không có -> -1. */
+export const duongGanNhat = (duong: ReadonlyArray<{ diem: Array<[number, number]> }>, x: number, z: number, toiDa = 25): number => {
+  let tot = -1; let kc = toiDa;
+  duong.forEach((d, i) => {
+    for (let k = 0; k + 1 < d.diem.length; k += 1) {
+      const [ax, az] = d.diem[k]; const [bx, bz] = d.diem[k + 1];
+      const vx = bx - ax; const vz = bz - az; const l2 = vx * vx + vz * vz || 1;
+      const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / l2));
+      const h = Math.hypot(x - (ax + vx * t), z - (az + vz * t));
+      if (h < kc) { kc = h; tot = i; }
+    }
+  });
+  return tot;
 };

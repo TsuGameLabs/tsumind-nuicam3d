@@ -7,11 +7,11 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
 import { caoTai, taoDiaHinh, type MoTaDiaHinh } from '../loi/dia-hinh';
-import { apPatch, maNha, type ThaoTac } from '../loi/the-gioi-patch';
+import { apDoCao, apPatch, maDuong, maNha, type KieuVung, type ThaoTac } from '../loi/the-gioi-patch';
 import { dungCanh, dungDiaHinh, napAnhVeTinh } from '../the-gioi/canh';
 import { dungDuong, dungNha, type Duong, type Nha } from '../the-gioi/duong-nha';
 import { khoiTao, lay } from '../tai-nguyen/quan-ly';
-import { LichSu, docNhap, doiMoHinh, hienLai, luuNhap, themMoHinh, xoaDoiTuong, xuatPatch } from './trinh-sua';
+import { LichSu, docNhap, doiMoHinh, duongGanNhat, hienLai, luuNhap, suaDuong, themDoCao, themMoHinh, themVung, xoaDoiTuong, xuatPatch } from './trinh-sua';
 
 const hoi = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
 const kho = ((): Storage | null => { try { return window.localStorage; } catch { return null; } })();
@@ -50,9 +50,38 @@ const khoiDong = async (): Promise<void> => {
   quyDao.target.set(-1900, cao(-1900, -1580), -1580);
   quyDao.maxPolarAngle = Math.PI * 0.49;
   quyDao.update();
-  const diaHinh = dungDiaHinh(d, anh);
-  canh.add(diaHinh);
-  canh.add(dungDuong(dlDuong.duong, d));
+  // Địa hình + đường DỰNG LẠI khi nét bút địa hình đổi (đợt 4 Phase D3): lưới gốc giữ riêng, mỗi lần áp lại toàn bộ nét.
+  const caoGoc = d.cao.slice();
+  let diaHinh = dungDiaHinh(d, anh);
+  let luoiDuong = dungDuong(dlDuong.duong, d);
+  canh.add(diaHinh, luoiDuong);
+  let khoaDat = '';
+  const veDat = (ops: ThaoTac[]) => {
+    const dc = ops.filter((t): t is Extract<ThaoTac, { loai: 'do-cao' }> => t.loai === 'do-cao');
+    const k = JSON.stringify(dc);
+    if (k === khoaDat) return;
+    khoaDat = k;
+    d.cao.set(caoGoc);
+    apDoCao(d, dc);
+    for (const o of [diaHinh, luoiDuong]) { canh.remove(o); o.traverse((x) => (x as THREE.Mesh).geometry?.dispose()); }
+    diaHinh = dungDiaHinh(d, anh);
+    luoiDuong = dungDuong(dlDuong.duong, d);
+    canh.add(diaHinh, luoiDuong);
+  };
+  const nhomVung = new THREE.Group();
+  const nhomPhu = new THREE.Group(); // đường đang chọn + vùng đang vẽ
+  canh.add(nhomVung, nhomPhu);
+  const MAU_VUNG: Record<KieuVung, string> = { 'khu-cam': '#ef4444', 'ruong-lua': '#84cc16', 'hang-rao': '#a16207', 'khu-dan-cu': '#f97316', 'vuon-cay': '#22c55e', 'bai-do': '#94a3b8' };
+  const duongVien = (v: Array<[number, number]>, mau: string, khep: boolean) => {
+    const g = new THREE.BufferGeometry().setFromPoints(v.map(([x, z]) => new THREE.Vector3(x, cao(x, z) + 1.5, z)));
+    const l = khep ? new THREE.LineLoop(g, new THREE.LineBasicMaterial({ color: mau, depthTest: false })) : new THREE.Line(g, new THREE.LineBasicMaterial({ color: mau, depthTest: false }));
+    l.renderOrder = 10;
+    return l;
+  };
+  const veVung = (ops: ThaoTac[]) => {
+    for (const o of [...nhomVung.children]) { nhomVung.remove(o); (o as THREE.Line).geometry.dispose(); }
+    for (const t of ops) if (t.loai === 'vung') nhomVung.add(duongVien(t.vong, MAU_VUNG[t.kieu], true));
+  };
 
   // ---- Trạng thái: danh sách thao tác + lịch sử.
   let ds: ThaoTac[] = docNhap(kho);
@@ -114,13 +143,15 @@ const khoiDong = async (): Promise<void> => {
   const capNhatBang = () => {
     hoi<HTMLButtonElement>('#hoan-tac').disabled = !lichSu.coHoanTac;
     hoi<HTMLButtonElement>('#lam-lai').disabled = !lichSu.coLamLai;
-    const n = { them: 0, an: 0 };
-    for (const t of ds) if (t.loai === 'them') n.them += 1; else if (t.loai === 'an') n.an += 1;
-    hoi('#thong-ke').textContent = `${n.them} mô hình thêm, ${n.an} đối tượng ẩn. Đã lưu nháp trên máy này.`;
+    const n: Record<string, number> = {};
+    for (const t of ds) n[t.loai] = (n[t.loai] ?? 0) + 1;
+    hoi('#thong-ke').textContent = `${n.them ?? 0} mô hình thêm, ${n.an ?? 0} đối tượng ẩn, ${n['sua-duong'] ?? 0} đường sửa, ${n['do-cao'] ?? 0} nét địa hình, ${n.vung ?? 0} vùng. Đã lưu nháp trên máy này.`;
   };
   const apDs = (moi: ThaoTac[]) => {
     ds = moi;
     luuNhap(kho, ds);
+    veDat(ds);
+    veVung(ds);
     veNha();
     void veThem();
     capNhatBang();
@@ -163,10 +194,13 @@ const khoiDong = async (): Promise<void> => {
     chuot.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     tia.setFromCamera(chuot, may);
     const trungThem = tia.intersectObjects(nhomThem.children, true)[0];
-    if (trungThem && !moDangChon) { chonDoiTuong(trungThem.object.userData.idThem as string); return; }
-    const trungDat = tia.intersectObjects([diaHinh, ...(nhaLuoi ? [nhaLuoi] : [])], true)[0];
+    if (trungThem && !moDangChon && cc === 'chon') { chonDoiTuong(trungThem.object.userData.idThem as string); return; }
+    const trungDat = tia.intersectObjects([diaHinh, luoiDuong, ...(nhaLuoi ? [nhaLuoi] : [])], true)[0];
     if (!trungDat) return;
     const { x, z } = trungDat.point;
+    if (cc === 'duong') { chonDuong(duongGanNhat(dlDuong.duong, x, z)); return; }
+    if (cc === 'dia-hinh') { apLenh(themDoCao(ds, x, z, Number(hoi<HTMLInputElement>('#but-ban-kinh').value) || 60, Number(hoi<HTMLInputElement>('#but-doi').value) || 0)); return; }
+    if (cc === 'vung') { dinhVung.push([x, z]); veDinhVung(); return; }
     if (moDangChon) {
       const kq = themMoHinh(ds, moDangChon, x, z, daDung);
       daDung = Number(kq.id.slice(5));
@@ -177,6 +211,58 @@ const khoiDong = async (): Promise<void> => {
     const nha = dlNha.nha.find((n) => trongDaGiac(x, z, n.vong));
     chonDoiTuong(nha ? maNha(nha) : null);
   });
+
+  // ---- Công cụ (đợt 4 Phase D3).
+  let cc: 'chon' | 'duong' | 'dia-hinh' | 'vung' = 'chon';
+  const dinhVung: Array<[number, number]> = [];
+  let duongChon = -1;
+  const veDinhVung = () => {
+    for (const o of [...nhomPhu.children]) if (o.name === 'dinh-vung') { nhomPhu.remove(o); (o as THREE.Line).geometry.dispose(); }
+    if (dinhVung.length >= 2) { const l = duongVien(dinhVung, '#facc15', false); l.name = 'dinh-vung'; nhomPhu.add(l); }
+    hoi('#vung-dem').textContent = dinhVung.length ? `${dinhVung.length} đỉnh` : '';
+  };
+  const chonDuong = (i: number) => {
+    duongChon = i;
+    for (const o of [...nhomPhu.children]) if (o.name === 'duong-chon') { nhomPhu.remove(o); (o as THREE.Line).geometry.dispose(); }
+    const goc = dlDuong.duong[i];
+    hoi('#duong-chon').textContent = goc ? `${goc.ten ?? 'Đường chưa có tên'} (${goc.cap}, ${maDuong(goc)})` : 'Bấm gần một con đường để chọn.';
+    if (!goc) return;
+    const l = duongVien(goc.diem, '#38bdf8', false); l.name = 'duong-chon'; nhomPhu.add(l);
+    const da = apPatch(xuatPatch(ds).patch, [], dlDuong.duong).duong.find((x) => maDuong(x) === maDuong(goc)) ?? goc;
+    hoi<HTMLInputElement>('#duong-ten').value = da.ten ?? '';
+    hoi<HTMLSelectElement>('#duong-mat').value = (da as { mat?: string }).mat ?? '';
+    hoi<HTMLInputElement>('#duong-rong').value = String(da.rong);
+    hoi<HTMLInputElement>('#duong-toc-do').value = String((da as { tocDo?: number }).tocDo ?? '');
+    hoi<HTMLInputElement>('#duong-mot-chieu').checked = Boolean((da as { motChieu?: boolean }).motChieu);
+  };
+  hoi('#o-duong').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const goc = dlDuong.duong[duongChon];
+    if (!goc) return;
+    const ten = hoi<HTMLInputElement>('#duong-ten').value.trim();
+    const mat = hoi<HTMLSelectElement>('#duong-mat').value;
+    const rong = Number(hoi<HTMLInputElement>('#duong-rong').value);
+    const tocDo = Number(hoi<HTMLInputElement>('#duong-toc-do').value);
+    apLenh(suaDuong(ds, maDuong(goc), {
+      ten: ten || null, ...(mat ? { mat: mat as 'nhua' } : {}), ...(rong ? { rong } : {}), ...(tocDo ? { tocDo } : {}),
+      motChieu: hoi<HTMLInputElement>('#duong-mot-chieu').checked,
+    }));
+  });
+  const khepVung = () => {
+    if (dinhVung.length < 3) return;
+    apLenh(themVung(ds, hoi<HTMLSelectElement>('#vung-kieu').value as KieuVung, [...dinhVung]));
+    dinhVung.length = 0; veDinhVung();
+  };
+  hoi('#vung-khep').addEventListener('click', khepVung);
+  hoi('#vung-huy').addEventListener('click', () => { dinhVung.length = 0; veDinhVung(); });
+  const datCongCu = (m: typeof cc) => {
+    cc = m;
+    for (const b of document.querySelectorAll<HTMLButtonElement>('#cong-cu button')) b.setAttribute('aria-pressed', String(b.dataset.cc === m));
+    hoi('#o-duong').hidden = m !== 'duong'; hoi('#o-dia-hinh').hidden = m !== 'dia-hinh'; hoi('#o-vung').hidden = m !== 'vung';
+    if (m !== 'chon') { moDangChon = null; for (const x of thuVien.querySelectorAll('button')) x.setAttribute('aria-pressed', 'false'); chonDoiTuong(null); }
+    if (m !== 'duong') chonDuong(-1);
+  };
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#cong-cu button')) b.addEventListener('click', () => datCongCu(b.dataset.cc as typeof cc));
 
   const datCheDo = (m: 'translate' | 'rotate' | 'scale') => {
     gizmo.setMode(m);
@@ -202,6 +288,7 @@ const khoiDong = async (): Promise<void> => {
     else if ((e.ctrlKey || e.metaKey) && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); lamLai(); }
     else if (k === 'w') datCheDo('translate'); else if (k === 'e') datCheDo('rotate'); else if (k === 'r') datCheDo('scale');
     else if (k === 'delete' || k === 'backspace') xoa();
+    else if (k === 'enter' && cc === 'vung') khepVung();
     else if (k === 'escape') { moDangChon = null; for (const x of thuVien.querySelectorAll('button')) x.setAttribute('aria-pressed', 'false'); chonDoiTuong(null); }
   });
   hoi('#xuat').addEventListener('click', () => {
@@ -228,7 +315,7 @@ const khoiDong = async (): Promise<void> => {
   apDs(ds);
   chonDoiTuong(null);
   ve.setAnimationLoop(() => { quyDao.update(); ve.render(canh, may); });
-  (window as unknown as Record<string, unknown>).__studio = { ds: () => ds, chon: () => chon, may, quyDao, canh };
+  (window as unknown as Record<string, unknown>).__studio = { ds: () => ds, chon: () => chon, may, quyDao, canh, caoTai: (x: number, z: number) => cao(x, z), duongChon: () => duongChon };
 };
 
 void khoiDong();
