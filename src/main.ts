@@ -90,7 +90,7 @@ import { DONG_TAC, datThan, thoiDongTac, tuTheCua, type MaDongTac } from './loi/
 import { docTayCam } from './loi/tay-cam';
 import { docLienKet, taoLienKet } from './loi/chia-se';
 import { KHOA_DA_GHE, KHOA_YEU_THICH, danhHieu, docTap, doiYeuThich, ghiGhe, locDiaDanh, xoaTatCa } from './loi/so-tay';
-import { apDungNgonNgu, boThamSoNgonNgu, docNgonNgu, luuNgonNgu, t, type NgonNgu } from './loi/ngon-ngu';
+import { apDungNgonNgu, boThamSoNgonNgu, docNgonNgu, luuNgonNgu, napTuDien, t, type NgonNgu } from './loi/ngon-ngu';
 
 const hoi = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s) as T;
 declare const __KICH_THUOC__: Record<string, number>;
@@ -113,7 +113,9 @@ const coWebgl2 = (): boolean => {
 const kho = ((): Storage | null => { try { return window.localStorage; } catch { return null; } })();
 
 const khoiDong = async (): Promise<void> => {
-  apDungNgonNgu(document, docNgonNgu(kho, window.location.search));
+  const ngonNgu = docNgonNgu(kho, window.location.search);
+  await napTuDien(ngonNgu).catch(() => {}); // tiếng Anh: nạp từ điển trước khi dịch trang
+  apDungNgonNgu(document, ngonNgu);
   manTai.chu([t('Đang tải tài nguyên...'), t('Đang tải địa hình xã Núi Cấm...')]);
   const [mt, bin, ranh, dlNuoc, dlPoi, anh, dlDuongGoc, dlNhaGoc, dlMayChu, dlCapTreo, dlTheGioi] = await Promise.all([
     fetch('/data/dia-hinh.json').then((r) => r.json() as Promise<MoTaDiaHinh>),
@@ -578,73 +580,9 @@ const khoiDong = async (): Promise<void> => {
   // tự cập nhật nền (sau khi trang chạy ổn) khi có bản phát hành mới - áp dụng ở lần mở trang sau, không tráo mã giữa ván.
   if ('caches' in window && !kiosk) {
     const nap = () => Promise.all([import('./giao-dien/goi-offline'), fetch('/offline-manifest.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)]);
-    let dangTai = false; let dungTai = false;
-    const veOffline = async () => {
-      const [m, tho] = await nap();
-      const dm = m.docDanhMuc(tho);
-      const ds = hoi('#goi-offline');
-      if (!dm) { ds.replaceChildren(); hoi('#o-nho').textContent = t('Chưa có danh mục gói (bản chạy thử trên máy dev).'); return; }
-      const ql = m.taoQuanLyGoi({ caches, fetch: (...a) => fetch(...a), goc: location.origin });
-      ds.replaceChildren(...await Promise.all(dm.goi.map(async (g) => {
-        const li = document.createElement('li');
-        const chu = document.createElement('span');
-        const veChu = (s: { co: number; tong: number; coByte: number; tongByte: number }) => { chu.textContent = `${t(g.ten)} - ${m.coByte(s.coByte)} / ${m.coByte(s.tongByte)} (${s.co}/${s.tong} ${t('tệp')})${s.co === s.tong ? ` - ${t('sẵn sàng offline')}` : ''}`; };
-        veChu(await ql.trangThai(g));
-        const nut = (c: string, f: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t(c); b.addEventListener('click', f); return b; };
-        const tai = nut('Tải', async () => {
-          if (dangTai) { dungTai = true; return; }
-          dangTai = true; dungTai = false; tai.textContent = t('Tạm dừng');
-          try { await navigator.storage?.persist?.(); } catch { /* không hỗ trợ */ }
-          const kq = await ql.tai(g, veChu, () => dungTai);
-          dangTai = false; tai.textContent = t('Tải');
-          if (kq === 'xong') { try { kho?.setItem('ban-do-3d.offline-ban', dm.ban); } catch { /* riêng tư */ } void ql.donCu(dm); }
-          bao(kq === 'xong' ? t('Đã tải xong dữ liệu offline.') : kq === 'dung' ? t('Đã tạm dừng - bấm Tải để tải tiếp.') : t('Tải chưa xong (mất mạng?) - bấm Tải để tải tiếp.'));
-          void veOffline();
-        });
-        li.append(chu, tai, nut('Xoá', async () => { await ql.xoa(g); try { kho?.removeItem('ban-do-3d.offline-ban'); } catch { /* riêng tư */ } void veOffline(); }));
-        return li;
-      })));
-      try {
-        const e = await navigator.storage?.estimate?.();
-        const ben = await navigator.storage?.persisted?.();
-        hoi('#o-nho').textContent = e ? `${t('Đang dùng')} ${m.coByte(e.usage ?? 0)} / ${m.coByte(e.quota ?? 0)}${ben ? ` · ${t('trình duyệt sẽ không tự xoá')}` : ''}` : '';
-      } catch { /* không hỗ trợ */ }
-      hoi('#thu-muc-that').hidden = !('showDirectoryPicker' in window);
-    };
-    hoi('#cd-the-du-lieu').addEventListener('click', () => { void veOffline(); });
-    // Thư mục thật (Q11, chỉ Chrome / Edge máy tính): chép gói ra thư mục / nạp lại - để chép dữ liệu offline sang máy khác.
-    hoi('#xuat-thu-muc').addEventListener('click', async () => {
-      try {
-        const thuMuc = await (window as any).showDirectoryPicker({ mode: 'readwrite' });
-        const c = await caches.open('ban-do-3d-goi');
-        let n = 0;
-        for (const yc of await c.keys()) {
-          const r = await c.match(yc); if (!r) continue;
-          const ten = encodeURIComponent(new URL(yc.url).pathname);
-          const f = await (await thuMuc.getFileHandle(ten, { create: true })).createWritable();
-          await f.write(await r.blob()); await f.close(); n += 1;
-        }
-        bao(`${t('Đã chép')} ${n} ${t('tệp')}`);
-      } catch { /* người dùng huỷ */ }
-    });
-    hoi('#nap-thu-muc').addEventListener('click', async () => {
-      try {
-        const [m, tho] = await nap();
-        const dm = m.docDanhMuc(tho);
-        const thuMuc = await (window as any).showDirectoryPicker();
-        const c = await caches.open('ban-do-3d-goi');
-        const theoUrl = new Map(dm?.goi.flatMap((g) => g.tep.map((x) => [x.u, x])) ?? []);
-        let n = 0;
-        for await (const [ten, h] of thuMuc.entries()) {
-          const u = decodeURIComponent(ten);
-          const x = theoUrl.get(u); if (!x || h.kind !== 'file') continue; // chỉ nạp tệp có trong danh mục hiện hành
-          const f = await h.getFile();
-          await c.put(new URL(u, location.origin).toString(), new Response(f, { headers: { 'x-bam': x.b, 'content-type': f.type || 'application/octet-stream' } }));
-          n += 1;
-        }
-        bao(`${t('Đã nạp')} ${n} ${t('tệp')}`); void veOffline();
-      } catch { /* người dùng huỷ */ }
-    });
+    // Giao diện thẻ "Dữ liệu và riêng tư" ở module nạp trễ (giữ gói khởi động dưới trần 300 kB).
+    const theDuLieu = () => import('./giao-dien/the-du-lieu').then((m) => m.ganTheDuLieu({ hoi, t, bao, kho, nap }));
+    hoi('#cd-the-du-lieu').addEventListener('click', () => { void theDuLieu().then((x) => x.veOffline()); });
     // Cập nhật nền: đã từng cài gói và bản phát hành đổi -> tải phần đổi sau 30 s (không tranh băng thông lúc vào game).
     let banDaCai: string | null = null; try { banDaCai = kho?.getItem('ban-do-3d.offline-ban') ?? null; } catch { /* riêng tư */ }
     if (banDaCai) setTimeout(async () => {
@@ -691,22 +629,8 @@ const khoiDong = async (): Promise<void> => {
       if (r?.thietBi) { oTb.value = r.thietBi.ten; bao(t('Đã lưu tên thiết bị.')); }
     });
     nutGg.addEventListener('click', () => { window.location.href = '/api/dang-nhap/google'; });
-    // ---- Điểm / cửa hàng / xếp hạng (đợt 4 Phase E2): tải khi mở thẻ Tài khoản.
-    const veDiem = async () => {
-      const [d, ch, xh] = await Promise.all([goi('/api/diem'), goi('/api/cua-hang'), goi('/api/xep-hang')]);
-      hoi('#tk-diem').textContent = d ? `${t('Điểm thưởng')}: ${d.thuong} · ${t('Ý thức giao thông')}: ${d.yThuc} · XP ${d.xp} (${t('cấp')} ${d.cap})` : t('Chưa tải được điểm (đang offline?) - điểm vẫn được giữ trên máy và gửi khi có mạng.');
-      hoi('#tk-danh-hieu').textContent = d?.danhHieu?.length ? `${t('Danh hiệu')}: ${d.danhHieu.join(', ')}` : '';
-      hoi('#tk-cua-hang').replaceChildren(...((ch?.vatPham ?? []) as Array<{ ma: string; ten: string; gia: number; co: boolean }>).map((v) => {
-        const li = document.createElement('li');
-        li.textContent = `${v.ten} - ${v.gia} ${t('điểm')}`;
-        const b = document.createElement('button');
-        b.type = 'button'; b.textContent = v.co ? t('Đã có') : t('Đổi'); b.disabled = v.co || (ch?.soDu ?? 0) < v.gia || !navigator.onLine;
-        b.addEventListener('click', async () => { const r = await goi('/api/mua', { method: 'POST', body: JSON.stringify({ ma: v.ma }) }); if (r) bao(`${t('Đã đổi')}: ${v.ten}`); void veDiem(); });
-        li.append(b);
-        return li;
-      }));
-      hoi('#tk-xep-hang').replaceChildren(...((xh ?? []) as Array<{ ten: string; diem: number }>).map((x) => { const li = document.createElement('li'); li.textContent = `${x.ten} - ${x.diem}`; return li; }));
-    };
+    // ---- Điểm / cửa hàng / xếp hạng (đợt 4 Phase E2): module nạp trễ khi mở thẻ Tài khoản.
+    const veDiem = () => import('./giao-dien/the-tai-khoan').then((m) => m.veDiem({ hoi, t, bao, goi }));
     hoi('#cd-the-tai-khoan').addEventListener('click', () => { void outbox?.gui().then(veDiem); });
     // ---- Outbox sự kiện (nạp trễ). `ghiSuKien` gọi trước khi Outbox sẵn sàng thì xếp tạm trong bộ nhớ.
     let outbox: Awaited<ReturnType<typeof import('./giao-dien/outbox')['taoOutbox']>> | null = null;

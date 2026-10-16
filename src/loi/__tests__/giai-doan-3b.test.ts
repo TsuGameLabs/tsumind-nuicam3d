@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buocBay, cameraKeTiep, huongNhin } from '../camera';
 import { docLienKet, taoLienKet } from '../chia-se';
-import { TU_DIEN_EN, datNgonNgu, docNgonNgu, t } from '../ngon-ngu';
+import { datNgonNgu, docNgonNgu, napTuDien, t } from '../ngon-ngu';
+import { TU_DIEN_EN } from '../tu-dien-en';
 import { KHOA_DA_GHE, danhHieu, docTap, doiYeuThich, ghiGhe, locDiaDanh, xoaTatCa } from '../so-tay';
 import { docTayCam } from '../tay-cam';
 
@@ -91,11 +92,19 @@ describe('sổ tay', () => {
 describe('hai ngôn ngữ', () => {
   afterEach(() => datNgonNgu('vi'));
 
-  it('tiếng Việt trả nguyên chuỗi; tiếng Anh trả bản dịch, thiếu thì lùi về chuỗi gốc', () => {
+  it('tiếng Việt trả nguyên chuỗi; tiếng Anh trả bản dịch, thiếu thì lùi về chuỗi gốc', async () => {
     expect(t('Cài đặt')).toBe('Cài đặt');
+    // Từ điển tiếng Anh nạp TRỄ (tách khỏi gói khởi động) - trò chơi gọi `napTuDien` trước khi dịch trang.
+    await napTuDien('en');
     datNgonNgu('en');
     expect(t('Cài đặt')).toBe('Settings');
     expect(t('Chuỗi chưa có bản dịch')).toBe('Chuỗi chưa có bản dịch');
+  });
+
+  it('từ điển tiếng Anh KHÔNG nằm trong module nạp ngay (chỉ nạp động)', () => {
+    const m = readFileSync('src/loi/ngon-ngu.ts', 'utf8');
+    expect(m).not.toMatch(/^import .*tu-dien-en/m);
+    expect(m).toContain("import('./tu-dien-en')");
   });
 
   it('?lang= thắng lựa chọn đã lưu; giá trị lạ lùi về tiếng Việt', () => {

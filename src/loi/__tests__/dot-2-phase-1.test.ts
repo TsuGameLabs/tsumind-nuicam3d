@@ -8,7 +8,7 @@ import { dangGoChu } from '../../dieu-khien';
 import { locDiaDanh } from '../so-tay';
 import { phanTram, tongCanTai } from '../../giao-dien/man-tai';
 import { buocGio, docCheDoGio, gioThietBi, gioTuUrl, laGioBatDen, luuCheDoGio } from '../thoi-gian';
-import { TU_DIEN_EN } from '../ngon-ngu';
+import { TU_DIEN_EN } from '../tu-dien-en';
 
 describe('phím trong ô nhập', () => {
   it('ô nhập, ô chọn, vùng soạn là nơi đang gõ chữ; cảnh và nút thì không', () => {

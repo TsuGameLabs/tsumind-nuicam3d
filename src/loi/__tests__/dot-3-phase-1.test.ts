@@ -12,7 +12,7 @@ import { BUOC_SONG, NGHI_SONG, NHO_SONG, buocHien, chuKySong } from '../../giao-
 import { NGUONG_KHOA, docCan } from '../bo-cuc';
 import { NHAN_MU, TI_LE_TRANG_PHUC, muTuDong } from '../nhan-vat';
 import { canGoiYManHinhChinh } from '../../giao-dien/toan-man-hinh';
-import { TU_DIEN_EN } from '../ngon-ngu';
+import { TU_DIEN_EN } from '../tu-dien-en';
 
 describe('ô chọn tự vẽ', () => {
   it('đổi hộp bao màn hình sang hệ vùng chơi đã quay 90 độ', () => {

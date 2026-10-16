@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CAC_LOAI_DU, NHAN_LOAI_DU, THONG_SO_DU, TOC_DAP_NHANH, TRAN_DU, buocDu, docLoaiDu, type Du } from '../camera';
-import { TU_DIEN_EN } from '../ngon-ngu';
+import { TU_DIEN_EN } from '../tu-dien-en';
 
 const phang = () => 0;
 const chay = (du: Du, giay: number, len = false, huong = { x: 0, z: 0 }) => {

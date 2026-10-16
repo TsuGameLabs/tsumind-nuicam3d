@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { NHAN_MU, chuanHoa } from '../nhan-vat';
 import { luoiHien } from '../nhan-vat-that';
 import { GOC_CHAN_NGOI, GOC_TAY_NGOI } from '../../the-gioi/nhan-vat';
-import { TU_DIEN_EN } from '../ngon-ngu';
+import { TU_DIEN_EN } from '../tu-dien-en';
 
 interface Glb { nodes: Array<{ name?: string; mesh?: number }>; animations?: Array<{ name: string; channels: Array<{ target: { node: number; path: string } }> }> }
 const docGlb = (duong: string): Glb => {

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { BoGiuPhim, doBoGo, maPhim } from '../ban-phim';
 import { NHAN_DANG } from '../nhan-vat';
-import { TU_DIEN_EN } from '../ngon-ngu';
+import { TU_DIEN_EN } from '../tu-dien-en';
 
 // Sự kiện kiểu Unikey: gói ký tự (VK_PACKET), không có `code`, keyCode 231.
 const goi = (key: string) => ({ code: '', key, keyCode: 231 });

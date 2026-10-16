@@ -4,7 +4,7 @@ import {
   BO_TOAN_THAN, KENH_MAT, MAC_DINH_V2, NHAN_AO, NHAN_BIEU_CAM, NHAN_GIAY, NHAN_HOA_VAN, NHAN_KENH_MAT, NHAN_QUAN, CHI_NU,
   chuanHoaV2, docHoSo, docMaChiaSe, luuHoSo, maChiaSe, monTheoGioi, slotKhoa,
 } from '../nhan-vat-v2';
-import { TU_DIEN_EN } from '../ngon-ngu';
+import { TU_DIEN_EN } from '../tu-dien-en';
 
 const kho = (dl: Record<string, string> = {}) => ({ getItem: (k: string) => dl[k] ?? null, setItem: (k: string, v: string) => { dl[k] = v; }, dl });
 

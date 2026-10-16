@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { GIAY_CHAY, NHAN_DEN, QUANG_GOI, THONG_SO_DEN, batDauGoi, dangPhanh, denKeTiep, huongToiCua, trangThaiDen, tuTheChan, viTriGoi } from '../goi-xe';
-import { TU_DIEN_EN } from '../ngon-ngu';
+import { TU_DIEN_EN } from '../tu-dien-en';
 
 describe('đèn xe', () => {
   it('phím L đổi vòng tự động -> cos -> pha -> tự động', () => {

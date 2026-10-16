@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CAC_NUT, KHOA_BO_TRI, NHAN_NUT, NHAN_VIEC, docBoTri, doiNut, huongMan, kepViTri, kieuNut, luuBoTri, nutNguCanh } from '../bo-tri-nut';
-import { TU_DIEN_EN } from '../ngon-ngu';
+import { TU_DIEN_EN } from '../tu-dien-en';
 
 const kho = (dl: Record<string, string> = {}) => ({ getItem: (k: string) => dl[k] ?? null, setItem: (k: string, v: string) => { dl[k] = v; }, dl });
 

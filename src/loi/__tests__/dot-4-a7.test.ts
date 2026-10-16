@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CU_CHI_MET, KIEU_TIA, NGUONG_MET, NGUONG_MO_HOI, buocPhoiNang, buocUot, cuChiMet, timVungNuoc } from '../thoi-tiet-loi';
 import { taoDiaHinh } from '../dia-hinh';
-import { TU_DIEN_EN } from '../ngon-ngu';
+import { TU_DIEN_EN } from '../tu-dien-en';
 import { HOAT_ANH_DOT_4 } from '../nhan-vat-that';
 
 const mt = JSON.parse(readFileSync('public/data/dia-hinh.json', 'utf8'));

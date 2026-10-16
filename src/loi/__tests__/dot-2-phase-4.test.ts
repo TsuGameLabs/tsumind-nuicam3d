@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MAC_DINH, NHAN_CHE_MAT, NHAN_MU, NHAN_TOC, NHAN_TRANG_PHUC, chuanHoa, type TrangPhuc } from '../nhan-vat';
 import { DAI_MOT_LUOT, HOAT_ANH_MOI, LUOI_DONG, canMuBaoHiem, laLuoiDau, luoiHien, mauQuan, phaTrang } from '../nhan-vat-that';
-import { TU_DIEN_EN } from '../ngon-ngu';
+import { TU_DIEN_EN } from '../tu-dien-en';
 
 interface Glb { nodes: Array<{ name?: string; mesh?: number }>; animations: Array<{ name: string }>; images?: Array<{ name?: string; bufferView: number }>; bufferViews: Array<{ byteLength: number }> }
 const docGlb = (duong: string): Glb => {
