@@ -105,7 +105,7 @@ export const moCheDoAnh = (d: PhuThuoc) => {
     dangDung = true; hang.dataset.dang = '1'; d.bao(t('Đang dựng ảnh...'));
     setTimeout(() => { void chup(album).finally(() => { dangDung = false; delete hang.dataset.dang; }); }, 50);
   };
-  hang.append(nut('Chụp và tải về', bam(false), true), nut('Chụp vào Album', bam(true)), nut('Thoát', () => dong()));
+  hang.append(nut('Chụp và tải về', bam(false), true), nut('Chụp vào Album', bam(true)), nut('Quay phim', () => { dong(); dispatchEvent(new Event('che-do-anh:quay-phim')); }), nut('Thoát', () => dong()));
   vung.append(mat, luoi, bang);
   apTiLe();
   addEventListener('resize', apTiLe);

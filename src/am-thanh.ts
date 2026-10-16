@@ -13,6 +13,8 @@ export interface AmThanh {
    * của người chơi nên kêu CẢ KHI âm thanh môi trường đang tắt (mỗi lần bấm là một thao tác người dùng - trình duyệt cho phát).
    */
   datCoi: (loai: LoaiCoi | null) => void;
+  /** Luồng âm thanh môi trường để GHI cùng video (đợt 4 Phase F2). `null` khi âm thanh chưa bật lần nào. */
+  luongGhi: () => MediaStream | null;
 }
 
 export type LoaiCoi = 'o-to' | 'xe-may' | 'chuong';
@@ -103,7 +105,13 @@ export const taoAmThanh = (): AmThanh => {
       },
     };
   };
+  let dichGhi: MediaStreamAudioDestinationNode | null = null;
   return {
+    luongGhi() {
+      if (!ctx || !tong) return null;
+      if (!dichGhi) { dichGhi = ctx.createMediaStreamDestination(); tong.connect(dichGhi); }
+      return dichGhi.stream;
+    },
     datCoi(loai) {
       if (coiDang && coiDang.loai === loai) return;
       coiDang?.tat();

@@ -1528,6 +1528,22 @@ const khoiDong = async (): Promise<void> => {
   hoi('#che-do-anh').addEventListener('click', moCheDoAnh);
   addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey && !(e.target as HTMLElement).closest?.('input, textarea, select') && !coHopMo()) moCheDoAnh(); });
   (window as any).__cheDoAnh = () => cheDoAnh;
+  // ---- Quay phim (đợt 4 Phase F2): module nạp trễ; thế giới VẪN chạy, camera phim áp ngay trước khi vẽ (xem `ve.render` trong `vong`).
+  let quayPhim: { ap: () => void; dong: () => void; dangGhi: () => boolean } | null = null;
+  const moQuayPhim = () => {
+    if (quayPhim || coHopMo()) return;
+    cheDoAnh?.dong();
+    void import('./giao-dien/quay-phim').then((m) => {
+      quayPhim = m.moQuayPhim({
+        ve, may, vung, t, bao, tam: () => nv.position.clone(), huong: () => dk.xoay, luongAm: () => amThanh.luongGhi(),
+        tranGiay: muc === 'thap' ? 15 : 30, thoat: () => { quayPhim = null; },
+      });
+    });
+  };
+  addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !(e.target as HTMLElement).closest?.('input, textarea, select') && !coHopMo()) moQuayPhim(); });
+  addEventListener('che-do-anh:quay-phim', moQuayPhim);
+  (window as any).__quayPhim = () => quayPhim;
+  (window as any).__viTriMay = () => may.position.toArray();
   const bayVaoAlbum = (blob: Blob) => {
     const loe = hoi('#loe'); loe.hidden = false; loe.style.animation = 'none'; void loe.offsetWidth; loe.style.animation = '';
     window.setTimeout(() => { loe.hidden = true; }, 520);
@@ -2355,6 +2371,7 @@ const khoiDong = async (): Promise<void> => {
     }
     trangThai.hidden = !vl.dangBoi();
 
+    quayPhim?.ap(); // camera phim (F2) đè lên camera trò chơi khi đang ghi
     ve.render(canh, may);
     // Checkin: hết nửa đầu động tác giơ máy thì chụp; ảnh vào Album (không tải về).
     if (checkinCon > 0) {

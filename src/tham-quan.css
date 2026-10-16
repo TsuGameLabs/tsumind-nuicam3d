@@ -472,3 +472,13 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 /* Chế độ ảnh ẩn mọi thứ khác kể cả nút cảm ứng và nút "hiện lại giao diện" (thoát bằng nút Thoát / Esc). */
 #vung.che-do-anh > [data-nut], #vung.che-do-anh > #hien-lai { display: none !important; }
 #mat-na-anh { position: absolute; inset: 0; z-index: 7; pointer-events: none; background: rgb(0 0 0 / 0.55); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 var(--y), var(--x) var(--y), var(--x) calc(var(--y) + var(--h)), calc(var(--x) + var(--w)) calc(var(--y) + var(--h)), calc(var(--x) + var(--w)) var(--y), 0 var(--y)); }
+
+/* Quay phim (đợt 4 Phase F2): cùng kiểu bảng chế độ ảnh, thế giới vẫn chạy. */
+#bang-phim { pointer-events: auto; position: absolute; top: 4rem; right: 0.6rem; z-index: 8; width: min(19rem, calc(100% - 1.2rem)); max-height: calc(100% - 4.6rem); overflow-y: auto; box-sizing: border-box; padding: 0.7rem 0.8rem; border-radius: var(--bo); background: rgb(15 23 42 / 0.9); color: var(--chu); box-shadow: var(--vien-sang); }
+#bang-phim h2 { margin: 0 0 0.4rem; font-size: 1rem; }
+#bang-phim label { display: block; margin: 0.35rem 0; font-size: 0.85rem; color: var(--chu-phu); }
+#bang-phim select, #bang-phim input[type="range"] { display: block; width: 100%; margin-top: 0.15rem; }
+#bang-phim select { min-height: 2rem; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit; }
+#bang-phim button { min-height: 2.1rem; padding: 0.3rem 0.6rem; margin: 0.15rem 0.2rem 0.15rem 0; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit; cursor: pointer; }
+#bang-phim video { width: 100%; margin-top: 0.4rem; border-radius: var(--bo-nho); }
+#bang-phim [hidden] { display: none !important; }
