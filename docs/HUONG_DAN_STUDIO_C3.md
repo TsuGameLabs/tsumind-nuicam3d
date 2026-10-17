@@ -105,6 +105,8 @@ Nếu đầu trang báo lỗi:
 |---|---|---|
 | `Studio chưa cấu hình Cloudflare Access` | thiếu `ACCESS_TEAM_DOMAIN` / `ACCESS_AUD` | bước 5, nhớ bấm Deploy |
 | `Chưa đăng nhập qua Cloudflare Access` | sai AUD / team domain, hoặc tên miền chưa nằm trong ứng dụng Access | chép lại AUD; kiểm bước 3.3 |
+| Studio hiện ra **y hệt trò chơi** (`studio3d.../tham-quan` giống `3d.../tham-quan`), `/` là trang giới thiệu | tên miền studio bị gắn nhầm vào project TRÒ CHƠI `ubnd-3d` (gặp 17/10/2026 khi project studio chưa có) | gỡ `studio3d.xanuicam.vn` khỏi `ubnd-3d` -> Custom domains, gắn lại vào `ubnd-3d-studio`; trong ứng dụng Access đổi `ubnd-3d.pages.dev` thành `ubnd-3d-studio.pages.dev` |
+| `ubnd-3d-studio.pages.dev` báo `DNS_PROBE_FINISHED_NXDOMAIN` | project studio chưa có bản deploy nào | chạy lệnh thứ ba ở bước 0 |
 | `Email ... chưa được cấp vai trò` | email không có trong `STUDIO_CHU` và chưa được cấp vai trò | thêm vào `STUDIO_CHU`, hoặc nhờ Quản trị cấp |
 
 ## Bước 7 - Chuyển giao dữ liệu từ quantri. sang studio (làm MỘT lần)
