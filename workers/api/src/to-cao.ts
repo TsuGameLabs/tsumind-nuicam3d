@@ -6,7 +6,7 @@
  *   POST /api/khang-nghi {noiDung}  -> người bị khoá gửi giải trình (người duyệt xử lý ở studio - C3)
  * Mọi tuyến ghi đã qua giới hạn tần suất (G2) + kiểm Origin.
  */
-import type { CsdlGhi } from './dong-bo';
+import type { CsdlGhi } from './csdl';
 import { NGUON_DUOC, docCookie, type MoiTruong } from './danh-tinh';
 import { docMaToCao, taoVe } from './ve-phong';
 

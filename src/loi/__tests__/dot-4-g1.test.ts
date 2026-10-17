@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { xuLyDiem } from '../../../workers/api/src/diem';
-import type { CsdlGhi, Lenh } from '../../../workers/api/src/dong-bo';
+import type { CsdlGhi, Lenh } from '../../../workers/api/src/csdl';
 
 describe('cấu hình bản phát hành', () => {
   it('esbuild bỏ console / debugger / chú thích giấy phép; không sourcemap; LICENSES.md phát hành kèm; bỏ chú thích HTML', () => {

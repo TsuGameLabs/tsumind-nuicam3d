@@ -7,13 +7,13 @@
  *   GET /api/ban-do-3d/public?kem=don-vi   -> { status, data: { diaDanh, donVi, cskv?, cauMau? } }
  *   GET /api/suc-khoe                      -> { status, data: { ok, luocDo } }
  *   GET /api/the-gioi                      -> { status, data: { bam, patch } } gói WorldPatch mới nhất (đợt 4 D1); chưa có -> 404
- * Hình dạng y hệt `GET api.xanuicam.vn/api/ban-do-3d/public` (backend/src/modules/banDo3d ở repo ubnd) - trò chơi không phải đổi gì.
+ * Tên tuyến `/api/ban-do-3d/public` giữ từ thời dữ liệu nằm ở máy chủ UBND (bản trang cũ trong bộ đệm ngoại tuyến vẫn gọi nó).
+ * Từ 17/10/2026 (phase C4) D1 là nguồn DUY NHẤT, sửa ở studio; không còn máy chủ nào khác để lùi về.
  *
- * D1 CHỈ chứa BẢN CÔNG KHAI: lúc chép (Phase C2) SĐT đơn vị chỉ đi theo khi `hien_sdt` bật, nhân sự chỉ đi theo khi `hien_danh_ba`
- * bật VÀ người đó `cong_khai`. Không có gì riêng tư trong CSDL này để lọc nhầm.
+ * D1 chỉ chứa BẢN CÔNG KHAI: SĐT / nhân sự nhập ở studio là để hiện công khai (studio cảnh báo ngay trên form).
+ * Dòng `hien_thi = 0` không bao giờ ra tuyến này.
  *
- * Chưa có dữ liệu (C2 chưa chạy) -> 503 + `x-nguon: trong`: Pages Function hiểu là "lùi về máy chủ cũ", KHÔNG trả danh sách rỗng
- * (rỗng thì trò chơi lùi về `poi.json` tạm - đúng nhưng kém hơn dữ liệu thật đang có ở máy chủ cũ).
+ * Chưa có dữ liệu -> 503 + `x-nguon: trong` (không trả danh sách rỗng): trò chơi lùi về `poi.json` trong gói của nó.
  */
 
 export interface CsdlDoc {

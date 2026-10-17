@@ -29,7 +29,7 @@ const api = async <T>(duong: string, phuongThuc = 'GET', than?: unknown): Promis
   return b.data as T;
 };
 
-interface Toi { email: string; vaiTro: VaiTro[]; chuSoHuu: boolean; dongBo: boolean }
+interface Toi { email: string; vaiTro: VaiTro[]; chuSoHuu: boolean }
 let toi: Toi;
 let quyen: Quyen;
 
@@ -80,7 +80,7 @@ const bang = (cot: string[], dong: Array<Array<Node | string>>): HTMLElement => 
 };
 const nut = (nhan: string, bam: () => void, lop = '') => { const b = tao('button', { type: 'button', textContent: nhan, lop }); b.addEventListener('click', bam); return b; };
 const xacNhan = (cau: string, lam: () => Promise<void>, nhanLuu = 'Xác nhận') => moHop('Xác nhận', tao('p', { textContent: cau }), async () => { await lam(); }, nhanLuu);
-const coTheSua = () => quyen.sua && !toi.dongBo;
+const coTheSua = () => quyen.sua;
 
 // ---------------------------------------------------------------- Địa danh
 interface DiaDanh { ma: string; ten: string; loai: string; viDo: number; kinhDo: number; moTa: string | null; lienKet: string | null; hienThi: number; thuTu: number }
@@ -164,40 +164,45 @@ const veNoiDung = async (khung: HTMLElement) => {
   }
 };
 
-// ---------------------------------------------------------------- Chuyển giao
-const veChuyenGiao = async (khung: HTMLElement) => {
-  const db = await api<{ bat: boolean; lanGhiCuoi: string | null; diaDanh: number; donVi: number }>('dong-bo');
-  const qt = quyen.quanTri;
+// ---------------------------------------------------------------- Sao lưu (từ 17/10/2026 studio là nguồn DUY NHẤT - không còn đồng bộ từ ubnd)
+const taiVe = (ten: string, noiDung: string, kieu = 'application/json') => {
+  const a = tao('a', { href: URL.createObjectURL(new Blob([noiDung], { type: kieu })), download: ten });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+const veSaoLuu = async (khung: HTMLElement) => {
   const chonTep = tao('input', { type: 'file', accept: 'application/json,.json' });
-  chonTep.setAttribute('aria-label', 'Tệp xuất từ quantri./cms/map-3d');
-  const kq = tao('pre', { role: 'status' } as Partial<HTMLPreElement>);
+  chonTep.setAttribute('aria-label', 'Tệp sao lưu dữ liệu trò chơi');
+  const kq = tao('p', { lop: 'tam', role: 'status' } as Partial<HTMLParagraphElement>);
   khung.append(
-    tao('h2', { textContent: 'Chuyển giao từ quantri.xanuicam.vn/cms/map-3d' }),
+    tao('h2', { textContent: 'Sao lưu dữ liệu trò chơi' }),
+    tao('p', { lop: 'tam', textContent: 'Studio là nơi DUY NHẤT sửa địa danh, đơn vị và câu nói của trò chơi (đã tách hẳn khỏi hệ thống điều hành ngày 17/10/2026). Nên tải một bản sao lưu trước mỗi đợt sửa lớn.' }),
     tao('div', { lop: 'o' },
-      tao('p', {}, 'Đồng bộ tự động từ ubnd (15 phút một lượt): ', tao('strong', { textContent: db.bat ? 'ĐANG BẬT' : 'ĐÃ TẮT' })),
-      tao('p', { lop: 'tam', textContent: `Hiện có ${db.diaDanh} địa danh, ${db.donVi} đơn vị. Lần đồng bộ ghi gần nhất: ${db.lanGhiCuoi ?? 'chưa có'} (UTC).` }),
-      tao('p', { lop: 'tam', textContent: db.bat
-        ? 'Trong lúc đồng bộ còn bật, studio chỉ XEM: mọi sửa đổi ở đây sẽ bị lượt đồng bộ sau ghi đè. Cách chuyển giao đúng: (1) ở quantri./cms/map-3d bấm "Tải tệp chuyển sang studio" (lấy cả địa danh đang ẩn); (2) nhập tệp đó ở dưới - đồng bộ tự TẮT. Từ đó sửa ở studio.'
-        : 'Studio là nguồn dữ liệu duy nhất của trò chơi. Bật lại đồng bộ sẽ GHI ĐÈ mọi sửa đổi trong studio bằng dữ liệu từ quantri. trong vòng 15 phút.' }),
-      qt ? tao('div', { lop: 'hang' }, nut(db.bat ? 'Tắt đồng bộ (studio thành nguồn)' : 'Bật lại đồng bộ từ ubnd', () => xacNhan(
-        db.bat ? 'Tắt đồng bộ: từ nay dữ liệu trò chơi chỉ sửa ở studio. Địa danh ĐANG ẨN ở quantri. sẽ không sang được nếu chưa nhập tệp xuất - nên nhập tệp trước.' : 'Bật lại đồng bộ: trong 15 phút tới, mọi sửa đổi trong studio bị thay bằng dữ liệu từ quantri./cms/map-3d.',
-        async () => { await api('dong-bo', 'PUT', { bat: !db.bat }); toi.dongBo = !db.bat; await veLai(); },
-      ), db.bat ? '' : 'nguy')) : null,
+      tao('h3', { textContent: 'Tải bản sao lưu' }),
+      tao('p', { lop: 'tam', textContent: 'Gồm mọi địa danh, đơn vị (cả dòng đang ẩn), nhân sự công khai, câu CSKV và câu mẫu. Gói thế giới có lịch sử riêng ở mục Thế giới.' }),
+      nut('Tải tệp sao lưu (.json)', async () => {
+        try {
+          const d = await api<{ luc: string; diaDanh: unknown[]; donVi: unknown[] }>('xuat');
+          taiVe(`sao-luu-studio-3d-${d.luc.slice(0, 10)}.json`, JSON.stringify(d, null, 1));
+          kq.textContent = `Đã tải: ${d.diaDanh.length} địa danh, ${d.donVi.length} đơn vị.`;
+        } catch (e) { kq.textContent = (e as Error).message; }
+      }, 'chinh'),
     ),
-    qt ? tao('div', { lop: 'o' },
-      tao('h3', { textContent: 'Nhập tệp xuất (thay TOÀN BỘ địa danh, đơn vị, câu nói - rồi tắt đồng bộ)' }),
-      tao('div', { lop: 'hang' }, chonTep, nut('Nhập', async () => {
+    tao('div', { lop: 'o' },
+      tao('h3', { textContent: 'Khôi phục từ tệp sao lưu (thay TOÀN BỘ địa danh, đơn vị, câu nói)' }),
+      tao('div', { lop: 'hang' }, chonTep, nut('Khôi phục', async () => {
         const f = chonTep.files?.[0];
         if (!f) { kq.textContent = 'Chọn tệp .json trước.'; return; }
         let tho: unknown;
         try { tho = JSON.parse(await f.text()); } catch { kq.textContent = 'Tệp không phải JSON hợp lệ.'; return; }
-        xacNhan(`Thay toàn bộ dữ liệu trò chơi bằng tệp "${f.name}"?`, async () => {
+        xacNhan(`Thay toàn bộ dữ liệu trò chơi bằng tệp "${f.name}"? Nên tải một bản sao lưu hiện tại trước.`, async () => {
           const r = await api<{ diaDanh: number; donVi: number; cskv: number; cauMau: number }>('nhap', 'POST', tho);
-          toi.dongBo = false;
           await veLai();
-          hoi('#noi-dung').append(tao('p', { lop: 'tam', role: 'status', textContent: `Đã nhập ${r.diaDanh} địa danh, ${r.donVi} đơn vị, ${r.cskv} câu CSKV, ${r.cauMau} câu mẫu. Đồng bộ đã tắt.` } as Partial<HTMLParagraphElement>));
-        }, 'Nhập');
-      }, 'chinh')), kq) : '',
+          hoi('#noi-dung').append(tao('p', { lop: 'tam', role: 'status', textContent: `Đã khôi phục ${r.diaDanh} địa danh, ${r.donVi} đơn vị, ${r.cskv} câu CSKV, ${r.cauMau} câu mẫu.` } as Partial<HTMLParagraphElement>));
+        }, 'Khôi phục');
+      }, 'nguy')),
+    ),
+    kq,
   );
 };
 
@@ -287,7 +292,7 @@ const MUC: Array<{ ma: string; nhan: string; ve: (k: HTMLElement) => Promise<voi
   { ma: 'dia-danh', nhan: 'Địa danh', ve: veDiaDanh, duoc: () => true },
   { ma: 'don-vi', nhan: 'Cơ quan, đơn vị', ve: veDonVi, duoc: () => true },
   { ma: 'noi-dung', nhan: 'Nội dung trò chơi', ve: veNoiDung, duoc: () => true },
-  { ma: 'chuyen-giao', nhan: 'Chuyển giao', ve: veChuyenGiao, duoc: () => true },
+  { ma: 'sao-luu', nhan: 'Sao lưu', ve: veSaoLuu, duoc: () => quyen.quanTri },
   { ma: 'the-gioi', nhan: 'Thế giới', ve: veTheGioi, duoc: () => quyen.xuatBan },
   { ma: 'giam-sat', nhan: 'Giám sát', ve: veGiamSat, duoc: () => quyen.giamSat },
   { ma: 'nhat-ky', nhan: 'Nhật ký', ve: veNhatKy, duoc: () => quyen.giamSat },
@@ -298,9 +303,7 @@ const veLai = async (): Promise<void> => {
   const muc = MUC.find((m) => m.ma === dangMo && m.duoc()) ?? MUC[0];
   dangMo = muc.ma;
   for (const b of hoi('#the').querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.ma === muc.ma));
-  const canh = hoi('#canh-bao');
-  canh.hidden = !(toi.dongBo && quyen.sua);
-  canh.textContent = 'Đồng bộ tự động từ quantri./cms/map-3d đang BẬT - studio đang ở chế độ chỉ xem. Xem mục Chuyển giao.';
+  hoi('#canh-bao').hidden = true;
   const khung = tao('div');
   try { await muc.ve(khung); } catch (e) { khung.replaceChildren(tao('p', { lop: 'loi', textContent: (e as Error).message })); }
   hoi('#noi-dung').replaceChildren(khung);

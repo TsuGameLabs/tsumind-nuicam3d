@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { docMaToCao, docVe, taoMaToCao, taoVe } from '../../../workers/api/src/ve-phong';
 import { NGUONG_KHOA, xuLyToCao } from '../../../workers/api/src/to-cao';
 import { kyCookie } from '../../../workers/api/src/danh-tinh';
-import type { CsdlGhi, Lenh } from '../../../workers/api/src/dong-bo';
+import type { CsdlGhi, Lenh } from '../../../workers/api/src/csdl';
 import { kiemTin } from '../../../workers/phong/src/loc';
 
 const BI = 'b'.repeat(40);

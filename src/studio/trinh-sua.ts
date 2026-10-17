@@ -3,7 +3,7 @@
  * `WorldPatch`); mỗi lệnh tạo danh sách MỚI (bất biến) nên hoàn tác / làm lại chỉ là di chuyển con trỏ trong lịch sử.
  * Xuất bản = `xuatPatch` (đi qua `diTruPatch` - cùng bộ kiểm với trò chơi, thao tác hỏng không lọt ra ngoài).
  */
-import { diTruPatch, type KieuVung, type SuaDuong, type ThaoTac, type WorldPatch } from '../loi/the-gioi-patch';
+import { diTruPatch, RONG_MAC_DINH, type CapDuong, type KieuVung, type SuaDuong, type ThaoTac, type WorldPatch } from '../loi/the-gioi-patch';
 
 export const KHOA_NHAP = 'ban-do-3d.studio-nhap';
 
@@ -41,9 +41,12 @@ export const themMoHinh = (ds: readonly ThaoTac[], mo: string, x: number, z: num
 export const doiMoHinh = (ds: readonly ThaoTac[], id: string, gt: Partial<Pick<ThaoTacThem, 'x' | 'z' | 'y' | 'xoay' | 'co'>>): ThaoTac[] =>
   ds.map((t) => (t.loai === 'them' && t.id === id ? { ...t, ...Object.fromEntries(Object.entries(gt).map(([k, v]) => [k, Math.round((v as number) * 1000) / 1000])) } : t));
 
-/** Xoá: mô hình THÊM thì bỏ thao tác thêm; đối tượng SINH thì thêm thao tác ẩn (một lần). */
+/** Thao tác TẠO đối tượng (xoá = bỏ thao tác), khác với đối tượng SINH từ dữ liệu mở (xoá = thêm `an`). */
+const LOAI_TAO = new Set<ThaoTac['loai']>(['them', 'them-duong', 'them-nha', 'vung', 'do-cao']);
+
+/** Xoá: đối tượng do studio TẠO thì bỏ thao tác tạo; đối tượng SINH thì thêm thao tác ẩn (một lần). */
 export const xoaDoiTuong = (ds: readonly ThaoTac[], id: string): ThaoTac[] => {
-  if (ds.some((t) => t.loai === 'them' && t.id === id)) return ds.filter((t) => t.id !== id);
+  if (ds.some((t) => LOAI_TAO.has(t.loai) && t.id === id)) return ds.filter((t) => t.id !== id);
   if (ds.some((t) => t.loai === 'an' && t.id === id)) return [...ds];
   return [...ds, { loai: 'an', id }];
 };
@@ -93,4 +96,107 @@ export const duongGanNhat = (duong: ReadonlyArray<{ diem: Array<[number, number]
     }
   });
   return tot;
+};
+
+// ---- Đợt 6 P5: vẽ mới + sửa hình (kiểu iD).
+
+const tron = (v: Array<[number, number]>) => v.map(([x, z]) => [Math.round(x * 100) / 100, Math.round(z * 100) / 100] as [number, number]);
+
+export const themDuongMoi = (ds: readonly ThaoTac[], diem: Array<[number, number]>, cap: CapDuong = 'residential', ten: string | null = null): { ds: ThaoTac[]; id: string } => {
+  const id = `duong-moi-${soLonNhat(ds, 'duong-moi') + 1}`;
+  return { ds: [...ds, { loai: 'them-duong', id, cap, rong: RONG_MAC_DINH[cap], ten, diem: tron(diem) }], id };
+};
+
+export const themNhaMoi = (ds: readonly ThaoTac[], vong: Array<[number, number]>, cao = 4.5, kieuNha: 'nha' | 'chua' = 'nha'): { ds: ThaoTac[]; id: string } => {
+  const id = `nha-moi-${soLonNhat(ds, 'nha-moi') + 1}`;
+  return { ds: [...ds, { loai: 'them-nha', id, kieuNha, cao, vong: tron(vong) }], id };
+};
+
+type CoHinh = Extract<ThaoTac, { loai: 'them-duong' | 'them-nha' | 'vung' }>;
+/** Thay HÌNH (đỉnh) của đường mới / nhà mới / vùng - giữ nguyên vị trí trong danh sách để thứ tự áp không đổi. */
+export const thayHinh = (ds: readonly ThaoTac[], id: string, hinh: Array<[number, number]>): ThaoTac[] =>
+  ds.map((t) => {
+    if (t.id !== id) return t;
+    if (t.loai === 'them-duong') return hinh.length >= 2 ? { ...t, diem: tron(hinh) } : t;
+    if (t.loai === 'them-nha' || t.loai === 'vung') return hinh.length >= 3 ? { ...t, vong: tron(hinh) } : t;
+    return t;
+  });
+
+/** Ghi thuộc tính của đối tượng do studio tạo (đường mới / nhà mới / vùng / mô hình). Trường lạ bị bỏ qua lúc xuất (diTruPatch). */
+export const suaThuocTinh = (ds: readonly ThaoTac[], id: string, gt: Record<string, unknown>): ThaoTac[] =>
+  ds.map((t) => (t.id === id && LOAI_TAO.has(t.loai) ? ({ ...t, ...gt, loai: t.loai, id: t.id } as ThaoTac) : t));
+
+export const hinhCua = (t: ThaoTac | undefined): Array<[number, number]> | null =>
+  !t ? null : t.loai === 'them-duong' ? t.diem : t.loai === 'them-nha' || t.loai === 'vung' ? t.vong : null;
+export const coHinh = (t: ThaoTac | undefined): t is CoHinh => Boolean(hinhCua(t));
+
+/**
+ * SỬA HÌNH ĐƯỜNG SINH: đường từ OSM không có thao tác "đổi hình" - ẩn bản gốc + thêm bản sao `them-duong` mang đủ thuộc tính (kể cả
+ * thuộc tính đã sửa). Từ đó kéo đỉnh bản sao như đường vẽ mới. Hoàn tác = một bước (cả hai thao tác trong một lần).
+ */
+export const saoDuongSinh = (ds: readonly ThaoTac[], goc: { id: string; cap: string; rong: number; ten: string | null; diem: Array<[number, number]>; mat?: SuaDuong['mat']; tocDo?: number; motChieu?: boolean }): { ds: ThaoTac[]; id: string } => {
+  const cap = (goc.cap in RONG_MAC_DINH ? goc.cap : 'residential') as CapDuong;
+  const r = themDuongMoi(ds.some((t) => t.loai === 'an' && t.id === goc.id) ? ds : [...ds, { loai: 'an', id: goc.id }], goc.diem, cap, goc.ten);
+  return {
+    id: r.id,
+    ds: suaThuocTinh(r.ds, r.id, { rong: goc.rong, ...(goc.mat ? { mat: goc.mat } : {}), ...(goc.tocDo ? { tocDo: goc.tocDo } : {}), ...(goc.motChieu !== undefined ? { motChieu: goc.motChieu } : {}) }),
+  };
+};
+
+/** Bỏ MỌI thao tác của một đối tượng (hoàn từng mục trong danh sách thay đổi). */
+export const hoanDoiTuong = (ds: readonly ThaoTac[], id: string): ThaoTac[] => ds.filter((t) => t.id !== id);
+
+export const NHAN_LOAI: Record<ThaoTac['loai'], string> = {
+  an: 'Ẩn đối tượng', 'sua-nha': 'Sửa nhà', 'sua-duong': 'Sửa đường', them: 'Đặt mô hình', 'do-cao': 'Nét địa hình', vung: 'Vùng',
+  'them-duong': 'Đường mới', 'them-nha': 'Nhà mới',
+};
+/** Danh sách thay đổi (mỗi đối tượng một dòng - thao tác cuối cùng quyết định nhãn). */
+export const tomTatThayDoi = (ds: readonly ThaoTac[]): Array<{ id: string; loai: ThaoTac['loai']; nhan: string; soThaoTac: number }> => {
+  const m = new Map<string, { id: string; loai: ThaoTac['loai']; nhan: string; soThaoTac: number }>();
+  for (const t of ds) {
+    const cu = m.get(t.id);
+    const ten = t.loai === 'them' ? ` "${t.mo}"` : t.loai === 'them-duong' && t.ten ? ` "${t.ten}"` : '';
+    m.set(t.id, { id: t.id, loai: t.loai, nhan: `${NHAN_LOAI[t.loai]}${ten}`, soThaoTac: (cu?.soThaoTac ?? 0) + 1 });
+  }
+  return [...m.values()];
+};
+
+// ---- Đợt 6 P7: bản nháp DỰA TRÊN bản đang phát hành (như iD tải dữ liệu máy chủ rồi sửa chồng lên).
+// Trước đợt 6, nháp tách rời: ai mở studio ở máy khác (nháp trống) rồi xuất bản là XOÁ SẠCH mọi sửa đổi đã phát hành.
+
+export const KHOA_GOC = 'ban-do-3d.studio-goc';
+export type ThayDoi = { id: string; kieu: 'moi' | 'doi' | 'bo'; nhan: string };
+
+/** Chênh lệch nháp so với gói gốc, theo từng đối tượng: mới / đổi / bỏ. Thứ tự: theo nháp, rồi các mục bị bỏ. */
+export const soSanhGoi = (goc: readonly ThaoTac[], nhap: readonly ThaoTac[]): ThayDoi[] => {
+  const nhom = (ds: readonly ThaoTac[]) => {
+    const m = new Map<string, string[]>();
+    for (const t of ds) (m.get(t.id) ?? m.set(t.id, []).get(t.id)!).push(JSON.stringify(t));
+    return m;
+  };
+  const a = nhom(goc); const b = nhom(nhap);
+  const nhan = new Map(tomTatThayDoi([...goc, ...nhap]).map((x) => [x.id, x.nhan]));
+  const ra: ThayDoi[] = [];
+  for (const [id, v] of b) {
+    const cu = a.get(id);
+    if (!cu) ra.push({ id, kieu: 'moi', nhan: nhan.get(id) ?? id });
+    else if (cu.join('\n') !== v.join('\n')) ra.push({ id, kieu: 'doi', nhan: nhan.get(id) ?? id });
+  }
+  for (const id of a.keys()) if (!b.has(id)) ra.push({ id, kieu: 'bo', nhan: nhan.get(id) ?? id });
+  return ra;
+};
+
+/** Hoàn MỘT đối tượng về như gói gốc (bỏ thao tác trong nháp, chép lại thao tác của gốc nếu có). */
+export const hoanVeGoc = (goc: readonly ThaoTac[], nhap: readonly ThaoTac[], id: string): ThaoTac[] => [...nhap.filter((t) => t.id !== id), ...goc.filter((t) => t.id === id)];
+
+export const docGoc = (kho: Pick<Storage, 'getItem'> | null): { bam: string | null; ds: ThaoTac[] } | null => {
+  try {
+    const v = JSON.parse(kho?.getItem(KHOA_GOC) ?? 'null') as { bam?: unknown; patch?: unknown } | null;
+    if (!v || typeof v !== 'object') return null;
+    const p = v.patch ? diTruPatch(v.patch) : null;
+    return { bam: typeof v.bam === 'string' ? v.bam : null, ds: p ? Object.values(p.patch.o).flat() : [] };
+  } catch { return null; }
+};
+export const luuGoc = (kho: Pick<Storage, 'setItem'> | null, bam: string | null, ds: readonly ThaoTac[]): void => {
+  try { kho?.setItem(KHOA_GOC, JSON.stringify({ bam, patch: xuatPatch(ds).patch })); } catch { /* riêng tư / đầy */ }
 };

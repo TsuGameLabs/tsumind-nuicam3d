@@ -2,16 +2,17 @@
  * STUDIO (đợt 4, Phase C3) - tuyến quản trị của `ubnd-3d-studio`. Chỉ tới được qua service binding từ Pages Function của studio
  * (Worker không mở workers.dev); danh tính = JWT Cloudflare Access (`access.ts`), quyền = vai trò trong D1 (`studio_vai_tro`).
  *
- *   GET    /api/studio/toi                      -> { email, vaiTro[], chuSoHuu, dongBo }
+ *   GET    /api/studio/toi                      -> { email, vaiTro[], chuSoHuu }
  *   GET    /api/studio/dia-danh                 -> mọi địa danh (cả đang ẩn)            [mọi vai trò]
- *   POST   /api/studio/dia-danh                 -> tạo                                  [quan-tri, bien-tap; đồng bộ phải TẮT]
+ *   POST   /api/studio/dia-danh                 -> tạo                                  [quan-tri, bien-tap]
  *   PUT    /api/studio/dia-danh/:ma             -> sửa                                  [như trên]
  *   DELETE /api/studio/dia-danh/:ma             -> xoá                                  [như trên]
  *   GET/POST /api/studio/don-vi, PUT/DELETE /api/studio/don-vi/:ma  (kèm nhân sự)       [như trên]
  *   GET    /api/studio/cau-hinh, PUT /api/studio/cau-hinh/:khoa (cskv | cau_mau)       [như trên]
- *   GET    /api/studio/dong-bo, PUT {bat}       -> cron kéo từ quantri./cms/map-3d      [quan-tri]
- *   POST   /api/studio/nhap                     -> nhập tệp xuất từ quantri. (thay toàn bộ, TẮT đồng bộ) [quan-tri]
- *   GET    /api/studio/the-gioi, POST {patch, ghiChu}, POST /api/studio/the-gioi/:bam/moi-nhat  [quan-tri, xuat-ban]
+ *   GET    /api/studio/xuat                     -> tệp sao lưu (địa danh, đơn vị, câu nói - cả dòng ẩn)   [quan-tri]
+ *   POST   /api/studio/nhap                     -> khôi phục từ tệp sao lưu (thay TOÀN BỘ)                 [quan-tri]
+ *   GET    /api/studio/the-gioi, GET /api/studio/the-gioi/:bam, POST {patch, ghiChu, goc, ghiDe?}, POST /api/studio/the-gioi/:bam/moi-nhat  [quan-tri, xuat-ban]
+ *          (CHỐNG GHI ĐÈ: `goc` = mã gói bản nháp dựa trên; khác gói đang dùng -> 409 trừ khi `ghiDe: true`)
  *   GET    /api/studio/to-cao, GET /api/studio/khang-nghi, PUT /api/studio/khang-nghi/:id, PUT /api/studio/thiet-bi/:id/khoa [quan-tri, giam-sat]
  *   GET    /api/studio/nhat-ky?truoc=<id>       -> 100 dòng                             [quan-tri, giam-sat]
  *   GET    /api/studio/nguoi-dung, PUT /api/studio/nguoi-dung/:email {vaiTro[]}           [quan-tri]
@@ -20,10 +21,9 @@
  * Chống CSRF: tuyến ghi đòi `x-studio: 1` + `content-type: application/json` (hai header không "đơn giản" -> trình duyệt phải hỏi
  * CORS trước, mà studio không trả CORS cho ai) - cookie `CF_Authorization` của Access không giúp được trang lạ.
  *
- * Luật chuyển giao: khi cron đồng bộ từ ubnd còn BẬT, sửa địa danh / đơn vị / câu nói ở đây bị từ chối 409 (lượt cron kế tiếp sẽ ghi
- * đè và cán bộ mất công). Quản trị tắt đồng bộ (hoặc nhập tệp xuất) = từ đó studio là nguồn duy nhất.
+ * Từ 17/10/2026 (phase C4) studio là nơi DUY NHẤT sửa dữ liệu trò chơi - không còn đồng bộ nào từ máy chủ UBND.
  */
-import type { CsdlGhi, Lenh } from './dong-bo';
+import type { CsdlGhi, Lenh } from './csdl';
 import { kiemJwtAccess, type CauHinhAccess, type LayKhoa } from './access';
 import { diTruPatch } from '../../../src/loi/the-gioi-patch';
 
@@ -147,11 +147,11 @@ const lenhDonVi = (ma: string, d: DonViGhi, moi: boolean): Lenh[] => [
   ...d.nhanSu.map((n, k): Lenh => ({ sql: 'INSERT INTO nhan_su (don_vi_ma, ho_ten, chuc_vu, sdt, thu_tu) VALUES (?1, ?2, ?3, ?4, ?5)', thamSo: [ma, n.hoTen, n.chucVu, n.sdt, k] })),
 ];
 
-/** Tệp xuất từ `quantri./cms/map-3d` (nút "Tải tệp chuyển sang studio"). Dòng hỏng -> báo đúng vị trí, KHÔNG nhập nửa vời. */
+/** Tệp sao lưu (`GET /api/studio/xuat`, cùng định dạng tệp chuyển giao từ quantri. ngày 17/10). Dòng hỏng -> báo đúng vị trí, KHÔNG nhập nửa vời. */
 export interface TepNhap { diaDanh: Array<DiaDanhGhi & { ma: string }>; donVi: Array<DonViGhi & { ma: string }>; cskv: string[]; cauMau: string[] }
 export const docTepNhap = (tho: unknown): TepNhap => {
   const t = tho as Record<string, unknown> | null;
-  if (!t || typeof t !== 'object' || t.phienBan !== 1 || !Array.isArray(t.diaDanh) || !Array.isArray(t.donVi)) throw new LoiNhap('Không phải tệp xuất của quantri./cms/map-3d (phienBan 1).');
+  if (!t || typeof t !== 'object' || t.phienBan !== 1 || !Array.isArray(t.diaDanh) || !Array.isArray(t.donVi)) throw new LoiNhap('Không phải tệp sao lưu dữ liệu trò chơi (phienBan 1).');
   if (!t.diaDanh.length) throw new LoiNhap('Tệp không có địa danh nào - không nhập (tránh xoá trắng dữ liệu).');
   const ma = (x: unknown, vt: string): string => { const s = chu(x, 200, true, `Mã ${vt}`)!; if (!/^[a-z0-9][a-z0-9._-]*$/i.test(s)) throw new LoiNhap(`Mã ${vt} không hợp lệ.`); return s; };
   const trung = new Set<string>();
@@ -169,8 +169,7 @@ export const loNhap = (d: TepNhap, nguoi: string): Lenh[] => [
   ...d.diaDanh.map((x) => lenhDiaDanh(x.ma, x, true)),
   ...d.donVi.flatMap((x) => lenhDonVi(x.ma, x, true)),
   ...KHOA_CAU_HINH.map((k): Lenh => { const v = k === 'cskv' ? d.cskv : d.cauMau; return v.length ? capCauHinh(k, JSON.stringify(v)) : { sql: 'DELETE FROM cau_hinh WHERE khoa = ?1', thamSo: [k] }; }),
-  capCauHinh('dong_bo_tu_ubnd', '0'),
-  ghiNhatKy(nguoi, 'nhap-tu-quantri', 'cong-khai', { diaDanh: d.diaDanh.length, donVi: d.donVi.length, cskv: d.cskv.length, cauMau: d.cauMau.length }),
+  ghiNhatKy(nguoi, 'khoi-phuc-tu-tep', 'cong-khai', { diaDanh: d.diaDanh.length, donVi: d.donVi.length, cskv: d.cskv.length, cauMau: d.cauMau.length }),
 ];
 
 /** SHA-256 hex của chuỗi - mã băm gói thế giới (trò chơi dùng làm ETag). */
@@ -198,21 +197,17 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
   if (m !== 'GET' && (req.headers.get('x-studio') !== '1' || !(req.headers.get('content-type') ?? '').startsWith('application/json'))) return loi(403, 'Yêu cầu ghi không hợp lệ.');
   const can = (ds: readonly VaiTroStudio[]): Response | null => (giayChoPhep(vaiTro, ds) ? null : loi(403, 'Vai trò của bạn không làm được thao tác này.'));
   const than = async (): Promise<Record<string, unknown>> => { try { const v = await req.json(); return v && typeof v === 'object' ? v as Record<string, unknown> : {}; } catch { return {}; } };
-  const dongBoBat = async (): Promise<boolean> => (await db.tatCa<{ g: string }>("SELECT gia_tri AS g FROM cau_hinh WHERE khoa = 'dong_bo_tu_ubnd'"))[0]?.g !== '0';
-  const chanKhiDongBo = async (): Promise<Response | null> => ((await dongBoBat())
-    ? loi(409, 'Dữ liệu còn đang đồng bộ tự động từ quantri./cms/map-3d (15 phút một lượt) - sửa ở đây sẽ bị ghi đè. Quản trị vào mục Chuyển giao để tắt đồng bộ trước.')
-    : null);
   const p = url.pathname.slice('/api/studio/'.length).split('/').map(decodeURIComponent);
 
   try {
-    if (p[0] === 'toi' && m === 'GET') return ok({ email: ai.email, vaiTro, chuSoHuu: laChu, dongBo: await dongBoBat() });
+    if (p[0] === 'toi' && m === 'GET') return ok({ email: ai.email, vaiTro, chuSoHuu: laChu });
 
     // ---- Địa danh
     if (p[0] === 'dia-danh') {
       if (m === 'GET' && p.length === 1) {
         return ok(await db.tatCa('SELECT ma, ten, loai, vi_do AS viDo, kinh_do AS kinhDo, mo_ta AS moTa, lien_ket AS lienKet, hien_thi AS hienThi, thu_tu AS thuTu, cap_nhat_luc AS capNhatLuc FROM dia_danh ORDER BY thu_tu, ten'));
       }
-      const c = can(SUA) ?? (await chanKhiDongBo()); if (c) return c;
+      const c = can(SUA); if (c) return c;
       if (m === 'POST' && p.length === 1) {
         const d = docDiaDanh(await than()); const ma = maMoi('st');
         await db.chayLo([lenhDiaDanh(ma, d, true), ghiNhatKy(ai.email, 'tao-dia-danh', ma, d)]);
@@ -235,7 +230,7 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
         const ns = await db.tatCa<{ dv: string; hoTen: string; chucVu: string | null; sdt: string | null }>('SELECT don_vi_ma AS dv, ho_ten AS hoTen, chuc_vu AS chucVu, sdt FROM nhan_su ORDER BY thu_tu, id');
         return ok(dv.map((d) => ({ ...d, nhanSu: ns.filter((n) => n.dv === d.ma).map(({ dv: _b, ...n }) => n) })));
       }
-      const c = can(SUA) ?? (await chanKhiDongBo()); if (c) return c;
+      const c = can(SUA); if (c) return c;
       if (m === 'POST' && p.length === 1) {
         const d = docDonVi(await than()); const ma = maMoi('dvs');
         await db.chayLo([...lenhDonVi(ma, d, true), ghiNhatKy(ai.email, 'tao-don-vi', ma, { ...d, nhanSu: d.nhanSu.length })]);
@@ -259,7 +254,7 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
         return ok({ cskv: doc('cskv'), cauMau: doc('cau_mau') });
       }
       if (m === 'PUT' && p.length === 2) {
-        const c = can(SUA) ?? (await chanKhiDongBo()); if (c) return c;
+        const c = can(SUA); if (c) return c;
         const khoa = trongDs(p[1], KHOA_CAU_HINH, 'Khoá cấu hình');
         const ds = docCau((await than()).giaTri);
         await db.chayLo([ds.length ? capCauHinh(khoa, JSON.stringify(ds)) : { sql: 'DELETE FROM cau_hinh WHERE khoa = ?1', thamSo: [khoa] }, ghiNhatKy(ai.email, 'sua-cau-hinh', khoa, { soCau: ds.length })]);
@@ -267,19 +262,20 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
       }
     }
 
-    // ---- Chuyển giao: đồng bộ từ ubnd + nhập tệp xuất
-    if (p[0] === 'dong-bo' && p.length === 1) {
-      if (m === 'GET') {
-        const ds = await db.tatCa<{ khoa: string; g: string; luc: string }>("SELECT khoa, gia_tri AS g, cap_nhat_luc AS luc FROM cau_hinh WHERE khoa IN ('dong_bo_tu_ubnd', 'dong_bo_bam')");
-        const [dem] = await db.tatCa<{ dd: number; dv: number }>('SELECT (SELECT COUNT(*) FROM dia_danh) AS dd, (SELECT COUNT(*) FROM don_vi) AS dv');
-        return ok({ bat: ds.find((x) => x.khoa === 'dong_bo_tu_ubnd')?.g !== '0', lanGhiCuoi: ds.find((x) => x.khoa === 'dong_bo_bam')?.luc ?? null, diaDanh: dem?.dd ?? 0, donVi: dem?.dv ?? 0 });
-      }
-      if (m === 'PUT') {
-        const c = can(QUAN_TRI); if (c) return c;
-        const bat = (await than()).bat === true;
-        await db.chayLo([capCauHinh('dong_bo_tu_ubnd', bat ? '1' : '0'), ghiNhatKy(ai.email, bat ? 'bat-dong-bo' : 'tat-dong-bo', 'cong-khai', undefined)]);
-        return ok({ bat });
-      }
+    // ---- Sao lưu: xuất / khôi phục dữ liệu nội dung (không gồm gói thế giới - nó có lịch sử riêng ở mục Thế giới).
+    if (p[0] === 'xuat' && p.length === 1 && m === 'GET') {
+      const c = can(QUAN_TRI); if (c) return c;
+      const dd = await db.tatCa<Record<string, unknown> & { hienThi: number }>('SELECT ma, ten, loai, vi_do AS viDo, kinh_do AS kinhDo, mo_ta AS moTa, lien_ket AS lienKet, hien_thi AS hienThi FROM dia_danh ORDER BY thu_tu, ten');
+      const dv = await db.tatCa<Record<string, unknown> & { ma: string; hienThi: number }>('SELECT ma, ten, loai, kieu, dia_chi AS diaChi, gio_lam_viec AS gioLamViec, vi_do AS viDo, kinh_do AS kinhDo, mo_ta AS moTa, sdt, hien_thi AS hienThi FROM don_vi ORDER BY thu_tu, ten');
+      const ns = await db.tatCa<{ dv: string; hoTen: string; chucVu: string | null; sdt: string | null }>('SELECT don_vi_ma AS dv, ho_ten AS hoTen, chuc_vu AS chucVu, sdt FROM nhan_su ORDER BY thu_tu, id');
+      const ch = await db.tatCa<{ khoa: string; g: string }>("SELECT khoa, gia_tri AS g FROM cau_hinh WHERE khoa IN ('cskv', 'cau_mau')");
+      const cau = (k: string): string[] => { try { const v = JSON.parse(ch.find((x) => x.khoa === k)?.g ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+      return ok({
+        phienBan: 1, nguon: 'studio3d', luc: new Date(bayGio).toISOString(),
+        diaDanh: dd.map((x) => ({ ...x, hienThi: x.hienThi === 1 })),
+        donVi: dv.map((x) => ({ ...x, hienThi: x.hienThi === 1, nhanSu: ns.filter((n) => n.dv === x.ma).map(({ dv: _b, ...n }) => n) })),
+        cskv: cau('cskv'), cauMau: cau('cau_mau'),
+      });
     }
     if (p[0] === 'nhap' && p.length === 1 && m === 'POST') {
       const c = can(QUAN_TRI); if (c) return c;
@@ -300,13 +296,23 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
         const noiDung = JSON.stringify(kq.patch);
         if (noiDung.length > 2_000_000) return loi(413, 'Gói thế giới quá 2 MB.');
         const bam = (await sha256(noiDung)).slice(0, 32);
-        const ghiChu = chu(b.ghiChu, 300, false, 'Ghi chú');
+        const ghiChu = chu(b.ghiChu, 300, true, 'Ghi chú phiên bản');
+        const [dang] = await db.tatCa<{ bam: string; nguoi: string; luc: string }>('SELECT bam, nguoi, xuat_ban_luc AS luc FROM goi_the_gioi WHERE moi_nhat = 1 LIMIT 1');
+        const goc = typeof b.goc === 'string' && b.goc ? b.goc : null;
+        if (dang && dang.bam !== goc && b.ghiDe !== true) {
+          return new Response(JSON.stringify({ status: 'error', message: `${dang.nguoi} đã xuất bản lúc ${dang.luc} (UTC) sau khi bạn bắt đầu bản nháp - xuất bản bây giờ sẽ THAY bản đó. Tải bản đang phát hành vào nháp để gộp, hoặc xác nhận ghi đè.`, dangDung: dang }), { status: 409, headers: HDR });
+        }
         await db.chayLo([
           { sql: 'UPDATE goi_the_gioi SET moi_nhat = 0 WHERE moi_nhat = 1', thamSo: [] },
           { sql: 'INSERT INTO goi_the_gioi (bam, noi_dung, nguoi, ghi_chu, moi_nhat) VALUES (?1, ?2, ?3, ?4, 1) ON CONFLICT (bam) DO UPDATE SET moi_nhat = 1', thamSo: [bam, noiDung, ai.email, ghiChu] },
           ghiNhatKy(ai.email, 'xuat-ban-the-gioi', bam, { co: noiDung.length, ghiChu }),
         ]);
         return ok({ bam }, 201);
+      }
+      if (m === 'GET' && p.length === 2) {
+        const [g] = await db.tatCa<{ bam: string; noiDung: string; moiNhat: number }>('SELECT bam, noi_dung AS noiDung, moi_nhat AS moiNhat FROM goi_the_gioi WHERE bam = ?1', p[1]);
+        if (!g) return loi(404, 'Không có gói này.');
+        return ok({ bam: g.bam, moiNhat: g.moiNhat === 1, patch: JSON.parse(g.noiDung) });
       }
       if (m === 'POST' && p.length === 3 && p[2] === 'moi-nhat') {
         const [co] = await db.tatCa<{ bam: string }>('SELECT bam FROM goi_the_gioi WHERE bam = ?1', p[1]);

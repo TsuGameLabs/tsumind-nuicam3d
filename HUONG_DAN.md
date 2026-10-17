@@ -76,30 +76,31 @@ Mở `https://3d.xanuicam.vn/tham-quan.html?kiosk=1`. Không ai chạm 60 giây 
 dừng để họ tự điều khiển. Đổi thời gian chờ bằng `&cho=<giây>` (3 - 600). Ở chế độ này trang không mở hướng dẫn và màn tạo
 nhân vật lúc vào, và không ghi nhớ vị trí (người sau luôn bắt đầu ở trụ sở). Thêm `&lang=en` cho giao diện tiếng Anh.
 
-## 3. Cán bộ quản trị nội dung
+## 3. Cán bộ quản trị nội dung - studio3d.xanuicam.vn
 
-Mọi thứ người dân đọc được về địa danh nằm ở **quantri.xanuicam.vn -> CMS -> Bản đồ 3D** (`/cms/map-3d`, repo `xanuicam/ubnd`):
+Từ 17/10/2026 trò chơi là project ĐỘC LẬP: mọi nội dung sửa ở **studio3d.xanuicam.vn** (đăng nhập bằng mã gửi qua email -
+Cloudflare Access; cấp quyền ở mục Người dùng). Trang `quantri.xanuicam.vn/cms/map-3d` của hệ thống điều hành ĐÃ GỠ. Dựng / cấp
+quyền studio: `docs/HUONG_DAN_STUDIO_C3.md`.
 
-1. 26 địa danh nạp sẵn từ OpenStreetMap mang cảnh báo "chưa rà soát". Mở từng dòng: sửa tên cho đúng tên gọi địa phương, chọn
-   loại, kiểm toạ độ, viết đoạn giới thiệu (chữ trơn), dán liên kết bài viết trên thongtin. nếu có, rồi lưu.
-2. Địa danh sai hoặc không nên hiện (nhà dân, khu vực nhạy cảm - mục 11.1): ẩn hoặc xoá.
-3. Thêm địa danh mới: nhập vĩ độ / kinh độ (lấy bằng điện thoại tại chỗ là chính xác nhất).
-4. Thay đổi hiện trên bản đồ 3D ở lượt tải trang kế tiếp, không cần phát hành lại. Nếu máy chủ hỏng, bản đồ tự lùi về danh
-   sách dự phòng trong kho (`public/data/poi.json`).
-5. **Cơ quan, đơn vị** (thẻ "Cơ quan, đơn vị (từ Bản đồ)" của cùng trang, từ 13/10/2026): danh sách lấy thẳng từ **Bản đồ đơn vị**
-   (`/cms/ban-do`) - sửa tên, địa chỉ, toạ độ, giờ làm việc, danh bạ ở ĐÓ, không nhập lại. Ở thẻ này mỗi đơn vị có ba công tắc:
-   - *Hiện trên bản đồ 3D*: tắt thì đơn vị rút khỏi 3D (vẫn còn trên bản đồ 2D).
-   - *Hiện số điện thoại*: mặc định TẮT. Bật thì số điện thoại của đơn vị hiện công khai trên 3d.xanuicam.vn.
-   - *Hiện danh bạ*: mặc định TẮT. Bật thì hiện tên, chức vụ, số của NHỮNG NGƯỜI ĐÃ TÍCH "công khai" ở Bản đồ đơn vị - người chưa
-     tích không bao giờ hiện, dù công tắc này bật.
-   Chọn **kiểu công trình** (trụ sở, công an, y tế, trường học, chợ, chùa Khmer, chùa, khác) để bản đồ dựng đúng mẫu nhà; để "Tự
-   đoán" thì máy chủ đoán theo tên. Đơn vị đang ẩn ở Bản đồ đơn vị hoặc chưa có toạ độ không lên 3D - trang ghi rõ lý do.
-6. Các dòng địa danh trước đây nhập tay cho trụ sở, công an, trạm y tế, ban ấp... nay TRÙNG với đơn vị: bản đồ tự chỉ hiện đơn vị.
-   Có thể xoá các dòng nhập tay đó ở thẻ "Địa danh du lịch" cho gọn (không bắt buộc).
+**Trang quản trị** (`/`): Địa danh · Cơ quan, đơn vị (kèm nhân sự) · Nội dung trò chơi (câu CSKV, câu mẫu) · Sao lưu (tải / khôi phục
+tệp JSON) · Thế giới (lịch sử xuất bản, quay lại bản cũ) · Giám sát (tố cáo, khoá thiết bị, kháng nghị) · Nhật ký · Người dùng.
+Số điện thoại và nhân sự nhập ở studio HIỆN CÔNG KHAI - chỉ nhập số cơ quan và người đã đồng ý.
 
-7. **Nội dung trò chơi** (thẻ cùng trang, từ 15/10/2026): câu cán bộ CSKV nói với người chơi và bảng câu mẫu người chơi dùng để chào
-   nhau - mỗi dòng một câu, tối đa 30 câu, mỗi câu 300 ký tự. Đã nhập thì danh sách này THAY HẲN bộ câu mặc định (bộ mặc định của
-   CSKV kết thúc bằng "Tính năng này đang được xây dựng và phát triển." - muốn giữ câu đó thì chép lại). Để trống = dùng bộ mặc định.
+**World Editor** (`/studio.html`, nút "World Editor") - sửa bản đồ kiểu iD / JOSM:
+
+1. **Di chuyển bản đồ**: kéo chuột TRÁI để dời, chuột PHẢI (hoặc Ctrl + kéo) để xoay / nghiêng, cuộn để phóng theo con trỏ;
+   mũi tên để dời, N về hướng Bắc, D đổi 2D / 3D, G "nhìn mặt đất" (đứng ở độ cao mắt người, W/A/S/D để đi). Ô tìm kiếm nhận tên
+   địa danh, tên đường hoặc toạ độ `10.49, 105.02`. Bản đồ nhỏ góc dưới: bấm để bay tới.
+2. **Vẽ** (thanh trên hoặc phím 1-6): Điểm (địa danh mới - lưu thẳng máy chủ), Đường (bấm từng điểm, Enter để xong; tự bám vào
+   đường có sẵn, giữ Alt để tắt), Vùng, Nhà (bấm các góc; tự vuông góc - phím Q), Mô hình 3D, Bút địa hình.
+3. **Sửa**: bấm một đối tượng -> bảng trái hiện thuộc tính (loại, tên, bề rộng, mặt đường, tốc độ, một chiều; chiều cao / số tầng
+   của nhà...) và số đo (dài, diện tích). Kéo đỉnh trắng để sửa hình, kéo chấm xám giữa cạnh để thêm đỉnh, bấm đỉnh rồi Delete để
+   xoá đỉnh. Đường từ OpenStreetMap: "Sửa hình dạng" tạo bản sao sửa được (bản gốc ẩn). Ghim địa danh: kéo để dời.
+4. **Kiểm**: bảng Vấn đề (phím I) - lỗi đỏ (đường quá ngắn, nhà tự cắt / quá nhỏ) CHẶN xuất bản; cảnh báo vàng (đường cụt, nhà lấn
+   đường, chồng nhà, ngoài xã) chỉ nhắc. Bấm một dòng để bay tới.
+5. **Xuất bản** (Ctrl+S): bản nháp bắt đầu TỪ bản đang phát hành và tự lưu trên máy; bảng Thay đổi (phím C) liệt kê mới / đổi /
+   bỏ, "Hoàn" từng mục. Xuất bản cần ghi chú; nếu có người khác vừa xuất bản, studio báo và hỏi trước khi ghi đè. Trò chơi nhận bản
+   mới trong tối đa 5 phút; quay lại bản cũ ở trang quản trị, mục Thế giới.
 
 ## 4. Người phát triển
 

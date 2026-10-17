@@ -1,4 +1,4 @@
-/** Đợt 4, Phase C1: Worker API + D1 (hợp đồng phản hồi y hệt máy chủ UBND), Pages Function lùi về máy chủ cũ, migration bất biến. */
+/** Đợt 4, Phase C1: Worker API + D1, Pages Function chỉ tới Worker (C4 bỏ lối lùi về máy chủ UBND), migration bất biến. */
 import { describe, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -64,12 +64,12 @@ describe('Pages Function', () => {
     expect(f).not.toHaveBeenCalled();
     f.mockRestore();
   });
-  it('Worker trống / ném lỗi / không có binding: lùi về api.xanuicam.vn với đúng tham số kem', async () => {
+  it('Worker trống / ném lỗi / không có binding: 503, KHÔNG gọi máy chủ nào khác (tách hẳn khỏi ubnd từ 17/10)', async () => {
     for (const env of [{ API: { fetch: (req: Request) => xuLy(req, csdl({ dd: [] })) } }, { API: { fetch: async () => { throw new Error('x'); } } }, {}]) {
-      const f = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"data":[]}', { status: 200 }));
+      const f = vi.spyOn(globalThis, 'fetch');
       const r = await onRequest(ctx(env));
-      expect(r.headers.get('x-nguon')).toBe('ubnd');
-      expect(f.mock.calls[0][0]).toBe('https://api.xanuicam.vn/api/ban-do-3d/public?kem=don-vi');
+      expect(r.status).toBe(503);
+      expect(f).not.toHaveBeenCalled();
       f.mockRestore();
     }
   });

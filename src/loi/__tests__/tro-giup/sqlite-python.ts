@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { CsdlGhi, Lenh } from '../../../../workers/api/src/dong-bo';
+import type { CsdlGhi, Lenh } from '../../../../workers/api/src/csdl';
 
 const PY = `
 import json, sqlite3, sys

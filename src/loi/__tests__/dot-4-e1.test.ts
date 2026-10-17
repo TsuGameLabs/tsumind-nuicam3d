@@ -1,7 +1,7 @@
 /** Đợt 4, Phase E1: danh tính khách (thiết bị) + đăng nhập Google trên Worker - cookie ký HMAC, chống CSRF, PKCE + state. */
 import { describe, expect, it } from 'vitest';
 import { docCookie, kyCookie, locTenThietBi, xuLyDanhTinh } from '../../../workers/api/src/danh-tinh';
-import type { CsdlGhi, Lenh } from '../../../workers/api/src/dong-bo';
+import type { CsdlGhi, Lenh } from '../../../workers/api/src/csdl';
 // @ts-expect-error tệp JS của Pages Function
 import { onRequest } from '../../../functions/api/[[path]].js';
 

@@ -1,10 +1,10 @@
 # CLAUDE.md - trò chơi 3D xã Núi Cấm (`3d.xanuicam.vn`)
 
 Repo ĐỘC LẬP `xanuicam/ban-do-3d` (private), tách hẳn khỏi codebase điều hành `xanuicam/ubnd` (`~/projects/ubnd`).
-Mọi mã, tài nguyên, công cụ dựng, kế hoạch và nhật ký của trò chơi nằm Ở ĐÂY. Repo ubnd chỉ còn phần NỘI DUNG do cán bộ
-quản trị: trang `quantri.xanuicam.vn/cms/map-3d` + tuyến `GET /api/ban-do-3d/public` (migration 223/224/227) - trò chơi đọc
-gián tiếp qua Worker `ban-do-3d-api` (D1, cron đồng bộ 15 phút). Cắt hẳn phần đó (phase C4) chỉ làm SAU khi studio C3
-(đã có mã từ 17/10/2026) chạy ổn >= 7 ngày kể từ lúc chuyển giao dữ liệu.
+Mọi mã, tài nguyên, công cụ dựng, kế hoạch và nhật ký của trò chơi nằm Ở ĐÂY. Từ 17/10/2026 (phase C4) hai repo KHÔNG dùng dữ liệu
+/ tài nguyên của nhau: nội dung (địa danh, đơn vị, câu nói, gói thế giới) chỉ ở D1 của Worker `ban-do-3d-api`, sửa ở studio
+`studio3d.xanuicam.vn`; không còn cron kéo từ ubnd, không còn lối lùi về `api.xanuicam.vn`, bài thử trình duyệt dùng
+`playwright-core` của chính repo này. ĐỪNG nối lại sang ubnd.
 
 > Tệp này là NGỮ CẢNH TĨNH, nạp đầu mọi phiên. Đừng sửa giữa phiên. `AGENTS.md` là BẢN SAO cho công cụ agent khác - sửa tệp
 > này rồi chạy `node tools/kiem-tra/dong-bo-agents-md.mjs --apply` (cổng phát hành chạy `--check`).
@@ -39,8 +39,7 @@ docs/ke-hoach/       kế hoạch từng đợt (đợt mới nhất: KE_HOACH_D
 - `npm run dev` -> http://localhost:3010 (ĐỔI từ 3008 ngày 17/10/2026: 3008 là app `trungtamdieuhanh.` của ubnd).
 - `npm run type-check` · `npm test` · `npm run kiem-tra-phat-hanh` (tsc + vitest + build + ngân sách + vệ sinh bản build +
   đồng bộ AGENTS.md) = cổng DUY NHẤT trước phát hành (không có CI - GitHub Actions không chạy được vì billing).
-- Thử trình duyệt: `PLAYWRIGHT=~/projects/ubnd/backend/ CHROME=~/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome
-  node tools/thu/<bai>.mjs` (cần dev server). Máy không card đồ hoạ: 1-3 khung/giây - chờ theo `window.__tg` (đồng hồ trò
+- Thử trình duyệt: `CHROME=~/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome node tools/thu/<bai>.mjs` (cần dev server). Máy không card đồ hoạ: 1-3 khung/giây - chờ theo `window.__tg` (đồng hồ trò
   chơi), không theo đồng hồ thật. KHÔNG sửa `src/` / `public/` khi bài thử đang chạy (Vite nạp lại trang = hỏng giả); KHÔNG chạy
   chồng hai lượt thử (`./agents.sh runners`).
 

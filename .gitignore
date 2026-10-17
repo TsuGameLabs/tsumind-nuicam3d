@@ -9,3 +9,6 @@ __pycache__/
 # Tai lieu goc cua nguoi dung (ban nhap, co video 33 MB) - chuyen tu goc repo ubnd 17/10/2026, KHONG commit
 docs/tai-lieu-goc/
 dist-studio/
+
+# Video tham khao cua nguoi dung cho dot 6 (~300 MB) - KHONG commit
+nang-cap-studio3d.xanuicam.vn-studio/

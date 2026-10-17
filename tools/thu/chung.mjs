@@ -1,8 +1,8 @@
 /**
- * PHẦN CHUNG của các phép thử trình duyệt (`tools/thu/phase-N.mjs`, từ Phase 2 đợt 13/10/2026). Kho này KHÔNG cài playwright
- * (giữ gói phụ thuộc nhỏ) - mượn bản đã cài ở nơi khác và trình duyệt Chromium có sẵn:
+ * PHẦN CHUNG của các phép thử trình duyệt (`tools/thu/phase-N.mjs`, từ Phase 2 đợt 13/10/2026). Dùng `playwright-core` của CHÍNH
+ * repo này (devDependency từ đợt 6 - trước đó mượn của repo ubnd) + trình duyệt Chromium có sẵn trong bộ đệm máy:
  *   npm run dev                                   # cổng 3010, ở một cửa sổ khác
- *   PLAYWRIGHT=~/projects/ubnd/backend/ CHROME=~/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome node tools/thu/phase-2.mjs
+ *   CHROME=~/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome node tools/thu/phase-2.mjs
  * Tuỳ chọn: GOC=http://localhost:3010 (trang cần thử), ANH=<thư mục> (lưu ảnh chụp), tham số dòng lệnh = tên nhóm cần chạy.
  * Máy không có card đồ hoạ vẫn chạy được (SwiftShader, 1-3 khung/giây).
  */

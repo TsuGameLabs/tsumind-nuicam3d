@@ -13,7 +13,7 @@
  * Tên đi qua CÙNG bộ lọc với phòng chơi (`workers/phong/src/loc.ts`).
  */
 import { TU_CHAN, boDau } from '../../phong/src/loc';
-import type { CsdlGhi } from './dong-bo';
+import type { CsdlGhi } from './csdl';
 
 export interface MoiTruong { PHIEN_KHOA?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string }
 

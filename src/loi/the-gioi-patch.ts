@@ -25,7 +25,15 @@ export type ThaoTac =
   | { loai: 'sua-duong'; id: string; gt: SuaDuong }
   | { loai: 'them'; id: string; mo: string; x: number; z: number; y?: number; xoay: number; co: number }
   | { loai: 'do-cao'; id: string; x: number; z: number; banKinh: number; doi: number }
-  | { loai: 'vung'; id: string; kieu: KieuVung; vong: Array<[number, number]> };
+  | { loai: 'vung'; id: string; kieu: KieuVung; vong: Array<[number, number]> }
+  // Đợt 6 P2: VẼ MỚI ở studio (kiểu iD "Line" / "Area: Building"). Trò chơi dựng chúng y như đường / nhà sinh từ OSM.
+  | { loai: 'them-duong'; id: string; cap: CapDuong; rong: number; ten: string | null; diem: Array<[number, number]>; mat?: SuaDuong['mat']; tocDo?: number; motChieu?: boolean }
+  | { loai: 'them-nha'; id: string; kieuNha: 'nha' | 'chua'; cao: number; vong: Array<[number, number]> };
+
+/** Cấp đường vẽ mới được (cùng tên cấp OSM mà `loi/hinh-duong.ts` hiểu) + bề rộng mặc định khớp dữ liệu sinh. */
+export type CapDuong = 'primary' | 'secondary' | 'tertiary' | 'unclassified' | 'residential' | 'service' | 'track' | 'path';
+export const RONG_MAC_DINH: Record<CapDuong, number> = { primary: 10, secondary: 8, tertiary: 7, unclassified: 5, residential: 5, service: 4, track: 3, path: 1.6 };
+export const CAP_DUONG = Object.keys(RONG_MAC_DINH) as CapDuong[];
 
 export interface WorldPatch { v: typeof PHIEN_BAN_PATCH; o: Record<string, ThaoTac[]> }
 
@@ -49,6 +57,17 @@ export const oCua = (v: Array<[number, number]>): string => khoaO(v[0][0], v[0][
 const so = (x: unknown, min: number, max: number): number | null => (typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max ? x : null);
 const ma = (x: unknown): string | null => (typeof x === 'string' && /^[a-z0-9:_.-]{1,120}$/i.test(x) ? x : null);
 const TAM = 20000; // toạ độ cảnh (m) - xã rộng ~15 km
+
+const docVong = (x: unknown, min: number, max: number): Array<[number, number]> | null => {
+  if (!Array.isArray(x) || x.length < min || x.length > max) return null;
+  const ra: Array<[number, number]> = [];
+  for (const p of x as unknown[]) {
+    const px = so((p as number[])?.[0], -TAM, TAM); const pz = so((p as number[])?.[1], -TAM, TAM);
+    if (px === null || pz === null) return null;
+    ra.push([px, pz]);
+  }
+  return ra;
+};
 
 const docThaoTac = (t: Record<string, unknown>): ThaoTac | null => {
   const id = ma(t?.id);
@@ -89,6 +108,23 @@ const docThaoTac = (t: Record<string, unknown>): ThaoTac | null => {
       }
       return { loai: 'vung', id, kieu: t.kieu as KieuVung, vong };
     }
+    case 'them-duong': {
+      const cap = CAP_DUONG.includes(t.cap as CapDuong) ? (t.cap as CapDuong) : null;
+      const rong = so(t.rong, 1.5, 40);
+      const diem = docVong(t.diem, 2, 500);
+      if (!cap || rong === null || !diem) return null;
+      const ten = typeof t.ten === 'string' && t.ten.length <= 120 ? t.ten : null;
+      const ra: ThaoTac = { loai: 'them-duong', id, cap, rong, ten, diem };
+      if (t.mat === 'nhua' || t.mat === 'be-tong' || t.mat === 'dat-do') ra.mat = t.mat;
+      const tocDo = so(t.tocDo, 5, 120); if (tocDo !== null) ra.tocDo = tocDo;
+      if (typeof t.motChieu === 'boolean') ra.motChieu = t.motChieu;
+      return ra;
+    }
+    case 'them-nha': {
+      const cao = so(t.cao, 2, 120); const vong = docVong(t.vong, 3, 200);
+      if (cao === null || !vong || (t.kieuNha !== 'nha' && t.kieuNha !== 'chua')) return null;
+      return { loai: 'them-nha', id, kieuNha: t.kieuNha, cao, vong };
+    }
     default: return null;
   }
 };
@@ -112,7 +148,7 @@ export const diTruPatch = (tho: unknown): { patch: WorldPatch; hong: number } | 
   for (const [k0, t] of ds) {
     const tt = docThaoTac(t as Record<string, unknown>);
     if (!tt) { hong += 1; continue; }
-    const k = k0 && /^-?\d+_-?\d+$/.test(k0) ? k0 : tt.loai === 'them' || tt.loai === 'do-cao' ? khoaO(tt.x, tt.z) : tt.loai === 'vung' ? oCua(tt.vong) : '0_0';
+    const k = k0 && /^-?\d+_-?\d+$/.test(k0) ? k0 : tt.loai === 'them' || tt.loai === 'do-cao' ? khoaO(tt.x, tt.z) : tt.loai === 'vung' || tt.loai === 'them-nha' ? oCua(tt.vong) : tt.loai === 'them-duong' ? oCua(tt.diem) : '0_0';
     (patch.o[k] ??= []).push(tt);
   }
   return { patch, hong };
@@ -134,6 +170,8 @@ export const apPatch = (p: WorldPatch, nha: Nha[], duong: Duong[]): KetQuaAp => 
   const suaNha = new Map<string, SuaNha>();
   const suaDuong = new Map<string, SuaDuong>();
   const kq: KetQuaAp = { nha: [], duong: [], them: [], doCao: [], vung: [], boQua: [] };
+  const duongMoi = new Map<string, Extract<ThaoTac, { loai: 'them-duong' }>>();
+  const nhaMoi = new Map<string, Extract<ThaoTac, { loai: 'them-nha' }>>();
   const tro = new Set<string>();
   for (const ds of Object.values(p.o)) for (const t of ds) {
     if (t.loai === 'an') { an.add(t.id); tro.add(t.id); }
@@ -141,6 +179,8 @@ export const apPatch = (p: WorldPatch, nha: Nha[], duong: Duong[]): KetQuaAp => 
     else if (t.loai === 'sua-duong') { suaDuong.set(t.id, { ...suaDuong.get(t.id), ...t.gt }); tro.add(t.id); }
     else if (t.loai === 'them') { if (!an.has(t.id)) kq.them.push(t); }
     else if (t.loai === 'do-cao') kq.doCao.push(t);
+    else if (t.loai === 'them-duong') duongMoi.set(t.id, t); // cùng mã vẽ lại nhiều lần -> bản sau cùng thắng (sửa hình = thay thao tác)
+    else if (t.loai === 'them-nha') nhaMoi.set(t.id, t);
     else kq.vung.push(t);
   }
   // Ẩn một mô hình đã THÊM (cùng id) cũng hợp lệ.
@@ -157,6 +197,18 @@ export const apPatch = (p: WorldPatch, nha: Nha[], duong: Duong[]): KetQuaAp => 
     if (an.has(id)) continue;
     const s = suaDuong.get(id);
     kq.duong.push(s ? { ...d, ...s } : d);
+  }
+  // Vẽ mới: ẩn bằng `an` cùng mã cũng hợp lệ (xoá = bỏ thao tác, nhưng gói của agent có thể gửi `an`).
+  for (const [id, t] of duongMoi) {
+    coThat.add(id);
+    if (an.has(id)) continue;
+    const { loai: _l, id: _i, ...d } = t;
+    kq.duong.push(d);
+  }
+  for (const [id, t] of nhaMoi) {
+    coThat.add(id);
+    if (an.has(id)) continue;
+    kq.nha.push({ cao: t.cao, loai: t.kieuNha, vong: t.vong });
   }
   kq.boQua = [...tro].filter((id) => !coThat.has(id));
   return kq;

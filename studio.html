@@ -4,83 +4,81 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>Studio Núi Cấm 3D</title>
+    <title>World Editor - Studio Núi Cấm 3D</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/studio/studio.css" />
   </head>
   <body>
-    <div id="khung"></div>
-    <aside id="bang" aria-label="Công cụ studio">
-      <h1>Studio thế giới</h1>
-      <p class="tam">Bản nháp lưu trên máy này. Xuất bản lên trò chơi cần vai trò Xuất bản / Quản trị (studio đăng nhập qua Cloudflare Access). <a href="/">Về trang quản trị</a></p>
-      <div class="hang">
+    <header class="tren">
+      <div class="tren-trai">
+        <a class="nut ve-quan-tri" href="/" title="Về trang quản trị">&larr; Quản trị</a>
+        <strong class="ten-app">World Editor</strong>
+      </div>
+      <div class="cong-cu" role="toolbar" aria-label="Công cụ vẽ" id="cong-cu">
+        <button type="button" data-cc="chon" title="Chọn / sửa (V)">Chọn</button>
+        <button type="button" data-cc="diem" title="Điểm - địa danh mới (1)">Điểm</button>
+        <button type="button" data-cc="duong" title="Đường mới (2)">Đường</button>
+        <button type="button" data-cc="vung" title="Vùng (3)">Vùng</button>
+        <button type="button" data-cc="nha" title="Nhà mới (4)">Nhà</button>
+        <button type="button" data-cc="mo-hinh" title="Đặt mô hình 3D (5)">Mô hình</button>
+        <button type="button" data-cc="dia-hinh" title="Bút địa hình (6)">Địa hình</button>
+      </div>
+      <div class="tren-phai">
         <button type="button" id="hoan-tac" title="Hoàn tác (Ctrl+Z)">Hoàn tác</button>
-        <button type="button" id="lam-lai" title="Làm lại (Ctrl+Y)">Làm lại</button>
+        <button type="button" id="lam-lai" title="Làm lại (Ctrl+Shift+Z)">Làm lại</button>
+        <button type="button" id="nut-xuat-ban" class="chinh" title="Xuất bản lên trò chơi (Ctrl+S)">Xuất bản <span id="so-thay-doi" class="dem">0</span></button>
       </div>
-      <h2>Công cụ</h2>
-      <div class="hang" role="radiogroup" aria-label="Công cụ" id="cong-cu">
-        <button type="button" data-cc="chon" aria-pressed="true">Chọn / đặt</button>
-        <button type="button" data-cc="duong">Đường</button>
-        <button type="button" data-cc="dia-hinh">Địa hình</button>
-        <button type="button" data-cc="vung">Vùng</button>
-      </div>
-      <form id="o-duong" class="o-cc" hidden>
-        <p id="duong-chon" class="tam">Bấm gần một con đường để chọn.</p>
-        <label>Tên đường <input id="duong-ten" maxlength="120" /></label>
-        <label>Mặt đường <select id="duong-mat"><option value="">(giữ nguyên)</option><option value="nhua">Nhựa</option><option value="be-tong">Bê tông</option><option value="dat-do">Đất đỏ</option></select></label>
-        <label>Bề rộng (m) <input id="duong-rong" type="number" min="1.5" max="40" step="0.5" /></label>
-        <label>Tốc độ tối đa (km/h) <input id="duong-toc-do" type="number" min="5" max="120" step="5" /></label>
-        <label class="dong"><input id="duong-mot-chieu" type="checkbox" /> Đường một chiều</label>
-        <button type="submit">Lưu thuộc tính đường</button>
-      </form>
-      <div id="o-dia-hinh" class="o-cc" hidden>
-        <p class="tam">Bấm lên mặt đất để nâng / hạ. Lưới độ cao 30 m mỗi ô.</p>
-        <label>Bán kính (m) <input id="but-ban-kinh" type="number" min="10" max="200" step="10" value="60" /></label>
-        <label>Độ đổi (m, âm = hạ) <input id="but-doi" type="number" min="-50" max="50" step="1" value="5" /></label>
-      </div>
-      <div id="o-vung" class="o-cc" hidden>
-        <p class="tam">Bấm từng đỉnh lên mặt đất, xong thì bấm "Khép vùng" (hoặc Enter).</p>
-        <label>Loại vùng <select id="vung-kieu"><option value="khu-cam">Khu cấm đi vào</option><option value="ruong-lua">Ruộng lúa</option><option value="hang-rao">Hàng rào</option><option value="khu-dan-cu">Khu dân cư</option><option value="vuon-cay">Vườn cây</option><option value="bai-do">Bãi đỗ xe</option></select></label>
-        <div class="hang"><button type="button" id="vung-khep">Khép vùng</button><button type="button" id="vung-huy">Huỷ vùng đang vẽ</button></div>
-        <p id="vung-dem" class="tam"></p>
-      </div>
-      <h2>Thư viện mô hình</h2>
-      <p class="tam">Chọn một mô hình rồi bấm lên mặt đất để đặt.</p>
-      <div id="thu-vien" class="luoi-mo"></div>
-      <h2>Đối tượng đang chọn</h2>
-      <p id="dang-chon" class="tam">Chưa chọn. Bấm vào mô hình đã đặt hoặc vào một ngôi nhà.</p>
-      <div class="hang">
-        <button type="button" id="di-chuyen" title="Di chuyển (W)">Di chuyển</button>
-        <button type="button" id="xoay" title="Xoay (E)">Xoay</button>
-        <button type="button" id="co-gian" title="Co giãn (R)">Co giãn</button>
-      </div>
-      <div class="hang">
-        <button type="button" id="xoa" title="Xoá / ẩn (Delete)">Xoá / ẩn</button>
-        <button type="button" id="hien-lai">Hiện lại nhà</button>
-      </div>
-      <h2>Đề xuất của agent</h2>
-      <p class="tam">Dán JSON do <code>tools/studio-cli</code> / agent sinh ra, xem trước rồi Áp dụng hoặc Bác.</p>
-      <textarea id="de-xuat" rows="4" spellcheck="false" placeholder='{"thaoTac":[...]}'></textarea>
-      <div class="hang"><button type="button" id="dx-xem">Xem trước</button><button type="button" id="dx-ap" disabled>Áp dụng</button><button type="button" id="dx-bac" disabled>Bác</button></div>
-      <pre id="dx-kq" class="tam"></pre>
-      <h2>Ngân hàng câu hỏi</h2>
-      <p class="tam">Dán CSV (cột: ma, chu_de, do_kho, cau_hoi, a, b, c, d, dap_an, giai_thich, luat). Quy trình duyệt / thẩm định pháp lý mở khi studio có đăng nhập.</p>
-      <textarea id="csv-cau-hoi" rows="4" spellcheck="false"></textarea>
-      <div class="hang"><button type="button" id="csv-nhap">Nhập CSV</button><button type="button" id="csv-tai">Tải CSV</button></div>
-      <pre id="csv-kq" class="tam" role="status"></pre>
-      <h2>Bản nháp</h2>
-      <p id="thong-ke" class="tam" role="status"></p>
-      <div class="hang">
-        <button type="button" id="xuat">Tải JSON</button>
-        <button type="button" id="choi-thu">Chơi thử</button>
-      </div>
-      <div id="o-xuat-ban" hidden>
+    </header>
+    <div class="than">
+      <aside id="trai" aria-label="Bảng đối tượng">
+        <div class="tim">
+          <input id="o-tim" type="search" autocomplete="off" placeholder="Tìm địa danh, đường, toạ độ (10.49, 105.02)..." aria-label="Tìm trên bản đồ" />
+          <ul id="kq-tim" role="listbox" aria-label="Kết quả tìm" hidden></ul>
+        </div>
+        <p id="canh-goc" class="canh-bao" hidden></p>
+        <section id="bang-trai" aria-live="polite"></section>
+      </aside>
+      <main id="khung" aria-label="Bản đồ">
+        <div id="goi-y" class="goi-y" hidden></div>
+        <div class="dai-nut" role="toolbar" aria-label="Điều khiển bản đồ">
+          <button type="button" id="phong-to" title="Phóng to (+)">+</button>
+          <button type="button" id="thu-nho" title="Thu nhỏ (-)">&minus;</button>
+          <button type="button" id="la-ban" title="Xoay về hướng Bắc (N)"><span id="kim">&#9650;</span></button>
+          <button type="button" id="che-do-nhin" title="Đổi 2D / 3D (D)">2D</button>
+          <button type="button" id="mat-dat" title="Nhìn từ mặt đất tại tâm (G)">Mặt đất</button>
+          <span class="ngan"></span>
+          <button type="button" data-bang="nen" title="Nền bản đồ (B)">Nền</button>
+          <button type="button" data-bang="du-lieu" title="Lớp dữ liệu (L)">Lớp</button>
+          <button type="button" data-bang="van-de" title="Vấn đề (I)">Vấn đề <span id="dem-van-de" class="dem"></span></button>
+          <button type="button" data-bang="thay-doi" title="Danh sách thay đổi (C)">Thay đổi</button>
+          <button type="button" data-bang="phim" title="Phím tắt (?)">Phím</button>
+          <button type="button" data-bang="khac" title="Đề xuất agent, câu hỏi">Khác</button>
+        </div>
+        <canvas id="ban-do-nho" width="220" height="122" aria-label="Bản đồ nhỏ - bấm để bay tới"></canvas>
+        <div class="day-duoi">
+          <span id="thuoc" class="thuoc"><span id="thuoc-vach"></span><span id="thuoc-chu"></span></span>
+          <span id="toa-do"></span>
+          <span id="trang-thai" role="status"></span>
+        </div>
+      </main>
+      <aside id="phai" aria-label="Bảng phụ" hidden>
+        <div class="phai-dau"><h2 id="phai-tieu-de"></h2><button type="button" id="phai-dong" title="Đóng (Esc)">&times;</button></div>
+        <div id="phai-than"></div>
+      </aside>
+    </div>
+    <dialog id="hop-xuat-ban">
+      <form method="dialog" id="form-xuat-ban">
         <h2>Xuất bản lên trò chơi</h2>
-        <label>Ghi chú phiên bản <input id="xb-ghi-chu" maxlength="300" /></label>
-        <div class="hang"><button type="button" id="xuat-ban">Xuất bản bản nháp</button></div>
-      </div>
-      <p id="xb-kq" class="tam" role="status"></p>
-    </aside>
+        <div id="xb-tom-tat"></div>
+        <label>Ghi chú phiên bản (bắt buộc) <textarea id="xb-ghi-chu" rows="3" maxlength="300" required placeholder="Ví dụ: Thêm 12 nhà ấp An Hoà, nối hẻm 3 ra ĐT 948"></textarea></label>
+        <p id="xb-loi" class="loi" role="alert"></p>
+        <div class="hang cuoi">
+          <button type="button" id="xb-huy">Huỷ</button>
+          <button type="button" id="xb-ghi-de" class="nguy" hidden>Ghi đè bản đang phát hành</button>
+          <button type="submit" id="xb-gui" class="chinh">Xuất bản</button>
+        </div>
+      </form>
+    </dialog>
     <script type="module" src="/src/studio/main.ts"></script>
   </body>
 </html>

@@ -98,8 +98,8 @@ describe.skipIf(!coPython())('tuyến studio trên SQLite thật (đủ migratio
   it('chủ sở hữu là quản trị; tuyến ghi thiếu x-studio bị chặn (CSRF)', async () => {
     const t = await goi('chu@xa.vn', 'toi');
     expect(t.s).toBe(200);
-    expect(t.b.data).toMatchObject({ email: 'chu@xa.vn', vaiTro: ['quan-tri'], chuSoHuu: true, dongBo: true });
-    expect((await goi('chu@xa.vn', 'dong-bo', { method: 'PUT', body: { bat: false }, xStudio: false })).s).toBe(403);
+    expect(t.b.data).toEqual({ email: 'chu@xa.vn', vaiTro: ['quan-tri'], chuSoHuu: true });
+    expect((await goi('chu@xa.vn', 'nhap', { method: 'POST', body: TEP, xStudio: false })).s).toBe(403);
   });
   it('cấp vai trò + nhật ký; biên tập không cấp vai trò được', async () => {
     expect((await goi('chu@xa.vn', 'nguoi-dung/BienTap@Xa.vn', { method: 'PUT', body: { vaiTro: ['bien-tap', 'bien-tap'] } })).b.data).toEqual({ email: 'bientap@xa.vn', vaiTro: ['bien-tap'] });
@@ -108,16 +108,17 @@ describe.skipIf(!coPython())('tuyến studio trên SQLite thật (đủ migratio
     expect((await goi('bientap@xa.vn', 'nguoi-dung/z@xa.vn', { method: 'PUT', body: { vaiTro: ['quan-tri'] } })).s).toBe(403);
     expect((await goi('chu@xa.vn', 'nguoi-dung')).b.data).toEqual({ chuSoHuu: ['chu@xa.vn'], nguoiDung: [{ email: 'bientap@xa.vn', vaiTro: ['bien-tap'] }, { email: 'gs@xa.vn', vaiTro: ['giam-sat'] }] });
   });
-  it('đồng bộ còn BẬT -> sửa nội dung bị 409 (cron sẽ ghi đè)', async () => {
-    const r = await goi('bientap@xa.vn', 'dia-danh', { method: 'POST', body: { ten: 'X', loai: 'tham-quan', viDo: 10.5, kinhDo: 105 } });
-    expect(r.s).toBe(409);
-  });
-  it('nhập tệp xuất: thay toàn bộ, TẮT đồng bộ, giữ dòng ẩn; bản công khai chỉ dòng hiện', async () => {
+  it('khôi phục từ tệp: thay toàn bộ, giữ dòng ẩn; bản công khai chỉ dòng hiện; xuất ra lại đúng tệp', async () => {
     expect((await goi('bientap@xa.vn', 'nhap', { method: 'POST', body: TEP })).s).toBe(403);
     const r = await goi('chu@xa.vn', 'nhap', { method: 'POST', body: TEP });
     expect(r.s).toBe(200);
     expect(r.b.data).toEqual({ diaDanh: 2, donVi: 1, cskv: 1, cauMau: 0 });
-    expect((await goi('chu@xa.vn', 'dong-bo')).b.data).toMatchObject({ bat: false, diaDanh: 2, donVi: 1 });
+    const sl = (await goi('chu@xa.vn', 'xuat')).b.data;
+    expect((await goi('bientap@xa.vn', 'xuat')).s).toBe(403);
+    expect(sl).toMatchObject({ phienBan: 1, cskv: ['Chào bạn'], cauMau: [] });
+    expect(sl.diaDanh.map((x: any) => [x.ma, x.hienThi])).toEqual([['qt-1', true], ['qt-2', false]]);
+    expect(sl.donVi[0]).toMatchObject({ ma: 'dv-2', sdt: '0296 123 456', nhanSu: [{ hoTen: 'Nguyễn A', chucVu: 'Chủ tịch', sdt: null }], hienThi: true });
+    expect(docTepNhap(sl).diaDanh).toHaveLength(2);
     const dd = (await goi('gs@xa.vn', 'dia-danh')).b.data;
     expect(dd.map((x: any) => [x.ma, x.hienThi])).toEqual([['qt-1', 1], ['qt-2', 0]]);
     const cong = await (await xuLy(new Request('https://noi-bo/api/ban-do-3d/public?kem=don-vi'), db)).json() as any;
@@ -130,7 +131,7 @@ describe.skipIf(!coPython())('tuyến studio trên SQLite thật (đủ migratio
     expect(() => docTepNhap({ ...TEP, diaDanh: [] })).toThrow(/không có địa danh/);
     expect(() => docTepNhap({ ...TEP, phienBan: 2 })).toThrow(/phienBan 1/);
   });
-  it('CRUD địa danh / đơn vị / câu nói sau chuyển giao; giám sát chỉ xem', async () => {
+  it('CRUD địa danh / đơn vị / câu nói; giám sát chỉ xem', async () => {
     const tao = await goi('bientap@xa.vn', 'dia-danh', { method: 'POST', body: { ten: 'Hồ Thuỷ Liêm', loai: 'tham-quan', viDo: '10.46', kinhDo: 104.97, lienKet: 'javascript:x' } });
     expect(tao.s).toBe(400);
     const t2 = await goi('bientap@xa.vn', 'dia-danh', { method: 'POST', body: { ten: 'Hồ Thuỷ Liêm', loai: 'tham-quan', viDo: '10.46', kinhDo: 104.97 } });
@@ -157,12 +158,19 @@ describe.skipIf(!coPython())('tuyến studio trên SQLite thật (đủ migratio
   });
   it('gói thế giới: xuất bản (kiểm diTruPatch), quay lại bản cũ; biên tập không xuất bản được', async () => {
     const p1 = { v: 1, o: { '0_0': [{ loai: 'an', id: 'nha:nha:abc' }] } };
-    expect((await goi('bientap@xa.vn', 'the-gioi', { method: 'POST', body: { patch: p1 } })).s).toBe(403);
+    expect((await goi('bientap@xa.vn', 'the-gioi', { method: 'POST', body: { patch: p1, ghiChu: 'x' } })).s).toBe(403);
     expect((await goi('chu@xa.vn', 'the-gioi', { method: 'POST', body: { patch: { v: 9, o: {} } } })).s).toBe(400);
     expect((await goi('chu@xa.vn', 'the-gioi', { method: 'POST', body: { patch: { v: 1, o: { '0_0': [{ loai: 'la' }] } } } })).s).toBe(400);
-    const a = await goi('chu@xa.vn', 'the-gioi', { method: 'POST', body: { patch: p1, ghiChu: 'Bản đầu' } });
+    expect((await goi('chu@xa.vn', 'the-gioi', { method: 'POST', body: { patch: p1 } })).s).toBe(400); // thiếu ghi chú
+    const a = await goi('chu@xa.vn', 'the-gioi', { method: 'POST', body: { patch: p1, ghiChu: 'Bản đầu', goc: null } });
     expect(a.s).toBe(201);
-    const b = await goi('chu@xa.vn', 'the-gioi', { method: 'POST', body: { patch: { v: 1, o: {} } } });
+    // Chống ghi đè: bản nháp dựa trên "không có gói" trong khi đã có gói a -> 409; dựa đúng trên a -> được.
+    const xung = await goi('chu@xa.vn', 'the-gioi', { method: 'POST', body: { patch: { v: 1, o: {} }, ghiChu: 'Bản hai', goc: null } });
+    expect(xung.s).toBe(409);
+    expect((xung.b as any).dangDung.bam).toBe(a.b.data.bam);
+    const b = await goi('chu@xa.vn', 'the-gioi', { method: 'POST', body: { patch: { v: 1, o: {} }, ghiChu: 'Bản hai', goc: a.b.data.bam } });
+    expect(b.s).toBe(201);
+    expect((await goi('chu@xa.vn', `the-gioi/${a.b.data.bam}`)).b.data).toMatchObject({ bam: a.b.data.bam, moiNhat: false, patch: p1 });
     const ds = (await goi('chu@xa.vn', 'the-gioi')).b.data as any[];
     expect(ds.filter((x) => x.moiNhat === 1).map((x) => x.bam)).toEqual([b.b.data.bam]);
     expect((await goi('chu@xa.vn', `the-gioi/${a.b.data.bam}/moi-nhat`, { method: 'POST', body: {} })).s).toBe(200);
@@ -188,15 +196,10 @@ describe.skipIf(!coPython())('tuyến studio trên SQLite thật (đủ migratio
     expect(await db.tatCa("SELECT bi_khoa_den AS k FROM thiet_bi WHERE id = 'tb1'")).toEqual([{ k: null }]);
     const nk = (await goi('gs@xa.vn', 'nhat-ky')).b.data as any[];
     expect(nk[0]).toMatchObject({ nguoi: 'gs@xa.vn', hanhDong: 'chap-nhan-khang-nghi', doiTuong: 'tb1' });
-    expect(nk.map((x) => x.hanhDong)).toEqual(expect.arrayContaining(['dat-vai-tro', 'nhap-tu-quantri', 'sua-don-vi', 'xuat-ban-the-gioi', 'khoa-thiet-bi']));
+    expect(nk.map((x) => x.hanhDong)).toEqual(expect.arrayContaining(['dat-vai-tro', 'khoi-phuc-tu-tep', 'sua-don-vi', 'xuat-ban-the-gioi', 'khoa-thiet-bi']));
     const cu = await goi('gs@xa.vn', `nhat-ky?truoc=${nk[0].id}`);
     expect(cu.b.data[0].id).toBeLessThan(nk[0].id);
     await expect(db.chayLo([{ sql: 'DELETE FROM nhat_ky', thamSo: [] }])).rejects.toThrow(/chi them/);
-  });
-  it('bật lại đồng bộ: quản trị được, biên tập thì không', async () => {
-    expect((await goi('bientap@xa.vn', 'dong-bo', { method: 'PUT', body: { bat: true } })).s).toBe(403);
-    expect((await goi('chu@xa.vn', 'dong-bo', { method: 'PUT', body: { bat: true } })).b.data).toEqual({ bat: true });
-    expect((await goi('chu@xa.vn', 'toi')).b.data.dongBo).toBe(true);
   });
 });
 

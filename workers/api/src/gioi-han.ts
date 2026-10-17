@@ -3,7 +3,7 @@
  * mỗi lượt gọi, không cần Durable Object. Khoá = tuyến + mã thiết bị (đã có cookie) hoặc IP ĐÃ BĂM (SHA-256 + khoá phiên, cắt 16
  * ký tự): KHÔNG lưu IP thô (Q7). Vượt trần -> 429 + Retry-After. Lỗi CSDL khi đếm -> cho qua (đừng khoá người chơi vì bộ đếm hỏng).
  */
-import type { CsdlGhi } from './dong-bo';
+import type { CsdlGhi } from './csdl';
 
 /** Trần mỗi phút theo tuyến. */
 export const TRAN_PHUT: Record<string, { thietBi?: number; ip: number }> = {

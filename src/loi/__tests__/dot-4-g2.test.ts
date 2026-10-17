@@ -1,7 +1,7 @@
 /** Đợt 4, Phase G2: giới hạn tần suất các tuyến ghi - theo IP đã băm + thiết bị, 429 + Retry-After, không lưu IP thô. */
 import { describe, expect, it } from 'vitest';
 import { TRAN_PHUT, bamIp, kiemGioiHan } from '../../../workers/api/src/gioi-han';
-import type { CsdlGhi } from '../../../workers/api/src/dong-bo';
+import type { CsdlGhi } from '../../../workers/api/src/csdl';
 
 const csdl = () => {
   const dem = new Map<string, number>();

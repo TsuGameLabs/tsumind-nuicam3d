@@ -1,5 +1,9 @@
 # Hướng dẫn dựng studio trò chơi 3D (Phase C3) - việc của người dùng, từng bước
 
+> **TRẠNG THÁI 17/10/2026: ĐÃ XONG HẾT.** Studio chạy ở `studio3d.xanuicam.vn` (Access nhóm `nuicam`), dữ liệu đã chuyển giao
+> (39 địa danh, 23 đơn vị), trang `quantri./cms/map-3d` đã gỡ khỏi ubnd (PR #1072). Mục "Chuyển giao" của studio nay là "Sao lưu".
+> Tệp này giữ lại để dựng lại studio khi cần (ví dụ đổi tên miền, tài khoản Cloudflare mới).
+
 Studio (`ubnd-3d-studio`) là trang quản trị của trò chơi `3d.xanuicam.vn`. Nó thay cho trang `quantri.xanuicam.vn/cms/map-3d`
 của hệ thống điều hành. Phần mã đã xong và **đã phát hành**. Hiện studio **đóng hoàn toàn**: Worker trả `503 Studio chưa cấu hình
 Cloudflare Access` cho mọi yêu cầu. Bạn chỉ cần làm các bước dưới đây, chừng 20 phút, chi phí 0 đồng.

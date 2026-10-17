@@ -9,7 +9,7 @@
  *   POST /api/mua      {ma}              -> mua (chỉ online): bút toán âm + sở hữu trong MỘT lô
  *   GET  /api/noi-dung                   -> gói nội dung mới nhất (KHÔNG có đáp án)
  */
-import type { CsdlGhi, Lenh } from './dong-bo';
+import type { CsdlGhi, Lenh } from './csdl';
 import { NGUON_DUOC, docCookie, type MoiTruong } from './danh-tinh';
 import { capTuXp, chamLo, docLo, type NguCanhCham } from './so-cai';
 
