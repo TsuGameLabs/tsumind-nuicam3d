@@ -3,7 +3,8 @@
 Repo ĐỘC LẬP `xanuicam/ban-do-3d` (private), tách hẳn khỏi codebase điều hành `xanuicam/ubnd` (`~/projects/ubnd`).
 Mọi mã, tài nguyên, công cụ dựng, kế hoạch và nhật ký của trò chơi nằm Ở ĐÂY. Repo ubnd chỉ còn phần NỘI DUNG do cán bộ
 quản trị: trang `quantri.xanuicam.vn/cms/map-3d` + tuyến `GET /api/ban-do-3d/public` (migration 223/224/227) - trò chơi đọc
-gián tiếp qua Worker `ban-do-3d-api` (D1, cron đồng bộ 15 phút). Cắt hẳn phần đó (phase C4) chỉ làm SAU studio C3.
+gián tiếp qua Worker `ban-do-3d-api` (D1, cron đồng bộ 15 phút). Cắt hẳn phần đó (phase C4) chỉ làm SAU khi studio C3
+(đã có mã từ 17/10/2026) chạy ổn >= 7 ngày kể từ lúc chuyển giao dữ liệu.
 
 > Tệp này là NGỮ CẢNH TĨNH, nạp đầu mọi phiên. Đừng sửa giữa phiên. `AGENTS.md` là BẢN SAO cho công cụ agent khác - sửa tệp
 > này rồi chạy `node tools/kiem-tra/dong-bo-agents-md.mjs --apply` (cổng phát hành chạy `--check`).
@@ -11,7 +12,9 @@ gián tiếp qua Worker `ban-do-3d-api` (D1, cron đồng bộ 15 phút). Cắt 
 ## Stack
 - three.js 0.170 · Rapier 0.14 (WASM) · TypeScript 5.6 thuần (KHÔNG React trong game) · Vite 5 · Vitest. Gói khởi động gzip
   trần 300 kB (`tools/kiem-tra/ngan-sach.mjs`) - mỗi kB là thời gian tải trên điện thoại yếu; module mới nặng thì `import()` trễ.
-- Hai trang: `index.html` (giới thiệu tĩnh) + `tham-quan.html` (trò chơi). `studio.html` chỉ build khi `STUDIO=1`.
+- Hai trang: `index.html` (giới thiệu tĩnh) + `tham-quan.html` (trò chơi). STUDIO là bản build RIÊNG (`npm run build:studio` ->
+  `dist-studio/`: `quan-tri.html` ở `/` + `studio.html` World Editor), Pages project `ubnd-3d-studio` sau Cloudflare Access; tuyến
+  `/api/studio/*` của Worker kiểm JWT Access + vai trò D1, THIẾU cấu hình là 503 (đóng khi lỗi). Dựng: `docs/HUONG_DAN_STUDIO_C3.md`.
 - Máy chủ: `workers/api` (Worker + D1 `ban-do-3d` + cron) · `workers/phong` (phòng nhiều người, Durable Objects) · Pages
   Function `functions/api/[[path]].js` (CHỈ chuyển các tuyến đã liệt kê - không mở thành proxy chung).
 
@@ -24,7 +27,8 @@ src/giao-dien/       HUD, hộp thoại, menu, bản đồ nhỏ, album, chế �
 src/dieu-khien/      bàn phím (chống bộ gõ Telex), cảm ứng, cần điều khiển
 src/am-thanh/        âm thanh môi trường (co-ban) + nhạc / bước chân / máy (mo-rong)
 src/tai-nguyen/      AssetManager (Meshopt, KTX2 tắt mặc định)
-src/studio/          World Editor (không vào gói game)
+src/studio/          World Editor + trang quản trị studio (không vào gói game)
+studio-pages/        wrangler.toml + Pages Function + _headers của studio (deploy TỪ thư mục này)
 public/              data/ (địa hình, OSM), models/ (.glb có mã băm + manifest), sw.js, _headers (CSP)
 tools/               geo/ (DEM, OSM, vệ tinh) · blender/ (dựng mô hình) · tai-nguyen/ · kiem-tra/ (cổng) · thu/ (thử trình duyệt)
 workers/             api/ + phong/ (wrangler riêng từng thư mục)
@@ -45,6 +49,7 @@ docs/ke-hoach/       kế hoạch từng đợt (đợt mới nhất: KE_HOACH_D
   deploy dist --project-name ubnd-3d --branch main`. Thử bản xem trước `--branch <nhanh>` -> `https://<id>.ubnd-3d.pages.dev`
   TRƯỚC khi lên main nếu đổi bộ nạp / worker / wasm (CSP thật chỉ có ở Pages - máy dev không có).
 - Đo bản đang phục vụ bằng tệp CHỈ có ở bản mới (`curl -sL -H 'Accept: */*' https://3d.xanuicam.vn/tham-quan`), đừng tin mã 200.
+- Studio: `npm run build:studio && cd studio-pages && npx wrangler pages deploy ../dist-studio --project-name ubnd-3d-studio --branch main`.
 - Worker: từ `workers/api` `npx wrangler d1 migrations apply ban-do-3d --remote && npx wrangler deploy`; `workers/phong`
   `npx wrangler deploy`. Bí mật `PHIEN_KHOA` dùng CHUNG hai Worker.
 

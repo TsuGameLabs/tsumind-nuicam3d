@@ -43,8 +43,8 @@ describe('trình sửa', () => {
     kho.setItem(KHOA_NHAP, '{hỏng');
     expect(docNhap(kho)).toEqual([]);
   });
-  it('studio KHÔNG vào bản phát hành của trò chơi (chỉ khi STUDIO=1); game đọc nháp bằng đúng khoá', () => {
-    expect(readFileSync('vite.config.ts', 'utf8')).toMatch(/process\.env\.STUDIO === '1' \? \{ studio:/);
+  it('studio KHÔNG vào bản phát hành của trò chơi (từ C3 build riêng bằng vite.studio.config.ts); game đọc nháp bằng đúng khoá', () => {
+    expect(readFileSync('vite.config.ts', 'utf8')).toMatch(/input: \{ index: resolve\(__dirname, 'index\.html'\), 'tham-quan': resolve\(__dirname, 'tham-quan\.html'\) \}/);
     expect(readFileSync('src/main.ts', 'utf8')).toContain(`getItem('${KHOA_NHAP}')`);
   });
 });

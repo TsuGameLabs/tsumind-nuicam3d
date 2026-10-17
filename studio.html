@@ -12,7 +12,7 @@
     <div id="khung"></div>
     <aside id="bang" aria-label="Công cụ studio">
       <h1>Studio thế giới</h1>
-      <p class="tam">Bản nháp lưu trên máy này. Chưa có quyền xuất bản cho tới khi studio có đăng nhập (Cloudflare Access).</p>
+      <p class="tam">Bản nháp lưu trên máy này. Xuất bản lên trò chơi cần vai trò Xuất bản / Quản trị (studio đăng nhập qua Cloudflare Access). <a href="/">Về trang quản trị</a></p>
       <div class="hang">
         <button type="button" id="hoan-tac" title="Hoàn tác (Ctrl+Z)">Hoàn tác</button>
         <button type="button" id="lam-lai" title="Làm lại (Ctrl+Y)">Làm lại</button>
@@ -74,6 +74,12 @@
         <button type="button" id="xuat">Tải JSON</button>
         <button type="button" id="choi-thu">Chơi thử</button>
       </div>
+      <div id="o-xuat-ban" hidden>
+        <h2>Xuất bản lên trò chơi</h2>
+        <label>Ghi chú phiên bản <input id="xb-ghi-chu" maxlength="300" /></label>
+        <div class="hang"><button type="button" id="xuat-ban">Xuất bản bản nháp</button></div>
+      </div>
+      <p id="xb-kq" class="tam" role="status"></p>
     </aside>
     <script type="module" src="/src/studio/main.ts"></script>
   </body>

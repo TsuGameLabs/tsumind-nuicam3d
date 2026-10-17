@@ -341,6 +341,23 @@ const khoiDong = async (): Promise<void> => {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
+  // Đợt 4 Phase C3: xuất bản gói lên D1 qua `/api/studio/the-gioi` - chỉ hiện khi máy chủ xác nhận vai trò (Worker kiểm lại lần nữa).
+  void fetch('/api/studio/toi', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((b: { data?: { vaiTro?: string[] } } | null) => {
+    const vt = b?.data?.vaiTro ?? [];
+    if (vt.includes('quan-tri') || vt.includes('xuat-ban')) hoi('#o-xuat-ban').hidden = false;
+    else hoi('#xb-kq').textContent = b ? 'Bạn chưa có vai trò Xuất bản - chỉ soạn nháp được.' : 'Chưa nối máy chủ studio (máy dev) - chỉ soạn nháp được.';
+  }).catch(() => { hoi('#xb-kq').textContent = 'Chưa nối máy chủ studio - chỉ soạn nháp được.'; });
+  hoi('#xuat-ban').addEventListener('click', async () => {
+    const kq = hoi('#xb-kq');
+    const nutXb = hoi<HTMLButtonElement>('#xuat-ban');
+    if (!window.confirm('Xuất bản bản nháp này cho mọi người chơi? (Quay lại bản cũ được ở trang quản trị, mục Thế giới.)')) return;
+    nutXb.disabled = true;
+    try {
+      const r = await fetch('/api/studio/the-gioi', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-studio': '1' }, body: JSON.stringify({ patch: xuatPatch(ds).patch, ghiChu: hoi<HTMLInputElement>('#xb-ghi-chu').value }) });
+      const b = await r.json().catch(() => null) as { data?: { bam: string }; message?: string } | null;
+      kq.textContent = r.ok && b?.data ? `Đã xuất bản (mã ${b.data.bam.slice(0, 8)}). Trò chơi nhận trong tối đa 5 phút.` : b?.message ?? `Lỗi ${r.status}.`;
+    } catch { kq.textContent = 'Không gửi được - kiểm tra mạng.'; } finally { nutXb.disabled = false; }
+  });
   hoi('#choi-thu').addEventListener('click', () => {
     const t = quyDao.target;
     window.open(`/tham-quan.html?nhap=1&x=${Math.round(t.x)}&z=${Math.round(t.z)}`, '_blank', 'noopener');

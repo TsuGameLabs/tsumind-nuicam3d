@@ -1,0 +1,397 @@
+/**
+ * STUDIO (đợt 4, Phase C3) - tuyến quản trị của `ubnd-3d-studio`. Chỉ tới được qua service binding từ Pages Function của studio
+ * (Worker không mở workers.dev); danh tính = JWT Cloudflare Access (`access.ts`), quyền = vai trò trong D1 (`studio_vai_tro`).
+ *
+ *   GET    /api/studio/toi                      -> { email, vaiTro[], chuSoHuu, dongBo }
+ *   GET    /api/studio/dia-danh                 -> mọi địa danh (cả đang ẩn)            [mọi vai trò]
+ *   POST   /api/studio/dia-danh                 -> tạo                                  [quan-tri, bien-tap; đồng bộ phải TẮT]
+ *   PUT    /api/studio/dia-danh/:ma             -> sửa                                  [như trên]
+ *   DELETE /api/studio/dia-danh/:ma             -> xoá                                  [như trên]
+ *   GET/POST /api/studio/don-vi, PUT/DELETE /api/studio/don-vi/:ma  (kèm nhân sự)       [như trên]
+ *   GET    /api/studio/cau-hinh, PUT /api/studio/cau-hinh/:khoa (cskv | cau_mau)       [như trên]
+ *   GET    /api/studio/dong-bo, PUT {bat}       -> cron kéo từ quantri./cms/map-3d      [quan-tri]
+ *   POST   /api/studio/nhap                     -> nhập tệp xuất từ quantri. (thay toàn bộ, TẮT đồng bộ) [quan-tri]
+ *   GET    /api/studio/the-gioi, POST {patch, ghiChu}, POST /api/studio/the-gioi/:bam/moi-nhat  [quan-tri, xuat-ban]
+ *   GET    /api/studio/to-cao, GET /api/studio/khang-nghi, PUT /api/studio/khang-nghi/:id, PUT /api/studio/thiet-bi/:id/khoa [quan-tri, giam-sat]
+ *   GET    /api/studio/nhat-ky?truoc=<id>       -> 100 dòng                             [quan-tri, giam-sat]
+ *   GET    /api/studio/nguoi-dung, PUT /api/studio/nguoi-dung/:email {vaiTro[]}           [quan-tri]
+ *
+ * Mọi thao tác GHI thêm một dòng `nhat_ky` (chỉ-thêm, trigger chặn sửa / xoá) TRONG CÙNG lô với thay đổi.
+ * Chống CSRF: tuyến ghi đòi `x-studio: 1` + `content-type: application/json` (hai header không "đơn giản" -> trình duyệt phải hỏi
+ * CORS trước, mà studio không trả CORS cho ai) - cookie `CF_Authorization` của Access không giúp được trang lạ.
+ *
+ * Luật chuyển giao: khi cron đồng bộ từ ubnd còn BẬT, sửa địa danh / đơn vị / câu nói ở đây bị từ chối 409 (lượt cron kế tiếp sẽ ghi
+ * đè và cán bộ mất công). Quản trị tắt đồng bộ (hoặc nhập tệp xuất) = từ đó studio là nguồn duy nhất.
+ */
+import type { CsdlGhi, Lenh } from './dong-bo';
+import { kiemJwtAccess, type CauHinhAccess, type LayKhoa } from './access';
+import { diTruPatch } from '../../../src/loi/the-gioi-patch';
+
+export interface MoiTruongStudio extends CauHinhAccess { STUDIO_CHU?: string }
+
+export const VAI_TRO = ['quan-tri', 'bien-tap', 'tham-dinh', 'xuat-ban', 'giam-sat', 'agent'] as const;
+export type VaiTroStudio = (typeof VAI_TRO)[number];
+const SUA: VaiTroStudio[] = ['quan-tri', 'bien-tap'];
+const XUAT_BAN: VaiTroStudio[] = ['quan-tri', 'xuat-ban'];
+const GIAM_SAT: VaiTroStudio[] = ['quan-tri', 'giam-sat'];
+const QUAN_TRI: VaiTroStudio[] = ['quan-tri'];
+
+export const LOAI_DIA_DANH = ['tham-quan', 'tin-nguong', 'dinh-nui', 'diem-ngam', 'di-tich'] as const;
+export const KIEU_CONG_TRINH = ['tru-so', 'cong-an', 'y-te', 'truong-hoc', 'cho', 'chua-khmer', 'chua', 'khac'] as const;
+export const KHOA_CAU_HINH = ['cskv', 'cau_mau'] as const;
+
+const HDR = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
+const ok = (data: unknown, status = 200) => new Response(JSON.stringify({ status: 'success', data }), { status, headers: HDR });
+const loi = (status: number, message: string) => new Response(JSON.stringify({ status: 'error', message }), { status, headers: HDR });
+
+class LoiNhap extends Error {}
+const chu = (x: unknown, tran: number, batBuoc = false, ten = 'trường'): string | null => {
+  if (x === null || x === undefined || (typeof x === 'string' && !x.trim())) { if (batBuoc) throw new LoiNhap(`Thiếu ${ten}.`); return null; }
+  if (typeof x !== 'string') throw new LoiNhap(`${ten} phải là chữ.`);
+  const s = x.normalize('NFC').trim();
+  if (s.length > tran) throw new LoiNhap(`${ten} tối đa ${tran} ký tự.`);
+  return s;
+};
+const so = (x: unknown, min: number, max: number, ten: string): number => {
+  const n = typeof x === 'string' && x.trim() ? Number(x) : x;
+  if (typeof n !== 'number' || !Number.isFinite(n) || n < min || n > max) throw new LoiNhap(`${ten} phải là số trong khoảng ${min} - ${max}.`);
+  return n;
+};
+const trongDs = <T extends string>(x: unknown, ds: readonly T[], ten: string): T => {
+  if (typeof x !== 'string' || !(ds as readonly string[]).includes(x)) throw new LoiNhap(`${ten} không hợp lệ.`);
+  return x as T;
+};
+const lienKet = (x: unknown): string | null => {
+  const s = chu(x, 500, false, 'Liên kết');
+  if (s && !/^https?:\/\/[^\s<>"']+$/i.test(s)) throw new LoiNhap('Liên kết phải bắt đầu bằng http:// hoặc https://');
+  return s;
+};
+// Vùng chơi quanh xã Núi Cấm (rộng tay - chỉ chặn toạ độ gõ nhầm hẳn ra ngoài tỉnh).
+const VI_DO: [number, number] = [10.2, 10.8];
+const KINH_DO: [number, number] = [104.7, 105.3];
+
+export interface DiaDanhGhi { ten: string; loai: string; viDo: number; kinhDo: number; moTa: string | null; lienKet: string | null; hienThi: boolean; thuTu: number | null }
+export const docDiaDanh = (b: Record<string, unknown>): DiaDanhGhi => ({
+  ten: chu(b.ten, 200, true, 'Tên')!,
+  loai: trongDs(b.loai, LOAI_DIA_DANH, 'Loại địa danh'),
+  viDo: so(b.viDo, VI_DO[0], VI_DO[1], 'Vĩ độ'),
+  kinhDo: so(b.kinhDo, KINH_DO[0], KINH_DO[1], 'Kinh độ'),
+  moTa: chu(b.moTa, 2000, false, 'Mô tả'),
+  lienKet: lienKet(b.lienKet),
+  hienThi: b.hienThi !== false,
+  thuTu: b.thuTu === undefined || b.thuTu === null || b.thuTu === '' ? null : Math.round(so(b.thuTu, 0, 1e6, 'Thứ tự')),
+});
+
+export interface NhanSuGhi { hoTen: string; chucVu: string | null; sdt: string | null }
+export interface DonViGhi {
+  ten: string; loai: string | null; kieu: string | null; diaChi: string | null; gioLamViec: string | null; viDo: number; kinhDo: number;
+  moTa: string | null; sdt: string | null; hienThi: boolean; thuTu: number | null; nhanSu: NhanSuGhi[];
+}
+const sdt = (x: unknown, ten: string): string | null => {
+  const s = chu(x, 40, false, ten);
+  if (s && !/^[0-9+ ().-]{6,40}$/.test(s)) throw new LoiNhap(`${ten} chỉ gồm số và + ( ) . -`);
+  return s;
+};
+export const docDonVi = (b: Record<string, unknown>): DonViGhi => {
+  const ns = b.nhanSu === undefined || b.nhanSu === null ? [] : b.nhanSu;
+  if (!Array.isArray(ns) || ns.length > 50) throw new LoiNhap('Nhân sự phải là danh sách tối đa 50 người.');
+  return {
+    ten: chu(b.ten, 300, true, 'Tên đơn vị')!,
+    loai: chu(b.loai, 200, false, 'Loại'),
+    kieu: b.kieu === null || b.kieu === undefined || b.kieu === '' ? null : trongDs(b.kieu, KIEU_CONG_TRINH, 'Kiểu công trình'),
+    diaChi: chu(b.diaChi, 500, false, 'Địa chỉ'),
+    gioLamViec: chu(b.gioLamViec, 300, false, 'Giờ làm việc'),
+    viDo: so(b.viDo, VI_DO[0], VI_DO[1], 'Vĩ độ'),
+    kinhDo: so(b.kinhDo, KINH_DO[0], KINH_DO[1], 'Kinh độ'),
+    moTa: chu(b.moTa, 2000, false, 'Mô tả'),
+    sdt: sdt(b.sdt, 'Số điện thoại'),
+    hienThi: b.hienThi !== false,
+    thuTu: b.thuTu === undefined || b.thuTu === null || b.thuTu === '' ? null : Math.round(so(b.thuTu, 0, 1e6, 'Thứ tự')),
+    nhanSu: ns.map((n: Record<string, unknown>, i: number) => ({
+      hoTen: chu(n?.hoTen, 200, true, `Họ tên người thứ ${i + 1}`)!,
+      chucVu: chu(n?.chucVu, 200, false, 'Chức vụ'),
+      sdt: sdt(n?.sdt, `Số điện thoại người thứ ${i + 1}`),
+    })),
+  };
+};
+
+/** Câu nói: tối đa 30 câu, mỗi câu 1-300 ký tự sau khi bỏ khoảng trắng; rỗng = xoá cấu hình (trò chơi về mặc định). Cùng luật ubnd. */
+export const docCau = (x: unknown): string[] => {
+  if (!Array.isArray(x)) throw new LoiNhap('Thiếu danh sách câu (giaTri).');
+  const ds = x.filter((c): c is string => typeof c === 'string').map((c) => c.normalize('NFC').trim()).filter(Boolean);
+  if (ds.length > 30) throw new LoiNhap('Tối đa 30 câu.');
+  if (ds.some((c) => c.length > 300)) throw new LoiNhap('Mỗi câu tối đa 300 ký tự.');
+  return ds;
+};
+
+const maMoi = (dau: string): string => `${dau}-${[...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
+const ghiNhatKy = (nguoi: string, hanhDong: string, doiTuong: string | null, chiTiet: unknown): Lenh => ({
+  sql: 'INSERT INTO nhat_ky (nguoi, hanh_dong, doi_tuong, chi_tiet) VALUES (?1, ?2, ?3, ?4)',
+  thamSo: [nguoi, hanhDong, doiTuong, chiTiet === undefined ? null : JSON.stringify(chiTiet).slice(0, 4000)],
+});
+const capCauHinh = (khoa: string, giaTri: string): Lenh => ({
+  sql: "INSERT INTO cau_hinh (khoa, gia_tri, cap_nhat_luc) VALUES (?1, ?2, datetime('now')) ON CONFLICT (khoa) DO UPDATE SET gia_tri = excluded.gia_tri, cap_nhat_luc = excluded.cap_nhat_luc",
+  thamSo: [khoa, giaTri],
+});
+const thuTuCuoi = (bang: 'dia_danh' | 'don_vi') => `COALESCE((SELECT MAX(thu_tu) FROM ${bang}), 0) + 10`;
+
+const lenhDiaDanh = (ma: string, d: DiaDanhGhi, moi: boolean): Lenh => (moi
+  ? { sql: `INSERT INTO dia_danh (ma, ten, loai, vi_do, kinh_do, mo_ta, lien_ket, hien_thi, thu_tu) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, COALESCE(?9, ${thuTuCuoi('dia_danh')}))`, thamSo: [ma, d.ten, d.loai, d.viDo, d.kinhDo, d.moTa, d.lienKet, d.hienThi ? 1 : 0, d.thuTu] }
+  : { sql: "UPDATE dia_danh SET ten = ?2, loai = ?3, vi_do = ?4, kinh_do = ?5, mo_ta = ?6, lien_ket = ?7, hien_thi = ?8, thu_tu = COALESCE(?9, thu_tu), cap_nhat_luc = datetime('now') WHERE ma = ?1", thamSo: [ma, d.ten, d.loai, d.viDo, d.kinhDo, d.moTa, d.lienKet, d.hienThi ? 1 : 0, d.thuTu] });
+
+const lenhDonVi = (ma: string, d: DonViGhi, moi: boolean): Lenh[] => [
+  moi
+    ? { sql: `INSERT INTO don_vi (ma, ten, loai, kieu, dia_chi, gio_lam_viec, vi_do, kinh_do, mo_ta, sdt, hien_thi, thu_tu) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, COALESCE(?12, ${thuTuCuoi('don_vi')}))`, thamSo: [ma, d.ten, d.loai, d.kieu, d.diaChi, d.gioLamViec, d.viDo, d.kinhDo, d.moTa, d.sdt, d.hienThi ? 1 : 0, d.thuTu] }
+    : { sql: "UPDATE don_vi SET ten = ?2, loai = ?3, kieu = ?4, dia_chi = ?5, gio_lam_viec = ?6, vi_do = ?7, kinh_do = ?8, mo_ta = ?9, sdt = ?10, hien_thi = ?11, thu_tu = COALESCE(?12, thu_tu), cap_nhat_luc = datetime('now') WHERE ma = ?1", thamSo: [ma, d.ten, d.loai, d.kieu, d.diaChi, d.gioLamViec, d.viDo, d.kinhDo, d.moTa, d.sdt, d.hienThi ? 1 : 0, d.thuTu] },
+  { sql: 'DELETE FROM nhan_su WHERE don_vi_ma = ?1', thamSo: [ma] },
+  ...d.nhanSu.map((n, k): Lenh => ({ sql: 'INSERT INTO nhan_su (don_vi_ma, ho_ten, chuc_vu, sdt, thu_tu) VALUES (?1, ?2, ?3, ?4, ?5)', thamSo: [ma, n.hoTen, n.chucVu, n.sdt, k] })),
+];
+
+/** Tệp xuất từ `quantri./cms/map-3d` (nút "Tải tệp chuyển sang studio"). Dòng hỏng -> báo đúng vị trí, KHÔNG nhập nửa vời. */
+export interface TepNhap { diaDanh: Array<DiaDanhGhi & { ma: string }>; donVi: Array<DonViGhi & { ma: string }>; cskv: string[]; cauMau: string[] }
+export const docTepNhap = (tho: unknown): TepNhap => {
+  const t = tho as Record<string, unknown> | null;
+  if (!t || typeof t !== 'object' || t.phienBan !== 1 || !Array.isArray(t.diaDanh) || !Array.isArray(t.donVi)) throw new LoiNhap('Không phải tệp xuất của quantri./cms/map-3d (phienBan 1).');
+  if (!t.diaDanh.length) throw new LoiNhap('Tệp không có địa danh nào - không nhập (tránh xoá trắng dữ liệu).');
+  const ma = (x: unknown, vt: string): string => { const s = chu(x, 200, true, `Mã ${vt}`)!; if (!/^[a-z0-9][a-z0-9._-]*$/i.test(s)) throw new LoiNhap(`Mã ${vt} không hợp lệ.`); return s; };
+  const trung = new Set<string>();
+  const diaDanh = t.diaDanh.map((x: Record<string, unknown>, i: number) => {
+    try { const m = ma(x?.ma, `địa danh #${i + 1}`); if (trung.has(`d:${m}`)) throw new LoiNhap(`trùng mã ${m}`); trung.add(`d:${m}`); return { ...docDiaDanh(x ?? {}), ma: m, thuTu: i * 10 }; } catch (e) { throw new LoiNhap(`Địa danh #${i + 1}: ${(e as Error).message}`); }
+  });
+  const donVi = t.donVi.map((x: Record<string, unknown>, i: number) => {
+    try { const m = ma(x?.ma, `đơn vị #${i + 1}`); if (trung.has(`v:${m}`)) throw new LoiNhap(`trùng mã ${m}`); trung.add(`v:${m}`); return { ...docDonVi(x ?? {}), ma: m, thuTu: i * 10 }; } catch (e) { throw new LoiNhap(`Đơn vị #${i + 1}: ${(e as Error).message}`); }
+  });
+  return { diaDanh, donVi, cskv: t.cskv === undefined || t.cskv === null ? [] : docCau(t.cskv), cauMau: t.cauMau === undefined || t.cauMau === null ? [] : docCau(t.cauMau) };
+};
+
+export const loNhap = (d: TepNhap, nguoi: string): Lenh[] => [
+  { sql: 'DELETE FROM nhan_su', thamSo: [] }, { sql: 'DELETE FROM don_vi', thamSo: [] }, { sql: 'DELETE FROM dia_danh', thamSo: [] },
+  ...d.diaDanh.map((x) => lenhDiaDanh(x.ma, x, true)),
+  ...d.donVi.flatMap((x) => lenhDonVi(x.ma, x, true)),
+  ...KHOA_CAU_HINH.map((k): Lenh => { const v = k === 'cskv' ? d.cskv : d.cauMau; return v.length ? capCauHinh(k, JSON.stringify(v)) : { sql: 'DELETE FROM cau_hinh WHERE khoa = ?1', thamSo: [k] }; }),
+  capCauHinh('dong_bo_tu_ubnd', '0'),
+  ghiNhatKy(nguoi, 'nhap-tu-quantri', 'cong-khai', { diaDanh: d.diaDanh.length, donVi: d.donVi.length, cskv: d.cskv.length, cauMau: d.cauMau.length }),
+];
+
+/** SHA-256 hex của chuỗi - mã băm gói thế giới (trò chơi dùng làm ETag). */
+const sha256 = async (s: string): Promise<string> => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+const giayChoPhep = (vaiTro: readonly VaiTroStudio[], can: readonly VaiTroStudio[]) => vaiTro.some((v) => can.includes(v));
+
+export const dsChuSoHuu = (env: MoiTruongStudio): string[] => (env.STUDIO_CHU ?? '').split(/[,\s]+/).map((e) => e.trim().toLowerCase()).filter((e) => /^[^\s@]+@[^\s@]+$/.test(e));
+
+export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio, layKhoa?: LayKhoa, bayGio = Date.now()): Promise<Response | null> => {
+  const url = new URL(req.url);
+  if (!url.pathname.startsWith('/api/studio/')) return null;
+  if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return loi(503, 'Studio chưa cấu hình Cloudflare Access (ACCESS_TEAM_DOMAIN, ACCESS_AUD).');
+  const ai = await kiemJwtAccess(req.headers.get('cf-access-jwt-assertion'), env, layKhoa, bayGio);
+  if (!ai) return loi(401, 'Chưa đăng nhập qua Cloudflare Access.');
+  const chu0 = dsChuSoHuu(env);
+  const laChu = chu0.includes(ai.email);
+  const vaiTro = [...new Set<VaiTroStudio>([
+    ...(laChu ? ['quan-tri' as const] : []),
+    ...(await db.tatCa<{ v: VaiTroStudio }>('SELECT vai_tro AS v FROM studio_vai_tro WHERE email = ?1', ai.email)).map((r) => r.v),
+  ])];
+  if (!vaiTro.length) return loi(403, `Email ${ai.email} chưa được cấp vai trò trong studio - nhờ quản trị cấp ở mục Người dùng.`);
+
+  const m = req.method;
+  if (m !== 'GET' && (req.headers.get('x-studio') !== '1' || !(req.headers.get('content-type') ?? '').startsWith('application/json'))) return loi(403, 'Yêu cầu ghi không hợp lệ.');
+  const can = (ds: readonly VaiTroStudio[]): Response | null => (giayChoPhep(vaiTro, ds) ? null : loi(403, 'Vai trò của bạn không làm được thao tác này.'));
+  const than = async (): Promise<Record<string, unknown>> => { try { const v = await req.json(); return v && typeof v === 'object' ? v as Record<string, unknown> : {}; } catch { return {}; } };
+  const dongBoBat = async (): Promise<boolean> => (await db.tatCa<{ g: string }>("SELECT gia_tri AS g FROM cau_hinh WHERE khoa = 'dong_bo_tu_ubnd'"))[0]?.g !== '0';
+  const chanKhiDongBo = async (): Promise<Response | null> => ((await dongBoBat())
+    ? loi(409, 'Dữ liệu còn đang đồng bộ tự động từ quantri./cms/map-3d (15 phút một lượt) - sửa ở đây sẽ bị ghi đè. Quản trị vào mục Chuyển giao để tắt đồng bộ trước.')
+    : null);
+  const p = url.pathname.slice('/api/studio/'.length).split('/').map(decodeURIComponent);
+
+  try {
+    if (p[0] === 'toi' && m === 'GET') return ok({ email: ai.email, vaiTro, chuSoHuu: laChu, dongBo: await dongBoBat() });
+
+    // ---- Địa danh
+    if (p[0] === 'dia-danh') {
+      if (m === 'GET' && p.length === 1) {
+        return ok(await db.tatCa('SELECT ma, ten, loai, vi_do AS viDo, kinh_do AS kinhDo, mo_ta AS moTa, lien_ket AS lienKet, hien_thi AS hienThi, thu_tu AS thuTu, cap_nhat_luc AS capNhatLuc FROM dia_danh ORDER BY thu_tu, ten'));
+      }
+      const c = can(SUA) ?? (await chanKhiDongBo()); if (c) return c;
+      if (m === 'POST' && p.length === 1) {
+        const d = docDiaDanh(await than()); const ma = maMoi('st');
+        await db.chayLo([lenhDiaDanh(ma, d, true), ghiNhatKy(ai.email, 'tao-dia-danh', ma, d)]);
+        return ok({ ma }, 201);
+      }
+      if (p.length === 2 && (m === 'PUT' || m === 'DELETE')) {
+        const [co] = await db.tatCa<{ ma: string }>('SELECT ma FROM dia_danh WHERE ma = ?1', p[1]);
+        if (!co) return loi(404, 'Không tìm thấy địa danh.');
+        if (m === 'DELETE') { await db.chayLo([{ sql: 'DELETE FROM dia_danh WHERE ma = ?1', thamSo: [p[1]] }, ghiNhatKy(ai.email, 'xoa-dia-danh', p[1], undefined)]); return ok({ ma: p[1] }); }
+        const d = docDiaDanh(await than());
+        await db.chayLo([lenhDiaDanh(p[1], d, false), ghiNhatKy(ai.email, 'sua-dia-danh', p[1], d)]);
+        return ok({ ma: p[1] });
+      }
+    }
+
+    // ---- Đơn vị (+ nhân sự). Mọi SĐT / người nhập ở đây đều HIỆN CÔNG KHAI khi đơn vị đang hiện.
+    if (p[0] === 'don-vi') {
+      if (m === 'GET' && p.length === 1) {
+        const dv = await db.tatCa<Record<string, unknown> & { ma: string }>('SELECT ma, ten, loai, kieu, dia_chi AS diaChi, gio_lam_viec AS gioLamViec, vi_do AS viDo, kinh_do AS kinhDo, mo_ta AS moTa, sdt, hien_thi AS hienThi, thu_tu AS thuTu, cap_nhat_luc AS capNhatLuc FROM don_vi ORDER BY thu_tu, ten');
+        const ns = await db.tatCa<{ dv: string; hoTen: string; chucVu: string | null; sdt: string | null }>('SELECT don_vi_ma AS dv, ho_ten AS hoTen, chuc_vu AS chucVu, sdt FROM nhan_su ORDER BY thu_tu, id');
+        return ok(dv.map((d) => ({ ...d, nhanSu: ns.filter((n) => n.dv === d.ma).map(({ dv: _b, ...n }) => n) })));
+      }
+      const c = can(SUA) ?? (await chanKhiDongBo()); if (c) return c;
+      if (m === 'POST' && p.length === 1) {
+        const d = docDonVi(await than()); const ma = maMoi('dvs');
+        await db.chayLo([...lenhDonVi(ma, d, true), ghiNhatKy(ai.email, 'tao-don-vi', ma, { ...d, nhanSu: d.nhanSu.length })]);
+        return ok({ ma }, 201);
+      }
+      if (p.length === 2 && (m === 'PUT' || m === 'DELETE')) {
+        const [co] = await db.tatCa<{ ma: string }>('SELECT ma FROM don_vi WHERE ma = ?1', p[1]);
+        if (!co) return loi(404, 'Không tìm thấy đơn vị.');
+        if (m === 'DELETE') { await db.chayLo([{ sql: 'DELETE FROM nhan_su WHERE don_vi_ma = ?1', thamSo: [p[1]] }, { sql: 'DELETE FROM don_vi WHERE ma = ?1', thamSo: [p[1]] }, ghiNhatKy(ai.email, 'xoa-don-vi', p[1], undefined)]); return ok({ ma: p[1] }); }
+        const d = docDonVi(await than());
+        await db.chayLo([...lenhDonVi(p[1], d, false), ghiNhatKy(ai.email, 'sua-don-vi', p[1], { ...d, nhanSu: d.nhanSu.length })]);
+        return ok({ ma: p[1] });
+      }
+    }
+
+    // ---- Nội dung trò chơi: câu nói CSKV, bảng câu mẫu
+    if (p[0] === 'cau-hinh') {
+      if (m === 'GET' && p.length === 1) {
+        const ds = await db.tatCa<{ khoa: string; g: string }>("SELECT khoa, gia_tri AS g FROM cau_hinh WHERE khoa IN ('cskv', 'cau_mau')");
+        const doc = (k: string): string[] => { try { const v = JSON.parse(ds.find((x) => x.khoa === k)?.g ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch { return []; } };
+        return ok({ cskv: doc('cskv'), cauMau: doc('cau_mau') });
+      }
+      if (m === 'PUT' && p.length === 2) {
+        const c = can(SUA) ?? (await chanKhiDongBo()); if (c) return c;
+        const khoa = trongDs(p[1], KHOA_CAU_HINH, 'Khoá cấu hình');
+        const ds = docCau((await than()).giaTri);
+        await db.chayLo([ds.length ? capCauHinh(khoa, JSON.stringify(ds)) : { sql: 'DELETE FROM cau_hinh WHERE khoa = ?1', thamSo: [khoa] }, ghiNhatKy(ai.email, 'sua-cau-hinh', khoa, { soCau: ds.length })]);
+        return ok({ khoa, giaTri: ds });
+      }
+    }
+
+    // ---- Chuyển giao: đồng bộ từ ubnd + nhập tệp xuất
+    if (p[0] === 'dong-bo' && p.length === 1) {
+      if (m === 'GET') {
+        const ds = await db.tatCa<{ khoa: string; g: string; luc: string }>("SELECT khoa, gia_tri AS g, cap_nhat_luc AS luc FROM cau_hinh WHERE khoa IN ('dong_bo_tu_ubnd', 'dong_bo_bam')");
+        const [dem] = await db.tatCa<{ dd: number; dv: number }>('SELECT (SELECT COUNT(*) FROM dia_danh) AS dd, (SELECT COUNT(*) FROM don_vi) AS dv');
+        return ok({ bat: ds.find((x) => x.khoa === 'dong_bo_tu_ubnd')?.g !== '0', lanGhiCuoi: ds.find((x) => x.khoa === 'dong_bo_bam')?.luc ?? null, diaDanh: dem?.dd ?? 0, donVi: dem?.dv ?? 0 });
+      }
+      if (m === 'PUT') {
+        const c = can(QUAN_TRI); if (c) return c;
+        const bat = (await than()).bat === true;
+        await db.chayLo([capCauHinh('dong_bo_tu_ubnd', bat ? '1' : '0'), ghiNhatKy(ai.email, bat ? 'bat-dong-bo' : 'tat-dong-bo', 'cong-khai', undefined)]);
+        return ok({ bat });
+      }
+    }
+    if (p[0] === 'nhap' && p.length === 1 && m === 'POST') {
+      const c = can(QUAN_TRI); if (c) return c;
+      const d = docTepNhap(await than());
+      await db.chayLo(loNhap(d, ai.email));
+      return ok({ diaDanh: d.diaDanh.length, donVi: d.donVi.length, cskv: d.cskv.length, cauMau: d.cauMau.length });
+    }
+
+    // ---- Gói thế giới (World Editor): xuất bản + quay lại bản cũ
+    if (p[0] === 'the-gioi') {
+      const c = can(XUAT_BAN); if (c) return c;
+      if (m === 'GET' && p.length === 1) return ok(await db.tatCa('SELECT bam, xuat_ban_luc AS luc, nguoi, ghi_chu AS ghiChu, moi_nhat AS moiNhat, length(noi_dung) AS co FROM goi_the_gioi ORDER BY xuat_ban_luc DESC LIMIT 50'));
+      if (m === 'POST' && p.length === 1) {
+        const b = await than();
+        const kq = diTruPatch(b.patch);
+        if (!kq) return loi(400, 'Gói thế giới không hợp lệ (phiên bản lạ hoặc sai hình dạng).');
+        if (kq.hong) return loi(400, `Gói có ${kq.hong} thao tác hỏng - sửa trong studio rồi xuất bản lại.`);
+        const noiDung = JSON.stringify(kq.patch);
+        if (noiDung.length > 2_000_000) return loi(413, 'Gói thế giới quá 2 MB.');
+        const bam = (await sha256(noiDung)).slice(0, 32);
+        const ghiChu = chu(b.ghiChu, 300, false, 'Ghi chú');
+        await db.chayLo([
+          { sql: 'UPDATE goi_the_gioi SET moi_nhat = 0 WHERE moi_nhat = 1', thamSo: [] },
+          { sql: 'INSERT INTO goi_the_gioi (bam, noi_dung, nguoi, ghi_chu, moi_nhat) VALUES (?1, ?2, ?3, ?4, 1) ON CONFLICT (bam) DO UPDATE SET moi_nhat = 1', thamSo: [bam, noiDung, ai.email, ghiChu] },
+          ghiNhatKy(ai.email, 'xuat-ban-the-gioi', bam, { co: noiDung.length, ghiChu }),
+        ]);
+        return ok({ bam }, 201);
+      }
+      if (m === 'POST' && p.length === 3 && p[2] === 'moi-nhat') {
+        const [co] = await db.tatCa<{ bam: string }>('SELECT bam FROM goi_the_gioi WHERE bam = ?1', p[1]);
+        if (!co) return loi(404, 'Không có gói này.');
+        await db.chayLo([
+          { sql: 'UPDATE goi_the_gioi SET moi_nhat = 0 WHERE moi_nhat = 1', thamSo: [] },
+          { sql: 'UPDATE goi_the_gioi SET moi_nhat = 1 WHERE bam = ?1', thamSo: [p[1]] },
+          ghiNhatKy(ai.email, 'quay-lai-the-gioi', p[1], undefined),
+        ]);
+        return ok({ bam: p[1] });
+      }
+    }
+
+    // ---- Giám sát: tố cáo, kháng nghị, khoá thiết bị
+    if (['to-cao', 'khang-nghi', 'thiet-bi'].includes(p[0])) {
+      const c = can(GIAM_SAT); if (c) return c;
+      if (p[0] === 'to-cao' && m === 'GET') {
+        return ok(await db.tatCa(`SELECT t.nguoi_bi AS thietBi, b.ten, COUNT(*) AS soLuot, COUNT(DISTINCT t.nguoi_to) AS soNguoi, MAX(t.luc) AS lanCuoi,
+            group_concat(DISTINCT t.ly_do) AS lyDo, CASE WHEN b.bi_khoa_den > datetime('now') THEN b.bi_khoa_den END AS khoaDen, b.ly_do_khoa AS lyDoKhoa
+          FROM to_cao t LEFT JOIN thiet_bi b ON b.id = t.nguoi_bi WHERE t.luc > datetime('now', '-30 days')
+          GROUP BY t.nguoi_bi ORDER BY lanCuoi DESC LIMIT 200`));
+      }
+      if (p[0] === 'khang-nghi' && m === 'GET') {
+        return ok(await db.tatCa(`SELECT k.id, k.thiet_bi_id AS thietBi, b.ten, k.noi_dung AS noiDung, k.luc, k.trang_thai AS trangThai,
+            CASE WHEN b.bi_khoa_den > datetime('now') THEN b.bi_khoa_den END AS khoaDen, b.ly_do_khoa AS lyDoKhoa
+          FROM khang_nghi k LEFT JOIN thiet_bi b ON b.id = k.thiet_bi_id ORDER BY (k.trang_thai = 'cho') DESC, k.luc DESC LIMIT 200`));
+      }
+      if (p[0] === 'khang-nghi' && m === 'PUT' && p.length === 2) {
+        const tt = trongDs((await than()).trangThai, ['chap-nhan', 'bac'] as const, 'Trạng thái');
+        const [k] = await db.tatCa<{ tb: string }>("SELECT thiet_bi_id AS tb FROM khang_nghi WHERE id = ?1 AND trang_thai = 'cho'", Number(p[1]));
+        if (!k) return loi(404, 'Không có kháng nghị đang chờ này.');
+        await db.chayLo([
+          { sql: 'UPDATE khang_nghi SET trang_thai = ?2 WHERE id = ?1', thamSo: [Number(p[1]), tt] },
+          ...(tt === 'chap-nhan' ? [{ sql: 'UPDATE thiet_bi SET bi_khoa_den = NULL, ly_do_khoa = NULL WHERE id = ?1', thamSo: [k.tb] }] : []),
+          ghiNhatKy(ai.email, tt === 'chap-nhan' ? 'chap-nhan-khang-nghi' : 'bac-khang-nghi', k.tb, { khangNghi: Number(p[1]) }),
+        ]);
+        return ok({ id: Number(p[1]), trangThai: tt });
+      }
+      if (p[0] === 'thiet-bi' && m === 'PUT' && p.length === 3 && p[2] === 'khoa') {
+        const b = await than();
+        const gio = b.gio === 0 || b.gio === null ? 0 : Math.round(so(b.gio, 1, 24 * 365, 'Số giờ khoá'));
+        const lyDo = gio ? chu(b.lyDo, 300, true, 'Lý do') : null;
+        const [tb] = await db.tatCa<{ id: string }>('SELECT id FROM thiet_bi WHERE id = ?1', p[1]);
+        if (!tb) return loi(404, 'Không có thiết bị này.');
+        await db.chayLo([
+          gio
+            ? { sql: "UPDATE thiet_bi SET bi_khoa_den = datetime('now', ?2), ly_do_khoa = ?3 WHERE id = ?1", thamSo: [p[1], `+${gio} hours`, lyDo] }
+            : { sql: 'UPDATE thiet_bi SET bi_khoa_den = NULL, ly_do_khoa = NULL WHERE id = ?1', thamSo: [p[1]] },
+          ghiNhatKy(ai.email, gio ? 'khoa-thiet-bi' : 'mo-khoa-thiet-bi', p[1], gio ? { gio, lyDo } : undefined),
+        ]);
+        return ok({ id: p[1], gio });
+      }
+    }
+
+    if (p[0] === 'nhat-ky' && m === 'GET' && p.length === 1) {
+      const c = can(GIAM_SAT); if (c) return c;
+      const truoc = Number(url.searchParams.get('truoc'));
+      return ok(await db.tatCa('SELECT id, luc, nguoi, hanh_dong AS hanhDong, doi_tuong AS doiTuong, chi_tiet AS chiTiet FROM nhat_ky WHERE (?1 = 0 OR id < ?1) ORDER BY id DESC LIMIT 100', Number.isInteger(truoc) && truoc > 0 ? truoc : 0));
+    }
+
+    if (p[0] === 'nguoi-dung') {
+      const c = can(QUAN_TRI); if (c) return c;
+      if (m === 'GET' && p.length === 1) {
+        const ds = await db.tatCa<{ email: string; v: VaiTroStudio }>('SELECT email, vai_tro AS v FROM studio_vai_tro ORDER BY email, vai_tro');
+        const gom = new Map<string, VaiTroStudio[]>();
+        for (const r of ds) (gom.get(r.email) ?? gom.set(r.email, []).get(r.email)!).push(r.v);
+        return ok({ chuSoHuu: chu0, nguoiDung: [...gom].map(([email, vt]) => ({ email, vaiTro: vt })) });
+      }
+      if (m === 'PUT' && p.length === 2) {
+        const email = p[1].trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return loi(400, 'Email không hợp lệ.');
+        const vt = (await than()).vaiTro;
+        if (!Array.isArray(vt) || vt.some((v) => !(VAI_TRO as readonly unknown[]).includes(v))) return loi(400, 'Danh sách vai trò không hợp lệ.');
+        const moi = [...new Set(vt as VaiTroStudio[])];
+        await db.chayLo([
+          { sql: 'DELETE FROM studio_vai_tro WHERE email = ?1', thamSo: [email] },
+          ...moi.map((v): Lenh => ({ sql: 'INSERT INTO studio_vai_tro (email, vai_tro, them_boi) VALUES (?1, ?2, ?3)', thamSo: [email, v, ai.email] })),
+          ghiNhatKy(ai.email, 'dat-vai-tro', email, { vaiTro: moi }),
+        ]);
+        return ok({ email, vaiTro: moi });
+      }
+    }
+    return loi(404, 'Không có tuyến này.');
+  } catch (e) {
+    if (e instanceof LoiNhap) return loi(400, e.message);
+    throw e;
+  }
+};

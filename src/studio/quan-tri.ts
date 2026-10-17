@@ -1,0 +1,330 @@
+/**
+ * TRANG QUẢN TRỊ CỦA STUDIO (đợt 4, Phase C3) - thay cho `quantri.xanuicam.vn/cms/map-3d` ở repo ubnd. Gọi `/api/studio/*` (Pages
+ * Function của studio -> Worker `ban-do-3d-api`, kiểm JWT Cloudflare Access + vai trò). Mọi dữ liệu đặt bằng `textContent`, không
+ * `innerHTML` - nội dung là do người nhập.
+ */
+import { docNhanSu, nhanVaiTro, quyenCua, vietNhanSu, type NhanSu, type Quyen, type VaiTro } from '../loi/studio-quyen';
+
+const hoi = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
+const tao = <K extends keyof HTMLElementTagNameMap>(the: K, o: Partial<HTMLElementTagNameMap[K]> & { lop?: string } = {}, ...con: Array<Node | string | null>): HTMLElementTagNameMap[K] => {
+  const { lop, ...thuocTinh } = o;
+  const e = Object.assign(document.createElement(the), thuocTinh);
+  if (lop) e.className = lop;
+  for (const c of con) if (c !== null) e.append(c);
+  return e;
+};
+
+interface PhanHoi<T> { status: 'success' | 'error'; data?: T; message?: string }
+class LoiApi extends Error { constructor(public ma: number, tb: string) { super(tb); } }
+const api = async <T>(duong: string, phuongThuc = 'GET', than?: unknown): Promise<T> => {
+  const r = await fetch(`/api/studio/${duong}`, {
+    method: phuongThuc,
+    headers: phuongThuc === 'GET' ? {} : { 'content-type': 'application/json', 'x-studio': '1' },
+    body: than === undefined ? undefined : JSON.stringify(than),
+    credentials: 'same-origin',
+  });
+  let b: PhanHoi<T> | null = null;
+  try { b = await r.json(); } catch { /* trang lỗi của Access / Pages */ }
+  if (!r.ok || !b || b.status !== 'success') throw new LoiApi(r.status, b?.message ?? `Máy chủ trả lỗi ${r.status}.`);
+  return b.data as T;
+};
+
+interface Toi { email: string; vaiTro: VaiTro[]; chuSoHuu: boolean; dongBo: boolean }
+let toi: Toi;
+let quyen: Quyen;
+
+const LOAI_DIA_DANH: Record<string, string> = { 'tham-quan': 'Tham quan', 'tin-nguong': 'Tín ngưỡng', 'dinh-nui': 'Đỉnh núi', 'diem-ngam': 'Điểm ngắm', 'di-tich': 'Di tích' };
+const KIEU_CONG_TRINH: Record<string, string> = { '': '(tự đoán theo tên)', 'tru-so': 'Trụ sở', 'cong-an': 'Công an', 'y-te': 'Y tế', 'truong-hoc': 'Trường học', cho: 'Chợ', 'chua-khmer': 'Chùa Khmer', chua: 'Chùa', khac: 'Khác' };
+const nhanVaiTroDs = (ds: readonly string[]) => ds.map((v) => nhanVaiTro[v as VaiTro] ?? v).join(', ');
+
+// ---------------------------------------------------------------- hộp thoại dùng chung
+const hop = hoi<HTMLDialogElement>('#hop');
+const moHop = (tieuDe: string, than: HTMLElement, luu: (form: HTMLFormElement) => Promise<void>, nhanLuu = 'Lưu'): void => {
+  hoi('#hop-tieu-de').textContent = tieuDe;
+  hoi('#hop-than').replaceChildren(than);
+  hoi('#hop-loi').textContent = '';
+  const nut = hoi<HTMLButtonElement>('#hop-luu');
+  nut.textContent = nhanLuu; nut.disabled = false;
+  const form = hoi<HTMLFormElement>('#hop-form');
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    nut.disabled = true;
+    try { await luu(form); hop.close(); } catch (er) { hoi('#hop-loi').textContent = (er as Error).message; } finally { nut.disabled = false; }
+  };
+  hop.showModal();
+  (than.querySelector('input, select, textarea') as HTMLElement | null)?.focus();
+};
+hoi('#hop-huy').addEventListener('click', () => hop.close());
+
+const o = (nhan: string, ten: string, gt: unknown, them: Partial<HTMLInputElement> = {}) =>
+  tao('label', {}, nhan, tao('input', { name: ten, value: gt === null || gt === undefined ? '' : String(gt), ...them }));
+const chon = (nhan: string, ten: string, gt: string, ds: Record<string, string>) => {
+  const s = tao('select', { name: ten });
+  for (const [k, v] of Object.entries(ds)) s.append(tao('option', { value: k, textContent: v, selected: k === gt }));
+  return tao('label', {}, nhan, s);
+};
+const tich = (nhan: string, ten: string, gt: boolean) => tao('label', { lop: 'dong' }, tao('input', { type: 'checkbox', name: ten, checked: gt }), nhan);
+const vung = (nhan: string, ten: string, gt: string | null, dong = 3) => tao('label', {}, nhan, tao('textarea', { name: ten, rows: dong, value: gt ?? '' }));
+const gtForm = (f: HTMLFormElement, ten: string): string => ((f.elements.namedItem(ten) as HTMLInputElement | null)?.value ?? '').trim();
+const tichForm = (f: HTMLFormElement, ten: string): boolean => Boolean((f.elements.namedItem(ten) as HTMLInputElement | null)?.checked);
+const rongLaNull = (s: string): string | null => (s ? s : null);
+
+const bang = (cot: string[], dong: Array<Array<Node | string>>): HTMLElement => {
+  const tb = tao('table');
+  tb.append(tao('thead', {}, tao('tr', {}, ...cot.map((c) => tao('th', { scope: 'col', textContent: c })))));
+  const than = tao('tbody');
+  for (const d of dong) than.append(tao('tr', {}, ...d.map((x) => tao('td', {}, x))));
+  if (!dong.length) than.append(tao('tr', {}, tao('td', { colSpan: cot.length, lop: 'an', textContent: 'Chưa có dữ liệu.' })));
+  tb.append(than);
+  return tao('div', { lop: 'bang-cuon' }, tb);
+};
+const nut = (nhan: string, bam: () => void, lop = '') => { const b = tao('button', { type: 'button', textContent: nhan, lop }); b.addEventListener('click', bam); return b; };
+const xacNhan = (cau: string, lam: () => Promise<void>, nhanLuu = 'Xác nhận') => moHop('Xác nhận', tao('p', { textContent: cau }), async () => { await lam(); }, nhanLuu);
+const coTheSua = () => quyen.sua && !toi.dongBo;
+
+// ---------------------------------------------------------------- Địa danh
+interface DiaDanh { ma: string; ten: string; loai: string; viDo: number; kinhDo: number; moTa: string | null; lienKet: string | null; hienThi: number; thuTu: number }
+const formDiaDanh = (d?: DiaDanh) => tao('div', {},
+  o('Tên', 'ten', d?.ten, { required: true, maxLength: 200 }),
+  chon('Loại', 'loai', d?.loai ?? 'tham-quan', LOAI_DIA_DANH),
+  tao('div', { lop: 'luoi-2' }, o('Vĩ độ', 'viDo', d?.viDo, { required: true, inputMode: 'decimal' }), o('Kinh độ', 'kinhDo', d?.kinhDo, { required: true, inputMode: 'decimal' })),
+  vung('Mô tả', 'moTa', d?.moTa ?? null),
+  o('Liên kết (http/https)', 'lienKet', d?.lienKet, { type: 'url', maxLength: 500 }),
+  o('Thứ tự (để trống = giữ nguyên / cuối danh sách)', 'thuTu', d?.thuTu, { inputMode: 'numeric' }),
+  tich('Hiện trên 3d.xanuicam.vn', 'hienThi', d ? d.hienThi === 1 : true),
+);
+const docFormDiaDanh = (f: HTMLFormElement) => ({
+  ten: gtForm(f, 'ten'), loai: gtForm(f, 'loai'), viDo: gtForm(f, 'viDo').replace(',', '.'), kinhDo: gtForm(f, 'kinhDo').replace(',', '.'),
+  moTa: rongLaNull(gtForm(f, 'moTa')), lienKet: rongLaNull(gtForm(f, 'lienKet')), thuTu: rongLaNull(gtForm(f, 'thuTu')), hienThi: tichForm(f, 'hienThi'),
+});
+const veDiaDanh = async (khung: HTMLElement) => {
+  const ds = await api<DiaDanh[]>('dia-danh');
+  const sua = coTheSua();
+  khung.append(
+    tao('div', { lop: 'hang' }, tao('h2', { textContent: `Địa danh (${ds.length})` }), sua ? nut('Thêm địa danh', () => moHop('Thêm địa danh', formDiaDanh(), async (f) => { await api('dia-danh', 'POST', docFormDiaDanh(f)); await veLai(); })) : null),
+    bang(['Tên', 'Loại', 'Toạ độ', 'Hiện', ''], ds.map((d) => [
+      d.ten, LOAI_DIA_DANH[d.loai] ?? d.loai, `${d.viDo.toFixed(5)}, ${d.kinhDo.toFixed(5)}`,
+      tao('span', { lop: `nhan ${d.hienThi ? 'xanh' : ''}`, textContent: d.hienThi ? 'Hiện' : 'Ẩn' }),
+      sua ? tao('div', { lop: 'hang' },
+        nut('Sửa', () => moHop(`Sửa: ${d.ten}`, formDiaDanh(d), async (f) => { await api(`dia-danh/${encodeURIComponent(d.ma)}`, 'PUT', docFormDiaDanh(f)); await veLai(); })),
+        nut('Xoá', () => xacNhan(`Xoá địa danh "${d.ten}"? Trò chơi sẽ không còn hiện điểm này.`, async () => { await api(`dia-danh/${encodeURIComponent(d.ma)}`, 'DELETE', {}); await veLai(); }, 'Xoá'), 'nguy'),
+      ) : '',
+    ])),
+  );
+};
+
+// ---------------------------------------------------------------- Đơn vị
+interface DonVi { ma: string; ten: string; loai: string | null; kieu: string | null; diaChi: string | null; gioLamViec: string | null; viDo: number; kinhDo: number; moTa: string | null; sdt: string | null; hienThi: number; thuTu: number; nhanSu: NhanSu[] }
+const formDonVi = (d?: DonVi) => tao('div', {},
+  tao('p', { lop: 'canh-bao', textContent: 'Số điện thoại và nhân sự nhập ở đây HIỆN CÔNG KHAI trên 3d.xanuicam.vn khi đơn vị đang hiện. Chỉ nhập số của cơ quan và người đã đồng ý công khai.' }),
+  o('Tên đơn vị', 'ten', d?.ten, { required: true, maxLength: 300 }),
+  tao('div', { lop: 'luoi-2' }, o('Loại', 'loai', d?.loai, { maxLength: 200 }), chon('Kiểu công trình', 'kieu', d?.kieu ?? '', KIEU_CONG_TRINH)),
+  o('Địa chỉ', 'diaChi', d?.diaChi, { maxLength: 500 }),
+  o('Giờ làm việc', 'gioLamViec', d?.gioLamViec, { maxLength: 300 }),
+  tao('div', { lop: 'luoi-2' }, o('Vĩ độ', 'viDo', d?.viDo, { required: true, inputMode: 'decimal' }), o('Kinh độ', 'kinhDo', d?.kinhDo, { required: true, inputMode: 'decimal' })),
+  o('Số điện thoại cơ quan (công khai)', 'sdt', d?.sdt, { inputMode: 'tel', maxLength: 40 }),
+  vung('Mô tả', 'moTa', d?.moTa ?? null, 2),
+  vung('Nhân sự công khai - mỗi dòng: Họ tên | Chức vụ | SĐT', 'nhanSu', vietNhanSu(d?.nhanSu ?? []), 4),
+  o('Thứ tự', 'thuTu', d?.thuTu, { inputMode: 'numeric' }),
+  tich('Hiện trên 3d.xanuicam.vn', 'hienThi', d ? d.hienThi === 1 : true),
+);
+const docFormDonVi = (f: HTMLFormElement) => ({
+  ten: gtForm(f, 'ten'), loai: rongLaNull(gtForm(f, 'loai')), kieu: rongLaNull(gtForm(f, 'kieu')), diaChi: rongLaNull(gtForm(f, 'diaChi')),
+  gioLamViec: rongLaNull(gtForm(f, 'gioLamViec')), viDo: gtForm(f, 'viDo').replace(',', '.'), kinhDo: gtForm(f, 'kinhDo').replace(',', '.'),
+  sdt: rongLaNull(gtForm(f, 'sdt')), moTa: rongLaNull(gtForm(f, 'moTa')), nhanSu: docNhanSu(gtForm(f, 'nhanSu')), thuTu: rongLaNull(gtForm(f, 'thuTu')), hienThi: tichForm(f, 'hienThi'),
+});
+const veDonVi = async (khung: HTMLElement) => {
+  const ds = await api<DonVi[]>('don-vi');
+  const sua = coTheSua();
+  khung.append(
+    tao('div', { lop: 'hang' }, tao('h2', { textContent: `Cơ quan, đơn vị (${ds.length})` }), sua ? nut('Thêm đơn vị', () => moHop('Thêm đơn vị', formDonVi(), async (f) => { await api('don-vi', 'POST', docFormDonVi(f)); await veLai(); })) : null),
+    bang(['Tên', 'Kiểu', 'Địa chỉ', 'SĐT', 'Nhân sự', 'Hiện', ''], ds.map((d) => [
+      d.ten, KIEU_CONG_TRINH[d.kieu ?? ''] ?? d.kieu ?? '', d.diaChi ?? '', d.sdt ?? '', String(d.nhanSu.length),
+      tao('span', { lop: `nhan ${d.hienThi ? 'xanh' : ''}`, textContent: d.hienThi ? 'Hiện' : 'Ẩn' }),
+      sua ? tao('div', { lop: 'hang' },
+        nut('Sửa', () => moHop(`Sửa: ${d.ten}`, formDonVi(d), async (f) => { await api(`don-vi/${encodeURIComponent(d.ma)}`, 'PUT', docFormDonVi(f)); await veLai(); })),
+        nut('Xoá', () => xacNhan(`Xoá đơn vị "${d.ten}" cùng danh sách nhân sự?`, async () => { await api(`don-vi/${encodeURIComponent(d.ma)}`, 'DELETE', {}); await veLai(); }, 'Xoá'), 'nguy'),
+      ) : '',
+    ])),
+  );
+};
+
+// ---------------------------------------------------------------- Nội dung trò chơi
+const veNoiDung = async (khung: HTMLElement) => {
+  const ch = await api<{ cskv: string[]; cauMau: string[] }>('cau-hinh');
+  const sua = coTheSua();
+  khung.append(tao('h2', { textContent: 'Nội dung trò chơi' }), tao('p', { lop: 'tam', textContent: 'Mỗi dòng một câu (tối đa 30 câu, mỗi câu 300 ký tự). Để trống = trò chơi dùng nội dung mặc định.' }));
+  for (const [khoa, nhan, ds] of [['cskv', 'Câu nói của Cảnh sát khu vực', ch.cskv], ['cau_mau', 'Bảng câu mẫu (chat nhanh)', ch.cauMau]] as const) {
+    const vb = tao('textarea', { rows: 6, value: ds.join('\n'), disabled: !sua });
+    vb.setAttribute('aria-label', nhan);
+    const kq = tao('p', { lop: 'tam', role: 'status' } as Partial<HTMLParagraphElement>);
+    khung.append(tao('div', { lop: 'o' }, tao('h3', { textContent: nhan }), vb, sua ? tao('div', { lop: 'hang cuoi' }, kq, nut('Lưu', async () => {
+      try { const r = await api<{ giaTri: string[] }>(`cau-hinh/${khoa}`, 'PUT', { giaTri: vb.value.split('\n') }); vb.value = r.giaTri.join('\n'); kq.textContent = `Đã lưu ${r.giaTri.length} câu.`; } catch (e) { kq.textContent = (e as Error).message; }
+    }, 'chinh')) : null));
+  }
+};
+
+// ---------------------------------------------------------------- Chuyển giao
+const veChuyenGiao = async (khung: HTMLElement) => {
+  const db = await api<{ bat: boolean; lanGhiCuoi: string | null; diaDanh: number; donVi: number }>('dong-bo');
+  const qt = quyen.quanTri;
+  const chonTep = tao('input', { type: 'file', accept: 'application/json,.json' });
+  chonTep.setAttribute('aria-label', 'Tệp xuất từ quantri./cms/map-3d');
+  const kq = tao('pre', { role: 'status' } as Partial<HTMLPreElement>);
+  khung.append(
+    tao('h2', { textContent: 'Chuyển giao từ quantri.xanuicam.vn/cms/map-3d' }),
+    tao('div', { lop: 'o' },
+      tao('p', {}, 'Đồng bộ tự động từ ubnd (15 phút một lượt): ', tao('strong', { textContent: db.bat ? 'ĐANG BẬT' : 'ĐÃ TẮT' })),
+      tao('p', { lop: 'tam', textContent: `Hiện có ${db.diaDanh} địa danh, ${db.donVi} đơn vị. Lần đồng bộ ghi gần nhất: ${db.lanGhiCuoi ?? 'chưa có'} (UTC).` }),
+      tao('p', { lop: 'tam', textContent: db.bat
+        ? 'Trong lúc đồng bộ còn bật, studio chỉ XEM: mọi sửa đổi ở đây sẽ bị lượt đồng bộ sau ghi đè. Cách chuyển giao đúng: (1) ở quantri./cms/map-3d bấm "Tải tệp chuyển sang studio" (lấy cả địa danh đang ẩn); (2) nhập tệp đó ở dưới - đồng bộ tự TẮT. Từ đó sửa ở studio.'
+        : 'Studio là nguồn dữ liệu duy nhất của trò chơi. Bật lại đồng bộ sẽ GHI ĐÈ mọi sửa đổi trong studio bằng dữ liệu từ quantri. trong vòng 15 phút.' }),
+      qt ? tao('div', { lop: 'hang' }, nut(db.bat ? 'Tắt đồng bộ (studio thành nguồn)' : 'Bật lại đồng bộ từ ubnd', () => xacNhan(
+        db.bat ? 'Tắt đồng bộ: từ nay dữ liệu trò chơi chỉ sửa ở studio. Địa danh ĐANG ẨN ở quantri. sẽ không sang được nếu chưa nhập tệp xuất - nên nhập tệp trước.' : 'Bật lại đồng bộ: trong 15 phút tới, mọi sửa đổi trong studio bị thay bằng dữ liệu từ quantri./cms/map-3d.',
+        async () => { await api('dong-bo', 'PUT', { bat: !db.bat }); toi.dongBo = !db.bat; await veLai(); },
+      ), db.bat ? '' : 'nguy')) : null,
+    ),
+    qt ? tao('div', { lop: 'o' },
+      tao('h3', { textContent: 'Nhập tệp xuất (thay TOÀN BỘ địa danh, đơn vị, câu nói - rồi tắt đồng bộ)' }),
+      tao('div', { lop: 'hang' }, chonTep, nut('Nhập', async () => {
+        const f = chonTep.files?.[0];
+        if (!f) { kq.textContent = 'Chọn tệp .json trước.'; return; }
+        let tho: unknown;
+        try { tho = JSON.parse(await f.text()); } catch { kq.textContent = 'Tệp không phải JSON hợp lệ.'; return; }
+        xacNhan(`Thay toàn bộ dữ liệu trò chơi bằng tệp "${f.name}"?`, async () => {
+          const r = await api<{ diaDanh: number; donVi: number; cskv: number; cauMau: number }>('nhap', 'POST', tho);
+          toi.dongBo = false;
+          await veLai();
+          hoi('#noi-dung').append(tao('p', { lop: 'tam', role: 'status', textContent: `Đã nhập ${r.diaDanh} địa danh, ${r.donVi} đơn vị, ${r.cskv} câu CSKV, ${r.cauMau} câu mẫu. Đồng bộ đã tắt.` } as Partial<HTMLParagraphElement>));
+        }, 'Nhập');
+      }, 'chinh')), kq) : '',
+  );
+};
+
+// ---------------------------------------------------------------- Thế giới
+const veTheGioi = async (khung: HTMLElement) => {
+  const ds = await api<Array<{ bam: string; luc: string; nguoi: string; ghiChu: string | null; moiNhat: number; co: number }>>('the-gioi');
+  khung.append(
+    tao('h2', { textContent: 'Gói thế giới (World Editor)' }),
+    tao('p', { lop: 'tam', textContent: 'Soạn ở World Editor rồi bấm "Xuất bản" ở đó. Trò chơi đọc gói đang "Đang dùng" (bộ đệm tối đa 5 phút). Quay lại bản cũ = đánh dấu lại, không xoá gì.' }),
+    tao('p', {}, tao('a', { lop: 'nut', href: '/studio.html', textContent: 'Mở World Editor' })),
+    bang(['Xuất bản lúc (UTC)', 'Người', 'Ghi chú', 'Cỡ', ''], ds.map((g) => [
+      g.luc, g.nguoi, g.ghiChu ?? '', `${Math.round(g.co / 1024)} kB`,
+      g.moiNhat ? tao('span', { lop: 'nhan xanh', textContent: 'Đang dùng' }) : nut('Dùng lại bản này', () => xacNhan(`Đưa trò chơi về gói xuất bản lúc ${g.luc}?`, async () => { await api(`the-gioi/${g.bam}/moi-nhat`, 'POST', {}); await veLai(); })),
+    ])),
+  );
+};
+
+// ---------------------------------------------------------------- Giám sát
+const veGiamSat = async (khung: HTMLElement) => {
+  const [tc, kn] = await Promise.all([
+    api<Array<{ thietBi: string; ten: string | null; soLuot: number; soNguoi: number; lanCuoi: string; lyDo: string; khoaDen: string | null; lyDoKhoa: string | null }>>('to-cao'),
+    api<Array<{ id: number; thietBi: string; ten: string | null; noiDung: string; luc: string; trangThai: string; khoaDen: string | null; lyDoKhoa: string | null }>>('khang-nghi'),
+  ]);
+  const khoa = (tb: string, ten: string | null) => moHop(`Khoá thiết bị: ${ten ?? tb}`, tao('div', {},
+    o('Số giờ khoá (1 - 8760)', 'gio', 24, { inputMode: 'numeric', required: true }), o('Lý do (người chơi nhìn thấy)', 'lyDo', '', { required: true, maxLength: 300 }),
+  ), async (f) => { await api(`thiet-bi/${encodeURIComponent(tb)}/khoa`, 'PUT', { gio: Number(gtForm(f, 'gio')), lyDo: gtForm(f, 'lyDo') }); await veLai(); }, 'Khoá');
+  const moKhoa = (tb: string) => xacNhan('Mở khoá thiết bị này ngay?', async () => { await api(`thiet-bi/${encodeURIComponent(tb)}/khoa`, 'PUT', { gio: 0 }); await veLai(); }, 'Mở khoá');
+  khung.append(
+    tao('h2', { textContent: 'Tố cáo 30 ngày qua' }),
+    bang(['Thiết bị', 'Lượt / người tố', 'Lý do', 'Gần nhất (UTC)', 'Trạng thái', ''], tc.map((x) => [
+      x.ten ?? x.thietBi, `${x.soLuot} / ${x.soNguoi}`, x.lyDo, x.lanCuoi,
+      x.khoaDen ? tao('span', { lop: 'nhan do', textContent: `Khoá tới ${x.khoaDen}` }) : 'Bình thường',
+      x.khoaDen ? nut('Mở khoá', () => moKhoa(x.thietBi)) : nut('Khoá', () => khoa(x.thietBi, x.ten), 'nguy'),
+    ])),
+    tao('h2', { textContent: 'Kháng nghị' }),
+    bang(['Thiết bị', 'Nội dung', 'Lúc (UTC)', 'Khoá', 'Trạng thái', ''], kn.map((x) => [
+      x.ten ?? x.thietBi, x.noiDung, x.luc, x.khoaDen ? `${x.khoaDen} - ${x.lyDoKhoa ?? ''}` : '-',
+      x.trangThai === 'cho' ? 'Đang chờ' : x.trangThai === 'chap-nhan' ? 'Đã chấp nhận' : 'Đã bác',
+      x.trangThai === 'cho' ? tao('div', { lop: 'hang' },
+        nut('Chấp nhận (gỡ khoá)', () => xacNhan('Chấp nhận kháng nghị và gỡ khoá thiết bị?', async () => { await api(`khang-nghi/${x.id}`, 'PUT', { trangThai: 'chap-nhan' }); await veLai(); })),
+        nut('Bác', () => xacNhan('Bác kháng nghị (thiết bị vẫn bị khoá tới hạn)?', async () => { await api(`khang-nghi/${x.id}`, 'PUT', { trangThai: 'bac' }); await veLai(); }), 'nguy'),
+      ) : '',
+    ])),
+  );
+};
+
+// ---------------------------------------------------------------- Nhật ký
+const veNhatKy = async (khung: HTMLElement) => {
+  const ds: Array<{ id: number; luc: string; nguoi: string; hanhDong: string; doiTuong: string | null; chiTiet: string | null }> = [];
+  const vung0 = tao('div');
+  const them = tao('p');
+  const nap = async () => {
+    const moi = await api<typeof ds>(`nhat-ky${ds.length ? `?truoc=${ds[ds.length - 1].id}` : ''}`);
+    ds.push(...moi);
+    vung0.replaceChildren(bang(['Lúc (UTC)', 'Người', 'Hành động', 'Đối tượng', 'Chi tiết'], ds.map((x) => [x.luc, x.nguoi, x.hanhDong, x.doiTuong ?? '', tao('pre', { textContent: x.chiTiet ?? '' })])));
+    them.replaceChildren(moi.length === 100 ? nut('Xem cũ hơn', () => { void nap(); }) : tao('span', { lop: 'tam', textContent: 'Hết nhật ký.' }));
+  };
+  khung.append(tao('h2', { textContent: 'Nhật ký quản trị (chỉ thêm, không sửa / xoá được)' }), vung0, them);
+  await nap();
+};
+
+// ---------------------------------------------------------------- Người dùng
+const veNguoiDung = async (khung: HTMLElement) => {
+  const d = await api<{ chuSoHuu: string[]; nguoiDung: Array<{ email: string; vaiTro: VaiTro[] }> }>('nguoi-dung');
+  const formVaiTro = (email: string | null, co: readonly VaiTro[]) => tao('div', {},
+    email ? tao('p', { textContent: email }) : o('Email (đúng email đăng nhập Cloudflare Access)', 'email', '', { type: 'email', required: true }),
+    ...(Object.keys(nhanVaiTro) as VaiTro[]).map((v) => tich(nhanVaiTro[v], `vt-${v}`, co.includes(v))),
+    tao('p', { lop: 'tam', textContent: 'Người đó còn phải có trong danh sách email của ứng dụng Cloudflare Access thì mới mở được studio.' }),
+  );
+  const luu = (email: string | null) => async (f: HTMLFormElement) => {
+    const e = email ?? gtForm(f, 'email');
+    await api(`nguoi-dung/${encodeURIComponent(e)}`, 'PUT', { vaiTro: (Object.keys(nhanVaiTro) as VaiTro[]).filter((v) => tichForm(f, `vt-${v}`)) });
+    await veLai();
+  };
+  khung.append(
+    tao('div', { lop: 'hang' }, tao('h2', { textContent: 'Người dùng studio' }), nut('Cấp vai trò cho email mới', () => moHop('Cấp vai trò', formVaiTro(null, []), luu(null)))),
+    tao('p', { lop: 'tam', textContent: `Chủ sở hữu (luôn là Quản trị, đặt bằng biến STUDIO_CHU của Worker): ${d.chuSoHuu.join(', ') || '(chưa đặt)'}` }),
+    bang(['Email', 'Vai trò', ''], d.nguoiDung.map((n) => [n.email, nhanVaiTroDs(n.vaiTro), tao('div', { lop: 'hang' },
+      nut('Đổi vai trò', () => moHop(`Vai trò: ${n.email}`, formVaiTro(n.email, n.vaiTro), luu(n.email))),
+      nut('Gỡ hết', () => xacNhan(`Gỡ mọi vai trò của ${n.email}?`, async () => { await api(`nguoi-dung/${encodeURIComponent(n.email)}`, 'PUT', { vaiTro: [] }); await veLai(); }, 'Gỡ'), 'nguy'),
+    )])),
+  );
+};
+
+// ---------------------------------------------------------------- khung trang
+const MUC: Array<{ ma: string; nhan: string; ve: (k: HTMLElement) => Promise<void>; duoc: () => boolean }> = [
+  { ma: 'dia-danh', nhan: 'Địa danh', ve: veDiaDanh, duoc: () => true },
+  { ma: 'don-vi', nhan: 'Cơ quan, đơn vị', ve: veDonVi, duoc: () => true },
+  { ma: 'noi-dung', nhan: 'Nội dung trò chơi', ve: veNoiDung, duoc: () => true },
+  { ma: 'chuyen-giao', nhan: 'Chuyển giao', ve: veChuyenGiao, duoc: () => true },
+  { ma: 'the-gioi', nhan: 'Thế giới', ve: veTheGioi, duoc: () => quyen.xuatBan },
+  { ma: 'giam-sat', nhan: 'Giám sát', ve: veGiamSat, duoc: () => quyen.giamSat },
+  { ma: 'nhat-ky', nhan: 'Nhật ký', ve: veNhatKy, duoc: () => quyen.giamSat },
+  { ma: 'nguoi-dung', nhan: 'Người dùng', ve: veNguoiDung, duoc: () => quyen.quanTri },
+];
+let dangMo = '';
+const veLai = async (): Promise<void> => {
+  const muc = MUC.find((m) => m.ma === dangMo && m.duoc()) ?? MUC[0];
+  dangMo = muc.ma;
+  for (const b of hoi('#the').querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.ma === muc.ma));
+  const canh = hoi('#canh-bao');
+  canh.hidden = !(toi.dongBo && quyen.sua);
+  canh.textContent = 'Đồng bộ tự động từ quantri./cms/map-3d đang BẬT - studio đang ở chế độ chỉ xem. Xem mục Chuyển giao.';
+  const khung = tao('div');
+  try { await muc.ve(khung); } catch (e) { khung.replaceChildren(tao('p', { lop: 'loi', textContent: (e as Error).message })); }
+  hoi('#noi-dung').replaceChildren(khung);
+  try { history.replaceState(null, '', `#${muc.ma}`); } catch { /* trang thử */ }
+};
+
+const khoiDong = async () => {
+  try { toi = await api<Toi>('toi'); } catch (e) {
+    const ma = e instanceof LoiApi ? e.ma : 0;
+    hoi('#ai').textContent = ma === 401 ? 'Chưa đăng nhập - tải lại trang để qua màn đăng nhập Cloudflare Access.' : (e as Error).message;
+    return;
+  }
+  quyen = quyenCua(toi.vaiTro);
+  hoi('#ai').textContent = `${toi.email} - ${nhanVaiTroDs(toi.vaiTro)}`;
+  const the = hoi('#the');
+  for (const m of MUC.filter((x) => x.duoc())) {
+    const b = tao('button', { type: 'button', textContent: m.nhan, role: 'tab' } as Partial<HTMLButtonElement>);
+    b.dataset.ma = m.ma;
+    b.addEventListener('click', () => { dangMo = m.ma; void veLai(); });
+    the.append(b);
+  }
+  dangMo = location.hash.slice(1);
+  // Dấu trang / nút lùi đổi #mục mà không nạp lại trang.
+  addEventListener('hashchange', () => { const m = location.hash.slice(1); if (m && m !== dangMo) { dangMo = m; void veLai(); } });
+  await veLai();
+};
+void khoiDong();

@@ -1,0 +1,21 @@
+# Tieu de bao mat cho studio (ubnd-3d-studio). Giong tro choi (WASM cua Rapier cho "Choi thu", blob: cho anh trong .glb) nhung KHONG
+# co may chu phong choi; noindex vinh vien - day la trang quan tri.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/models/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/models/manifest.json
+  ! Cache-Control
+  Cache-Control: no-cache

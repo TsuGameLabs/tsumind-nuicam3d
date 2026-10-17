@@ -1,0 +1,36 @@
+import { defineConfig } from 'vite';
+import { resolve } from 'node:path';
+import { copyFileSync, rmSync } from 'node:fs';
+import goc from './vite.config';
+
+/**
+ * BẢN BUILD CỦA STUDIO (đợt 4, Phase C3) -> `dist-studio/`, Pages project `ubnd-3d-studio` (đứng sau Cloudflare Access).
+ * Ba trang: `quan-tri.html` (nội dung, chuyển giao, giám sát, người dùng - phục vụ ở `/`), `studio.html` (World Editor),
+ * `tham-quan.html` (trò chơi, để "Chơi thử" bản nháp cùng origin). Mã studio KHÔNG BAO GIỜ vào bản build của trò chơi (`dist/`).
+ *   npm run build:studio   rồi   cd studio-pages && npx wrangler pages deploy ../dist-studio --project-name ubnd-3d-studio --branch main
+ */
+const ra = resolve(__dirname, 'dist-studio');
+const g = goc as Record<string, any>;
+export default defineConfig({
+  define: g.define,
+  esbuild: g.esbuild,
+  // Bỏ plugin danh mục offline của trò chơi (ghi vào dist/); giữ ghi công giấy phép + bỏ chú thích HTML.
+  plugins: [
+    ...(g.plugins as Array<{ name: string }>).filter((p) => p.name !== 'danh-muc-offline'),
+    {
+      name: 'studio-hoan-tat', apply: 'build', closeBundle() {
+        copyFileSync(resolve(ra, 'quan-tri.html'), resolve(ra, 'index.html'));
+        copyFileSync(resolve(__dirname, 'studio-pages/_headers'), resolve(ra, '_headers'));
+        // Không service worker ở studio: trang quản trị phải luôn là bản mới nhất, không đọc từ bộ đệm ngoại tuyến của trò chơi.
+        rmSync(resolve(ra, 'sw.js'), { force: true });
+      },
+    },
+  ],
+  server: { port: 3011, strictPort: true },
+  build: {
+    outDir: ra,
+    emptyOutDir: true,
+    sourcemap: false,
+    rollupOptions: { input: { 'quan-tri': resolve(__dirname, 'quan-tri.html'), studio: resolve(__dirname, 'studio.html'), 'tham-quan': resolve(__dirname, 'tham-quan.html') } },
+  },
+});
