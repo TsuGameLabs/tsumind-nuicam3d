@@ -13,7 +13,7 @@ import { banGheQuan, lichKhach, lichPhucVu, sapCho, THOI_GIAN_GHE } from '../qua
 import { CAU_MAC_DINH, KC_TRO_CHUYEN, cauThu, giuKhoangCach } from '../cskv';
 import { canXoa } from '../../giao-dien/album';
 import { CAO_TRU, diemTrenCap, dungDiemTua, nhip, viTriCabin, datDoc } from '../cap-treo';
-import { amTheoKhoangCach, buocMet, tanSoMay } from '../../am-thanh-2';
+import { amTheoKhoangCach, buocMet, tanSoMay } from '../../am-thanh/mo-rong';
 import { nenGui, noiSuy } from '../../giao-dien/nhieu-nguoi';
 import { kiemTin, locHinh, locTen, tenPhong } from '../../../workers/phong/src/loc';
 import { KHUNG_BONG, doSaoHien, khopO } from '../../the-gioi/mat-troi';

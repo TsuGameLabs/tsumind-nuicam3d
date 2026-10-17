@@ -96,7 +96,7 @@ Mọi thứ người dân đọc được về địa danh nằm ở **quantri.x
 
 ```bash
 npm install
-npm run dev          # http://localhost:3008
+npm run dev          # http://localhost:3010
 npm test             # phép thử trên dữ liệu thật
 npm run build        # kiểm kiểu + dựng dist/
 npx -y wrangler@3 pages deploy dist --project-name ubnd-3d --branch main --commit-dirty=true

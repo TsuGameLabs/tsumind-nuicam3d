@@ -5,9 +5,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CAO_TOI_THIEU_DU, KC_BAY_LUI, LE_TUONG, TOC_HA_DU, buocDu, buocLui, gopCheDo, kcAnToan, lamMuotKc, tachCheDo } from '../camera';
-import { docNutLai } from '../../dieu-khien';
+import { docNutLai } from '../../dieu-khien/dieu-khien';
 import { laGioBatDenXe } from '../thoi-gian';
-import { NOT_COI } from '../../am-thanh';
+import { NOT_COI } from '../../am-thanh/co-ban';
 import { viTriDen } from '../../the-gioi/den-xe';
 
 describe('góc nhìn và chế độ là hai trục', () => {
@@ -99,7 +99,7 @@ describe('lái xe', () => {
     expect(NOT_COI['o-to']).toHaveLength(2);
     expect(NOT_COI['xe-may'][0]).toBeGreaterThan(NOT_COI['o-to'][0]);
     expect(NOT_COI.chuong).toHaveLength(1);
-    const ma = readFileSync('src/dieu-khien.ts', 'utf8');
+    const ma = readFileSync('src/dieu-khien/dieu-khien.ts', 'utf8');
     expect(ma).toContain("tt.coi = co('KeyQ') || nutCoi;");
     // Ctrl KHÔNG được dùng cho động tác (Ctrl+W đóng thẻ).
     expect(ma).not.toMatch(/Control(Left|Right)/);

@@ -15,8 +15,8 @@ import { datHeSoLod, dungCanh, dungDiaHinh, dungMatNuoc, dungRanhGioi, napAnhVeT
 import { dungCay } from './the-gioi/cay';
 import { dungDuong, dungNha, type Duong, type Nha } from './the-gioi/duong-nha';
 import { doRung, type LoaiCay } from './loi/cay';
-import { taoAmThanh } from './am-thanh';
-import { buocMet, taoAmThanh2 } from './am-thanh-2';
+import { taoAmThanh } from './am-thanh/co-ban';
+import { buocMet, taoAmThanh2 } from './am-thanh/mo-rong';
 import { noiDungTroChoi, thongTinDonVi, tuMayChu } from './loi/dia-danh-may-chu';
 import { dungDiaDanh } from './the-gioi/dia-danh';
 import { dungNhanVat, dungOTo, dungXe, type NhanVat } from './the-gioi/nhan-vat';
@@ -49,10 +49,10 @@ import {
 } from './loi/nhan-vat';
 import { anhSangLuc, buocGio, chuGio, docCheDoGio, gioThietBi, gioTuUrl, laGioBatDenXe, luuCheDoGio, type CheDoGio } from './loi/thoi-gian';
 import { taoManTai, tongCanTai } from './giao-dien/man-tai';
-import { chumHaiNgon, taoBanDoNho } from './ban-do-nho';
+import { chumHaiNgon, taoBanDoNho } from './giao-dien/ban-do-nho';
 import { gioBuoi, chuToaDo, docToaDo, sangLonLat } from './loi/toa-do';
 import { datDaiChuAnh } from './loi/anh-chup';
-import { ganDieuKhien } from './dieu-khien';
+import { ganDieuKhien } from './dieu-khien/dieu-khien';
 import { ganTheTab } from './giao-dien/the-tab';
 import {
   CHI_NU, KENH_MAT, KEP_MAT, MAC_DINH_V2, MAT_GOC, NHAN_AO, NHAN_BIEU_CAM, NHAN_GIAY, NHAN_HOA_VAN, NHAN_KENH_MAT, NHAN_QUAN, TOC_THEO_GIOI, chuanHoaV2, docHoSo, docMaChiaSe, luuHoSo,

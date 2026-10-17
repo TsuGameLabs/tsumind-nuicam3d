@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 // @ts-expect-error - tệp .mjs của công cụ dựng dữ liệu, không có kiểu
 import { tuUtm } from '../../../tools/geo/reproject.mjs';
 import { chuToaDo, docToaDo, gioBuoi, sangCanh, sangLonLat, tuUtm48 } from '../toa-do';
-import { chumHaiNgon } from '../../ban-do-nho';
+import { chumHaiNgon } from '../../giao-dien/ban-do-nho';
 
 const meta = JSON.parse(readFileSync('public/data/dia-hinh.json', 'utf8'));
 const goc = meta.gocUtm as { e: number; n: number };

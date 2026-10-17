@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { datDanhSach, veHeVung } from '../../giao-dien/o-chon';
-import { PHONG_TOI_DA, kepKhung } from '../../ban-do-nho';
+import { PHONG_TOI_DA, kepKhung } from '../../giao-dien/ban-do-nho';
 import { datDaiChuAnh } from '../anh-chup';
 import { BUOC_SONG, NGHI_SONG, NHO_SONG, buocHien, chuKySong } from '../../giao-dien/man-tai';
 import { NGUONG_KHOA, docCan } from '../bo-cuc';

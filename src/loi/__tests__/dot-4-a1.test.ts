@@ -122,7 +122,7 @@ describe('Dáng người và Cài đặt dạng thẻ', () => {
   });
   it('mã nguồn: phím tắt đi qua bộ chuẩn hoá (không đọc e.code trực tiếp), có nhả khi ẩn thẻ', () => {
     const main = readFileSync('src/main.ts', 'utf8');
-    const dk = readFileSync('src/dieu-khien.ts', 'utf8');
+    const dk = readFileSync('src/dieu-khien/dieu-khien.ts', 'utf8');
     expect(main).not.toMatch(/e\.code === 'Key/);
     expect(dk).toContain("addEventListener('visibilitychange'");
     expect(dk).not.toMatch(/phim\.add\(e\.code\)/);

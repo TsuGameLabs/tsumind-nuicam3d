@@ -10,7 +10,7 @@ npm install
 npm run geo        # (tuỳ chọn) dựng lại địa hình từ dữ liệu mở - kết quả đã có sẵn trong public/data/
 npm run anh        # (tuỳ chọn) dựng lại ảnh vệ tinh Sentinel-2
 npm run osm        # (tuỳ chọn) lấy lại hồ + địa danh từ OpenStreetMap (máy chủ Overpass hay quá tải - script tự thử lại)
-npm run dev        # http://localhost:3008  (trang giới thiệu) -> "Vào tham quan 3D"
+npm run dev        # http://localhost:3010  (trang giới thiệu) -> "Vào tham quan 3D"
 npm test           # 102 phép thử, phần lớn chạy trên dữ liệu thật của xã
 npm run build      # tsc + vite build -> dist/
 ```

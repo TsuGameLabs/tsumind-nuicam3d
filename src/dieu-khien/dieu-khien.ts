@@ -37,8 +37,8 @@ export const docNutLai = (giu: ReadonlySet<string>): { ngang: number; doc: numbe
   phanh: giu.has('phanh'),
 });
 
-import { docCan, doiTruc } from './loi/bo-cuc';
-import { BoGiuPhim, maPhim } from './loi/ban-phim';
+import { docCan, doiTruc } from '../loi/bo-cuc';
+import { BoGiuPhim, maPhim } from '../loi/ban-phim';
 
 /**
  * Đích của sự kiện là nơi người dùng đang GÕ CHỮ (ô nhập, ô chọn, vùng soạn). Lỗi 13/10/2026: phím cách bị chặn trên toàn trang

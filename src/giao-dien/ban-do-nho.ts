@@ -2,10 +2,10 @@
  * BẢN ĐỒ NHỎ (Giai đoạn 1, mục 7.3): canvas 2D tự vẽ từ CHÍNH dữ liệu của dự án (lưới độ cao tô bóng + ranh giới + hồ + địa
  * danh) - không dùng tile của bên thứ ba. Nền vẽ MỘT lần; mỗi khung hình chỉ vẽ lại mũi tên vị trí người chơi.
  */
-import type { DiaHinh } from './loi/dia-hinh';
-import type { RanhGioi } from './loi/ranh-gioi';
-import type { Ho } from './loi/nuoc';
-import { MAU_LOAI, type Poi } from './loi/poi';
+import type { DiaHinh } from '../loi/dia-hinh';
+import type { RanhGioi } from '../loi/ranh-gioi';
+import type { Ho } from '../loi/nuoc';
+import { MAU_LOAI, type Poi } from '../loi/poi';
 
 export interface BanDoNho {
   ve: (x: number, z: number, huong: number) => void;

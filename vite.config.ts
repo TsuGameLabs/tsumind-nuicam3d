@@ -36,12 +36,12 @@ export default defineConfig({
     // Chú thích HTML là ghi chú nội bộ của người phát triển - không gửi ra trình duyệt người chơi.
     { name: 'bo-chu-thich-html', apply: 'build', transformIndexHtml: (html: string) => html.replace(/<!--(?!\[if)[\s\S]*?-->\s*/g, '') },
   ],
-  server: { port: 3008, strictPort: true },
-  preview: { port: 3008 },
+  server: { port: 3010, strictPort: true },
+  preview: { port: 3010 },
   build: {
     sourcemap: false,
     // Studio (đợt 4 Phase D2) KHÔNG vào bản phát hành của trò chơi: chỉ build khi STUDIO=1 (Pages project riêng sau Cloudflare Access - C3).
-    // Máy dev vẫn mở được http://localhost:3008/studio.html (Vite dev phục vụ mọi trang ở gốc).
+    // Máy dev vẫn mở được http://localhost:3010/studio.html (Vite dev phục vụ mọi trang ở gốc).
     rollupOptions: { input: { index: resolve(__dirname, 'index.html'), 'tham-quan': resolve(__dirname, 'tham-quan.html'), ...(process.env.STUDIO === '1' ? { studio: resolve(__dirname, 'studio.html') } : {}) } },
   },
 });

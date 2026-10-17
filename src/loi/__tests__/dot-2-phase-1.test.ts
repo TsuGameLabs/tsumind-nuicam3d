@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { dangGoChu } from '../../dieu-khien';
+import { dangGoChu } from '../../dieu-khien/dieu-khien';
 import { locDiaDanh } from '../so-tay';
 import { phanTram, tongCanTai } from '../../giao-dien/man-tai';
 import { buocGio, docCheDoGio, gioThietBi, gioTuUrl, laGioBatDen, luuCheDoGio } from '../thoi-gian';
@@ -21,7 +21,7 @@ describe('phím trong ô nhập', () => {
     expect(dangGoChu(null)).toBe(false);
   });
   it('mã nguồn: trình nghe keydown bỏ qua khi đang gõ TRƯỚC khi chặn phím cách; wheel chỉ chặn trên cảnh', () => {
-    const ma = readFileSync('src/dieu-khien.ts', 'utf8');
+    const ma = readFileSync('src/dieu-khien/dieu-khien.ts', 'utf8');
     expect(ma.indexOf('if (dangGoChu(e.target)) return;')).toBeGreaterThan(0);
     expect(ma.indexOf('if (dangGoChu(e.target)) return;')).toBeLessThan(ma.indexOf("if (ma && ['Space'"));
     const wheel = ma.slice(ma.indexOf("addEventListener('wheel'"));

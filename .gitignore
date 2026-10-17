@@ -5,3 +5,6 @@ dist/
 # DEM tho tai ve (hang chuc MB) - sinh lai bang `npm run geo`
 data/dem/
 __pycache__/
+
+# Tai lieu goc cua nguoi dung (ban nhap, co video 33 MB) - chuyen tu goc repo ubnd 17/10/2026, KHONG commit
+docs/tai-lieu-goc/

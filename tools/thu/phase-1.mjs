@@ -3,9 +3,9 @@
  * Cài đặt, chọn địa danh / bấm bản đồ lớn ở cả ba chế độ camera, ghi nhớ vị trí qua một lần nạp lại, điểm vào lần đầu.
  *
  * Kho này KHÔNG cài playwright (giữ gói phụ thuộc nhỏ). Mượn bản đã cài ở nơi khác và trình duyệt Chromium có sẵn:
- *   npm run dev                                   # cổng 3008, ở một cửa sổ khác
+ *   npm run dev                                   # cổng 3010, ở một cửa sổ khác
  *   PLAYWRIGHT=~/projects/ubnd/backend/ CHROME=~/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome node tools/thu/phase-1.mjs
- * Tuỳ chọn: GOC=http://localhost:3008 (trang cần thử), ANH=<thư mục> (lưu ảnh chụp), tham số dòng lệnh = tên nhóm cần chạy.
+ * Tuỳ chọn: GOC=http://localhost:3010 (trang cần thử), ANH=<thư mục> (lưu ảnh chụp), tham số dòng lệnh = tên nhóm cần chạy.
  * Máy không có card đồ hoạ vẫn chạy được (SwiftShader, 1-3 khung/giây) - cả bộ mất khoảng 4 phút.
  * `/api/ban-do-3d/public` được trả bằng ảnh chụp dữ liệu máy chủ 13/10 (có "UBND xã Núi Cấm") để kết quả không phụ thuộc mạng.
  */
@@ -13,7 +13,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 
 const { chromium } = createRequire(resolve(process.env.PLAYWRIGHT ?? '.') + '/')('playwright-core');
-const GOC = process.env.GOC ?? 'http://localhost:3008';
+const GOC = process.env.GOC ?? 'http://localhost:3010';
 const ANH = process.env.ANH ?? '';
 const DU_LIEU = new URL('../../src/loi/__tests__/du-lieu/ban-do-3d-public-13-10.json', import.meta.url).pathname;
 /** Toạ độ cảnh của "UBND xã Núi Cấm" trong ảnh chụp dữ liệu (10,482838 B; 105,024065 Đ). */
