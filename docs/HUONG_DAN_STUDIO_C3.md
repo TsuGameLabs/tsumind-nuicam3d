@@ -12,6 +12,21 @@ cứng tên miền nào.
 
 ---
 
+## Bước 0 - Phát hành mã (gõ trong Claude Code, có dấu `!` ở đầu)
+
+Agent KHÔNG được tự chạy lệnh deploy production (bộ phân loại quyền chặn từ 17/10/2026), nên bạn gõ ba lệnh sau. Mỗi lệnh chạy một lần.
+Thêm Worker không làm gián đoạn trò chơi: Worker chỉ có thêm tuyến `/api/studio/*`, và các tuyến này đóng cho tới bước 5.
+
+```bash
+! cd ~/projects/ban-do-3d/workers/api && npx wrangler d1 migrations apply ban-do-3d --remote && npx wrangler deploy
+! cd ~/projects/ban-do-3d && npx wrangler pages project create ubnd-3d-studio --production-branch main
+! cd ~/projects/ban-do-3d && npm run build:studio && cd studio-pages && npx wrangler pages deploy ../dist-studio --project-name ubnd-3d-studio --branch main
+```
+
+Kiểm: `curl -s https://ubnd-3d-studio.pages.dev/api/studio/toi` phải trả `{"status":"error","message":"Studio chưa cấu hình Cloudflare
+Access ..."}` (HTTP 503). Thấy câu này là mã đã chạy và đang đóng đúng cách. Từ lúc làm xong bước 3 trở đi, lệnh curl này nhận màn
+đăng nhập của Cloudflare (302) - cũng là đúng.
+
 ## Bước 1 - Chốt hai thứ
 
 1. **Tên miền studio**: mặc định `studio3d.xanuicam.vn`.
