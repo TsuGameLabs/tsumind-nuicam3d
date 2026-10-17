@@ -33,12 +33,13 @@ const tam = async (p) => p.$eval('#khung canvas.ve', (c) => { const r = c.getBou
 const trangThai = (p) => p.evaluate(() => { const s = window.__studio; return { x: s.quyDao.target.x, z: s.quyDao.target.z, az: s.quyDao.getAzimuthalAngle(), kc: s.may.position.distanceTo(s.quyDao.target) }; });
 /** Chờ camera ĐỨNG YÊN (máy không card đồ hoạ 1-3 khung/giây: hoạt ảnh bay 0,6 giây có thể mất vài giây đồng hồ thật). */
 const choYen = async (p) => {
-  let truoc = '';
-  for (let i = 0; i < 60; i += 1) {
-    await p.waitForTimeout(400);
-    const bay = await p.evaluate(() => { const s = window.__studio; return [s.may.position.x, s.may.position.y, s.may.position.z, s.quyDao.target.x].map((v) => v.toFixed(2)).join(); });
-    if (bay === truoc) return;
-    truoc = bay;
+  // Ba lần đọc liên tiếp KHÔNG đổi, cách 700 ms: máy 1-3 khung/giây có thể giữ nguyên một khung qua 400 ms dù camera còn đang bay.
+  let truoc = ''; let giong = 0;
+  for (let i = 0; i < 90 && giong < 3; i += 1) {
+    await p.waitForTimeout(700);
+    const v = await p.evaluate(() => { const s = window.__studio; return [s.may.position.x, s.may.position.y, s.may.position.z, s.quyDao.target.x, s.quyDao.target.z].map((x) => x.toFixed(2)).join(); });
+    giong = v === truoc ? giong + 1 : 0;
+    truoc = v;
   }
 };
 

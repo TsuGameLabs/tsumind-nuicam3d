@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hinhTheGioi, lay } from '../tai-nguyen/quan-ly';
 import { KENH_MAT, type BieuCam, type HoaVan, type HoSoV2 } from '../loi/nhan-vat-v2';
 import { GIAY_LUOI } from '../loi/nhan-vat-that';
@@ -73,15 +74,27 @@ export const PHIEN_BAN_NHAN_VAT = 'd3p4';
 // Mọi tệp đi qua AssetManager (đợt 4 Phase R2-R3): manifest có hash, Meshopt + KTX2, hàng đợi, thử lại, gộp yêu cầu trùng.
 const nap = (duong: string): Promise<GLTF | null> => lay(duong).catch(() => null);
 
-/** Lưới đầu tiên của tệp, đã áp phép biến đổi của nút vào hình (để dùng cho InstancedMesh). */
-export const napHinh = async (duong: string): Promise<THREE.BufferGeometry | null> => {
+/**
+ * Đợt 7: các BỘ PHẬN của một tệp (mỗi lưới một bộ phận, tên nút `<mẫu>|<bộ phận>` - `tools/blender/cong-trinh.py`), đã áp phép biến đổi
+ * của nút. Tệp một lưới (cây, nhà mẫu) cho đúng một bộ phận.
+ */
+export interface PhanMoHinh { ten: string; hinh: THREE.BufferGeometry }
+export const napPhan = async (duong: string): Promise<PhanMoHinh[] | null> => {
   const g = await nap(duong);
-  let ra: THREE.BufferGeometry | null = null;
-  g?.scene.updateMatrixWorld(true);
-  g?.scene.traverse((o) => {
-    if (!ra && (o as THREE.Mesh).isMesh) ra = hinhTheGioi(o as THREE.Mesh);
-  });
-  return ra;
+  if (!g) return null;
+  g.scene.updateMatrixWorld(true);
+  const ra: PhanMoHinh[] = [];
+  g.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) ra.push({ ten: o.name.split('|')[1] ?? o.name, hinh: hinhTheGioi(o as THREE.Mesh) }); });
+  return ra.length ? ra : null;
+};
+/** Gộp các bộ phận thành MỘT hình (một lượt vẽ, như trước đợt 7). */
+export const gopPhan = (ds: readonly PhanMoHinh[]): THREE.BufferGeometry | null =>
+  !ds.length ? null : ds.length === 1 ? ds[0].hinh : mergeGeometries(ds.map((p) => p.hinh), false);
+
+/** Cả tệp thành MỘT hình đã áp phép biến đổi nút (cho InstancedMesh / công trình). Đợt 7: gộp MỌI lưới - trước chỉ lấy lưới đầu. */
+export const napHinh = async (duong: string): Promise<THREE.BufferGeometry | null> => {
+  const p = await napPhan(duong);
+  return p ? gopPhan(p) : null;
 };
 
 /**

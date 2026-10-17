@@ -96,6 +96,14 @@ Số điện thoại và nhân sự nhập ở studio HIỆN CÔNG KHAI - chỉ 
 3. **Sửa**: bấm một đối tượng -> bảng trái hiện thuộc tính (loại, tên, bề rộng, mặt đường, tốc độ, một chiều; chiều cao / số tầng
    của nhà...) và số đo (dài, diện tích). Kéo đỉnh trắng để sửa hình, kéo chấm xám giữa cạnh để thêm đỉnh, bấm đỉnh rồi Delete để
    xoá đỉnh. Đường từ OpenStreetMap: "Sửa hình dạng" tạo bản sao sửa được (bản gốc ẩn). Ghim địa danh: kéo để dời.
+   **Đường (đợt 7)**: điểm vẽ tự BẮT vào đầu / đỉnh / thân đường có sẵn (vòng màu + tên đường hiện trên bản đồ); bắt vào thân
+   đường là nối thành nút giao thật. Đường mới tự lấy mặt cắt (vỉa hè, rãnh, cống) theo đường được nối. Bảng đường có **Mặt cắt
+   ngang** (vỉa hè mỗi bên, rãnh rộng / sâu, khoảng cách miệng cống), **Đường song song** (nút "Hai làn xe máy một chiều"), và công
+   cụ Tách, Nối, Làm mượt, Giản lược, Làm thẳng, Di chuyển (M), Xoay, Sao chép / Dán (Ctrl+C / Ctrl+V). Nhấp (chạm) đúp lên cạnh để
+   thêm đỉnh, lên đỉnh để xoá.
+   **Khuôn viên (đợt 7)**: bấm vào một trụ sở / trường / chợ / chùa -> dời / xoay cả khuôn viên, hoặc **Biên tập khuôn viên**: chọn
+   từng bộ phận (nhà, mái, sảnh, hàng rào, cổng, cột cờ, từng cây, nội thất) trên mô hình hoặc trong danh sách, kéo tay cầm (W / E /
+   R), ẩn, đổi màu từng mảng, kéo thanh "Cắt ngang" để nhìn vào trong. Esc để xong.
 4. **Kiểm**: bảng Vấn đề (phím I) - lỗi đỏ (đường quá ngắn, nhà tự cắt / quá nhỏ) CHẶN xuất bản; cảnh báo vàng (đường cụt, nhà lấn
    đường, chồng nhà, ngoài xã) chỉ nhắc. Bấm một dòng để bay tới.
 5. **Xuất bản** (Ctrl+S): bản nháp bắt đầu TỪ bản đang phát hành và tự lưu trên máy; bảng Thay đổi (phím C) liệt kê mới / đổi /

@@ -42,7 +42,7 @@ export const doiMoHinh = (ds: readonly ThaoTac[], id: string, gt: Partial<Pick<T
   ds.map((t) => (t.loai === 'them' && t.id === id ? { ...t, ...Object.fromEntries(Object.entries(gt).map(([k, v]) => [k, Math.round((v as number) * 1000) / 1000])) } : t));
 
 /** Thao tác TẠO đối tượng (xoá = bỏ thao tác), khác với đối tượng SINH từ dữ liệu mở (xoá = thêm `an`). */
-const LOAI_TAO = new Set<ThaoTac['loai']>(['them', 'them-duong', 'them-nha', 'vung', 'do-cao']);
+const LOAI_TAO = new Set<ThaoTac['loai']>(['them', 'them-duong', 'them-nha', 'vung', 'do-cao', 'chen-dinh', 'cong-trinh']);
 
 /** Xoá: đối tượng do studio TẠO thì bỏ thao tác tạo; đối tượng SINH thì thêm thao tác ẩn (một lần). */
 export const xoaDoiTuong = (ds: readonly ThaoTac[], id: string): ThaoTac[] => {
@@ -148,7 +148,7 @@ export const hoanDoiTuong = (ds: readonly ThaoTac[], id: string): ThaoTac[] => d
 
 export const NHAN_LOAI: Record<ThaoTac['loai'], string> = {
   an: 'Ẩn đối tượng', 'sua-nha': 'Sửa nhà', 'sua-duong': 'Sửa đường', them: 'Đặt mô hình', 'do-cao': 'Nét địa hình', vung: 'Vùng',
-  'them-duong': 'Đường mới', 'them-nha': 'Nhà mới',
+  'them-duong': 'Đường mới', 'them-nha': 'Nhà mới', 'chen-dinh': 'Điểm nối vào đường', 'cong-trinh': 'Sửa khuôn viên',
 };
 /** Danh sách thay đổi (mỗi đối tượng một dòng - thao tác cuối cùng quyết định nhãn). */
 export const tomTatThayDoi = (ds: readonly ThaoTac[]): Array<{ id: string; loai: ThaoTac['loai']; nhan: string; soThaoTac: number }> => {
@@ -199,4 +199,32 @@ export const docGoc = (kho: Pick<Storage, 'getItem'> | null): { bam: string | nu
 };
 export const luuGoc = (kho: Pick<Storage, 'setItem'> | null, bam: string | null, ds: readonly ThaoTac[]): void => {
   try { kho?.setItem(KHOA_GOC, JSON.stringify({ bam, patch: xuatPatch(ds).patch })); } catch { /* riêng tư / đầy */ }
+};
+
+// ---- Đợt 7: nối đường mới vào GIỮA đường có sẵn = chèn đỉnh vào đường đó (nút giao chỉ hình thành ở đỉnh chung).
+
+/**
+ * Với từng điểm của đường mới đã BẮT vào CẠNH một đường khác: đường đó do studio vẽ thì chèn đỉnh thẳng vào hình của nó; đường SINH
+ * (OSM) thì thêm thao tác `chen-dinh`. Bắt vào đỉnh / đầu đường thì đã là đỉnh chung - không cần gì.
+ */
+export const noiVaoDuong = (ds: readonly ThaoTac[], bat: ReadonlyArray<{ kieu: string; id?: string } | null>, diem: ReadonlyArray<[number, number]>, chenVao: (diem: Array<[number, number]>, p: [number, number]) => Array<[number, number]>): ThaoTac[] => {
+  let ra = [...ds];
+  bat.forEach((b, i) => {
+    if (!b || b.kieu !== 'canh' || !b.id) return;
+    const p: [number, number] = [diem[i][0], diem[i][1]];
+    const moi = ra.find((t): t is Extract<ThaoTac, { loai: 'them-duong' }> => t.loai === 'them-duong' && t.id === b.id);
+    if (moi) ra = thayHinh(ra, moi.id, chenVao(moi.diem, p));
+    else ra = [...ra, { loai: 'chen-dinh', id: `cd-${soLonNhat(ra, 'cd') + 1}`, duong: b.id, diem: p }];
+  });
+  return ra;
+};
+
+/** Dán một bản sao của đối tượng (đường mới / nhà mới / vùng) dời (dx, dz) - mã mới. */
+export const danBanSao = (ds: readonly ThaoTac[], t: ThaoTac, dx: number, dz: number): { ds: ThaoTac[]; id: string } | null => {
+  const dich = (v: Array<[number, number]>) => v.map(([x, z]) => [Math.round((x + dx) * 100) / 100, Math.round((z + dz) * 100) / 100] as [number, number]);
+  if (t.loai === 'them-duong') { const r = themDuongMoi(ds, dich(t.diem), t.cap, t.ten); const { loai: _l, id: _i, diem: _d, ...gt } = t; return { id: r.id, ds: suaThuocTinh(r.ds, r.id, gt) }; }
+  if (t.loai === 'them-nha') return themNhaMoi(ds, dich(t.vong), t.cao, t.kieuNha);
+  if (t.loai === 'vung') { const moi = themVung(ds, t.kieu, dich(t.vong)); return { ds: moi, id: moi[moi.length - 1].id }; }
+  if (t.loai === 'them') { const r = themMoHinh(ds, t.mo, t.x + dx, t.z + dz); return { id: r.id, ds: doiMoHinh(r.ds, r.id, { xoay: t.xoay, co: t.co }) }; }
+  return null;
 };

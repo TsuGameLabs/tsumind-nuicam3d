@@ -48,7 +48,9 @@ describe('Đợt 5 P5 - không lấn đường', () => {
   it('main: quét lấn đường + dời công trình + lọc khối OSM đè làn xe', () => {
     const m = readFileSync('src/main.ts', 'utf8');
     expect(m).toContain('(window as any).__quetLanDuong = () => {');
-    expect(m).toContain('luiKhoiDuong(c, k.rong, k.sau, lanDuong)');
+    // Đợt 7: đặt + dời công trình tách thành `datCongTrinh` (dùng chung với studio) - main gọi nó, nó gọi luiKhoiDuong.
+    expect(m).toContain('datCongTrinh(poi, dlDuong.duong, (x, z) => trongXa(ranh, x, z), lanDuong)');
+    expect(readFileSync('src/loi/cong-trinh.ts', 'utf8')).toContain('luiKhoiDuong(c, k.rong, k.sau, lanDuong)');
     expect(m).toContain('!n.vong.some(([x, z]) => matDuong.trongLong(x, z))');
   });
 });

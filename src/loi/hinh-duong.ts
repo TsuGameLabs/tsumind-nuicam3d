@@ -15,7 +15,11 @@
  *  6. GỘP MẶT CẮT: lấy mẫu 4 m rồi bỏ những mặt cắt thẳng hàng (lệch dưới 4 cm cao, 15 cm ngang) - đường thẳng phẳng còn vài mặt cắt.
  * Hướng: X đông, Z nam, Y lên. Pháp tuyến n = (-tz, tx) chỉ sang PHẢI của chiều đi theo thứ tự điểm.
  */
-export interface DuongVao { cap: string; rong: number; ten: string | null; diem: Array<[number, number]>; viaHe?: number; nui?: boolean; ngoaiXa?: boolean }
+export interface DuongVao {
+  cap: string; rong: number; ten: string | null; diem: Array<[number, number]>; viaHe?: number; nui?: boolean; ngoaiXa?: boolean;
+  /** Đợt 7 (studio): bề ngang rãnh sát bó vỉa (m, mặc định 0,4), độ sâu rãnh (m, mặc định 1 cm), khoảng cách miệng cống (m, 0 = không). */
+  ranh?: number; sauRanh?: number; cachCong?: number;
+}
 
 export const NANG_MAT = 0.15;
 export const VIA_HE = 2.5;
@@ -235,14 +239,17 @@ export const dungHinhDuong = (ds: readonly DuongVao[], caoTai: (x: number, z: nu
       const [m0, m1] = [mc[giu[q]], mc[giu[q + 1]]];
       const [y0, y1] = [Y(m0), Y(m1)];
       const coVia = via > 0 && !trongNut(m0) && !trongNut(m1);
-      const ranh = via > 0 ? 0.4 : 0;
+      const ranh = via > 0 ? Math.min(d.ranh ?? 0.4, a * 0.4) : 0;
+      const sauRanh = d.sauRanh ?? 0.01;
       // Mặt đường (giữa hai rãnh).
       tu(mat, diemO(m0, -a + ranh, y0), diemO(m0, a - ranh, y0), diemO(m1, -a + ranh, y1), diemO(m1, a - ranh, y1), mauMat);
       if (via > 0) {
         for (const ben of [-1, 1]) {
           // Rãnh bê tông sát bó vỉa.
           const [p0, p1] = ben < 0 ? [-a, -a + ranh] : [a - ranh, a];
-          tu(mat, diemO(m0, p0, y0 - 0.01), diemO(m0, p1, y0 - 0.01), diemO(m1, p0, y1 - 0.01), diemO(m1, p1, y1 - 0.01), MAU.ranh);
+          tu(mat, diemO(m0, p0, y0 - sauRanh), diemO(m0, p1, y0 - sauRanh), diemO(m1, p0, y1 - sauRanh), diemO(m1, p1, y1 - sauRanh), MAU.ranh);
+          // Đợt 7: rãnh SÂU (studio đặt) - vách phía lòng đường để không thấy khe hở giữa mặt nhựa và đáy rãnh.
+          if (sauRanh > 0.03) { const pt = ben < 0 ? p1 : p0; tu(mat, diemO(m0, pt, y0 - sauRanh), diemO(m0, pt, y0), diemO(m1, pt, y1 - sauRanh), diemO(m1, pt, y1), MAU.ke); }
           if (!coVia) continue;
           // Bó vỉa (mặt đứng) + mặt hè.
           const [vi, vo] = ben < 0 ? [-a, -b] : [a, b];
@@ -330,12 +337,14 @@ export const dungHinhDuong = (ds: readonly DuongVao[], caoTai: (x: number, z: nu
           for (let o = -a + 0.8; o < a - 0.6; o += 1) dai2(z0, z1, o, o + 0.5, MAU.trang);
         }
       }
-      // Miệng cống sát bó vỉa mỗi CACH_CONG mét.
-      if (via > 0) {
-        for (let s = CACH_CONG / 2; s < dai; s += CACH_CONG) {
+      // Miệng cống sát bó vỉa mỗi CACH_CONG mét (đợt 7: studio đặt khoảng cách + bề ngang theo rãnh; 0 = không cống).
+      const cachCong = d.cachCong ?? CACH_CONG;
+      const rongCong = Math.max(0.3, Math.min(d.ranh ?? 0.4, a * 0.4));
+      if (via > 0 && cachCong > 0) {
+        for (let s = cachCong / 2; s < dai; s += cachCong) {
           if (tronNut(s, 2)) continue;
           for (const ben of [-1, 1]) {
-            const [o0, o1] = ben < 0 ? [-a + 0.02, -a + 0.42] : [a - 0.42, a - 0.02];
+            const [o0, o1] = ben < 0 ? [-a + 0.02, -a + 0.02 + rongCong] : [a - 0.02 - rongCong, a - 0.02];
             const [p, q] = [viTri(s), viTri(s + 0.9)];
             tu(cong, diemO(p.m, o0, p.y - 0.035), diemO(p.m, o1, p.y - 0.035), diemO(q.m, o0, q.y - 0.035), diemO(q.m, o1, q.y - 0.035), MAU.cong);
             congDem += 1;

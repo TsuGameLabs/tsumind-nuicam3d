@@ -19,7 +19,13 @@ import { kiemDeXuat } from '../loi/vung-the-gioi';
 import { nhapCsvCauHoi, xuatCsvCauHoi, type CauHoi } from '../loi/noi-dung';
 import { chuToaDo, docToaDo, sangCanh, sangLonLat } from '../loi/toa-do';
 import { trongVungChoi, type RanhGioi } from '../loi/ranh-gioi';
-import { bamDiem, chieuDai, chieuLenDoan, chuVi, dienTich, kiemTheGioi, tamDaGiac, trongDaGiac, vuongGoc, type Diem, type VanDe } from '../loi/kiem-the-gioi';
+import { chieuDai, chieuLenDoan, chuVi, dienTich, kiemTheGioi, tamDaGiac, trongDaGiac, vuongGoc, type Diem, type VanDe } from '../loi/kiem-the-gioi';
+import { batDiem, dichHinh, donGian, duongSongSong, huongDo, lamMuot, noiDuong, tachDuong, xoayHinh, type KetQuaBam } from '../loi/hinh-hoc-duong';
+import { chenDinh } from '../loi/the-gioi-patch';
+import { matCatCua } from '../loi/mat-duong';
+import { tuMayChu } from '../loi/dia-danh-may-chu';
+import { trongXa } from '../loi/ranh-gioi';
+import { taoKhuonVien, type KhuonVien } from './khuon-vien';
 import * as TS from './trinh-sua';
 import { hoi, nut, oChon, oChu, oSo, oTich, tao, taiVe } from './dom';
 import { doDaiDep, metMoiDiemAnh, taoKhungNhin } from './khung-nhin';
@@ -27,7 +33,7 @@ import { doDaiDep, metMoiDiemAnh, taoKhungNhin } from './khung-nhin';
 const kho = ((): Storage | null => { try { return window.localStorage; } catch { return null; } })();
 
 type CongCu = 'chon' | 'diem' | 'duong' | 'vung' | 'nha' | 'mo-hinh' | 'dia-hinh';
-type Chon = { kieu: 'tao' | 'nha-sinh' | 'duong-sinh' | 'dia-danh' | 'don-vi'; id: string } | null;
+type Chon = { kieu: 'tao' | 'nha-sinh' | 'duong-sinh' | 'dia-danh' | 'don-vi' | 'cong-trinh'; id: string } | null;
 interface DiaDanhMay { ma: string; ten: string; loai: string; viDo: number; kinhDo: number; moTa: string | null; lienKet: string | null; hienThi: number; thuTu: number }
 interface DonViMay { ma: string; ten: string; loai: string | null; kieu: string | null; diaChi: string | null; gioLamViec: string | null; viDo: number; kinhDo: number; moTa: string | null; sdt: string | null; hienThi: number; thuTu: number; nhanSu: unknown[] }
 
@@ -124,28 +130,38 @@ const khoiDong = async (): Promise<void> => {
     const an = new Set(ds.filter((t) => t.loai === 'an').map((t) => t.id));
     const suaD = new Map<string, SuaDuong>(); const suaN = new Map<string, number>();
     const moiD = new Map<string, Extract<ThaoTac, { loai: 'them-duong' }>>(); const moiN = new Map<string, Extract<ThaoTac, { loai: 'them-nha' }>>();
+    const chen = new Map<string, Array<[number, number]>>();
     for (const t of ds) {
       if (t.loai === 'sua-duong') suaD.set(t.id, { ...suaD.get(t.id), ...t.gt });
       else if (t.loai === 'sua-nha' && t.gt.cao) suaN.set(t.id, t.gt.cao);
       else if (t.loai === 'them-duong') moiD.set(t.id, t);
       else if (t.loai === 'them-nha') moiN.set(t.id, t);
+      else if (t.loai === 'chen-dinh') (chen.get(t.duong) ?? chen.set(t.duong, []).get(t.duong)!).push(t.diem);
     }
     duongHien = [];
-    for (const g of dlDuong.duong) { const id = maGoc.get(g)!; if (!an.has(id)) duongHien.push({ id, moi: false, d: { ...g, ...suaD.get(id) } }); }
+    // Cùng cách áp như `apPatch` của trò chơi: chèn đỉnh (điểm nối) rồi mới đè thuộc tính đã sửa.
+    for (const g of dlDuong.duong) {
+      const id = maGoc.get(g)!;
+      if (an.has(id)) continue;
+      const c = chen.get(id);
+      duongHien.push({ id, moi: false, d: { ...g, ...(c ? { diem: c.reduce((d0, q) => chenDinh(d0, q), g.diem) } : {}), ...suaD.get(id) } });
+    }
     for (const [id, t] of moiD) if (!an.has(id)) { const { loai: _l, id: _i, ...r } = t; duongHien.push({ id, moi: true, d: r }); }
     nhaHien = [];
     for (const n of dlNha.nha) { const id = maNhaGoc.get(n)!; if (!an.has(id)) nhaHien.push({ id, moi: false, n: suaN.has(id) ? { ...n, cao: suaN.get(id)! } : n }); }
     for (const [id, t] of moiN) if (!an.has(id)) nhaHien.push({ id, moi: true, n: { cao: t.cao, loai: t.kieuNha, vong: t.vong } });
   };
 
-  const lop = { nha: true, duong: true, moHinh: true, vung: true, diaDanh: true, donVi: true, ranh: true, luoi: false, net: true };
+  const lop = { nha: true, duong: true, moHinh: true, vung: true, diaDanh: true, donVi: true, ranh: true, luoi: false, net: true, congTrinh: true };
   let luoiDuong: THREE.Object3D | null = null;
   let chiMuc = taoChiMucDuong(chuanBiDuong(dlDuong.duong, new Set()));
+  let duongVuaDoi = false;
   const veDuong = () => {
     const k = JSON.stringify(duongHien.map((x) => [x.id, x.moi ? x.d.diem : 0, x.d.rong, x.d.mat ?? '']));
     if (k === khoaDuong) return;
     khoaDuong = k;
     if (luoiDuong) { canh.remove(luoiDuong); luoiDuong.traverse((x) => (x as THREE.Mesh).geometry?.dispose()); }
+    duongVuaDoi = true;
     luoiDuong = dungDuong(duongHien.map((x) => x.d), d);
     luoiDuong.visible = lop.duong;
     canh.add(luoiDuong);
@@ -279,6 +295,7 @@ const khoiDong = async (): Promise<void> => {
       diaDanh = (c.data?.diaDanh ?? []).map((x) => ({ ...x, hienThi: 1, thuTu: 0 })); donVi = (c.data?.donVi ?? []).map((x) => ({ ...x, hienThi: 1, thuTu: 0 }));
     }
     veGhim();
+    datKhuonVien();
   };
 
   // ================================================================ trạng thái chọn / vẽ
@@ -287,7 +304,12 @@ const khoiDong = async (): Promise<void> => {
   let dangVe: Diem[] = [];
   let conTro: THREE.Vector3 | null = null;
   let moDangChon: string | null = null;
-  const tuyChon = { cap: 'residential' as CapDuong, caoNha: 4.5, kieuNha: 'nha' as 'nha' | 'chua', tuVuong: true, kieuVung: 'khu-cam' as KieuVung, banKinh: 60, doi: 5, bam: true };
+  const tuyChon = { cap: 'residential' as CapDuong, caoNha: 4.5, kieuNha: 'nha' as 'nha' | 'chua', tuVuong: true, kieuVung: 'khu-cam' as KieuVung, banKinh: 60, doi: 5, bam: true, matCatTheoGoc: true };
+  let dangVeBat: Array<KetQuaBam | null> = [];
+  /** Đợt 7: di chuyển CẢ đối tượng (phím M) và bản sao (Ctrl+C / Ctrl+V). */
+  let diChuyen: { id: string; hinh: Diem[]; tu: Diem } | null = null;
+  let banSao: ThaoTac | null = null;
+  let kv: KhuonVien | null = null;
 
   const opCua = (id: string) => ds.find((t) => t.id === id && t.loai !== 'an' && t.loai !== 'sua-duong' && t.loai !== 'sua-nha');
   const hinhChon = (): Diem[] | null => (chon?.kieu === 'tao' ? TS.hinhCua(opCua(chon.id)) : null);
@@ -367,6 +389,9 @@ const khoiDong = async (): Promise<void> => {
     ds = moi;
     TS.luuNhap(kho, ds);
     veDat(); tinhHien(); veDuong(); veNha(); veVung(); veNetDat(); void veThem();
+    // Khuôn viên đặt theo đường (dời khỏi lòng đường như trò chơi) - đường đổi thì đặt lại; không thì chỉ dựng lại phần sửa.
+    if (kv) { if (duongVuaDoi) datKhuonVien(); else kv.veLai(); }
+    duongVuaDoi = false;
     if (chon?.kieu === 'tao' && !opCua(chon.id)) { chon = null; dinhChon = -1; }
     if (chon?.kieu === 'duong-sinh' && !duongHien.some((x) => x.id === chon!.id)) chon = null;
     veChon(); capNhatDem(); kiemLai();
@@ -397,6 +422,7 @@ const khoiDong = async (): Promise<void> => {
     if (c.kieu === 'dia-danh' || c.kieu === 'don-vi') { const p = ghimViTri.get(`${c.kieu === 'dia-danh' ? 'dd' : 'dv'}:${c.id}`); return p ? [p.x, p.z] : null; }
     if (c.kieu === 'duong-sinh') { const x = duongHien.find((q) => q.id === c.id); return x ? x.d.diem[Math.floor(x.d.diem.length / 2)] : null; }
     if (c.kieu === 'nha-sinh') { const x = nhaHien.find((q) => q.id === c.id); return x ? tamDaGiac(x.n.vong) : null; }
+    if (c.kieu === 'cong-trinh') return kv?.viTri(c.id) ?? null;
     const t = opCua(c.id) ?? gocHt.ds.find((q) => q.id === c.id);
     if (!t) return null;
     if (t.loai === 'them' || t.loai === 'do-cao') return [t.x, t.z];
@@ -404,6 +430,7 @@ const khoiDong = async (): Promise<void> => {
     return h ? tamDaGiac(h) : null;
   };
   const datChon = (c: Chon, bay = false) => {
+    if (kv?.dangSua() && !(c?.kieu === 'cong-trinh' && c.id === kv.dangSua())) kv.thoatSua();
     chon = c; dinhChon = -1;
     veChon(); veBangTrai();
     if (bay && c) { const p = viTriCua(c); if (p) kn.bayToi(p[0], p[1]); }
@@ -457,8 +484,12 @@ const khoiDong = async (): Promise<void> => {
       for (const x of duongHien) for (let i = 1; i < x.d.diem.length; i += 1) { const l = kcManHinhDoan(cx, cy, x.d.diem[i - 1], x.d.diem[i]); if (l < kc || (x.moi && l <= kc + 1)) { kc = l; duongTot = x; } }
       if (duongTot?.moi) return { kieu: 'tao', id: duongTot.id };
     }
+    const nhaMoiTai = lop.nha ? nhaHien.find((x) => x.moi && trongDaGiac(p.x, p.z, x.n.vong)) : undefined;
+    if (nhaMoiTai) return { kieu: 'tao', id: nhaMoiTai.id };
+    const ct = lop.congTrinh ? kv?.trung(p.x, p.z) : null;
+    if (ct) return { kieu: 'cong-trinh', id: ct };
     if (lop.nha) {
-      const n = nhaHien.find((x) => x.moi && trongDaGiac(p.x, p.z, x.n.vong)) ?? nhaHien.find((x) => trongDaGiac(p.x, p.z, x.n.vong));
+      const n = nhaHien.find((x) => trongDaGiac(p.x, p.z, x.n.vong));
       if (n) return { kieu: n.moi ? 'tao' : 'nha-sinh', id: n.id };
     }
     if (lop.vung) { const v = [...ds].reverse().find((t) => t.loai === 'vung' && trongDaGiac(p.x, p.z, t.vong)); if (v) return { kieu: 'tao', id: v.id }; }
@@ -468,18 +499,41 @@ const khoiDong = async (): Promise<void> => {
   };
 
   // ================================================================ vẽ
-  const bam = (p: Diem, boQua = false): Diem => {
-    if (!tuyChon.bam || boQua) return p;
+  // ---- BẮT ĐIỂM (đợt 7): đầu đường > đỉnh > trên cạnh (sẽ chèn đỉnh vào đường đó = nút giao thật) > góc 15 độ (Shift). Alt = không bắt.
+  let batCuoi: KetQuaBam | null = null;
+  const nhomBat = new THREE.Group();
+  canh.add(nhomBat);
+  const MAU_BAT: Record<KetQuaBam['kieu'], string> = { dau: '#22c55e', dinh: '#38bdf8', canh: '#f59e0b', goc: '#e879f9' };
+  const NHAN_BAT: Record<KetQuaBam['kieu'], string> = { dau: 'đầu đường', dinh: 'đỉnh', canh: 'trên đường', goc: 'góc 15 độ' };
+  const veBat = (k: KetQuaBam | null) => {
+    huy(nhomBat);
+    if (!k) return;
+    const [x, z] = k.diem;
+    const r0 = Math.max(0.8, metMoiDiemAnh(may, dk.target, khung.clientHeight) * 7);
+    const v: Diem[] = Array.from({ length: 24 }, (_, i) => [x + Math.cos((i / 24) * Math.PI * 2) * r0, z + Math.sin((i / 24) * Math.PI * 2) * r0]);
+    nhomBat.add(net(v, MAU_BAT[k.kieu], true, 2.5));
+  };
+  const moTaBat = (k: KetQuaBam | null) => (k ? ` · Bắt: ${NHAN_BAT[k.kieu]}${k.ten ? ` "${k.ten}"` : ''}` : '');
+  const bam = (p: Diem, e: { altKey: boolean; shiftKey: boolean }, truoc?: Diem, bo?: string): Diem => {
+    batCuoi = null;
+    if (!tuyChon.bam || e.altKey) return p;
     const kcBam = Math.max(1.5, metMoiDiemAnh(may, dk.target, khung.clientHeight) * 10);
-    const nguon: Diem[][] = cc === 'duong' || (chon?.kieu === 'tao' && opCua(chon.id)?.loai === 'them-duong') ? duongHien.filter((x) => x.id !== chon?.id).map((x) => x.d.diem) : nhaHien.filter((x) => x.id !== chon?.id).map((x) => x.n.vong);
-    return bamDiem(p, nguon, kcBam)?.diem ?? p;
+    const laDuong = cc === 'duong' || (chon?.kieu === 'tao' && opCua(chon.id)?.loai === 'them-duong');
+    const nguon = laDuong
+      ? duongHien.map((x) => ({ id: x.id, ten: x.d.ten, diem: x.d.diem }))
+      : nhaHien.map((x) => ({ id: x.id, diem: [...x.n.vong, x.n.vong[0]] as Diem[] }));
+    if (!laDuong && dangVe.length >= 3) nguon.push({ id: '_dang-ve', diem: [dangVe[0]] });
+    batCuoi = batDiem(p, nguon, kcBam, { truoc, goc: e.shiftKey, bo });
+    return batCuoi?.diem ?? p;
   };
   const capNhatGoiY = () => {
     if (kn.cheDo() === 'mat-dat') return;
     const g: Record<CongCu, string | null> = {
       chon: null,
       diem: 'Bấm lên bản đồ để đặt địa danh mới.',
-      duong: dangVe.length ? `${dangVe.length} điểm · ${chieuDai(dangVe).toFixed(0)} m - bấm tiếp; Enter / nhấp đúp / bấm lại điểm cuối để xong; Backspace bỏ điểm cuối; Esc huỷ; giữ Alt để không bám.` : 'Bấm điểm đầu của đường mới (tự bám vào đường có sẵn).',
+      duong: dangVe.length
+        ? `${dangVe.length} điểm · ${chieuDai(dangVe).toFixed(0)} m${conTro ? ` · đoạn ${Math.hypot(conTro.x - dangVe[dangVe.length - 1][0], conTro.z - dangVe[dangVe.length - 1][1]).toFixed(1)} m hướng ${huongDo(dangVe[dangVe.length - 1], [conTro.x, conTro.z]).toFixed(0)}°` : ''}${moTaBat(batCuoi)} - Enter / nhấp đúp để xong; Backspace bỏ điểm; Esc huỷ; Shift: góc 15°; Alt: không bắt.`
+        : `Bấm điểm đầu (bắt vào đầu / đỉnh / thân đường có sẵn để nối thành nút giao)${moTaBat(batCuoi)}.`,
       vung: dangVe.length ? `${dangVe.length} đỉnh - bấm lại đỉnh đầu hoặc Enter để khép; Esc huỷ.` : 'Bấm từng đỉnh của vùng.',
       nha: dangVe.length ? `${dangVe.length} đỉnh - bấm lại đỉnh đầu hoặc Enter để xong${tuyChon.tuVuong ? ' (tự vuông góc)' : ''}; Esc huỷ.` : 'Bấm từng góc nhà theo ảnh nền.',
       'mo-hinh': moDangChon ? `Bấm lên mặt đất để đặt "${moDangChon}".` : 'Chọn một mô hình ở bảng trái.',
@@ -487,7 +541,7 @@ const khoiDong = async (): Promise<void> => {
     };
     goiY(g[cc]);
   };
-  const huyVe = () => { dangVe = []; veDangVe(); capNhatGoiY(); };
+  const huyVe = () => { dangVe = []; dangVeBat = []; veBat(null); veDangVe(); capNhatGoiY(); };
   const datCongCu = (m: CongCu) => {
     if (dangVe.length && m !== cc) { dangVe = []; veDangVe(); }
     cc = m;
@@ -501,19 +555,26 @@ const khoiDong = async (): Promise<void> => {
   const xongVe = () => {
     if (cc === 'duong' && dangVe.length >= 2) {
       const r = TS.themDuongMoi(ds, dangVe, tuyChon.cap);
-      dangVe = []; veDangVe(); apLenh(r.ds); datCongCu('chon'); datChon({ kieu: 'tao', id: r.id }); return;
+      // Nối vào GIỮA đường có sẵn = chèn đỉnh vào đường đó (nút giao thật); mặt cắt lấy theo đường được nối đầu tiên.
+      let ds2 = TS.noiVaoDuong(r.ds, dangVeBat, dangVe, (d0, q) => chenDinh(d0, q, 0.5));
+      const goc = tuyChon.matCatTheoGoc ? dangVeBat.map((b) => (b?.id ? duongHien.find((x) => x.id === b.id) : undefined)).find(Boolean) : undefined;
+      if (goc) ds2 = TS.suaThuocTinh(ds2, r.id, matCatCua(goc.d));
+      const soNoi = dangVeBat.filter((b) => b?.id).length;
+      dangVe = []; dangVeBat = []; veBat(null); veDangVe(); apLenh(ds2); datCongCu('chon'); datChon({ kieu: 'tao', id: r.id });
+      if (soNoi) bao(`Đường mới nối ${soNoi} điểm vào đường có sẵn${goc ? `, mặt cắt lấy theo "${goc.d.ten ?? 'đường gốc'}"` : ''}.`);
+      return;
     }
     if (cc === 'nha' && dangVe.length >= 3) {
       const v = tuyChon.tuVuong ? vuongGoc(dangVe) ?? dangVe : dangVe;
       const r = TS.themNhaMoi(ds, v, tuyChon.caoNha, tuyChon.kieuNha);
-      dangVe = []; veDangVe(); apLenh(r.ds); capNhatGoiY();
+      dangVe = []; dangVeBat = []; veBat(null); veDangVe(); apLenh(r.ds); capNhatGoiY();
       bao(`Đã thêm nhà ${dienTich(v).toFixed(0)} m² - vẽ tiếp nhà kế bên, hoặc V để sửa.`);
       return; // ở lại công cụ Nhà: vẽ dãy nhà liên tiếp như trong video
     }
     if (cc === 'vung' && dangVe.length >= 3) {
       const moi = TS.themVung(ds, tuyChon.kieuVung, dangVe);
       const id = moi[moi.length - 1].id;
-      dangVe = []; veDangVe(); apLenh(moi); datCongCu('chon'); datChon({ kieu: 'tao', id }); return;
+      dangVe = []; dangVeBat = []; veBat(null); veDangVe(); apLenh(moi); datCongCu('chon'); datChon({ kieu: 'tao', id }); return;
     }
     bao(cc === 'duong' ? 'Đường cần ít nhất 2 điểm.' : 'Cần ít nhất 3 đỉnh.');
   };
@@ -569,10 +630,22 @@ const khoiDong = async (): Promise<void> => {
     if (keo && p) {
       if (keo.kieu === 'ghim') { const k = keo.khoa; const s = nhomGhim.children.find((o) => o.userData.khoa === k); s?.position.set(p.x, p.y + 6, p.z); return; }
       const h = keo.hinh!;
-      h[keo.i] = bam([p.x, p.z], e.altKey);
+      h[keo.i] = bam([p.x, p.z], e, undefined, chon?.id);
+      veBat(batCuoi);
       huy(nhomVe);
       nhomVe.add(net(h, '#f8fafc', khepChon(), 2.5));
       return;
+    }
+    if (p && (cc === 'duong' || cc === 'vung' || cc === 'nha')) {
+      const q = bam([p.x, p.z], e, dangVe[dangVe.length - 1]);
+      conTro = new THREE.Vector3(q[0], cao(q[0], q[1]), q[1]);
+      veBat(batCuoi);
+      capNhatGoiY();
+    } else if (!keo) veBat(null);
+    if (diChuyen && p) {
+      const t = opCua(diChuyen.id); const h0 = diChuyen.hinh;
+      huy(nhomVe);
+      if (t && h0) nhomVe.add(net(dichHinh(h0, p.x - diChuyen.tu[0], p.z - diChuyen.tu[1]), '#f8fafc', t.loai !== 'them-duong', 2.5));
     }
     if (dangVe.length) veDangVe();
     const g = trungGhim(e.clientX, e.clientY);
@@ -583,13 +656,21 @@ const khoiDong = async (): Promise<void> => {
   };
   const bamBanDo = (e: PointerEvent) => {
     const p = diemDat(e.clientX, e.clientY);
+    if (diChuyen) {
+      if (p) apLenh(TS.thayHinh(ds, diChuyen.id, dichHinh(diChuyen.hinh, p.x - diChuyen.tu[0], p.z - diChuyen.tu[1])));
+      diChuyen = null; huy(nhomVe); capNhatGoiY();
+      return;
+    }
+    if (cc === 'chon' && kv?.dangSua()) { kv.chonPhan(kv.nhatPhan(ndc(e.clientX, e.clientY))); return; }
     if (cc === 'chon') { datChon(nhat(e.clientX, e.clientY, p)); return; }
     if (!p) return;
     const xz: Diem = [p.x, p.z];
     if (cc === 'duong' || cc === 'vung' || cc === 'nha') {
       if (cc === 'duong' && dangVe.length >= 2 && gan(e.clientX, e.clientY, ...dangVe[dangVe.length - 1])) { xongVe(); return; }
       if (cc !== 'duong' && dangVe.length >= 3 && gan(e.clientX, e.clientY, ...dangVe[0])) { xongVe(); return; }
-      dangVe.push(bam(xz, e.altKey)); veDangVe(); capNhatGoiY(); return;
+      const q = bam(xz, e, dangVe[dangVe.length - 1]);
+      dangVe.push(q); dangVeBat.push(batCuoi && batCuoi.id !== '_dang-ve' ? { ...batCuoi } : null);
+      veDangVe(); capNhatGoiY(); return;
     }
     if (cc === 'mo-hinh') {
       if (!moDangChon) { const c = nhat(e.clientX, e.clientY, p); if (c?.kieu === 'tao' && opCua(c.id)?.loai === 'them') datChon(c); else bao('Chọn một mô hình ở bảng trái trước.'); return; }
@@ -628,15 +709,58 @@ const khoiDong = async (): Promise<void> => {
       // khung kịp chạy thì cú kéo bị mất (đo 17/10 trên Chromium không card đồ hoạ).
       const pTha = diemDat(e.clientX, e.clientY);
       if (k.kieu === 'ghim') { if (!laBam) void doiViTriGhim(k.khoa!, pTha ?? conTro); else veGhim(); return; }
-      if (pTha && !laBam) k.hinh![k.i] = bam([pTha.x, pTha.z], e.altKey);
-      if (!laBam || k.kieu === 'giua') apLenh(TS.thayHinh(ds, chon!.id, k.hinh!));
+      if (pTha && !laBam) k.hinh![k.i] = bam([pTha.x, pTha.z], e, undefined, chon?.id);
+      const batTha = batCuoi;
+      veBat(null);
+      if (!laBam || k.kieu === 'giua') {
+        let ds2 = TS.thayHinh(ds, chon!.id, k.hinh!);
+        // Kéo đỉnh của đường mới vào THÂN đường khác = nối thành nút giao (chèn đỉnh vào đường đó).
+        if (opCua(chon!.id)?.loai === 'them-duong' && batTha?.kieu === 'canh') ds2 = TS.noiVaoDuong(ds2, [batTha], [k.hinh![k.i]], (d0, q) => chenDinh(d0, q, 0.5));
+        apLenh(ds2);
+      }
       else { veChon(); veBangTrai(); }
       return;
     }
-    if (!laBam || gizmo.dragging || e.button !== 0) return;
+    if (!laBam || gizmo.dragging || kv?.dangKeo() || e.button !== 0) return;
+    if (e.pointerType === 'touch') {
+      const t = performance.now();
+      if (chamTruoc && t - chamTruoc.t < 320 && Math.hypot(e.clientX - chamTruoc.x, e.clientY - chamTruoc.y) < 14) { chamTruoc = null; nhapDup(e.clientX, e.clientY); return; }
+      chamTruoc = { x: e.clientX, y: e.clientY, t };
+    }
     bamBanDo(e);
   });
-  ve.domElement.addEventListener('dblclick', (e) => { if (dangVe.length) { e.preventDefault(); dangVe.pop(); xongVe(); } });
+  /**
+   * NHẤP ĐÚP (chuột) / CHẠM ĐÚP (ngón tay): đang vẽ = xong; trên ĐỈNH của đối tượng đang chọn = xoá đỉnh; trên CẠNH = thêm đỉnh ở đó;
+   * trên đường sinh đang chọn = thêm điểm vào đường (làm điểm nối) mà không phải tạo bản sao.
+   */
+  const nhapDup = (cx: number, cy: number) => {
+    if (dangVe.length) { dangVe.pop(); dangVeBat.pop(); xongVe(); return; }
+    if (cc !== 'chon' || !chon || kv?.dangSua()) return;
+    const h = hinhChon();
+    const td = trungDinh(cx, cy);
+    if (h && td?.kieu === 'dinh') { dinhChon = td.i; xoaDinhChon(); return; }
+    const p = diemDat(cx, cy);
+    if (!p) return;
+    if (h) {
+      const khep = khepChon();
+      let tot = -1; let kc = 12;
+      for (let i = 0; i < h.length - (khep ? 0 : 1); i += 1) { const l = kcManHinhDoan(cx, cy, h[i], h[(i + 1) % h.length]); if (l < kc) { kc = l; tot = i; } }
+      if (tot < 0) return;
+      const q = chieuLenDoan([p.x, p.z], h[tot], h[(tot + 1) % h.length]).diem;
+      const moi = [...h]; moi.splice(tot + 1, 0, [Math.round(q[0] * 100) / 100, Math.round(q[1] * 100) / 100]);
+      dinhChon = tot + 1;
+      apLenh(TS.thayHinh(ds, chon.id, moi));
+      bao('Đã thêm đỉnh. Nhấp đúp lên đỉnh để xoá.');
+      return;
+    }
+    if (chon.kieu === 'duong-sinh') {
+      const x = duongHien.find((q) => q.id === chon!.id);
+      const b = x ? batDiem([p.x, p.z], [{ id: x.id, diem: x.d.diem }], 30) : null;
+      if (b?.kieu === 'canh') { apLenh(TS.noiVaoDuong(ds, [b], [b.diem], (d0, q) => chenDinh(d0, q, 0.5))); bao('Đã thêm điểm vào đường (bắt vào đó để nối đường mới thành nút giao).'); }
+    }
+  };
+  ve.domElement.addEventListener('dblclick', (e) => { e.preventDefault(); nhapDup(e.clientX, e.clientY); });
+  let chamTruoc: { x: number; y: number; t: number } | null = null;
   ve.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
 
   // ================================================================ bảng trái
@@ -653,6 +777,112 @@ const khoiDong = async (): Promise<void> => {
     nut('Nhìn mặt đất', () => { const p = chon ? viTriCua(chon) : null; if (p) { kn.bayToi(p[0], p[1]); setTimeout(() => { kn.datCheDo('mat-dat'); capNhatCheDo(); }, 650); } }),
     nut('Chơi thử tại đây', () => { const p = (chon ? viTriCua(chon) : null) ?? [dk.target.x, dk.target.z]; window.open(`/tham-quan.html?nhap=1&x=${Math.round(p[0])}&z=${Math.round(p[1])}`, '_blank', 'noopener'); }),
   );
+  // ---- Đợt 7: khối MẶT CẮT NGANG, ĐƯỜNG SONG SONG, CÔNG CỤ HÌNH HỌC trong bảng đường.
+  type MatCatGt = { viaHe?: number; ranh?: number; sauRanh?: number; cachCong?: number };
+  const SVG = 'http://www.w3.org/2000/svg';
+  /** Sơ đồ mặt cắt (nửa phải đối xứng): lòng đường, rãnh, bó vỉa, vỉa hè - tỉ lệ thật theo bề ngang. */
+  const soDoMatCat = (rong: number, mc: { viaHe: number; ranh: number; sauRanh: number }): SVGSVGElement => {
+    const w = 300; const h = 70; const tong = rong + 2 * mc.viaHe; const k = (w - 20) / Math.max(tong, 1);
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.setAttribute('class', 'so-do-mat-cat'); svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', `Mặt cắt: lòng đường ${rong} m, vỉa hè ${mc.viaHe} m mỗi bên, rãnh ${mc.ranh} m sâu ${mc.sauRanh} m`);
+    const hcn = (x: number, y: number, ww: number, hh: number, mau: string) => { const r0 = document.createElementNS(SVG, 'rect'); for (const [a, b] of [['x', x], ['y', y], ['width', ww], ['height', hh], ['fill', mau]] as const) r0.setAttribute(a, String(b)); svg.append(r0); };
+    const chu = (x: number, y: number, t: string) => { const e = document.createElementNS(SVG, 'text'); e.setAttribute('x', String(x)); e.setAttribute('y', String(y)); e.setAttribute('text-anchor', 'middle'); e.setAttribute('font-size', '10'); e.setAttribute('fill', '#cbd5e1'); e.textContent = t; svg.append(e); };
+    const x0 = 10; const y0 = 30; const sauPx = Math.min(14, mc.sauRanh * 40 + 2);
+    hcn(x0, y0 - 6, mc.viaHe * k, 6, '#c96d38');
+    hcn(x0 + mc.viaHe * k, y0, rong * k, 8, '#4f5258');
+    hcn(x0 + (mc.viaHe + rong) * k, y0 - 6, mc.viaHe * k, 6, '#c96d38');
+    if (mc.ranh > 0 && mc.viaHe > 0) for (const xr of [x0 + mc.viaHe * k, x0 + (mc.viaHe + rong - mc.ranh) * k]) hcn(xr, y0, mc.ranh * k, sauPx, '#6d6b66');
+    chu(w / 2, y0 + 26, `lòng đường ${rong} m`);
+    if (mc.viaHe > 0) { chu(x0 + (mc.viaHe * k) / 2, y0 - 10, `hè ${mc.viaHe}`); chu(x0 + (mc.viaHe + rong + mc.viaHe / 2) * k, y0 - 10, `hè ${mc.viaHe}`); }
+    if (mc.ranh > 0 && mc.viaHe > 0) chu(w / 2, y0 + 40, `rãnh ${mc.ranh} m x sâu ${mc.sauRanh} m`);
+    return svg;
+  };
+  /** Đường khác có CHUNG một đầu / đỉnh với đường `id` (để "lấy mặt cắt theo đường đang nối"). */
+  const duongDangNoi = (id: string, diem: readonly Diem[]): DuongHien | undefined => {
+    const dau = [diem[0], diem[diem.length - 1]];
+    return duongHien.filter((x) => x.id !== id && x.d.diem.some((q) => dau.some((p) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.15))).sort((a, b) => b.d.rong - a.d.rong)[0];
+  };
+  const khoiMatCat = (id: string, d: Duong & SuaDuong, ghi: (gt: MatCatGt) => void, xoa: () => void) => {
+    const mc = matCatCua(d);
+    const goc = duongDangNoi(id, d.diem);
+    return tao('div', { lop: 'o' },
+      tao('h3', { textContent: 'Mặt cắt ngang' }),
+      soDoMatCat(d.rong, mc),
+      tao('div', { lop: 'luoi-2' },
+        oSo('Vỉa hè mỗi bên (m)', mc.viaHe, (v) => ghi({ viaHe: Math.max(0, Math.min(10, v)) }), { min: 0, max: 10, buoc: 0.25 }),
+        oSo('Rãnh rộng (m)', mc.ranh, (v) => ghi({ ranh: Math.max(0, Math.min(3, v)) }), { min: 0, max: 3, buoc: 0.05 }),
+        oSo('Rãnh sâu (m)', mc.sauRanh, (v) => ghi({ sauRanh: Math.max(0, Math.min(2, v)) }), { min: 0, max: 2, buoc: 0.05 }),
+        oSo('Miệng cống cách (m, 0 = không)', mc.cachCong, (v) => ghi({ cachCong: Math.max(0, Math.min(200, v)) }), { min: 0, max: 200, buoc: 1 })),
+      tao('p', { lop: 'tam', textContent: 'Rãnh và miệng cống nằm sát bó vỉa - chỉ có khi đường có vỉa hè.' }),
+      tao('div', { lop: 'hang' },
+        goc ? nut(`Lấy theo "${goc.d.ten ?? 'đường đang nối'}"`, () => ghi(matCatCua(goc.d)), '', 'Chép vỉa hè, rãnh, cống của đường nối ở đầu / cuối') : '',
+        nut('Mặc định theo cấp', xoa)),
+    );
+  };
+  const khoiSongSong = (goc: { diem: Diem[]; rong: number; viaHe: number; ten: string | null }) => {
+    const o = { ben: 'phai' as 'phai' | 'trai' | 'hai-ben', ho: 0.5, rong: 3, vat: 8, cap: 'service' as CapDuong, motChieu: true };
+    const tao1 = (ten: string | null, ...bens: Array<'phai' | 'trai'>) => {
+      let ds2 = ds; let id = '';
+      for (const ben of bens) {
+        const diem = duongSongSong(goc, { ben, ho: o.ho, rong: o.rong, vat: o.vat });
+        if (!diem) continue;
+        const r0 = TS.themDuongMoi(ds2, diem, o.cap, ten);
+        ds2 = TS.suaThuocTinh(r0.ds, r0.id, { rong: o.rong, motChieu: o.motChieu, viaHe: 0 });
+        id = r0.id;
+      }
+      if (!id) return;
+      apLenh(ds2); datChon({ kieu: 'tao', id });
+      bao(`Đã thêm ${bens.length} đường song song${o.vat > 0 ? ', hai đầu vát nối vào đường gốc' : ''}.`);
+    };
+    return tao('div', { lop: 'o' },
+      tao('h3', { textContent: 'Đường song song (làn xe máy, đường gom, lối đi)' }),
+      tao('div', { lop: 'luoi-2' },
+        oChon<'phai' | 'trai' | 'hai-ben'>('Bên', 'phai', { phai: 'Phải (cùng chiều)', trai: 'Trái (ngược chiều)', 'hai-ben': 'Hai bên' }, (v) => { o.ben = v; }),
+        oChon('Cấp', 'service', NHAN_CAP, (v) => { o.cap = v; }),
+        oSo('Bề rộng (m)', o.rong, (v) => { o.rong = Math.max(1.5, Math.min(40, v)); }, { min: 1.5, max: 40, buoc: 0.5 }),
+        oSo('Dải phân cách (m)', o.ho, (v) => { o.ho = Math.max(0, Math.min(30, v)); }, { min: 0, max: 30, buoc: 0.25 }),
+        oSo('Vát nối hai đầu (m, 0 = không)', o.vat, (v) => { o.vat = Math.max(0, Math.min(100, v)); }, { min: 0, max: 100, buoc: 1 })),
+      oTich('Một chiều (theo luật đi bên phải)', o.motChieu, (v) => { o.motChieu = v; }),
+      tao('div', { lop: 'hang' },
+        nut('Thêm đường song song', () => tao1(null, ...(o.ben === 'hai-ben' ? ['phai', 'trai'] as const : [o.ben]))),
+        nut('Hai làn xe máy một chiều', () => { o.cap = 'service'; o.rong = 3; o.ho = 0.5; o.vat = 8; o.motChieu = true; tao1(`${goc.ten ?? 'Đường'} - làn xe máy`, 'phai', 'trai'); }, 'chinh', 'Hai bên, rộng 3 m, dải phân cách 0,5 m, vát 8 m nối vào đường gốc')),
+    );
+  };
+  /** Công cụ hình học cho đường / nhà / vùng do studio tạo. */
+  const khoiCongCu = (t: Extract<ThaoTac, { loai: 'them-duong' | 'them-nha' | 'vung' }>) => {
+    const h = TS.hinhCua(t)!;
+    const doi = (moi: Diem[] | null, tb?: string) => { if (moi) { apLenh(TS.thayHinh(ds, t.id, moi)); if (tb) bao(tb); } };
+    let goc = 15;
+    const ra = tao('div', { lop: 'o' }, tao('h3', { textContent: 'Công cụ' }));
+    const hang = tao('div', { lop: 'hang' },
+      nut('Di chuyển (M)', () => batDauDiChuyen()),
+      nut('Sao chép (Ctrl+C)', () => saoChep()));
+    if (t.loai === 'them-duong') {
+      hang.append(
+        nut('Làm mượt', () => doi(lamMuot(h), 'Đã làm mượt khúc cua.')),
+        nut('Giản lược', () => doi(donGian(h, 0.5), 'Đã bỏ đỉnh thừa.')),
+        nut('Làm thẳng', () => doi([h[0], h[h.length - 1]], 'Đã làm thẳng (chỉ giữ hai đầu).')),
+        nut('Tách tại đỉnh chọn', () => {
+          const p = tachDuong(h, dinhChon);
+          if (!p) { bao('Bấm chọn một đỉnh GIỮA đường rồi tách.'); return; }
+          let ds2 = TS.thayHinh(ds, t.id, p[0]);
+          const r0 = TS.themDuongMoi(ds2, p[1], t.cap, t.ten);
+          const { loai: _l, id: _i, diem: _d, ...gt } = t;
+          ds2 = TS.suaThuocTinh(r0.ds, r0.id, gt);
+          apLenh(ds2); bao('Đã tách thành hai đường chung một đỉnh.');
+        }),
+        nut('Nối với đường kế', () => {
+          const ke = ds.find((x): x is Extract<ThaoTac, { loai: 'them-duong' }> => x.loai === 'them-duong' && x.id !== t.id && noiDuong(h, x.diem) !== null);
+          if (!ke) { bao('Không có đường vẽ mới nào chung đầu với đường này.'); return; }
+          apLenh(TS.thayHinh(ds.filter((x) => x !== ke), t.id, noiDuong(h, ke.diem)!)); bao('Đã nối hai đường làm một.');
+        }));
+    }
+    ra.append(hang);
+    const oGoc = oSo('Xoay (độ)', goc, (v) => { goc = v; }, { buoc: 5 });
+    ra.append(tao('div', { lop: 'hang' }, oGoc, nut('Xoay', () => doi(xoayHinh(h, (goc * Math.PI) / 180, tamDaGiac(h))))));
+    return ra;
+  };
   const ghiBang = (ra: Array<Node | string | null | false>) => hoi('#bang-trai').replaceChildren(...ra.filter((x): x is Node | string => x !== null && x !== false));
   const vuongGocChon = () => {
     const t = chon?.kieu === 'tao' ? opCua(chon.id) : undefined;
@@ -732,6 +962,10 @@ const khoiDong = async (): Promise<void> => {
       ghiBang(ra);
       return;
     }
+    if (c.kieu === 'cong-trinh') {
+      ghiBang([kv ? kv.bang(c.id) : tao('p', { lop: 'tam', textContent: 'Đang nạp mô hình công trình...' }), kv?.dangSua() ? null : nutChung()]);
+      return;
+    }
     if (c.kieu === 'duong-sinh') {
       const x = duongHien.find((q) => q.id === c.id);
       if (!x) { ghiBang([tao('p', { lop: 'tam', textContent: 'Đường đã ẩn.' }), nut('Hiện lại', () => apLenh(TS.hienLai(ds, c.id)))]); return; }
@@ -746,6 +980,9 @@ const khoiDong = async (): Promise<void> => {
         oChon('Mặt đường', (sua.mat ?? '') as string, NHAN_MAT, (v) => { if (v) ghi({ mat: v as SuaDuong['mat'] }); }),
         oSo('Tốc độ tối đa (km/h, 0 = theo luật)', sua.tocDo ?? 0, (v) => { if (v >= 5) ghi({ tocDo: Math.min(120, v) }); }, { min: 0, max: 120, buoc: 5 }),
         oTich('Đường một chiều', Boolean(sua.motChieu), (v) => ghi({ motChieu: v })),
+        khoiMatCat(c.id, x.d, (gt) => ghi(gt), () => apLenh(ds.map((t) => (t.loai === 'sua-duong' && t.id === c.id ? { ...t, gt: Object.fromEntries(Object.entries(t.gt).filter(([k]) => !['viaHe', 'ranh', 'sauRanh', 'cachCong'].includes(k))) } : t)))),
+        khoiSongSong({ diem: x.d.diem, rong: x.d.rong, viaHe: matCatCua(x.d).viaHe, ten: x.d.ten }),
+        tao('p', { lop: 'tam', textContent: 'Nhấp đúp lên đường để thêm một điểm (làm điểm nối cho đường mới).' }),
         tao('div', { lop: 'hang' },
           nut('Sửa hình dạng', () => { const r = TS.saoDuongSinh(ds, { id: c.id, ...x.d }); apLenh(r.ds); datChon({ kieu: 'tao', id: r.id }); bao('Đã tạo bản sao sửa được (bản gốc ẩn). Kéo đỉnh để sửa.'); }, '', 'Ẩn bản gốc + tạo bản sao kéo đỉnh được'),
           nut('Ẩn đường', () => { apLenh(TS.xoaDoiTuong(ds, c.id)); datChon(null); }, 'nguy')),
@@ -777,15 +1014,19 @@ const khoiDong = async (): Promise<void> => {
         oChon('Mặt đường', (t.mat ?? '') as string, NHAN_MAT, (v) => ghi({ mat: v || undefined })),
         oSo('Tốc độ tối đa (km/h, 0 = theo luật)', t.tocDo ?? 0, (v) => ghi({ tocDo: v >= 5 ? Math.min(120, v) : undefined }), { min: 0, max: 120, buoc: 5 }),
         oTich('Đường một chiều', Boolean(t.motChieu), (v) => ghi({ motChieu: v })),
+        khoiMatCat(c.id, { ...t, diem: t.diem }, (gt) => ghi(gt), () => ghi({ viaHe: undefined, ranh: undefined, sauRanh: undefined, cachCong: undefined })),
+        khoiCongCu(t),
+        khoiSongSong({ diem: t.diem, rong: t.rong, viaHe: matCatCua(t).viaHe, ten: t.ten }),
         tao('div', { lop: 'hang' }, nut('Đảo chiều', () => apLenh(TS.thayHinh(ds, c.id, [...t.diem].reverse()))), xoaNut));
     } else if (t.loai === 'them-nha') {
       ra.push(doDac(t.vong, true),
         oChon('Loại công trình', t.kieuNha, { nha: 'Nhà', chua: 'Chùa / đình' }, (v) => ghi({ kieuNha: v })),
         oSo('Chiều cao (m)', t.cao, (v) => ghi({ cao: Math.max(2, Math.min(120, v)) }), { min: 2, max: 120, buoc: 0.5 }),
         oSo('Số tầng (đổi nhanh chiều cao)', Math.max(1, Math.round((t.cao - 1.2) / 3.3)), (v) => ghi({ cao: Math.round((1.2 + Math.max(1, v) * 3.3) * 10) / 10 }), { min: 1, max: 30, buoc: 1 }),
+        khoiCongCu(t),
         tao('div', { lop: 'hang' }, nut('Vuông góc (Q)', () => vuongGocChon()), xoaNut));
     } else if (t.loai === 'vung') {
-      ra.push(doDac(t.vong, true), oChon('Loại vùng', t.kieu, NHAN_VUNG, (v) => ghi({ kieu: v })), tao('div', { lop: 'hang' }, nut('Vuông góc (Q)', () => vuongGocChon()), xoaNut));
+      ra.push(doDac(t.vong, true), oChon('Loại vùng', t.kieu, NHAN_VUNG, (v) => ghi({ kieu: v })), khoiCongCu(t), tao('div', { lop: 'hang' }, nut('Vuông góc (Q)', () => vuongGocChon()), xoaNut));
     } else if (t.loai === 'them') {
       ra.push(tao('p', { lop: 'tam', textContent: `Mô hình "${t.mo}"` }),
         tao('div', { lop: 'hang' }, ...(['translate', 'rotate', 'scale'] as const).map((m, i) => { const n = nut(['Di chuyển (W)', 'Xoay (E)', 'Co giãn (R)'][i], () => { datGizmo(m); veBangTrai(); }); n.setAttribute('aria-pressed', String(gizmo.getMode() === m)); return n; })),
@@ -840,6 +1081,7 @@ const khoiDong = async (): Promise<void> => {
         o('net', 'Nét địa hình', () => { nhomNet.visible = lop.net; }),
         o('ranh', 'Ranh giới xã (TẠM, chưa duyệt)', () => { nhomRanh.visible = lop.ranh; }),
         o('luoi', 'Lưới ô 256 m (đơn vị lưu gói)', veLuoi),
+        o('congTrinh', 'Công trình (trụ sở, trường, chợ, chùa, cổng chào)', () => kv?.hien(lop.congTrinh)),
       );
     } else if (bangPhai === 'van-de') {
       if (!vanDe.length) { t.replaceChildren(tao('p', { lop: 'tam', textContent: 'Không có vấn đề nào. Bộ kiểm chạy lại sau mỗi thao tác.' })); return; }
@@ -996,14 +1238,23 @@ const khoiDong = async (): Promise<void> => {
     if (ctrl && k === 'y') { e.preventDefault(); lamLai(); return; }
     if (ctrl && k === 's') { e.preventDefault(); moXuatBan(); return; }
     if ((ctrl && k === 'f') || k === '/') { e.preventDefault(); oTim.focus(); return; }
-    if (ctrl) return;
+    if (ctrl && k !== 'c' && k !== 'v') return;
     if (kn.cheDo() === 'mat-dat') {
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { e.preventDefault(); phimGiu.add(k); return; }
       if (k === 'escape' || k === 'g') { kn.datCheDo('3d'); capNhatCheDo(); return; }
     }
-    if (k === 'escape') { if (dangVe.length) huyVe(); else if (chon) datChon(null); else if (bangPhai) moBangPhai(null); else datCongCu('chon'); return; }
+    if (ctrl && k === 'c') { saoChep(); return; }
+    if (ctrl && k === 'v') { e.preventDefault(); dan(); return; }
+    if (k === 'escape') {
+      if (diChuyen) { diChuyen = null; huy(nhomVe); capNhatGoiY(); return; }
+      if (kv?.dangSua()) { if (kv.phanChon()) kv.chonPhan(null); else kv.thoatSua(); return; }
+      if (dangVe.length) huyVe(); else if (chon) datChon(null); else if (bangPhai) moBangPhai(null); else datCongCu('chon');
+      return;
+    }
+    if (kv?.dangSua() && (k === 'w' || k === 'e' || k === 'r')) { kv.datTayCam(k === 'w' ? 'translate' : k === 'e' ? 'rotate' : 'scale'); veBangTrai(); return; }
+    if (k === 'm') { batDauDiChuyen(); return; }
     if (k === 'enter' && dangVe.length) { xongVe(); return; }
-    if (k === 'backspace' && dangVe.length) { e.preventDefault(); dangVe.pop(); veDangVe(); capNhatGoiY(); return; }
+    if (k === 'backspace' && dangVe.length) { e.preventDefault(); dangVe.pop(); dangVeBat.pop(); veDangVe(); capNhatGoiY(); return; }
     if ((k === 'delete' || k === 'backspace') && chon) {
       e.preventDefault();
       if (xoaDinhChon()) return;
@@ -1058,6 +1309,32 @@ const khoiDong = async (): Promise<void> => {
     hoi('#kim').style.transform = `rotate(${kn.phuongVi()}rad)`;
   };
 
+  // ================================================================ khuôn viên công trình (đợt 7)
+  ve.localClippingEnabled = true; // cắt ngang để xem nội thất
+  const lanDuong = (x: number, z: number) => { const g = chiMuc.gan(x, z, 60); return g && g.kc < g.ngoai / 2 ? { sau: g.ngoai / 2 - g.kc, x: g.x, z: g.z } : null; };
+  const trongXa2 = (x: number, z: number) => (ranh ? trongXa(ranh, x, z) : true);
+  function datKhuonVien(): void {
+    if (!kv) return;
+    const poi = tuMayChu({ data: { diaDanh: diaDanh.filter((x) => x.hienThi), donVi: donVi.filter((x) => x.hienThi) } }, { goc: gocUtm, caoTai: cao, trongXa: trongXa2 });
+    kv.datViTri(poi, duongHien.map((x) => x.d), trongXa2, lanDuong);
+    kv.veLai();
+  }
+  const batDauDiChuyen = () => {
+    const h = hinhChon();
+    if (!chon || chon.kieu !== 'tao' || !h) { bao('Chọn một đường mới, nhà mới hoặc vùng để di chuyển (mô hình 3D thì kéo tay cầm).'); return; }
+    const tu: Diem = conTro ? [conTro.x, conTro.z] : tamDaGiac(h);
+    diChuyen = { id: chon.id, hinh: [...h], tu };
+    goiY('Di chuyển: rê chuột tới chỗ mới rồi bấm để đặt; Esc huỷ.');
+  };
+  const saoChep = () => { const t = chon?.kieu === 'tao' ? opCua(chon.id) : undefined; if (t && t.loai !== 'do-cao') { banSao = t; bao('Đã sao chép - Ctrl+V để dán tại con trỏ.'); } };
+  const dan = () => {
+    if (!banSao || !conTro) return;
+    const h = TS.hinhCua(banSao); const c0 = h ? tamDaGiac(h) : banSao.loai === 'them' ? [banSao.x, banSao.z] : null;
+    if (!c0) return;
+    const r = TS.danBanSao(ds, banSao, conTro.x - c0[0], conTro.z - c0[1]);
+    if (r) { apLenh(r.ds); datChon({ kieu: 'tao', id: r.id }); }
+  };
+
   // ================================================================ chạy
   new ResizeObserver(() => kn.coGian()).observe(khung);
   kn.coGian();
@@ -1065,7 +1342,12 @@ const khoiDong = async (): Promise<void> => {
   datCongCu('chon');
   veCanhGoc();
   capNhatCheDo();
-  void napGhim().then(() => veBangTrai());
+  void napGhim().then(async () => {
+    veBangTrai();
+    kv = await taoKhuonVien({ canh, may, ve, dkBat: (b) => { dk.enabled = b; }, cao, layDs: () => ds, apLenh, bao, veBangTrai: () => veBangTrai(), bayToi: kn.bayToi }).catch(() => null);
+    datKhuonVien();
+    veBangTrai();
+  });
   if (!quyen.coMay) bao('Chưa nối máy chủ studio - chỉ soạn nháp trên máy này.');
   let truoc = performance.now(); let soKhung = 0;
   ve.setAnimationLoop(() => {
@@ -1081,7 +1363,7 @@ const khoiDong = async (): Promise<void> => {
   });
   (window as unknown as Record<string, unknown>).__studio = {
     ds: () => ds, chon: () => chon?.id ?? null, may, quyDao: dk, canh, caoTai: (x: number, z: number) => cao(x, z),
-    duongChon: () => (chon?.kieu === 'duong-sinh' ? chon.id : null), kn, datCongCu, datChon, vanDe: () => vanDe, thayDoi: () => TS.soSanhGoi(gocHt.ds, ds), trungDinh, raManHinh,
+    duongChon: () => (chon?.kieu === 'duong-sinh' ? chon.id : null), kn, datCongCu, datChon, vanDe: () => vanDe, thayDoi: () => TS.soSanhGoi(gocHt.ds, ds), trungDinh, raManHinh, kv: () => kv, duongHien: () => duongHien,
   };
 };
 

@@ -30,7 +30,7 @@ import { DAI_MOT_LUOT, canMuBaoHiem, trangThaiNv, type TrangThaiNv } from './loi
 import { dungThamCo } from './the-gioi/tham-co';
 import { dungXeCo } from './the-gioi/xe-co';
 import { NGAN_SACH_NGUOI } from './loi/dam-dong';
-import { CAC_MAU_CONG_TRINH, banKinh, diemMatBang, luiKhoiDuong, trongKhuonVien, truocCong, xepCongTrinh, type MauCongTrinh } from './loi/cong-trinh';
+import { CAC_MAU_CONG_TRINH, banKinh, datCongTrinh, diemMatBang, trongKhuonVien, truocCong, type MauCongTrinh } from './loi/cong-trinh';
 import { dungCongTrinh } from './the-gioi/cong-trinh';
 import { vatChan, type VatCan } from './loi/giao-thong';
 import { coMenuMo, taoMenu } from './giao-dien/menu';
@@ -236,26 +236,10 @@ const khoiDong = async (): Promise<void> => {
   }
   // CÔNG TRÌNH CÔNG CỘNG (Phase 6): trụ sở, công an, trạm y tế, trường, chợ, chùa, cổng chào dựng theo `kieu` của đơn vị / tên địa danh.
   // Khối nhà OSM và nhà mẫu nằm trong khuôn viên một công trình bị bỏ (không để hai lớp nhà chồng nhau).
-  const viTriCongTrinh = xepCongTrinh(poi, dlDuong.duong, (x, z) => trongXa(ranh, x, z));
-  // ĐỢT 5 P5 - công trình đặt ở toạ độ địa danh nên khuôn viên to (trường 40 m, trụ sở...) có thể lấn lòng đường / vỉa hè: dời ra
-  // khỏi dải đường + hè (cổng chào thì CỐ Ý bắc ngang đường - bỏ qua).
   const lanDuong = (x: number, z: number) => { const g = matDuong.gan(x, z, 60); return g && g.kc < g.ngoai / 2 ? { sau: g.ngoai / 2 - g.kc, x: g.x, z: g.z } : null; };
-  let soCongTrinhDoi = 0;
-  for (const c of viTriCongTrinh) {
-    if (c.mau === 'cong-chao') continue;
-    const k = KICH_CONG_TRINH[c.mau];
-    const r = luiKhoiDuong(c, k.rong, k.sau, lanDuong);
-    if (r.daDoi > 0) { c.x = r.x; c.z = r.z; soCongTrinhDoi += 1; }
-    // Kẹp giữa hai đường / đường mòn xuyên khuôn viên (chùa trên núi): dời theo hướng ra ngoài không hết lấn - tìm chỗ TRỐNG gần nhất
-    // theo vòng xoắn (bước 4 m, tối đa 80 m) rồi đặt ở đó.
-    const lan = (x: number, z: number) => diemMatBang(x, z, c.huong, k.rong, k.sau).some(([px, pz]) => lanDuong(px, pz) !== null);
-    if (lan(c.x, c.z)) {
-      outer: for (let rr = 4; rr <= 80; rr += 4) for (let g = 0; g < 16; g += 1) {
-        const [x, z] = [c.x + Math.sin((g / 16) * Math.PI * 2) * rr, c.z + Math.cos((g / 16) * Math.PI * 2) * rr];
-        if (trongXa(ranh, x, z) && !lan(x, z)) { c.x = x; c.z = z; soCongTrinhDoi += 1; break outer; }
-      }
-    }
-  }
+  const { ds: viTriCongTrinh, soDoi: soCongTrinhDoi } = datCongTrinh(poi, dlDuong.duong, (x, z) => trongXa(ranh, x, z), lanDuong);
+  // Đợt 7: studio dời / xoay cả khuôn viên (`cong-trinh.dich`, hệ thế giới).
+  if (tg?.congTrinh.size) for (const c of viTriCongTrinh) { const sc = tg.congTrinh.get(c.ma)?.dich; if (sc) { c.x += sc.dx; c.z += sc.dz; c.huong += sc.xoay; } }
   const trongCongTrinh = (x: number, z: number, le = 3) => viTriCongTrinh.some((c) => c.mau !== 'cong-chao' && trongKhuonVien(c, x, z, le));
   const nhaOsm = dlNha.nha.filter((n) => {
     const tx = n.vong.reduce((t, v) => t + v[0], 0) / n.vong.length;
@@ -308,13 +292,32 @@ const khoiDong = async (): Promise<void> => {
       Promise.all(CAC_MAU_NHA.map((m) => moHinh.napHinh(`/models/${m}.glb`))),
       moHinh.napBoNhanVat(),
       moHinhXe ? moHinhXe.napBoXe() : Promise.resolve({}),
-      Promise.all(CAC_MAU_CONG_TRINH.map((m) => moHinh.napHinh(`/models/${m}.glb`))),
+      Promise.all(CAC_MAU_CONG_TRINH.map((m) => moHinh.napPhan(`/models/${m}.glb`))),
     ])
     : [[], [], null, {}, []];
   const hinhCongTrinh: Partial<Record<MauCongTrinh, THREE.BufferGeometry>> = {};
   // Tệp gốc: mặt trước +Z của glTF; mô hình trong bản đồ nhìn về -Z nên quay nửa vòng một lần ở đây.
-  CAC_MAU_CONG_TRINH.forEach((m, i) => { const h = hinhCtDs[i]; if (h) hinhCongTrinh[m] = h.rotateY(Math.PI); });
-  const congTrinh = dungCongTrinh(viTriCongTrinh, hinhCongTrinh, (x, z) => caoTai(d, x, z));
+  // Đợt 7: tệp là các BỘ PHẬN - gộp lại MỘT hình như cũ; khuôn viên nào studio đã sửa thì dựng hình RIÊNG (module nạp trễ).
+  const phanCongTrinh: Partial<Record<MauCongTrinh, Array<{ ten: string; hinh: THREE.BufferGeometry }>>> = {};
+  CAC_MAU_CONG_TRINH.forEach((m, i) => {
+    const p = hinhCtDs[i];
+    if (!p || !moHinh) return;
+    for (const x of p) x.hinh.rotateY(Math.PI);
+    phanCongTrinh[m] = p;
+    const h = moHinh.gopPhan(p);
+    if (h) hinhCongTrinh[m] = h;
+  });
+  const hinhRieng = new Map<string, THREE.BufferGeometry>();
+  if (tg?.congTrinh.size) {
+    const sct = await import('./the-gioi/sua-cong-trinh').catch(() => null);
+    for (const c of viTriCongTrinh) {
+      const sua = tg.congTrinh.get(c.ma); const p = phanCongTrinh[c.mau];
+      if (!sua || !p || !sct || !Object.keys(sua.phan).length) continue;
+      const h = sct.dungHinhSua(p, sua.phan);
+      if (h) hinhRieng.set(c.ma, h);
+    }
+  }
+  const congTrinh = dungCongTrinh(viTriCongTrinh, hinhCongTrinh, (x, z) => caoTai(d, x, z), hinhRieng);
   canh.add(congTrinh.nhom);
   danhDauBong(congTrinh.nhom, true, true);
   // BẬC CỔNG + DỐC (Phase 9): công trình có sân cao hơn đất trước cổng thì dựng bậc thang + dốc cho xe; cũng là vật cản thật.
@@ -734,7 +737,7 @@ const khoiDong = async (): Promise<void> => {
       const chiSo = h.index ? new Uint32Array(h.index.array) : Uint32Array.from({ length: dinh.length / 3 }, (_, i) => i);
       return [dinh, chiSo];
     };
-    for (const c of congTrinh.dat) { const h = hinhCongTrinh[c.mau]; if (h) vl.themLuoi(...luoiCua(h), c); }
+    for (const c of congTrinh.dat) vl.themLuoi(...luoiCua(c.hinh), c);
     if (luoiNhaOsm) vl.themLuoi(...luoiCua(luoiNhaOsm.geometry));
     // Đường, hè, bó vỉa, ta luy, kè đá (đợt 3 ngày 14/10/2026, Phase 3): chân người / bánh xe đứng ĐÚNG mặt đường đã vẽ, bước lên
     // bó vỉa 15 cm, kè đá chặn lại - thay cho cách cũ "đứng trên đất rồi cộng độ nâng khi vẽ" (nguồn của nảy lên xuống).

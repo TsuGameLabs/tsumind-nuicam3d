@@ -24,11 +24,21 @@ def mau(hex_):
 
 
 class Luoi:
-    """Gom hinh vao MOT bmesh, moi mat mang mot mau."""
+    """Gom hinh vao bmesh, moi mat mang mot mau. Dot 7 (17/10/2026): co the chia BO PHAN (`phan('ten')`) - moi bo phan mot bmesh rieng,
+    xuat thanh luoi rieng ten `<mau>|<bo phan>` (`thanh_cac_doi_tuong`). Tro choi gop lai thanh MOT luoi luc nap (mot luot ve nhu cu);
+    studio giu rieng de bien tap tung bo phan. Khong goi `phan` = mot bo phan 'chinh' (moi mo hinh cu giu nguyen)."""
 
     def __init__(self):
-        self.bm = bmesh.new()
-        self.lop = self.bm.loops.layers.color.new('Col')
+        self.cac = {}
+        self.phan('chinh')
+
+    def phan(self, ten):
+        if ten not in self.cac:
+            bm = bmesh.new()
+            self.cac[ten] = (bm, bm.loops.layers.color.new('Col'))
+        self.bm, self.lop = self.cac[ten]
+        self.ten_phan = ten
+        return self
 
     def mat(self, dinh, mau_):
         vs = [self.bm.verts.new(v) for v in dinh]
@@ -99,6 +109,18 @@ class Luoi:
                 self.mat([ds[i], phai[i], phai[i + 1], ds[i + 1]], mau_)
             else:
                 self.mat([trai[i], phai[i], phai[i + 1], trai[i + 1]], mau_)
+
+    def thanh_cac_doi_tuong(self, ten, hai_mat=False):
+        """Moi bo phan CO HINH mot doi tuong `<ten>|<bo phan>`, chung mot vat lieu (mau theo dinh)."""
+        ra = []
+        for phan, (bm, lop) in self.cac.items():
+            if not bm.faces:
+                bm.free()
+                continue
+            self.bm, self.lop = bm, lop
+            ra.append(self.thanh_doi_tuong(f'{ten}|{phan}', hai_mat=hai_mat))
+        self.cac = {}
+        return ra
 
     def thanh_doi_tuong(self, ten, hai_mat=False):
         me = bpy.data.meshes.new(ten)

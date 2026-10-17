@@ -17,7 +17,20 @@ export const KIEU_VUNG: readonly KieuVung[] = ['ruong-lua', 'hang-rao', 'khu-dan
 
 /** Thuộc tính sửa được của đối tượng sinh (D3 mở rộng thuộc tính đường). */
 export interface SuaNha { cao?: number }
-export interface SuaDuong { ten?: string | null; rong?: number; tocDo?: number; mat?: 'nhua' | 'be-tong' | 'dat-do'; motChieu?: boolean }
+/**
+ * Đợt 7: MẶT CẮT NGANG sửa được - `viaHe` (m mỗi bên, 0 = không hè), `ranh` (bề ngang rãnh sát bó vỉa, m), `sauRanh` (độ sâu rãnh, m),
+ * `cachCong` (khoảng cách miệng cống, m; 0 = không cống). Vắng = trò chơi dùng mặc định theo cấp đường như trước.
+ */
+export interface MatCat { viaHe?: number; ranh?: number; sauRanh?: number; cachCong?: number }
+export interface SuaDuong extends MatCat { ten?: string | null; rong?: number; tocDo?: number; mat?: 'nhua' | 'be-tong' | 'dat-do'; motChieu?: boolean }
+
+/**
+ * Đợt 7: SỬA KHUÔN VIÊN công trình (trụ sở, trường, chợ, chùa...). Mô hình là các BỘ PHẬN có tên (`tools/blender/cong-trinh.py`:
+ * `nha-chinh`, `hang-rao`, `cot-co`, `cay-1`...). Mỗi bộ phận: dời (m, hệ toạ độ RIÊNG của công trình: x ngang, z dọc, mặt trước -z),
+ * xoay quanh tâm của nó (rad), co giãn, ẩn, đổi màu từng mảng (`mau`: cặp [màu cũ, màu mới] dạng #rrggbb).
+ * `dich`: dời / xoay CẢ khuôn viên so với chỗ trò chơi tự đặt.
+ */
+export interface SuaPhan { an?: boolean; dx?: number; dy?: number; dz?: number; xoay?: number; co?: number; mau?: Array<[string, string]> }
 
 export type ThaoTac =
   | { loai: 'an'; id: string }
@@ -27,8 +40,11 @@ export type ThaoTac =
   | { loai: 'do-cao'; id: string; x: number; z: number; banKinh: number; doi: number }
   | { loai: 'vung'; id: string; kieu: KieuVung; vong: Array<[number, number]> }
   // Đợt 6 P2: VẼ MỚI ở studio (kiểu iD "Line" / "Area: Building"). Trò chơi dựng chúng y như đường / nhà sinh từ OSM.
-  | { loai: 'them-duong'; id: string; cap: CapDuong; rong: number; ten: string | null; diem: Array<[number, number]>; mat?: SuaDuong['mat']; tocDo?: number; motChieu?: boolean }
-  | { loai: 'them-nha'; id: string; kieuNha: 'nha' | 'chua'; cao: number; vong: Array<[number, number]> };
+  | ({ loai: 'them-duong'; id: string; cap: CapDuong; rong: number; ten: string | null; diem: Array<[number, number]>; mat?: SuaDuong['mat']; tocDo?: number; motChieu?: boolean } & MatCat)
+  | { loai: 'them-nha'; id: string; kieuNha: 'nha' | 'chua'; cao: number; vong: Array<[number, number]> }
+  // Đợt 7: chèn đỉnh vào đường SINH (để đường mới nối vào GIỮA nó thành nút giao thật - nút giao chỉ hình thành ở đỉnh chung).
+  | { loai: 'chen-dinh'; id: string; duong: string; diem: [number, number] }
+  | { loai: 'cong-trinh'; id: string; ma: string; dich?: { dx: number; dz: number; xoay: number }; phan: Record<string, SuaPhan> };
 
 /** Cấp đường vẽ mới được (cùng tên cấp OSM mà `loi/hinh-duong.ts` hiểu) + bề rộng mặc định khớp dữ liệu sinh. */
 export type CapDuong = 'primary' | 'secondary' | 'tertiary' | 'unclassified' | 'residential' | 'service' | 'track' | 'path';
@@ -69,6 +85,31 @@ const docVong = (x: unknown, min: number, max: number): Array<[number, number]> 
   return ra;
 };
 
+/** Đọc các trường mặt cắt hợp lệ (trường hỏng bị bỏ, không làm hỏng cả thao tác). */
+const docMatCat = (g: Record<string, unknown>): MatCat => {
+  const ra: MatCat = {};
+  const viaHe = so(g.viaHe, 0, 10); if (viaHe !== null) ra.viaHe = viaHe;
+  const ranh = so(g.ranh, 0, 3); if (ranh !== null) ra.ranh = ranh;
+  const sauRanh = so(g.sauRanh, 0, 2); if (sauRanh !== null) ra.sauRanh = sauRanh;
+  const cachCong = so(g.cachCong, 0, 200); if (cachCong !== null) ra.cachCong = cachCong;
+  return ra;
+};
+const MAU_HEX = /^#[0-9a-f]{6}$/;
+const docSuaPhan = (x: unknown): SuaPhan | null => {
+  if (!x || typeof x !== 'object') return null;
+  const g = x as Record<string, unknown>;
+  const ra: SuaPhan = {};
+  if (g.an === true) ra.an = true;
+  for (const [k, min, max] of [['dx', -200, 200], ['dy', -50, 50], ['dz', -200, 200], ['xoay', -10, 10], ['co', 0.05, 20]] as const) {
+    const v = so(g[k], min, max); if (v !== null) ra[k] = v;
+  }
+  if (Array.isArray(g.mau)) {
+    const m = (g.mau as unknown[]).filter((c): c is [string, string] => Array.isArray(c) && c.length === 2 && MAU_HEX.test(String(c[0])) && MAU_HEX.test(String(c[1]))).slice(0, 64);
+    if (m.length) ra.mau = m.map(([a, b]) => [a, b]);
+  }
+  return Object.keys(ra).length ? ra : null;
+};
+
 const docThaoTac = (t: Record<string, unknown>): ThaoTac | null => {
   const id = ma(t?.id);
   if (!id) return null;
@@ -86,6 +127,7 @@ const docThaoTac = (t: Record<string, unknown>): ThaoTac | null => {
       const tocDo = so(g.tocDo, 5, 120); if (tocDo !== null) gt.tocDo = tocDo;
       if (g.mat === 'nhua' || g.mat === 'be-tong' || g.mat === 'dat-do') gt.mat = g.mat;
       if (typeof g.motChieu === 'boolean') gt.motChieu = g.motChieu;
+      Object.assign(gt, docMatCat(g));
       return Object.keys(gt).length ? { loai: 'sua-duong', id, gt } : null;
     }
     case 'them': {
@@ -118,6 +160,24 @@ const docThaoTac = (t: Record<string, unknown>): ThaoTac | null => {
       if (t.mat === 'nhua' || t.mat === 'be-tong' || t.mat === 'dat-do') ra.mat = t.mat;
       const tocDo = so(t.tocDo, 5, 120); if (tocDo !== null) ra.tocDo = tocDo;
       if (typeof t.motChieu === 'boolean') ra.motChieu = t.motChieu;
+      return { ...ra, ...docMatCat(t) } as ThaoTac;
+    }
+    case 'chen-dinh': {
+      const duong = ma(t.duong); const p = docVong([t.diem], 1, 1);
+      return duong && p ? { loai: 'chen-dinh', id, duong, diem: p[0] } : null;
+    }
+    case 'cong-trinh': {
+      const maCt = typeof t.ma === 'string' && /^[a-z0-9][a-z0-9._-]{0,119}$/i.test(t.ma) ? t.ma : null;
+      if (!maCt || !t.phan || typeof t.phan !== 'object') return null;
+      const phan: Record<string, SuaPhan> = {};
+      for (const [k, v] of Object.entries(t.phan as Record<string, unknown>).slice(0, 80)) {
+        const sp = /^[a-z0-9-]{1,40}$/.test(k) ? docSuaPhan(v) : null;
+        if (sp) phan[k] = sp;
+      }
+      const d0 = t.dich as Record<string, unknown> | undefined;
+      const dx = so(d0?.dx, -300, 300); const dz = so(d0?.dz, -300, 300); const xoay = so(d0?.xoay ?? 0, -10, 10);
+      const ra: ThaoTac = { loai: 'cong-trinh', id, ma: maCt, phan };
+      if (dx !== null && dz !== null && xoay !== null && (dx || dz || xoay)) ra.dich = { dx, dz, xoay };
       return ra;
     }
     case 'them-nha': {
@@ -148,7 +208,7 @@ export const diTruPatch = (tho: unknown): { patch: WorldPatch; hong: number } | 
   for (const [k0, t] of ds) {
     const tt = docThaoTac(t as Record<string, unknown>);
     if (!tt) { hong += 1; continue; }
-    const k = k0 && /^-?\d+_-?\d+$/.test(k0) ? k0 : tt.loai === 'them' || tt.loai === 'do-cao' ? khoaO(tt.x, tt.z) : tt.loai === 'vung' || tt.loai === 'them-nha' ? oCua(tt.vong) : tt.loai === 'them-duong' ? oCua(tt.diem) : '0_0';
+    const k = k0 && /^-?\d+_-?\d+$/.test(k0) ? k0 : tt.loai === 'them' || tt.loai === 'do-cao' ? khoaO(tt.x, tt.z) : tt.loai === 'vung' || tt.loai === 'them-nha' ? oCua(tt.vong) : tt.loai === 'them-duong' ? oCua(tt.diem) : tt.loai === 'chen-dinh' ? khoaO(tt.diem[0], tt.diem[1]) : '0_0';
     (patch.o[k] ??= []).push(tt);
   }
   return { patch, hong };
@@ -156,7 +216,9 @@ export const diTruPatch = (tho: unknown): { patch: WorldPatch; hong: number } | 
 
 export interface KetQuaAp {
   nha: Nha[];
-  duong: Array<Duong & { tocDo?: number; mat?: SuaDuong['mat']; motChieu?: boolean }>;
+  duong: Array<Duong & { tocDo?: number; mat?: SuaDuong['mat']; motChieu?: boolean } & MatCat>;
+  /** Đợt 7: sửa khuôn viên theo mã công trình (mã địa danh / đơn vị). */
+  congTrinh: Map<string, Extract<ThaoTac, { loai: 'cong-trinh' }>>;
   them: Array<Extract<ThaoTac, { loai: 'them' }>>;
   doCao: Array<Extract<ThaoTac, { loai: 'do-cao' }>>;
   vung: Array<Extract<ThaoTac, { loai: 'vung' }>>;
@@ -169,7 +231,8 @@ export const apPatch = (p: WorldPatch, nha: Nha[], duong: Duong[]): KetQuaAp => 
   const an = new Set<string>();
   const suaNha = new Map<string, SuaNha>();
   const suaDuong = new Map<string, SuaDuong>();
-  const kq: KetQuaAp = { nha: [], duong: [], them: [], doCao: [], vung: [], boQua: [] };
+  const kq: KetQuaAp = { nha: [], duong: [], them: [], doCao: [], vung: [], boQua: [], congTrinh: new Map() };
+  const chen = new Map<string, Array<[number, number]>>();
   const duongMoi = new Map<string, Extract<ThaoTac, { loai: 'them-duong' }>>();
   const nhaMoi = new Map<string, Extract<ThaoTac, { loai: 'them-nha' }>>();
   const tro = new Set<string>();
@@ -181,6 +244,8 @@ export const apPatch = (p: WorldPatch, nha: Nha[], duong: Duong[]): KetQuaAp => 
     else if (t.loai === 'do-cao') kq.doCao.push(t);
     else if (t.loai === 'them-duong') duongMoi.set(t.id, t); // cùng mã vẽ lại nhiều lần -> bản sau cùng thắng (sửa hình = thay thao tác)
     else if (t.loai === 'them-nha') nhaMoi.set(t.id, t);
+    else if (t.loai === 'chen-dinh') { (chen.get(t.duong) ?? chen.set(t.duong, []).get(t.duong)!).push(t.diem); tro.add(t.duong); }
+    else if (t.loai === 'cong-trinh') kq.congTrinh.set(t.ma, t);
     else kq.vung.push(t);
   }
   // Ẩn một mô hình đã THÊM (cùng id) cũng hợp lệ.
@@ -196,7 +261,9 @@ export const apPatch = (p: WorldPatch, nha: Nha[], duong: Duong[]): KetQuaAp => 
     const id = maDuong(d); coThat.add(id);
     if (an.has(id)) continue;
     const s = suaDuong.get(id);
-    kq.duong.push(s ? { ...d, ...s } : d);
+    const c = chen.get(id);
+    const d2 = c ? { ...d, diem: c.reduce((ds, p) => chenDinh(ds, p), d.diem) } : d;
+    kq.duong.push(s ? { ...d2, ...s } : d2);
   }
   // Vẽ mới: ẩn bằng `an` cùng mã cũng hợp lệ (xoá = bỏ thao tác, nhưng gói của agent có thể gửi `an`).
   for (const [id, t] of duongMoi) {
@@ -212,6 +279,23 @@ export const apPatch = (p: WorldPatch, nha: Nha[], duong: Duong[]): KetQuaAp => 
   }
   kq.boQua = [...tro].filter((id) => !coThat.has(id));
   return kq;
+};
+
+/**
+ * Chèn điểm `p` vào đoạn GẦN NHẤT của đường (trong 3 m) - đường mới nối vào giữa đường có sẵn có chung đỉnh = nút giao thật. Trùng
+ * một đỉnh có sẵn (<= 5 cm) hoặc quá xa thì giữ nguyên. THUẦN.
+ */
+export const chenDinh = (ds: Array<[number, number]>, p: [number, number], toiDa = 3): Array<[number, number]> => {
+  if (ds.some(([x, z]) => Math.hypot(x - p[0], z - p[1]) <= 0.05)) return ds;
+  let tot = -1; let kc = toiDa;
+  for (let i = 1; i < ds.length; i += 1) {
+    const [ax, az] = ds[i - 1]; const [bx, bz] = ds[i];
+    const vx = bx - ax; const vz = bz - az; const l2 = vx * vx + vz * vz || 1;
+    const t = Math.max(0, Math.min(1, ((p[0] - ax) * vx + (p[1] - az) * vz) / l2));
+    const h = Math.hypot(p[0] - (ax + vx * t), p[1] - (az + vz * t));
+    if (h <= kc && t > 0 && t < 1) { kc = h; tot = i; }
+  }
+  return tot < 0 ? ds : [...ds.slice(0, tot), [p[0], p[1]], ...ds.slice(tot)];
 };
 
 // ---- Đợt 4 Phase D3: địa hình + vùng cấm.

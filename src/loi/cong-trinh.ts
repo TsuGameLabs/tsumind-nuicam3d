@@ -151,3 +151,30 @@ export const luiKhoiDuong = (
   }
   return { x, z, daDoi };
 };
+
+/**
+ * ĐẶT CÔNG TRÌNH như trò chơi vẫn làm (tách khỏi `main.ts` ở đợt 7 để studio đặt đúng y hệt): xếp theo địa danh, dời khuôn viên ra
+ * khỏi dải đường + hè (cổng chào CỐ Ý bắc ngang đường - bỏ qua); kẹp giữa hai đường mà dời không hết lấn thì tìm chỗ TRỐNG gần nhất
+ * theo vòng xoắn (bước 4 m, tối đa 80 m). `lanDuong(x, z)`: phần lấn vào đường + hè (xem `luiKhoiDuong`). THUẦN.
+ */
+export const datCongTrinh = (
+  poi: Parameters<typeof xepCongTrinh>[0], duong: ReadonlyArray<{ diem: Diem[] }>, trongXa: (x: number, z: number) => boolean,
+  lanDuong: (x: number, z: number) => { sau: number; x: number; z: number } | null,
+): { ds: ViTriCongTrinh[]; soDoi: number } => {
+  const ds = xepCongTrinh(poi, duong, trongXa);
+  let soDoi = 0;
+  for (const c of ds) {
+    if (c.mau === 'cong-chao') continue;
+    const k = KICH_CONG_TRINH[c.mau];
+    const r = luiKhoiDuong(c, k.rong, k.sau, lanDuong);
+    if (r.daDoi > 0) { c.x = r.x; c.z = r.z; soDoi += 1; }
+    const lan = (x: number, z: number) => diemMatBang(x, z, c.huong, k.rong, k.sau).some(([px, pz]) => lanDuong(px, pz) !== null);
+    if (lan(c.x, c.z)) {
+      outer: for (let rr = 4; rr <= 80; rr += 4) for (let g = 0; g < 16; g += 1) {
+        const [x, z] = [c.x + Math.sin((g / 16) * Math.PI * 2) * rr, c.z + Math.cos((g / 16) * Math.PI * 2) * rr];
+        if (trongXa(x, z) && !lan(x, z)) { c.x = x; c.z = z; soDoi += 1; break outer; }
+      }
+    }
+  }
+  return { ds, soDoi };
+};

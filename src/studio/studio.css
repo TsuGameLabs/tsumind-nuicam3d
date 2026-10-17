@@ -28,6 +28,10 @@ pre { white-space: pre-wrap; word-break: break-word; margin: 0; font: 12px/1.4 u
 .loi { color: var(--do); min-height: 1.2em; margin: 0.4rem 0 0; }
 .luoi-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 0.6rem; }
 .luoi-mo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.3rem; }
+.so-do-mat-cat { width: 100%; height: auto; background: var(--nen-2); border-radius: 6px; margin-bottom: 0.4rem; }
+.luoi-mau { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.luoi-mau input[type="color"] { width: 2.2rem; height: 2.2rem; padding: 0; border: 1px solid var(--vien); border-radius: 6px; background: none; cursor: pointer; }
+.ds li button.lien[aria-pressed="true"] { color: var(--nhan); font-weight: 600; }
 .o { padding: 0.6rem; border: 1px solid var(--vien); border-radius: 8px; margin-bottom: 0.6rem; }
 
 /* Thanh trên */

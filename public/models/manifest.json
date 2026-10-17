@@ -9,37 +9,37 @@
    "hoatAnh": 0
   },
   "cho": {
-   "duong": "/models/cho.f2bc4fe6.glb",
-   "co": 17740,
-   "coTho": 97000,
+   "duong": "/models/cho.aff555db.glb",
+   "co": 23976,
+   "coTho": 100700,
    "tamGiac": 1228,
    "hoatAnh": 0
   },
   "chua-khmer": {
-   "duong": "/models/chua-khmer.65a587fb.glb",
-   "co": 21104,
-   "coTho": 119776,
+   "duong": "/models/chua-khmer.0c905136.glb",
+   "co": 36296,
+   "coTho": 129076,
    "tamGiac": 1482,
    "hoatAnh": 0
   },
   "chua": {
-   "duong": "/models/chua.a8629f07.glb",
-   "co": 20768,
-   "coTho": 110532,
+   "duong": "/models/chua.a8f6b708.glb",
+   "co": 38428,
+   "coTho": 121480,
    "tamGiac": 1324,
    "hoatAnh": 0
   },
   "cong-an": {
-   "duong": "/models/cong-an.ecae1f54.glb",
-   "co": 17444,
-   "coTho": 95588,
+   "duong": "/models/cong-an.d83fe95f.glb",
+   "co": 33244,
+   "coTho": 105228,
    "tamGiac": 1196,
    "hoatAnh": 0
   },
   "cong-chao": {
-   "duong": "/models/cong-chao.5c952f30.glb",
-   "co": 6224,
-   "coTho": 21520,
+   "duong": "/models/cong-chao.f967b480.glb",
+   "co": 10280,
+   "coTho": 24784,
    "tamGiac": 240,
    "hoatAnh": 0
   },
@@ -114,9 +114,9 @@
    "hoatAnh": 0
   },
   "tram-y-te": {
-   "duong": "/models/tram-y-te.2d27a242.glb",
-   "co": 13220,
-   "coTho": 66804,
+   "duong": "/models/tram-y-te.d6833dab.glb",
+   "co": 25068,
+   "coTho": 74184,
    "tamGiac": 814,
    "hoatAnh": 0
   },
@@ -128,23 +128,23 @@
    "hoatAnh": 0
   },
   "tru-so": {
-   "duong": "/models/tru-so.65947911.glb",
-   "co": 67844,
-   "coTho": 460960,
+   "duong": "/models/tru-so.fbabc2cb.glb",
+   "co": 99536,
+   "coTho": 479236,
    "tamGiac": 5918,
    "hoatAnh": 0
   },
   "truong-hoc": {
-   "duong": "/models/truong-hoc.5d7ca362.glb",
-   "co": 26088,
-   "coTho": 151508,
+   "duong": "/models/truong-hoc.e8f53021.glb",
+   "co": 45156,
+   "coTho": 163184,
    "tamGiac": 1910,
    "hoatAnh": 0
   },
   "van-phong-ap": {
-   "duong": "/models/van-phong-ap.06ca0f6d.glb",
-   "co": 10868,
-   "coTho": 50988,
+   "duong": "/models/van-phong-ap.d771bdf1.glb",
+   "co": 20724,
+   "coTho": 57312,
    "tamGiac": 628,
    "hoatAnh": 0
   },

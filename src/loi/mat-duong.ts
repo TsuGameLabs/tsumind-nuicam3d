@@ -28,7 +28,17 @@ export const TEN_DUONG_LEN_NUI = 'Đường lên Núi Cấm - Chùa Vạn Linh';
  */
 export const chuanBiDuong = <T extends DuongRong>(ds: T[], lenNui: ReadonlySet<number>): T[] => moRongDuong(ds).map((d, i) => (lenNui.has(i)
   ? { ...d, rong: d.rong * 2, ten: d.ten ?? TEN_DUONG_LEN_NUI, nui: true, viaHe: 0 }
-  : { ...d, viaHe: CAP_CO_VIA_HE.has(d.cap) && !d.ngoaiXa ? 2.5 : 0 }));
+  // Đợt 7: vỉa hè studio đặt (kể cả 0 = bỏ hè) thắng mặc định theo cấp.
+  : { ...d, viaHe: d.viaHe ?? (CAP_CO_VIA_HE.has(d.cap) && !d.ngoaiXa ? 2.5 : 0) }));
+
+/**
+ * Đợt 7: MẶT CẮT HIỆU LỰC của một đường (giá trị studio đặt, thiếu thì mặc định như trò chơi dựng): vỉa hè mỗi bên, rãnh, độ sâu
+ * rãnh, khoảng cách miệng cống (24 m = `CACH_CONG` của `hinh-duong.ts`). Studio hiện + "lấy theo đường đang nối". THUẦN.
+ */
+export const matCatCua = (d: { cap: string; viaHe?: number; ranh?: number; sauRanh?: number; cachCong?: number; ngoaiXa?: boolean }): { viaHe: number; ranh: number; sauRanh: number; cachCong: number } => {
+  const viaHe = d.viaHe ?? (CAP_CO_VIA_HE.has(d.cap) && !d.ngoaiXa ? 2.5 : 0);
+  return { viaHe, ranh: d.ranh ?? (viaHe > 0 ? 0.4 : 0), sauRanh: d.sauRanh ?? 0.01, cachCong: d.cachCong ?? 24 };
+};
 
 /** Mặt đường nhô trên mặt đất ngần này (mét). */
 export const NANG_DUONG = 0.15;

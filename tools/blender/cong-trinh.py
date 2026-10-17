@@ -28,6 +28,7 @@ DO, VANG_KIM, XANH_BIEN = mau('#c62828'), mau('#e0b322'), mau('#1f5fa8')
 
 
 def mong(L, rong, sau, mau_=BE_TONG, y=0.0):
+    L.phan('nen')
     """San khuon vien day 0,2 m + be mong chim 3 m (suon doc khong ho chan)."""
     L.hop((0, y, -3.0), (rong, sau, 3.2), mau_)
 
@@ -66,6 +67,7 @@ def cua_so(L, x, y, z, rong=1.1, cao=1.3, mau_=KINH, sau=0.06):
 
 
 def cot_co(L, x, y, cao=9.0, co=True):
+    L.phan('cot-co')
     L.hop((x, y, 0.2), (0.9, 0.9, 0.4), BE_TONG)
     L.tru((x, y, 0.6), (x, y, cao), 0.06, 0.04, TRANG, canh=6)
     if co:
@@ -79,12 +81,15 @@ def cot_co(L, x, y, cao=9.0, co=True):
 
 
 def cay_canh(L, x, y, cao=3.2, hat=0):
+    so = sum(1 for k in L.cac if k.startswith('cay-')) + 1
+    L.phan(f'cay-{so}')
     L.tru((x, y, 0.2), (x, y, cao * 0.45), 0.12, 0.09, GO, canh=5)
     L.khoi_la((x, y, cao * 0.72), cao * 0.34, LA, CO, chia=1, hat=hat)
 
 
 def hang_rao(L, rong, sau, cong=5.0, cao=1.5, mau_tru=VANG, y=0.0):
     """Tuong rao thap + tru quanh khuon vien, chua CONG rong `cong` o giua mat truoc; hai tru cong cao hon."""
+    L.phan('hang-rao')
     a, b = rong / 2, sau / 2
     for (x0, y0, x1, y1) in ((-a, y - b, -cong / 2, y - b), (cong / 2, y - b, a, y - b), (-a, y + b, a, y + b), (-a, y - b, -a, y + b), (a, y - b, a, y + b)):
         dai = math.hypot(x1 - x0, y1 - y0)
@@ -95,6 +100,7 @@ def hang_rao(L, rong, sau, cong=5.0, cao=1.5, mau_tru=VANG, y=0.0):
         for i in range(n + 1):
             t = i / n
             L.hop((x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, 0.2), (0.3, 0.3, cao), mau_tru)
+    L.phan('tru-cong')
     for s in (-1, 1):
         L.hop((s * cong / 2, y - b, 0.2), (0.6, 0.6, cao + 1.3), mau_tru)
         L.hop((s * cong / 2, y - b, cao + 1.5), (0.8, 0.8, 0.15), TRANG)
@@ -136,6 +142,7 @@ def nha_hai_tang(L, tam, rong, sau, tang=3.5, so_tang=2, tuong=VANG, so_cua=7, s
 
 def huy_hieu(L, vi_tri, bk=0.42):
     """Dia tron do vien vang dang KHOI (khong ve chi tiet, khong chu)."""
+    L.phan('huy-hieu')
     x, y, z = vi_tri
     L.tru((x, y, z), (x, y - 0.06, z), bk, bk, VANG_KIM, canh=12, nap=False)
     vong = [Vector((x + math.cos(2 * math.pi * i / 12) * bk, y - 0.06, z + math.sin(2 * math.pi * i / 12) * bk)) for i in range(12)]
@@ -153,12 +160,13 @@ BANG_XAM = [(VANG, XAM), (VANG_DAM, XAM_DAM), (NGOI, MAI_XAM), (NGOI_DAM, MAI_XA
 
 def doi_mau(L, bang):
     gan = lambda a, b: all(abs(a[i] - b[i]) < 1e-3 for i in range(3))
-    for f in L.bm.faces:
+    for bm, lop in L.cac.values():
+      for f in bm.faces:
         for l in f.loops:
-            c = l[L.lop]
+            c = l[lop]
             for cu, moi in bang:
                 if gan(c, cu):
-                    l[L.lop] = moi
+                    l[lop] = moi
                     break
 
 
@@ -167,11 +175,13 @@ def xong(ten, L, xa=1.9):
         doi_mau(L, BANG_XAM)
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
-    ob = L.thanh_doi_tuong(ten, hai_mat=True)
-    print(f'CT {ten}: {len(ob.data.polygons)} tam giac')
-    xuat(os.path.join(ts[0], ten + '.glb'), [ob])
+    # Dot 7: moi BO PHAN mot luoi `<ten>|<bo phan>` (tro choi gop lai luc nap; studio bien tap tung bo phan).
+    cac = L.thanh_cac_doi_tuong(ten, hai_mat=True)
+    print(f'CT {ten}: {sum(len(o.data.polygons) for o in cac)} tam giac, {len(cac)} bo phan: {", ".join(o.name.split("|")[1] for o in cac)}')
+    xuat(os.path.join(ts[0], ten + '.glb'), cac)
     if len(ts) > 1:
-        anh_xem(os.path.join(ts[1], ten + '.png'), (0, 0, 3.5), max(ob.dimensions.x, ob.dimensions.y) * xa * 0.75 + 8, cao=0.42, goc=-0.55, co=(1000, 640))
+        kich = max(max(o.dimensions.x, o.dimensions.y) for o in cac)
+        anh_xem(os.path.join(ts[1], ten + '.png'), (0, 0, 3.5), kich * xa * 0.75 + 8, cao=0.42, goc=-0.55, co=(1000, 640))
 
 
 # ------------------------------------------------------------------ TRU SO UBND
@@ -220,6 +230,7 @@ def nha_hai_tang_rong(L, tam, rong, sau, tang=3.5):
     z0 = 0.35
     z1 = z0 + tang          # san tang hai
     z2 = z1 + tang          # tran tang hai
+    L.phan('nha-chinh')
     L.hop((x, y, 0.2), (rong + 0.3, sau + 0.3, 0.15), BE_TONG)                     # nen
     cua = 1.25                                                                   # nua be ngang cua chinh
     # Tuong tang tret: truoc (tru cua chinh), sau, hai hoi.
@@ -244,6 +255,7 @@ def nha_hai_tang_rong(L, tam, rong, sau, tang=3.5):
     L.hop((x, yf + d / 2, z1), (rong, d, tang + 0.15), VANG)
     L.hop((x, y, z2 + 0.15), (rong, sau, 0.15), BE_TONG)
     # CAU THANG: 20 bac doc theo truc y trong o san, tay vin mot ben.
+    L.phan('cau-thang')
     so_bac = 20
     cao_bac = tang / so_bac
     sau_bac = (hy1 - hy0 - 0.3) / so_bac
@@ -254,6 +266,7 @@ def nha_hai_tang_rong(L, tam, rong, sau, tang=3.5):
     L.hop((hx0 - 0.03, (hy0 + hy1) / 2, z1 + 0.15), (0.05, hy1 - hy0, 1.0), SAT)
     L.hop(((hx0 + hx1) / 2, hy0 - 0.03, z1 + 0.15), (hx1 - hx0, 0.05, 1.0), SAT)
     # Phong hop (trai): ban dai + 10 ghe.
+    L.phan('noi-that-tang-1')
     ban(L, x - 8.5, y + 0.5, z0, 5.0, 1.3)
     for k in range(5):
         cx = x - 10.5 + k
@@ -275,6 +288,7 @@ def nha_hai_tang_rong(L, tam, rong, sau, tang=3.5):
         ghe(L, bx, y + 3.3, z0, quay=1)
     tu_ho_so(L, x + 6.5, yb - d - 0.25, z0)
     # Tang lau: van phong mo, 8 ban lam viec + tu.
+    L.phan('noi-that-tang-2')
     for k in range(4):
         for r in (y - 1.5, y + 1.8):
             bx = x - 10 + k * 3.2
@@ -284,6 +298,7 @@ def nha_hai_tang_rong(L, tam, rong, sau, tang=3.5):
     for k in range(3):
         tu_ho_so(L, x - 9 + k * 1.3, yb - d - 0.25, z1 + 0.15)
     # Cua so tren mat ngoai (trang tri) + go chi.
+    L.phan('cua-so')
     for t, z in enumerate((z0, z1)):
         L.hop((x, y, z + tang - 0.12), (rong + 0.24, sau + 0.24, 0.16), TRANG)
         for i in range(9):
@@ -292,7 +307,9 @@ def nha_hai_tang_rong(L, tam, rong, sau, tang=3.5):
                 continue
             cua_so(L, cx, yf - 0.03, z + 1.05, rong=1.4)
             cua_so(L, cx, yb + 0.03, z + 1.05, rong=1.4)
+    L.phan('mai-chinh')
     mai_hip(L, (x, y, z2 + 0.3), rong, sau, sau * 0.3)
+    L.phan('sanh')
     # SANH: ba bac tam cap 10 cm + san sanh, cot, mai sanh tam giac; DOC cho xe len san sanh o ben phai.
     rs = 5.4
     for k in range(3):
@@ -320,11 +337,13 @@ def tru_so():
     huy_hieu(L, gan)
     # Hai day nha phu hai ben san (mot tang).
     for s in (-1, 1):
+        L.phan('nha-phu-trai' if s < 0 else 'nha-phu-phai')
         L.hop((s * 15, -3, 0.2), (7, 12, 3.4), VANG)
         mai_dau_hoi(L, (s * 15, -3, 3.6), 12, 7, 1.6, doc_y=True)
         for i in range(3):
             cua_so(L, s * 15 - s * 3.53, -7 + i * 4, 1.2, rong=0.06, cao=1.3, sau=1.4)
     hang_rao(L, 40, 32, cong=6)
+    L.phan('bien-cong')
     L.hop((0, -16, 3.15), (7.4, 0.5, 0.8), TRANG)         # bien cong (de trong), gac tren hai tru cong
     cot_co(L, 0, -6.5)
     for i, (x, y) in enumerate(((-8, -11), (8, -11), (-17, 12), (17, 12), (-5, -13.5), (5, -13.5))):
@@ -336,6 +355,7 @@ def tru_so():
 def van_phong_ap():
     L = Luoi()
     mong(L, 18, 16, SAN)
+    L.phan('nha-chinh')
     L.hop((0, 3, 0.2), (11, 6, 3.4), VANG)
     L.hop((0, 3, 0.2), (11.3, 6.3, 0.35), BE_TONG)
     L.hop((0, 3, 3.48), (11.24, 6.24, 0.16), TRANG)
@@ -347,6 +367,7 @@ def van_phong_ap():
     for x in (-3.6, 3.6):
         cua_so(L, x, -0.03, 1.2)
         cua_so(L, x, 6.03, 1.2)
+    L.phan('bien')
     L.hop((0, -0.1, 3.05), (3.4, 0.08, 0.5), XANH_BIEN)               # bien (de trong)
     hang_rao(L, 18, 16, cong=4, cao=1.1)
     cot_co(L, 4.5, -4, cao=7)
@@ -359,14 +380,18 @@ def van_phong_ap():
 def cong_an():
     L = Luoi()
     mong(L, 30, 26, SAN)
+    L.phan('nha-chinh')
     gan = nha_hai_tang(L, (0, 5, 0), 18, 8, so_cua=7)
     huy_hieu(L, gan, bk=0.38)
+    L.phan('bien')
     L.hop((0, 5 - 4.06, 3.55), (9, 0.1, 0.7), XANH_BIEN)   # bien ngang xanh (de trong)
     hang_rao(L, 30, 26, cong=5)
+    L.phan('chot-gac')
     L.hop((-4.6, -11.2, 0.2), (2.2, 2.2, 2.5), VANG)        # chot gac
     mai_hip(L, (-4.6, -11.2, 2.7), 2.2, 2.2, 0.8, nho=0.35)
     cua_so(L, -4.6, -12.33, 1.1, rong=1.2, cao=1.0)
     cot_co(L, 5.5, -6, cao=8)
+    L.phan('bai-xe')
     L.hop((10.5, -4, 0.2), (6, 5, 0.05), BE_TONG)           # bai xe
     for i, (x, y) in enumerate(((-11, 9), (11, 9), (-11, -8))):
         cay_canh(L, x, y, hat=10 + i)
@@ -377,6 +402,7 @@ def cong_an():
 def tram_y_te():
     L = Luoi()
     mong(L, 28, 22, SAN)
+    L.phan('nha-chinh')
     L.hop((0, 4, 0.2), (20, 8, 3.6), TRANG)
     L.hop((0, 4, 0.2), (20.3, 8.3, 0.4), BE_TONG)
     L.hop((0, 4, 3.6), (20.3, 8.3, 0.2), KEM)
@@ -390,10 +416,12 @@ def tram_y_te():
     for i in range(-3, 4):
         cua_so(L, i * 2.6, 8.03, 1.3)
     # Chu thap do dang khoi tren mat tien (bieu tuong y te pho thong).
+    L.phan('chu-thap')
     L.hop((0, -0.12, 4.0), (0.5, 0.12, 1.5), DO)
     L.hop((0, -0.12, 4.5), (1.5, 0.12, 0.5), DO)
     L.hop((0, -0.1, 3.85), (2.1, 0.1, 1.8), TRANG)
     hang_rao(L, 28, 22, cong=5, cao=1.2, mau_tru=TRANG)
+    L.phan('nha-xe')
     L.hop((8, -6, 0.2), (5, 3, 2.6), KEM)                   # nha xe / kho
     mai_dau_hoi(L, (8, -6, 2.8), 5, 3, 0.8, mau_=TON_XANH, mau_hoi=KEM)
     for i, (x, y) in enumerate(((-10, -7), (-10, 8), (11, 8))):
@@ -406,6 +434,7 @@ def truong_hoc():
     L = Luoi()
     mong(L, 52, 40, SAN)
     R, S, T = 40, 7, 3.5
+    L.phan('day-lop-hoc')
     L.hop((0, 12, 0.2), (R, S, T * 2), VANG)
     L.hop((0, 12, 0.2), (R + 0.3, S + 0.3, 0.4), BE_TONG)
     yf = 12 - S / 2
@@ -423,13 +452,16 @@ def truong_hoc():
             cua_so(L, x + 0.7, yf - 0.03, z + 1.0, rong=1.8, cao=1.3)
             cua_so(L, x, 12 + S / 2 + 0.03, z + 1.0, rong=2.6, cao=1.3)
     mai_hip(L, (0, 11.2, 0.2 + T * 2), R, S + 2.2, 2.4)
+    L.phan('nha-hieu-bo')
     L.hop((-23, 0, 0.2), (5, 14, 3.4), VANG)                                    # nha hieu bo
     mai_dau_hoi(L, (-23, 0, 3.6), 14, 5, 1.4, doc_y=True)
     for i in range(3):
         cua_so(L, -20.47, -4 + i * 4, 1.2, rong=0.06, cao=1.3, sau=1.6)
     hang_rao(L, 52, 40, cong=6)
+    L.phan('bien-cong')
     L.hop((0, -20, 3.15), (7.4, 0.5, 0.8), XANH_BIEN)                            # bien cong (de trong)
     cot_co(L, 0, 0, cao=9)
+    L.phan('san-truong')
     L.hop((0, -4, 0.2), (30, 18, 0.03), mau('#a8a294'))                         # san truong
     for i, (x, y) in enumerate(((-16, -12), (-6, -14), (6, -14), (16, -12), (20, 2), (22, 14))):
         cay_canh(L, x, y, cao=4.5, hat=30 + i)
@@ -441,6 +473,7 @@ def cho():
     L = Luoi()
     mong(L, 40, 30, BE_TONG)
     R, S, C = 30, 18, 4.6
+    L.phan('nha-long')
     for i in range(7):
         for j in range(4):
             L.hop((-R / 2 + i * R / 6, -S / 2 + j * S / 3, 0.2), (0.3, 0.3, C), SAT)
@@ -449,6 +482,7 @@ def cho():
     L.hop((0, 0, C + 2.3), (R - 2, 3.2, 0.7), mau('#4a5056'))
     mai_dau_hoi(L, (0, 0, C + 3.0), R - 2, 3.6, 0.8, nho=0.5, mau_=TON, mau_hoi=mau('#6f767c'))
     # Sap hang: quay + mai bat nhieu mau.
+    L.phan('sap-hang')
     bat = [mau('#c0392b'), mau('#2874a6'), mau('#d4ac0d'), mau('#229954'), mau('#af601a')]
     k = 0
     for i in range(6):
@@ -457,12 +491,14 @@ def cho():
             L.hop((x, y, 0.2), (3.2, 1.6, 0.9), GO)
             L.hop((x, y, 1.1), (2.8, 1.2, 0.35), bat[(k * 2 + 1) % 5])   # hang hoa
             k += 1
+    L.phan('quan-ngoai-troi')
     for i in range(8):                                                  # day o / bat ngoai troi truoc cho
         x = -R / 2 + (i + 0.5) * R / 8
         L.hop((x, -S / 2 - 3.2, 2.2), (3.2, 2.6, 0.08), bat[i % 5])
         for s in (-1, 1):
             L.hop((x + s * 1.4, -S / 2 - 4.3, 0.2), (0.08, 0.08, 2.0), SAT)
         L.hop((x, -S / 2 - 3.2, 0.2), (2.4, 1.2, 0.8), GO)
+    L.phan('cong-cho')
     for s in (-1, 1):                                                   # cong cho: hai tru + bien (de trong)
         L.hop((s * 4, -14.6, 0.2), (0.7, 0.7, 5.2), VANG)
     L.hop((0, -14.6, 4.4), (8.8, 0.5, 1.2), DO)
@@ -475,12 +511,14 @@ def chua_khmer():
     CAM, DO_SAM, KIM = mau('#d9822b'), mau('#9c2f1c'), VANG_KIM
     mong(L, 36, 44, SAN)
     # Nen cao hai cap + bac tam cap mat truoc.
+    L.phan('nen-chanh-dien')
     L.hop((0, 2, 0.2), (20, 30, 1.2), KEM)
     L.hop((0, 2, 1.4), (17, 27, 0.6), TRANG)
     for i in range(5):
         L.hop((0, -13.6 - i * 0.5, 0.2), (6, 0.5, 1.8 - i * 0.36), SAN)
     # Chinh dien: tuong, hang cot bao quanh.
     R, S, C = 11, 21, 6.0
+    L.phan('chanh-dien')
     L.hop((0, 2, 2.0), (R, S, C), KEM)
     for i in range(8):
         y = 2 - S / 2 - 1.2 + i * (S + 2.4) / 7
@@ -493,6 +531,7 @@ def chua_khmer():
     L.hop((0, 2 - S / 2 - 0.04, 2.0), (2.6, 0.08, 4.0), CUA)
     # Mai nhieu tang chong nhau, doc dung, noc doc truc Y; moi tang hep va cao dan; vien vang; dau hoi nhon co muoi nhon (chofa dang khoi).
     z = 2.0 + C
+    L.phan('mai-chanh-dien')
     for k, (rong, sau, cao, nho) in enumerate(((R + 5.0, S + 3.0, 2.2, 0.3), (R + 1.6, S - 2.0, 3.4, 0.3), (R - 3.0, S - 8.0, 3.6, 0.3))):
         mai_dau_hoi(L, (0, 2, z), sau, rong, cao, nho=nho, mau_=CAM if k % 2 == 0 else DO_SAM, mau_hoi=KIM, doc_y=True)
         for s in (-1, 1):
@@ -503,12 +542,14 @@ def chua_khmer():
         z += cao * 0.62
     # Tuong rao thap + cong ba loi kieu thap.
     hang_rao(L, 36, 44, cong=5, cao=1.3, mau_tru=TRANG)
+    L.phan('cong-thap')
     for s in (-1, 1):
         L.tru((s * 2.5, -22, 2.9), (s * 2.5, -22, 5.6), 0.5, 0.04, KIM, canh=6)
     L.hop((0, -22, 3.3), (5.6, 0.6, 0.7), CAM)
     L.tru((0, -22, 4.0), (0, -22, 6.6), 0.9, 0.05, KIM, canh=6)
     # Cot co / cot den truoc san + cay thot not hai ben.
     for i, (x, y) in enumerate(((-13, -14), (13, -14), (-14, 14), (14, 14))):
+        L.phan(f'cay-{i + 1}')
         L.tru((x, y, 0.2), (x, y, 7.5), 0.22, 0.16, GO, canh=5)
         L.khoi_la((x, y, 8.2), 1.9, LA, CO, det=(1.0, 0.55, 1.0), chia=1, hat=40 + i)
     xong('chua-khmer', L)
@@ -542,6 +583,7 @@ def chua():
     DO_COT = mau('#8e2b1f')
     mong(L, 34, 42, SAN)
     # Chinh dien: nen cao, hang cot do, tuong vang, hai tang mai cong.
+    L.phan('chanh-dien')
     L.hop((0, 6, 0.2), (22, 15, 0.9), BE_TONG)
     for i in range(4):
         L.hop((0, -1.9 - i * 0.45, 0.2), (8, 0.45, 0.9 - i * 0.22), SAN)
@@ -553,10 +595,12 @@ def chua():
             L.hop((x, y, 1.1), (0.42, 0.42, C), DO_COT)
     for i in (-2, -1, 0, 1, 2):
         L.hop((i * 3.2, 6 - S / 2 - 0.04, 1.1), (2.0, 0.08, 3.2), CUA)
+    L.phan('mai-chanh-dien')
     mai_cong(L, (0, 6, 1.1 + C), R + 2.6, S + 2.6, 2.6, vuon=1.2, hat_=1.0)
     L.hop((0, 6, 1.1 + C + 1.5), (R - 5, S - 4.5, 1.5), VANG)
     mai_cong(L, (0, 6, 1.1 + C + 3.0), R - 5, S - 4.5, 2.2, vuon=1.4, hat_=0.9)
     # Cong tam quan: ba loi, loi giua cao, moi loi mot mai cong nho.
+    L.phan('cong-tam-quan')
     for x, rong, cao in ((0, 4.6, 5.4), (-5.2, 3.2, 4.0), (5.2, 3.2, 4.0)):
         for s in (-1, 1):
             L.hop((x + s * rong / 2, -20, 0.2), (0.9, 1.2, cao), VANG)
@@ -564,6 +608,7 @@ def chua():
         mai_cong(L, (x, -20, cao + 0.3), rong + 0.6, 1.4, 1.1, vuon=0.7, hat_=0.5)
     hang_rao(L, 34, 42, cong=14, cao=1.3)
     # Lu huong (dang khoi) giua san + cay.
+    L.phan('lu-huong')
     L.tru((0, -8, 0.2), (0, -8, 1.1), 0.5, 0.75, mau('#6b6258'), canh=8)
     L.hop((0, -8, 0.2), (1.4, 1.4, 0.3), BE_TONG)
     for i, (x, y) in enumerate(((-12, -12), (12, -12), (-13, 12), (13, 12), (-8, -4), (8, -4))):
@@ -576,18 +621,20 @@ def cong_chao():
     L = Luoi()
     XANH = mau('#2e7d5b')
     for s in (-1, 1):
+        L.phan('tru-trai' if s < 0 else 'tru-phai')
         L.hop((s * 7, 0, -3.0), (2.0, 2.0, 3.6), BE_TONG)
         L.hop((s * 7, 0, 0.6), (1.4, 1.4, 6.6), KEM)
         L.hop((s * 7, 0, 0.6), (1.7, 1.7, 1.2), mau('#8a8275'))      # chan tru op da
         L.hop((s * 7, 0, 7.2), (1.8, 1.8, 0.3), XANH)
         mai_hip(L, (s * 7, 0, 7.5), 1.8, 1.8, 1.2, nho=0.4, mau_=NGOI)
+    L.phan('xa-ngang')
     L.hop((0, 0, 5.4), (14, 0.9, 1.5), XANH)                          # xa ngang
     L.hop((0, -0.5, 5.6), (11, 0.08, 1.1), TRANG)                     # bien (de trong)
     L.hop((0, 0, 6.9), (15.4, 1.3, 0.25), KEM)
     mai_dau_hoi(L, (0, 0, 7.15), 15.4, 1.3, 0.9, nho=0.5, mau_=NGOI, mau_hoi=KEM)
     for i, s in enumerate((-1, 1)):
         cay_canh(L, s * 10.5, 1.5, cao=4.2, hat=60 + i)
-        L.hop((s * 10.5, 1.5, -3.0), (2.4, 2.4, 3.3), BE_TONG)
+        L.hop((s * 10.5, 1.5, -3.0), (2.4, 2.4, 3.3), BE_TONG)    # be cay (cung bo phan voi cay)
     xong('cong-chao', L, xa=2.3)
 
 

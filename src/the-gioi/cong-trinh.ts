@@ -9,18 +9,20 @@ import { banKinh, type MauCongTrinh, type ViTriCongTrinh } from '../loi/cong-tri
 export interface LopCongTrinh {
   nhom: THREE.Group; soCongTrinh: number; capNhat: (may: THREE.Vector3, tam: number) => void;
   /** Vị trí THẬT của từng công trình đã dựng (độ cao sàn đã tính) - cho vật cản va chạm. */
-  dat: Array<{ mau: MauCongTrinh; x: number; y: number; z: number; huong: number }>;
+  dat: Array<{ mau: MauCongTrinh; x: number; y: number; z: number; huong: number; /** Hình THẬT đã dựng (đã sửa ở studio nếu có) - cho va chạm. */ hinh: THREE.BufferGeometry }>;
 }
 
 export const dungCongTrinh = (
   ds: ViTriCongTrinh[], hinh: Partial<Record<MauCongTrinh, THREE.BufferGeometry>>, caoTai: (x: number, z: number) => number,
+  /** Đợt 7: hình riêng của khuôn viên đã sửa ở studio (theo mã công trình). */
+  hinhRieng: ReadonlyMap<string, THREE.BufferGeometry> = new Map(),
 ): LopCongTrinh => {
   const nhom = new THREE.Group();
   nhom.name = 'cong-trinh';
   const vl = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const luoi: THREE.Mesh[] = [];
   for (const c of ds) {
-    const h = hinh[c.mau];
+    const h = hinhRieng.get(c.ma) ?? hinh[c.mau];
     if (!h) continue;
     const m = new THREE.Mesh(h, vl);
     // Sàn khuôn viên ngang bằng điểm CAO nhất dưới bốn góc + tâm: thà chìm móng ở phía thấp còn hơn để đất trồi lên giữa sân.
@@ -35,7 +37,7 @@ export const dungCongTrinh = (
   return {
     nhom,
     soCongTrinh: luoi.length,
-    dat: luoi.map((m) => ({ mau: m.name.split(':')[0] as MauCongTrinh, x: m.position.x, y: m.position.y, z: m.position.z, huong: m.rotation.y })),
+    dat: luoi.map((m) => ({ mau: m.name.split(':')[0] as MauCongTrinh, x: m.position.x, y: m.position.y, z: m.position.z, huong: m.rotation.y, hinh: m.geometry })),
     capNhat(may, tam) { for (const m of luoi) m.visible = hienCoTre(m.visible, Math.hypot(m.position.x - may.x, m.position.z - may.z), tam); },
   };
 };
