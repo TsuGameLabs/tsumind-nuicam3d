@@ -5,28 +5,31 @@ import { GIAY_CHAY, NHAN_DEN, QUANG_GOI, THONG_SO_DEN, batDauGoi, dangPhanh, den
 import { TU_DIEN_EN } from '../tu-dien-en';
 
 describe('đèn xe', () => {
-  it('phím L đổi vòng tự động -> cos -> pha -> tự động', () => {
-    expect(denKeTiep('tu-dong')).toBe('cos');
+  // Đợt 5 P3: "Đèn tự động" thành "Tắt đèn" (người dùng 17/10) - đèn không tự bật theo giờ nữa.
+  it('phím L đổi vòng tắt -> cos -> pha -> tắt', () => {
+    expect(denKeTiep('tat')).toBe('cos');
     expect(denKeTiep('cos')).toBe('pha');
-    expect(denKeTiep('pha')).toBe('tu-dong');
+    expect(denKeTiep('pha')).toBe('tat');
   });
-  it('tự động: chỉ bật lúc tối; cos / pha bật cả ngày; giữ L = nháy pha', () => {
-    expect(trangThaiDen('tu-dong', false)).toEqual({ bat: false, pha: false });
-    expect(trangThaiDen('tu-dong', true)).toEqual({ bat: true, pha: false });
-    expect(trangThaiDen('cos', false)).toEqual({ bat: true, pha: false });
-    expect(trangThaiDen('pha', false)).toEqual({ bat: true, pha: true });
-    expect(trangThaiDen('tu-dong', false, true)).toEqual({ bat: true, pha: true });
+  it('tắt: tối vẫn tắt; cos / pha bật; giữ L = nháy pha kể cả khi đang tắt', () => {
+    expect(trangThaiDen('tat')).toEqual({ bat: false, pha: false });
+    expect(trangThaiDen('cos')).toEqual({ bat: true, pha: false });
+    expect(trangThaiDen('pha')).toEqual({ bat: true, pha: true });
+    expect(trangThaiDen('tat', true)).toEqual({ bat: true, pha: true });
   });
   it('pha chiếu xa và hẹp hơn cos', () => {
     expect(THONG_SO_DEN.pha.tam).toBeGreaterThan(THONG_SO_DEN.cos.tam * 2);
     expect(THONG_SO_DEN.pha.goc).toBeLessThan(THONG_SO_DEN.cos.goc);
   });
-  it('đèn phanh: phanh tay, hoặc đạp ngược chiều đang chạy; đứng yên lùi không tính', () => {
+  // Đợt 5 P3: đèn hậu sáng LIÊN TỤC khi giữ phanh / phím cách (kể cả đã đứng) và suốt lúc lùi.
+  it('đèn phanh: phanh tay, đạp ngược chiều, đang lùi hoặc giữ phím lùi; chạy tới bình thường thì không', () => {
     expect(dangPhanh({ phanhTay: true, ga: 0, toc: 0 })).toBe(true);
     expect(dangPhanh({ phanhTay: false, ga: -1, toc: 5 })).toBe(true);
     expect(dangPhanh({ phanhTay: false, ga: 1, toc: -3 })).toBe(true);
-    expect(dangPhanh({ phanhTay: false, ga: -1, toc: 0 })).toBe(false);
+    expect(dangPhanh({ phanhTay: false, ga: -1, toc: 0 })).toBe(true);
+    expect(dangPhanh({ phanhTay: false, ga: 0, toc: -1 })).toBe(true);
     expect(dangPhanh({ phanhTay: false, ga: 1, toc: 5 })).toBe(false);
+    expect(dangPhanh({ phanhTay: false, ga: 0, toc: 5 })).toBe(false);
   });
   it('nhãn có bản dịch', () => expect(Object.values(NHAN_DEN).filter((x) => !(x in TU_DIEN_EN))).toEqual([]));
 });

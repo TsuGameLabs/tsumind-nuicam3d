@@ -107,8 +107,10 @@ export const taoBong = (ve: THREE.WebGLRenderer, matTroi: THREE.DirectionalLight
       matTroi.shadow.mapSize.set(k.co, k.co);
       matTroi.shadow.map?.dispose();
       matTroi.shadow.map = null as never;
-      matTroi.shadow.bias = -0.0006;
-      matTroi.shadow.normalBias = 0.6;
+      // Đợt 5 P5 - GỐC RỄ "trưa không thấy bóng": normalBias 0,6 m (4-5 điểm ảnh bóng) đẩy điểm dò bóng lên 0,6 m dọc pháp tuyến - mặt
+      // trời gần đỉnh đầu thì bóng của người / xe (thấp) gần như mất. Nay theo cỡ điểm ảnh và độ cao mặt trời (đặt trong `datTam`).
+      matTroi.shadow.bias = -0.0004;
+      matTroi.shadow.normalBias = (2 * k.nua) / k.co;
     },
     /** Dời khung bóng theo người chơi, khớp ô điểm ảnh. Gọi SAU khi `bauTroi.dat` đã đặt vị trí nguồn sáng. */
     datTam(tam: THREE.Vector3) {
@@ -116,6 +118,9 @@ export const taoBong = (ve: THREE.WebGLRenderer, matTroi: THREE.DirectionalLight
       const k = KHUNG_BONG[mucCu] as { nua: number; co: number };
       const o = (2 * k.nua) / k.co;
       const lech = matTroi.position.clone().sub(matTroi.target.position);
+      // Mặt trời thấp (sáng sớm, chiều tà) cần đệm lớn hơn chống sọc bóng trên sườn đồi; trưa chỉ ~1 điểm ảnh - bóng ngắn mà đậm, đúng hướng.
+      const sinCao = Math.max(0, lech.y / (lech.length() || 1));
+      matTroi.shadow.normalBias = o * (1 + 2.5 * (1 - sinCao));
       matTroi.target.position.set(khopO(tam.x, o), khopO(tam.y, o), khopO(tam.z, o));
       matTroi.position.copy(matTroi.target.position).add(lech);
       matTroi.target.updateMatrixWorld();

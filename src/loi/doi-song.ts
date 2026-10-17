@@ -24,16 +24,23 @@ const LECH = [0, 0.61, -0.61, 1.22, -1.22, 1.92, -1.92];
  * Lái né: hướng đi (rad, theo (sin, cos) = (x, z)) thay cho `huong` sao cho điểm cách `buoc` mét phía trước còn đi được. Trả
  * `null` khi mọi hướng thử đều cấm (quay đầu). THUẦN.
  */
-export const laiNe = (x: number, z: number, huong: number, buoc: number, diDuoc: (x: number, z: number) => boolean): number | null => {
+/** `diDuoc(x, z, tuX, tuZ)`: điểm tới + điểm XUẤT PHÁT (đợt 5 P4 - nơi gọi dò tường bằng tia từ chỗ đứng tới chỗ bước). */
+export type DiDuoc = (x: number, z: number, tuX?: number, tuZ?: number) => boolean;
+export const laiNe = (x: number, z: number, huong: number, buoc: number, diDuoc: DiDuoc): number | null => {
   for (const d of LECH) {
     const h = huong + d;
-    if (diDuoc(x + Math.sin(h) * buoc, z + Math.cos(h) * buoc)) return h;
+    if (diDuoc(x + Math.sin(h) * buoc, z + Math.cos(h) * buoc, x, z)) return h;
   }
   return null;
 };
 
 /** Đẩy các cặp người gần hơn `CACH_TOI_THIEU` ra hai phía (mỗi người nửa phần chồng). Vật cản cố định (người chơi) chỉ đẩy người. */
-export const tachNhau = (ds: Array<{ x: number; z: number }>, coDinh: Array<{ x: number; z: number; r: number }> = []): number => {
+/**
+ * Đợt 5 P4: `diDuoc` (tuỳ chọn) - phép đẩy KHÔNG được đưa người vào chỗ cấm (trong nhà, xuyên tường, xuống nước). Bản cũ đẩy mù: người
+ * đứng sát tường bị người khác / người chơi ép xuyên qua tường bê tông.
+ */
+export const tachNhau = (ds: Array<{ x: number; z: number }>, coDinh: Array<{ x: number; z: number; r: number }> = [], diDuoc?: DiDuoc): number => {
+  const day = (a: { x: number; z: number }, x: number, z: number) => { if (!diDuoc || diDuoc(x, z, a.x, a.z)) { a.x = x; a.z = z; } };
   let so = 0;
   for (let i = 0; i < ds.length; i += 1) {
     for (let k = i + 1; k < ds.length; k += 1) {
@@ -43,8 +50,8 @@ export const tachNhau = (ds: Array<{ x: number; z: number }>, coDinh: Array<{ x:
       const d = Math.hypot(dx, dz);
       if (d >= CACH_TOI_THIEU) continue;
       const [ux, uz] = d > 1e-6 ? [dx / d, dz / d] : [1, 0];
-      const day = (CACH_TOI_THIEU - d) / 2;
-      a.x -= ux * day; a.z -= uz * day; b.x += ux * day; b.z += uz * day;
+      const nua = (CACH_TOI_THIEU - d) / 2;
+      day(a, a.x - ux * nua, a.z - uz * nua); day(b, b.x + ux * nua, b.z + uz * nua);
       so += 1;
     }
     for (const c of coDinh) {
@@ -55,7 +62,7 @@ export const tachNhau = (ds: Array<{ x: number; z: number }>, coDinh: Array<{ x:
       const r = c.r + CACH_TOI_THIEU / 2;
       if (d >= r) continue;
       const [ux, uz] = d > 1e-6 ? [dx / d, dz / d] : [1, 0];
-      a.x = c.x + ux * r; a.z = c.z + uz * r;
+      day(a, c.x + ux * r, c.z + uz * r);
       so += 1;
     }
   }
@@ -120,7 +127,7 @@ export const goiNhau = (ds: NguoiDoiSong[], ngauNhien: () => number, xs = 0.02):
 };
 
 /** Một nhịp của cặp đang tìm nhau: rảo bước (`voi`) về phía người kia; gặp (< 1,6 m) thì một kể chuyện, một cười / bất ngờ. */
-export const buocGoiNhau = (ds: NguoiDoiSong[], dt: number, ngauNhien: () => number, diDuoc: (x: number, z: number) => boolean): void => {
+export const buocGoiNhau = (ds: NguoiDoiSong[], dt: number, ngauNhien: () => number, diDuoc: DiDuoc): void => {
   for (const n of ds) {
     if (n.toiGap === undefined) continue;
     const m = ds[n.toiGap];

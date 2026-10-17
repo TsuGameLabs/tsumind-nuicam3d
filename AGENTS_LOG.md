@@ -31,3 +31,4 @@ Format: `[YYYY-MM-DD HH:MM] agent-X | LOẠI | nội dung` - LOẠI ∈ {QUYẾT
 ---
 ## Từ 17/10/2026 (repo tách riêng)
 
+[2026-10-17 14:58] agent-game | QUYET DINH | Dot 5 (17/10) xong P1-P8: repo tach (CLAUDE.md, AGENTS*, cong dev 3010), camera gan khung xe + chuyen canh, bay thang dung, den nhay + dieu toc, nguoi choi khac mo hinh that + sua bong ma (ra khi 4001), NPC do tuong, den duong that, khong lan duong, Album Xem. Goi khoi dong 292/300 kB. find Dot 5

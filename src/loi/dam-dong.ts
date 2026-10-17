@@ -42,7 +42,7 @@ export interface NguoiChoi { x: number; z: number; laiXe: boolean; /** Tốc đ�
  * (cho phép thử / âm thanh). `ngauNhien` trả số trong [0, 1).
  */
 export const buocNguoi = (
-  n: NguoiTuDong, dt: number, ngauNhien: () => number, cam: (x: number, z: number) => boolean, nc: NguoiChoi | null,
+  n: NguoiTuDong, dt: number, ngauNhien: () => number, cam: (x: number, z: number, tuX?: number, tuZ?: number) => boolean, nc: NguoiChoi | null,
 ): boolean => {
   n.con -= dt;
   n.nghi = Math.max(0, n.nghi - dt);
@@ -83,7 +83,7 @@ export const buocNguoi = (
     // Đợt 3 Phase 10: `cam` = chỗ KHÔNG được đi (nước, lòng đường, nhà). Bước tới chỗ cấm thì LÁI NÉ sang hướng gần nhất còn đi được;
     // đang đứng sẵn ở chỗ cấm (vừa sinh ra trên đường) thì cho đi để thoát ra.
     const daCam = cam(n.x, n.z);
-    const h = laiNe(n.x, n.z, n.huong, v * dt + 0.35, (x, z) => daCam || !cam(x, z));
+    const h = laiNe(n.x, n.z, n.huong, v * dt + 0.35, (x, z, tx, tz) => daCam || !cam(x, z, tx, tz));
     if (h === null) { n.huong += Math.PI; n.con = Math.max(n.con, 1.5); } else { n.huong = h; n.x += Math.sin(h) * v * dt; n.z += Math.cos(h) * v * dt; }
   }
   return giat;

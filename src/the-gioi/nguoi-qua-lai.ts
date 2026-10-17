@@ -21,14 +21,14 @@ import { dungNhanVat, type NhanVat } from './nhan-vat';
 /** Nhân vật thật (có khung xương) nếu bản đồ nạp được. */
 export interface HinhThat { nhom: THREE.Group; capNhat: (dt: number, trangThai: TrangThaiNv) => void; huy: () => void }
 
-interface Nguoi extends NguoiDoiSong { cauHinh: CauHinhNhanVat; goc: THREE.Group; khoi: NhanVat | null; that: HinhThat | null; pha: number; kc: number }
+interface Nguoi extends NguoiDoiSong { cauHinh: CauHinhNhanVat; goc: THREE.Group; khoi: NhanVat | null; that: HinhThat | null; pha: number; kc: number; huongVe?: number }
 
 export interface LopNguoi {
   nhom: THREE.Group;
   soNguoi: number;
   /** `toiDa` / `soThat`: ngân sách theo mức đồ hoạ (`NGAN_SACH_NGUOI`). `nc` = người chơi (null khi đang tham quan tự động). */
   capNhat: (
-    dt: number, tam: THREE.Vector3, caoTai: (x: number, z: number) => number, trongNuoc: (x: number, z: number) => boolean,
+    dt: number, tam: THREE.Vector3, caoTai: (x: number, z: number) => number, trongNuoc: (x: number, z: number, tuX?: number, tuZ?: number) => boolean,
     nc: NguoiChoi | null, toiDa: number, soThat: number,
   ) => void;
   /** Người đang hoạt động (trong tầm) dưới dạng vật cản cho xe. */
@@ -85,8 +85,9 @@ export const dungNguoiQuaLai = (poi: Poi[], moiDiem = 6, toiDa = 110, taoThat?: 
       demGap += xuLyGapNhau(ganDay, Math.random);
       // Đợt 3 Phase 10: tụ họp thành vòng, gọi nhau từ xa rồi rảo bước tới, không xuyên nhau / xuyên người chơi.
       demGap += tuHop(ganDay, Math.random) + goiNhau(ganDay, Math.random);
-      buocGoiNhau(ganDay, dt, Math.random, (x, z) => !trongNuoc(x, z));
-      tachNhau(ganDay, nc ? [{ x: nc.x, z: nc.z, r: nc.laiXe ? 1.2 : 0.4 }] : []);
+      const diDuoc = (x: number, z: number, tx?: number, tz?: number) => !trongNuoc(x, z, tx, tz);
+      buocGoiNhau(ganDay, dt, Math.random, diDuoc);
+      tachNhau(ganDay, nc ? [{ x: nc.x, z: nc.z, r: nc.laiXe ? 1.2 : 0.4 }] : [], diDuoc);
       // Mô hình thật cho `soThat` người gần nhất; mỗi khung hình dựng tối đa MỘT cái mới (nhân bản khung xương tốn vài mili giây).
       ganDay.sort((a, b) => a.kc - b.kc);
       let daDung = false;
@@ -101,7 +102,10 @@ export const dungNguoiQuaLai = (poi: Poi[], moiDiem = 6, toiDa = 110, taoThat?: 
         if (buocNguoi(n, dt, Math.random, trongNuoc, nc)) demGiat += 1;
         n.goc.position.set(n.x, caoTai(n.x, n.z), n.z);
         // Mặt hướng -Z của mô hình: hướng đi (sin, cos) ứng với góc quay y = huong + PI.
-        n.goc.rotation.y = n.huong + Math.PI;
+        // Đợt 5 P4 - HẾT GIẬT KHI NÉ: hướng đi đổi theo từng khung (lái né tường thử lần lượt các góc lệch) - quay thân THEO lò xo góc
+        // thay vì đặt thẳng; quay mặt nhìn người (chào, giật mình) vẫn nhanh nhưng không gập trong một khung.
+        n.huongVe = n.huongVe === undefined ? n.huong : n.huongVe + Math.atan2(Math.sin(n.huong - n.huongVe), Math.cos(n.huong - n.huongVe)) * Math.min(1, dt * 7);
+        n.goc.rotation.y = n.huongVe + Math.PI;
         const dangDi = n.trangThai === 'di' || n.trangThai === 'voi';
         if (dangDi) n.pha += dt * (n.trangThai === 'voi' ? 11 : 7);
         if (n.that) n.that.capNhat(dt, n.trangThai as never); else n.khoi?.hoatAnh(n.pha, dangDi ? (n.trangThai === 'voi' ? 0.8 : 0.5) : 0, false);

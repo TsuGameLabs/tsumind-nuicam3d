@@ -46,3 +46,11 @@ ubnd (C4) vẫn chờ studio (C3 - việc người dùng: tên miền + Cloudfla
 | Phase | Trạng thái | Ghi chú |
 |---|---|---|
 | Kế hoạch | XONG 17/10 | Tệp này. |
+| P1 | XONG 17/10 | Repo tách: 11 tài liệu / video trò chơi (33 MB) rời gốc ubnd -> `docs/tai-lieu-goc/`; `src/` gom thư mục; bộ tệp agent + `agents.sh` + cổng đồng bộ AGENTS.md; cổng dev 3010. |
+| P2 | XONG 17/10 | Giá camera gắn khung xe + lò xo tới hạn (đo: 0 gai / 51 khung khi bẻ lái liên tục). Chuyển cảnh `batChuyenCanh` (đổi góc nhìn, mở / đóng "Nhân vật của bạn" - hộp hiện SAU khi camera tới). G2: xương đầu vào `daChinh` (lùi xe: đầu ngoái 66 độ, ổn định), lùi không nghiêng (lệch 2 cm). |
+| P3 | XONG 17/10 | Bay thẳng đứng co chân trái (chân chênh 0,34 m), lơ lửng >= 1 m (đo 1,15 m), chong chóng to + đĩa mờ. Đèn tắt / cos / pha đổi lúc NHẤN; đèn hậu khi phanh / lùi / phím cách; `loi/toc-do.ts`: giới hạn theo biển (mặc định bật), giữ tốc độ C / = / -, tăng tốc theo loại xe; xe đạp không đồng hồ. |
+| P4 | XONG 17/10 | G3: máy chủ phát `ra` khi thay kết nối cùng thiết bị + máy khách bỏ mọi tin mang mã của mình. G4: mã nhân vật v2 qua phòng (`maNv`, tin `hinh` khi đổi), mô hình thật Cao 12 người / 150 m, Vừa 6 / 90 m, ngồi đúng loại xe. G5: tia dò tường (Rapier) + khuôn viên công trình trong vùng cấm, tách nhau không đẩy vào tường, quay thân theo lò xo. |
+| P5 | XONG 17/10 | `loi/den-duong.ts`: cần ra lòng đường (0 / 613 sai), cột 8 / 10 / 12 m theo bề rộng, vùng sáng + chóp sáng shader mềm, đèn chiếu thật gần nhất (Cao 4 có bóng, Vừa 2). Bóng trưa: normalBias theo cỡ điểm ảnh + độ cao mặt trời (cũ 0,6 m làm mất bóng). Quét lấn đường: 0 / 790 nhà mẫu, 0 khối OSM, 5 công trình đã dời (chùa: tìm chỗ trống xoắn ốc), bỏ 3 cột ở giao lộ. |
+| P6 | XONG 17/10 | Bảng tên cố định quay ra đường, hai mặt. Màn hẹp: bảng địa danh lên cột giữa đè nhãn BẢN THỬ (đo: đỉnh 59 / 360 px). Khung hội thoại nền / viền / bóng; nhãn trên đầu người chơi có viền. Cài đặt 8 thẻ - "Nút cảm ứng" vào "Điều khiển", hình minh hoạ theo kiểu lái. |
+| P7 | XONG 17/10 | Checkin: giơ máy -> đèn flash thật + loé -> ảnh GÓC NHÌN THỨ NHẤT -> bay vào Album. Album "Xem" -> hộp ảnh (X + Tải về). |
+| P8 | XONG 17/10 | Cổng phát hành xanh (483 vitest, gói khởi động 292 / 300 kB - SÁT TRẦN, module mới phải nạp trễ), `tools/thu/dot5.mjs` 9 nhóm xanh, phát hành Pages + Worker phòng. |

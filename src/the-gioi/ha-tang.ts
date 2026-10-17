@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { CAO_TRU, diemTrenCap, dungDiemTua, nhip, viTriCabin, datDoc, type DiemTua } from '../loi/cap-treo';
+import { chonDenGan, huongCanRaDuong, tamVungSang, thongSoDenDuong, type ThongSoDenDuong } from '../loi/den-duong';
 
 export const SO_CABIN = 18;
 
@@ -74,15 +75,35 @@ export const dungCapTreo = (ds: Array<{ x: number; z: number; loai: string; ten:
   };
 };
 
-/** Đèn đường dọc đường có vỉa hè (mỗi 32 m, so le hai bên) + cột điện mỗi 45 m kèm dây. */
-export const dungVenDuong = (ds: Array<{ rong: number; viaHe?: number; diem: Array<[number, number]> }>, caoMat: (x: number, z: number) => number) => {
+/**
+ * Đèn đường dọc đường có vỉa hè (mỗi 32 m, so le hai bên) + cột điện mỗi 45 m kèm dây.
+ *
+ * ĐỢT 5 P5 - ĐÈN ĐƯỜNG THẬT HƠN (`loi/den-duong.ts`):
+ *  - cần chữ L quay RA lòng đường (bản cũ quay vào vỉa hè - xem đầu `den-duong.ts`);
+ *  - cột cao theo bề rộng đường (8 / 10 / 12 m), chụp đèn và cần to theo cột;
+ *  - ban đêm: VÙNG SÁNG trên mặt đường (đĩa cộng màu, tâm sáng mờ dần ra mép, bán kính ~1,55 lần chiều cao cột) + CHÓP SÁNG mờ
+ *    dưới chụp đèn (thấy rõ khi mưa / sương) + quầng ở chụp đèn - rẻ, cho MỌI cột trong tầm;
+ *  - `soThat` đèn GẦN người chơi nhất là SpotLight thật (chiếu sáng nhân vật / xe / nhà theo đúng hướng đèn), đèn gần nhất ĐỔ BÓNG ở
+ *    mức Cao. Số đèn và cờ đổ bóng CỐ ĐỊNH lúc tạo - tắt đèn là đặt cường độ 0, không bật / tắt `visible` (đổi số đèn = biên dịch lại
+ *    mọi shader, khựng hình).
+ */
+export const dungVenDuong = (
+  ds: Array<{ rong: number; viaHe?: number; diem: Array<[number, number]> }>, caoMat: (x: number, z: number) => number,
+  soThat = 0, coBong = false, hopLe?: (x: number, z: number, tx: number, tz: number) => boolean,
+) => {
   const nhom = new THREE.Group();
   nhom.name = 'ven-duong';
-  const den: Array<{ x: number; z: number; huong: number }> = [];
+  const den: Array<{ x: number; z: number; huong: number; ts: ThongSoDenDuong; tam: { x: number; z: number }; y: number }> = [];
   const cot: Array<{ x: number; z: number; huong: number }> = [];
   for (const d of ds) {
     if (!d.viaHe) continue;
-    den.push(...datDoc(d.diem, 32, d.rong / 2 + 0.6, true));
+    const ts = thongSoDenDuong(d.rong);
+    for (const p0 of datDoc(d.diem, 32, d.rong / 2 + 0.6, true)) {
+      const huong = huongCanRaDuong(p0.huong);
+      const tam0 = tamVungSang(p0.x, p0.z, huong, ts.can);
+      if (hopLe && !hopLe(p0.x, p0.z, tam0.x, tam0.z)) continue;
+      den.push({ x: p0.x, z: p0.z, huong, ts, tam: tamVungSang(p0.x, p0.z, huong, ts.can), y: caoMat(p0.x, p0.z) });
+    }
     cot.push(...datDoc(d.diem, 45, d.rong / 2 + d.viaHe - 0.3));
   }
   const thep = new THREE.MeshLambertMaterial({ color: '#8a9297' });
@@ -91,15 +112,16 @@ export const dungVenDuong = (ds: Array<{ rong: number; viaHe?: number; diem: Arr
   const one = new THREE.Vector3(1, 1, 1);
   const p = new THREE.Vector3();
   const len = new THREE.Vector3(0, 1, 0);
-  // Đèn: cột 8 m + cần vươn ra lòng đường + chụp đèn.
-  const hCot = new THREE.CylinderGeometry(0.07, 0.11, 8, 6).translate(0, 4, 0);
-  const hCan = new THREE.BoxGeometry(0.06, 0.06, 1.6).translate(0, 7.9, -0.8);
-  const hChup = new THREE.BoxGeometry(0.3, 0.12, 0.55).translate(0, 7.85, -1.55);
+  // Đèn chuẩn 8 m: cột thuôn + cần vươn ra lòng đường (hơi chếch lên như cần đèn thật) + chụp đèn; cột cao hơn = phóng cả cụm.
+  const hCot = new THREE.CylinderGeometry(0.07, 0.12, 8, 8).translate(0, 4, 0);
+  const hCan = new THREE.BoxGeometry(0.06, 0.06, 1.7).rotateX(-0.08).translate(0, 7.95, -0.82);
+  const hChup = new THREE.BoxGeometry(0.34, 0.12, 0.6).translate(0, 7.98, -1.55);
   const iCot = new THREE.InstancedMesh(hCot, thep, Math.max(1, den.length));
   const iCan = new THREE.InstancedMesh(hCan, thep, Math.max(1, den.length));
   const vlChup = new THREE.MeshBasicMaterial({ color: '#4b5156' });
   const iChup = new THREE.InstancedMesh(hChup, vlChup, Math.max(1, den.length));
-  const mtDen = den.map((d) => { q.setFromAxisAngle(len, d.huong); return mt.compose(p.set(d.x, caoMat(d.x, d.z), d.z), q, one).clone(); });
+  const mtDen = den.map((d) => { q.setFromAxisAngle(len, d.huong); return mt.compose(p.set(d.x, d.y, d.z), q, one.set(d.ts.ti, d.ts.ti, d.ts.ti)).clone(); });
+  one.set(1, 1, 1);
   for (const m of [iCot, iCan, iChup]) { m.count = 0; m.castShadow = true; m.frustumCulled = false; nhom.add(m); }
   // Cột điện bê tông 10 m + xà, dây nối liền các cột cùng tuyến.
   const hCd = new THREE.BoxGeometry(0.28, 10, 0.28).translate(0, 5, 0);
@@ -133,34 +155,101 @@ export const dungVenDuong = (ds: Array<{ rong: number; viaHe?: number; diem: Arr
   const dayDien = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#222' }));
   dayDien.frustumCulled = false;
   nhom.add(dayDien);
-  // Quầng sáng đèn đường (bật từ 18:00): sprite cộng màu dưới chụp đèn.
-  const anh = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const b = c.getContext('2d') as CanvasRenderingContext2D; const g = b.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,236,190,1)'); g.addColorStop(1, 'rgba(255,236,190,0)'); b.fillStyle = g; b.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const banh = (ve: (b: CanvasRenderingContext2D) => void, w = 64, h = 64) => { const c = document.createElement('canvas'); c.width = w; c.height = h; ve(c.getContext('2d') as CanvasRenderingContext2D); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  // Quầng ở chụp đèn.
+  const anhQuang = banh((b) => { const g = b.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,236,190,1)'); g.addColorStop(1, 'rgba(255,236,190,0)'); b.fillStyle = g; b.fillRect(0, 0, 64, 64); });
   const quang = den.map((d) => {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: anh, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false }));
-    s.position.set(d.x - Math.sin(d.huong) * 1.55, caoMat(d.x, d.z) + 7.7, d.z - Math.cos(d.huong) * 1.55);
-    s.scale.setScalar(2.4);
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: anhQuang, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false }));
+    s.position.set(d.x - Math.sin(d.huong) * 1.55 * d.ts.ti, d.y + 7.85 * d.ts.ti, d.z - Math.cos(d.huong) * 1.55 * d.ts.ti);
+    s.scale.setScalar(2.4 * d.ts.ti);
     s.visible = false;
     nhom.add(s);
     return s;
+  });
+  // VÙNG SÁNG trên mặt đường: tâm sáng, mờ dần theo luật nghịch đảo bình phương (đã làm mềm) ra mép.
+  const anhVung = banh((b) => {
+    const g = b.createRadialGradient(64, 64, 0, 64, 64, 64);
+    for (let k = 0; k <= 8; k += 1) { const r = k / 8; g.addColorStop(r, `rgba(255,214,150,${(Math.max(0, 1 - r * r) / (1 + 3 * r * r)).toFixed(3)})`); }
+    b.fillStyle = g; b.fillRect(0, 0, 128, 128);
+  }, 128, 128);
+  const vlVung = new THREE.MeshBasicMaterial({ map: anhVung, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  const iVung = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2), vlVung, Math.max(1, den.length));
+  // CHÓP SÁNG: nón hở đáy, đỉnh ở chụp đèn. Shader riêng: mờ dần xuống đất VÀ mờ ở MÉP hình (theo góc giữa pháp tuyến và hướng nhìn) -
+  // không có viền cứng; chỉ thấy rõ khi mưa / sương (`datTanXa`).
+  const vlNon = new THREE.ShaderMaterial({
+    uniforms: { uMau: { value: new THREE.Color('#ffd9a0') }, uMo: { value: 0.035 } },
+    vertexShader: `varying float vH; varying vec3 vN; varying vec3 vV;
+      void main() {
+        vec4 p = vec4(position, 1.0); vec3 n = normal;
+        #ifdef USE_INSTANCING
+        p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
+        #endif
+        vec4 w = modelMatrix * p;
+        vH = -position.y; vN = normalize(mat3(modelMatrix) * n); vV = normalize(cameraPosition - w.xyz);
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }`,
+    fragmentShader: `uniform vec3 uMau; uniform float uMo; varying float vH; varying vec3 vN; varying vec3 vV;
+      void main() {
+        float mep = pow(abs(dot(normalize(vN), normalize(vV))), 2.0);
+        float a = uMo * mep * (1.0 - 0.9 * vH) * smoothstep(0.0, 0.06, vH);
+        gl_FragColor = vec4(uMau * a, a);
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  });
+  const iNon = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 24, 1, true).translate(0, -0.5, 0), vlNon, Math.max(1, den.length));
+  for (const m of [iVung, iNon]) { m.count = 0; m.frustumCulled = false; m.visible = false; nhom.add(m); }
+  const mtVung = den.map((d) => mt.compose(p.set(d.tam.x, caoMat(d.tam.x, d.tam.z) + 0.05, d.tam.z), q.identity(), one.set(d.ts.banKinh, 1, d.ts.banKinh)).clone());
+  const mtNon = den.map((d) => { const h = 7.85 * d.ts.ti; return mt.compose(p.set(d.tam.x, d.y + h, d.tam.z), q.identity(), one.set(d.ts.banKinh * 0.45, h, d.ts.banKinh * 0.45)).clone(); });
+  one.set(1, 1, 1);
+  // ĐÈN CHIẾU THẬT gần người chơi.
+  const that = Array.from({ length: soThat }, (_, i) => {
+    const l = new THREE.SpotLight('#ffd7a0', 0, 30, 1.05, 0.65, 2);
+    l.castShadow = coBong && i === 0;
+    if (l.castShadow) { l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.0008; l.shadow.normalBias = 0.05; l.shadow.camera.near = 0.5; l.shadow.autoUpdate = false; }
+    nhom.add(l, l.target);
+    return { l, den: -1 };
   });
   let batCu: boolean | null = null;
   // CHỈ VẼ TRONG BÁN KÍNH quanh người chơi (Phase 17 đo: toàn xã 596 đèn + 423 cột = 38.760 tam giác ở mức Thấp, gấp đôi cả địa hình).
   // Dựng lại danh sách thể hiện khi người chơi đã đi quá 1/4 bán kính - không phải mỗi khung.
   let tamCu: { x: number; z: number; r: number } | null = null;
   const hienDen: boolean[] = den.map(() => false);
+  let tamThat: { x: number; z: number } | null = null;
+  const datThat = (x: number, z: number) => {
+    if (!that.length) return;
+    tamThat = { x, z };
+    const chon = batCu ? chonDenGan(den, x, z, that.length, 140) : [];
+    that.forEach((t, k) => {
+      const i = chon[k];
+      t.den = i ?? -1;
+      if (i === undefined) { t.l.intensity = 0; t.l.shadow.autoUpdate = false; return; }
+      const d = den[i];
+      const h = 7.85 * d.ts.ti;
+      t.l.position.set(d.tam.x, d.y + h - 0.1, d.tam.z);
+      t.l.target.position.set(d.tam.x, caoMat(d.tam.x, d.tam.z), d.tam.z);
+      t.l.target.updateMatrixWorld();
+      t.l.distance = h * 3.2;
+      t.l.intensity = d.ts.cuongDo;
+      if (t.l.castShadow) { t.l.shadow.camera.far = h * 3.4; t.l.shadow.camera.updateProjectionMatrix(); t.l.shadow.autoUpdate = true; t.l.shadow.needsUpdate = true; }
+    });
+  };
   return {
     nhom, soDen: den.length, soCot: cot.length,
     dangVe: () => iCot.count + iCd.count,
+    /** Cho phép thử: chân cột, tâm vùng sáng (đầu cần), chiều cao từng đèn; đèn chiếu thật đang sáng. */
+    soDo: () => ({ den: den.map((d) => ({ x: d.x, z: d.z, tx: d.tam.x, tz: d.tam.z, cao: d.ts.cao })), that: that.filter((t) => t.l.intensity > 0).length, bong: that.some((t) => t.l.castShadow) }),
     ganCho(x: number, z: number, r: number) {
+      // Đèn chiếu thật bám theo người chơi chặt hơn (đi 8 m là chọn lại).
+      if (!tamThat || Math.hypot(x - tamThat.x, z - tamThat.z) > 8) datThat(x, z);
       if (tamCu && tamCu.r === r && Math.hypot(x - tamCu.x, z - tamCu.z) < r / 4) return;
       tamCu = { x, z, r };
       let n = 0;
       den.forEach((d, i) => {
         hienDen[i] = Math.hypot(d.x - x, d.z - z) < r;
         if (!hienDen[i]) return;
-        iCot.setMatrixAt(n, mtDen[i]); iCan.setMatrixAt(n, mtDen[i]); iChup.setMatrixAt(n, mtDen[i]); n += 1;
+        iCot.setMatrixAt(n, mtDen[i]); iCan.setMatrixAt(n, mtDen[i]); iChup.setMatrixAt(n, mtDen[i]); iVung.setMatrixAt(n, mtVung[i]); iNon.setMatrixAt(n, mtNon[i]); n += 1;
       });
-      for (const m of [iCot, iCan, iChup]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
+      for (const m of [iCot, iCan, iChup, iVung, iNon]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
       let k = 0;
       cot.forEach((c, i) => { if (Math.hypot(c.x - x, c.z - z) < r) { iCd.setMatrixAt(k, mtCot[i]); iXa.setMatrixAt(k, mtCot[i]); k += 1; } });
       for (const m of [iCd, iXa]) { m.count = k; m.instanceMatrix.needsUpdate = true; }
@@ -177,7 +266,11 @@ export const dungVenDuong = (ds: Array<{ rong: number; viaHe?: number; diem: Arr
       batCu = bat;
       vlChup.color.set(bat ? '#fff1c4' : '#4b5156');
       quang.forEach((s, i) => { s.visible = bat && hienDen[i]; });
+      iVung.visible = bat; iNon.visible = bat;
+      if (tamThat) datThat(tamThat.x, tamThat.z);
     },
+    /** Mưa / sương làm chóp sáng rõ hơn (hạt nước tán xạ ánh đèn). `k` 0..1. */
+    datTanXa(k: number) { vlNon.uniforms.uMo.value = 0.035 + 0.09 * Math.max(0, Math.min(1, k)); },
   };
 };
 
@@ -191,11 +284,17 @@ export const dungBangTen = (toiDa = 5) => {
     const tx = new THREE.CanvasTexture(c);
     tx.colorSpace = THREE.SRGBColorSpace;
     const g = new THREE.Group();
-    const mat = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: tx, side: THREE.DoubleSide }));
+    // Đợt 5 P6: bảng HAI MẶT (mặt sau quay nửa vòng) - đọc được từ cả hai phía mà chữ không bị ngược như mặt sau của DoubleSide.
+    const vlMat = new THREE.MeshLambertMaterial({ map: tx });
+    const mat = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), vlMat);
     mat.position.y = 1.9;
+    const sau = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), vlMat);
+    sau.position.y = 1.9; sau.position.z = -0.02; sau.rotation.y = Math.PI;
+    const van = new THREE.Mesh(new THREE.BoxGeometry(3.26, 0.86, 0.03), new THREE.MeshLambertMaterial({ color: '#4e342e' }));
+    van.position.set(0, 1.9, -0.01);
     const go = new THREE.MeshLambertMaterial({ color: '#5d4037' });
     for (const x of [-1.45, 1.45]) { const cot = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.3, 0.1).translate(0, 1.15, 0), go); cot.position.x = x; g.add(cot); }
-    g.add(mat);
+    g.add(van, mat, sau);
     g.visible = false;
     nhom.add(g);
     return { g, c, tx, ten: '' };
@@ -213,17 +312,18 @@ export const dungBangTen = (toiDa = 5) => {
   };
   return {
     nhom,
-    capNhat(tam: THREE.Vector3, poi: Array<{ ten: string; x: number; z: number }>, caoMat: (x: number, z: number) => number) {
+    /** `huong(q)` (đợt 5 P6): hướng CỐ ĐỊNH của bảng - mặt quay ra đường gần nhất. Không truyền = quay về người chơi (cách cũ). */
+    capNhat(tam: THREE.Vector3, poi: Array<{ ten: string; x: number; z: number }>, caoMat: (x: number, z: number) => number, huong?: (q: { ten: string; x: number; z: number }) => number) {
       const gan = poi.map((q) => ({ q, d: Math.hypot(q.x - tam.x, q.z - tam.z) })).filter((o) => o.d < 45).sort((a, b) => a.d - b.d).slice(0, toiDa);
       bang.forEach((b, i) => {
         const o = gan[i];
         b.g.visible = Boolean(o);
         if (!o) return;
         if (b.ten !== o.q.ten) ve(b, o.q.ten);
-        // Đặt cạnh cột mốc 3 m, quay về phía người chơi.
+        // Đặt cạnh cột mốc 3 m. Đợt 5 P6: KHÔNG xoay theo người chơi nữa (bảng thật cắm cố định) - mặt quay ra đường gần nhất.
         const [x, z] = [o.q.x + 3, o.q.z];
         b.g.position.set(x, caoMat(x, z), z);
-        b.g.rotation.y = Math.atan2(tam.x - x, tam.z - z);
+        b.g.rotation.y = huong ? huong(o.q) : Math.atan2(tam.x - x, tam.z - z);
       });
     },
   };

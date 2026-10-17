@@ -9,6 +9,7 @@
 import { bam } from './cay';
 import { daiTuyen, diemTrenTuyen } from './tuyen-duong';
 
+import { diemMatBang } from './cong-trinh';
 /** Nhà sàn đã BỎ khỏi bộ nhà mẫu (người dùng chốt 13/10/2026). */
 // Đợt 3 ngày 14/10/2026: `nha-pho` là nhà CẤP BỐN xám mái tôn cửa kéo (không còn nhà hai tầng vàng); `nha-pho-ghe` = cùng mẫu có ghế đá trước sân.
 export type MauNha = 'nha-pho' | 'nha-pho-ghe' | 'nha-cap-4' | 'nha-ton' | 'quan';
@@ -93,6 +94,8 @@ export const locNhaChong = (ds: NhaMau[], kich: Partial<Record<MauNha, KichNha>>
     const k = kich[n.mau];
     if (!k) { ra.push(n); continue; }
     if (gocNha(n, k, 0.3).some(([x, z]) => trenDuong(x, z, 0.5))) continue;
+    // Đợt 5 P5: thử cả lưới 5 x 5 trên mặt bằng - đường chạy ngang giữa một cạnh (hẻm sau nhà, ngã ba) lọt qua phép thử năm điểm cũ.
+    { const [tx, tz] = gocNha(n, k)[0]; if (diemMatBang(tx, tz, n.huong, k.rong + 0.6, k.sau + 0.6).some(([x, z]) => trenDuong(x, z, 0.3))) continue; }
     // Hai căn coi là đè nhau khi tâm cách nhau dưới 85% tổng "bán kính mặt bằng" (nửa cạnh ngắn + nửa cạnh dài chia đôi).
     const r = (k.rong + k.sau) / 4;
     const [cx, cz] = gocNha(n, k)[0];

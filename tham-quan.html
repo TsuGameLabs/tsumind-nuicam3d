@@ -113,7 +113,6 @@
           <button type="button" role="tab" id="cd-the-the-gioi" aria-controls="cd-o-the-gioi" aria-selected="false" tabindex="-1"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="3.5"/><path d="M9 2v1.5M2 9h1.5M4 4l1 1M14 4l-1 1M8 20a4 4 0 0 1 0-8h1a5 5 0 0 1 9.6 1.5A3.3 3.3 0 0 1 18 20z"/></svg><span class="nhan">Thời gian và thời tiết</span></button>
           <button type="button" role="tab" id="cd-the-am-thanh-tab" aria-controls="cd-o-am-thanh-tab" aria-selected="false" tabindex="-1"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span class="nhan">Âm thanh</span></button>
           <button type="button" role="tab" id="cd-the-dieu-khien" aria-controls="cd-o-dieu-khien" aria-selected="false" tabindex="-1"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="7" width="20" height="10" rx="5"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg><span class="nhan">Điều khiển</span></button>
-          <button type="button" role="tab" id="cd-the-nut-cam-ung" aria-controls="cd-o-nut-cam-ung" aria-selected="false" tabindex="-1"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="2"/><circle cx="10" cy="15" r="2.2"/><circle cx="15" cy="11" r="1.2"/></svg><span class="nhan">Nút cảm ứng</span></button>
           <button type="button" role="tab" id="cd-the-giao-dien" aria-controls="cd-o-giao-dien" aria-selected="false" tabindex="-1"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 9v11"/></svg><span class="nhan">Giao diện</span></button>
           <button type="button" role="tab" id="cd-the-tai-khoan" aria-controls="cd-o-tai-khoan" aria-selected="false" tabindex="-1"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="nhan">Tài khoản</span></button>
           <button type="button" role="tab" id="cd-the-du-lieu" aria-controls="cd-o-du-lieu" aria-selected="false" tabindex="-1"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span class="nhan">Dữ liệu và riêng tư</span></button>
@@ -163,14 +162,13 @@
           <label class="dong"><input type="checkbox" id="tu-xoay" checked /> Tự xoay ngang trên điện thoại</label>
           <label class="dong"><input type="checkbox" id="hoat-canh-xe" checked /> Hoạt cảnh gọi xe: xe chạy tới, nhân vật đi lại lên xe</label>
           <label class="dong"><input type="checkbox" id="nhac-vi-pham" checked /> Nhắc nhở khi vi phạm giao thông (leo vỉa hè, quá tốc độ, ngược chiều) - chỉ nhắc, không phạt</label>
-          <p class="tam">Bàn phím: W A S D hoặc mũi tên để đi, Shift chạy, phím cách nhảy, C trườn, B bay / thả dù, X phương tiện (đổi nhanh), V góc nhìn, E xuống xe, Q còi, L đèn cos / pha, G động tác, T câu chào, M bản đồ, F ẩn giao diện, H hướng dẫn.</p>
+          <label class="dong"><input type="checkbox" id="gioi-han-toc" checked /> Lái xe: tự giới hạn theo biển tốc độ của đoạn đường (giữ ga là đứng ở mức tối đa, không bị nhắc vượt tốc độ)</label>
+          <p class="tam">Bàn phím: W A S D hoặc mũi tên để đi, Shift chạy (lái xe: tăng tốc theo loại xe), phím cách nhảy (lái xe: phanh), C trườn (lái xe: giữ tốc độ, = / - đổi 5 km/h), B bay / thả dù, X phương tiện (đổi nhanh), V góc nhìn, E xuống xe, Q còi, L đèn tắt / cos / pha (giữ: nháy pha), G động tác, T câu chào, M bản đồ, F ẩn giao diện, H hướng dẫn.</p>
           <p class="tam">Bật bộ gõ tiếng Việt (Telex, VNI) vẫn điều khiển được; chuyển sang kiểu gõ E (tiếng Anh) là mượt nhất.</p>
         </fieldset>
-          </section>
-          <section role="tabpanel" id="cd-o-nut-cam-ung" aria-labelledby="cd-the-nut-cam-ung" hidden>
           <fieldset>
           <legend>Nút cảm ứng</legend>
-          <p class="tam">Đổi vị trí, cỡ và độ mờ của cần điều khiển, nút Chạy / Nhảy / Còi và cụm nút lái. Màn ngang và màn dọc lưu riêng.</p>
+          <p class="tam">Đổi vị trí, cỡ và độ mờ của cần điều khiển, nút Chạy / Nhảy / Còi và cụm nút lái. Màn ngang và màn dọc lưu riêng. Hình dưới vẽ theo kiểu lái đang chọn ở trên.</p>
           <svg id="minh-hoa-nut" viewBox="0 0 240 120" role="img" aria-label="Hình minh hoạ vị trí các nút trên màn hình"></svg>
           <p class="hang-nut">
             <button type="button" class="nut-chinh" id="mo-chinh-nut">Chỉnh vị trí và cỡ nút</button>
@@ -354,6 +352,12 @@
         <ul id="album-ds"></ul>
         <button type="button" class="nut-chinh" id="dong-album">Đóng</button>
       </dialog>
+      <dialog id="xem-anh" aria-labelledby="xem-anh-td">
+        <h2 id="xem-anh-td" class="an-chu">Xem ảnh</h2>
+        <button type="button" id="xem-anh-dong" aria-label="Đóng ảnh" title="Đóng"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        <img id="xem-anh-img" alt="" />
+        <p class="hang-nut"><button type="button" class="nut-chinh" id="xem-anh-tai">Tải về</button></p>
+      </dialog>
       <div id="loe" hidden></div>
       <img id="anh-bay" alt="" hidden />
       <section id="du-phong" hidden>
@@ -380,18 +384,23 @@
           <button type="button" data-lai="ga" class="chan-ga" aria-label="Chân ga"><span>Ga</span></button>
         </div>
       </div>
-      <div id="dong-ho-toc" role="img" aria-label="Đồng hồ tốc độ" hidden>
+      <div id="dong-ho-toc" role="button" tabindex="-1" aria-label="Đồng hồ tốc độ - chạm để bật / tắt giữ tốc độ" title="Chạm để giữ tốc độ (phím C)" hidden>
         <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><path class="dht-vanh" d="M24.6 95.4A50 50 0 1 1 95.4 95.4"/><path class="dht-do" d="M86 26A50 50 0 0 1 95.4 95.4"/></svg>
         <span class="dht-kim"></span>
         <span class="dht-so">0</span><span class="dht-dv">km/h</span>
         <span class="dht-den" data-den="tat"></span>
+        <span class="dht-bien" title="Tốc độ tối đa của đoạn đường" hidden></span>
+        <span class="dht-giu"></span>
+        <button type="button" class="dht-nac" id="dht-tru" aria-label="Giảm tốc độ giữ 5 km/h">-</button>
+        <button type="button" class="dht-nac" id="dht-cong" aria-label="Tăng tốc độ giữ 5 km/h">+</button>
       </div>
       <ul id="goi-y-phim" aria-label="Phím điều khiển xe">
         <li><kbd>W</kbd><span>Ga</span></li>
         <li><kbd>S</kbd><span>Phanh, lùi</span></li>
         <li><kbd>A</kbd><kbd>D</kbd><span>Bẻ lái</span></li>
-        <li><kbd>Shift</kbd><span>Chạy nhanh</span></li>
-        <li><kbd>L</kbd><span>Đèn cos / pha (giữ: nháy pha)</span></li>
+        <li><kbd>Shift</kbd><span>Tăng tốc</span></li>
+        <li><kbd>C</kbd><span>Giữ tốc độ (= / - đổi)</span></li>
+        <li><kbd>L</kbd><span>Đèn tắt / cos / pha (giữ: nháy pha)</span></li>
         <li><kbd>Cách</kbd><span>Phanh tay</span></li>
         <li><kbd>Q</kbd><span>Còi</span></li>
         <li><kbd>E</kbd><span>Xuống xe</span></li>

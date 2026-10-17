@@ -10,7 +10,8 @@ import { locTen, tenPhong } from '../../workers/phong/src/loc';
 export const CAU_MAU_MAC_DINH = ['Xin chào!', 'Rất vui được gặp bạn!', 'Đẹp quá!', 'Cảm ơn bạn!', 'Đi cùng nhé!', 'Hẹn gặp lại!', 'Bạn từ đâu tới?', 'Chụp ảnh chung nhé!'];
 export const NHIP_GUI = 1 / 3;
 
-export interface NguoiKhac { id: number; ten: string; hinh: Record<string, string | number>; x: number; z: number; h: number; tt: string; pt: string; xt: number; zt: number; ht: number; luc: number; cau: { i: number; luc: number } | null; /** Mã tố cáo do phòng cấp (đợt 4 Phase G3), mã hoá - không lộ mã thiết bị. */ ma?: string }
+export interface NguoiKhac { id: number; ten: string; hinh: Record<string, string | number>; x: number; z: number; h: number; tt: string; pt: string; xt: number; zt: number; ht: number; luc: number; cau: { i: number; luc: number } | null; /** Mã tố cáo do phòng cấp (đợt 4 Phase G3), mã hoá - không lộ mã thiết bị. */ ma?: string;
+  /** Đợt 5 P4: mã chia sẻ nhân vật v2 (dựng mô hình thật đúng như người đó tạo) + lần đổi hình gần nhất (dựng lại). */ maNv?: string; doiHinh?: number }
 
 /** Có nên gửi vị trí mới không: đủ nhịp VÀ đã đi > 0,25 m hoặc quay > 0,15 rad hoặc đổi trạng thái. THUẦN. */
 export const nenGui = (cu: { x: number; z: number; h: number; tt: string } | null, moi: { x: number; z: number; h: number; tt: string }, tuLan: number): boolean =>
@@ -19,7 +20,7 @@ export const nenGui = (cu: { x: number; z: number; h: number; tt: string } | nul
 /** Nội suy về vị trí đích theo thời gian (bắt kịp trong ~0,35 giây). THUẦN. */
 export const noiSuy = (hien: number, dich: number, dt: number): number => hien + (dich - hien) * Math.min(1, dt / 0.35);
 
-export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh: () => unknown) => {
+export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh: () => unknown, layMaNv: () => string | undefined = () => undefined) => {
   const khac = new Map<number, NguoiKhac>();
   let ws: WebSocket | null = null;
   let phong = '';
@@ -59,13 +60,17 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
       moKetNoi(ws, ve);
     });
     const moKetNoi = (w: WebSocket, ve: string | null) => {
-    w.onopen = () => { mo = true; loi = 0; w.send(JSON.stringify({ t: 'chao', ten: locTen(layTen(), 0), hinh: layHinh(), ...(ve ? { ve } : {}) })); cuoi = null; };
+    w.onopen = () => { mo = true; loi = 0; w.send(JSON.stringify({ t: 'chao', ten: locTen(layTen(), 0), hinh: layHinh(), maNv: layMaNv(), ...(ve ? { ve } : {}) })); cuoi = null; };
     w.onmessage = (e) => {
       let m: any;
       try { m = JSON.parse(String(e.data)); } catch { return; }
-      if (m.t === 'chao-mung') { toiId = m.id; for (const d of m.dang ?? []) khac.set(d.id, { id: d.id, ten: d.ten, hinh: d.hinh ?? {}, x: NaN, z: NaN, h: 0, tt: 'dung', pt: 'di-bo', xt: NaN, zt: NaN, ht: 0, luc: Date.now(), cau: null, ma: d.ma }); }
+      // Đợt 5 P4: KHÔNG BAO GIỜ đưa chính mình vào danh sách người khác (mã của mình, hoặc tin mang mã của mình) - bản cũ chỉ lọc ở
+      // `danhSach()`, còn lớp vẽ thì vẽ mọi mục: một hình khối đứng ngay chỗ người chơi.
+      if (m.t !== 'chao-mung' && m.t !== 'ten' && m.id === toiId) return;
+      if (m.t === 'chao-mung') { toiId = m.id; khac.delete(m.id); for (const d of m.dang ?? []) if (d.id !== m.id) khac.set(d.id, { id: d.id, ten: d.ten, hinh: d.hinh ?? {}, maNv: d.maNv, x: NaN, z: NaN, h: 0, tt: 'dung', pt: 'di-bo', xt: NaN, zt: NaN, ht: 0, luc: Date.now(), cau: null, ma: d.ma }); }
       else if (m.t === 'ten') tenDuyet = m.ten;
-      else if (m.t === 'vao') khac.set(m.id, { id: m.id, ten: m.ten, hinh: m.hinh ?? {}, x: NaN, z: NaN, h: 0, tt: 'dung', pt: 'di-bo', xt: NaN, zt: NaN, ht: 0, luc: Date.now(), cau: null, ma: m.ma });
+      else if (m.t === 'hinh') { const k = khac.get(m.id); if (k) { k.hinh = m.hinh ?? {}; k.maNv = m.maNv; k.doiHinh = Date.now(); } }
+      else if (m.t === 'vao') khac.set(m.id, { id: m.id, ten: m.ten, hinh: m.hinh ?? {}, maNv: m.maNv, x: NaN, z: NaN, h: 0, tt: 'dung', pt: 'di-bo', xt: NaN, zt: NaN, ht: 0, luc: Date.now(), cau: null, ma: m.ma });
       else if (m.t === 'ra') khac.delete(m.id);
       else if (m.t === 'vt') {
         const k = khac.get(m.id) ?? { id: m.id, ten: '...', hinh: {}, x: NaN, z: NaN, h: 0, tt: 'dung', pt: 'di-bo', xt: NaN, zt: NaN, ht: 0, luc: 0, cau: null };
@@ -112,6 +117,8 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
         if (bay - k.luc > 20000) khac.delete(k.id);
       }
     },
+    /** Đợt 5 P4: nhân vật vừa đổi (bấm Xong ở "Nhân vật của bạn") - báo cả phòng dựng lại. */
+    guiHinh() { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'hinh', hinh: layHinh(), maNv: layMaNv() })); },
     noiCau(i: number) { ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ t: 'cau', i })); },
   };
 };

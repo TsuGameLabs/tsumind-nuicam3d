@@ -16,6 +16,9 @@ Vào `https://3d.xanuicam.vn` (khi chưa có DNS: `https://ubnd-3d.pages.dev`) -
 | Đi bộ / Bay tự do (thôi bay ở trên cao thì bung dù hạ xuống đúng chỗ) | B | Nút chế độ | - |
 | Nằm trườn; đang bơi thì giữ C để lặn (phím cách để nổi) | Giữ C | - | - |
 | Lái xe: bóp còi / xuống xe đi bộ | Q / E | Nút Còi (thay nút Nhảy) / nút "Đi bộ" | - |
+| Lái xe: phanh (đèn hậu sáng suốt lúc giữ phanh và lúc lùi) / tăng tốc theo loại xe | Phím cách / Shift | Chân phanh / nút "Tăng tốc" | - |
+| Lái xe: đèn tắt -> cos -> pha (đổi ngay khi nhấn; giữ = nháy pha) | L | Nút "Đèn" | - |
+| Lái xe: giữ tốc độ (nhả ga xe vẫn chạy đều; phanh là thôi) / đổi 5 km/h | C / = và - | Chạm đồng hồ tốc độ / nút + - bên đồng hồ | - |
 | Động tác tại chỗ (ngắm sao, múa võ, nhảy, nhảy dây, thể dục, yoga, ngồi thiền) - bước đi là tự thôi | G | Nút "Động tác" | - |
 | Chào người chơi khác bằng câu mẫu | T | Nút "Chào" | - |
 | Lên cáp treo (đứng ở ga Lâm Viên / Ông Bướm) | - | Nút "Lên cáp treo" hiện khi tới ga | - |
@@ -39,9 +42,15 @@ Vào `https://3d.xanuicam.vn` (khi chưa có DNS: `https://ubnd-3d.pages.dev`) -
   địa chỉ - bấm nút Chia sẻ > "Thêm vào Màn hình chính" rồi mở trò chơi từ biểu tượng đó thì không còn thanh trình duyệt.
 - **Bản đồ lớn**: phóng to / thu nhỏ bằng nút +, -, lăn chuột hoặc chụm hai ngón; kéo để di chuyển; phóng to quá hai lần thì hiện tên
   địa danh; nút "Về chỗ tôi đang đứng" và "Xem toàn xã".
-- **Checkin / Album**: bấm "Checkin" nhân vật tạo dáng rồi chụp; ảnh lưu vào "Album" ngay trong trình duyệt (tối đa 40 ảnh, đầy thì
-  ảnh cũ nhất bị xoá), tải về hoặc xoá từng ảnh.
-- **Chơi cùng người khác**: những ai đang ở cùng khu vực (ô 600 m) thấy nhau, có bảng tên trên đầu. Đặt tên ở "Nhân vật" > "Tên
+- **Checkin / Album**: bấm "Checkin" nhân vật giơ máy ảnh, đèn flash loé lên rồi ảnh (cảnh nhìn từ mắt nhân vật) bay vào "Album"
+  (lưu trong trình duyệt, tối đa 40 ảnh, đầy thì ảnh cũ nhất bị xoá). Trong Album: "Xem" mở ảnh lớn (nút X đóng, nút "Tải về"),
+  "Xoá" bỏ ảnh.
+- **Lái xe theo luật** (đợt 5): mặc định xe TỰ GIỚI HẠN ở tốc độ tối đa của đoạn đường (biển tròn đỏ cạnh đồng hồ) - giữ ga là đứng ở
+  mức đó, không bị nhắc vượt tốc độ; tắt ở Cài đặt > Điều khiển. Xe đạp không có đồng hồ tốc độ.
+- **Bay tự do**: chong chóng tre trên đầu kéo nhân vật lên, người thẳng đứng co một chân, luôn lơ lửng tối thiểu 1 m trên mặt đất / mái
+  nhà. Đổi góc nhìn và mở "Nhân vật" có camera bay mượt từ chỗ đang đứng tới chỗ mới.
+- **Chơi cùng người khác**: những ai đang ở cùng khu vực (ô 600 m) thấy nhau, có bảng tên trên đầu; ở mức đồ hoạ Vừa / Cao người ở gần
+  hiện ĐÚNG nhân vật họ đã tạo (mô hình thật, ngồi trên đúng loại xe đang lái), xa hơn là hình giản lược. Đặt tên ở "Nhân vật" > "Tên
   hiển thị" (2-20 chữ; tên không phù hợp hiện thành "Du khách"). Chỉ nói chuyện bằng câu mẫu - không có ô gõ chữ. Mạng chập chờn
   hoặc phòng đầy thì trò chơi tự chơi một mình và thử nối lại sau 2 phút.
 - **Âm thanh**: mặc định tắt. Cài đặt > "Âm thanh" và "Nhạc nền nhẹ", hai thanh âm lượng riêng.

@@ -1,10 +1,21 @@
 /**
- * NGƯỜI CHƠI KHÁC trong cảnh (đợt 3 ngày 14/10/2026, Phase 16): mỗi người một hình nhân vật theo cấu hình họ gửi (hình khối - nhẹ),
- * BẢNG TÊN nổi trên đầu, BONG BÓNG câu mẫu 4 giây khi họ nói. Tên vẽ bằng canvas (đã lọc ở máy chủ, đặt bằng `fillText`, không HTML).
+ * NGƯỜI CHƠI KHÁC trong cảnh (đợt 3 ngày 14/10/2026, Phase 16; làm lại đợt 5 P4): BẢNG TÊN nổi trên đầu, BONG BÓNG câu mẫu 4 giây.
+ *
+ * Đợt 5 P4 - người chơi gặp nhau thấy ĐÚNG nhân vật đối phương đã tạo: mỗi người hai mức chi tiết như người qua lại -
+ *  - MÔ HÌNH THẬT (khung xương, áo / quần / giày / tóc / khuôn mặt theo mã nhân vật v2 họ gửi qua phòng) cho `nganSach().so` người
+ *    GẦN NHẤT trong `nganSach().tam` mét (Cao: 12 người / 150 m, Vừa: 6 / 90 m, Thấp: 0);
+ *  - hình khối (rẻ) cho phần còn lại / máy chưa nạp mô hình.
+ * Đang lái xe thì ngồi trên chính loại xe đó (mô hình xe thật nếu có), tay chân bám mốc yên / tay lái.
+ * Tên vẽ bằng canvas (đã lọc ở máy chủ, đặt bằng `fillText`, không HTML).
  */
 import * as THREE from 'three';
-import { chuanHoa } from '../loi/nhan-vat';
+import { chuanHoa, type CauHinhNhanVat } from '../loi/nhan-vat';
+import { docMaChiaSe } from '../loi/nhan-vat-v2';
+import { CAC_LOAI_XE, mauXeNguoiChoi, type LoaiXe } from '../loi/phuong-tien';
+import type { TrangThaiNv } from '../loi/nhan-vat-that';
 import { dungNhanVat, type NhanVat } from './nhan-vat';
+import type { NhanVatThat, TuTheNgoi } from './mo-hinh';
+import type { BoXe } from './mo-hinh-xe';
 import type { NguoiKhac } from '../giao-dien/nhieu-nguoi';
 
 const nhanChu = (chu: string, nen: string, co = 34): THREE.Sprite => {
@@ -14,10 +25,16 @@ const nhanChu = (chu: string, nen: string, co = 34): THREE.Sprite => {
   const w = Math.min(1024, Math.ceil(b.measureText(chu).width) + 32);
   c.width = w; c.height = co + 22;
   b.font = `600 ${co}px system-ui, sans-serif`;
+  // Đợt 5 P6: nhãn có VIỀN sáng + bóng đổ (đọc được trên nền trời sáng lẫn nền tối).
+  c.width = w + 8; c.height = co + 30;
+  b.font = `600 ${co}px system-ui, sans-serif`;
+  b.shadowColor = 'rgba(0,0,0,0.45)'; b.shadowBlur = 6; b.shadowOffsetY = 2;
   b.fillStyle = nen;
-  b.beginPath(); b.roundRect(0, 0, w, c.height, 12); b.fill();
+  b.beginPath(); b.roundRect(4, 3, w, co + 22, 12); b.fill();
+  b.shadowColor = 'transparent';
+  b.lineWidth = 2.5; b.strokeStyle = 'rgba(255,255,255,0.85)'; b.stroke();
   b.fillStyle = '#fff'; b.textBaseline = 'middle'; b.textAlign = 'center';
-  b.fillText(chu, w / 2, c.height / 2 + 1);
+  b.fillText(chu, w / 2 + 4, 3 + (co + 22) / 2 + 1);
   const tx = new THREE.CanvasTexture(c);
   tx.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, transparent: true }));
@@ -25,47 +42,124 @@ const nhanChu = (chu: string, nen: string, co = 34): THREE.Sprite => {
   s.renderOrder = 5;
   return s;
 };
+const boSprite = (s: THREE.Sprite) => { s.material.map?.dispose(); s.material.dispose(); };
 
-export const dungNguoiChoiKhac = (cauMau: () => string[]) => {
+/** Hồ sơ dựng hình: mã nhân vật v2 nếu có và hợp lệ, không thì cấu hình v1 đã lọc ở máy chủ. THUẦN. */
+export const hoSoNguoiKhac = (k: Pick<NguoiKhac, 'hinh' | 'maNv'>): CauHinhNhanVat => (k.maNv ? docMaChiaSe(k.maNv) : null) ?? chuanHoa(k.hinh);
+
+/** Trạng thái hoạt ảnh từ tin vị trí (`tt`, `pt`). THUẦN. */
+export const trangThaiNguoiKhac = (tt: string, pt: string): TrangThaiNv =>
+  ((CAC_LOAI_XE as string[]).includes(pt) ? 'ngoi' : tt === 'chay' || tt === 'chay-bo' ? 'chay' : tt === 'di' ? 'di' : tt === 'boi' ? 'boi' : 'dung');
+
+export interface TuyChonNguoiKhac {
+  taoThat?: (c: CauHinhNhanVat) => NhanVatThat | null;
+  boXe?: BoXe | null;
+  /** Ngân sách mô hình thật theo mức đồ hoạ (đọc mỗi khung - đổi mức là có hiệu lực ngay). */
+  nganSach: () => { so: number; tam: number };
+  /** Sau khi dựng mô hình thật / xe (đánh dấu đổ bóng...). */
+  khiDung?: (o: THREE.Object3D) => void;
+}
+
+interface Ve {
+  g: THREE.Group; khoi: NhanVat; that: NhanVatThat | null; hoSo: CauHinhNhanVat; doiHinh: number;
+  xe: THREE.Group | null; xeLoai: LoaiXe | null; ngoi: TuTheNgoi;
+  ten: THREE.Sprite; tenChu: string; cau: THREE.Sprite | null; cauLuc: number; pha: number; kc: number;
+}
+
+export const dungNguoiChoiKhac = (cauMau: () => string[], tc: TuyChonNguoiKhac = { nganSach: () => ({ so: 0, tam: 0 }) }) => {
   const nhom = new THREE.Group();
   nhom.name = 'nguoi-choi-khac';
-  const ds = new Map<number, { g: THREE.Group; nv: NhanVat; ten: THREE.Sprite; tenChu: string; cau: THREE.Sprite | null; cauLuc: number; pha: number }>();
+  const ds = new Map<number, Ve>();
+  const qXe = new THREE.Quaternion();
+  const boThat = (v: Ve) => { if (!v.that) return; v.g.remove(v.that.nhom); v.that.huy(); v.that = null; };
+  const boXe = (v: Ve) => { if (!v.xe) return; v.g.remove(v.xe); v.xe = null; v.xeLoai = null; };
+  const huy = (v: Ve) => { boThat(v); boXe(v); v.khoi.huy(); boSprite(v.ten); if (v.cau) boSprite(v.cau); nhom.remove(v.g); };
+  const mocTg = (xe: THREE.Group, m: THREE.Vector3) => xe.localToWorld(m.clone());
   return {
     nhom,
-    capNhat(dt: number, khac: Map<number, NguoiKhac>, caoMat: (x: number, z: number) => number) {
-      for (const [id, v] of ds) if (!khac.has(id)) { nhom.remove(v.g); v.nv.huy(); ds.delete(id); }
+    capNhat(dt: number, khac: Map<number, NguoiKhac>, caoMat: (x: number, z: number) => number, toi?: { x: number; z: number }) {
+      for (const [id, v] of ds) if (!khac.has(id)) { huy(v); ds.delete(id); }
       for (const k of khac.values()) {
         if (Number.isNaN(k.x)) continue;
         let v = ds.get(k.id);
+        // Người đó vừa đổi nhân vật: dựng lại từ đầu.
+        if (v && (k.doiHinh ?? 0) !== v.doiHinh) { huy(v); ds.delete(k.id); v = undefined; }
         if (!v) {
-          const nv = dungNhanVat(chuanHoa(k.hinh));
+          const hoSo = hoSoNguoiKhac(k);
+          const khoi = dungNhanVat(hoSo);
           const g = new THREE.Group();
-          g.add(nv.nhom);
+          g.add(khoi.nhom);
           const ten = nhanChu(k.ten, 'rgba(15,23,42,0.75)');
           ten.position.y = 2.15;
           g.add(ten);
           nhom.add(g);
-          v = { g, nv, ten, tenChu: k.ten, cau: null, cauLuc: 0, pha: 0 };
+          v = {
+            g, khoi, that: null, hoSo, doiHinh: k.doiHinh ?? 0, xe: null, xeLoai: null, ten, tenChu: k.ten, cau: null, cauLuc: 0, pha: 0, kc: Infinity,
+            ngoi: { yen: new THREE.Vector3(), truoc: new THREE.Vector3(), trai: new THREE.Vector3(), len: new THREE.Vector3() },
+          };
           ds.set(k.id, v);
         }
-        if (v.tenChu !== k.ten) { v.g.remove(v.ten); v.ten = nhanChu(k.ten, 'rgba(15,23,42,0.75)'); v.ten.position.y = 2.15; v.g.add(v.ten); v.tenChu = k.ten; }
+        if (v.tenChu !== k.ten) { v.g.remove(v.ten); boSprite(v.ten); v.ten = nhanChu(k.ten, 'rgba(15,23,42,0.75)'); v.g.add(v.ten); v.tenChu = k.ten; }
         if (k.cau && k.cau.luc !== v.cauLuc) {
-          if (v.cau) v.g.remove(v.cau);
+          if (v.cau) { v.g.remove(v.cau); boSprite(v.cau); }
           const chu = cauMau()[k.cau.i] ?? '...';
           v.cau = nhanChu(chu, 'rgba(29,78,216,0.92)', 30);
-          v.cau.position.y = 2.6;
           v.g.add(v.cau);
           v.cauLuc = k.cau.luc;
         }
-        if (v.cau && Date.now() - v.cauLuc > 4000) { v.g.remove(v.cau); v.cau = null; }
+        if (v.cau && Date.now() - v.cauLuc > 4000) { v.g.remove(v.cau); boSprite(v.cau); v.cau = null; }
         v.g.position.set(k.x, caoMat(k.x, k.z), k.z);
-        v.g.rotation.y = k.h;
-        const di = k.tt === 'di' || k.tt === 'chay' || k.tt === 'chay-bo';
-        v.pha += dt * (k.tt === 'chay' ? 13 : 8.5) * (di ? 1 : 0);
-        v.nv.ngoiXe(k.pt !== 'di-bo');
-        v.nv.hoatAnh(v.pha, di ? 0.6 : 0, k.tt === 'boi');
+        v.kc = toi ? Math.hypot(k.x - toi.x, k.z - toi.z) : 0;
       }
+      // Mô hình thật cho người GẦN NHẤT trong ngân sách; mỗi khung dựng tối đa MỘT cái (nhân bản khung xương tốn vài mili giây).
+      const { so, tam } = tc.nganSach();
+      const theoKc = [...ds.entries()].sort((a, b) => a[1].kc - b[1].kc);
+      let daDung = false;
+      theoKc.forEach(([id, v], hang) => {
+        const k = khac.get(id);
+        if (!k) return;
+        const duocThat = Boolean(tc.taoThat) && hang < so && v.kc < tam;
+        // Trễ 20% ở mép tầm: người đứng ngay ranh không nhấp nháy giữa hai mức.
+        if (v.that && (hang >= so + 1 || v.kc > tam * 1.2)) boThat(v);
+        if (!v.that && duocThat && !daDung && tc.taoThat) { v.that = tc.taoThat(v.hoSo); if (v.that) { v.g.add(v.that.nhom); tc.khiDung?.(v.that.nhom); daDung = true; } }
+        // Xe: chỉ khi đang lái VÀ có mô hình xe thật.
+        const loai = (CAC_LOAI_XE as string[]).includes(k.pt) ? (k.pt as LoaiXe) : null;
+        if (v.xeLoai !== loai) {
+          boXe(v);
+          const mau = loai ? tc.boXe?.[loai] : undefined;
+          if (loai && mau) { v.xe = mau.tao(mauXeNguoiChoi(loai)); v.xeLoai = loai; v.g.add(v.xe); tc.khiDung?.(v.xe); }
+        }
+        const tt = trangThaiNguoiKhac(k.tt, k.pt);
+        const di = tt === 'di' || tt === 'chay';
+        v.pha += dt * (tt === 'chay' ? 13 : 8.5) * (di ? 1 : 0);
+        v.ten.position.y = v.xe ? 2.6 : 2.15;
+        if (v.cau) v.cau.position.y = v.ten.position.y + 0.45;
+        if (v.xe) v.xe.rotation.set(0, k.h, 0);
+        v.khoi.nhom.visible = !v.that;
+        if (v.that) {
+          v.that.nhom.rotation.set(0, k.h, 0);
+          v.that.nhom.position.set(0, 0, 0);
+          let ngoi: TuTheNgoi | null = null;
+          const moc = v.xe && v.xeLoai ? tc.boXe?.[v.xeLoai]?.moc : undefined;
+          if (v.xe && moc?.yen) {
+            v.g.updateMatrixWorld(true);
+            v.xe.getWorldQuaternion(qXe);
+            ngoi = v.ngoi;
+            ngoi.yen.copy(mocTg(v.xe, moc.yen));
+            ngoi.truoc.set(0, 0, -1).applyQuaternion(qXe); ngoi.trai.set(-1, 0, 0).applyQuaternion(qXe); ngoi.len?.set(0, 1, 0).applyQuaternion(qXe);
+            ngoi.tay = moc['tay-trai'] && moc['tay-phai'] ? { trai: mocTg(v.xe, moc['tay-trai']), phai: mocTg(v.xe, moc['tay-phai']) } : undefined;
+            ngoi.chan = moc['chan-trai'] && moc['chan-phai'] ? { trai: mocTg(v.xe, moc['chan-trai']), phai: mocTg(v.xe, moc['chan-phai']) } : undefined;
+          }
+          v.that.capNhat(dt, tt, ngoi);
+        } else {
+          v.khoi.nhom.rotation.y = k.h;
+          v.khoi.ngoiXe(k.pt !== 'di-bo');
+          v.khoi.hoatAnh(v.pha, di ? 0.6 : 0, k.tt === 'boi');
+        }
+      });
     },
     so: () => ds.size,
+    /** Số đo cho phép thử: bao nhiêu người đang là mô hình thật. */
+    soThat: () => [...ds.values()].filter((v) => v.that).length,
   };
 };

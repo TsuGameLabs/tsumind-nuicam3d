@@ -45,9 +45,12 @@ await chay({
     const p = await moi(DUONG(20), { kho: { ...KHO, 'ban-do-3d.hoat-canh-xe': '0' } });
     await chonMenu(p, '#doi-xe', 'Ô tô 7 chỗ') || await chonMenu(p, '#doi-xe', 'Ô tô');
     await doLai(p);
-    const a = await p.evaluate(() => window.__denXe());
-    kiem(a.che === 'tu-dong' && a.cuongDo > 0 && a.bong, 'tối, tự động: đèn chiếu bật, có đổ bóng (mức Vừa)', JSON.stringify(a));
+    // Đợt 5 P3: không còn "tự động" - mặc định TẮT, L lần một = cos (có bóng ở mức Vừa), lần hai = pha.
+    const a0 = await p.evaluate(() => window.__denXe());
+    kiem(a0.che === 'tat', 'mặc định tắt đèn', JSON.stringify(a0));
     await p.keyboard.press('KeyL'); await doLai(p);
+    const a = await p.evaluate(() => window.__denXe());
+    kiem(a.che === 'cos' && a.cuongDo > 0 && a.bong, 'L: đèn cos bật, có đổ bóng (mức Vừa)', JSON.stringify(a));
     await p.keyboard.press('KeyL'); await doLai(p);
     const b = await p.evaluate(() => window.__denXe());
     kiem(b.che === 'pha' && b.tam > a.tam * 2, 'L hai lần: đèn PHA, chiếu xa hơn', `${a.tam} -> ${b.tam} m`);

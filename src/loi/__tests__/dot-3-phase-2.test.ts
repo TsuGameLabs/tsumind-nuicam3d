@@ -73,7 +73,7 @@ describe('camera không xuyên tường', () => {
     expect(x).toBeLessThan(3);
   });
   it('mã nguồn: góc thứ ba thả tia từ nhân vật ra chỗ camera (vl.tia)', () => {
-    expect(readFileSync('src/main.ts', 'utf8')).toMatch(/kcCam = hopNv\.open \? muon : lamMuotKc\(kcCam, kcAnToan\(muon, vl\.tia\(vGoc, vTam, muon\)\), dt\);/);
+    expect(readFileSync('src/main.ts', 'utf8')).toMatch(/kcCam = (hopNv\.open|xemNv) \? muon : lamMuotKc\(kcCam, kcAnToan\(muon, vl\.tia\(vGoc, vTam, muon\)\), dt\);/);
     expect(readFileSync('src/loi/vat-ly.ts', 'utf8')).toContain('tia(o, h, xa) {');
   });
 });

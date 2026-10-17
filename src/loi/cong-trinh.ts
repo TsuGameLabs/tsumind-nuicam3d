@@ -108,3 +108,46 @@ export const trongKhuonVien = (c: ViTriCongTrinh, x: number, z: number, le = 0):
   const ngang = dx * k - dz * s;
   return Math.abs(ngang) <= KICH_CONG_TRINH[c.mau].rong / 2 + le && Math.abs(truoc) <= KICH_CONG_TRINH[c.mau].sau / 2 + le;
 };
+
+/**
+ * ĐỢT 5 P5 - KHÔNG LẤN LÒNG ĐƯỜNG / VỈA HÈ. Điểm lấy mẫu trên MẶT BẰNG một hình chữ nhật đã quay (lưới `chia` x `chia` + chu vi):
+ * bản cũ chỉ thử tâm + bốn góc nên đường chạy ngang GIỮA một cạnh dài (ngã ba, hẻm sau nhà) lọt qua. THUẦN.
+ */
+export const diemMatBang = (x: number, z: number, huong: number, rong: number, sau: number, chia = 4): Array<[number, number]> => {
+  const [s, c] = [Math.sin(huong), Math.cos(huong)];
+  const ra: Array<[number, number]> = [];
+  for (let i = 0; i <= chia; i += 1) for (let k = 0; k <= chia; k += 1) {
+    const lx = (i / chia - 0.5) * rong;
+    const lz = (k / chia - 0.5) * sau;
+    ra.push([x + lx * c + lz * s, z - lx * s + lz * c]);
+  }
+  return ra;
+};
+
+/**
+ * Đẩy một công trình (khuôn viên chữ nhật) RA KHỎI dải đường + vỉa hè: tìm điểm mặt bằng lấn sâu nhất, dời tâm theo hướng từ tim
+ * đường tới điểm đó đúng phần lấn + `le` m; lặp tối đa 12 lần (hai đường kẹp hai bên thì dừng ở chỗ lấn ít nhất). `lan(x, z)` trả
+ * phần lấn (m, > 0 = đang trên đường / hè) và điểm gần nhất trên tim đường, null = không lấn. THUẦN.
+ */
+export const luiKhoiDuong = (
+  c: { x: number; z: number; huong: number }, rong: number, sau: number,
+  lan: (x: number, z: number) => { sau: number; x: number; z: number } | null, le = 0.6,
+): { x: number; z: number; daDoi: number } => {
+  let { x, z } = c;
+  let daDoi = 0;
+  for (let lan0 = 0; lan0 < 12; lan0 += 1) {
+    let toi: { sau: number; px: number; pz: number; x: number; z: number } | null = null;
+    for (const [px, pz] of diemMatBang(x, z, c.huong, rong, sau)) {
+      const l = lan(px, pz);
+      if (l && l.sau > 0 && (!toi || l.sau > toi.sau)) toi = { sau: l.sau, px, pz, x: l.x, z: l.z };
+    }
+    if (!toi) break;
+    // Đẩy theo hướng từ tim đường tới TÂM công trình (không theo điểm lấn sâu nhất: điểm đó có thể nằm BÊN KIA tim đường - đẩy ngược).
+    const [dx, dz] = [x - toi.x, z - toi.z];
+    const d = Math.hypot(dx, dz);
+    const [ux, uz] = d > 1e-3 ? [dx / d, dz / d] : [-Math.sin(c.huong), -Math.cos(c.huong)];
+    x += ux * (toi.sau + le); z += uz * (toi.sau + le);
+    daDoi += toi.sau + le;
+  }
+  return { x, z, daDoi };
+};

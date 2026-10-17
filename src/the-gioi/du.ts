@@ -243,20 +243,24 @@ export const dungDu = (): Du3d => {
 
 /** CHONG CHÓNG TRE trên đầu khi bay tự do: mũ nhỏ + trục + hai cánh quay. Gốc ở đỉnh đầu, trục Y = hướng đỉnh đầu. */
 export const dungChongChong = (): { nhom: THREE.Group; quay: (dt: number) => void } => {
+  // Đợt 5 P3: chong chóng tre TO hơn (sải 0,7 m), đế + trục chắc, và ĐĨA MỜ khi quay nhanh (mắt người thấy cánh nhoè thành đĩa) -
+  // nhìn rõ là chong chóng đang kéo người lên.
   const nhom = new THREE.Group();
   nhom.name = 'chong-chong';
-  const mu = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.5 }));
-  const truc = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.12, 6), new THREE.MeshStandardMaterial({ color: '#475569' }));
-  truc.position.y = 0.12;
+  const mu = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.45 }));
+  const truc = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.014, 0.16, 8), new THREE.MeshStandardMaterial({ color: '#475569', metalness: 0.3, roughness: 0.4 }));
+  truc.position.y = 0.14;
   const canhQ = new THREE.Group();
-  canhQ.position.y = 0.18;
+  canhQ.position.y = 0.22;
   for (const [g, c] of [[0, '#ef4444'], [Math.PI, '#3b82f6']] as const) {
-    const l = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.008, 0.05), new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 }));
-    l.position.x = Math.cos(g) * 0.12;
-    l.rotation.x = g === 0 ? 0.25 : -0.25;
+    const l = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.01, 0.07), new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 }));
+    l.position.x = Math.cos(g) * 0.18;
+    l.rotation.x = g === 0 ? 0.28 : -0.28;
     canhQ.add(l);
   }
-  nhom.add(mu, truc, canhQ);
+  const dia = new THREE.Mesh(new THREE.CircleGeometry(0.36, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#cbd5e1', transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }));
+  dia.position.y = 0.22;
+  nhom.add(mu, truc, canhQ, dia);
   nhom.visible = false;
-  return { nhom, quay: (dt) => { canhQ.rotation.y += dt * 28; } };
+  return { nhom, quay: (dt) => { canhQ.rotation.y += dt * 34; } };
 };

@@ -200,8 +200,9 @@ tools/geo/dung-anh-ve-tinh.mjs  Sentinel-2 -> public/data/ve-tinh.webp
 tools/geo/dung-osm.mjs          OSM -> public/data/nuoc.json + poi.json
 src/loi/                        lõi thuần: dia-hinh, ranh-gioi, nuoc, poi, chat-luong, vat-ly (+ __tests__)
 src/the-gioi/                   three.js: cảnh, địa hình chia ô, mặt hồ, cột mốc địa danh, nhân vật tạm
-src/ban-do-nho.ts               bản đồ nhỏ (canvas 2D)
-src/dieu-khien.ts, src/main.ts  điều khiển + vòng lặp
+src/giao-dien/                  HUD, hộp thoại, bản đồ nhỏ (ban-do-nho.ts), album, chế độ ảnh / phim
+src/dieu-khien/, src/am-thanh/  điều khiển (bàn phím chống bộ gõ, cảm ứng) / âm thanh; src/main.ts vòng lặp
+docs/ke-hoach/                  kế hoạch các đợt (mới nhất KE_HOACH_DOT_5.md); CLAUDE.md / AGENTS*.md = luật cho agent
 index.html / tham-quan.html     trang giới thiệu tĩnh / trang tham quan
 assets/_placeholder/            tài nguyên TẠM (mục 1.3) - hiện trống, nhân vật tạm dựng bằng mã
 ```

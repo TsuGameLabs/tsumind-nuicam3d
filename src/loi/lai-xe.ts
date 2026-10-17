@@ -32,13 +32,22 @@ export const thamSoXe = (loai: LoaiXe): ThamSoXe => {
 };
 
 export interface TrangThaiXe { huong: number; toc: number; lai: number }
-export interface VaoXe { /** -1 (lùi) .. 1 (tiến). */ ga: number; /** -1 (phải) .. 1 (trái). */ lai: number; nhanh: boolean; phanhTay: boolean }
+export interface VaoXe {
+  /** -1 (lùi) .. 1 (tiến). */ ga: number; /** -1 (phải) .. 1 (trái). */ lai: number; nhanh: boolean; phanhTay: boolean;
+  /** Đợt 5 P3: hệ số tăng tốc của loại xe (mặc định `HE_SO_NHANH`). */ heSoNhanh?: number;
+  /** Đợt 5 P3: trần tốc độ khi tiến (m/s) - giới hạn theo biển. */ tran?: number | null;
+  /** Đợt 5 P3: tốc độ GIỮ (cruise, m/s) - nhả ga thì xe về / đứng ở tốc độ này thay vì trôi chậm dần. */ giu?: number | null;
+}
 
 const tien = (tu: number, toi: number, buoc: number): number => (Math.abs(toi - tu) <= buoc ? toi : tu + Math.sign(toi - tu) * buoc);
 
 export const buocXe = (tt: TrangThaiXe, vao: VaoXe, dt: number, ts: ThamSoXe): TrangThaiXe => {
   const ga = Math.max(-1, Math.min(1, vao.ga));
-  const dich = vao.phanhTay ? 0 : ga > 0.05 ? ts.tocToiDa * (vao.nhanh ? HE_SO_NHANH : 1) * ga : ga < -0.05 ? ts.tocLui * ga : 0;
+  const tran = vao.tran ?? Infinity;
+  const dich = vao.phanhTay ? 0
+    : ga > 0.05 ? Math.min(tran, Math.max(ts.tocToiDa * (vao.nhanh ? vao.heSoNhanh ?? HE_SO_NHANH : 1) * ga, vao.giu ?? 0))
+      : ga < -0.05 ? ts.tocLui * ga
+        : vao.giu ? Math.min(tran, vao.giu) : 0;
   // Đang chạy một chiều mà đòi chiều kia (hoặc phanh tay) = PHANH; nhả ga = trôi chậm dần; còn lại = tăng tốc.
   const nguoc = tt.toc !== 0 && dich !== 0 && Math.sign(dich) !== Math.sign(tt.toc);
   const nhip = vao.phanhTay || nguoc ? ts.phanh : dich === 0 ? ts.thaGa : Math.abs(dich) < Math.abs(tt.toc) ? ts.thaGa : ts.giaToc;
@@ -53,7 +62,9 @@ export const buocXe = (tt: TrangThaiXe, vao: VaoXe, dt: number, ts: ThamSoXe): T
 
 /** Góc nghiêng thân xe hai bánh khi vào cua (rad, dương = nghiêng trái), tối đa ~26 độ. */
 export const nghiengXe = (tt: TrangThaiXe, ts: ThamSoXe): number =>
-  (ts.haiBanh ? Math.max(-0.45, Math.min(0.45, Math.atan((tt.toc * tt.toc * Math.tan(tt.lai)) / (ts.truc * 9.8)))) : 0);
+  // Đợt 5 P2: LÙI thì không nghiêng - người dắt / chống chân lùi xe giữ xe thẳng (bản cũ dùng toc² nên lùi cũng nghiêng, thân người
+  // ngả hẳn sang một bên khi vừa lùi vừa bẻ lái).
+  (ts.haiBanh && tt.toc > 0 ? Math.max(-0.45, Math.min(0.45, Math.atan((tt.toc * tt.toc * Math.tan(tt.lai)) / (ts.truc * 9.8)))) : 0);
 
 /** Xoay góc `tu` về `toi` theo đường ngắn nhất, tỉ lệ `k` (0..1). */
 export const tronGoc = (tu: number, toi: number, k: number): number => {

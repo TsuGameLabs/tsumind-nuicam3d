@@ -26,14 +26,17 @@ export const tenPhong = (x: number, z: number): string => `o${Math.floor(x / O_P
 
 export interface TinVaoTri { t: 'vt'; x: number; z: number; h: number; tt: string; pt: string }
 export interface TinCau { t: 'cau'; i: number }
-export type TinVao = TinVaoTri | TinCau | { t: 'chao'; ten: string; hinh: unknown; ve?: string };
+/** Đợt 5 P4: `maNv` = mã chia sẻ nhân vật v2 (`NC2.<base64url>.<kiểm>`) - người khác dựng ĐÚNG nhân vật đã tạo (mô hình thật). */
+export type TinVao = TinVaoTri | TinCau | { t: 'chao'; ten: string; hinh: unknown; ve?: string; maNv?: string } | { t: 'hinh'; hinh: unknown; maNv?: string };
+/** Mã nhân vật hợp lệ (cùng dạng `docMaChiaSe` của trò chơi kiểm); sai dạng thì bỏ - máy nhận dựng hình theo `hinh` v1. THUẦN. */
+export const locMaNv = (v: unknown): string | undefined => (typeof v === 'string' && /^NC2\.[A-Za-z0-9_-]{8,1400}\.[0-9a-z]{4}$/.test(v) ? v : undefined);
 
 const so = (v: unknown, lo: number, hi: number): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v : null);
 const chuoi = (v: unknown, max: number): string | null => (typeof v === 'string' && v.length <= max && /^[a-z0-9-]*$/.test(v) ? v : null);
 
 /** Kiểm một tin từ trình duyệt: sai kiểu / ngoài khoảng thì bỏ. THUẦN. */
 export const kiemTin = (tho: string): TinVao | null => {
-  if (tho.length > 2000) return null;
+  if (tho.length > 3600) return null; // đợt 5 P4: tin chào mang thêm mã nhân vật v2 (<= ~1.4 kB)
   let o: Record<string, unknown>;
   try { o = JSON.parse(tho); } catch { return null; }
   if (o.t === 'vt') {
@@ -43,7 +46,11 @@ export const kiemTin = (tho: string): TinVao | null => {
   }
   if (o.t === 'cau') { const i = so(o.i, 0, 29); return i === null ? null : { t: 'cau', i: Math.floor(i) }; }
   // `ve`: vé phòng do Worker API cấp (đợt 4 Phase G3) - chuỗi base64url, phòng tự giải / kiểm.
-  if (o.t === 'chao' && typeof o.ten === 'string') return { t: 'chao', ten: o.ten, hinh: o.hinh, ...(typeof o.ve === 'string' && o.ve.length <= 600 ? { ve: o.ve } : {}) };
+  if (o.t === 'chao' && typeof o.ten === 'string') {
+    const maNv = locMaNv(o.maNv);
+    return { t: 'chao', ten: o.ten, hinh: o.hinh, ...(typeof o.ve === 'string' && o.ve.length <= 600 ? { ve: o.ve } : {}), ...(maNv ? { maNv } : {}) };
+  }
+  if (o.t === 'hinh') { const maNv = locMaNv(o.maNv); return { t: 'hinh', hinh: o.hinh, ...(maNv ? { maNv } : {}) }; }
   return null;
 };
 

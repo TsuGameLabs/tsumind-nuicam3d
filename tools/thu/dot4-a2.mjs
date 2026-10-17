@@ -19,7 +19,7 @@ await chay({
     const p = await moi(DUONG, { kho: KHO, ...DT });
     const goc = await tam(p, '[data-can]');
     await p.evaluate(() => document.querySelector('#mo-cai-dat').click());
-    await moThe(p, 'nut-cam-ung');
+    await moThe(p, 'dieu-khien');
     kiem(await p.evaluate(() => document.querySelectorAll('#minh-hoa-nut circle').length >= 3), 'thẻ Nút cảm ứng có hình minh hoạ');
     await p.click('#mo-chinh-nut');
     kiem(await p.evaluate(() => !document.querySelector('#cai-dat').open && Boolean(document.querySelector('#chinh-nut-bang'))), 'vào màn chỉnh: hộp Cài đặt đóng, bảng chỉnh hiện');
@@ -44,7 +44,7 @@ await chay({
     const lai = await tam(p, '[data-can]');
     kiem(Math.hypot(lai.x - to.x, lai.y - to.y) < 4 && Math.abs(lai.w - to.w) < 3, 'nạp lại: đúng chỗ, đúng cỡ', `lệch ${Math.round(Math.hypot(lai.x - to.x, lai.y - to.y))} px`);
     await p.evaluate(() => document.querySelector('#mo-cai-dat').click());
-    await moThe(p, 'nut-cam-ung');
+    await moThe(p, 'dieu-khien');
     await p.click('#khoi-phuc-nut');
     const ve = await tam(p, '[data-can]');
     kiem(Math.hypot(ve.x - goc.x, ve.y - goc.y) < 4, 'Khôi phục mặc định: về chỗ cũ');

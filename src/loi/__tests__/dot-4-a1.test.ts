@@ -105,10 +105,11 @@ describe('Dáng người và Cài đặt dạng thẻ', () => {
     expect(TU_DIEN_EN['Ú']).toBeTruthy();
     for (const f of ['src/loi/nhan-vat.ts', 'src/loi/ngon-ngu.ts', 'tham-quan.html', 'src/main.ts']) expect(readFileSync(f, 'utf8')).not.toContain('Đậm');
   });
-  it('9 thẻ: mỗi thẻ trỏ đúng một bảng, chỉ bảng đầu hiện, đúng vai trò ARIA', () => {
+  // Đợt 5 P6: thẻ "Nút cảm ứng" gộp vào thẻ "Điều khiển" (người dùng 17/10) - còn 8 thẻ.
+  it('8 thẻ: mỗi thẻ trỏ đúng một bảng, chỉ bảng đầu hiện, đúng vai trò ARIA', () => {
     const html = readFileSync('tham-quan.html', 'utf8');
     const the = [...html.matchAll(/<button type="button" role="tab" id="(cd-the-[a-z-]+)" aria-controls="(cd-o-[a-z-]+)" aria-selected="(true|false)"/g)];
-    expect(the).toHaveLength(9);
+    expect(the).toHaveLength(8);
     expect(the.filter((m) => m[3] === 'true')).toHaveLength(1);
     for (const [, id, bang] of the) {
       const o = html.match(new RegExp(`<section role="tabpanel" id="${bang}" aria-labelledby="${id}"( hidden)?>`));

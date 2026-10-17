@@ -103,7 +103,11 @@ export interface TuTheNgoi {
 export interface NhanVatThat {
   nhom: THREE.Group;
   /** `ngoi`: đang ngồi xe có mốc - sau hoạt ảnh `ngoi`, dời cả người cho xương chậu vào yên rồi đặt tay, chân bằng IK. */
-  capNhat: (dt: number, trangThai: TrangThaiNv, ngoi?: TuTheNgoi | null) => void;
+  /**
+   * `bayDung` (đợt 5 P3, 0..1): dáng BAY TỰ DO thẳng đứng - chân trái co lên (đùi gần ngang, cẳng chân buông), chân phải duỗi hơi lùi,
+   * hai tay dang nhẹ giữ thăng bằng; chong chóng trên đầu kéo người lên. Áp SAU bộ trộn, ghi vào `daChinh` (không cộng dồn).
+   */
+  capNhat: (dt: number, trangThai: TrangThaiNv, ngoi?: TuTheNgoi | null, bayDung?: number) => void;
   /** Vị trí THẾ GIỚI của vài khớp - cho phép thử trình duyệt đo tay có trên tay lái, xương chậu có trên yên không. */
   soDo: () => Record<'vai' | 'dau' | 'chau' | 'tayTrai' | 'tayPhai' | 'chanTrai' | 'chanPhai', THREE.Vector3 | null>;
   /**
@@ -261,6 +265,7 @@ export const napBoNhanVat = (): BoNhanVat => {
       const [vVai, vVai2, vDich] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
       const [vChau, cuc] = [new THREE.Vector3(), new THREE.Vector3()];
       const LEN = new THREE.Vector3(0, 1, 0);
+      const [qThan, vTraiThan, vTruocThan] = [new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3()];
       /** Xương đã bị chỉnh tay ở khung trước + giá trị hoạt ảnh của nó (trả lại trước khi cập nhật bộ trộn). */
       const daChinh: Array<[THREE.Object3D, THREE.Quaternion]> = [];
       const xuongDau = xuong.get('head');
@@ -292,7 +297,7 @@ export const napBoNhanVat = (): BoNhanVat => {
       for (const ten of ['head', 'spine_03']) { const q0 = soVoiThan(ten); if (q0) nghi.set(ten, q0); }
       return {
         nhom,
-        capNhat(dt, trangThai, ngoi) {
+        capNhat(dt, trangThai, ngoi, bayDung = 0) {
           // ⚠️ GỐC RỄ "đầu ngước lên trời / quay ngược ra sau / thân bẻ cong / tay run khi ngồi xe" (tìm ra 13/10/2026, đợt 2 Phase 4):
           // bộ trộn hoạt ảnh của three.js CHỈ ghi lại một thuộc tính khi giá trị hoạt ảnh của nó ĐỔI so với khung trước. Hoạt ảnh `ngoi`
           // gần như đứng yên (cổ, đầu, tay là hằng số) nên các xương đó không được ghi lại - phép ngả lưng / ngửa cổ / IK của khung
@@ -316,6 +321,25 @@ export const napBoNhanVat = (): BoNhanVat => {
           }
           // Đầu thu về một điểm ở góc nhìn thứ nhất: đặt lại MỖI khung hình (bộ trộn có thể ghi đè co giãn khi đổi hoạt ảnh).
           if (xuongDau) xuongDau.scale.setScalar(dauAn ? 0.001 : 1);
+          if (bayDung > 0 && !ngoi) {
+            // Trục của THÂN (nhân vật nhìn -Z, trái là -X): xoay quanh trục trái góc ÂM = đưa ra TRƯỚC, góc DƯƠNG = ra sau.
+            nhom.updateMatrixWorld(true);
+            nhom.getWorldQuaternion(qThan);
+            vTraiThan.set(-1, 0, 0).applyQuaternion(qThan);
+            vTruocThan.set(0, 0, -1).applyQuaternion(qThan);
+            const [dT, cT] = CHAN.trai;
+            const [dP, cP] = CHAN.phai;
+            const [vT] = TAY.trai;
+            const [vP] = TAY.phai;
+            for (const x of [dT, cT, dP, cP, vT, vP]) if (x && !daChinh.some(([y]) => y === x)) daChinh.push([x, x.quaternion.clone()]);
+            const k = Math.min(1, bayDung);
+            if (dT) xoayQuanhTruc(dT, vTraiThan, -1.25 * k);
+            if (cT) xoayQuanhTruc(cT, vTraiThan, 1.55 * k);
+            if (dP) xoayQuanhTruc(dP, vTraiThan, 0.1 * k);
+            if (cP) xoayQuanhTruc(cP, vTraiThan, 0.18 * k);
+            if (vT) xoayQuanhTruc(vT, vTruocThan, 0.32 * k);
+            if (vP) xoayQuanhTruc(vP, vTruocThan, -0.32 * k);
+          }
           if (!ngoi || !chau) return;
           for (const x of [lung, co, ...TAY.trai, ...TAY.phai, ...CHAN.trai, ...CHAN.phai]) if (x) daChinh.push([x, x.quaternion.clone()]);
           // Xương chậu vào yên: dời CẢ nhóm (vị trí nhóm được nơi gọi đặt lại mỗi khung hình nên không cộng dồn).
@@ -366,6 +390,10 @@ export const napBoNhanVat = (): BoNhanVat => {
           const dauX = xuong.get('head');
           if (ngoi.quayDau && dauX) {
             const coX = xuong.get('neck01') ?? xuong.get('neck_01') ?? xuong.get('neck');
+            // ⚠️ Đợt 5 P2 - GỐC RỄ "lùi xe thì đầu xoay tròn": xương đầu (và cổ nếu khác `co`) bị xoay MỖI KHUNG nhưng không vào
+            // `daChinh` nên không được trả về tư thế hoạt ảnh - góc ngoái cộng dồn 0,6 rad mỗi khung, đầu quay vòng. Cùng lớp lỗi đã sửa
+            // 13/10 cho cổ / lưng: mọi xương chỉnh tay PHẢI ghi vào `daChinh` trước khi xoay.
+            for (const x of [coX, dauX]) if (x && !daChinh.some(([y]) => y === x)) daChinh.push([x, x.quaternion.clone()]);
             if (coX) xoayQuanhTruc(coX, ngoi.len ?? LEN, -ngoi.quayDau * 0.45);
             xoayQuanhTruc(dauX, ngoi.len ?? LEN, -ngoi.quayDau * (coX ? 0.55 : 1));
           }

@@ -4,14 +4,17 @@
  */
 import { KICH_XE, laHaiBanh, type LoaiXe } from './phuong-tien';
 
-// ---- Đèn: phím L (hoặc nút "Đèn" khi lái trên màn cảm ứng) đổi lần lượt tự động -> cos -> pha -> tự động.
-export type CheDoDen = 'tu-dong' | 'cos' | 'pha';
-export const THU_TU_DEN: CheDoDen[] = ['tu-dong', 'cos', 'pha'];
-export const NHAN_DEN: Record<CheDoDen, string> = { 'tu-dong': 'Đèn tự động', cos: 'Đèn cos', pha: 'Đèn pha' };
+// ---- Đèn: phím L (hoặc nút "Đèn" khi lái trên màn cảm ứng) đổi lần lượt TẮT -> cos -> pha -> tắt. Đợt 5 P3 bỏ "Đèn tự động":
+// xe thật không tự bật đèn theo giờ - người lái bật, trò chơi nhắc một lần khi trời tối mà đèn còn tắt.
+export type CheDoDen = 'tat' | 'cos' | 'pha';
+export const THU_TU_DEN: CheDoDen[] = ['tat', 'cos', 'pha'];
+export const NHAN_DEN: Record<CheDoDen, string> = { tat: 'Tắt đèn', cos: 'Đèn cos', pha: 'Đèn pha' };
 export const denKeTiep = (c: CheDoDen): CheDoDen => THU_TU_DEN[(THU_TU_DEN.indexOf(c) + 1) % THU_TU_DEN.length];
-/** Đèn đang bật không (tự động = theo giờ tối) và đang chiếu xa không (giữ phím L = nháy pha). */
-export const trangThaiDen = (c: CheDoDen, laToi: boolean, nhayPha = false): { bat: boolean; pha: boolean } => {
-  const bat = c !== 'tu-dong' || laToi || nhayPha;
+/** Đọc chế độ đã lưu - giá trị cũ `tu-dong` (đợt 4) và mọi giá trị lạ thành `tat`. */
+export const docCheDoDen = (v: unknown): CheDoDen => (THU_TU_DEN.includes(v as CheDoDen) ? (v as CheDoDen) : 'tat');
+/** Đèn đang bật không và đang chiếu xa không (giữ phím L = nháy pha, sáng cả khi đèn đang tắt). */
+export const trangThaiDen = (c: CheDoDen, nhayPha = false): { bat: boolean; pha: boolean } => {
+  const bat = c !== 'tat' || nhayPha;
   return { bat, pha: bat && (c === 'pha' || nhayPha) };
 };
 /** Thông số đèn chiếu (SpotLight) của xe người chơi: cos soi gần, chúc xuống; pha xa, hẹp, sáng hơn. */
@@ -20,9 +23,14 @@ export const THONG_SO_DEN = {
   pha: { cuongDo: 150, tam: 120, goc: 0.36, nhinXa: 45 },
 } as const;
 
-/** Xe đang PHANH (đèn hậu sáng mạnh): phanh tay / chân phanh, hoặc đạp ngược chiều đang chạy. */
+/**
+ * Đèn hậu SÁNG MẠNH (đợt 5 P3): phanh tay / chân phanh / phím cách (kể cả khi xe đã đứng), đạp ngược chiều đang chạy, và SUỐT lúc
+ * LÙI (giữ phím lùi hoặc xe còn đang lùi). Sáng liên tục cho tới khi nhả - bản cũ chỉ sáng lúc đảo chiều nên lùi bình thường tối om.
+ */
 export const dangPhanh = (s: { phanhTay: boolean; ga: number; toc: number }): boolean =>
-  s.phanhTay || (s.ga < -0.1 && s.toc > 0.4) || (s.ga > 0.1 && s.toc < -0.4);
+  s.phanhTay || s.ga < -0.1 || s.toc < -0.05 || (s.ga > 0.1 && s.toc < -0.4);
+/** Đèn LÙI (trắng): đang lùi hoặc đang giữ phím lùi khi xe gần như đứng yên. */
+export const dangLui = (s: { ga: number; toc: number }): boolean => s.toc < -0.05 || (s.ga < -0.1 && s.toc < 0.4);
 
 // ---- Gọi xe: xe xuất hiện từ PHÍA SAU người chơi, chạy tới đỗ bên phải người, người đi bộ tới cửa (bên trái xe) rồi lên.
 export const QUANG_GOI = 28; // xe xuất hiện cách điểm đỗ (m), phía sau người chơi

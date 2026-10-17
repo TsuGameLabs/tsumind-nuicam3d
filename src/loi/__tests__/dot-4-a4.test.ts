@@ -56,11 +56,12 @@ describe('cánh dù ram-air (mô hình, kiểm bằng nguồn - module three.js 
     for (const h of ["hang: 'A'", "hang: 'B'", "hang: 'C'", "hang: 'P'"]) expect(ma).toContain(h);
     expect(ma).toContain('treo.tayTrai');
   });
-  it('main.ts: thân bay nằm NGANG (không còn xoay theo hướng nhìn), chong chóng, dù vẽ sau khi đặt tư thế', () => {
+  // Đợt 5 P3 (người dùng 17/10): dáng bay đổi từ NẰM NGANG sang THẲNG ĐỨNG co một chân - kiểm ở dot-5-p3-p4.test.ts.
+  it('main.ts: thân bay không còn xoay dọc theo hướng nhìn, chong chóng, dù vẽ sau khi đặt tư thế', () => {
     const m = readFileSync('src/main.ts', 'utf8');
     expect(m).not.toContain('addScaledVector(vBay, -cauHinhNv.cao * 1.0)');
-    expect(m).toContain('addScaledVector(vBay, -cauHinhNv.cao * 0.5)');
+    expect(m).toContain('nvThat.nhom.rotation.set(nghiengBay[0], dk.xoay, nghiengBay[1]);');
     expect(m).toContain('chongChong.quay(dt)');
-    expect(m.indexOf('du3d.dat(hienDu')).toBeGreaterThan(m.indexOf('nvThat.capNhat(dt, tt, ngoi)'));
+    expect(m.indexOf('du3d.dat(hienDu')).toBeGreaterThan(m.indexOf('nvThat.capNhat(dt, tt, ngoi'));
   });
 });

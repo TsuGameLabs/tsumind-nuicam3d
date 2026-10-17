@@ -482,3 +482,26 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 #bang-phim button { min-height: 2.1rem; padding: 0.3rem 0.6rem; margin: 0.15rem 0.2rem 0.15rem 0; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit; cursor: pointer; }
 #bang-phim video { width: 100%; margin-top: 0.4rem; border-radius: var(--bo-nho); }
 #bang-phim [hidden] { display: none !important; }
+
+/* Đợt 5 P3: đồng hồ tốc độ chạm được (giữ tốc độ), biển tốc độ tối đa của đoạn đường, nút + / - khi đang giữ. */
+#dong-ho-toc { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#dong-ho-toc .dht-bien { position: absolute; right: -0.55rem; top: -0.35rem; width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #111827; border: 0.28rem solid #dc2626; font: 800 0.78rem/1 system-ui, sans-serif; box-shadow: 0 1px 4px rgb(0 0 0 / 0.45); }
+#dong-ho-toc .dht-giu { position: absolute; left: 0; right: 0; top: 88%; text-align: center; font: 700 0.62rem/1 system-ui, sans-serif; color: #4ade80; text-shadow: 0 1px 2px #000; white-space: nowrap; }
+#dong-ho-toc .dht-nac { display: none; position: absolute; top: 38%; width: 1.7rem; height: 1.7rem; border-radius: 50%; border: 1px solid rgb(248 250 252 / 0.7); background: rgb(15 23 42 / 0.7); color: #f8fafc; font: 800 1rem/1 system-ui, sans-serif; cursor: pointer; }
+#dong-ho-toc .dht-nac#dht-tru { left: -2rem; }
+#dong-ho-toc .dht-nac#dht-cong { right: -2rem; }
+#dong-ho-toc.dang-giu .dht-nac { display: block; }
+#dong-ho-toc.dang-giu .dht-vanh { stroke: #4ade80; }
+#vung.cham #dong-ho-toc .dht-bien { width: 1.7rem; height: 1.7rem; font-size: 0.66rem; border-width: 0.22rem; }
+
+/* ---- Đợt 5 P6-P7: khung hội thoại CSKV có nền / viền / bóng; bảng địa danh lên cột giữa ở màn hẹp; hộp xem ảnh Album. */
+#lop-giao-dien #hoi-thoai { pointer-events: auto; }
+#hoi-thoai { box-sizing: border-box; width: min(28rem, 100%); padding: 0.7rem 0.9rem 0.55rem; border-radius: var(--bo); background: rgb(15 23 42 / 0.92); color: var(--chu); border: 1px solid rgb(250 204 21 / 0.55); border-left: 4px solid #facc15; box-shadow: var(--bong), var(--vien-sang); }
+#hoi-thoai #hoi-thoai-chu { line-height: 1.45; }
+#hoi-thoai .hang-nut { margin: 0.3rem 0 0 !important; display: flex; gap: 0.4rem; justify-content: flex-end; }
+#cot-giua > #dia-danh { width: min(24rem, 100%); max-height: min(46vh, 22rem); z-index: 3; }
+#cot-giua:has(> #dia-danh:not([hidden])) > #nhan-thu { display: none; }
+#xem-anh { width: min(64rem, 96vw); width: min(64rem, 96cqw); padding: 0.6rem; }
+#xem-anh-img { display: block; width: 100%; max-height: 78vh; max-height: 78cqh; object-fit: contain; border-radius: var(--bo-nho); background: #000; }
+#xem-anh-dong { position: absolute; top: 0.4rem; right: 0.4rem; z-index: 1; width: 2.4rem; height: 2.4rem; padding: 0; display: grid; place-items: center; border-radius: 50%; background: rgb(15 23 42 / 0.82); color: #fff; border: 1px solid rgb(248 250 252 / 0.6); box-shadow: var(--bong); cursor: pointer; }
+#xem-anh .hang-nut { margin: 0.5rem 0 0 !important; display: flex; justify-content: center; }
