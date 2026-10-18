@@ -24,7 +24,8 @@ export interface Du3d {
   nhom: THREE.Group;
   day: THREE.LineSegments;
   /** `t` = giây kể từ lúc bung; `lai` = -1..1 (trái / phải); `quat` = đang ga (động cơ). `treo` = điểm tay / vai THẬT (thế giới). */
-  dat: (hien: boolean, loai: LoaiDu, t: number, lai: number, quat: boolean, treo: DiemTreo | null, tg: number) => void;
+  /** `nghieng` (rad, âm = chúi về trước): thân người đang nghiêng - động cơ đeo lưng nghiêng THEO lưng (đợt 8 P4, Y17). */
+  dat: (hien: boolean, loai: LoaiDu, t: number, lai: number, quat: boolean, treo: DiemTreo | null, tg: number, nghieng?: number) => void;
 }
 
 /** Một điểm trên cánh: `u` 0..1 theo sải (trái -> phải), `v` 0..1 theo dây cung (mép trước -> mép sau), `mat` +1 trên / -1 dưới. */
@@ -188,7 +189,7 @@ export const dungDu = (): Du3d => {
   return {
     nhom,
     day,
-    dat(hien, loai, t, lai, quat, treo, tg) {
+    dat(hien, loai, t, lai, quat, treo, tg, nghieng = 0) {
       const coCanh = loai !== 'phan-luc';
       nhom.visible = hien;
       day.visible = hien && coCanh && treo !== null;
@@ -205,14 +206,16 @@ export const dungDu = (): Du3d => {
       vom.position.set(0, 1.35 * (1 - e), 0.25 * (1 - e));
       // Nghiêng theo hướng lái (người + dù cùng nghiêng), lắc nhẹ theo gió.
       nhom.rotation.z = -lai * 0.32 + Math.sin(tg * 1.3) * 0.03;
-      nhom.rotation.x = Math.sin(tg * 0.9) * 0.025;
+      nhom.rotation.order = 'YXZ';
+      nhom.rotation.x = Math.sin(tg * 0.9) * 0.025 + (loai === 'phan-luc' ? nghieng : 0);
       vom.rotation.z = lai * 0.06;
       if (loai === 'dong-co') {
         dongCo.nhom.position.set(0, 1.05, 0.34);
         dongCo.quat.rotation.z += quat ? 1 : 0.4;
       }
       if (loai === 'phan-luc') {
-        phanLuc.nhom.position.set(0, 1.12, 0.2);
+        // SAU LƯNG (mặt trước nhân vật là -Z): áp sát lưng, ngang bả vai.
+        phanLuc.nhom.position.set(0, 1.2, 0.27);
         for (const l of phanLuc.lua) l.scale.y = (quat ? 1.3 : 0.7) + Math.sin(tg * 40 + l.position.x * 9) * 0.15;
       }
       if (!day.visible || !treo) return;

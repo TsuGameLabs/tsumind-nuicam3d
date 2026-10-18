@@ -23,7 +23,7 @@ const phang = { caoTai: () => 5, docTai: () => 0.5, cam: () => false };
 
 describe('Phase 5 - động tác tại chỗ', () => {
   it('bảy động tác; ngắm sao nằm ngửa, thiền ngồi đất, nhảy dây nảy', () => {
-    expect(DONG_TAC.map((d) => d.ma)).toEqual(['ngam-sao', 'vo', 'nhay-mua', 'nhay-day', 'the-duc', 'yoga', 'thien']);
+    expect(DONG_TAC.map((d) => d.ma)).toEqual(['ngam-sao', 'vo', 'nhay-mua', 'nhay-day', 'the-duc', 'yoga', 'thien', 'nam', 'bo']);
     expect(datThan(tuTheCua('ngam-sao'), 1.7, 0).xoayX).toBeCloseTo(Math.PI / 2);
     expect(datThan(tuTheCua('thien'), 1.7, 0).nangY).toBeLessThan(-0.6);
     expect(datThan('nhay-day', 1.7, Math.PI / 2).nangY).toBeCloseTo(0.11);

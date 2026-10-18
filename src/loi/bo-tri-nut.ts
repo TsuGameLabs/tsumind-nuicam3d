@@ -70,9 +70,9 @@ export const kieuNut = (v: ViTriNut): Record<string, string> => ({
 });
 
 // ---- Nút theo ngữ cảnh: hai nút tròn bên phải đổi nghĩa theo trạng thái người chơi.
-export type ViecNut = 'chay' | 'chay-nhanh' | 'nhay' | 'coi' | 'tha-du' | 'dap-dat' | 'den';
+export type ViecNut = 'chay' | 'chay-nhanh' | 'nhay' | 'coi' | 'tha-du' | 'dap-dat' | 'den' | 'tang-toc';
 export const NHAN_VIEC: Record<ViecNut, string> = {
-  chay: 'Chạy', 'chay-nhanh': 'Chạy nhanh', nhay: 'Nhảy', coi: 'Còi', 'tha-du': 'Thả dù', 'dap-dat': 'Đáp đất ngay', den: 'Đèn cos/pha',
+  chay: 'Chạy', 'chay-nhanh': 'Chạy nhanh', nhay: 'Nhảy', coi: 'Còi', 'tha-du': 'Thả dù', 'dap-dat': 'Đáp đất ngay', den: 'Đèn cos/pha', 'tang-toc': 'Tăng tốc',
 };
 
 /**
@@ -82,6 +82,7 @@ export const NHAN_VIEC: Record<ViecNut, string> = {
 export const nutNguCanh = (s: { lai: boolean; bay: boolean; du: boolean }): { tren: ViecNut | null; duoi: ViecNut | null } => {
   if (s.du) return { tren: null, duoi: 'dap-dat' };
   if (s.bay) return { tren: 'tha-du', duoi: 'dap-dat' };
-  if (s.lai) return { tren: 'den', duoi: null };
+  // Đợt 8 P4 (Y19): lái xe - nút dưới thành TĂNG TỐC (giữ) trên mọi màn cảm ứng.
+  if (s.lai) return { tren: 'den', duoi: 'tang-toc' };
   return { tren: 'chay', duoi: 'nhay' };
 };

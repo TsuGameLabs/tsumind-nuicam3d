@@ -28,12 +28,12 @@ export interface TrangThaiDieuKhien {
 
 /**
  * Kiểu điều khiển thứ hai khi lái xe trên màn cảm ứng: nút mũi tên tiến / lùi / trái / phải + chân ga / chân phanh. Các nút đang
- * giữ -> đầu vào lái. Ga = tiến + nhanh; phanh = phanh tay. THUẦN.
+ * giữ -> đầu vào lái. Ga = tiến; TĂNG TỐC (đợt 8 P4) = tiến + nhanh; phanh = phanh tay. THUẦN.
  */
 export const docNutLai = (giu: ReadonlySet<string>): { ngang: number; doc: number; chay: boolean; phanh: boolean } => ({
   ngang: (giu.has('phai') ? 1 : 0) - (giu.has('trai') ? 1 : 0),
-  doc: (giu.has('tien') || giu.has('ga') ? 1 : 0) - (giu.has('lui') ? 1 : 0),
-  chay: giu.has('ga'),
+  doc: (giu.has('tien') || giu.has('ga') || giu.has('tang-toc') ? 1 : 0) - (giu.has('lui') ? 1 : 0),
+  chay: giu.has('tang-toc'),
   phanh: giu.has('phanh'),
 });
 

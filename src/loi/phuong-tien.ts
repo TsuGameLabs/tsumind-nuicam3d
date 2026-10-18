@@ -24,7 +24,7 @@ export const coBanDap = (pt: PhuongTien): boolean => pt === 'xe-dap';
 /** Nửa bề ngang + nửa chiều dài của xe (mét) - dùng cho tránh va chạm ở Phase 5. */
 export const KICH_XE: Record<LoaiXe, { rong: number; dai: number }> = {
   'xe-dap': { rong: 0.6, dai: 1.8 }, 'xe-dap-dien': { rong: 0.6, dai: 1.6 }, 'xe-may': { rong: 0.7, dai: 1.9 }, 'xe-may-dien': { rong: 0.7, dai: 1.7 },
-  'o-to': { rong: 1.8, dai: 4.5 }, 'xe-dien': { rong: 1.5, dai: 4.4 }, 'xe-khach': { rong: 2, dai: 5.4 },
+  'o-to': { rong: 1.8, dai: 4.5 }, 'xe-dien': { rong: 1.5, dai: 4.4 }, 'xe-khach': { rong: 2, dai: 6 },
 };
 
 /** Bảng màu sơn xe thường gặp (trắng, bạc, đen, đỏ, xanh...). Xe của người chơi dùng màu đầu của từng loại. */

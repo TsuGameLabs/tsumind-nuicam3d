@@ -90,8 +90,9 @@ describe('bay lùi', () => {
 });
 
 describe('lái xe', () => {
-  it('nút lái: ga = tiến + nhanh, lùi, bẻ lái, phanh', () => {
-    expect(docNutLai(new Set(['ga']))).toEqual({ ngang: 0, doc: 1, chay: true, phanh: false });
+  it('nút lái: ga = tiến (đợt 8 P4: nhanh ở nút Tăng tốc riêng), lùi, bẻ lái, phanh', () => {
+    expect(docNutLai(new Set(['ga']))).toEqual({ ngang: 0, doc: 1, chay: false, phanh: false });
+    expect(docNutLai(new Set(['tang-toc']))).toEqual({ ngang: 0, doc: 1, chay: true, phanh: false });
     expect(docNutLai(new Set(['lui', 'trai']))).toEqual({ ngang: -1, doc: -1, chay: false, phanh: false });
     expect(docNutLai(new Set(['tien', 'phai', 'phanh']))).toEqual({ ngang: 1, doc: 1, chay: false, phanh: true });
   });

@@ -14,7 +14,9 @@ export const HOAT_ANH_MOI = ['chay-bo', 'chup-anh', 'nghiem', 'chao', 'leo-rao',
 export const HOAT_ANH_DOT_3 = ['truon', 'nhay', 'vuot', 'treo-du', 'ngam-sao', 'vo', 'nhay-mua', 'nhay-day', 'the-duc', 'yoga', 'thien', 'ke-chuyen', 'bat-ngo', 'cuoi-lon', 'vay-xa'] as const;
 /** Đợt 4 Phase A7 (Nắng gắt): lau mồ hôi trán. Tên là HỢP ĐỒNG với `tools/blender/nhan-vat.py`. */
 export const HOAT_ANH_DOT_4 = ['lau-mo-hoi'] as const;
-export type TrangThaiNv = 'dung' | 'di' | 'chay' | 'boi' | 'ngoi' | 'voi' | CuChi | (typeof HOAT_ANH_MOI)[number] | (typeof HOAT_ANH_DOT_3)[number] | (typeof HOAT_ANH_DOT_4)[number];
+/** Đợt 8 P4 (Y7): bò (tay chân đối), nằm sấp nghỉ, lặn kiểu ếch. HỢP ĐỒNG với `tools/blender/nhan-vat.py`. */
+export const HOAT_ANH_DOT_8 = ['bo', 'nam', 'lan'] as const;
+export type TrangThaiNv = 'dung' | 'di' | 'chay' | 'boi' | 'ngoi' | 'voi' | CuChi | (typeof HOAT_ANH_MOI)[number] | (typeof HOAT_ANH_DOT_3)[number] | (typeof HOAT_ANH_DOT_4)[number] | (typeof HOAT_ANH_DOT_8)[number];
 /** Thời lượng một lượt (giây) của các hoạt ảnh phát MỘT lượt - khớp số khung ở `tools/blender/nhan-vat.py` (24 khung/giây). */
 export const DAI_MOT_LUOT = { 'chup-anh': 3, chao: 2.5, 'leo-rao': 1.25, nhay: 22 / 24, vuot: 1.25, 'bat-ngo': 1.5 } as const;
 /** Thời lượng một lượt của từng cử chỉ (giây) - khớp số khung ở `tools/blender/nhan-vat.py` (24 khung/giây). */

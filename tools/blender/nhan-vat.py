@@ -1233,6 +1233,77 @@ def truon(t):
     return ra
 
 
+def bo(t):
+    """
+    BO bang tay va goi (dot 8 P4, Y7): TAY CHAN DOI phoi hop nhu nguoi that - tay trai cung pha voi goi PHAI (va nguoc lai). Than do
+    ban do nga ve truoc ~80 do (src: `datThan` tu the 'bo'): dui chuc xuong dat, cang chan nam sat dat; canh tay chong thang xuong;
+    chi dang buoc ve truoc thi khuyu / goi hoi nhac len. Dau ngang len nhin phia truoc.
+    """
+    ra = {}
+    for ben, dau in (('l', 1), ('r', -1)):
+        pha_tay = t if dau == 1 else t + math.pi
+        pha_chan = t + math.pi if dau == 1 else t       # chan doi dien cung pha voi tay
+        nhac_tay = max(0.0, math.sin(pha_tay))
+        nhac_chan = max(0.0, math.sin(pha_chan))
+        xoay_tay(ra, ben, vung=-1.45 - 0.28 * math.cos(pha_tay), khuyu=0.12 + 0.5 * nhac_tay, nang=0.12, ra_ngoai=0.1)
+        xoay(ra, 'thigh_' + ben, [('Y', dau * 0.1), ('X', -1.45 + 0.3 * math.cos(pha_chan) - 0.15 * nhac_chan)])
+        xoay(ra, 'calf_' + ben, [('X', 1.5 + 0.25 * nhac_chan)])
+        xoay(ra, 'foot_' + ben, [('X', 0.5)])
+    xoay(ra, 'spine_02', [('Z', 0.07 * math.sin(t)), ('X', 0.05)])
+    xoay(ra, 'neck_01', [('X', -0.45)])
+    xoay(ra, 'head', [('X', -0.55)])
+    return ra
+
+
+def truon_khuyu(t):
+    """
+    TRUON (dot 8 P4, Y7 - thay ban "giong boi"): nam sap, chong KHUYU TAY va dap GOI so le - khuyu trai keo ve cung luc goi PHAI
+    co len ben suon (dang truon cua bo doi); dau ngang, than sat dat.
+    """
+    ra = {}
+    for ben, dau in (('l', 1), ('r', -1)):
+        pha = t if dau == 1 else t + math.pi
+        xoay_tay(ra, ben, vung=-2.3 - 0.35 * math.sin(pha), khuyu=1.6 - 0.4 * math.sin(pha), nang=0.55, ra_ngoai=0.15)
+        co = max(0.0, math.sin(pha + math.pi))
+        xoay(ra, 'thigh_' + ben, [('Y', dau * (0.25 + 0.7 * co)), ('X', -0.15 - 0.5 * co)])
+        xoay(ra, 'calf_' + ben, [('X', 0.3 + 0.9 * co)])
+    xoay(ra, 'spine_02', [('Z', 0.1 * math.sin(t))])
+    xoay(ra, 'neck_01', [('X', -0.35)])
+    xoay(ra, 'head', [('X', -0.45)])
+    return ra
+
+
+def nam(t):
+    """NAM nghi (dot 8 P4, Y7): nam sap thu gian, mot tay ke duoi dau, chan duoi thang hoi so le, nguc tho nhe."""
+    ra = {}
+    tho = 0.03 * math.sin(t)
+    xoay_tay(ra, 'l', vung=-2.6, khuyu=2.0, nang=0.9, ra_ngoai=0.2)
+    xoay_tay(ra, 'r', vung=-0.2, khuyu=0.3, nang=0.25)
+    xoay(ra, 'thigh_l', [('Y', 0.12), ('X', -0.05)])
+    xoay(ra, 'thigh_r', [('Y', -0.18), ('X', -0.25)])
+    xoay(ra, 'calf_r', [('X', 0.4)])
+    xoay(ra, 'spine_02', [('X', tho)])
+    xoay(ra, 'head', [('Y', 0.9), ('X', -0.1)])
+    return ra
+
+
+def lan(t):
+    """
+    LAN (dot 8 P4, Y7): boi duoi nuoc kieu ech - hai tay cung vuon thang ve truoc roi quat rong sang hai ben ve hong, chan co lai roi
+    dap ra (nhip lech nua pha voi tay); dau thang theo than.
+    """
+    ra = {}
+    k = (math.sin(t) + 1) / 2
+    k2 = (math.sin(t - math.pi / 2) + 1) / 2
+    for ben, dau in (('l', 1), ('r', -1)):
+        xoay_tay(ra, ben, vung=-2.9 + 1.6 * k, khuyu=0.15 + 0.9 * k * (1 - k) * 4 * 0.5, nang=0.2 + 1.2 * k, ra_ngoai=0.1)
+        xoay(ra, 'thigh_' + ben, [('Y', dau * (0.1 + 0.45 * k2)), ('X', -0.9 * k2)])
+        xoay(ra, 'calf_' + ben, [('X', 1.6 * k2)])
+        xoay(ra, 'foot_' + ben, [('X', 0.7)])
+    xoay(ra, 'head', [('X', 0.15)])
+    return ra
+
+
 def nhay(t):
     """Nhay CO CHAN (mot luot): khuyu goi lay da -> bat len, co hai goi sat nguc, tay vung len -> duoi chan cham dat."""
     tt = t / (2 * math.pi)
@@ -1439,7 +1510,7 @@ tao_hanh_dong('leo-rao', 30, leo_rao)
 tao_hanh_dong('tho-doc', 32, tho_doc)
 tao_hanh_dong('bay', 48, bay)
 # Dot 3 ngay 14/10/2026, Phase 5 - ten la HOP DONG voi `HOAT_ANH_DOT_3` / `DAI_MOT_LUOT` trong src/loi/nhan-vat-that.ts.
-tao_hanh_dong('truon', 28, truon)
+tao_hanh_dong('truon', 28, truon_khuyu)
 tao_hanh_dong('nhay', 22, nhay)
 tao_hanh_dong('vuot', 30, vuot)
 tao_hanh_dong('treo-du', 48, treo_du)
@@ -1456,6 +1527,10 @@ tao_hanh_dong('cuoi-lon', 48, cuoi_lon)
 tao_hanh_dong('vay-xa', 48, vay_xa)
 # Dot 4 ngay 16/10/2026, Phase A7 - HOP DONG voi `HOAT_ANH_DOT_4` trong src/loi/nhan-vat-that.ts.
 tao_hanh_dong('lau-mo-hoi', 72, lau_mo_hoi)
+# Dot 8 P4 (Y7) - HOP DONG voi `HOAT_ANH_DOT_8` trong src/loi/nhan-vat-that.ts.
+tao_hanh_dong('bo', 30, bo)
+tao_hanh_dong('nam', 96, nam)
+tao_hanh_dong('lan', 36, lan)
 
 for o in bpy.data.objects:
     if o.type == 'MESH':
