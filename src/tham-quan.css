@@ -337,6 +337,8 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 .ban-lai-phai button { border-radius: 0.7rem; background-image: repeating-linear-gradient(0deg, transparent 0 0.45rem, rgb(248 250 252 / 0.14) 0.45rem 0.6rem); }
 .chan-ga { right: 0; bottom: 0; width: 3.6rem; height: 6.4rem; }
 .chan-phanh { right: 4.5rem; bottom: 0; width: 5rem; height: 4rem; }
+/* Đợt 8 P4 (Y19): nút TĂNG TỐC ngay trên chân ga (giữ để chạy nhanh). */
+.ban-lai-phai .tang-toc { right: 0; bottom: 6.9rem; width: 3.6rem; height: 3rem; font-size: 0.72rem; line-height: 1.05; background-color: rgb(180 83 9 / 0.85); }
 #vung.cham.dang-lai.lai-nut [data-nut="coi"] { bottom: calc(8.6rem + var(--at-duoi)); width: 3.4rem; height: 3.4rem; }
 
 /* Goi y phim khi lai tren may co ban phim: mot hang doc MO sat mep trai, giua chieu cao - khong che duong, khong bat chuot. */
@@ -673,3 +675,8 @@ html.giam-hu dialog::backdrop, html.giam-hu .nut, html.giam-hu #dd-xem { backdro
 #bs-goi-y legend { padding: 0; margin-bottom: 0.3rem; font-size: 0.9rem; }
 #bs-goi-y button { font-size: 0.85rem; padding: 0.3rem 0.6rem; }
 #bs-bao:empty { display: none; }
+
+/* Đợt 8 P4 (Y17): mũi tên ở rìa màn hình chỉ về điểm đáp khi bay tự do. */
+#mui-ten-dap { position: absolute; left: 0; top: 0; width: 2.4rem; height: 2.4rem; margin: -1.2rem 0 0 -1.2rem; pointer-events: none; z-index: 5; filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.6)); }
+#mui-ten-dap[hidden] { display: none; }
+#mui-ten-dap svg { width: 100%; height: 100%; fill: #38bdf8; stroke: #0c4a6e; stroke-width: 2; }

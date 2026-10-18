@@ -39,3 +39,25 @@ export const dungMuiTenDinhVi = (): MuiTenDinhVi => {
     },
   };
 };
+
+/** VÒNG ĐIỂM ĐÁP khi bay tự do (đợt 8 P4, Y17): hai vòng đồng tâm nằm trên mặt đất, nhấp nháy nhẹ; vẽ đè (không bị cỏ che). */
+export const dungVongDap = (): { nhom: THREE.Group; dat: (x: number, y: number, z: number, r: number, hien: boolean, tg: number) => void } => {
+  const nhom = new THREE.Group();
+  nhom.name = 'vong-dap';
+  const vl = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85, depthWrite: false, depthTest: false });
+  const ngoai = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40).rotateX(-Math.PI / 2), vl);
+  const trong = new THREE.Mesh(new THREE.CircleGeometry(0.12, 16).rotateX(-Math.PI / 2), vl);
+  for (const m of [ngoai, trong]) { m.renderOrder = 997; m.frustumCulled = false; nhom.add(m); }
+  nhom.visible = false;
+  return {
+    nhom,
+    dat(x, y, z, r, hien, tg) {
+      nhom.visible = hien;
+      if (!hien) return;
+      nhom.position.set(x, y + 0.05, z);
+      ngoai.scale.setScalar(r * (1 + 0.06 * Math.sin(tg * 5)));
+      trong.scale.setScalar(r);
+      vl.opacity = 0.6 + 0.3 * Math.sin(tg * 5);
+    },
+  };
+};

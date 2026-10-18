@@ -228,6 +228,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Tải về': 'Download', 'Xoá': 'Delete', 'Đã lưu ảnh vào Album.': 'Photo saved to the Album.', 'Album chưa có ảnh nào.': 'The album is empty.',
   // --- Đợt 3 ngày 14/10/2026, Phase 5
   'Động tác tại chỗ (phím G)': 'Poses (G key)', 'Động tác': 'Poses', 'Chọn động tác': 'Choose a pose', 'Thôi động tác': 'Stop',
+  'Nằm nghỉ': 'Lie down', 'Bò': 'Crawl',
   'Ngắm sao': 'Stargazing', 'Múa võ': 'Martial arts', 'Nhảy hiện đại': 'Dance', 'Nhảy dây': 'Jump rope', 'Tập thể dục': 'Exercise', 'Yoga': 'Yoga', 'Ngồi thiền': 'Meditate',
   // --- Đợt 3 ngày 14/10/2026, Phase 2
   'Lái xe trên màn cảm ứng': 'Driving on touch screens', 'Cần điều khiển': 'Joystick',

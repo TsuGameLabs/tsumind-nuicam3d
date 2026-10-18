@@ -19,7 +19,9 @@ describe('đèn xe', () => {
   });
   it('pha chiếu xa và hẹp hơn cos', () => {
     expect(THONG_SO_DEN.pha.tam).toBeGreaterThan(THONG_SO_DEN.cos.tam * 2);
-    expect(THONG_SO_DEN.pha.goc).toBeLessThan(THONG_SO_DEN.cos.goc);
+    // Đợt 8 P4 (Y4): pha RỘNG hơn cos và sáng hơn hẳn.
+    expect(THONG_SO_DEN.pha.goc).toBeGreaterThan(THONG_SO_DEN.cos.goc);
+    expect(THONG_SO_DEN.pha.cuongDo).toBeGreaterThan(THONG_SO_DEN.cos.cuongDo * 4);
   });
   // Đợt 5 P3: đèn hậu sáng LIÊN TỤC khi giữ phanh / phím cách (kể cả đã đứng) và suốt lúc lùi.
   it('đèn phanh: phanh tay, đạp ngược chiều, đang lùi hoặc giữ phím lùi; chạy tới bình thường thì không', () => {

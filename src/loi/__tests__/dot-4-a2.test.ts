@@ -38,7 +38,7 @@ describe('nút theo ngữ cảnh', () => {
   it('bay tự do: Thả dù + Đáp đất ngay; treo dù: chỉ Đáp đất ngay; lái: Đèn (từ A5); đi bộ: Chạy + Nhảy', () => {
     expect(nutNguCanh({ lai: false, bay: true, du: false })).toEqual({ tren: 'tha-du', duoi: 'dap-dat' });
     expect(nutNguCanh({ lai: false, bay: false, du: true })).toEqual({ tren: null, duoi: 'dap-dat' });
-    expect(nutNguCanh({ lai: true, bay: false, du: false })).toEqual({ tren: 'den', duoi: null });
+    expect(nutNguCanh({ lai: true, bay: false, du: false })).toEqual({ tren: 'den', duoi: 'tang-toc' });
     expect(nutNguCanh({ lai: false, bay: false, du: false })).toEqual({ tren: 'chay', duoi: 'nhay' });
   });
   it('mọi nhãn có bản dịch', () => {

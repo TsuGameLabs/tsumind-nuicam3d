@@ -79,24 +79,24 @@
    "hoatAnh": 0
   },
   "nhan-vat-nam": {
-   "duong": "/models/nhan-vat-nam.dda8be5b.glb",
-   "co": 1912788,
-   "coTho": 4115580,
+   "duong": "/models/nhan-vat-nam.6523e2fd.glb",
+   "co": 1993736,
+   "coTho": 4244148,
    "tamGiac": 44037,
-   "hoatAnh": 34
+   "hoatAnh": 37
   },
   "nhan-vat-nu": {
-   "duong": "/models/nhan-vat-nu.2b2a6676.glb",
-   "co": 1966392,
-   "coTho": 4229820,
+   "duong": "/models/nhan-vat-nu.60432c33.glb",
+   "co": 2046864,
+   "coTho": 4358384,
    "tamGiac": 43744,
-   "hoatAnh": 34
+   "hoatAnh": 37
   },
   "o-to": {
-   "duong": "/models/o-to.20aaa31d.glb",
-   "co": 36680,
-   "coTho": 158820,
-   "tamGiac": 2622,
+   "duong": "/models/o-to.8af33776.glb",
+   "co": 37948,
+   "coTho": 166308,
+   "tamGiac": 2718,
    "hoatAnh": 0
   },
   "quan": {
@@ -170,10 +170,10 @@
    "hoatAnh": 0
   },
   "xe-khach": {
-   "duong": "/models/xe-khach.9dd9ae29.glb",
-   "co": 32704,
-   "coTho": 132584,
-   "tamGiac": 1618,
+   "duong": "/models/xe-khach.185774a3.glb",
+   "co": 34208,
+   "coTho": 147528,
+   "tamGiac": 1814,
    "hoatAnh": 0
   },
   "xe-may-dien": {

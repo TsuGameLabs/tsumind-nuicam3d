@@ -129,6 +129,8 @@ export const taoDenChieu = (canh: THREE.Scene, bong = false) => {
       den.intensity = ts.cuongDo;
       den.distance = ts.tam;
       den.angle = ts.goc;
+      // Mép chùm mềm hơn khi chùm rộng (pha) - vệt sáng không có viền cứng.
+      den.penumbra = ts.goc > 0.55 ? 0.65 : 0.5;
       den.position.copy(xe.localToWorld(v.copy(mui)));
       den.target.position.copy(xe.localToWorld(v.set(mui.x, 0, mui.z - ts.nhinXa)));
     },
