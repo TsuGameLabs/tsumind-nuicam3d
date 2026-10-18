@@ -6,7 +6,6 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { docManifest, duongTaiNguyen, maTaiNguyen, taoDemThamChieu, taoHangDoi, thuLai, type Manifest } from '../loi/tai-nguyen';
 
@@ -52,14 +51,22 @@ const dem = taoDemThamChieu((ma) => {
 });
 
 /** Gọi MỘT lần sau khi có renderer (KTX2 cần biết GPU hỗ trợ định dạng nén nào). */
-export const khoiTao = async (ve: THREE.WebGLRenderer): Promise<void> => {
-  if (boNap) return;
-  const ktx2 = new KTX2Loader().setTranscoderPath('/basis/').detectSupport(ve);
-  boNap = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
-  try {
-    const tl = await fetch('/models/manifest.json', { cache: 'no-cache' });
-    manifest = tl.ok ? docManifest(await tl.json()) : null;
-  } catch { manifest = null; }
+let dangKhoiTao: Promise<void> | null = null;
+export const khoiTao = (ve: THREE.WebGLRenderer): Promise<void> => (dangKhoiTao ??= khoiTaoMot(ve));
+const khoiTaoMot = async (ve: THREE.WebGLRenderer): Promise<void> => {
+  // Đợt 8 P3: bộ nạp KTX2 (+ bộ giải zstd, ~55 kB thô) nạp TRỄ song song với manifest - trước đây nằm trong gói khởi động dù ảnh
+  // KTX2 đang tắt (`TN_KTX2`). Hỏng thì vẫn nạp được mô hình ảnh WebP.
+  const [ktx2] = await Promise.all([
+    import('three/examples/jsm/loaders/KTX2Loader.js').then((m) => new m.KTX2Loader().setTranscoderPath('/basis/').detectSupport(ve)).catch(() => null),
+    (async () => {
+      try {
+        const tl = await fetch('/models/manifest.json', { cache: 'no-cache' });
+        manifest = tl.ok ? docManifest(await tl.json()) : null;
+      } catch { manifest = null; }
+    })(),
+  ]);
+  const nap = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  boNap = ktx2 ? nap.setKTX2Loader(ktx2) : nap;
 };
 
 /**

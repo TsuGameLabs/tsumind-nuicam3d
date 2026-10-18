@@ -4,7 +4,7 @@
  * và bước vội tránh ra; người chơi đi bộ lại gần thì vẫy tay chào. Không vật lý, không tìm đường - chỉ đủ để cảnh có sinh khí.
  */
 import { DAI_CU_CHI, type CuChi } from './nhan-vat-that';
-import { laiNe } from './doi-song';
+import { doQuat } from './ne-vat-can';
 
 export type TrangThaiNguoi = 'di' | 'dung' | 'voi' | CuChi | 'ke-chuyen' | 'bat-ngo' | 'cuoi-lon' | 'vay-xa';
 
@@ -17,6 +17,8 @@ export interface NguoiTuDong {
   con: number;
   /** Giây còn phải chờ trước khi lại làm cử chỉ (không chào nhau liên tục). */
   nghi: number;
+  /** Bên đang né vật cản (+1 / -1, 0 = không né) - đợt 8 P3. */
+  benNe?: number;
 }
 
 export const BAN_KINH_NHA = 25;
@@ -82,9 +84,16 @@ export const buocNguoi = (
     const v = n.trangThai === 'voi' ? TOC_VOI : TOC_DI;
     // Đợt 3 Phase 10: `cam` = chỗ KHÔNG được đi (nước, lòng đường, nhà). Bước tới chỗ cấm thì LÁI NÉ sang hướng gần nhất còn đi được;
     // đang đứng sẵn ở chỗ cấm (vừa sinh ra trên đường) thì cho đi để thoát ra.
+    // Đợt 8 P3 (Y18): dò QUẠT xa 1,1 m (rẽ TRƯỚC khi chạm tường) và nhớ bên đang né (`benNe`) - hết lắc qua lắc lại tại chỗ.
     const daCam = cam(n.x, n.z);
-    const h = laiNe(n.x, n.z, n.huong, v * dt + 0.35, (x, z, tx, tz) => daCam || !cam(x, z, tx, tz));
-    if (h === null) { n.huong += Math.PI; n.con = Math.max(n.con, 1.5); } else { n.huong = h; n.x += Math.sin(h) * v * dt; n.z += Math.cos(h) * v * dt; }
+    const kq = doQuat(n.x, n.z, n.huong, Math.max(v * dt + 0.35, 1.1), (x, z, tx, tz) => daCam || !cam(x, z, tx, tz), n.benNe ?? 0);
+    if (kq === null) { n.huong += Math.PI; n.benNe = 0; n.con = Math.max(n.con, 1.5); }
+    else {
+      n.huong = kq.huong; n.benNe = kq.ben;
+      const [bx, bz] = [n.x + Math.sin(kq.huong) * v * dt, n.z + Math.cos(kq.huong) * v * dt];
+      // Bước thật cũng phải đi được (dò xa đúng nhưng bước có thể cắt góc tường) - không thì đứng yên khung này.
+      if (daCam || !cam(bx, bz, n.x, n.z)) { n.x = bx; n.z = bz; }
+    }
   }
   return giat;
 };

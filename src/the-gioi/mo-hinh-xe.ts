@@ -17,6 +17,8 @@ export interface MauXe {
   tao: (mau: string) => THREE.Group;
   moc: MocXe;
   soTamGiac: number;
+  /** Đợt 8 P3: độ cao MẶT TRONG của trần ngay trên ghế lái (hệ xe, m); null = xe không mui (hai bánh). */
+  tranTrong: number | null;
 }
 export type BoXe = Partial<Record<LoaiXe, MauXe>>;
 
@@ -40,6 +42,22 @@ export const dongXe = (nhom: THREE.Object3D, quang: number, lai: number): void =
 /** Điểm `p` (hệ của xe) xoay quanh trục vô lăng theo góc lái - để hai bàn tay đi theo vành vô lăng khi bẻ lái. THUẦN theo đầu vào. */
 export const xoayTheoVoLang = (p: THREE.Vector3, tam: THREE.Vector3, truc: THREE.Vector3, lai: number): THREE.Vector3 =>
   p.clone().sub(tam).applyAxisAngle(truc, lai * TI_SO_LAI).add(tam);
+
+/**
+ * Trần trong ngay trên ghế: đỉnh thấp nhất nằm trong ô 0,6 x 0,7 m quanh ghế và cao hơn mặt ghế 0,55 - 1,6 m (đầu người ngồi).
+ * Không có đỉnh nào (xe máy, xe đạp) -> null.
+ */
+const tranTren = (hinh: THREE.BufferGeometry[], yen: THREE.Vector3): number | null => {
+  let min = Infinity;
+  for (const h of hinh) {
+    const p = h.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i += 1) {
+      const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+      if (Math.abs(x - yen.x) < 0.3 && Math.abs(z - yen.z) < 0.35 && y > yen.y + 0.55 && y < yen.y + 1.6 && y < min) min = y;
+    }
+  }
+  return Number.isFinite(min) ? min : null;
+};
 
 const docMau = (g: THREE.Group): MauXe | null => {
   let son: THREE.Mesh | null = null;
@@ -79,6 +97,7 @@ const docMau = (g: THREE.Group): MauXe | null => {
   const hinhVl = voLang && tamVl ? hinhTheGioi(voLang as THREE.Mesh).rotateY(Math.PI).translate(-tamVl.x, -tamVl.y, -tamVl.z) : null;
   return {
     moc,
+    tranTrong: moc.yen ? tranTren([hinhSon, hinhKhac], moc.yen) : null,
     soTamGiac: dem(hinhSon) + dem(hinhKhac) + hinhBanh.reduce((t, b) => t + dem(b.h), 0) + (hinhVl ? dem(hinhVl) : 0),
     tao(mau) {
       if (!vlSon.has(mau)) vlSon.set(mau, new THREE.MeshLambertMaterial({ vertexColors: true, color: mau }));
