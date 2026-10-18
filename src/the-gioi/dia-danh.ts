@@ -7,29 +7,57 @@ import * as THREE from 'three';
 import { MAU_LOAI, type Poi } from '../loi/poi';
 
 
+/**
+ * Đợt 8 P1: nhãn kiểu trò chơi - nền chuyển màu tối có hoa văn lưỡi mác mờ, viền kép (vàng ngoài + chỉ sáng trong), dải màu LOẠI
+ * địa danh bên trái kèm hình thoi, đuôi nhọn chỉ xuống cột mốc.
+ */
 const veNhan = (ten: string, mau: string): THREE.Sprite => {
   const o = document.createElement('canvas');
   const b = o.getContext('2d') as CanvasRenderingContext2D;
   const co = 44;
-  b.font = `600 ${co}px system-ui, "Segoe UI", Roboto, sans-serif`;
-  const rong = Math.ceil(b.measureText(ten).width) + 48;
-  o.width = rong;
-  o.height = 72;
-  b.font = `600 ${co}px system-ui, "Segoe UI", Roboto, sans-serif`;
-  b.fillStyle = 'rgba(15, 23, 42, 0.82)';
-  b.beginPath();
-  b.roundRect(0, 0, rong, 72, 14);
+  const font = `700 ${co}px system-ui, "Segoe UI", Roboto, sans-serif`;
+  b.font = font;
+  const rong = Math.ceil(b.measureText(ten).width) + 76;
+  const cao = 76;
+  o.width = rong + 12;
+  o.height = cao + 26;
+  const [x0, y0] = [6, 4];
+  b.font = font;
+  b.shadowColor = 'rgba(0,0,0,0.55)'; b.shadowBlur = 10; b.shadowOffsetY = 3;
+  const nen = b.createLinearGradient(0, y0, 0, y0 + cao);
+  nen.addColorStop(0, 'rgba(30, 41, 59, 0.94)'); nen.addColorStop(1, 'rgba(10, 16, 28, 0.94)');
+  b.fillStyle = nen;
+  b.beginPath(); b.roundRect(x0, y0, rong, cao, 16);
+  b.moveTo(x0 + rong / 2 - 12, y0 + cao - 1); b.lineTo(x0 + rong / 2, y0 + cao + 18); b.lineTo(x0 + rong / 2 + 12, y0 + cao - 1);
   b.fill();
-  b.fillStyle = mau;
-  b.fillRect(0, 0, 10, 72);
-  b.fillStyle = '#f8fafc';
-  b.textBaseline = 'middle';
-  b.fillText(ten, 28, 38);
+  b.shadowColor = 'transparent';
+  // Hoa văn lưỡi mác mờ.
+  b.save(); b.beginPath(); b.roundRect(x0, y0, rong, cao, 16); b.clip();
+  b.strokeStyle = 'rgba(255,255,255,0.06)'; b.lineWidth = 2;
+  for (const yy of [y0 + 22, y0 + 58]) { b.beginPath(); for (let xx = x0 - 20; xx < x0 + rong + 20; xx += 28) { b.moveTo(xx, yy); b.lineTo(xx + 14, yy - 10); b.lineTo(xx + 28, yy); } b.stroke(); }
+  const bong = b.createLinearGradient(0, y0, 0, y0 + cao * 0.5);
+  bong.addColorStop(0, 'rgba(255,255,255,0.12)'); bong.addColorStop(1, 'rgba(255,255,255,0)');
+  b.fillStyle = bong; b.fillRect(x0, y0, rong, cao * 0.5);
+  b.fillStyle = mau; b.fillRect(x0, y0, 12, cao);
+  b.restore();
+  b.lineWidth = 3; b.strokeStyle = '#f2b84b';
+  b.beginPath(); b.roundRect(x0, y0, rong, cao, 16); b.stroke();
+  b.lineWidth = 1.2; b.strokeStyle = 'rgba(253, 230, 138, 0.45)';
+  b.beginPath(); b.roundRect(x0 + 6, y0 + 6, rong - 12, cao - 12, 11); b.stroke();
+  b.fillStyle = '#f2b84b';
+  b.beginPath(); b.moveTo(x0 + rong / 2 - 9, y0 + cao + 1); b.lineTo(x0 + rong / 2, y0 + cao + 15); b.lineTo(x0 + rong / 2 + 9, y0 + cao + 1); b.closePath(); b.fill();
+  // Hình thoi màu loại trước tên.
+  b.fillStyle = mau; b.strokeStyle = '#fde68a'; b.lineWidth = 2;
+  b.beginPath(); b.moveTo(x0 + 34, y0 + cao / 2 - 9); b.lineTo(x0 + 43, y0 + cao / 2); b.lineTo(x0 + 34, y0 + cao / 2 + 9); b.lineTo(x0 + 25, y0 + cao / 2); b.closePath(); b.fill(); b.stroke();
+  b.fillStyle = '#fff8e7'; b.textBaseline = 'middle';
+  b.shadowColor = 'rgba(0,0,0,0.6)'; b.shadowBlur = 4; b.shadowOffsetY = 2;
+  b.fillText(ten, x0 + 56, y0 + cao / 2 + 2);
   const anh = new THREE.CanvasTexture(o);
   anh.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: anh, depthTest: false, fog: false }));
-  // sizeAttenuation mặc định: kích thước theo mét của cảnh - 1 px canvas = 0,35 m ở đây.
-  s.scale.set(rong * 0.35, 72 * 0.35, 1);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: anh, depthTest: false, fog: false, transparent: true }));
+  // sizeAttenuation mặc định: kích thước theo mét của cảnh - 1 px canvas = 0,35 m ở đây. Gốc ở mũi đuôi (chỉ đúng đỉnh cột mốc).
+  s.scale.set(o.width * 0.35, o.height * 0.35, 1);
+  s.center.set(0.5, (o.height - (y0 + cao + 18)) / o.height);
   s.renderOrder = 5;
   return s;
 };
@@ -53,7 +81,7 @@ export const dungDiaDanh = (ds: Poi[]): LopDiaDanh => {
     cot.position.set(p.x, p.cao + 30, p.z);
     nhom.add(cot);
     const s = veNhan(p.ten, mau);
-    s.position.set(p.x, p.cao + 70, p.z);
+    s.position.set(p.x, p.cao + 62, p.z);
     nhom.add(s);
     nhan.push({ s, x: p.x, z: p.z });
   }

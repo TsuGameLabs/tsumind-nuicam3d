@@ -55,8 +55,11 @@
       <p id="trang-thai" role="status" hidden>Đang bơi</p>
           </div>
           <div id="cot-giua">
-      <p id="nhan-thu">BẢN THỬ KỸ THUẬT (đang phát triển)</p>
-      <p id="canh-bao" role="status" hidden>Bạn đã tới ranh giới xã Núi Cấm.</p>
+      <section id="dia-danh" aria-live="polite" hidden>
+        <h2 id="dia-danh-ten"></h2>
+        <button type="button" id="dd-xem" aria-haspopup="dialog"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.4"/></svg><span>Xem chi tiết</span></button>
+      </section>
+            <p id="canh-bao" role="status" hidden>Bạn đã tới ranh giới xã Núi Cấm.</p>
       <p id="thong-bao" role="status" hidden></p>
       <button type="button" id="npc-noi" hidden></button>
       <section id="nhac-vp" role="alert" hidden>
@@ -78,9 +81,12 @@
         <p id="hoi-thoai-chu"></p>
         <p class="hang-nut"><button type="button" id="hoi-thoai-tiep">Tiếp theo</button><button type="button" id="hoi-thoai-dong">Đóng</button></p>
       </section>
-      <section id="dia-danh" aria-live="polite" hidden>
-        <button type="button" id="dd-thu-gon" aria-expanded="true" aria-controls="dia-danh-than" title="Thu gọn bảng thông tin"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg><span class="an-chu">Thu gọn bảng thông tin</span></button>
-        <h2 id="dia-danh-ten"></h2>
+        </div>
+      </div>
+      <button type="button" id="hien-lai" hidden>Hiện giao diện</button>
+      <p id="nhan-thu">BẢN THỬ KỸ THUẬT</p>
+      <dialog id="dd-chi-tiet" aria-labelledby="dd-ct-ten">
+        <h2 id="dd-ct-ten"></h2>
         <div id="dia-danh-than">
         <p id="dia-danh-loai"></p>
         <p id="dia-danh-mo-ta" hidden></p>
@@ -93,10 +99,8 @@
         </p>
         <p id="dia-danh-tam" class="tam">Danh sách địa danh đang lấy tạm từ OpenStreetMap, chưa có nội dung giới thiệu.</p>
         </div>
-      </section>
-        </div>
-      </div>
-      <button type="button" id="hien-lai" hidden>Hiện giao diện</button>
+        <button type="button" class="nut-chinh" id="dong-dd-chi-tiet">Đóng</button>
+      </dialog>
       <dialog id="dich-chuyen" aria-labelledby="dich-chuyen-td">
         <h2 id="dich-chuyen-td">Dịch chuyển tới địa danh</h2>
         <p id="da-ghe" class="tam"></p>
@@ -182,6 +186,7 @@
           <label class="dong"><input type="checkbox" id="hien-so-do" checked /> Hiện khung hình/giây và độ cao</label>
           <label class="dong"><input type="checkbox" id="khung-anh" checked /> Ảnh chụp có khung "Núi Cấm - An Giang"</label>
           <label class="dong"><input type="checkbox" id="lam-gon" /> Làm gọn giao diện: gom các nút hai bên vào nút ≡</label>
+          <label class="dong"><input type="checkbox" id="giam-hieu-ung" /> Giảm hiệu ứng (tắt chuyển động, hoa văn, làm mờ nền - tiết kiệm pin)</label>
           <p class="tam">Hợp với điện thoại: màn chơi thoáng hơn, bấm ≡ bên trái hoặc bên phải để mở các nút khi cần.</p>
         </fieldset>
           </section>
@@ -290,7 +295,14 @@
           <label for="nv-mu">Mũ, nón</label><select id="nv-mu"></select>
           <label for="nv-che">Che mặt</label><select id="nv-che"></select>
           <label for="nv-du">Loại dù</label><select id="nv-du"></select>
-          <p class="tam">Bộ toàn thân (áo dài, Khmer) khoá ô áo và quần. Lên xe máy, xe đạp điện thì nhân vật tự đội mũ bảo hiểm.</p>
+        </section>
+        <section class="nv-o-the" role="tabpanel" data-the="cau-chao" hidden>
+          <p class="tam nv-gt">Bong bóng hiện trên đầu nhân vật khi bạn chọn câu chào - người chơi khác thấy đúng kiểu bạn chọn.</p>
+          <div id="nv-bong-xem" class="nv-bong-xem" aria-hidden="true"></div>
+          <p class="nv-nhan-nhom" id="nv-bong-kieu-td">Kiểu khung</p>
+          <div id="nv-bong-kieu" class="nv-chip" role="radiogroup" aria-labelledby="nv-bong-kieu-td"></div>
+          <p class="nv-nhan-nhom" id="nv-bong-mau-td">Màu nền</p>
+          <div id="nv-bong-mau" class="nv-o-mau" role="radiogroup" aria-labelledby="nv-bong-mau-td"></div>
         </section>
         <section class="nv-o-the" role="tabpanel" data-the="luu" hidden>
           <ol id="nv-o-luu" class="nv-o-luu"></ol>

@@ -99,6 +99,17 @@ export const truocCong = (c: ViTriCongTrinh, cach = 7): { x: number; z: number }
   return { x: c.x - Math.sin(c.huong) * xa, z: c.z - Math.cos(c.huong) * xa };
 };
 
+/**
+ * Đợt 8 P1 - CHỖ CẮM BẢNG TÊN của địa danh có khuôn viên: NGOÀI hàng rào phía trước, lệch sang phải cổng (cổng ở giữa mặt tiền),
+ * mặt bảng nhìn ra đường. Trước đây bảng cắm cạnh cột mốc (giữa NHÀ) nên chìm trong khối nhà - "không thấy tên cơ quan". THUẦN.
+ */
+export const viTriBangCong = (c: ViTriCongTrinh): { x: number; z: number; huong: number } => {
+  const rong = KICH_CONG_TRINH[c.mau].rong;
+  const g = truocCong(c, 1.6);
+  const ngang = Math.min(rong / 2 - 2, Math.max(4.5, rong * 0.22));
+  return { x: g.x + Math.cos(c.huong) * ngang, z: g.z - Math.sin(c.huong) * ngang, huong: Math.atan2(-Math.sin(c.huong), -Math.cos(c.huong)) };
+};
+
 /** Điểm (x, z) có nằm trong khuôn viên một công trình không (hình chữ nhật đã quay, nới thêm `le` mét). */
 export const trongKhuonVien = (c: ViTriCongTrinh, x: number, z: number, le = 0): boolean => {
   const [dx, dz] = [x - c.x, z - c.z];

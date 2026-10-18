@@ -4,7 +4,7 @@
  */
 export const TU_DIEN_EN: Record<string, string> = {
   // --- Thanh trên, thanh dưới, nhãn nổi
-  'BẢN THỬ KỸ THUẬT (đang phát triển)': 'TECHNICAL PREVIEW (in development)',
+  'BẢN THỬ KỸ THUẬT': 'TECHNICAL PREVIEW',
   'Đang tải tài nguyên...': 'Loading resources...', 'Đang khởi động...': 'Starting up...', 'Tiến độ tải': 'Loading progress', 'Núi Cấm 3D': 'Núi Cấm 3D',
   'Kéo để xem toàn cảnh nhân vật': 'Drag to see the whole character', 'Tự xoay ngang trên điện thoại': 'Auto-rotate to landscape on phones',
   'Điện thoại: cần điều khiển ở góc trái, nút Nhảy và Chạy ở góc phải, kéo một ngón để xoay góc nhìn. Giữ cần rồi vuốt lên quá vành để chạy tự động; chạm lại cần để dừng.': 'Phone: joystick bottom left, Jump and Run buttons bottom right, drag one finger to look around. Hold the joystick and swipe up past its rim to auto-run; touch the joystick again to stop.',
@@ -449,4 +449,13 @@ export const TU_DIEN_EN: Record<string, string> = {
   "Xem": "View",
   "Đóng ảnh": "Close photo",
   "Xem ảnh": "View photo",
+  // Đợt 8 P1
+  "Câu chào": "Greeting",
+  "Bong bóng hiện trên đầu nhân vật khi bạn chọn câu chào - người chơi khác thấy đúng kiểu bạn chọn.": "The bubble appears above your character when you pick a greeting - other players see the same style.",
+  "Kiểu khung": "Frame style",
+  "Màu nền": "Background colour",
+  "Ngọc sáng": "Bright jade", "Hoa sen": "Lotus", "Trống đồng": "Bronze drum", "Mây trời": "Clouds", "Gỗ mộc": "Natural wood",
+  "Lam biển": "Ocean blue", "Lục núi": "Mountain green", "Đỏ son": "Vermilion", "Tím hoa cà": "Lilac", "Vàng nghệ": "Turmeric", "Hồng sen": "Lotus pink", "Than đá": "Charcoal",
+  "Xem chi tiết": "Details",
+  "Giảm hiệu ứng (tắt chuyển động, hoa văn, làm mờ nền - tiết kiệm pin)": "Reduce effects (no motion, patterns or blur - saves battery)",
 };

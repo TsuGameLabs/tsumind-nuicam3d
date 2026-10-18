@@ -17,6 +17,8 @@ import { dungNhanVat, type NhanVat } from './nhan-vat';
 import type { NhanVatThat, TuTheNgoi } from './mo-hinh';
 import type { BoXe } from './mo-hinh-xe';
 import type { NguoiKhac } from '../giao-dien/nhieu-nguoi';
+import { giaiMaBong, hinhBong, thoiGianBong } from '../loi/bong-bong';
+import { boBongBong, datHinhBong, veBongBong } from './bong-bong';
 
 const nhanChu = (chu: string, nen: string, co = 34): THREE.Sprite => {
   const c = document.createElement('canvas');
@@ -63,7 +65,7 @@ export interface TuyChonNguoiKhac {
 interface Ve {
   g: THREE.Group; khoi: NhanVat; that: NhanVatThat | null; hoSo: CauHinhNhanVat; doiHinh: number;
   xe: THREE.Group | null; xeLoai: LoaiXe | null; ngoi: TuTheNgoi;
-  ten: THREE.Sprite; tenChu: string; cau: THREE.Sprite | null; cauLuc: number; pha: number; kc: number;
+  ten: THREE.Sprite; tenChu: string; cau: THREE.Sprite | null; cauLuc: number; cauSong: number; cauDau: number; pha: number; kc: number;
 }
 
 export const dungNguoiChoiKhac = (cauMau: () => string[], tc: TuyChonNguoiKhac = { nganSach: () => ({ so: 0, tam: 0 }) }) => {
@@ -73,7 +75,7 @@ export const dungNguoiChoiKhac = (cauMau: () => string[], tc: TuyChonNguoiKhac =
   const qXe = new THREE.Quaternion();
   const boThat = (v: Ve) => { if (!v.that) return; v.g.remove(v.that.nhom); v.that.huy(); v.that = null; };
   const boXe = (v: Ve) => { if (!v.xe) return; v.g.remove(v.xe); v.xe = null; v.xeLoai = null; };
-  const huy = (v: Ve) => { boThat(v); boXe(v); v.khoi.huy(); boSprite(v.ten); if (v.cau) boSprite(v.cau); nhom.remove(v.g); };
+  const huy = (v: Ve) => { boThat(v); boXe(v); v.khoi.huy(); boSprite(v.ten); if (v.cau) boBongBong(v.cau); nhom.remove(v.g); };
   const mocTg = (xe: THREE.Group, m: THREE.Vector3) => xe.localToWorld(m.clone());
   return {
     nhom,
@@ -94,20 +96,26 @@ export const dungNguoiChoiKhac = (cauMau: () => string[], tc: TuyChonNguoiKhac =
           g.add(ten);
           nhom.add(g);
           v = {
-            g, khoi, that: null, hoSo, doiHinh: k.doiHinh ?? 0, xe: null, xeLoai: null, ten, tenChu: k.ten, cau: null, cauLuc: 0, pha: 0, kc: Infinity,
+            g, khoi, that: null, hoSo, doiHinh: k.doiHinh ?? 0, xe: null, xeLoai: null, ten, tenChu: k.ten, cau: null, cauLuc: 0, cauSong: 0, cauDau: 0, pha: 0, kc: Infinity,
             ngoi: { yen: new THREE.Vector3(), truoc: new THREE.Vector3(), trai: new THREE.Vector3(), len: new THREE.Vector3() },
           };
           ds.set(k.id, v);
         }
         if (v.tenChu !== k.ten) { v.g.remove(v.ten); boSprite(v.ten); v.ten = nhanChu(k.ten, 'rgba(15,23,42,0.75)'); v.g.add(v.ten); v.tenChu = k.ten; }
         if (k.cau && k.cau.luc !== v.cauLuc) {
-          if (v.cau) { v.g.remove(v.cau); boSprite(v.cau); }
+          if (v.cau) { v.g.remove(v.cau); boBongBong(v.cau); }
           const chu = cauMau()[k.cau.i] ?? '...';
-          v.cau = nhanChu(chu, 'rgba(29,78,216,0.92)', 30);
+          // Đợt 8 P1: bong bóng đúng kiểu / màu người nói đã chọn (máy cũ không gửi `b` -> kiểu mặc định).
+          v.cau = veBongBong(chu, giaiMaBong(k.cau.b));
           v.g.add(v.cau);
           v.cauLuc = k.cau.luc;
+          v.cauSong = thoiGianBong(chu);
+          v.cauDau = Date.now();
         }
-        if (v.cau && Date.now() - v.cauLuc > 4000) { v.g.remove(v.cau); boSprite(v.cau); v.cau = null; }
+        if (v.cau) {
+          const [mo, to] = hinhBong((Date.now() - v.cauDau) / 1000, v.cauSong);
+          if (mo <= 0) { v.g.remove(v.cau); boBongBong(v.cau); v.cau = null; } else datHinhBong(v.cau, mo, to);
+        }
         v.g.position.set(k.x, caoMat(k.x, k.z), k.z);
         v.kc = toi ? Math.hypot(k.x - toi.x, k.z - toi.z) : 0;
       }
@@ -133,7 +141,7 @@ export const dungNguoiChoiKhac = (cauMau: () => string[], tc: TuyChonNguoiKhac =
         const di = tt === 'di' || tt === 'chay';
         v.pha += dt * (tt === 'chay' ? 13 : 8.5) * (di ? 1 : 0);
         v.ten.position.y = v.xe ? 2.6 : 2.15;
-        if (v.cau) v.cau.position.y = v.ten.position.y + 0.45;
+        if (v.cau) v.cau.position.y = v.ten.position.y + 0.22;
         if (v.xe) v.xe.rotation.set(0, k.h, 0);
         v.khoi.nhom.visible = !v.that;
         if (v.that) {

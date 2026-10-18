@@ -7,9 +7,9 @@ import {
   BO_TOAN_THAN, CHI_NU, KENH_MAT, KEP_MAT, NHAN_AO, NHAN_BIEU_CAM, NHAN_GIAY, NHAN_HOA_VAN, NHAN_QUAN, TOC_THEO_GIOI, chuanHoaV2, monTheoGioi, type HoSoV2,
 } from './nhan-vat-v2';
 
-export const THE_NV = ['co-ban', 'mat', 'bieu-cam', 'toc', 'trang-phuc', 'luu'] as const;
+export const THE_NV = ['co-ban', 'mat', 'bieu-cam', 'toc', 'trang-phuc', 'cau-chao', 'luu'] as const;
 export type TheNv = (typeof THE_NV)[number];
-export const NHAN_THE_NV: Record<TheNv, string> = { 'co-ban': 'Cơ bản', mat: 'Mặt', 'bieu-cam': 'Biểu cảm', toc: 'Tóc', 'trang-phuc': 'Trang phục', luu: 'Lưu' };
+export const NHAN_THE_NV: Record<TheNv, string> = { 'co-ban': 'Cơ bản', mat: 'Mặt', 'bieu-cam': 'Biểu cảm', toc: 'Tóc', 'trang-phuc': 'Trang phục', 'cau-chao': 'Câu chào', luu: 'Lưu' };
 /** Thẻ nào thì camera lia CẬN MẶT (khoảng cách m); còn lại toàn thân. */
 export const cameraTheoThe = (t: TheNv): { canMat: boolean; khoangCach: number } =>
   t === 'mat' || t === 'bieu-cam' ? { canMat: true, khoangCach: 0.75 } : t === 'toc' ? { canMat: true, khoangCach: 1.2 } : { canMat: false, khoangCach: 3.2 };

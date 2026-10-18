@@ -59,12 +59,13 @@ describe('Đợt 5 P6 - giao diện', () => {
   const m = readFileSync('src/main.ts', 'utf8');
   const css = readFileSync('src/tham-quan.css', 'utf8');
   it('bảng tên địa danh cố định hướng ra đường', () => {
-    expect(m).toContain('bangTenDd.capNhat(nv.position, poi, caoMat, huongBangTen);');
-    expect(readFileSync('src/the-gioi/ha-tang.ts', 'utf8')).toContain('b.g.rotation.y = huong ? huong(o.q) :');
+    expect(m).toContain('bangTenDd.capNhat(nv.position, poiBang, caoMat, huongBangTen);');
+    expect(readFileSync('src/the-gioi/ha-tang.ts', 'utf8')).toContain('b.g.rotation.y = o.q.h ?? (huong ? huong(o.q) :');
   });
-  it('màn hẹp: bảng địa danh lên cột giữa, ẩn nhãn BẢN THỬ khi bảng hiện', () => {
-    expect(m).toContain("document.querySelector(bc.gon ? '#cot-giua' : '#lop-duoi')");
-    expect(css).toContain('#cot-giua:has(> #dia-danh:not([hidden])) > #nhan-thu { display: none; }');
+  it('tên địa danh luôn ở cột giữa phía trên (đợt 8 P1 thay cách dời bảng theo màn hẹp)', () => {
+    const html = readFileSync('tham-quan.html', 'utf8');
+    expect(html.indexOf('<section id="dia-danh"')).toBeGreaterThan(html.indexOf('<div id="cot-giua">'));
+    expect(html.indexOf('<section id="dia-danh"')).toBeLessThan(html.indexOf('<div id="cot-phai">'));
   });
   it('khung hội thoại có nền, viền, bóng', () => {
     expect(css).toMatch(/#hoi-thoai \{[^}]*background:[^}]*border:[^}]*box-shadow:/);

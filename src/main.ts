@@ -30,7 +30,7 @@ import { DAI_MOT_LUOT, canMuBaoHiem, trangThaiNv, type TrangThaiNv } from './loi
 import { dungThamCo } from './the-gioi/tham-co';
 import { dungXeCo } from './the-gioi/xe-co';
 import { NGAN_SACH_NGUOI } from './loi/dam-dong';
-import { CAC_MAU_CONG_TRINH, banKinh, datCongTrinh, diemMatBang, trongKhuonVien, truocCong, type MauCongTrinh } from './loi/cong-trinh';
+import { CAC_MAU_CONG_TRINH, banKinh, datCongTrinh, diemMatBang, trongKhuonVien, truocCong, viTriBangCong, type MauCongTrinh } from './loi/cong-trinh';
 import { dungCongTrinh } from './the-gioi/cong-trinh';
 import { vatChan, type VatCan } from './loi/giao-thong';
 import { coMenuMo, taoMenu } from './giao-dien/menu';
@@ -60,6 +60,8 @@ import {
   CHI_NU, KENH_MAT, KEP_MAT, MAC_DINH_V2, MAT_GOC, NHAN_AO, NHAN_BIEU_CAM, NHAN_GIAY, NHAN_HOA_VAN, NHAN_KENH_MAT, NHAN_QUAN, TOC_THEO_GIOI, chuanHoaV2, docHoSo, docMaChiaSe, luuHoSo,
   maChiaSe, monTheoGioi, slotKhoa, type BieuCam, type HoSoV2, type KenhMat,
 } from './loi/nhan-vat-v2';
+import { BONG_MAC_DINH, KHOA_BONG, KIEU_BONG, MAU_BONG, NHAN_KIEU_BONG, docBong, hinhBong, maBong, thoiGianBong, type DangBong } from './loi/bong-bong';
+import { boBongBong, datHinhBong, veBongBong, veCanvasBong } from './the-gioi/bong-bong';
 import { LichSuNv, NHAN_THE_NV, NHAN_VUNG_NV, THE_NV, VUNG_NV, cameraTheoThe, docOLuu, ghiOLuu, ngauNhienNv, type TheNv, type VungNv } from './loi/nhan-vat-modal';
 import { GIAY_LUOI } from './loi/nhan-vat-that';
 import { ganBoTriNut } from './giao-dien/chinh-nut';
@@ -455,9 +457,17 @@ const khoiDong = async (): Promise<void> => {
   const huongBangCache = new Map<string, number>();
   const huongBangTen = (q: { ten: string; x: number; z: number }): number => {
     let h = huongBangCache.get(q.ten);
-    if (h === undefined) { const [x, z] = [q.x + 3, q.z]; const g = matDuong.gan(x, z, 120); h = g ? Math.atan2(g.x - x, g.z - z) : 0; huongBangCache.set(q.ten, h); }
+    if (h === undefined) { const g = matDuong.gan(q.x, q.z, 120); h = g ? Math.atan2(g.x - q.x, g.z - q.z) : 0; huongBangCache.set(q.ten, h); }
     return h;
   };
+  // Đợt 8 P1: chỗ cắm bảng - địa danh có khuôn viên thì NGOÀI cổng (`viTriBangCong`), còn lại cạnh cột mốc 3 m như cũ.
+  const ctTheoMa = new Map(viTriCongTrinh.filter((c) => c.mau !== 'cong-chao').map((c) => [c.ma, c] as const));
+  const poiBang = poi.map((q) => {
+    const c = ctTheoMa.get(q.ma);
+    if (!c) return { ten: q.ten, x: q.x + 3, z: q.z };
+    const v = viTriBangCong(c);
+    return { ten: q.ten, x: v.x, z: v.z, h: v.huong };
+  });
   canh.add(bangTenDd.nhom);
   let diCap: { k: number } | null = null;
   const nutLenCap = hoi('#len-cap');
@@ -720,9 +730,17 @@ const khoiDong = async (): Promise<void> => {
     nganSach: () => NGAN_SACH_KHAC[muc], khiDung: (o) => danhDauBong(o, true, false),
   });
   canh.add(nguoiKhac.nhom);
+  // Đợt 8 P1: chọn câu là bong bóng hiện NGAY trên đầu mình (không chờ phòng chơi) - kiểu / màu chọn ở thẻ "Câu chào" của modal
+  // Nhân vật, gửi kèm mã kiểu để người khác thấy đúng như mình thấy.
+  let dangBong: DangBong = (() => { try { return docBong(kho?.getItem(KHOA_BONG)); } catch { return { ...BONG_MAC_DINH }; } })();
+  let bongToi: { s: THREE.Sprite; luc: number; song: number } | null = null;
   const menuCau = taoMenu<string>(hoi('#cau-mau'), cauMau().map((c, i) => ({ ma: String(i), nhan: t(c) })), () => '', (ma) => {
-    nhieuNguoi.noiCau(Number(ma));
-    if (checkinCon <= 0) bao(`${t('Chào')}: ${t(cauMau()[Number(ma)] ?? '')}`);
+    nhieuNguoi.noiCau(Number(ma), maBong(dangBong));
+    const chu = t(cauMau()[Number(ma)] ?? '');
+    if (bongToi) { canh.remove(bongToi.s); boBongBong(bongToi.s); }
+    const s = veBongBong(chu, dangBong);
+    canh.add(s);
+    bongToi = { s, luc: -1, song: thoiGianBong(chu) };
   }, t('Chọn câu chào'), { nhanNut: () => t('Chào') });
   void menuCau;
   if (coVaCham) {
@@ -764,13 +782,6 @@ const khoiDong = async (): Promise<void> => {
   const doiCo = () => {
     const bc = boCuc({ rong: window.innerWidth, cao: window.innerHeight, camUng: window.matchMedia('(pointer: coarse)').matches, tuXoay });
     for (const lop of ['xoay', 'cham', 'gon', 'thap'] as const) vung.classList.toggle(lop, bc[lop]);
-    // Đợt 5 P6: màn HẸP (điện thoại) - bảng địa danh lên cột GIỮA phía trên, đè chỗ nhãn "BẢN THỬ KỸ THUẬT" (CSS ẩn nhãn khi bảng hiện):
-    // ở đáy màn nó bị đồng hồ tốc độ che mất tên địa danh. Màn rộng giữ ở đáy như cũ.
-    {
-      const bangDd = document.querySelector('#dia-danh');
-      const dich = document.querySelector(bc.gon ? '#cot-giua' : '#lop-duoi');
-      if (bangDd && dich && bangDd.parentElement !== dich) { if (bc.gon) dich.insertBefore(bangDd, dich.firstChild); else dich.append(bangDd); }
-    }
     vung.style.width = bc.xoay ? `${bc.rong}px` : '';
     vung.style.height = bc.xoay ? `${bc.cao}px` : '';
     const w = bc.rong;
@@ -851,23 +862,10 @@ const khoiDong = async (): Promise<void> => {
     }));
     bangDonVi.hidden = dong.length === 0;
   };
-  // Thu gọn / mở lại bảng (đợt 2 ngày 13/10/2026): người chơi ưu tiên cảnh thì bảng chỉ còn một dòng tên. Nhớ ở thiết bị.
-  const KHOA_BANG_GON = 'ban-do-3d.bang-gon';
-  const nutThuGon = hoi('#dd-thu-gon');
-  const datBangGon = (gon: boolean) => {
-    bang.classList.toggle('gon', gon);
-    nutThuGon.setAttribute('aria-expanded', String(!gon));
-    const nhan = t(gon ? 'Mở bảng thông tin' : 'Thu gọn bảng thông tin');
-    nutThuGon.title = nhan;
-    (nutThuGon.querySelector('.an-chu') as HTMLElement).textContent = nhan;
-  };
-  // Chưa từng chọn: màn nhỏ (bố cục gọn) bắt đầu ở dạng THU GỌN để nhường chỗ cho cảnh; máy tính bắt đầu ở dạng mở.
-  datBangGon((() => { try { const x = kho?.getItem(KHOA_BANG_GON); return x === null || x === undefined ? vung.classList.contains('gon') : x === '1'; } catch { return false; } })());
-  nutThuGon.addEventListener('click', () => {
-    const gon = !bang.classList.contains('gon');
-    datBangGon(gon);
-    try { kho?.setItem(KHOA_BANG_GON, gon ? '1' : '0'); } catch { /* riêng tư: bỏ qua */ }
-  });
+  // Đợt 8 P1: tên địa danh nằm GIỮA PHÍA TRÊN (mọi thiết bị), không nền / viền; "Xem chi tiết" mở hộp nổi đủ thông tin + "Đóng".
+  const hopDd = hoi<HTMLDialogElement>('#dd-chi-tiet');
+  hoi('#dd-xem').addEventListener('click', () => { hoi('#dd-ct-ten').textContent = bangTen.textContent; moHop(hopDd); });
+  hoi('#dong-dd-chi-tiet').addEventListener('click', () => hopDd.close());
   const bangTam = hoi('#dia-danh-tam');
   bangTam.hidden = nguonPoi === 'may-chu';
   const trangThai = hoi('#trang-thai');
@@ -1263,6 +1261,41 @@ const khoiDong = async (): Promise<void> => {
   try { loaiDu = docLoaiDu(kho?.getItem('ban-do-3d.loai-du')); } catch { /* riêng tư */ }
   oDu.value = loaiDu;
   oDu.addEventListener('input', () => { loaiDu = docLoaiDu(oDu.value); try { kho?.setItem('ban-do-3d.loai-du', loaiDu); } catch { /* riêng tư */ } });
+  // Giảm hiệu ứng (đợt 8 P1, đặc tả mục 11.3): lớp `giam-hu` trên <html> tắt chuyển động, hoa văn, làm mờ nền. Nhớ ở thiết bị.
+  {
+    const o = hoi<HTMLInputElement>('#giam-hieu-ung');
+    const KHOA_GIAM = 'ban-do-3d.giam-hieu-ung';
+    try { o.checked = kho?.getItem(KHOA_GIAM) === '1'; } catch { /* riêng tư */ }
+    const ap = () => document.documentElement.classList.toggle('giam-hu', o.checked);
+    ap();
+    o.addEventListener('change', () => { ap(); try { kho?.setItem(KHOA_GIAM, o.checked ? '1' : '0'); } catch { /* riêng tư */ } });
+  }
+  // Thẻ "Câu chào" (đợt 8 P1): xem trước vẽ bằng CHÍNH hàm vẽ bong bóng trong cảnh.
+  const xemBong = hoi('#nv-bong-xem');
+  const veXemBong = () => { const { c } = veCanvasBong(t('Xin chào!'), dangBong); c.className = 'nv-bong-anh'; xemBong.replaceChildren(c); };
+  const ghiBong = () => { try { kho?.setItem(KHOA_BONG, JSON.stringify(dangBong)); } catch { /* riêng tư */ } };
+  const oKieuBong = hoi('#nv-bong-kieu');
+  const oMauBong = hoi('#nv-bong-mau');
+  const dongBoBong = () => {
+    for (const b of oKieuBong.querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.kieu === dangBong.kieu));
+    for (const b of oMauBong.querySelectorAll('button')) b.setAttribute('aria-checked', String(Number(b.dataset.mau) === dangBong.mau));
+    veXemBong();
+  };
+  for (const k of KIEU_BONG) {
+    const b = document.createElement('button');
+    Object.assign(b, { type: 'button', textContent: t(NHAN_KIEU_BONG[k]) });
+    b.setAttribute('role', 'radio'); b.dataset.kieu = k;
+    b.addEventListener('click', () => { dangBong = { ...dangBong, kieu: k }; ghiBong(); dongBoBong(); });
+    oKieuBong.append(b);
+  }
+  MAU_BONG.forEach((m, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.title = t(m.ten); b.setAttribute('aria-label', t(m.ten)); b.setAttribute('role', 'radio'); b.dataset.mau = String(i);
+    b.style.background = `linear-gradient(180deg, ${m.nhat}, ${m.dam})`; b.style.borderColor = m.vien;
+    b.addEventListener('click', () => { dangBong = { ...dangBong, mau: i }; ghiBong(); dongBoBong(); });
+    oMauBong.append(b);
+  });
+  dongBoBong();
   let kcTruocKhiTao = dk.khoangCach;
   // KHUNG XEM TRƯỚC: hộp phủ kín màn hình, trong suốt; camera được dời tâm (`setViewOffset`) để nhân vật đứng giữa khung `#nv-xem` -
   // màn dọc thì khung ở TRÊN các ô chọn. Nhân vật giữ hướng lúc mở; kéo trong khung để xoay camera quanh.
@@ -2257,11 +2290,21 @@ const khoiDong = async (): Promise<void> => {
     capTreo?.capNhat(tgNay);
     nhieuNguoi.capNhat(dt, { x: p.x, z: p.z, h: nv.rotation.y, tt: dangDi ? (vao.chay ? 'chay' : 'di') : vl.dangBoi() ? 'boi' : 'dung', pt: ptDung });
     nguoiKhac.capNhat(dt, nhieuNguoi.khac, caoMat, p);
+    if (bongToi) {
+      if (bongToi.luc < 0) bongToi.luc = performance.now() / 1000;
+      const [mo, to] = hinhBong(performance.now() / 1000 - bongToi.luc, bongToi.song);
+      if (mo <= 0) { canh.remove(bongToi.s); boBongBong(bongToi.s); bongToi = null; }
+      else {
+        datHinhBong(bongToi.s, mo, to);
+        const dau = nvThat?.soDo().dau;
+        bongToi.s.position.set(nv.position.x, dau ? dau.y + 0.32 : nv.position.y + cauHinhNv.cao + (dangLai ? 0.6 : 0.3), nv.position.z);
+      }
+    }
     venDuong.datDen(laGioBatDenXe(gio));
     venDuong.datTanXa(Math.max(doUot, thoiTiet.dang() === 'suong-mu' ? 0.8 : thoiTiet.dang() === 'mua' ? 1 : 0));
     venDuong.ganCho(nv.position.x, nv.position.z, BAN_KINH_VEN_DUONG[muc]);
     for (const l of lanCan) l.nhom.visible = Math.hypot(l.x - nv.position.x, l.z - nv.position.z) < l.r + BAN_KINH_VEN_DUONG[muc];
-    bangTenDd.capNhat(nv.position, poi, caoMat, huongBangTen);
+    bangTenDd.capNhat(nv.position, poiBang, caoMat, huongBangTen);
     nutLenCap.hidden = !capTreo || Boolean(diCap) || !capTreo.ga.some((g) => Math.hypot(g.x - nv.position.x, g.z - nv.position.z) < 16);
     // CSKV: mô hình thật khi gần, chào điều lệnh khi người chơi đi bộ tới gần lần đầu, rồi nói chuyện (hộp hội thoại).
     let ganCskv: (typeof dsCskv)[number] | null = null;
@@ -2808,6 +2851,12 @@ const khoiDong = async (): Promise<void> => {
   };
   (window as any).__thanBay = () => { if (!nvThat) return null; const s = nvThat.soDo(); return { hien: nvThat.nhom.visible, may: may.position.toArray(), nhin: huongNhin(dk.xoay, dk.ngang90), goc: nvThat.nhom.position.toArray(), tay: s.tayTrai?.toArray(), tayP: s.tayPhai?.toArray(), vai: s.vai?.toArray(), chau: s.chau?.toArray(), dau: s.dau?.toArray(), chanT: s.chanTrai?.toArray(), chanP: s.chanPhai?.toArray() }; };
   // Dò tư thế (Phase 4 đợt 2): ghi tư thế nhân vật thật ở MỖI khung hình vào một vòng đệm; `__tuThe(true)` xoá và bắt đầu lại.
+  // Đợt 8 P1 (bài thử): bong bóng câu chào của chính mình - vị trí so với đầu + độ mờ + toạ độ trên màn hình.
+  (window as any).__bongToi = () => {
+    if (!bongToi) return null;
+    const v = bongToi.s.position.clone().project(may);
+    return { y: bongToi.s.position.y, chan: nv.position.y, mo: bongToi.s.material.opacity, man: [(v.x + 1) / 2, (1 - v.y) / 2] };
+  };
   (window as any).__tuThe = (xoa = false) => { if (xoa) nhatKyTuThe.length = 0; return nhatKyTuThe; };
   // Ảnh chụp tư thế: camera đứng ở góc `lech` so với sau lưng nhân vật, sát lại.
   (window as any).__camThu = (lech: number) => { dk.xoay = nv.rotation.y + lech; dk.khoangCach = 3.6; dk.ngang90 = 0.15; dk.lucKeo = performance.now() + 1e9; };
