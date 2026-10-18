@@ -43,6 +43,9 @@ Uỷ quyền: người dùng 18/10 cho agent TỰ làm hết mọi phase, tự c
 | # | Triệu chứng | Gốc rễ |
 |---|---|---|
 | R1 | NPC lái xe xuyên người chơi đứng chắn (Y1, Y6) | `loi/giao-thong.ts:58` `GIAY_KET_NGUOI_CHOI = 9`: bị người chơi chặn 9 giây thì vào pha "lách" `GIAY_LUOT = 3,5` giây = BỎ QUA va chạm (`boQuaKhiLuot`) - không có lùi / vòng tránh thật. |
+| R2 | Bảng tên dưới đất không hiện tên cơ quan, đơn vị (Y8) | `ha-tang.ts dungBangTen` cắm bảng ở `x + 3` của cột mốc - cột mốc đơn vị nằm GIỮA nhà nên bảng chìm trong khối nhà. P1 sửa: `viTriBangCong` (ngoài cổng, lệch khỏi lối vào). |
+| R3 | Thẻ modal Nhân vật trên điện thoại bị che, vuốt ngang không cuộn (Y11) | `dialog * { touch-action: pan-y }` chặn vuốt ngang; khi vùng chơi quay, `cuon-xoay.ts` chỉ cuộn trục dọc. P1: thẻ xuống dòng + cuộn hai trục (`chonTruc`). |
+| R4 | (Bẫy P1) hộp thoại mở bằng hoạt ảnh từ `opacity: 0` VÔ HÌNH trên máy thử | Khung WebGL quá nặng làm dòng thời gian hoạt ảnh đứng (currentTime 0 sau 1,5 giây). Hoạt ảnh mở phải bắt đầu ở độ mờ >= 0,85. Bong bóng câu chào cũng tính tuổi từ KHUNG ĐẦU được vẽ. |
 
 ## 3. Các phase
 
@@ -66,4 +69,5 @@ Uỷ quyền: người dùng 18/10 cho agent TỰ làm hết mọi phase, tự c
 
 | Phase | Trạng thái | Ghi chú |
 |---|---|---|
+| P1 | XONG 18/10 | Main 74cf58a; Worker phong 614ce1c3 (tin `cau` thêm `b` = mã kiểu bong bóng); Pages ubnd-3d 24599c8b (đo: production có `dd-xem`). Hệ thiết kế (`tham-quan.css` khối ĐỢT 8), `loi/bong-bong.ts` + `the-gioi/bong-bong.ts`, thẻ "Câu chào", tên địa danh giữa trên + hộp `#dd-chi-tiet`, nhãn trên không mới, bảng tên ngoài cổng, Cài đặt điện thoại đủ chữ, Giảm hiệu ứng. Test: `dot-8-p1.test.ts` (17), `tools/thu/dot8-p1.mjs` 4 nhóm đạt. GÓI KHỞI ĐỘNG 296 / 300 kB - phase sau phải `import()` trễ. |
 | Kế hoạch | XONG 18/10 | Tệp này; đặc tả chuyển vào `docs/dac-ta/`. Người dùng chốt: NPC tất định + phòng DO; tệp tải lên ở R2; công trình chuyển sang phần tử tham số; agent tự quyết thứ tự (trò chơi trước) + tự phát hành. |
