@@ -111,30 +111,34 @@ const anhPhapTuyenNuoc = (co = 256): THREE.Texture => {
   return t;
 };
 
-export interface VatLieuNuoc { vl: THREE.MeshPhongMaterial; capNhat: (t: number) => void }
+/** `datTroi`: màu trời hiện tại (đợt 8 P5) - nước phản chiếu đúng trời (đêm tối, mưa xám) thay cho một màu xanh cố định. */
+export interface VatLieuNuoc { vl: THREE.MeshPhongMaterial; capNhat: (t: number) => void; datTroi: (c: THREE.Color) => void }
+const TRANG_SANG = new THREE.Color(0xffffff);
 export const taoVatLieuNuoc = (): VatLieuNuoc => {
   const pt = anhPhapTuyenNuoc();
   pt.repeat.set(1 / 9, 1 / 9);
   const vl = new THREE.MeshPhongMaterial({
     color: 0x2c6f8f, specular: 0xffffff, shininess: 90, normalMap: pt, normalScale: new THREE.Vector2(0.9, 0.9),
-    transparent: true, opacity: 0.82, side: THREE.DoubleSide, depthWrite: false,
+    transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false,
   });
+  const uTroi = { value: new THREE.Color(0x9cc7e6) };
   // UV của mặt nước: lấy thẳng từ toạ độ thế giới (mặt hồ là ShapeGeometry không có UV hợp lý) - lát 9 m.
   const truocDich = vl.onBeforeCompile;
   vl.onBeforeCompile = (sh, r) => {
     truocDich?.call(vl, sh, r);
-    sh.uniforms.uTroi = { value: new THREE.Color(0x9cc7e6) };
+    sh.uniforms.uTroi = uTroi;
     sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_NORMALMAP\n vNormalMapUv = (normalMapTransform * vec3((modelMatrix * vec4(position, 1.0)).xz, 1.0)).xy;\n#endif');
     // Trộn màu trời theo góc nhìn (Fresnel Schlick): nhìn xiên -> sáng như gương.
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uTroi;')
       .replace('#include <opaque_fragment>', `float fr = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 4.0);
 outgoingLight = mix(outgoingLight, uTroi, clamp(0.08 + 0.75 * fr, 0.0, 0.85));
-diffuseColor.a = mix(diffuseColor.a, 0.96, fr);
+// Đợt 8 P5 (Y19): nhìn thẳng xuống thì TRONG (thấy đáy hồ mờ mờ), nhìn xiên thì như gương.\ndiffuseColor.a = mix(diffuseColor.a, 0.97, fr);
 #include <opaque_fragment>`);
   };
   return {
     vl,
+    datTroi(c) { uTroi.value.copy(c).lerp(TRANG_SANG, 0.15); },
     capNhat(t) {
       pt.offset.set(t * 0.012, t * 0.007);
       vl.normalScale.set(0.9 + 0.15 * Math.sin(t * 0.7), 0.9 + 0.15 * Math.cos(t * 0.5));

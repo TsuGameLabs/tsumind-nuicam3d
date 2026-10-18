@@ -82,7 +82,8 @@ import { SO_TRU } from './loi/vat-ly';
 import { CAC_LOAI_DU, NHAN_LOAI_DU, docLoaiDu, type LoaiDu, CAO_TOI_THIEU_DU, KC_BAY_LUI, NHAN_CAMERA, NHAN_CHE_DO, THU_TU_GOC, bayToi, buocBay, buocDu, buocLui, gopCheDo, huongNhin, kcAnToan, lamMuotKc, tachCheDo, type CheDoDiChuyen, type Du, type GocNhin } from './loi/camera';
 import { ganDenXe, taoDenChieu, type DenXe } from './the-gioi/den-xe';
 import { dungChongChong, dungDu } from './the-gioi/du';
-import { danhDauBong, dungMatTroi, taoBong } from './the-gioi/mat-troi';
+import { danhDauBong, doSaoHien, dungMatTroi, taoBong } from './the-gioi/mat-troi';
+import { buocTroi, doCauVong, doSangNgay, huongMatTroiThat, phaTrang } from './loi/bau-troi';
 import { datGio, ganGio, gioTheoThoiTiet, heSoGioCao, taoVatLieuNuoc } from './the-gioi/gio-nuoc';
 import { NGUONG_MET, NGUONG_MO_HOI, buocPhoiNang, buocUot, cuChiMet, timVungNuoc, type BeMat } from './loi/thoi-tiet-loi';
 import { dungRuongLua } from './the-gioi/ruong-lua';
@@ -215,7 +216,19 @@ const khoiDong = async (): Promise<void> => {
   const bong = taoBong(ve, matTroi);
   const troiSao = dungMatTroi();
   canh.add(troiSao.nhom);
+  // Đợt 8 P5 (Y19): VÒM TRỜI shader (mây, sao lấp lánh, ngân hà, trăng có pha, chói nắng, cầu vồng sau mưa) - nạp trễ sau khởi động.
+  let vomTroi: import('./the-gioi/vom-troi').VomTroi | null = null;
+  const sTroi = { may: 0.5, mayToi: 0, choi: 0, cauVong: 0 };
+  let ttTroiTruoc = 'quang';
+  let lucTanh: number | null = null;
+  const thamVom = { trang: new THREE.Vector3(0, 1, 0), tam: new THREE.Vector3(), chanTroi: new THREE.Color(), nen: new THREE.Color(), matTroi: new THREE.Vector3(), tg: 0, may: 0, mayToi: 0, choi: 0, sao: 0, sang: 1, phaTrang: 0.5, cauVong: 0 };
+  // Mức Thấp (máy yếu) giữ trời cũ (màu nền + đĩa mặt trời / sao) - shader mây phủ cả màn hình tốn nhất ở GPU yếu.
+  if (muc !== 'thap') setTimeout(() => {
+    void import('./the-gioi/vom-troi').then((m) => { vomTroi = m.dungVomTroi(muc === 'cao'); canh.add(vomTroi.luoi); troiSao.nhom.visible = false; }).catch(() => null);
+  }, 1500);
   const vHuongTroi = new THREE.Vector3();
+  // Đợt 8 P5: hướng mặt trời THẬT (đêm ở dưới đất) cho bầu trời; `vHuongTroi` là hướng nguồn sáng (đêm = trăng) cho bóng / nắng.
+  const vMatTroiThat = new THREE.Vector3();
   const apMuc = (m: MucDoHoa) => {
     muc = m;
     bong.datMuc(m);
@@ -2730,7 +2743,7 @@ const khoiDong = async (): Promise<void> => {
     }
     datNutNguCanh(laiGd);
     datNutTourDu();
-    { const a = anhSangLuc(gio); vHuongTroi.set(a.huong[0], a.huong[1], a.huong[2]).normalize(); troiSao.capNhat(vHuongTroi, may.position); }
+    { const a = anhSangLuc(gio); vHuongTroi.set(a.huong[0], a.huong[1], a.huong[2]).normalize(); huongMatTroiThat(gio, vMatTroiThat); troiSao.capNhat(vMatTroiThat, may.position); }
     // Camera DƯỚI mặt nước: sương xanh đục, tầm nhìn 22 m (thấy đá, cá ở đáy) - như lặn thật.
     {
       const mucCam = nuoc.mucTai(may.position.x, may.position.z);
@@ -2750,6 +2763,21 @@ const khoiDong = async (): Promise<void> => {
     }
     thoiTiet.chiTiet(muc !== 'thap');
     thoiTiet.capNhat(dt, may.position, THAM_SO[muc].tamNhin, { x: nv.position.x, y: nv.position.y, z: nv.position.z, cao: cauHinhNv.cao }, doUot);
+    if (vomTroi && canh.fog instanceof THREE.Fog && canh.background instanceof THREE.Color) {
+      const tt = thoiTiet.dang();
+      const tgT = (window as any).__tg ?? 0;
+      if (ttTroiTruoc === 'mua' && tt !== 'mua') lucTanh = tgT;
+      if (tt === 'mua') lucTanh = null;
+      ttTroiTruoc = tt;
+      buocTroi(sTroi, tt, doCauVong(lucTanh === null ? null : tgT - lucTanh, tt, vMatTroiThat.y), dt);
+      thamVom.tam.copy(may.position); thamVom.chanTroi.copy(canh.fog.color); thamVom.nen.copy(canh.background); thamVom.matTroi.copy(vMatTroiThat);
+      // Trăng: ban đêm đúng hướng nguồn sáng (ánh trăng chiếu cảnh), ban ngày đối diện mặt trời.
+      if (vMatTroiThat.y < 0) thamVom.trang.copy(vHuongTroi); else thamVom.trang.copy(vMatTroiThat).negate();
+      thamVom.tg = tgT; thamVom.may = sTroi.may; thamVom.mayToi = sTroi.mayToi; thamVom.choi = sTroi.choi; thamVom.cauVong = sTroi.cauVong;
+      thamVom.sao = doSaoHien(vMatTroiThat.y); thamVom.sang = doSangNgay(vMatTroiThat.y); thamVom.phaTrang = phaTrang(Date.now());
+      vomTroi.dat(thamVom);
+      vlNuoc.datTroi(canh.fog.color);
+    }
     if (doUot > 0.15 && !bay && !du && !vl.dangBoi()) {
       const tocBan = dangLai ? Math.abs(trangThaiXe.toc) : Math.hypot(huong.x, huong.z) * (vao.chay ? 6 : 3);
       if (tocBan > 0.5 && Math.random() < dt * Math.min(18, tocBan * 2)) {
@@ -2990,6 +3018,7 @@ const khoiDong = async (): Promise<void> => {
   (window as any).__nvHoSo = () => cauHinhNv;
   (window as any).__ve = ve;
   (window as any).__gio = () => ({ heCao: heCaoCuoi });
+  (window as any).__troi = () => ({ vom: Boolean(vomTroi), ...sTroi, lucTanh, pha: phaTrang(Date.now()) });
   (window as any).__thoiTiet = (uot?: number, nang?: number) => { if (uot !== undefined) doUot = uot; if (nang !== undefined) phoiNang = nang; let tia = 0; canh.traverse((o) => { if ((o as THREE.LineSegments).isLineSegments && (o as THREE.LineSegments).geometry.attributes.color) { const a = (o as THREE.LineSegments).geometry.attributes.position.array; for (let i = 1; i < a.length; i += 30) if (a[i] > -1e4) tia += 1; } }); let vung = false; canh.traverse((o) => { if ((o as THREE.InstancedMesh).isInstancedMesh && ((o as THREE.InstancedMesh).material as THREE.Material).transparent && (o as THREE.InstancedMesh).geometry.type === 'CircleGeometry') vung = o.visible; }); return { uot: doUot, nang: phoiNang, tia, vung, cuChi: cuChiMetDang }; };
   (window as any).__ranh = { vung: (x: number, z: number) => vungRanh(ranh, x, z), kc: (x: number, z: number) => kcToiRanh(ranh, x, z), vong: ranh.vong[0] };
   (window as any).__caoMat = caoMat;

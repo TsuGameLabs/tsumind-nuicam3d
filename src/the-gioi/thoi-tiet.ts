@@ -31,7 +31,6 @@ export interface LopThoiTiet {
 const SO_HAT = 1500;
 const BAN_KINH = 45;
 const CAO = 40;
-const DAI_VET = 0.9;
 const TOC_ROI = 28;
 const SO_TIA_TOI_DA = 260; // số "vụ bắn" cùng lúc
 const TIA_MOI_VU = 5;
@@ -39,19 +38,50 @@ const SONG_TIA = 0.32; // giây
 const SO_GON = 160;
 const SO_MO_HOI = 24;
 
+/** Ảnh giọt nước tròn mờ (tâm sáng, mép tan) cho nước văng. */
+const anhGiot = (): THREE.Texture => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const b = c.getContext('2d') as CanvasRenderingContext2D;
+  const g = b.createRadialGradient(16, 16, 0, 16, 16, 16);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.35, 'rgba(255,255,255,0.55)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  b.fillStyle = g;
+  b.fillRect(0, 0, 32, 32);
+  return new THREE.CanvasTexture(c);
+};
+
 export const taoThoiTiet = (
   canh: THREE.Scene, matTroi: THREE.DirectionalLight, moiTruong: THREE.HemisphereLight, doBeMat: DoBeMat, vungNuoc: VungNuoc[], caoVung: (x: number, z: number) => number,
 ): LopThoiTiet => {
   let tt: ThoiTiet = 'quang';
   let coChiTiet = true;
-  // ---- Hạt mưa: vệt 0,9 m hơi xiên theo gió.
-  const vt = new Float32Array(SO_HAT * 6);
+  // ---- Hạt mưa (đợt 8 P5, Y19): mỗi hạt MỘT điểm vẽ bằng shader thành VỆT MỀM (tâm sáng, mép mờ dần theo phân bố chuông), gần
+  // camera vệt to và nhoè hơn, xa thì nhỏ và nhạt dần - thay cho đoạn thẳng 1 điểm ảnh sắc cứng của bản cũ.
+  const vt = new Float32Array(SO_HAT * 3);
   const dich = new Float32Array(SO_HAT); // độ cao chạm
   const loai = new Uint8Array(SO_HAT);
   const DS_BE_MAT: BeMat[] = ['duong', 'dat', 'nuoc', 'mai', 'nguoi'];
   const hinh = new THREE.BufferGeometry();
   hinh.setAttribute('position', new THREE.BufferAttribute(vt, 3));
-  const mua = new THREE.LineSegments(hinh, new THREE.LineBasicMaterial({ color: 0xc8d6e5, transparent: true, opacity: 0.45, depthWrite: false, fog: false }));
+  const vlMua = new THREE.ShaderMaterial({
+    uniforms: { uMau: { value: new THREE.Color(0xc8d6e5) }, uCo: { value: 260 } },
+    vertexShader: `uniform float uCo; varying float vXa;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vXa = -mv.z; gl_Position = projectionMatrix * mv; gl_PointSize = clamp(uCo / max(vXa, 0.5), 3.0, 90.0); }`,
+    fragmentShader: `uniform vec3 uMau; varying float vXa;
+void main() {
+  vec2 q = gl_PointCoord - 0.5;
+  float rong = mix(0.11, 0.035, clamp(vXa / 12.0, 0.0, 1.0));
+  float a = exp(-(q.x * q.x) / (rong * rong)) * smoothstep(0.5, 0.15, abs(q.y)) * (0.55 + 0.45 * (0.5 - q.y));
+  a *= mix(0.55, 0.12, clamp(vXa / 45.0, 0.0, 1.0)) * smoothstep(0.3, 1.2, vXa);
+  if (a < 0.01) discard;
+  gl_FragColor = vec4(uMau, a);
+  #include <colorspace_fragment>
+}`,
+    transparent: true, depthWrite: false, fog: false,
+  });
+  const mua = new THREE.Points(hinh, vlMua);
   mua.frustumCulled = false;
   mua.visible = false;
   canh.add(mua);
@@ -65,7 +95,7 @@ export const taoThoiTiet = (
     dich[i] = bm.y;
     loai[i] = DS_BE_MAT.indexOf(bm.loai);
     const y = Math.max(bm.y + 0.5, cy + caoBatDau);
-    vt.set([x, y, z, x + 0.12, y + DAI_VET, z], i * 6);
+    vt[i * 3] = x; vt[i * 3 + 1] = y; vt[i * 3 + 2] = z;
   };
 
   // ---- Gợn tròn trên mặt nước / vũng.
@@ -77,12 +107,13 @@ export const taoThoiTiet = (
   let gonKe = 0;
   const batGon = (x: number, y: number, z: number, r: number) => { const g = gonDs[gonKe]; gonKe = (gonKe + 1) % SO_GON; Object.assign(g, { song: 0.6, x, y: y + 0.02, z, r }); };
 
-  // ---- Tia nước: mỗi vụ bắn vài đoạn ngắn toả ra theo cung đạn đạo, tối dần.
-  const tiaVt = new Float32Array(SO_TIA_TOI_DA * TIA_MOI_VU * 6).fill(-1e5);
-  const tiaMau = new Float32Array(SO_TIA_TOI_DA * TIA_MOI_VU * 6);
-  const tia = new THREE.LineSegments(
+  // ---- Nước văng (đợt 8 P5): mỗi vụ bắn vài GIỌT TRÒN MỀM (ảnh tròn mờ, cộng sáng) bay theo cung đạn đạo rồi tan dần - thay cho
+  // các đoạn thẳng sắc của bản cũ.
+  const tiaVt = new Float32Array(SO_TIA_TOI_DA * TIA_MOI_VU * 3).fill(-1e5);
+  const tiaMau = new Float32Array(SO_TIA_TOI_DA * TIA_MOI_VU * 3);
+  const tia = new THREE.Points(
     new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(tiaVt, 3)).setAttribute('color', new THREE.BufferAttribute(tiaMau, 3)),
-    new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.75, depthWrite: false }),
+    new THREE.PointsMaterial({ vertexColors: true, map: anhGiot(), size: 0.07, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
   );
   tia.frustumCulled = false;
   canh.add(tia);
@@ -155,20 +186,19 @@ export const taoThoiTiet = (
         if (v.song <= 0) continue;
         coTia = true;
         v.song -= dt;
-        const o = i * TIA_MOI_VU * 6;
-        if (v.song <= 0) { for (let j = 0; j < TIA_MOI_VU * 6; j += 3) tiaVt[o + j + 1] = -1e5; continue; }
+        const o = i * TIA_MOI_VU * 3;
+        if (v.song <= 0) { for (let j = 0; j < TIA_MOI_VU * 3; j += 3) tiaVt[o + j + 1] = -1e5; continue; }
         const k = 1 - v.song / SONG_TIA; // 0 -> 1
         for (let j = 0; j < TIA_MOI_VU; j += 1) {
-          const p = o + j * 6;
-          if (j >= v.so) { tiaVt[p + 1] = tiaVt[p + 4] = -1e5; continue; }
+          const p = o + j * 3;
+          if (j >= v.so) { tiaVt[p + 1] = -1e5; continue; }
           const g = v.goc + (j / v.so) * Math.PI * 2;
           const r = v.xa * k;
           const yv = v.cao * 4 * k * (1 - k); // cung đạn đạo
-          const [dx, dz] = [Math.cos(g), Math.sin(g)];
-          tiaVt[p] = v.x + dx * r * 0.6; tiaVt[p + 1] = v.y + yv * 0.6; tiaVt[p + 2] = v.z + dz * r * 0.6;
-          tiaVt[p + 3] = v.x + dx * r; tiaVt[p + 4] = v.y + yv; tiaVt[p + 5] = v.z + dz * r;
-          const m = 1 - k * 0.7;
-          for (const q of [p, p + 3]) { tiaMau[q] = v.mau.r * m; tiaMau[q + 1] = v.mau.g * m; tiaMau[q + 2] = v.mau.b * m; }
+          tiaVt[p] = v.x + Math.cos(g) * r; tiaVt[p + 1] = v.y + yv; tiaVt[p + 2] = v.z + Math.sin(g) * r;
+          // Cộng sáng: màu tối dần = giọt tan dần (không cần độ mờ riêng từng điểm).
+          const m = (1 - k) * 0.55;
+          tiaMau[p] = v.mau.r * m; tiaMau[p + 1] = v.mau.g * m; tiaMau[p + 2] = v.mau.b * m;
         }
       }
       if (coTia) { tia.geometry.attributes.position.needsUpdate = true; tia.geometry.attributes.color.needsUpdate = true; }
@@ -214,8 +244,8 @@ export const taoThoiTiet = (
       if (!daGieo) { for (let i = 0; i < SO_HAT; i += 1) gieo(i, may.x, may.y, may.z, Math.random() * CAO - 10); daGieo = true; }
       const soHat = coChiTiet ? SO_HAT : SO_HAT / 3;
       for (let i = 0; i < SO_HAT; i += 1) {
-        const o = i * 6;
-        if (i >= soHat) { vt[o + 1] = vt[o + 4] = -1e5; continue; }
+        const o = i * 3;
+        if (i >= soHat) { vt[o + 1] = -1e5; continue; }
         // Ra khỏi vùng quanh camera (người chơi đi xa) -> gieo lại phía trên.
         if (Math.abs(vt[o] - may.x) > BAN_KINH * 1.2 || Math.abs(vt[o + 2] - may.z) > BAN_KINH * 1.2) { gieo(i, may.x, may.y, may.z, 10 + Math.random() * CAO); continue; }
         const y = vt[o + 1] - TOC_ROI * dt;
@@ -226,7 +256,7 @@ export const taoThoiTiet = (
           continue;
         }
         vt[o + 1] = y;
-        vt[o + 4] = y + DAI_VET;
+        vt[o] += 0.12 * dt; // gió xiên nhẹ
       }
       hinh.attributes.position.needsUpdate = true;
     },
