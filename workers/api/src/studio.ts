@@ -34,6 +34,7 @@ export type VaiTroStudio = (typeof VAI_TRO)[number];
 const SUA: VaiTroStudio[] = ['quan-tri', 'bien-tap'];
 const XUAT_BAN: VaiTroStudio[] = ['quan-tri', 'xuat-ban'];
 const GIAM_SAT: VaiTroStudio[] = ['quan-tri', 'giam-sat'];
+const XEM_BAO_SAI: VaiTroStudio[] = ['quan-tri', 'bien-tap', 'giam-sat'];
 const QUAN_TRI: VaiTroStudio[] = ['quan-tri'];
 
 export const LOAI_DIA_DANH = ['tham-quan', 'tin-nguong', 'dinh-nui', 'diem-ngam', 'di-tich'] as const;
@@ -327,6 +328,31 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
     }
 
     // ---- Giám sát: tố cáo, kháng nghị, khoá thiết bị
+    // ---- Báo sai cảnh báo (đợt 8 P2): biên tập / giám sát xem, đánh dấu đã xử lý / bỏ qua kèm ghi chú.
+    if (p[0] === 'bao-sai') {
+      const c = can(XEM_BAO_SAI); if (c) return c;
+      if (m === 'GET' && p.length === 1) {
+        const loc = url.searchParams.get('trangThai');
+        const tt = loc === 'cho' || loc === 'da-xu-ly' || loc === 'bo-qua' ? loc : null;
+        return ok(await db.tatCa(`SELECT id, loai, ten_duong AS ten, ly_do AS lyDo, x, z, toc_do AS tocDo, gioi_han AS gioiHan, luc, trang_thai AS trangThai,
+            ghi_chu AS ghiChu, nguoi_xu_ly AS nguoiXuLy, xu_ly_luc AS xuLyLuc FROM bao_sai ${tt ? 'WHERE trang_thai = ?1' : ''}
+          ORDER BY (trang_thai = 'cho') DESC, luc DESC LIMIT 300`, ...(tt ? [tt] : [])));
+      }
+      if (m === 'PUT' && p.length === 2) {
+        const b = await than();
+        const tt = trongDs(b.trangThai, ['cho', 'da-xu-ly', 'bo-qua'] as const, 'Trạng thái');
+        const ghiChu = b.ghiChu === undefined || b.ghiChu === null || b.ghiChu === '' ? null : chu(b.ghiChu, 500, false, 'Ghi chú');
+        const id = Number(p[1]);
+        const [co] = await db.tatCa<{ id: number }>('SELECT id FROM bao_sai WHERE id = ?1', id);
+        if (!co) return loi(404, 'Không có báo sai này.');
+        await db.chayLo([
+          { sql: "UPDATE bao_sai SET trang_thai = ?2, ghi_chu = ?3, nguoi_xu_ly = ?4, xu_ly_luc = CASE WHEN ?2 = 'cho' THEN NULL ELSE datetime('now') END WHERE id = ?1", thamSo: [id, tt, ghiChu, tt === 'cho' ? null : ai.email] },
+          ghiNhatKy(ai.email, 'xu-ly-bao-sai', String(id), { trangThai: tt, ghiChu }),
+        ]);
+        return ok({ id, trangThai: tt });
+      }
+    }
+
     if (['to-cao', 'khang-nghi', 'thiet-bi'].includes(p[0])) {
       const c = can(GIAM_SAT); if (c) return c;
       if (p[0] === 'to-cao' && m === 'GET') {

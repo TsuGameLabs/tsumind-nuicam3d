@@ -133,7 +133,7 @@ export interface NguCanhKiem {
   nha: ReadonlyArray<{ id: string; vong: readonly Diem[] }>;
   /** Điểm nằm trên lòng đường (chỉ mục mặt đường của trò chơi). */
   trenDuong?: (x: number, z: number, le: number) => boolean;
-  /** Điểm còn trong vùng chơi (xã + 100 m) - `loi/ranh-gioi.ts`. */
+  /** Điểm còn trong vùng chơi (xã + 200 m) - `loi/ranh-gioi.ts`. */
   trongVungChoi?: (x: number, z: number) => boolean;
   /** Mã thao tác trỏ vào đối tượng sinh không còn tồn tại (`apPatch().boQua`). */
   boQua?: readonly string[];
@@ -144,7 +144,7 @@ const NOI = 3; // m - đầu mút cách đường khác <= 3 m coi là đã nố
 export const kiemTheGioi = (ds: readonly ThaoTac[], nc: NguCanhKiem): VanDe[] => {
   const ra: VanDe[] = [];
   const them = (muc: VanDe['muc'], ma: string, id: string, [x, z]: Diem, tb: string) => ra.push({ muc, ma, id, x, z, tb });
-  const ngoai = (id: string, p: Diem, ten: string) => { if (nc.trongVungChoi && !nc.trongVungChoi(p[0], p[1])) them('canh-bao', 'ngoai-vung', id, p, `${ten} nằm ngoài vùng chơi (xã + 100 m).`); };
+  const ngoai = (id: string, p: Diem, ten: string) => { if (nc.trongVungChoi && !nc.trongVungChoi(p[0], p[1])) them('canh-bao', 'ngoai-vung', id, p, `${ten} nằm ngoài vùng chơi (xã + 200 m).`); };
   for (const t of ds) {
     if (t.loai === 'them-duong') {
       const l = chieuDai(t.diem);

@@ -113,7 +113,22 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Hoạt cảnh gọi xe: xe chạy tới, nhân vật đi lại lên xe': 'Vehicle arrival scene: it drives up and your character walks over and gets on',
   'km/h': 'km/h', 'L': 'L', 'Đèn cos / pha (giữ: nháy pha)': 'Low / high beam (hold: flash)', 'Đồng hồ tốc độ': 'Speedometer',
   // --- Ranh giới (đợt 4, Phase A6)
-  'Bạn đang bên ngoài địa bàn xã Núi Cấm': 'You are outside Núi Cấm commune', 'Điểm đó cách ranh giới xã quá 100 m.': 'That point is more than 100 m beyond the commune boundary.',
+  'Báo sai': 'Report error',
+  'Báo cảnh báo sai': 'Report a wrong warning',
+  'Lý do thường gặp': 'Common reasons',
+  'Lý do (biên tập viên sẽ xem và sửa)': 'Reason (an editor will review and fix it)',
+  'Gửi': 'Send',
+  'Ví dụ: tôi đang đi dưới lòng đường, không phải vỉa hè': 'Example: I was on the road, not on the sidewalk',
+  'Hãy viết lý do ít nhất 5 chữ.': 'Please write at least 5 characters.',
+  'Chưa gửi được - thử lại sau.': 'Could not send - try again later.',
+  'Chưa gửi được (mất mạng?) - thử lại sau.': 'Could not send (offline?) - try again later.',
+  'Cảm ơn bạn - biên tập viên sẽ xem và điều chỉnh.': 'Thank you - an editor will review and adjust it.',
+  'Tôi đang đi đúng làn đường': 'I was in the correct lane',
+  'Chỗ này không có vỉa hè': 'There is no sidewalk here',
+  'Giới hạn tốc độ ở đây sai': 'The speed limit here is wrong',
+  'Đường này hai chiều': 'This road is two-way',
+  'Định vị bị lệch': 'My position was off',
+  'Bạn đang bên ngoài địa bàn xã Núi Cấm': 'You are outside Núi Cấm commune', 'Bạn đã đi quá xa địa bàn xã Núi Cấm - hãy quay lại': 'You are too far outside Núi Cấm commune - please turn back',
   // --- Thời tiết (đợt 4, Phase A7)
   'Nắng gắt': 'Scorching sun',
   // --- Nhân vật v2 (đợt 4, Phase B1)

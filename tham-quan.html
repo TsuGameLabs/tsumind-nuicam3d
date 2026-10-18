@@ -66,7 +66,7 @@
         <h2 id="nhac-vp-td"></h2>
         <p id="nhac-vp-chu"></p>
         <p id="nhac-vp-luat" class="tam" hidden></p>
-        <div class="hang-nut"><button type="button" id="nhac-vp-sai">Báo thông báo sai</button><button type="button" id="nhac-vp-dong">Đã hiểu</button></div>
+        <div class="hang-nut"><button type="button" id="nhac-vp-sai">Báo sai</button><button type="button" id="nhac-vp-dong">Đã hiểu</button></div>
       </section>
           </div>
           <div id="cot-phai">
@@ -85,6 +85,17 @@
       </div>
       <button type="button" id="hien-lai" hidden>Hiện giao diện</button>
       <p id="nhan-thu">BẢN THỬ KỸ THUẬT</p>
+      <dialog id="hop-bao-sai" aria-labelledby="bs-td">
+        <form id="bs-form" method="dialog">
+          <h2 id="bs-td">Báo cảnh báo sai</h2>
+          <p id="bs-vp" class="tam"></p>
+          <fieldset id="bs-goi-y"><legend>Lý do thường gặp</legend></fieldset>
+          <label for="bs-ly-do">Lý do (biên tập viên sẽ xem và sửa)</label>
+          <textarea id="bs-ly-do" rows="3" maxlength="500" minlength="5" required placeholder="Ví dụ: tôi đang đi dưới lòng đường, không phải vỉa hè"></textarea>
+          <p id="bs-bao" role="status"></p>
+          <p class="hang-nut"><button type="button" id="bs-huy">Huỷ</button><button type="submit" class="nut-chinh" id="bs-gui">Gửi</button></p>
+        </form>
+      </dialog>
       <dialog id="dd-chi-tiet" aria-labelledby="dd-ct-ten">
         <h2 id="dd-ct-ten"></h2>
         <div id="dia-danh-than">

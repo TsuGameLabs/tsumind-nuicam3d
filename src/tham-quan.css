@@ -426,11 +426,17 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 #vung.an-gd #dong-ho-toc { display: none; }
 #vung.cham #dong-ho-toc { width: 5.6rem; height: 5.6rem; bottom: calc(0.3rem + var(--at-duoi)); }
 
-/* ---- DOT 4 Phase A6: canh bao ra ngoai xa - vien man hinh nhap nhay do. */
-#vien-do { position: absolute; inset: 0; pointer-events: none; z-index: 5; box-shadow: inset 0 0 0 4px rgb(239 68 68 / 0.9), inset 0 0 70px 18px rgb(220 38 38 / 0.55); animation: vien-do 1.1s ease-in-out infinite; }
-@keyframes vien-do { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { #vien-do { animation: none; opacity: 0.8; } }
+/* ---- DOT 4 Phase A6: canh bao ra ngoai xa. */
 #canh-bao.ngoai { background: rgb(153 27 27 / 0.96); font-size: 1.05rem; padding: 0.45rem 0.9rem; box-shadow: 0 0 0 2px rgb(254 202 202 / 0.6); }
+/* Đợt 8 P2 (Y15): viền ranh giới 4 mức - CHỈ quầng màu nhấp nháy quanh mép (không đường kẻ). */
+#vien-do { position: absolute; inset: 0; pointer-events: none; z-index: 5; --vm: 37 99 235; box-shadow: inset 0 0 60px 14px rgb(var(--vm) / 0.5), inset 0 0 140px 30px rgb(var(--vm) / 0.22); animation: vien-do 1.4s ease-in-out infinite; }
+#vien-do[data-muc="2"] { --vm: 234 179 8; animation-duration: 1.1s; }
+#vien-do[data-muc="3"] { --vm: 220 38 38; animation-duration: 0.8s; }
+@keyframes vien-do { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+#canh-bao.ngoai { animation: chu-nhay 1.1s ease-in-out infinite; }
+#canh-bao.ngoai[data-muc="2"] { background: rgb(161 98 7 / 0.95); }
+@keyframes chu-nhay { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { #canh-bao.ngoai { animation: none; } #vien-do { animation: none; opacity: 0.8; } }
 
 /* Thẻ nhắc vi phạm giao thông (đợt 4 Phase D6): góc trên giữa, không chặn điều khiển. */
 #nhac-vp { pointer-events: auto; position: absolute; top: 4.2rem; left: 50%; transform: translateX(-50%); z-index: 6; width: min(26rem, calc(100% - 2rem)); box-sizing: border-box; padding: 0.7rem 0.9rem; border-radius: var(--bo); background: rgb(127 29 29 / 0.92); border: 1px solid #fca5a5; color: #fff; box-shadow: 0 6px 24px rgb(0 0 0 / 0.35); }
@@ -658,3 +664,12 @@ html.giam-hu *, html.giam-hu *::before, html.giam-hu *::after { animation: none 
 html.giam-hu dialog:not(#tao-nhan-vat), html.giam-hu #nv-bang, html.giam-hu .menu, html.giam-hu #hoi-thoai, html.giam-hu #hoi-dap-npc { background: var(--nen-hop); }
 html.giam-hu dialog::backdrop, html.giam-hu .nut, html.giam-hu #dd-xem { backdrop-filter: none; -webkit-backdrop-filter: none; }
 @media (prefers-reduced-motion: reduce) { #npc-noi, #dia-danh h2 { animation: none; } }
+
+/* Đợt 8 P2 (Y15): hộp "Báo cảnh báo sai". */
+#hop-bao-sai { width: min(28rem, 94vw); width: min(28rem, 94cqw); }
+#hop-bao-sai h2 { margin: 0 0 0.3rem; }
+#hop-bao-sai textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 0.5rem; border-radius: var(--bo-nho); border: 1px solid var(--vien, rgb(148 163 184 / 0.5)); background: rgb(15 23 42 / 0.35); color: inherit; resize: vertical; }
+#bs-goi-y { border: 0; padding: 0; margin: 0.4rem 0 0.6rem; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+#bs-goi-y legend { padding: 0; margin-bottom: 0.3rem; font-size: 0.9rem; }
+#bs-goi-y button { font-size: 0.85rem; padding: 0.3rem 0.6rem; }
+#bs-bao:empty { display: none; }

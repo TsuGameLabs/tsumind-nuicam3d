@@ -41,7 +41,8 @@ describe('Đợt 5 P2 - chuyển cảnh', () => {
   });
   it('mở "Nhân vật của bạn" chờ camera bay xong mới hiện hộp', () => {
     const ma = readFileSync('src/main.ts', 'utf8');
-    expect(ma).toMatch(/batChuyenCanh\(.*moHopNvNgay\);/);
+    // Đợt 8 P2 (Y14): camera QUAY VÒNG ra trước mặt (xoayMo), xong mới mở hộp.
+    expect(ma).toContain('if (xoayMo.t >= 1 && !chuyen) { xoayMo = null; moHopNvNgay(); }');
     expect(ma).not.toMatch(/const moTaoNv = \(\) => \{[^}]*moHop\(hopNv\)/);
   });
 });

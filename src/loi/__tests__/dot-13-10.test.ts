@@ -54,10 +54,12 @@ describe('dịch chuyển khi camera bay', () => {
     const ma = readFileSync('src/main.ts', 'utf8');
     // Bốn chỗ được phép: trong `denNoi`; lượt đẩy ngược ở ranh giới; đặt xuống khi thôi bay mà ở sát đất (`roiBay`); đáp dù
     // (đợt 3 ngày 14/10/2026 - hai chỗ sau là ĐÁP XUỐNG đúng chỗ đang bay, không phải dịch chuyển tới nơi khác).
-    expect(ma.match(/vl\.dichChuyen\(/g)?.length).toBe(4);
+    // Đợt 8 P2: thêm một lượt lúc khởi động - điểm vào trúng nhà thì dời ra chỗ trống sau khi có vật cản; và
+    // `__vl.datThang` cho phép thử đứng ngoài xã.
+    expect(ma.match(/vl\.dichChuyen\(/g)?.length).toBe(6);
     expect(ma).toMatch(/const roiBay = [\s\S]{0,500}vl\.dichChuyen\(x, mat, z\)/);
     expect(ma).toMatch(/if \(kq\.chamDat\) \{ vl\.dichChuyen\(du\.x, du\.y, du\.z\); du = null;/);
-    expect(ma).toMatch(/const denNoi = [\s\S]{0,200}vl\.dichChuyen\([\s\S]{0,200}viTriBay\.set\(/);
+    expect(ma).toMatch(/const denNoi = [\s\S]{0,500}vl\.dichChuyen\([\s\S]{0,200}viTriBay\.set\(/);
   });
 });
 

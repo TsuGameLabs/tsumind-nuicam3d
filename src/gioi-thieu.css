@@ -1,11 +1,64 @@
-:root { color-scheme: light dark; --nen: #f1f5f9; --chu: #0f172a; --phu: #475569; --nhan: #b45309; --nut: #1d4ed8; }
-@media (prefers-color-scheme: dark) { :root { --nen: #0f172a; --chu: #e2e8f0; --phu: #94a3b8; --nhan: #fbbf24; --nut: #3b82f6; } }
-body { margin: 0; background: var(--nen); color: var(--chu); font: 16px/1.6 system-ui, "Segoe UI", Roboto, sans-serif; }
-main { max-width: 44rem; margin: 0 auto; padding: 2.5rem 1rem 4rem; }
-h1 { font-size: 1.9rem; line-height: 1.25; margin: 0.25rem 0 1rem; }
-h2 { font-size: 1.15rem; margin: 2rem 0 0.5rem; }
-.nhan { color: var(--nhan); font-weight: 600; font-size: 0.9rem; margin: 0; }
-.nut { display: inline-block; background: var(--nut); color: #fff; padding: 0.7rem 1.2rem; border-radius: 0.4rem; font-weight: 600; text-decoration: none; }
-.nut:focus-visible { outline: 3px solid var(--chu); outline-offset: 2px; }
+/* Trang giới thiệu (đợt 8 P2, Y11): "Xin chào Nhà khám phá" - nền tối ấm, viền kép + góc hoa văn như hộp trong trò chơi, hạt sáng
+   trôi nhẹ bằng CSS thuần (không JS - trang tĩnh, Lighthouse). Tắt chuyển động khi prefers-reduced-motion. */
+:root {
+  color-scheme: dark;
+  --nen: #0b1220; --nen-2: #13203a; --chu: #e8eef8; --phu: #9fb0c8; --vang: #f5c451; --vang-dam: #b8862a; --nut: #2563eb;
+  --hoa-van: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23f5c451' stroke-opacity='.07' stroke-width='1.2'%3E%3Cpath d='M32 4l8 14 14 8-14 8-8 14-8-14-14-8 14-8z'/%3E%3Ccircle cx='32' cy='26' r='5'/%3E%3C/g%3E%3C/svg%3E");
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; color: var(--chu); font: 16px/1.65 system-ui, "Segoe UI", Roboto, sans-serif;
+  background: var(--hoa-van), radial-gradient(ellipse at 50% -10%, #1f3a66 0%, var(--nen) 60%) fixed; background-color: var(--nen);
+}
+main { position: relative; z-index: 1; max-width: 48rem; margin: 0 auto; padding: 2.5rem 1rem 4rem; }
+h1 { font-size: clamp(1.6rem, 4.5vw, 2.3rem); line-height: 1.2; margin: 0.3rem 0 1rem; }
+h1 .chao { display: block; color: var(--vang); font-size: 0.7em; letter-spacing: 0.02em; text-shadow: 0 2px 14px rgb(245 196 81 / 0.35); }
+h2 { font-size: 1.15rem; margin: 0 0 0.6rem; color: var(--vang); }
+a { color: #93c5fd; }
+.nhan { margin: 0; color: rgb(203 213 225 / 0.55); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; }
+.mo-dau { font-size: 1.06rem; color: #d6e0ef; }
+.hang-vao { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.4rem 0 0.5rem; }
+.nut {
+  display: inline-block; padding: 0.75rem 1.4rem; border-radius: 0.6rem; font-weight: 700; text-decoration: none; color: #1a1205;
+  background: linear-gradient(180deg, #ffd978, var(--vang) 55%, var(--vang-dam)); border: 1px solid #ffe7a8;
+  box-shadow: 0 0 0 3px rgb(245 196 81 / 0.18), 0 8px 22px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.6);
+}
+.nut.phu { color: var(--chu); background: rgb(30 41 59 / 0.85); border-color: rgb(148 163 184 / 0.45); box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); }
+.nut:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.khung {
+  position: relative; margin: 1.4rem 0; padding: 1.1rem 1.2rem; border-radius: 0.9rem;
+  background: linear-gradient(180deg, rgb(19 32 58 / 0.92), rgb(11 18 32 / 0.92));
+  border: 1px solid rgb(245 196 81 / 0.35); outline: 1px solid rgb(245 196 81 / 0.12); outline-offset: 4px;
+  box-shadow: 0 2px 0 rgb(255 255 255 / 0.04) inset, 0 14px 34px rgb(0 0 0 / 0.45);
+}
+.khung::before, .khung::after {
+  content: ""; position: absolute; width: 18px; height: 18px; border: 2px solid var(--vang); opacity: 0.7; pointer-events: none;
+}
+.khung::before { top: -3px; left: -3px; border-right: 0; border-bottom: 0; border-top-left-radius: 0.6rem; }
+.khung::after { bottom: -3px; right: -3px; border-left: 0; border-top: 0; border-bottom-right-radius: 0.6rem; }
+.khung p { margin: 0 0 0.6rem; }
+.khung p:last-child { margin-bottom: 0; }
+ul { padding-left: 1.2rem; margin: 0; }
+.the-nv { list-style: none; padding: 0; display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.the-nv li { padding: 0.7rem 0.8rem; border-radius: 0.6rem; background: rgb(15 23 42 / 0.65); border: 1px solid rgb(148 163 184 / 0.22); color: #cbd5e1; font-size: 0.95rem; }
+.the-nv strong { display: block; color: #fff; margin-bottom: 0.15rem; }
+.dieu-khoan { border-color: rgb(248 113 113 / 0.45); }
+.dieu-khoan h2 { color: #fca5a5; }
 .chu-thich { color: var(--phu); font-size: 0.9rem; margin-top: 2rem; }
-ul { padding-left: 1.2rem; }
+/* Hạt sáng trôi lên chậm - 12 phần tử, chỉ transform / opacity (không gây vẽ lại bố cục). */
+.nen-hat { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.nen-hat i { position: absolute; bottom: -2vh; width: 4px; height: 4px; border-radius: 50%; background: #ffe7a8; box-shadow: 0 0 8px 2px rgb(245 196 81 / 0.55); opacity: 0; animation: hat-bay 18s linear infinite; }
+.nen-hat i:nth-child(1) { left: 6%; animation-delay: 0s; }
+.nen-hat i:nth-child(2) { left: 14%; animation-delay: 6s; animation-duration: 22s; }
+.nen-hat i:nth-child(3) { left: 23%; animation-delay: 11s; }
+.nen-hat i:nth-child(4) { left: 31%; animation-delay: 3s; animation-duration: 25s; }
+.nen-hat i:nth-child(5) { left: 42%; animation-delay: 14s; }
+.nen-hat i:nth-child(6) { left: 51%; animation-delay: 8s; animation-duration: 20s; }
+.nen-hat i:nth-child(7) { left: 60%; animation-delay: 1s; }
+.nen-hat i:nth-child(8) { left: 68%; animation-delay: 16s; animation-duration: 24s; }
+.nen-hat i:nth-child(9) { left: 77%; animation-delay: 5s; }
+.nen-hat i:nth-child(10) { left: 85%; animation-delay: 12s; animation-duration: 21s; }
+.nen-hat i:nth-child(11) { left: 92%; animation-delay: 9s; }
+.nen-hat i:nth-child(12) { left: 97%; animation-delay: 2s; animation-duration: 26s; }
+@keyframes hat-bay { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: 0.8; } 90% { opacity: 0.6; } 100% { transform: translateY(-104vh) translateX(3vw); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .nen-hat { display: none; } }
