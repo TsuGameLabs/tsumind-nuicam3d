@@ -42,7 +42,7 @@ const NHAN_VUNG: Record<KieuVung, string> = { 'khu-cam': 'Khu cấm đi vào', '
 const MAU_VUNG: Record<KieuVung, string> = { 'khu-cam': '#ef4444', 'ruong-lua': '#84cc16', 'hang-rao': '#a16207', 'khu-dan-cu': '#f97316', 'vuon-cay': '#22c55e', 'bai-do': '#94a3b8' };
 const NHAN_LOAI_DD: Record<string, string> = { 'tham-quan': 'Tham quan', 'tin-nguong': 'Tín ngưỡng', 'dinh-nui': 'Đỉnh núi', 'diem-ngam': 'Điểm ngắm', 'di-tich': 'Di tích' };
 const MAU_DD: Record<string, string> = { 'tham-quan': '#22c55e', 'tin-nguong': '#f59e0b', 'dinh-nui': '#a78bfa', 'diem-ngam': '#38bdf8', 'di-tich': '#f472b6' };
-const NHAN_MAT: Record<string, string> = { '': '(theo cấp đường)', nhua: 'Nhựa', 'be-tong': 'Bê tông', 'dat-do': 'Đất đỏ' };
+const NHAN_MAT: Record<string, string> = { '': '(theo cấp đường)', nhua: 'Nhựa', 'be-tong': 'Bê tông', 'dat-do': 'Đường đất' };
 
 interface KetQuaApi<T> { ok: boolean; status: number; data?: T; message?: string }
 const api = async <T>(duong: string, phuongThuc = 'GET', than?: unknown): Promise<KetQuaApi<T>> => {

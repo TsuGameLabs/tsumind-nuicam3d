@@ -1,0 +1,69 @@
+# Kế hoạch đợt 8 - nâng cấp toàn diện trò chơi + World Editor (18/10/2026 -)
+
+Nguồn: (1) yêu cầu người dùng 18/10/2026 (15 nhóm việc, chép gọn ở mục 1); (2) đặc tả `docs/dac-ta/DAC_TA_WORLD_EDITOR_18_10.md`
+(bản gốc người dùng 534 dòng, trước ở gốc repo tên `20261018-technical_specification_world_editor_3d.md`).
+Uỷ quyền: người dùng 18/10 cho agent TỰ làm hết mọi phase, tự commit / push / PR / merge / `wrangler deploy` (Pages + Worker + D1).
+
+## 0. Cách làm việc (người dùng chốt 18/10)
+- MỖI PHASE MỘT PHIÊN. Cuối phase: cổng `npm run kiem-tra-phat-hanh` xanh + bài thử trình duyệt `tools/thu/dot8-<phase>.mjs` ->
+  commit -> merge `main` -> phát hành -> ghi mục 4 (Tiến độ) -> `./agents.sh log` -> tắt tiến trình nền (`fuser -k 3010/tcp`,
+  Chromium) -> unlock -> PHIẾU BÀN GIAO (`./agents.sh handoff agent-game agent-game ...`) trỏ phase kế -> đóng phiên.
+- Đầu phiên kế: `AGENTS_KICKOFF.md` mục 2, đọc tệp này mục 0-3 + ĐÚNG phase của mình (không nạp cả đặc tả - phần cần đã chép ở mục 3).
+- 0 ĐỒNG: chỉ dịch vụ miễn phí (Cloudflare Workers / D1 / Pages / Durable Objects / R2 hạn mức miễn phí). Không thư viện trả phí.
+- Logic mới: hàm THUẦN `src/loi/` + vitest. Gói khởi động trò chơi sát trần 300 kB gzip -> mọi phần mới nặng nạp trễ `import()`.
+
+## 1. Yêu cầu người dùng 18/10 (mã Y dùng ở mục 3)
+
+| Mã | Yêu cầu |
+|---|---|
+| Y1 | Không nhìn xuyên trang phục / vật thể khi xoay camera ở bất kỳ vị trí nào. Xe của người chơi không đi xuyên cột đèn / thùng rác. NPC lái xe không đi xuyên người chơi đứng chắn. |
+| Y2 | "Chọn câu chào": chọn là hiện NGAY bong bóng trên đầu nhân vật; bong bóng có nền / viền / hoa văn đẹp; người chơi tự chọn kiểu nền + màu bong bóng trong modal "Nhân vật của bạn"; bỏ dòng "Bộ toàn thân (áo dài, Khmer) khoá ô áo và quần...". |
+| Y3 | Modal "Cài đặt" trên điện thoại: thẻ tab bên trái hiện ĐỦ chữ. |
+| Y4 | Góc nhìn thứ nhất khi lái: không thấy thân, không mất đầu - chỉ thấy TAY cầm vô lăng / ghi đông theo loại xe. Ô tô: đầu không xuyên kính / trần. Đèn pha xa: chùm rộng hơn, vệt sáng mặt đường sáng hơn. |
+| Y5 | Tái cấu trúc kích thước / nội thất / ngoại hình MỌI xe theo thật. |
+| Y6 | Xe tiếp cận sát nhau được, va chạm + mảnh vỡ văng ra. NPC bị chặn một lúc thì LÙI hoặc LÁCH vòng, không xuyên. |
+| Y7 | Động tác nằm / trườn / bò / lặn đúng thật; bò = tay chân phối hợp (hiện bò giống bơi). |
+| Y8 | Bảng tên địa danh dưới đất không hiện tên "Cơ quan, đơn vị" (lỗi). Cổng trước cơ quan hiện tên + logo; studio `#don-vi` có trường "tên trên cổng" + tải logo; studio `/studio` thêm / sửa / xoá cổng, chọn kiểu cổng theo loại công trình. |
+| Y9 | Studio "Đặt mô hình 3D": chọn mẫu (vd `thot-not`) thì thấy các bản đã đặt trên bản đồ, bấm chọn / sửa / xoá / đổi mẫu. Trang THƯ VIỆN TÀI NGUYÊN: nhập tệp, sửa, xoá mẫu - đổi ở đây thì trò chơi + studio đổi theo. Công cụ tạo công viên / khuôn viên / vòng xoay. MỌI tài nguyên (mô hình, công trình, thực vật, người, xe, địa hình, địa giới) sửa được ở studio. |
+| Y10 | Nhãn "BẢN THỬ KỸ THUẬT (đang phát triển)" -> "BẢN THỬ KỸ THUẬT", góc DƯỚI PHẢI, chữ xám mờ, không nền / viền. Tên địa danh tại chỗ đứng: GIỮA PHÍA TRÊN mọi thiết bị, không nền / viền, nút "Xem chi tiết" -> modal nổi đủ thông tin + "Đóng". Nhãn địa danh trên không: nền / viền / hoa văn hợp trò chơi. Hộp thoại NPC: nền / viền chuyên nghiệp. |
+| Y11 | Thanh cuộn ngang / dọc theo chủ đề trò chơi; "Nhân vật của bạn" trên điện thoại: thẻ bên phải (Trang phục / Lưu...) bị che, cuộn ngang KHÔNG chạy -> sửa; rà mọi chỗ tương tự; sidebar trái studio kéo đổi bề rộng; modal "Nhân vật của bạn" trên PC rộng hơn. Trang giới thiệu `3d.xanuicam.vn`: nội dung "Xin chào Nhà khám phá..." (mục đích, nhiệm vụ: du lịch, trụ sở công vụ, tập huấn PCCCR, cứu hộ cứu nạn, "Bình dân học vụ số") + yêu cầu không sao chép / reup tài nguyên. |
+| Y12 | Giao diện chuẩn game: hoa văn, bóng đổ cho modal cài đặt / chỉnh sửa / trò chuyện / giới thiệu / quảng bá (đặc tả mục 11). Studio: thanh trượt dưới "Dời đông", "Dời nam", "Xoay thêm"; khi sửa, bản cũ hiện MỜ để so. Khoan / cắt / đục lỗ sàn tầng 2 + cầu thang nối tầng; bấm mặt bê tông chỉ chọn mặt đó. Thẻ phân loại tài nguyên (Nhà / Thực vật / Hàng rào / Phương tiện / ...) ở mọi bảng / modal. |
+| Y13 | Địa hình: kéo nắn nâng / hạ / rộng / hẹp bất kỳ chỗ nào; sông / suối / cầu, nhà cặp bờ. Rê chuột "Chọn mô hình" -> chọn TRỌN mọi phần liên kết của mô hình. Sửa kiểu dáng: pin mặt trời, toa cáp treo, cổng chào, cây, gạch vỉa hè (áp một đoạn / cả tuyến). Lớp dữ liệu: mũi tên mở loại đường (Nhựa, Đường đất...) dưới "Đường" + thẻ checkbox theo loại tài nguyên. |
+| Y14 | Mở "Nhân vật" khi đang nhìn sau lưng: camera XOAY DẦN ra trước mặt rồi mới hiện modal (không giật nhân vật quay lại). Phóng xa: mũi tên nảy lên / xuống trên đầu nhân vật (tự vẽ). |
+| Y15 | Cảnh báo (lên vỉa hè, quá tốc độ...) bấm "Báo sai" -> modal nhập lý do -> biên tập viên xem và sửa. Ra ngoài ranh giới xã: <= 50 m không báo; 51-100 m viền xanh dương; 101-150 m vàng; >= 151 m đỏ; chỉ màu nhấp nháy, KHÔNG đường kẻ viền; >= 101 m chữ cảnh báo nhấp nháy. "Đất đỏ" -> "Đường đất". |
+| Y16 | NPC đồng bộ MỌI thiết bị (vị trí / trạng thái / biểu cảm / vóc dáng); NPC đang nói với người 1, người 2 tới thì NPC quay sang người 2 nhưng cuộc trò chuyện với người 1 vẫn tiếp tục. |
+| Y17 | "Loại dù" trong modal Nhân vật: nhân vật lơ lửng cầm dù cách đất 1 m. "Động cơ đeo lưng" đeo SAU LƯNG, khi bay nhân vật nghiêng về trước. Bay tự do: tâm tròn đáp đất trên mặt đất + mũi tên ở rìa màn hình khi tâm ngoài khung nhìn (tự vẽ). |
+| Y18 | NPC đi xuyên tường, giật tại chỗ khi chạm vật cản -> tìm gốc rễ, sửa; NPC thấy vật cản (thùng rác / hàng rào / cột / xe) thì dò hướng đi không va. Vào trò chơi KHÔNG bị thả trong nhà; không thả ngoài ranh giới (thả ở bản đồ nhỏ ngoài ranh giới -> kẹp về điểm ranh giới gần nhất); ra ngoài chỉ bằng tự đi. |
+| Y19 | Mưa: hạt mưa / nước văng mềm, mờ (không cứng, sắc); nước hồ / sông / suối trong mờ thật hơn. Mồ hôi: thỉnh thoảng đưa tay lau trán, KHÔNG nhỏ giọt liên tục. Bầu trời theo thời tiết: đêm có mây / trăng / sao lấp lánh / ngân hà; nắng gắt chói; sau mưa cầu vồng; trời quang nhiều mây. Nút / phím TĂNG TỐC khi lái trên mọi thiết bị. |
+| Y20 | Đường: thêm / xoá / NGẮT nút tách đường làm hai; GỘP mặt đường liền nhau (nhựa + bê tông, ngã ba ba loại mặt) liền mạch không chồng; đường song song / một chiều chọn bên TRÁI / PHẢI, hai đầu tự nối đường chính; kiểu ngăn cách: hàng rào di động / rào sắt / bồn bê tông cây lớn / cây kiểng nhỏ. |
+| Y21 | Studio tô màu mặt đường theo loại; chọn vạch kẻ (loại, màu trắng / vàng, khoảng cách, chiều dài); đặt biển báo / biển công trình đang thi công bất kỳ chỗ nào. Gán tên địa danh cho từng công trình. |
+
+## 2. Gốc rễ đã đo (bổ sung dần mỗi phase)
+
+| # | Triệu chứng | Gốc rễ |
+|---|---|---|
+| R1 | NPC lái xe xuyên người chơi đứng chắn (Y1, Y6) | `loi/giao-thong.ts:58` `GIAY_KET_NGUOI_CHOI = 9`: bị người chơi chặn 9 giây thì vào pha "lách" `GIAY_LUOT = 3,5` giây = BỎ QUA va chạm (`boQuaKhiLuot`) - không có lùi / vòng tránh thật. |
+
+## 3. Các phase
+
+| Phase | Việc (mã Y) | Ghi chú kỹ thuật |
+|---|---|---|
+| P1 | GIAO DIỆN TRÒ CHƠI A (Y2, Y3, Y10, Y11 phần trò chơi, Y12 phần trò chơi, Y15 "Đường đất"): hệ thiết kế chung (token màu, bóng nhiều lớp, viền kép + góc hoa văn SVG, nền hoa văn mờ 4-8 %, thanh cuộn theo chủ đề, mở modal phóng nhẹ + mờ, "Giảm hiệu ứng" + `prefers-reduced-motion`); nhãn bản thử; tên địa danh giữa trên + "Xem chi tiết"; nhãn địa danh trên không; hộp thoại NPC; bong bóng câu chào tức thì + kiểu / màu chọn trong modal Nhân vật; modal Nhân vật rộng hơn PC + thẻ cuộn được trên điện thoại; Cài đặt điện thoại đủ chữ tab; rà mọi thanh cuộn ngang. | CSS chủ yếu ở `src/tham-quan.css`; bong bóng: hàm thuần chọn kiểu ở `src/loi/`; lưu kiểu bong bóng riêng (như Loại dù), gửi qua phòng để người khác thấy. |
+| P2 | TRÒ CHƠI B (Y11 trang giới thiệu, Y14, Y15, Y18 phần thả nhân vật): trang `index.html` nội dung "Xin chào Nhà khám phá" + điều khoản không sao chép + hoa văn / hạt nhẹ; camera xoay dần trước khi mở modal Nhân vật; mũi tên định vị trên đầu khi phóng xa; viền ranh giới 4 mức + chữ nhấp nháy; "Báo sai" -> modal lý do -> D1 (migration mới) -> trang studio "Báo sai" xem / đánh dấu đã xử lý; thả nhân vật không vào trong nhà + kẹp về ranh giới. | Worker `workers/api`: tuyến công khai có giới hạn tần suất (dùng `gioi-han.ts`), tuyến studio đọc. Deploy Worker TRƯỚC Pages. |
+| P3 | CAMERA + VA CHẠM (Y1, Y4 phần camera, Y6, Y18 phần NPC): camera không xuyên nhân vật / trang phục / vật cản (tia + đẩy gần + mờ dần thân khi quá sát); góc nhìn thứ nhất khi lái chỉ thấy tay + vô lăng / ghi đông; đầu không xuyên trần ô tô; xe người chơi va cột đèn / thùng rác / rào (vật cản tĩnh vào Rapier); bỏ pha "lướt" (R1) -> NPC chờ, bấm còi, LÙI rồi LÁCH vòng theo phạm vi trống; NPC đi bộ không xuyên tường (va chạm với lưới nhà), dò hướng né vật cản, hết giật tại chỗ; va chạm xe - xe + mảnh vỡ (hạt rời, không cấp phát trong vòng lặp - bể dựng sẵn). | Hàm thuần mới `src/loi/ne-vat-can.ts` (dò quạt hướng, lùi / lách) + test. |
+| P4 | XE + ĐỘNG TÁC + DÙ (Y4 đèn pha, Y5, Y7, Y17, Y19 tăng tốc + mồ hôi): Blender dựng lại xe đúng kích thước thật + nội thất (ghế, vô lăng, táp-lô, gương), mốc tay; đèn pha xa rộng + sáng hơn; nút tăng tốc cảm ứng / phím / tay cầm; nằm / trườn / bò (tay chân đối) / lặn; lau trán thay giọt liên tục; modal Nhân vật xem dù lơ lửng 1 m; động cơ đeo lưng sau lưng + nghiêng về trước; tâm đáp đất + mũi tên rìa màn hình. | Blender ở `~/tools/blender/blender.sh` (một mình một lượt). Kích thước xe tham chiếu: Honda Wave ~1,9 x 0,7 m, ô tô hạng B ~4,3 x 1,7 x 1,5 m, xe khách 29 chỗ ~8 x 2,2 x 2,8 m. |
+| P5 | BẦU TRỜI + NƯỚC + MƯA (Y19): hạt mưa vệt mềm có độ mờ theo khoảng cách, nước văng sprite mềm tan dần, gợn mặt nước; nước hồ / sông trong mờ (Fresnel + độ sâu); trời đêm: sao lấp lánh, ngân hà, trăng có pha, mây trôi; nắng gắt: chói mặt trời; sau mưa: cầu vồng; trời quang: mây tầng. | Shader trong `the-gioi/troi.ts`, `thoi-tiet.ts`; mức chất lượng thấp tắt bớt. |
+| P6 | NPC ĐỒNG BỘ (Y16): NPC tính TẤT ĐỊNH từ hạt giống + đồng hồ máy chủ chung (lệch đồng hồ đo qua phòng); sự kiện "chú ý / trò chuyện" qua Worker `phong` (DO): NPC quay sang người đến sau, hội thoại cũ vẫn chạy; ngoại hình / vóc dáng NPC từ hạt giống. | Hàm thuần `src/loi/npc-tat-dinh.ts`; giao thức phòng thêm loại tin - deploy `workers/phong` trước Pages. |
+| P7 | ĐƠN VỊ + CỔNG (Y8, Y21 gán địa danh): sửa bảng tên dưới đất thiếu "Cơ quan, đơn vị"; cổng hiện tên + logo; studio `#don-vi`: "Tên trên cổng" + tải logo (R2); studio `/studio`: thêm / sửa / xoá cổng, kiểu cổng theo loại công trình; gán địa danh cho công trình. | R2: bucket `ban-do-3d-tep` (hạn mức miễn phí), tải lên qua `/api/studio/tep` (kiểm loại + kích thước), phục vụ qua Worker có cache. |
+| P8 | STUDIO NỀN TẢNG (Y11 sidebar, Y12 thanh trượt + bản cũ mờ, Y13 chọn trọn mô hình; đặc tả mục 5, 8, 10): hệ thiết kế studio; sidebar trái kéo đổi rộng (nhớ); thanh trượt dời / nam / xoay / cao độ / tỉ lệ (đồng bộ hai chiều, xem trước tức thì, một bước hoàn tác mỗi lần kéo, Shift tinh / Ctrl thô, ↺, nhấp đúp về 0) cho MỌI đối tượng; bóng mờ bản gốc khi sửa; chế độ chọn Cụm / Phần tử / Mặt (1-3), Alt xuyên, Tab luân phiên, nhãn rê chuột, rê "Chọn mô hình" tô trọn mô hình; Outliner cây (ẩn / khoá / cô lập I, H, Alt+H); gizmo W / E / R + snap lưới / góc; lịch sử 200 bước + bảng Lịch sử; tự lưu nháp 30 giây (IndexedDB); chỉ số FPS / tam giác / draw call. | |
+| P9 | THƯ VIỆN TÀI NGUYÊN (Y9, Y12 thẻ phân loại, Y13 lớp dữ liệu): trang "Tài nguyên" ở studio: danh mục mẫu (thẻ Nhà / Công trình công cộng / Thực vật / Hàng rào / Phương tiện / Người / Biển báo / Đèn / Tiện ích...), ảnh xem trước, nhập `.glb` (R2, kiểm tệp, tự tối ưu meshopt), sửa tên / thẻ / tỉ lệ, xoá (cảnh báo nơi đang dùng); trò chơi đọc danh mục từ gói thế giới. "Đặt mô hình 3D": thẻ phân loại + hiện / chọn / sửa / xoá / đổi mẫu các bản đã đặt. Lớp dữ liệu: "Đường" mở con theo mặt đường; thẻ checkbox theo loại tài nguyên. | |
+| P10 | DỰNG CÔNG TRÌNH THAM SỐ (Y12 đục lỗ + cầu thang; đặc tả mục 4.2, 6, 7, 9): lược đồ phần tử `san` / `tuong` / `cot` / `mai` / `cua` / `cau-thang` / `lan-can` theo TẦNG, `cutouts` tham số (chữ nhật / đa giác / tròn); dựng trong trò chơi bằng extrude có lỗ (không thư viện boolean); va chạm cập nhật; cầu thang thẳng / L / U / xoắn / dốc tự tính bậc (2h + b = 600-630 mm) + lỗ thông tầng tự động liên kết; quản lý tầng; trụ sở chuyển sang tham số trước (Blender xuất thêm bản phần tử); cảnh báo trong "Vấn đề". | Hình học thuần `src/loi/dung-cong-trinh.ts` + test. |
+| P11 | ĐƯỜNG NÂNG CAO (Y20, Y21, Y13 gạch vỉa hè): ngắt nút tách hai đoạn; gộp mặt đường liền mạch ở nút giao nhiều loại mặt (miếng vá nút giao chung); song song TRÁI / PHẢI tự nối đầu; dải phân cách 4 kiểu; tô màu theo loại mặt ở studio; vạch kẻ tuỳ chỉnh (loại / màu / khoảng / dài / vạch dừng tới vỉa hè); biển báo đặt bất kỳ; kiểu gạch vỉa hè áp đoạn / cả tuyến. | Đối chiếu đợt 7 - đã có tách / nối / chèn đỉnh / song song: chỉ BỔ SUNG. |
+| P12 | ĐỊA HÌNH + MẪU KIẾN TRÚC (Y9 công viên / vòng xoay, Y13 địa hình + kiểu dáng): cọ nâng / hạ / làm phẳng / làm mượt + kéo nắn điểm; vẽ sông / suối (khoét lòng + mặt nước), cầu tự đặt khi đường cắt sông; mẫu tham số: công viên, khuôn viên, vòng xoay, pin mặt trời, toa cáp treo, cổng chào, cây; rải cây bằng cọ. | Địa hình sửa là lưới chênh độ cao trong gói thế giới (nén). |
+| P13 | HOÀN THIỆN: rà hiệu năng (60 FPS máy trung bình), Lighthouse trang giới thiệu >= 85, tài liệu hướng dẫn biên tập viên `docs/HUONG_DAN_STUDIO_DOT_8.md`, đóng đợt, nhật ký. | |
+
+## 4. Tiến độ
+
+| Phase | Trạng thái | Ghi chú |
+|---|---|---|
+| Kế hoạch | XONG 18/10 | Tệp này; đặc tả chuyển vào `docs/dac-ta/`. Người dùng chốt: NPC tất định + phòng DO; tệp tải lên ở R2; công trình chuyển sang phần tử tham số; agent tự quyết thứ tự (trò chơi trước) + tự phát hành. |

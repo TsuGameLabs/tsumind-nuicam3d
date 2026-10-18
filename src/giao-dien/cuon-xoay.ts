@@ -12,42 +12,62 @@
  */
 import { doiTruc } from '../loi/bo-cuc';
 
-/** Hộp cuộn được theo chiều dọc gần nhất từ `e` đi lên (dừng ở `goc`). Ô kéo (thanh trượt), bản đồ, khung xem nhân vật: không cuộn. */
-const hopCuon = (e: Element | null, goc: Element): HTMLElement | null => {
+/** Hộp cuộn được theo trục `truc` gần nhất từ `e` đi lên (dừng ở `goc`). Ô kéo (thanh trượt), bản đồ, khung xem nhân vật: không cuộn. */
+const hopCuon = (e: Element | null, goc: Element, truc: 'x' | 'y'): HTMLElement | null => {
   for (let x = e; x && x !== goc; x = x.parentElement) {
     if (x.matches('input[type="range"], canvas, #nv-xem, [data-can], [data-nut]')) return null;
     if (!(x instanceof HTMLElement)) continue;
-    const oy = getComputedStyle(x).overflowY;
-    if ((oy === 'auto' || oy === 'scroll') && x.scrollHeight > x.clientHeight + 1) return x;
+    const cs = getComputedStyle(x);
+    const o = truc === 'y' ? cs.overflowY : cs.overflowX;
+    const du = truc === 'y' ? x.scrollHeight > x.clientHeight + 1 : x.scrollWidth > x.clientWidth + 1;
+    if ((o === 'auto' || o === 'scroll') && du) return x;
   }
   return null;
+};
+
+/**
+ * Đợt 8 P1: chọn TRỤC cuộn theo hướng vuốt đầu tiên (theo trục trò chơi) - dải thẻ cuộn ngang trong hộp cuộn dọc vẫn cuộn đúng.
+ * Trả null khi chưa đủ 6 điểm ảnh để quyết. THUẦN.
+ */
+export const chonTruc = (dx: number, dy: number, coX: boolean, coY: boolean): 'x' | 'y' | null => {
+  if (Math.hypot(dx, dy) < 6) return null;
+  if (coX && (!coY || Math.abs(dx) > Math.abs(dy))) return 'x';
+  return coY ? 'y' : null;
 };
 
 /** Vận tốc quán tính sau `dt` ms với hệ số tắt dần mỗi 16 ms. THUẦN. */
 export const tatDan = (v: number, dt: number, heSo = 0.94): number => v * heSo ** (dt / 16);
 
 export const ganCuonKhiXoay = (vung: HTMLElement): void => {
-  let keo: { id: number; hop: HTMLElement; x: number; y: number; v: number; t: number; quang: number } | null = null;
+  let keo: { id: number; hx: HTMLElement | null; hy: HTMLElement | null; truc: 'x' | 'y' | null; x0: number; y0: number; x: number; y: number; v: number; t: number; quang: number } | null = null;
   let quanTinh = 0;
   vung.addEventListener('pointerdown', (e) => {
     if (!vung.classList.contains('xoay') || e.pointerType === 'mouse') return;
-    const hop = hopCuon(e.target as Element, vung);
-    if (!hop) return;
+    const hx = hopCuon(e.target as Element, vung, 'x');
+    const hy = hopCuon(e.target as Element, vung, 'y');
+    if (!hx && !hy) return;
     cancelAnimationFrame(quanTinh);
-    keo = { id: e.pointerId, hop, x: e.clientX, y: e.clientY, v: 0, t: e.timeStamp, quang: 0 };
+    keo = { id: e.pointerId, hx, hy, truc: null, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, v: 0, t: e.timeStamp, quang: 0 };
   }, true);
   vung.addEventListener('pointermove', (e) => {
     if (!keo || e.pointerId !== keo.id) return;
-    const [, dy] = doiTruc(e.clientX - keo.x, e.clientY - keo.y, true);
+    if (!keo.truc) {
+      const [tx, ty] = doiTruc(e.clientX - keo.x0, e.clientY - keo.y0, true);
+      keo.truc = chonTruc(tx, ty, Boolean(keo.hx), Boolean(keo.hy));
+      if (!keo.truc) return;
+    }
+    const [dx, dy] = doiTruc(e.clientX - keo.x, e.clientY - keo.y, true);
+    const d = keo.truc === 'x' ? dx : dy;
     keo.quang += Math.hypot(e.clientX - keo.x, e.clientY - keo.y);
-    keo.hop.scrollTop -= dy;
+    if (keo.truc === 'x') (keo.hx as HTMLElement).scrollLeft -= d; else (keo.hy as HTMLElement).scrollTop -= d;
     const dt = Math.max(1, e.timeStamp - keo.t);
-    keo.v = 0.8 * (-dy / dt) + 0.2 * keo.v;
+    keo.v = 0.8 * (-d / dt) + 0.2 * keo.v;
     keo.x = e.clientX; keo.y = e.clientY; keo.t = e.timeStamp;
   }, true);
   const nha = (e: PointerEvent) => {
     if (!keo || e.pointerId !== keo.id) return;
-    const { hop, quang } = keo;
+    const { quang, truc } = keo;
+    const hop = truc === 'x' ? keo.hx : keo.hy;
     let v = keo.v;
     keo = null;
     if (quang > 8) {
@@ -56,12 +76,12 @@ export const ganCuonKhiXoay = (vung: HTMLElement): void => {
       window.addEventListener('click', nuot, { capture: true, once: true });
       window.setTimeout(() => window.removeEventListener('click', nuot, { capture: true }), 400);
     }
-    if (e.type !== 'pointerup' || Math.abs(v) < 0.05) return;
+    if (!hop || e.type !== 'pointerup' || Math.abs(v) < 0.05) return;
     let truoc = performance.now();
     const buoc = (bay: number) => {
       const dt = bay - truoc;
       truoc = bay;
-      hop.scrollTop += v * dt;
+      if (truc === 'x') hop.scrollLeft += v * dt; else hop.scrollTop += v * dt;
       v = tatDan(v, dt);
       if (Math.abs(v) > 0.02) quanTinh = requestAnimationFrame(buoc);
     };

@@ -10,7 +10,7 @@ import { locTen, tenPhong } from '../../workers/phong/src/loc';
 export const CAU_MAU_MAC_DINH = ['Xin chào!', 'Rất vui được gặp bạn!', 'Đẹp quá!', 'Cảm ơn bạn!', 'Đi cùng nhé!', 'Hẹn gặp lại!', 'Bạn từ đâu tới?', 'Chụp ảnh chung nhé!'];
 export const NHIP_GUI = 1 / 3;
 
-export interface NguoiKhac { id: number; ten: string; hinh: Record<string, string | number>; x: number; z: number; h: number; tt: string; pt: string; xt: number; zt: number; ht: number; luc: number; cau: { i: number; luc: number } | null; /** Mã tố cáo do phòng cấp (đợt 4 Phase G3), mã hoá - không lộ mã thiết bị. */ ma?: string;
+export interface NguoiKhac { id: number; ten: string; hinh: Record<string, string | number>; x: number; z: number; h: number; tt: string; pt: string; xt: number; zt: number; ht: number; luc: number; cau: { i: number; luc: number; b?: number } | null; /** Mã tố cáo do phòng cấp (đợt 4 Phase G3), mã hoá - không lộ mã thiết bị. */ ma?: string;
   /** Đợt 5 P4: mã chia sẻ nhân vật v2 (dựng mô hình thật đúng như người đó tạo) + lần đổi hình gần nhất (dựng lại). */ maNv?: string; doiHinh?: number }
 
 /** Có nên gửi vị trí mới không: đủ nhịp VÀ đã đi > 0,25 m hoặc quay > 0,15 rad hoặc đổi trạng thái. THUẦN. */
@@ -77,7 +77,7 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
         Object.assign(k, { xt: m.x, zt: m.z, ht: m.h, tt: m.tt, pt: m.pt, luc: Date.now() });
         if (Number.isNaN(k.x)) { k.x = m.x; k.z = m.z; k.h = m.h; }
         khac.set(m.id, k);
-      } else if (m.t === 'cau') { const k = khac.get(m.id); if (k) k.cau = { i: m.i, luc: Date.now() }; }
+      } else if (m.t === 'cau') { const k = khac.get(m.id); if (k) k.cau = { i: m.i, luc: Date.now(), b: m.b }; }
     };
     w.onclose = (e) => {
       // Kết nối CŨ bị phòng thay (4001) đóng sau khi kết nối mới đã mở: không được xoá kết nối mới.
@@ -119,6 +119,6 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
     },
     /** Đợt 5 P4: nhân vật vừa đổi (bấm Xong ở "Nhân vật của bạn") - báo cả phòng dựng lại. */
     guiHinh() { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'hinh', hinh: layHinh(), maNv: layMaNv() })); },
-    noiCau(i: number) { ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ t: 'cau', i })); },
+    noiCau(i: number, b?: number) { ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ t: 'cau', i, ...(b === undefined ? {} : { b }) })); },
   };
 };

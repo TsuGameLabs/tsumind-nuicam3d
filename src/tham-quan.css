@@ -292,7 +292,6 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 #vung.gon #cot-phai { grid-area: phai; }
 #vung.gon #cot-giua { grid-area: giua; justify-self: center; }
 #vung.gon #hud { font-size: 0.72rem; }
-#vung.gon #nhan-thu { font-size: 0.7rem; padding: 0.2rem 0.5rem; }
 #vung.gon #ban-do { width: 150px; height: auto; }
 #vung.gon #hien-lai { left: 50%; transform: translateX(-50%); }
 #vung.gon dialog { max-height: 92cqh; }
@@ -500,8 +499,162 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 #hoi-thoai #hoi-thoai-chu { line-height: 1.45; }
 #hoi-thoai .hang-nut { margin: 0.3rem 0 0 !important; display: flex; gap: 0.4rem; justify-content: flex-end; }
 #cot-giua > #dia-danh { width: min(24rem, 100%); max-height: min(46vh, 22rem); z-index: 3; }
-#cot-giua:has(> #dia-danh:not([hidden])) > #nhan-thu { display: none; }
 #xem-anh { width: min(64rem, 96vw); width: min(64rem, 96cqw); padding: 0.6rem; }
 #xem-anh-img { display: block; width: 100%; max-height: 78vh; max-height: 78cqh; object-fit: contain; border-radius: var(--bo-nho); background: #000; }
 #xem-anh-dong { position: absolute; top: 0.4rem; right: 0.4rem; z-index: 1; width: 2.4rem; height: 2.4rem; padding: 0; display: grid; place-items: center; border-radius: 50%; background: rgb(15 23 42 / 0.82); color: #fff; border: 1px solid rgb(248 250 252 / 0.6); box-shadow: var(--bong); cursor: pointer; }
 #xem-anh .hang-nut { margin: 0.5rem 0 0 !important; display: flex; justify-content: center; }
+
+/*
+ * ==== DOT 8 P1 (18/10/2026): HE THIET KE CHUAN GAME (dac ta muc 11) - token, hoa van, khung vien kep + goc trang tri, bong nhieu lop,
+ * thanh cuon theo chu de, mo hop phong nhe + mo dan. Hoa van la SVG noi tuyen `data:` (CSP img-src cho phep data:), khong tai ngoai.
+ * Lop `html.giam-hu` (Cai dat > Giao dien > Giam hieu ung) va prefers-reduced-motion tat chuyen dong / hoa van / lam mo nen.
+ */
+:root {
+  --vang: #f2b84b; --vang-nhat: #fde68a; --vang-dam: #b7791f; --luc: #3fb68b;
+  --nen-hop: linear-gradient(180deg, rgb(28 39 56 / 0.97) 0%, rgb(15 23 36 / 0.97) 100%);
+  --vien-hop: rgb(242 184 75 / 0.42);
+  --bong-hop: 0 22px 60px rgb(0 0 0 / 0.55), 0 6px 16px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.07), inset 0 0 0 5px rgb(15 23 36 / 0.0), inset 0 0 0 6px rgb(242 184 75 / 0.14);
+  --phat-sang: 0 0 18px rgb(242 184 75 / 0.35);
+  --ra: cubic-bezier(.2, .8, .2, 1);
+  --hoa-van: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44' fill='none' stroke='%23ffffff' stroke-opacity='.055' stroke-width='1.1'%3E%3Cpath d='M0 15l11-8 11 8 11-8 11 8M0 37l11-8 11 8 11-8 11 8'/%3E%3Ccircle cx='22' cy='22' r='2.6'/%3E%3Ccircle cx='0' cy='22' r='2.6'/%3E%3Ccircle cx='44' cy='22' r='2.6'/%3E%3C/svg%3E");
+  --goc-tt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23f2b84b' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M2 22V7a5 5 0 0 1 5-5h15'/%3E%3Cpath d='M6 15V9.5A3.5 3.5 0 0 1 9.5 6H15' opacity='.55'/%3E%3Cpath d='M10.5 8l2.5 2.5-2.5 2.5L8 10.5z' fill='%23f2b84b' stroke='none'/%3E%3C/svg%3E");
+  --goc-tp: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23f2b84b' stroke-width='1.6' stroke-linecap='round'%3E%3Cg transform='rotate(90 14 14)'%3E%3Cpath d='M2 22V7a5 5 0 0 1 5-5h15'/%3E%3Cpath d='M6 15V9.5A3.5 3.5 0 0 1 9.5 6H15' opacity='.55'/%3E%3Cpath d='M10.5 8l2.5 2.5-2.5 2.5L8 10.5z' fill='%23f2b84b' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  --goc-dp: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23f2b84b' stroke-width='1.6' stroke-linecap='round'%3E%3Cg transform='rotate(180 14 14)'%3E%3Cpath d='M2 22V7a5 5 0 0 1 5-5h15'/%3E%3Cpath d='M6 15V9.5A3.5 3.5 0 0 1 9.5 6H15' opacity='.55'/%3E%3Cpath d='M10.5 8l2.5 2.5-2.5 2.5L8 10.5z' fill='%23f2b84b' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  --goc-dt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23f2b84b' stroke-width='1.6' stroke-linecap='round'%3E%3Cg transform='rotate(270 14 14)'%3E%3Cpath d='M2 22V7a5 5 0 0 1 5-5h15'/%3E%3Cpath d='M6 15V9.5A3.5 3.5 0 0 1 9.5 6H15' opacity='.55'/%3E%3Cpath d='M10.5 8l2.5 2.5-2.5 2.5L8 10.5z' fill='%23f2b84b' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  --khung-goc: var(--goc-tt) top 5px left 5px / 24px no-repeat, var(--goc-tp) top 5px right 5px / 24px no-repeat, var(--goc-dp) bottom 5px right 5px / 24px no-repeat, var(--goc-dt) bottom 5px left 5px / 24px no-repeat;
+}
+
+/* ---- Thanh cuon theo chu de (moi hop cuon trong tro choi). Chrome 121+ / Firefox dung scrollbar-*; Safari dung ::-webkit-. */
+#vung *, #vung { scrollbar-width: thin; scrollbar-color: rgb(242 184 75 / 0.6) rgb(255 255 255 / 0.06); }
+#vung ::-webkit-scrollbar { width: 9px; height: 9px; }
+#vung ::-webkit-scrollbar-track { background: rgb(255 255 255 / 0.05); border-radius: 999px; }
+#vung ::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 999px; background: linear-gradient(180deg, var(--vang-nhat), var(--vang-dam)) padding-box; }
+#vung ::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #fff3c4, var(--vang)) padding-box; }
+#vung ::-webkit-scrollbar-corner { background: transparent; }
+
+/* ---- Hop thoai: khung game - nen chuyen mau + hoa van mo, vien vang mong + vien trong, goc trang tri, bong nhieu lop. */
+dialog:not(#tao-nhan-vat), #nv-bang {
+  border: 1px solid var(--vien-hop); border-radius: 14px;
+  background: var(--khung-goc), var(--hoa-van) 0 0 / 44px, var(--nen-hop);
+  box-shadow: var(--bong-hop);
+}
+dialog:not(#tao-nhan-vat)[open] { animation: hop-mo 0.22s var(--ra); }
+/* Khung dau DA THAY RO (do mo 0,85): khi khung hinh WebGL qua nang, dong thoi gian hoat anh co the dung - do 18/10 tren may thu, hop ket o
+   `opacity: 0` neu bat dau tu 0. */
+@keyframes hop-mo { from { opacity: 0.85; transform: scale(0.97) translateY(6px); } to { opacity: 1; transform: none; } }
+dialog:not(:modal):not(#tao-nhan-vat) { box-shadow: var(--bong-hop), 0 0 0 200vmax rgb(2 6 23 / 0.6); }
+dialog::backdrop { background: radial-gradient(120% 120% at 50% 40%, rgb(2 6 23 / 0.42), rgb(2 6 23 / 0.78)); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+/* Tieu de: chu vang nhat co bong, gach chan hoa van (duong mo hai dau + hinh thoi giua). */
+dialog h2, #nv-bang h2 { position: relative; padding-bottom: 0.55rem; color: var(--vang-nhat); letter-spacing: 0.02em; text-shadow: 0 1px 0 rgb(0 0 0 / 0.6), 0 0 14px rgb(242 184 75 / 0.25); }
+dialog h2::after, #nv-bang h2::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 9px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 9'%3E%3Cpath d='M9 0l4.5 4.5L9 9 4.5 4.5z' fill='%23f2b84b'/%3E%3C/svg%3E") left 0 center / 18px 9px no-repeat,
+    linear-gradient(90deg, rgb(242 184 75 / 0.85), rgb(242 184 75 / 0.25) 70%, transparent) left 22px center / calc(100% - 22px) 1px no-repeat; }
+#xem-anh h2::after { display: none; }
+/* Nut chinh: vang, chu toi (tuong phan 11:1), sang vien khi re chuot, an xuong khi bam, anh sang quet. */
+.nut-chinh { position: relative; overflow: hidden; border: 1px solid rgb(253 230 138 / 0.7); background: linear-gradient(180deg, #f8d27a, #d9962a); color: #1f1503; text-shadow: 0 1px 0 rgb(255 255 255 / 0.35); box-shadow: 0 3px 0 #8a5a12, 0 6px 14px rgb(0 0 0 / 0.35); transition: transform 0.12s var(--ra), box-shadow 0.12s, filter 0.12s; }
+.nut-chinh:hover { background: linear-gradient(180deg, #fbe09a, #e4a53a); box-shadow: 0 3px 0 #8a5a12, 0 6px 14px rgb(0 0 0 / 0.35), var(--phat-sang); }
+.nut-chinh:active { transform: translateY(2px); box-shadow: 0 1px 0 #8a5a12, 0 3px 8px rgb(0 0 0 / 0.35); }
+.nut-chinh::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%); transform: translateX(-120%); pointer-events: none; }
+.nut-chinh:hover::after { transform: translateX(120%); transition: transform 0.7s var(--ra); }
+.nut-chinh:disabled { filter: grayscale(0.7); opacity: 0.6; cursor: default; }
+/* Nut noi tren canh: kinh mo + vien sang; re chuot thi vien vang phat sang nhe. */
+.nut { box-shadow: var(--vien-sang), 0 2px 8px rgb(0 0 0 / 0.25); transition: background 0.15s, box-shadow 0.15s, transform 0.12s var(--ra); }
+.nut:hover { box-shadow: 0 0 0 1px rgb(242 184 75 / 0.55), 0 2px 10px rgb(0 0 0 / 0.3), 0 0 12px rgb(242 184 75 / 0.18); }
+.nut:active { transform: translateY(1px); }
+.nut[aria-expanded="true"], #vung.lam-gon.mo-trai #gon-trai, #vung.lam-gon.mo-phai #gon-phai { background: linear-gradient(180deg, rgb(242 184 75 / 0.32), rgb(183 121 31 / 0.4)); box-shadow: 0 0 0 1px rgb(242 184 75 / 0.7), var(--phat-sang); }
+.menu { border: 1px solid var(--vien-hop); background: var(--hoa-van) 0 0 / 44px, var(--nen-hop); box-shadow: var(--bong-hop); }
+.menu-td { color: var(--vang-nhat); border-bottom-color: rgb(242 184 75 / 0.3); }
+.menu button[aria-checked="true"]::before, .ds-chon li[aria-selected="true"]::before { background: var(--vang); box-shadow: 0 0 0 1.5px var(--vang), 0 0 8px rgb(242 184 75 / 0.6); }
+.menu button:hover, .menu button:focus-visible, .ds-chon li:hover, .ds-chon li.sang { background: rgb(242 184 75 / 0.12); }
+.hang-nut button { border: 1px solid rgb(248 250 252 / 0.14); transition: background 0.15s, border-color 0.15s; }
+.hang-nut button:hover { border-color: rgb(242 184 75 / 0.6); background: rgb(242 184 75 / 0.14); }
+#cai-dat fieldset { border-color: rgb(242 184 75 / 0.22); background: rgb(255 255 255 / 0.02); }
+#cai-dat legend { color: var(--vang-nhat); }
+input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color: var(--vang); }
+:focus-visible { outline-color: var(--vang-nhat); }
+
+/* ---- Nhan "BAN THU KY THUAT": goc DUOI PHAI, chu xam mo, khong nen / vien - khong lam sao nhang nguoi choi. */
+#nhan-thu { position: absolute; right: calc(0.7rem + var(--at-phai)); bottom: calc(0.35rem + var(--at-duoi)); z-index: 4; margin: 0; padding: 0; background: none !important; border: 0; box-shadow: none; color: rgb(203 213 225 / 0.42); font: 600 0.7rem/1 system-ui, sans-serif; letter-spacing: 0.14em; text-shadow: 0 1px 2px rgb(0 0 0 / 0.35); pointer-events: none; user-select: none; }
+#vung.cham #nhan-thu { bottom: calc(0.15rem + var(--at-duoi)); font-size: 0.6rem; }
+#vung.an-gd #nhan-thu, #vung.tao-nv #nhan-thu, #vung.che-do-anh #nhan-thu { display: none; }
+
+#cot-giua { justify-self: center; }
+/* ---- Ten dia danh tai cho dung: GIUA PHIA TREN moi thiet bi, khong nen / vien - chu sang co bong de doc tren moi nen troi. */
+#cot-giua > #dia-danh, #dia-danh { display: flex; align-items: center; justify-content: center; gap: 0.55rem; flex-wrap: wrap; width: auto; max-width: 100%; max-height: none; overflow: visible; padding: 0.1rem 0.3rem; border: 0; border-radius: 0; background: none; box-shadow: none; pointer-events: auto; }
+#dia-danh[hidden] { display: none; }
+#dia-danh h2 { margin: 0; font-size: clamp(1.05rem, 2.6cqw, 1.5rem); font-weight: 800; letter-spacing: 0.02em; color: #fff; text-align: center; text-shadow: 0 2px 4px rgb(0 0 0 / 0.75), 0 0 18px rgb(0 0 0 / 0.45), 0 0 2px rgb(0 0 0 / 0.9); animation: hien-ten 0.5s var(--ra); }
+@keyframes hien-ten { from { opacity: 0.85; transform: translateY(-4px); letter-spacing: 0.08em; } }
+#dd-xem { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 1.9rem; padding: 0.2rem 0.7rem; border: 1px solid rgb(253 230 138 / 0.55); border-radius: 999px; background: rgb(15 23 42 / 0.35); color: var(--vang-nhat); font: 600 0.8rem/1 system-ui, sans-serif; cursor: pointer; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); text-shadow: 0 1px 2px #000; transition: background 0.15s, box-shadow 0.15s; }
+#dd-xem:hover { background: rgb(242 184 75 / 0.25); box-shadow: var(--phat-sang); }
+#dd-xem .bt { width: 1rem; height: 1rem; }
+#dd-chi-tiet { width: min(32rem, 94vw); width: min(32rem, 94cqw); }
+#dd-chi-tiet p { margin: 0; }
+#dd-chi-tiet #dia-danh-loai { color: var(--chu-phu); margin-bottom: 0.3rem; }
+#dd-chi-tiet #dia-danh-mo-ta { max-height: 40cqh; }
+#dd-chi-tiet #dia-danh-don-vi { max-height: 40cqh; }
+
+/* ---- Thong bao noi tren canh: kinh toi + vien mau theo loai, bong. */
+#thong-bao { background: linear-gradient(180deg, rgb(21 128 61 / 0.92), rgb(20 83 45 / 0.92)); border: 1px solid rgb(134 239 172 / 0.55); border-radius: 999px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); animation: hien-ten 0.3s var(--ra); }
+#canh-bao { border: 1px solid rgb(254 202 202 / 0.55); border-radius: 999px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); }
+#trang-thai { border: 1px solid rgb(186 230 253 / 0.5); box-shadow: 0 4px 12px rgb(0 0 0 / 0.3); }
+#hud { border: 1px solid rgb(248 250 252 / 0.08); }
+#ban-do { border: 1px solid var(--vien-hop); box-shadow: var(--bong), 0 0 0 3px rgb(15 23 36 / 0.55), 0 0 0 4px rgb(242 184 75 / 0.25); }
+#nhac-vp { border-radius: 14px; background: linear-gradient(180deg, rgb(153 27 27 / 0.94), rgb(110 20 20 / 0.94)); box-shadow: 0 12px 30px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.12); }
+
+/* ---- Hoi thoai NPC (canh sat khu vuc...): the ten dang ruy-bang noi tren khung, khung kinh toi + hoa van, vien vang, bong. */
+#hoi-thoai, #hoi-dap-npc { position: relative; border: 1px solid var(--vien-hop); border-left: 0; border-radius: 14px; background: var(--hoa-van) 0 0 / 44px, var(--nen-hop); box-shadow: var(--bong-hop); }
+#hoi-thoai::before, #hoi-dap-npc::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 4px; border-radius: 0 4px 4px 0; background: linear-gradient(180deg, var(--vang-nhat), var(--vang-dam)); box-shadow: 0 0 10px rgb(242 184 75 / 0.5); }
+#hoi-thoai { margin-top: 0.9rem; padding: 1rem 1rem 0.6rem 1.1rem; animation: hop-mo 0.25s var(--ra); }
+#hoi-thoai .hoi-thoai-ten { position: absolute; left: 0.9rem; top: 0; transform: translateY(-55%); margin: 0; padding: 0.18rem 0.75rem 0.2rem; border: 1px solid rgb(253 230 138 / 0.75); border-radius: 999px; background: linear-gradient(180deg, #f8d27a, #c98a22); color: #1f1503; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.03em; box-shadow: 0 3px 10px rgb(0 0 0 / 0.4); }
+#hoi-thoai #hoi-thoai-chu { font-size: 0.98rem; color: #f1f5f9; }
+#hoi-dap-npc .ht-chon button, #hoi-dap-npc .ht-than > button { border-color: rgb(242 184 75 / 0.3); background: rgb(255 255 255 / 0.04); transition: background 0.15s, border-color 0.15s, transform 0.12s var(--ra); }
+#hoi-dap-npc .ht-chon button:hover, #hoi-dap-npc .ht-than > button:hover { border-color: var(--vang); background: rgb(242 184 75 / 0.12); transform: translateX(2px); }
+#npc-noi { border-color: rgb(253 230 138 / 0.8); background: linear-gradient(180deg, #f8d27a, #c98a22); color: #1f1503; box-shadow: 0 4px 14px rgb(0 0 0 / 0.4), var(--phat-sang); animation: nhip 1.8s ease-in-out infinite; }
+@keyframes nhip { 50% { transform: translateY(-2px); box-shadow: 0 6px 18px rgb(0 0 0 / 0.4), 0 0 22px rgb(242 184 75 / 0.55); } }
+
+/* ---- Hop "Nhan vat cua ban": bang rong hon tren may tinh, the XUONG DONG (khong can cuon ngang - dien thoai thay du the). */
+#tao-nhan-vat[open] { grid-template-columns: minmax(0, 1fr) min(42rem, 54%); }
+#nv-bang { border-radius: 14px 0 0 14px; border-right: 0; }
+.nv-the { flex-wrap: wrap; overflow-x: visible; gap: 0.25rem; padding-bottom: 0.45rem; border-bottom: 1px solid rgb(242 184 75 / 0.3); }
+.nv-the button { padding: 0.4rem 0.75rem; border: 1px solid rgb(248 250 252 / 0.12); border-radius: 999px; background: rgb(255 255 255 / 0.04); transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.nv-the button:hover { border-color: rgb(242 184 75 / 0.55); color: var(--chu); }
+.nv-the button[aria-selected="true"] { border-color: var(--vang); background: linear-gradient(180deg, rgb(242 184 75 / 0.35), rgb(183 121 31 / 0.35)); color: #fff; box-shadow: 0 0 10px rgb(242 184 75 / 0.3); }
+#tao-nhan-vat .luoi { grid-template-columns: minmax(7rem, auto) 1fr; }
+.nv-cong-cu button, .nv-chip button, .nv-o-luu button, .nv-ma button, #nv-mat-goc { transition: border-color 0.15s, background 0.15s; }
+.nv-cong-cu button:hover, .nv-chip button:hover, .nv-o-luu button:hover:not(:disabled), .nv-ma button:hover { border-color: var(--vang); }
+.nv-chip button[aria-checked="true"] { border-color: var(--vang); box-shadow: inset 0 0 0 1px var(--vang), 0 0 10px rgb(242 184 75 / 0.3); }
+@container (max-aspect-ratio: 1/1) {
+  #tao-nhan-vat[open] { grid-template-columns: minmax(0, 1fr); }
+  #nv-bang { border-radius: 14px 14px 0 0; border-right: 1px solid var(--vien-hop); border-bottom: 0; }
+}
+/* The "Cau chao": o xem truoc bong bong + o mau. */
+.nv-gt { margin-top: 0; }
+.nv-nhan-nhom { margin: 0.8rem 0 0.35rem; font-size: var(--co-nho); font-weight: 600; color: var(--vang-nhat); }
+.nv-bong-xem { display: grid; place-items: center; min-height: 5.2rem; margin-top: 0.6rem; border-radius: 10px; background: radial-gradient(120% 120% at 50% 0%, #4f7fb8 0%, #9cc3e6 60%, #d9ead3 100%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2); }
+.nv-bong-anh { display: block; max-width: 92%; height: auto; max-height: 4.6rem; }
+.nv-o-mau { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.nv-o-mau button { width: 2.3rem; height: 2.3rem; padding: 0; border: 2px solid; border-radius: 50%; cursor: pointer; box-shadow: 0 2px 6px rgb(0 0 0 / 0.35); transition: transform 0.12s var(--ra); }
+.nv-o-mau button:hover { transform: scale(1.08); }
+.nv-o-mau button[aria-checked="true"] { outline: 3px solid var(--vang-nhat); outline-offset: 2px; transform: scale(1.08); }
+
+/* ---- Cai dat tren dien thoai: the ben trai HIEN DU CHU (truoc day chi con bieu tuong - nguoi choi khong biet the nao la gi). */
+@container (max-width: 34rem) or (max-height: 32rem) {
+  .cd-the [role="tab"] { justify-content: flex-start; min-width: 0; padding: 0.3rem 0.55rem; font-size: 0.8rem; line-height: 1.15; }
+  .cd-the [role="tab"] .nhan { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
+  .cd-the [role="tab"] .bt { width: 1.05rem; height: 1.05rem; }
+  .cd-khung { grid-template-columns: minmax(7.5rem, 9.5rem) 1fr; }
+}
+@container (max-width: 30rem) {
+  /* Rat hep: the thanh luoi hai cot TREN noi dung. */
+  .cd-khung { grid-template-columns: minmax(0, 1fr); }
+  .cd-the { position: static; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); max-height: none; padding: 0 0 0.5rem; margin-bottom: 0.5rem; border-right: 0; border-bottom: 1px solid rgb(242 184 75 / 0.3); }
+}
+.cd-the { border-right-color: rgb(242 184 75 / 0.25); }
+.cd-the [role="tab"][aria-selected="true"] { background: linear-gradient(180deg, rgb(242 184 75 / 0.38), rgb(183 121 31 / 0.38)); box-shadow: inset 0 0 0 1px var(--vang), 0 0 10px rgb(242 184 75 / 0.25); }
+.cd-the [role="tab"]:focus-visible { outline-color: var(--vang-nhat); }
+
+/* ---- Giam hieu ung: tat chuyen dong, hoa van, lam mo nen (may yeu / tiet kiem pin). */
+html.giam-hu *, html.giam-hu *::before, html.giam-hu *::after { animation: none !important; transition: none !important; }
+html.giam-hu dialog:not(#tao-nhan-vat), html.giam-hu #nv-bang, html.giam-hu .menu, html.giam-hu #hoi-thoai, html.giam-hu #hoi-dap-npc { background: var(--nen-hop); }
+html.giam-hu dialog::backdrop, html.giam-hu .nut, html.giam-hu #dd-xem { backdrop-filter: none; -webkit-backdrop-filter: none; }
+@media (prefers-reduced-motion: reduce) { #npc-noi, #dia-danh h2 { animation: none; } }

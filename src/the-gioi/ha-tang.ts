@@ -313,17 +313,18 @@ export const dungBangTen = (toiDa = 5) => {
   return {
     nhom,
     /** `huong(q)` (đợt 5 P6): hướng CỐ ĐỊNH của bảng - mặt quay ra đường gần nhất. Không truyền = quay về người chơi (cách cũ). */
-    capNhat(tam: THREE.Vector3, poi: Array<{ ten: string; x: number; z: number }>, caoMat: (x: number, z: number) => number, huong?: (q: { ten: string; x: number; z: number }) => number) {
+    /** `poi[i]` là CHỖ CẮM bảng (đã lệch khỏi cột mốc); `h` = hướng cố định riêng (bảng trước cổng khuôn viên). */
+    capNhat(tam: THREE.Vector3, poi: Array<{ ten: string; x: number; z: number; h?: number }>, caoMat: (x: number, z: number) => number, huong?: (q: { ten: string; x: number; z: number }) => number) {
       const gan = poi.map((q) => ({ q, d: Math.hypot(q.x - tam.x, q.z - tam.z) })).filter((o) => o.d < 45).sort((a, b) => a.d - b.d).slice(0, toiDa);
       bang.forEach((b, i) => {
         const o = gan[i];
         b.g.visible = Boolean(o);
         if (!o) return;
         if (b.ten !== o.q.ten) ve(b, o.q.ten);
-        // Đặt cạnh cột mốc 3 m. Đợt 5 P6: KHÔNG xoay theo người chơi nữa (bảng thật cắm cố định) - mặt quay ra đường gần nhất.
-        const [x, z] = [o.q.x + 3, o.q.z];
+        // Đợt 5 P6: KHÔNG xoay theo người chơi nữa (bảng thật cắm cố định) - mặt quay ra đường gần nhất.
+        const [x, z] = [o.q.x, o.q.z];
         b.g.position.set(x, caoMat(x, z), z);
-        b.g.rotation.y = huong ? huong(o.q) : Math.atan2(tam.x - x, tam.z - z);
+        b.g.rotation.y = o.q.h ?? (huong ? huong(o.q) : Math.atan2(tam.x - x, tam.z - z));
       });
     },
   };

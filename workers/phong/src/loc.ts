@@ -25,7 +25,8 @@ export const O_PHONG = 600;
 export const tenPhong = (x: number, z: number): string => `o${Math.floor(x / O_PHONG)}_${Math.floor(z / O_PHONG)}`;
 
 export interface TinVaoTri { t: 'vt'; x: number; z: number; h: number; tt: string; pt: string }
-export interface TinCau { t: 'cau'; i: number }
+/** `b` (đợt 8 P1) = mã kiểu bong bóng 0-99 (`loi/bong-bong.ts maBong`) - tuỳ chọn, máy cũ không gửi. */
+export interface TinCau { t: 'cau'; i: number; b?: number }
 /** Đợt 5 P4: `maNv` = mã chia sẻ nhân vật v2 (`NC2.<base64url>.<kiểm>`) - người khác dựng ĐÚNG nhân vật đã tạo (mô hình thật). */
 export type TinVao = TinVaoTri | TinCau | { t: 'chao'; ten: string; hinh: unknown; ve?: string; maNv?: string } | { t: 'hinh'; hinh: unknown; maNv?: string };
 /** Mã nhân vật hợp lệ (cùng dạng `docMaChiaSe` của trò chơi kiểm); sai dạng thì bỏ - máy nhận dựng hình theo `hinh` v1. THUẦN. */
@@ -44,7 +45,10 @@ export const kiemTin = (tho: string): TinVao | null => {
     const tt = chuoi(o.tt, 20); const pt = chuoi(o.pt, 20);
     return x === null || z === null || h === null || tt === null || pt === null ? null : { t: 'vt', x, z, h, tt, pt };
   }
-  if (o.t === 'cau') { const i = so(o.i, 0, 29); return i === null ? null : { t: 'cau', i: Math.floor(i) }; }
+  if (o.t === 'cau') {
+    const i = so(o.i, 0, 29); const b = so(o.b, 0, 99);
+    return i === null ? null : { t: 'cau', i: Math.floor(i), ...(b === null ? {} : { b: Math.floor(b) }) };
+  }
   // `ve`: vé phòng do Worker API cấp (đợt 4 Phase G3) - chuỗi base64url, phòng tự giải / kiểm.
   if (o.t === 'chao' && typeof o.ten === 'string') {
     const maNv = locMaNv(o.maNv);
