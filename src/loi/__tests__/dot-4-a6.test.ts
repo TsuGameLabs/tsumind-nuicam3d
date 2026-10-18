@@ -20,7 +20,8 @@ describe('vùng ranh giới', () => {
     expect(vungRanh(vuong, -VUOT_RANH + 1, 500)).toBe('ngoai');
     expect(vungRanh(vuong, -VUOT_RANH - 1, 500)).toBe('vuot');
     expect(trongVungChoi(vuong, -50, -50)).toBe(true);
-    expect(trongVungChoi(vuong, -80, -80)).toBe(false);
+    // Đợt 8 P2: dải tự đi ra ngoài nới lên 200 m (đủ 4 mức viền 50 / 100 / 150).
+    expect(trongVungChoi(vuong, -150, -150)).toBe(false);
   });
   it('dữ liệu thật: lùi 60 m ra ngoài từ một đỉnh ranh giới vẫn trong vùng chơi; 160 m thì không', () => {
     const v = ranh.vong[0];
@@ -48,9 +49,9 @@ describe('đường ngoài xã', () => {
     const ds = chuanBiDuong(duong.map((d) => ({ ...d, cap: d.ngoaiXa ? 'secondary' : d.cap })), new Set());
     for (const d of ds as Array<{ ngoaiXa?: boolean; viaHe?: number }>) if (d.ngoaiXa) expect(d.viaHe).toBe(0);
   });
-  it('main.ts: chặn ở 100 m ngoài ranh (không phải ở ranh), cảnh báo hai bậc + viền đỏ', () => {
+  it('main.ts: chặn ở 200 m ngoài ranh (không phải ở ranh), viền 4 mức (đợt 8 P2)', () => {
     const m = readFileSync('src/main.ts', 'utf8');
-    expect(m).toContain("datCanhBaoRanh(vr === 'vuot' ? 'ngoai' : vr)");
+    expect(m).toContain("datCanhBaoRanh(vr === 'vuot' ? 3 : mucVienTai(ranh, p.x, p.z))");
     expect(m).toContain("t('Bạn đang bên ngoài địa bàn xã Núi Cấm')");
     expect(readFileSync('tham-quan.html', 'utf8')).toContain('id="vien-do"');
   });

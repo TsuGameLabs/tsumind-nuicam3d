@@ -18,7 +18,7 @@
  */
 const JSON_CT = { 'content-type': 'application/json; charset=utf-8' };
 // E2 thêm điểm / cửa hàng / gói nội dung - cùng cách chuyển (cookie thiết bị).
-const TUYEN_DANH_TINH = new Set(['toi', 'thiet-bi', 'dang-nhap/google', 'dang-nhap/google/ve', 'dang-xuat', 'su-kien', 'diem', 'xep-hang', 'cua-hang', 'mua', 'noi-dung', 'tin-hieu', 've-phong', 'to-cao', 'khang-nghi']);
+const TUYEN_DANH_TINH = new Set(['toi', 'thiet-bi', 'dang-nhap/google', 'dang-nhap/google/ve', 'dang-xuat', 'su-kien', 'diem', 'xep-hang', 'cua-hang', 'mua', 'noi-dung', 'tin-hieu', 've-phong', 'to-cao', 'khang-nghi', 'bao-sai']);
 
 /** Worker trả `x-nguon: d1` mới coi là có dữ liệu; báo trống / lỗi / chưa có binding -> null (503 cho trang). */
 const quaWorker = async (env, kem) => {

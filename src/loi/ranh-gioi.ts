@@ -27,8 +27,8 @@ export const tamXa = (r: RanhGioi): [number, number] => {
   return [v.reduce((a, p) => a + p[0], 0) / n, v.reduce((a, p) => a + p[1], 0) / n];
 };
 
-// ---- Đợt 4, Phase A6: cho đi tới 100 m NGOÀI ranh giới; cảnh báo hai bậc.
-export const VUOT_RANH = 100;
+// ---- Đợt 4, Phase A6: cho TỰ ĐI ra ngoài ranh giới; đợt 8 P2 nới dải từ 100 m lên 200 m để có đủ 4 mức viền (50 / 100 / 150).
+export const VUOT_RANH = 200;
 export const SAT_RANH = 6;
 export type VungRanh = 'trong' | 'cham' | 'ngoai' | 'vuot';
 
