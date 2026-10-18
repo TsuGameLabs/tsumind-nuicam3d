@@ -17,11 +17,12 @@ import { buocGoiNhau, goiNhau, tachNhau, tuHop, type NguoiDoiSong } from '../loi
 import type { TrangThaiNv } from '../loi/nhan-vat-that';
 import type { Poi } from '../loi/poi';
 import { dungNhanVat, type NhanVat } from './nhan-vat';
+import { timChoTrong } from '../loi/cho-tha';
 
 /** Nhân vật thật (có khung xương) nếu bản đồ nạp được. */
 export interface HinhThat { nhom: THREE.Group; capNhat: (dt: number, trangThai: TrangThaiNv) => void; huy: () => void }
 
-interface Nguoi extends NguoiDoiSong { cauHinh: CauHinhNhanVat; goc: THREE.Group; khoi: NhanVat | null; that: HinhThat | null; pha: number; kc: number; huongVe?: number }
+interface Nguoi extends NguoiDoiSong { daDat?: boolean; cauHinh: CauHinhNhanVat; goc: THREE.Group; khoi: NhanVat | null; that: HinhThat | null; pha: number; kc: number; huongVe?: number }
 
 export interface LopNguoi {
   nhom: THREE.Group;
@@ -81,6 +82,9 @@ export const dungNguoiQuaLai = (poi: Poi[], moiDiem = 6, toiDa = 110, taoThat?: 
         const hd = i < nganSach && n.kc < TAM_HOAT_DONG;
         n.goc.visible = hd;
         if (hd) ganDay.push(n); else boThat(n);
+        // Đợt 8 P3 (Y18): lần đầu vào tầm mà chỗ sinh (rải quanh cột mốc - hay nằm giữa nhà) là chỗ cấm thì dời ra chỗ trống gần nhất;
+        // bản cũ cho người "thoát ra" bằng cách đi xuyên tường.
+        if (hd && !n.daDat) { n.daDat = true; if (trongNuoc(n.x, n.z)) [n.x, n.z] = timChoTrong(n.x, n.z, (a, b) => trongNuoc(a, b), undefined, 1.5, 45); }
       });
       demGap += xuLyGapNhau(ganDay, Math.random);
       // Đợt 3 Phase 10: tụ họp thành vòng, gọi nhau từ xa rồi rảo bước tới, không xuyên nhau / xuyên người chơi.

@@ -372,24 +372,9 @@ describe('Phase 5 - giao thông: xe tự động nhường người và xe khác
     expect(lechLan(3, false)).toBeGreaterThan(0);
   });
 
-  it('chống kẹt: bị XE chặn 5 giây thì lách; bị người đi bộ chặn thì chờ mãi; trong pha lách vẫn nhường người', async () => {
-    const { capNhatKet, boQuaKhiLuot, GIAY_KET, GIAY_KET_NGUOI_CHOI } = await import('../giao-thong');
-    const t = { ket: 0, luot: 0 };
-    const xeKhac = { x: 0, z: 0, r: 1, la: 'xe' as const };
-    for (let i = 0; i < GIAY_KET * 10 - 1; i += 1) capNhatKet(t, xeKhac, 0.1);
-    expect(t.luot).toBe(0);
-    capNhatKet(t, xeKhac, 0.2);
-    expect(t.luot).toBeGreaterThan(0);
-    expect(boQuaKhiLuot(t)(xeKhac)).toBe(true);
-    expect(boQuaKhiLuot(t)({ x: 0, z: 0, r: 0.3, la: 'nguoi' })).toBe(false);
-    const nguoi = { ket: 0, luot: 0 };
-    for (let i = 0; i < 600; i += 1) capNhatKet(nguoi, { x: 0, z: 0, r: 0.3, la: 'nguoi' }, 0.1);
-    expect(nguoi.luot).toBe(0);
-    const nc = { ket: 0, luot: 0 };
-    for (let i = 0; i < GIAY_KET * 10 + 5; i += 1) capNhatKet(nc, { x: 0, z: 0, r: 0.4, la: 'nguoi-choi' }, 0.1);
-    expect(nc.luot).toBe(0);
-    for (let i = 0; i < (GIAY_KET_NGUOI_CHOI - GIAY_KET) * 10; i += 1) capNhatKet(nc, { x: 0, z: 0, r: 0.4, la: 'nguoi-choi' }, 0.1);
-    expect(nc.luot).toBeGreaterThan(0);
+  it('chống kẹt (đợt 8 P3 thay pha lướt): không còn bỏ qua va chạm', async () => {
+    const m = await import('../giao-thong');
+    expect('boQuaKhiLuot' in m).toBe(false);
   });
 });
 

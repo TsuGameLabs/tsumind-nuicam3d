@@ -50,19 +50,4 @@ export const lechLan = (rongDuong: number, haiBanh: boolean): number => {
   return haiBanh ? Math.max(0.5, nua - 0.8) : Math.max(0.4, nua * 0.5);
 };
 
-/**
- * Chống kẹt: hai xe khoá nhau (ngã ba, đường quá hẹp) sẽ đứng mãi. Bị một XE chặn liền `GIAY_KET` giây thì bỏ qua xe trong
- * `GIAY_LUOT` giây kế (lách qua); bị NGƯỜI CHƠI chặn thì chờ lâu hơn rồi cũng lách. Người đi bộ tự động không bao giờ bị lách qua.
- */
-export const GIAY_KET = 5;
-export const GIAY_KET_NGUOI_CHOI = 9;
-export const GIAY_LUOT = 3.5;
-export interface TrangThaiKet { ket: number; luot: number }
-export const capNhatKet = (t: TrangThaiKet, chan: VatCan | null, dt: number): void => {
-  if (t.luot > 0) { t.luot -= dt; t.ket = 0; return; }
-  if (!chan || chan.la === 'nguoi') { t.ket = 0; return; }
-  t.ket += dt;
-  if (t.ket >= (chan.la === 'nguoi-choi' ? GIAY_KET_NGUOI_CHOI : GIAY_KET)) { t.luot = GIAY_LUOT; t.ket = 0; }
-};
-/** Đang trong pha lách thì bỏ qua xe và người chơi (người đi bộ tự động vẫn được nhường). */
-export const boQuaKhiLuot = (t: TrangThaiKet) => (v: VatCan): boolean => t.luot > 0 && v.la !== 'nguoi';
+// Đợt 8 P3: bỏ pha "lướt" (bỏ qua va chạm sau 5 / 9 giây bị chặn - gốc rễ R1). Chống kẹt nay ở `ne-vat-can.ts`: chờ, còi, lùi, lách.

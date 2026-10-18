@@ -7,7 +7,8 @@
  */
 import * as THREE from 'three';
 import { bam } from '../loi/cay';
-import { TOC_XE, boQuaKhiLuot, capNhatKet, lechLan, tocKe, vatChan, type TrangThaiKet, type VatCan } from '../loi/giao-thong';
+import { TOC_XE, lechLan, tocKe, vatChan, type VatCan } from '../loi/giao-thong';
+import { buocNe, lanTrong, sauDuoiTrong, taoTrangThaiNe, timLechTrong, type TrangThaiNe } from '../loi/ne-vat-can';
 import { SO_TONG_DA_TU_DONG, chuanHoa, muTuDong, trangPhucTuDong } from '../loi/nhan-vat';
 import { KICH_XE, laHaiBanh, loaiXeTuDong, mauXeTuDong, type LoaiXe } from '../loi/phuong-tien';
 import { canMuBaoHiem } from '../loi/nhan-vat-that';
@@ -19,7 +20,7 @@ import { ganDenXe, type DenXe } from './den-xe';
 
 interface Xe {
   ma: number; diem: Array<[number, number]>; dai: number; rongDuong: number; loai: LoaiXe; hinh: THREE.Group; nguoiLai: THREE.Group | null;
-  quang: number; toc: number; tocDeu: number; ket: TrangThaiKet; x: number; z: number; gan: boolean; dangDung: boolean;
+  quang: number; toc: number; tocDeu: number; ne: TrangThaiNe; x: number; z: number; gan: boolean; dangDung: boolean;
   /** Giây còn đậu GHÉ QUÁN (đợt 3 Phase 11) + quán vừa ghé (không ghé lại cho tới khi đi xa). */
   dauGhe: number; daGhe: number;
 }
@@ -35,7 +36,9 @@ export interface LopXe {
   datGhe: (quan: Array<{ x: number; z: number }>, nhan: (x: number, z: number) => boolean) => void;
   /** Bật / tắt đèn của mọi xe (mọi xe tự động đều có người lái) - 18:00 tới 06:00. */
   datDen: (bat: boolean) => void;
-  soDo: () => { hien: number; dangDung: number; loai: Record<string, number>; gan: Array<{ x: number; z: number; fx: number; fz: number; toc: number; loai: string }> };
+  soDo: () => { hien: number; dangDung: number; loai: Record<string, number>; gan: Array<{ x: number; z: number; fx: number; fz: number; toc: number; loai: string; pha: string }> };
+  /** Đợt 8 P3: xe tự động vừa bấm còi (chờ vật cản lâu) - nơi gọi phát tiếng nếu ở gần. */
+  khiCoi: (f: (x: number, z: number, loai: LoaiXe) => void) => void;
 }
 
 export const dungXeCo = (duong: Duong[], boXe: BoXe = {}, toiDa = 30): LopXe => {
@@ -79,17 +82,19 @@ export const dungXeCo = (duong: Duong[], boXe: BoXe = {}, toiDa = 30): LopXe => 
       nhom.add(hinh);
       xe.push({
         ma, diem: t.diem, dai: t.dai, rongDuong: t.rong, loai, hinh, nguoiLai, quang: bam(i, luot, 33) * t.dai * 2,
-        tocDeu: TOC_XE[loai] * (0.85 + bam(i, luot, 32) * 0.3), toc: 0, ket: { ket: 0, luot: 0 }, x: 0, z: 0, gan: false, dangDung: false, dauGhe: 0, daGhe: -1,
+        tocDeu: TOC_XE[loai] * (0.85 + bam(i, luot, 32) * 0.3), toc: 0, ne: taoTrangThaiNe(), x: 0, z: 0, gan: false, dangDung: false, dauGhe: 0, daGhe: -1,
       });
     }
   }
   const dangGan: VatCan[] = [];
   let quanGhe: Array<{ x: number; z: number }> = [];
   let nhanKhach: ((x: number, z: number) => boolean) | null = null;
+  let khiCoi: ((x: number, z: number, loai: LoaiXe) => void) | null = null;
   return {
     nhom,
     soXe: xe.length,
     datGhe(q, nhan) { quanGhe = q; nhanKhach = nhan; },
+    khiCoi(f) { khiCoi = f; },
     datDen(bat) { for (const d of denXe) d.dat(bat); },
     capNhat(dt, tam, caoTai, vatCanNgoai, nganSach) {
       // Vật cản của lượt này: người + người chơi + các xe đang ở gần (vị trí của khung hình trước - lệch một nhịp không đáng kể).
@@ -111,22 +116,32 @@ export const dungXeCo = (duong: Duong[], boXe: BoXe = {}, toiDa = 30): LopXe => 
             if (bam(x.ma, qi, 61) < 0.35 && nhanKhach(x.x, x.z)) x.dauGhe = 30;
           }
         }
-        const lech = x.dauGhe > 0 ? x.rongDuong / 2 - 0.55 : lechLan(x.rongDuong, laHaiBanh(x.loai));
+        const lanGoc = x.dauGhe > 0 ? x.rongDuong / 2 - 0.55 : lechLan(x.rongDuong, laHaiBanh(x.loai));
+        const lech = lanGoc + x.ne.lech;
         x.x = p.x - fz * lech;
         x.z = p.z + fx * lech;
         const kc = Math.hypot(x.x - tam.x, x.z - tam.z);
         x.gan = kc < 350;
         const kich = KICH_XE[x.loai];
-        let chan: VatCan | null = null;
+        let tocNe: number | null = null;
         if (x.gan) {
-          chan = vatChan({ x: x.x, z: x.z, fx, fz, rong: kich.rong, dai: kich.dai, toc: x.toc, ma: x.ma }, vatCan, boQuaKhiLuot(x.ket));
-          capNhatKet(x.ket, chan, dt);
+          // Đợt 8 P3 (R1): KHÔNG còn pha "lướt" bỏ qua va chạm - chờ, còi, lùi, lách (`loi/ne-vat-can.ts`).
+          const ve = { x: x.x, z: x.z, fx, fz, rong: kich.rong, dai: kich.dai, toc: x.toc, ma: x.ma };
+          const nua = x.rongDuong / 2 + 1.2;
+          const kq = buocNe(x.ne, {
+            chan: vatChan(ve, vatCan),
+            sauTrong: sauDuoiTrong(ve, vatCan),
+            timLech: () => { const l = timLechTrong(ve, vatCan, -nua + kich.rong / 2 - lech, nua - kich.rong / 2 - lech); return l === null ? null : x.ne.lech + l; },
+            lanGocTrong: () => lanTrong(ve, -x.ne.lech, vatCan),
+          }, dt);
+          tocNe = kq.toc;
+          if (kq.coi && khiCoi && kc < 60) khiCoi(x.x, x.z, x.loai);
           dangGan.push({ x: x.x, z: x.z, r: kich.dai * 0.42, ma: x.ma, la: 'xe' });
-        } else { x.ket.ket = 0; x.ket.luot = 0; }
-        x.toc = x.dauGhe > 0 ? Math.max(0, x.toc - 6 * dt) : tocKe(x.toc, x.tocDeu, Boolean(chan), dt);
+        } else { x.ne = taoTrangThaiNe(); }
+        x.toc = x.dauGhe > 0 ? Math.max(0, x.toc - 6 * dt) : tocNe === null ? tocKe(x.toc, x.tocDeu, false, dt) : x.toc + Math.max(-6 * dt, Math.min(2.5 * dt, tocNe - x.toc));
         if (x.dauGhe > 0) x.dauGhe -= dt;
-        x.dangDung = x.gan && x.toc < 0.3;
-        x.quang += x.toc * dt;
+        x.dangDung = x.gan && Math.abs(x.toc) < 0.3;
+        x.quang = Math.max(0, x.quang + x.toc * dt);
         x.hinh.visible = kc < 700;
         if (!x.hinh.visible) continue;
         // `caoTai` ở đây là độ cao MẶT ĐI (địa hình + độ nâng mặt đường) - không còn cộng 0,35 m gõ tay.
@@ -136,7 +151,9 @@ export const dungXeCo = (duong: Duong[], boXe: BoXe = {}, toiDa = 30): LopXe => 
         const [hT, hS] = [caoTai(x.x + fx * L, x.z + fz * L), caoTai(x.x - fx * L, x.z - fz * L)];
         x.hinh.position.set(x.x, Math.max(caoTai(x.x, x.z), (hT + hS) / 2), x.z);
         x.hinh.rotation.order = 'YXZ';
-        x.hinh.rotation.set(Math.atan2(hT - hS, 2 * L), Math.atan2(-fx, -fz), 0);
+        // Đang dạt ngang (lách / về làn): mũi xe chếch theo hướng dạt.
+        const dat = x.ne.lechDich - x.ne.lech;
+        x.hinh.rotation.set(Math.atan2(hT - hS, 2 * L), Math.atan2(-fx, -fz) - (Math.abs(dat) > 0.05 ? Math.sign(dat) * Math.sign(x.toc || 1) * 0.22 : 0), 0);
         dongXe(x.hinh, x.quang, 0);
         // Đang đậu ghé quán: người lái đã xuống xe (đang ngồi trong quán) - ẩn hình người trên yên.
         if (x.nguoiLai) x.nguoiLai.visible = kc < 90 && x.dauGhe <= 0;
@@ -146,7 +163,7 @@ export const dungXeCo = (duong: Duong[], boXe: BoXe = {}, toiDa = 30): LopXe => 
     soDo: () => {
       const loai: Record<string, number> = {};
       for (const x of xe) loai[x.loai] = (loai[x.loai] ?? 0) + 1;
-      const gan = xe.filter((x) => x.gan).map((x) => ({ x: x.x, z: x.z, fx: -Math.sin(x.hinh.rotation.y), fz: -Math.cos(x.hinh.rotation.y), toc: Math.round(x.toc * 10) / 10, loai: x.loai }));
+      const gan = xe.filter((x) => x.gan).map((x) => ({ x: x.x, z: x.z, fx: -Math.sin(x.hinh.rotation.y), fz: -Math.cos(x.hinh.rotation.y), toc: Math.round(x.toc * 10) / 10, loai: x.loai, pha: x.ne.pha }));
       return { hien: xe.filter((x) => x.hinh.visible).length, dangDung: xe.filter((x) => x.dangDung).length, loai, gan };
     },
   };

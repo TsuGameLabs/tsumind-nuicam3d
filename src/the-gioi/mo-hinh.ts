@@ -7,6 +7,7 @@
  * voi và năm cử chỉ (`CU_CHI`).
  */
 import * as THREE from 'three';
+import { trongSoTay, xuongTay } from '../loi/chi-tay';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hinhTheGioi, lay } from '../tai-nguyen/quan-ly';
@@ -27,6 +28,29 @@ const MA_HOA_VAN: Record<HoaVan, number> = { tron: 0, soc: 1, caro: 2, 'ke-o': 3
  */
 /** Lưới mũ / nón co theo đầu + kiểu tóc (đợt 4 Phase B4). */
 const MU_CO_DUOC = ['non-la', 'non-coi', 'mu-luoi-trai', 'mu-tai-beo', 'mu-bao-hiem', 'mu-kepi'];
+
+/** Gắn chế độ "chỉ thấy tay" vào một lưới có xương: thuộc tính `laTay` (tính một lần cho hình dùng chung) + nối thêm vào shader. */
+const ganChiTay = (m: THREE.SkinnedMesh, u: { value: number }, uMo: { value: number }): void => {
+  const h = m.geometry;
+  if (!h.getAttribute('laTay')) {
+    const ci = h.getAttribute('skinIndex'); const cw = h.getAttribute('skinWeight');
+    if (!ci || !cw) return;
+    const xs = m.skeleton.bones;
+    const tay = xuongTay(xs.map((b) => b.name), xs.map((b) => xs.indexOf(b.parent as THREE.Bone)));
+    h.setAttribute('laTay', new THREE.BufferAttribute(trongSoTay(ci.array, cw.array, tay), 1));
+  }
+  const vl = m.material as THREE.Material;
+  const cu = vl.onBeforeCompile;
+  const khoaCu = vl.customProgramCacheKey;
+  vl.onBeforeCompile = (sh, r) => {
+    cu.call(vl, sh, r);
+    sh.uniforms.uChiTay = u;
+    sh.uniforms.uMoThan = uMo;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float laTay;\nvarying float vLaTay;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLaTay = laTay;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLaTay;\nuniform float uChiTay;\nuniform float uMoThan;').replace('void main() {', 'void main() {\n  if (uChiTay > 0.5 && vLaTay < 0.5) discard;\n  if (uMoThan < 0.999) { vec2 q = mod(floor(gl_FragCoord.xy), 4.0); float b = mod(q.x * 2.0 + q.y * 3.0 + floor(q.x * 0.5) * 5.0, 8.0) / 8.0 + 0.0625; if (b > uMoThan) discard; }');
+  };
+  vl.customProgramCacheKey = () => `${khoaCu.call(vl)}|chi-tay`;
+};
 
 export const ganHoaVan = (vl: THREE.MeshStandardMaterial, kieu: HoaVan): void => {
   const ma = MA_HOA_VAN[kieu] ?? 0;
@@ -133,6 +157,10 @@ export interface NhanVatThat {
   datLuoiDong: (ten: (typeof LUOI_DONG)[number], co: boolean) => void;
   /** Góc nhìn thứ nhất / bay: thu xương đầu về một điểm + ẩn tóc, mũ, mắt - camera nằm trong đầu mà không thấy mặt trong của đầu. */
   anDau: (co: boolean) => void;
+  /** Đợt 8 P3 (Y4): góc nhìn thứ nhất khi LÁI - chỉ vẽ cẳng tay + bàn tay (shader bỏ phần còn lại), ẩn lưới không xương. */
+  chiTay: (co: boolean) => void;
+  /** Đợt 8 P3 (Y1): độ hiện của thân 0..1 (lưới chấm - không cần vật liệu trong suốt) khi camera quá sát nhân vật. */
+  doMo: (k: number) => void;
   huy: () => void;
 }
 export interface BoNhanVat {
@@ -242,6 +270,11 @@ export const napBoNhanVat = (): BoNhanVat => {
           for (const u of epToc) u.value = doiLucDung ? 1 : 0;
         }
       }
+      // Đợt 8 P3: chế độ chỉ thấy tay - gắn SAU mọi phép nối shader khác (hoa văn, ép tóc, mũ).
+      const uChiTay = { value: 0 };
+      const uMoThan = { value: 1 };
+      let chiTayDang = false;
+      for (const ds of theoTen.values()) for (const m of ds) if ((m as THREE.SkinnedMesh).isSkinnedMesh && rieng.includes(m.material as THREE.Material)) ganChiTay(m as THREE.SkinnedMesh, uChiTay, uMoThan);
       // Khuôn mặt + biểu cảm (đợt 4 Phase B2): khoá hình trên thân, lông mày, lông mi cùng một trọng số theo TÊN khoá.
       const tsKhoa = trongSoKhoa(c as Partial<HoSoV2>);
       const coKhoa: THREE.Mesh[] = [];
@@ -292,7 +325,7 @@ export const napBoNhanVat = (): BoNhanVat => {
           if ((LUOI_DONG as readonly string[]).includes(ten)) co = dong.get(ten) === true || (ten === 'mu-bao-hiem' && muChon === 'mu-bao-hiem');
           else if (ten === muChon && dong.get('mu-bao-hiem')) co = false;
           if (dauAn && laLuoiDau(ten)) co = false;
-          for (const m of ds) m.visible = co;
+          for (const m of ds) m.visible = co && (!chiTayDang || Boolean(m.geometry.getAttribute('laTay')));
         }
         const doiMu = MU_CO_DUOC.some((ten) => theoTen.get(ten)?.some((m) => m.visible));
         for (const u of epToc) u.value = doiMu ? 1 : 0;
@@ -430,6 +463,8 @@ export const napBoNhanVat = (): BoNhanVat => {
         },
         datLuoiDong(ten, co) { if (dong.get(ten) === co) return; dong.set(ten, co); apHien(); },
         anDau(co) { if (dauAn === co) return; dauAn = co; apHien(); },
+        doMo(k) { uMoThan.value = Math.max(0, Math.min(1, k)); },
+        chiTay(co) { if (chiTayDang === co) return; chiTayDang = co; uChiTay.value = co ? 1 : 0; apHien(); },
         // Giải phóng ĐỦ (đợt 4 Phase R1 - đo được rò 8 texture GPU mỗi lần đổi tóc): mỗi SkinnedMesh nhân bản có Skeleton riêng và
         // renderer tạo cho nó một BONE TEXTURE; chỉ dispose vật liệu thì bone texture còn mãi. Thêm: bỏ bộ nhớ đệm của bộ trộn.
         huy() {

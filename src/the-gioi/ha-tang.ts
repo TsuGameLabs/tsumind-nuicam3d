@@ -236,6 +236,8 @@ export const dungVenDuong = (
   return {
     nhom, soDen: den.length, soCot: cot.length,
     dangVe: () => iCot.count + iCd.count,
+    /** Đợt 8 P3: chân cột đèn + cột điện là vật cản tròn (xe người chơi, người đi bộ tự động). */
+    vatCan: () => [...den.map((d) => ({ x: d.x, z: d.z, r: 0.14 * d.ts.ti + 0.04 })), ...cot.map((c) => ({ x: c.x, z: c.z, r: 0.22 }))],
     /** Cho phép thử: chân cột, tâm vùng sáng (đầu cần), chiều cao từng đèn; đèn chiếu thật đang sáng. */
     soDo: () => ({ den: den.map((d) => ({ x: d.x, z: d.z, tx: d.tam.x, tz: d.tam.z, cao: d.ts.cao })), that: that.filter((t) => t.l.intensity > 0).length, bong: that.some((t) => t.l.castShadow) }),
     ganCho(x: number, z: number, r: number) {

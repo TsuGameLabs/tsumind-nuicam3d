@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { caoTai, taoDiaHinh, type MoTaDiaHinh } from './loi/dia-hinh';
 import { kcToiRanh, tamXa, trongVungChoi, trongXa, vungRanh, type RanhGioi } from './loi/ranh-gioi';
 import { muiTenDinhVi } from './loi/mui-ten-dinh-vi';
+import { khoangHo, mucVaCham, taoLuoiVatCan } from './loi/ne-vat-can';
 import { dungMuiTenDinhVi } from './the-gioi/mui-ten-dinh-vi';
 import { choTha, coChuCanhBao, kepVaoXa, mucVienTai, type MucVien } from './loi/cho-tha';
 import { khoetLongHo, taoLopNuoc, type Ho } from './loi/nuoc';
@@ -419,6 +420,10 @@ const khoiDong = async (): Promise<void> => {
   if (boNv) void Promise.all([boNv.nap('nam'), boNv.nap('nu')]).then(dungNguoi); else dungNguoi();
   const xeCo = dungXeCo(dlDuong.duong, boXe as import('./the-gioi/mo-hinh-xe').BoXe, NGAN_SACH_NGUOI.cao.xe);
   canh.add(xeCo.nhom);
+  // Đợt 8 P3: xe tự động bị chặn lâu thì bấm còi ngắn (0,45 giây) - dùng chung kênh còi của người chơi.
+  let coiNpc: { loai: 'o-to' | 'xe-may' | 'chuong'; den: number } | null = null;
+  let demCoiNpc = 0;
+  xeCo.khiCoi((_x, _z, loai) => { demCoiNpc += 1; coiNpc = { loai: coBanDap(loai) ? 'chuong' : laHaiBanh(loai) ? 'xe-may' : 'o-to', den: performance.now() + 450 }; });
   danhDauBong(xeCo.nhom, true, false);
   const thamCo = dungThamCo({
     trongXa: (x, z) => trongXa(ranh, x, z),
@@ -437,7 +442,8 @@ const khoiDong = async (): Promise<void> => {
   // Dưới nước (Phase 8): cá, đá đáy, nước văng; rác + thùng rác dọc vỉa hè.
   const duoiNuoc = dungDuoiNuoc(dlNuoc.ho);
   canh.add(duoiNuoc.nhom);
-  const rac = dungRac(datThungRac(dlDuong.duong), caoMat);
+  const thungRac = datThungRac(dlDuong.duong);
+  const rac = dungRac(thungRac, caoMat);
   canh.add(rac.nhom);
   const BAN_KINH_RAC: Record<MucDoHoa, number> = { thap: 0, vua: 45, cao: 70 };
   const camRac = (x: number, z: number) => matDuong.tren(x, z, 0.3) || nuoc.mucTai(x, z) !== null || trongCongTrinh(x, z, 2) || ganNha(x, z, 2.5);
@@ -455,6 +461,8 @@ const khoiDong = async (): Promise<void> => {
   const denHopLe = (x: number, z: number, tx: number, tz: number) => { const a = matDuong.gan(x, z, 30); const b = matDuong.gan(tx, tz, 30); return Boolean(a && b && b.kc < a.kc); };
   const venDuong = dungVenDuong(dlDuong.duong, caoMat, DEN_THAT[muc].so, DEN_THAT[muc].bong, denHopLe);
   canh.add(venDuong.nhom);
+  // Đợt 8 P3 (Y1): cột đèn, cột điện, thùng rác là VẬT CẢN - xe người chơi va dừng lại, người đi bộ tự động đi vòng.
+  const luoiVatCan = taoLuoiVatCan([...venDuong.vatCan(), ...thungRac.map((t) => ({ x: t.x, z: t.z, r: 0.38 }))]);
   const bangTenDd = dungBangTen();
   // Đợt 5 P6: bảng tên CỐ ĐỊNH, mặt quay ra đường gần nhất (tính một lần mỗi địa danh) - bản cũ quay theo người chơi mỗi khung.
   const huongBangCache = new Map<string, number>();
@@ -520,6 +528,18 @@ const khoiDong = async (): Promise<void> => {
   /** `?dong=0`: tắt người và xe tự động (đo hiệu năng phần còn lại, gỡ lỗi). */
   const tatDong = new URLSearchParams(window.location.search).get('dong') === '0';
   let biChanTruoc = false;
+  // Đợt 8 P3 (Y6): MẢNH VỠ khi va chạm - lớp nạp trễ ở lần va đầu (gói khởi động sát trần), bể hạt dựng sẵn, không cấp phát mỗi khung.
+  let manhVo: import('./the-gioi/manh-vo').LopManhVo | null = null;
+  let dangNapManhVo = false;
+  let demVaCham = 0;
+  let chiTayDang = false;
+  let tranXeY: number | null = null;
+  const phatManhVo = (x: number, y: number, z: number, hx: number, hz: number, so: number, toc: number) => {
+    if (manhVo) { manhVo.phat(x, y, z, hx, hz, so, toc); return; }
+    if (dangNapManhVo) return;
+    dangNapManhVo = true;
+    void import('./the-gioi/manh-vo').then((m) => { manhVo = m.dungManhVo(); canh.add(manhVo.nhom); manhVo.phat(x, y, z, hx, hz, so, toc); });
+  };
   // Đợt 5 P2: lò xo của camera góc thứ nhất khi lái (hướng, góc ngẩng, độ cao mắt).
   let lxXoay: LoXo = { x: 0, v: 0 };
   let lxNgang: LoXo = { x: 0, v: 0 };
@@ -2139,8 +2159,29 @@ const khoiDong = async (): Promise<void> => {
       }
       if (muc !== 'thap' && Math.abs(trangThaiXe.toc) > 0.2) {
         const q0 = vl.viTri();
-        const vatCanXe: VatCan[] = [...(nguoi?.vatCan() ?? []), ...xeCo.vatCan()];
-        if (vatChan({ x: q0.x, z: q0.z, fx: hx, fz: hz, rong: kich.rong, dai: kich.dai, toc: 0 }, vatCanXe)) { trangThaiXe.toc = 0; biChanTruoc = true; }
+        // Người đi bộ: vẫn phanh sớm (vùng phanh) - không bao giờ tông người.
+        if (vatChan({ x: q0.x, z: q0.z, fx: hx, fz: hz, rong: kich.rong, dai: kich.dai, toc: 0 }, nguoi?.vatCan() ?? [])) { trangThaiXe.toc = 0; biChanTruoc = true; }
+      }
+      // Đợt 8 P3 (Y1, Y6): xe khác / cột đèn / cột điện / thùng rác - tới SÁT được (không còn dừng cách 2,5 m), CHẠM thì va: dừng
+      // (chạm nhẹ) hoặc nảy lùi + mảnh vỡ văng (va mạnh). Thân hộp gần đúng (`khoangHo`), đo ở vị trí của bước kế tiếp.
+      if (Math.abs(trangThaiXe.toc) > 0.05) {
+        const q0 = vl.viTri();
+        const chieu = Math.sign(trangThaiXe.toc);
+        const buoc = trangThaiXe.toc * dt;
+        const xeNc = { x: q0.x + hx * buoc, z: q0.z + hz * buoc, fx: hx * chieu, fz: hz * chieu, rong: kich.rong, dai: kich.dai, toc: 0 };
+        let va: VatCan | null = null;
+        for (const v of xeCo.vatCan()) if (khoangHo(xeNc, v) < 0) { va = v; break; }
+        if (!va) for (const v of luoiVatCan.quanh(q0.x, q0.z, kich.dai + 2, 12)) if (khoangHo(xeNc, v) < 0) { va = v; break; }
+        if (va) {
+          const muc = mucVaCham(Math.abs(trangThaiXe.toc));
+          if (muc > 0) {
+            const [ox, oz] = [(q0.x + va.x) / 2, (q0.z + va.z) / 2];
+            phatManhVo(ox, caoMat(ox, oz) + 0.6, oz, hx * chieu, hz * chieu, muc === 2 ? 26 : 12, Math.abs(trangThaiXe.toc));
+            demVaCham += 1;
+          }
+          trangThaiXe.toc = muc === 2 ? -trangThaiXe.toc * 0.2 : 0;
+          biChanTruoc = true;
+        }
       }
       // MŨI / ĐUÔI XE KHÔNG LẤN VÀO TƯỜNG: thân va chạm là viên nang to theo bề NGANG xe, nên mũi xe dài hơn thò qua tường (lỗi người
       // dùng báo 14/10). Dò ba tia (giữa + hai góc) theo chiều đang chạy, chỉ tính mặt dốc đứng - ta luy, dốc đường không chặn.
@@ -2366,6 +2407,7 @@ const khoiDong = async (): Promise<void> => {
       const mt = muiTenDinhVi(xemNv || vung.classList.contains('an-gd') ? 0 : kc, (window as any).__tg ?? 0, giamCdCam);
       muiTen.dat(nv.position.x, nv.position.y + cauHinhNv.cao + (dangLai ? 1.6 : 0.6) + mt.nay + mt.tiLe * 0.3, nv.position.z, mt.mo, mt.tiLe);
     }
+    manhVo?.capNhat(dt, caoMat);
     venDuong.datDen(laGioBatDenXe(gio));
     venDuong.datTanXa(Math.max(doUot, thoiTiet.dang() === 'suong-mu' ? 0.8 : thoiTiet.dang() === 'mua' ? 1 : 0));
     venDuong.ganCho(nv.position.x, nv.position.z, BAN_KINH_VEN_DUONG[muc]);
@@ -2418,6 +2460,9 @@ const khoiDong = async (): Promise<void> => {
       const ngoiTrong = goc === 'thu-nhat' && !(bay && heSoLui > 0.35);
       nvThat.nhom.visible = ngoiTrong ? !xemNv : nv.visible;
       nvThat.anDau(ngoiTrong);
+      // Đợt 8 P3 (Y4): LÁI ở góc thứ nhất chỉ thấy hai cẳng tay + bàn tay trên vô lăng / ghi đông (không thân, không cổ cụt).
+      chiTayDang = ngoiTrong && ptDung !== 'di-bo' && Boolean(ngoi);
+      nvThat.chiTay(chiTayDang);
       nvThat.datLuoiDong('mu-bao-hiem', canMuBaoHiem(ptDung));
       nv.visible = false;
       nvThat.nhom.position.copy(nv.position);
@@ -2496,6 +2541,7 @@ const khoiDong = async (): Promise<void> => {
     if (bay) {
       // Góc thứ ba: camera sau lưng người bay. Góc thứ nhất: camera ở đầu, nhưng BAY LÙI thì lùi ra sau thấy toàn thân.
       heSoLui = goc === 'thu-nhat' ? buocLui(heSoLui, dung ? 0 : vao.doc, dt) : 0;
+      nvThat?.doMo(1);
       const kcMuon = goc === 'thu-ba' ? cauHinhNv.cao + Math.max(3, dk.khoangCach * 0.6) : KC_BAY_LUI * heSoLui;
       // Góc thứ nhất: mắt ở ĐẦU (tâm thân + nửa chiều cao theo hướng bay); góc thứ ba: quỹ đạo quanh tâm thân.
       // Đợt 5 P3: thân THẲNG ĐỨNG nên mắt chính là `viTriBay` (nhích ra trước 12 cm); thứ ba quỹ đạo quanh ngực.
@@ -2521,7 +2567,10 @@ const khoiDong = async (): Promise<void> => {
       const cz = vGoc.z + vTam.z * kcCam;
       may.position.set(cx, Math.max(sanTai(cx, cz) + 0.6, vGoc.y + vTam.y * kcCam), cz);
       may.lookAt(p.x, p.y + 0.5 + nangDu, p.z);
+      // Đợt 8 P3 (Y1): camera bị tường ép sát người (< 1,1 m tới thân) thì thân mờ dần (lưới chấm) - không nhìn xuyên vào trong áo.
+      if (nvThat) nvThat.doMo(xemNv ? 1 : (Math.hypot(may.position.x - p.x, may.position.y - (p.y + 0.2), may.position.z - p.z) - 0.5) / 0.6);
     } else {
+      nvThat?.doMo(1);
       // Thứ nhất: mắt ở khoảng 93% chiều cao nhân vật, nhích ra TRƯỚC 12 cm. Ngồi xe: mắt theo đầu thật của người lái. Trườn: sát đất.
       const dauNl = nvThat && (ngoi || (dongTacDang && tuTheCua(dongTac as MaDongTac) !== 'dung')) ? nvThat.soDo().dau : null;
       // Lái xe (đợt 4 Phase A5): mắt LÙI 22 cm sau đầu, cao 6 cm - vô lăng / tay lái và HAI TAY nằm ở nửa dưới khung hình. Cổ (đầu đã
@@ -2532,6 +2581,10 @@ const khoiDong = async (): Promise<void> => {
       const mocNgoi = ngoi && xeDung?.moc?.yen ? xeDung : null;
       if (mocNgoi && mocNgoi.moc?.yen) {
         const m = matNguoiLai(mocNgoi.moc.yen, cauHinhNv.cao, haiBanh);
+        // Đợt 8 P3 (Y4): mắt không vượt TRẦN xe (đo từ hình xe, `tranTrong`) - đầu không xuyên trần / kính.
+        const tran = (boXe as import("./the-gioi/mo-hinh-xe").BoXe)[ptDung as LoaiXe]?.tranTrong;
+        if (tran !== undefined && tran !== null) m.y = Math.min(m.y, tran - 0.14);
+        tranXeY = tran === undefined || tran === null ? null : mocNgoi.nhom.position.y + tran * mocNgoi.nhom.scale.y;
         qXeCam.setFromEuler(eXeCam.set(xePitch, huongNv, nghieng * TI_LE_NGHIENG_CAMERA + xeRoll, 'YXZ'));
         vMatXe.set(m.x, m.y, m.z).multiply(mocNgoi.nhom.scale).applyQuaternion(qXeCam).add(mocNgoi.nhom.position);
         lxMatY = Number.isFinite(lxMatY.x) && Math.abs(lxMatY.x - vMatXe.y) < 2 ? buocLoXo(lxMatY, vMatXe.y, 22, dt) : { x: vMatXe.y, v: 0 };
@@ -2620,7 +2673,7 @@ const khoiDong = async (): Promise<void> => {
       if (che !== dongHoToc.den) { dongHoToc.den = che; dhTocDen.dataset.den = che; dhTocDen.textContent = che === 'tat' ? '' : che === 'pha' ? 'PHA' : 'COS'; }
     }
     // CÒI (phím Q / nút Còi): chỉ khi đang ngồi xe. Xe đạp là chuông.
-    amThanh.datCoi(dangLai && dk.coi && !dung && !bay ? (coBanDap(ptDung) ? 'chuong' : laHaiBanh(ptDung) ? 'xe-may' : 'o-to') : null);
+    amThanh.datCoi(dangLai && dk.coi && !dung && !bay ? (coBanDap(ptDung) ? 'chuong' : laHaiBanh(ptDung) ? 'xe-may' : 'o-to') : coiNpc && performance.now() < coiNpc.den ? coiNpc.loai : null);
     // Giao diện khi lái: nút Còi thay Nhảy, "Chạy" -> "Chạy nhanh", nút "Đi bộ" (xuống xe), gợi ý phím ở mép trái.
     const laiGd = dangLai && !bay;
     if (laiGd !== laiGiaoDien) {
@@ -2696,8 +2749,9 @@ const khoiDong = async (): Promise<void> => {
         if (nuoc.mucTai(x, z) !== null) return true;
         const g = matDuong.gan(x, z, 14);
         if (g && g.rong >= 4 && g.kc < g.rong / 2 + 0.1) return true;
-        if (ganNha(x, z, 3.2) || trongCongTrinh(x, z, 0.6)) return true;
-        if (tx !== undefined && tz !== undefined && coVaCham && Math.hypot(tx - p.x, tz - p.z) < 70) {
+        if (ganNha(x, z, 3.2) || trongCongTrinh(x, z, 0.6) || luoiVatCan.cham(x, z, 0.3)) return true;
+        for (const v of xeCo.vatCan()) if (Math.hypot(v.x - x, v.z - z) < v.r * 0.8) return true;
+        if (tx !== undefined && tz !== undefined && coVaCham && Math.hypot(tx - p.x, tz - p.z) < 110) {
           const dx = x - tx; const dz = z - tz; const L = Math.hypot(dx, dz);
           if (L > 1e-4) {
             vDoNpc.set(tx, caoMat(tx, tz) + 0.9, tz); vHuongNpc.set(dx / L, 0, dz / L);
@@ -2712,9 +2766,11 @@ const khoiDong = async (): Promise<void> => {
     }
     thamCo.capNhat(nv.position, SO_CO[muc], (x, z) => caoTai(d, x, z));
     // Bể trụ THÂN CÂY quanh người chơi: đổi khi đã đi quá 6 m (cả xã có hơn trăm nghìn cây - không dựng vật cản cho tất cả).
-    if (coVaCham && cay && Math.hypot(p.x - viTriTru.x, p.z - viTriTru.z) > 6) {
+    if (coVaCham && (cay || luoiVatCan.so) && Math.hypot(p.x - viTriTru.x, p.z - viTriTru.z) > 6) {
       viTriTru = { x: p.x, z: p.z };
-      vl.datTru(cay.quanh(p.x, p.z, 45, SO_TRU).map((c) => ({ x: c.x, y: c.y - 0.5, z: c.z, r: THAN_CAY[c.loai].r * c.tiLe, cao: THAN_CAY[c.loai].cao * c.tiLe + 0.5 })));
+      // Đợt 8 P3 (Y1): cột đèn / cột điện / thùng rác gần nhất (tối đa 16) cũng vào bể trụ - người chơi đi bộ không xuyên cột.
+      const cot = luoiVatCan.quanh(p.x, p.z, 40, 16).map((c) => ({ x: c.x, y: caoMat(c.x, c.z) - 0.3, z: c.z, r: c.r, cao: c.r > 0.3 ? 1.3 : 9 }));
+      vl.datTru([...cot, ...(cay?.quanh(p.x, p.z, 45, SO_TRU - cot.length) ?? []).map((c) => ({ x: c.x, y: c.y - 0.5, z: c.z, r: THAN_CAY[c.loai].r * c.tiLe, cao: THAN_CAY[c.loai].cao * c.tiLe + 0.5 }))]);
     }
     // Gần nước: đang bơi = 1; đứng trong tầm 60 m quanh hồ thì nghe nhỏ dần.
     amThanh.capNhat(p.y, vl.dangBoi() ? 1 : dlNuoc.ho.some((h) => Math.hypot(h.tam[0] - p.x, h.tam[1] - p.z) < 160) ? 0.4 : 0, Math.min(1, Math.max(0, (heCao - 1) / 1.1) + (bay && vao.chay && !dung ? 0.25 : 0)));
@@ -2859,7 +2915,7 @@ const khoiDong = async (): Promise<void> => {
         coAnh: Boolean(anh), soHo: dlNuoc.ho.length, soPoi: poi.length, nguonPoi, poiGan: gan?.ten ?? null, muc, luaChon,
         kiosk, mauMoi, nvThat: Boolean(nvThat), camera: bay ? 'bay' : goc, goc, cheDoDC, du: du ? { x: Math.round(du.x * 10) / 10, y: Math.round(du.y * 10) / 10, z: Math.round(du.z * 10) / 10, t: Math.round(du.t * 10) / 10 } : null, kcCam: Math.round(kcCam * 100) / 100, kcMuon: dk.khoangCach, truon, denXe: laGioBatDenXe(gio), coi: ptDung !== 'di-bo' && dk.coi ? (coBanDap(ptDung) ? 'chuong' : laHaiBanh(ptDung) ? 'xe-may' : 'o-to') : null, laiGd: vung.classList.contains('dang-lai'), mayY: may.position.y, may: may.position.toArray().map(Math.round), diemVao: diemVao.nguon, anGd: vung.classList.contains('an-gd'), boCuc: ['xoay', 'cham', 'gon', 'thap'].filter((l) => vung.classList.contains(l)).join(' '), tuChay: dk.tuChay, kichVung: [kichVung.rong, kichVung.cao], ngonNgu: document.documentElement.lang,
         daGhe: docTap(kho, KHOA_DA_GHE).size,
-        phuongTien: ptDung, lai: dangLaiDo(), vatCan: vl.soVatCan(), nangMat: Math.round((nv.position.y - vl.chan()) * 100) / 100, trenDuong: matDuong.tren(p.x, p.z), soNhaTho: nhaMauTho.length, thoiTiet: thoiTiet.dang(), tour: tour ? tour.viTri() : null, soNguoi: nguoi?.soNguoi ?? 0, nguoi: nguoi?.soDo() ?? null, xe: xeCo.soDo(), biChanTruoc, tocNguoiChoi: Math.round(tocNguoiChoi * 10) / 10, soNhaMau: khuDanCu?.soNha ?? 0, congTrinh: viTriCongTrinh.map((c) => `${c.mau}:${c.ma}`), soCongTrinh: congTrinh.soCongTrinh, soXe: xeCo.soXe, soCo: thamCo.dangVe(), soLua: ruong.soKhom(), denHau: denHauCuoi, nhieuNguoi: { noi: nhieuNguoi.dangKetNoi(), khac: nguoiKhac.so(), that: nguoiKhac.soThat() }, dongTac, diCap: Boolean(diCap), soDen: venDuong.soDen, soCotDien: venDuong.soCot, denCotDangVe: venDuong.dangVe(), soNguoiQuan: quanCho.soNguoi(), soCa: duoiNuoc.soCa(), soThung: rac.soThung, lanSau: Math.round(lanSau * 10) / 10, bong: ve.shadowMap.enabled,
+        phuongTien: ptDung, lai: dangLaiDo(), vatCan: vl.soVatCan(), nangMat: Math.round((nv.position.y - vl.chan()) * 100) / 100, trenDuong: matDuong.tren(p.x, p.z), soNhaTho: nhaMauTho.length, thoiTiet: thoiTiet.dang(), tour: tour ? tour.viTri() : null, soNguoi: nguoi?.soNguoi ?? 0, nguoi: nguoi?.soDo() ?? null, xe: xeCo.soDo(), biChanTruoc, demVaCham, demCoiNpc, chiTay: chiTayDang, tranXe: tranXeY, manhVo: manhVo?.dangBay() ?? 0, tocNguoiChoi: Math.round(tocNguoiChoi * 10) / 10, soNhaMau: khuDanCu?.soNha ?? 0, congTrinh: viTriCongTrinh.map((c) => `${c.mau}:${c.ma}`), soCongTrinh: congTrinh.soCongTrinh, soXe: xeCo.soXe, soCo: thamCo.dangVe(), soLua: ruong.soKhom(), denHau: denHauCuoi, nhieuNguoi: { noi: nhieuNguoi.dangKetNoi(), khac: nguoiKhac.so(), that: nguoiKhac.soThat() }, dongTac, diCap: Boolean(diCap), soDen: venDuong.soDen, soCotDien: venDuong.soCot, denCotDangVe: venDuong.dangVe(), soNguoiQuan: quanCho.soNguoi(), soCa: duoiNuoc.soCa(), soThung: rac.soThung, lanSau: Math.round(lanSau * 10) / 10, bong: ve.shadowMap.enabled,
         soHinh: ve.info.memory.geometries, soKetCau: ve.info.memory.textures,
         soCay: cay?.tongCay ?? 0, soCayThat: cay?.dangVeThat() ?? 0, soDuong: dlDuong.duong.length, soNha: dlNha.nha.length,
         gio, cheDoGio, phanTramTai: manTai.daTai(), nhanVat: cauHinhNv, soKhoiNhanVat: nv.children[0]?.children.length ?? 0,
@@ -2969,6 +3025,7 @@ const khoiDong = async (): Promise<void> => {
     }
     return tot;
   };
+  (window as any).__venDuong = () => venDuong.soDo();
   (window as any).__viTriNv = () => { const q = vl.viTri(); return { x: q.x, z: q.z, huong: nv.rotation.y, chan: vl.chan(), dat: caoTai(d, q.x, q.z) }; };
   // Lối cho phép thử tự động và cho gỡ lỗi: dịch chuyển tới một toạ độ cảnh.
   (window as any).__den = (x: number, z: number) => denNoi(x, z);
