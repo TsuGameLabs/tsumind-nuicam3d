@@ -6,6 +6,7 @@
  *   GET /api/ban-do-3d/public              -> { status, data: DiaDanh[] }                      (hợp đồng CŨ, bản trang trong bộ đệm)
  *   GET /api/ban-do-3d/public?kem=don-vi   -> { status, data: { diaDanh, donVi, cskv?, cauMau? } }
  *   GET /api/suc-khoe                      -> { status, data: { ok, luocDo } }
+ *   GET /api/tai-nguyen                    -> danh mục mô hình người dùng nhập (đợt 9 Q12)
  *   GET /api/the-gioi                      -> { status, data: { bam, patch } } gói WorldPatch mới nhất (đợt 4 D1); chưa có -> 404
  * Tên tuyến `/api/ban-do-3d/public` giữ từ thời dữ liệu nằm ở máy chủ UBND (bản trang cũ trong bộ đệm ngoại tuyến vẫn gọi nó).
  * Từ 17/10/2026 (phase C4) D1 là nguồn DUY NHẤT, sửa ở studio; không còn máy chủ nào khác để lùi về.
@@ -77,6 +78,12 @@ export const xuLy = async (req: Request, db: CsdlDoc | null): Promise<Response> 
     if (!g) return loi(404, 'Chưa có gói thế giới.', { 'cache-control': 'public, max-age=60' });
     // Gói đã kiểm lúc xuất bản; trò chơi vẫn kiểm lại (`diTruPatch`). Mã băm trong ETag để trình duyệt hỏi lại rẻ.
     return new Response(`{"status":"success","data":{"bam":${JSON.stringify(g.bam)},"patch":${g.noiDung}}}`, { status: 200, headers: { ...HEADER_CHUNG, 'cache-control': 'public, max-age=60, s-maxage=300', etag: `"${g.bam}"`, 'x-nguon': 'd1' } });
+  }
+  // Đợt 9 Q12: danh mục tài nguyên người dùng nhập (đang hiện) - trò chơi tra mã `tn-...` của mô hình đặt thêm ra tệp R2.
+  if (url.pathname === '/api/tai-nguyen') {
+    if (!db) return loi(503, 'Chưa nối CSDL.');
+    const ds = await db.tatCa<{ ma: string; ten: string; nhom: string; the: string; tep: string; anh: string | null; tiLe: number; tamGiac: number }>('SELECT ma, ten, nhom, the, tep, anh, ti_le AS tiLe, tam_giac AS tamGiac FROM tai_nguyen WHERE an = 0 ORDER BY nhom, ten');
+    return json({ status: 'success', data: ds.map((r) => ({ ...r, the: JSON.parse(r.the) as string[] })) }, 200, { 'cache-control': 'public, max-age=60, s-maxage=120', 'x-nguon': 'd1' });
   }
   if (url.pathname !== '/api/ban-do-3d/public') return loi(404, 'Không tìm thấy.');
   if (!db) return loi(503, 'Chưa nối CSDL.', { 'x-nguon': 'trong' });

@@ -12,7 +12,8 @@ export const luoiTuMoHinh = (o: THREE.Object3D): [Float32Array, Uint32Array] => 
   const v = new THREE.Vector3();
   o.traverse((x) => {
     const m = x as THREE.Mesh;
-    if (!m.isMesh || !m.visible) return;
+    // Đợt 9 Q12: bỏ các mức LOD phụ (`khongVaCham`) - chỉ mức chi tiết nhất làm vật cản.
+    if (!m.isMesh || !m.visible || m.userData.khongVaCham) return;
     const vt = m.geometry.getAttribute('position');
     if (!vt) return;
     const goc = dinh.length / 3;

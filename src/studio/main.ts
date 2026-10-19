@@ -20,7 +20,9 @@ import { caoTai, taoDiaHinh, type MoTaDiaHinh } from '../loi/dia-hinh';
 import { apDoCao, diTruPatch, maDuong, maNha, RONG_MAC_DINH, type CapDuong, type KieuVung, type SuaDuong, type ThaoTac } from '../loi/the-gioi-patch';
 import { dungCanh, dungDiaHinh, napAnhVeTinh } from '../the-gioi/canh';
 import { dungDuong, dungNha, type Duong, type Nha } from '../the-gioi/duong-nha';
-import { khoiTao, lay } from '../tai-nguyen/quan-ly';
+import { banSaoMau, datNgoai, khoiTao, lay, tiLeNgoai } from '../tai-nguyen/quan-ly';
+import { taoThuVien } from './thu-vien';
+import { anhXemTruoc } from './anh-xem';
 import { chuanBiDuong, taoChiMucDuong } from '../loi/mat-duong';
 import { kiemDeXuat } from '../loi/vung-the-gioi';
 import { nhapCsvCauHoi, xuatCsvCauHoi, type CauHoi } from '../loi/noi-dung';
@@ -335,15 +337,18 @@ const khoiDong = async (): Promise<void> => {
       if (t.loai !== 'them') continue;
       con.add(t.id);
       let o = vatThe.get(t.id);
+      // Đợt 9 Q12: "Đổi mẫu" -> dựng lại vật thể của bản đặt đó.
+      if (o && o.userData.mo !== t.mo) { if (gizmo.object === o) gizmo.detach(); nhomThem.remove(o); vatThe.delete(t.id); o = undefined; }
       if (!o) {
         const g = await lay(t.mo);
-        o = g ? g.scene.clone(true) : new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshStandardMaterial({ color: '#f59e0b' }));
+        o = g ? banSaoMau(g) : new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshStandardMaterial({ color: '#f59e0b' }));
+        o.userData.mo = t.mo;
         o.userData.idThem = t.id;
         o.traverse((x) => { x.userData.idThem = t.id; });
         vatThe.set(t.id, o);
         nhomThem.add(o);
       }
-      if (gizmo.object !== o || !gizmo.dragging) { o.position.set(t.x, t.y ?? cao(t.x, t.z), t.z); o.rotation.set(0, t.xoay, 0); o.scale.setScalar(t.co); }
+      if (gizmo.object !== o || !gizmo.dragging) { o.position.set(t.x, t.y ?? cao(t.x, t.z), t.z); o.rotation.set(0, t.xoay, 0); o.scale.setScalar(t.co * tiLeNgoai(t.mo)); }
     }
     for (const [id, o] of vatThe) if (!con.has(id)) { nhomThem.remove(o); vatThe.delete(id); }
     nhomThem.visible = lop.moHinh;
@@ -627,6 +632,31 @@ const khoiDong = async (): Promise<void> => {
     if (lop.nuoc) { const h = dlHo.ho.find((x) => trongDaGiac(p.x, p.z, x.vong)); if (h) return { kieu: 'ho', id: `ho:${h.osm}` }; }
     return null;
   };
+
+  // ---- Đợt 9 Q12: THƯ VIỆN TÀI NGUYÊN (bảng của công cụ Mô hình) - xem `thu-vien.ts`.
+  const thuVien = taoThuVien({
+    tep: mf.tep as Record<string, { tamGiac: number; duong?: string }>, api, coMay: () => quyen.coMay, sua: () => quyen.sua, ds: () => ds,
+    dangChon: () => moDangChon,
+    chonMau: (ma) => { moDangChon = ma; if (ma && cc !== 'mo-hinh') datCongCu('mo-hinh'); veBangTrai(); capNhatGoiY(); },
+    chonBan: (id) => { datCongCu('chon'); datChon({ kieu: 'tao', id }, true); },
+    bayToi: (x, z) => kn.bayToi(x, z, 120), bao: (x) => bao(x), veLai: () => veBangTrai(),
+    khiDanhMuc: (dm) => { datNgoai(dm); void veThem(); },
+    chupMau: async (ma) => { const g = await lay(ma, 9); return g ? anhXemTruoc(banSaoMau(g)) : null; },
+  });
+  void thuVien.napMay().then(() => { if (cc === 'mo-hinh') veBangTrai(); });
+  // Kéo thả một ô mẫu từ thư viện vào khung 3D = đặt mô hình tại chỗ thả.
+  ve.domElement.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('text/x-mau')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+  ve.domElement.addEventListener('drop', (e) => {
+    const ma = e.dataTransfer?.getData('text/x-mau');
+    if (!ma) return;
+    e.preventDefault();
+    const p = diemDat(e.clientX, e.clientY);
+    if (!p) { bao('Thả lên mặt đất trong vùng bản đồ.'); return; }
+    const kq = TS.themMoHinh(ds, ma, p.x, p.z);
+    apLenh(kq.ds);
+    void veThem().then(() => { datCongCu('chon'); datChon({ kieu: 'tao', id: kq.id }); });
+    bao(`Đã đặt "${thuVien.tenCua(ma)}" - kéo tay cầm để dời / xoay.`);
+  });
 
   // ================================================================ vẽ
   // ---- BẮT ĐIỂM (đợt 7): đầu đường > đỉnh > trên cạnh (sẽ chèn đỉnh vào đường đó = nút giao thật) > góc 15 độ (Shift). Alt = không bắt.
@@ -1159,16 +1189,7 @@ const khoiDong = async (): Promise<void> => {
       if (cc === 'hu-hong') ra.push(oChon('Loại', tuyChon.kieuHh, NHAN_HH, (v) => { tuyChon.kieuHh = v; capNhatGoiY(); }), tao('p', { lop: 'tam', textContent: 'Xe đi qua bị xóc và chậm lại; sạt lở có đống đất đá chắn một phần đường.' }));
       if (cc === 'dia-hinh') ra.push(oSo('Bán kính (m)', tuyChon.banKinh, (v) => { tuyChon.banKinh = Math.max(10, Math.min(200, v)); capNhatGoiY(); }, { min: 10, max: 200, buoc: 10 }), oSo('Độ đổi (m, âm = hạ)', tuyChon.doi, (v) => { tuyChon.doi = Math.max(-50, Math.min(50, v)); capNhatGoiY(); }, { min: -50, max: 50, buoc: 1 }), tao('p', { lop: 'tam', textContent: 'Lưới độ cao 30 m mỗi ô. Mỗi nét là một thao tác hoàn tác được.' }));
       if (cc === 'diem') ra.push(tao('p', { lop: 'tam', textContent: quyen.sua ? 'Địa danh lưu thẳng vào máy chủ trò chơi (không qua bản nháp). Chọn một ghim rồi kéo để dời.' : 'Cần vai trò Biên tập.' }));
-      if (cc === 'mo-hinh') {
-        const luoi = tao('div', { lop: 'luoi-mo' });
-        for (const [ma, tt] of Object.entries(mf.tep)) {
-          if (ma.startsWith('nhan-vat') || ma.startsWith('xe-') || ma === 'o-to') continue;
-          const n = nut(ma, () => { moDangChon = moDangChon === ma ? null : ma; veBangTrai(); capNhatGoiY(); }, '', `${tt.tamGiac.toLocaleString('vi-VN')} tam giác`);
-          n.setAttribute('aria-pressed', String(moDangChon === ma));
-          luoi.append(n);
-        }
-        ra.push(tao('p', { lop: 'tam', textContent: 'Chọn mô hình rồi bấm lên mặt đất. Bấm vào mô hình đã đặt để di chuyển / xoay / co giãn.' }), luoi);
-      }
+      if (cc === 'mo-hinh') ra.push(...thuVien.bang());
       ghiBang(ra);
       return;
     }
@@ -1304,7 +1325,19 @@ const khoiDong = async (): Promise<void> => {
         t.kieu === 'ruong-lua' ? tao('p', { lop: 'tam', textContent: 'Trong ruộng không mọc cây, không có nhà mẫu / mô hình tự sinh.' }) : '',
         khoiCongCu(t), tao('div', { lop: 'hang' }, nut('Vuông góc (Q)', () => vuongGocChon()), xoaNut));
     } else if (t.loai === 'them') {
-      ra.push(tao('p', { lop: 'tam', textContent: `Mô hình "${t.mo}"` }),
+      const mau = thuVien.dsMau();
+      ra.push(tao('p', { lop: 'tam', textContent: `Mô hình "${thuVien.tenCua(t.mo)}"` }),
+        oChon('Đổi mẫu', t.mo, Object.fromEntries(mau.map((m) => [m.ma, m.ten])) as Record<string, string>, (v) => apLenh(TS.suaThuocTinh(ds, c.id, { mo: v }))),
+        // Đợt 9 Q12 (W4.3): phương tiện TĨNH hoặc CHẠY THEO TUYẾN - lấy hình tuyến đường gần nhất lúc bật.
+        oTich('Chạy theo tuyến đường gần nhất (trong trò chơi)', Boolean(t.tuyen), (v) => {
+          if (!v) { ghi({ tuyen: undefined, toc: undefined }); return; }
+          let tot: DuongHien | null = null; let kc = Infinity;
+          for (const x of duongHien) for (let i = 1; i < x.d.diem.length; i += 1) { const l = Math.hypot(...([0, 1] as const).map((k) => chieuLenDoan([t.x, t.z], x.d.diem[i - 1], x.d.diem[i]).diem[k] - [t.x, t.z][k]) as [number, number]); if (l < kc) { kc = l; tot = x; } }
+          if (!tot || kc > 60) { bao('Không có đường nào trong 60 m quanh mô hình.'); veBangTrai(); return; }
+          ghi({ tuyen: tot.d.diem.slice(0, 200).map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]), toc: t.toc ?? 30 });
+          bao(`Mô hình sẽ chạy theo "${tot.d.ten ?? 'đường gần nhất'}" (${chieuDai(tot.d.diem).toFixed(0)} m).`);
+        }),
+        t.tuyen ? oSo('Tốc độ chạy (km/h)', t.toc ?? 30, (v) => ghi({ toc: Math.max(1, Math.min(120, v)) }), { min: 1, max: 120, buoc: 5 }) : '',
         tao('div', { lop: 'hang' }, ...(['translate', 'rotate', 'scale'] as const).map((m, i) => { const n = nut(['Di chuyển (W)', 'Xoay (E)', 'Co giãn (R)'][i], () => { datGizmo(m); veBangTrai(); }); n.setAttribute('aria-pressed', String(gizmo.getMode() === m)); return n; })),
         tao('div', { lop: 'luoi-2' },
           oSo('Xoay (độ)', Math.round((t.xoay * 180) / Math.PI), (v) => apLenh(TS.doiMoHinh(ds, c.id, { xoay: (v * Math.PI) / 180 })), { buoc: 5 }),

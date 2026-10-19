@@ -48,7 +48,8 @@ export type ThaoTac =
   | { loai: 'an'; id: string }
   | { loai: 'sua-nha'; id: string; gt: SuaNha }
   | { loai: 'sua-duong'; id: string; gt: SuaDuong }
-  | { loai: 'them'; id: string; mo: string; x: number; z: number; y?: number; xoay: number; co: number }
+  // Đợt 9 Q12 (W4.3): `tuyen` + `toc` (km/h) = mô hình (phương tiện) CHẠY đi chạy lại theo tuyến đó trong trò chơi.
+  | { loai: 'them'; id: string; mo: string; x: number; z: number; y?: number; xoay: number; co: number; tuyen?: Array<[number, number]>; toc?: number }
   | { loai: 'do-cao'; id: string; x: number; z: number; banKinh: number; doi: number }
   // Đợt 9 Q11 (Z10, TER-09): `mucNuoc` = nước ruộng sâu (m, 0-0,4) của ruộng lúa; `muc` = mực nước tuyệt đối của vùng mặt nước.
   | { loai: 'vung'; id: string; kieu: KieuVung; vong: Array<[number, number]>; mucNuoc?: number; muc?: number }
@@ -162,7 +163,8 @@ const docThaoTac = (t: Record<string, unknown>): ThaoTac | null => {
       const mo = ma(t.mo); const x = so(t.x, -TAM, TAM); const z = so(t.z, -TAM, TAM);
       const xoay = so(t.xoay ?? 0, -10, 10); const co = so(t.co ?? 1, 0.05, 20); const y = t.y === undefined ? undefined : so(t.y, -100, 2000);
       if (!mo || x === null || z === null || xoay === null || co === null || y === null) return null;
-      return { loai: 'them', id, mo, x, z, xoay, co, ...(y === undefined ? {} : { y }) };
+      const tuyen = t.tuyen === undefined ? null : docVong(t.tuyen, 2, 200); const toc = so(t.toc, 1, 120);
+      return { loai: 'them', id, mo, x, z, xoay, co, ...(y === undefined ? {} : { y }), ...(tuyen && toc !== null ? { tuyen, toc } : {}) };
     }
     case 'do-cao': {
       const x = so(t.x, -TAM, TAM); const z = so(t.z, -TAM, TAM); const banKinh = so(t.banKinh, 1, 200); const doi = so(t.doi, -50, 50);

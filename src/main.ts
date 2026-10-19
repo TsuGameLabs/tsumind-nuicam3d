@@ -370,22 +370,33 @@ const khoiDong = async (): Promise<void> => {
   // Mô hình THÊM bởi studio (đợt 4 Phase D1): mã mô hình = mã trong manifest, bám mặt đi nếu gói không cho độ cao.
   // Nạp xong TRƯỚC khi có thế giới vật lý thì xếp hàng `choVaCham`, có rồi thì thêm ngay (`themVaCham`, gán sau `taoVatLy`).
   const choVaCham: THREE.Object3D[] = [];
+  // Đợt 9 Q12: mô hình CHẠY THEO TUYẾN (studio gán) - cập nhật mỗi khung, không làm vật cản.
+  let capNhatChay: ((t: number) => void) | null = null;
   let themVaCham: ((o: THREE.Object3D) => void) | null = null;
   if (tg?.them.length) {
-    void import('./tai-nguyen/quan-ly').then(async ({ lay }) => {
+    void Promise.all([import('./tai-nguyen/quan-ly'), import('./loi/thu-vien')]).then(async ([{ lay, banSaoMau, datNgoai, tiLeNgoai }, TV]) => {
+      const chay: Array<{ o: THREE.Object3D; diem: Array<[number, number]>; dai: number[]; toc: number }> = [];
+      const vt = { x: 0, z: 0, huong: 0 };
+      // Đợt 9 Q12: mô hình từ THƯ VIỆN TÀI NGUYÊN (mã `tn-...`) - tra danh mục ra tệp R2 trước khi nạp.
+      if (tg.them.some((t) => t.mo.startsWith('tn-'))) {
+        const dm = await layJson<{ data?: Array<{ ma: string; tep: string; tiLe?: number }> }>('/api/tai-nguyen', {});
+        datNgoai(Array.isArray(dm.data) ? dm.data : []);
+      }
       for (const t of tg.them) {
         const g = await lay(t.mo);
         if (!g) continue;
-        const o = g.scene.clone(true);
+        const o = banSaoMau(g);
         o.name = `them:${t.id}`;
         o.position.set(t.x, t.y ?? caoMat(t.x, t.z), t.z);
         o.rotation.y = t.xoay;
-        o.scale.setScalar(t.co);
+        o.scale.setScalar(t.co * tiLeNgoai(t.mo));
         danhDauBong(o, true, true);
         canh.add(o);
         // Đợt 9 Q3 (Z13): mô hình studio CÓ VA CHẠM (lưới tam giác của chính hình) - trước đây người / xe đi xuyên qua.
+        if (t.tuyen && t.toc) { chay.push({ o, diem: t.tuyen, dai: TV.daiTichLuy(t.tuyen), toc: t.toc / 3.6 }); continue; }
         if (themVaCham) themVaCham(o); else choVaCham.push(o);
       }
+      if (chay.length) capNhatChay = (tg0) => { for (const c of chay) { TV.viTriTheoTuyen(c.diem, c.dai, c.toc, tg0, vt); c.o.position.set(vt.x, caoMat(vt.x, vt.z), vt.z); c.o.rotation.y = vt.huong; } };
     });
   }
   // Hiệu ứng vùng (đợt 4 Phase D4) - module nạp trễ, chỉ khi gói có vùng.
@@ -2906,6 +2917,7 @@ const khoiDong = async (): Promise<void> => {
     datGio(tgNay, gioNay.manh, gioNay.rap);
     vlNuoc.capNhat(tgNay);
     ruong.capNhat(nv.position, BAN_KINH_LUA[muc], caoMat);
+    capNhatChay?.(tgNay);
     duoiNuoc?.capNhat(tgNay, nv.position, (x, z) => caoTai(d, x, z));
     rac.capNhat(nv.position, BAN_KINH_RAC[muc], camRac);
     // Đợt 9 Q6 (Z24): rác bị xe hất bay; vật bị tông (thùng văng, cột cong, tổ công nhân dựng lại) theo đồng hồ chung.

@@ -12,6 +12,7 @@
  *
  * Đợt 4 D1 thêm ĐÚNG MỘT tuyến nữa: GET /api/the-gioi (gói thế giới, chỉ từ Worker riêng).
  * Đợt 9 Q8 thêm GET /api/tep/logo/<sha256>.<png|jpg|webp> (logo cơ quan, R2 qua Worker).
+ * Đợt 9 Q12 thêm GET /api/tep/mo-hinh/<sha256>.glb, /api/tep/anh/<sha256>.<png|webp>, /api/tai-nguyen (thư viện tài nguyên).
  * Đợt 4 E1 thêm nhóm tuyến danh tính (`TUYEN_DANH_TINH`) - chỉ tới Worker riêng của trò chơi, không bao giờ tới máy chủ UBND.
  *
  * ⛔ KHÔNG mở rộng thành proxy chung cho `/api/*`: trang này công khai và không có đăng nhập - mọi tuyến khác của máy chủ
@@ -35,7 +36,8 @@ const quaWorker = async (env, kem) => {
 export async function onRequest({ request, params, env }) {
   const duong = Array.isArray(params.path) ? params.path.join('/') : String(params.path ?? '');
   // Đợt 9 Q8: ẢNH tải lên ở studio (logo cơ quan trên biển cổng) - chỉ GET, đúng dạng khóa máy chủ tạo; không chuyển header nào.
-  if (/^tep\/logo\/[0-9a-f]{64}\.(png|jpg|webp)$/.test(duong)) {
+  // Đợt 9 Q12: mô hình người dùng nhập + ảnh xem trước (R2) - cùng cách: chỉ GET, đúng dạng khóa.
+  if (/^tep\/logo\/[0-9a-f]{64}\.(png|jpg|webp)$/.test(duong) || /^tep\/mo-hinh\/[0-9a-f]{64}\.glb$/.test(duong) || /^tep\/anh\/[0-9a-f]{64}\.(png|webp)$/.test(duong)) {
     if (request.method !== 'GET' || !env?.API) return new Response('khong co', { status: 404 });
     const tl = await env.API.fetch(new Request(`https://api.noi-bo/api/${duong}`));
     return new Response(tl.body, { status: tl.status, headers: { 'content-type': tl.headers.get('content-type') ?? 'application/octet-stream', 'cache-control': tl.ok ? 'public, max-age=31536000, immutable' : 'no-store', 'x-content-type-options': 'nosniff' } });
@@ -60,6 +62,16 @@ export async function onRequest({ request, params, env }) {
       return new Response(tl.body, { status: tl.status, headers: { ...JSON_CT, 'cache-control': tl.headers.get('cache-control') ?? 'no-store', 'x-content-type-options': 'nosniff' } });
     } catch {
       return new Response(JSON.stringify({ message: 'Chưa có gói thế giới.' }), { status: 404, headers: JSON_CT });
+    }
+  }
+  // Đợt 9 Q12: danh mục tài nguyên người dùng nhập (chỉ GET, không tham số).
+  if (request.method === 'GET' && duong === 'tai-nguyen') {
+    if (!env?.API) return new Response(JSON.stringify({ status: 'success', data: [] }), { status: 200, headers: JSON_CT });
+    try {
+      const tl = await env.API.fetch(new Request('https://api.noi-bo/api/tai-nguyen', { headers: { accept: 'application/json' } }));
+      return new Response(tl.body, { status: tl.status, headers: { ...JSON_CT, 'cache-control': tl.headers.get('cache-control') ?? 'no-store', 'x-content-type-options': 'nosniff' } });
+    } catch {
+      return new Response(JSON.stringify({ status: 'success', data: [] }), { status: 200, headers: JSON_CT });
     }
   }
   if (request.method !== 'GET' || duong !== 'ban-do-3d/public') {

@@ -24,7 +24,41 @@ export const nhanDienAnh = (b: Uint8Array): { loai: string; duoi: string } | nul
   return k ? { loai: k.loai, duoi: k.duoi } : null;
 };
 /** Khóa tệp hợp lệ (chỉ dạng do máy chủ tạo). THUẦN. */
-export const khoaHopLe = (k: string): boolean => /^logo\/[0-9a-f]{64}\.(png|jpg|webp)$/.test(k);
+export const khoaHopLe = (k: string): boolean => /^logo\/[0-9a-f]{64}\.(png|jpg|webp)$/.test(k) || /^mo-hinh\/[0-9a-f]{64}\.glb$/.test(k) || /^anh\/[0-9a-f]{64}\.(png|webp)$/.test(k);
+
+/** Đợt 9 Q12: mô hình GLB tối đa 8 MB (đã tối ưu Meshopt ở trình duyệt), ảnh xem trước tối đa 200 kB. */
+export const CO_MO_HINH = 8 * 1024 * 1024;
+export const CO_ANH_XEM = 200 * 1024;
+/** GLB hợp lệ tối thiểu: 'glTF', phiên bản 2, độ dài khai ở đầu tệp khớp độ dài thật, khối đầu là JSON. THUẦN. */
+export const laGlb = (b: Uint8Array): boolean => {
+  if (b.length < 20) return false;
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  return v.getUint32(0, true) === 0x46546c67 && v.getUint32(4, true) === 2 && v.getUint32(8, true) === b.length && v.getUint32(16, true) === 0x4e4f534a;
+};
+const giai = (duLieu: unknown, toiDa: number, ten: string): Uint8Array => {
+  if (typeof duLieu !== 'string' || duLieu.length > Math.ceil((toiDa * 4) / 3) + 8) throw new Error(`${ten} tối đa ${Math.round(toiDa / 1024)} kB.`);
+  let b: Uint8Array;
+  try { b = Uint8Array.from(atob(duLieu), (c) => c.charCodeAt(0)); } catch { throw new Error(`Dữ liệu ${ten.toLowerCase()} không hợp lệ.`); }
+  if (b.length > toiDa) throw new Error(`${ten} tối đa ${Math.round(toiDa / 1024)} kB.`);
+  return b;
+};
+/** Lưu mô hình GLB -> `mo-hinh/<sha256>.glb`. Trả khóa + cỡ. */
+export const luuMoHinh = async (kho: KhoTep, duLieu: unknown): Promise<{ khoa: string; co: number }> => {
+  const b = giai(duLieu, CO_MO_HINH, 'Mô hình');
+  if (!laGlb(b)) throw new Error('Tệp không phải GLB (glTF 2.0 nhị phân) hợp lệ.');
+  const khoa = `mo-hinh/${hex(await crypto.subtle.digest('SHA-256', b))}.glb`;
+  await kho.put(khoa, b, { httpMetadata: { contentType: 'model/gltf-binary', cacheControl: 'public, max-age=31536000, immutable' } });
+  return { khoa, co: b.length };
+};
+/** Lưu ảnh xem trước (PNG / WebP) -> `anh/<sha256>.<đuôi>`. */
+export const luuAnhXem = async (kho: KhoTep, duLieu: unknown): Promise<string> => {
+  const b = giai(duLieu, CO_ANH_XEM, 'Ảnh xem trước');
+  const kieu = nhanDienAnh(b);
+  if (!kieu || kieu.duoi === 'jpg') throw new Error('Ảnh xem trước phải là PNG hoặc WebP.');
+  const khoa = `anh/${hex(await crypto.subtle.digest('SHA-256', b))}.${kieu.duoi}`;
+  await kho.put(khoa, b, { httpMetadata: { contentType: kieu.loai, cacheControl: 'public, max-age=31536000, immutable' } });
+  return khoa;
+};
 
 const hex = (a: ArrayBuffer) => [...new Uint8Array(a)].map((x) => x.toString(16).padStart(2, '0')).join('');
 

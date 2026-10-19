@@ -124,3 +124,24 @@ kbd { display: inline-block; padding: 0 0.35rem; border: 1px solid var(--vien); 
 .bien-toc { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; font: 800 0.85rem/1 system-ui, sans-serif; }
 .bien-toc.max { background: #fff; color: #111827; border: 0.3rem solid #dc2626; }
 .bien-toc.min { background: #1d4ed8; color: #fff; border: 0.15rem solid #fff; }
+/* Đợt 9 Q12: thư viện tài nguyên - thẻ nhóm, ô mẫu có ảnh xem trước, hộp nhập. */
+.chip-nhom, .chip-the { gap: 0.25rem; }
+button.chip { min-height: 1.7rem; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.8rem; }
+button.nho { min-height: 1.6rem; padding: 0.05rem 0.45rem; font-size: 0.78rem; }
+.tim-tn { width: 100%; margin: 0.2rem 0 0.45rem; padding: 0.35rem 0.5rem; border-radius: 6px; border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit; }
+.luoi-tn { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)); gap: 0.35rem; max-height: 22rem; overflow: auto; padding: 0.1rem; }
+.the-tn { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.3rem; border: 1px solid var(--vien); border-radius: 8px; background: var(--nen-2); cursor: grab; text-align: center; min-width: 0; }
+.the-tn:hover, .the-tn:focus-visible { border-color: var(--nhan); outline: none; }
+.the-tn.dang-chon { border-color: var(--nhan); background: #1d3a6b; }
+.the-tn .anh-tn { width: 4.5rem; height: 4.5rem; display: grid; place-items: center; border-radius: 6px; background: var(--nen-3); color: var(--chu-phu); font-weight: 700; font-size: 1.4rem; overflow: hidden; }
+.the-tn .anh-tn img { width: 100%; height: 100%; object-fit: contain; }
+.the-tn .ten-tn { font-size: 0.78rem; line-height: 1.2; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.the-tn .tam { font-size: 0.7rem; margin: 0; }
+.ds-ban { margin: 0; padding-left: 1rem; font-size: 0.8rem; }
+.ds-ban li { margin-bottom: 0.2rem; }
+.bao-cao-nhap { margin: 0.5rem 0; }
+.bao-cao-nhap img { float: right; margin: 0 0 0.4rem 0.6rem; border-radius: 8px; background: var(--nen-3); }
+.bao-cao-nhap table { border-collapse: collapse; font-size: 0.85rem; }
+.bao-cao-nhap th { text-align: left; padding: 0.15rem 0.6rem 0.15rem 0; color: var(--chu-phu); font-weight: 600; }
+#hop-nhap-mo-hinh label { display: grid; gap: 0.2rem; margin-bottom: 0.45rem; }
+#hop-nhap-mo-hinh label.tich { display: flex; gap: 0.4rem; align-items: center; }

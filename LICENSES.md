@@ -1,7 +1,7 @@
 # Nguồn dữ liệu và giấy phép (mục 3.4 và 13.4 của kế hoạch)
 
 Mọi thứ trong bản đồ 3D đều là dữ liệu MỞ hoặc do dự án tự dựng. KHÔNG có dữ liệu trích từ dịch vụ bản đồ thương mại
-(Google Maps, Google Earth, Bing...), không có tệp âm thanh, phông chữ hay mô hình 3D của bên thứ ba.
+(Google Maps, Google Earth, Bing...), không có tệp âm thanh, phông chữ hay mô hình 3D của bên thứ ba (trừ mô hình biên tập viên TỰ NHẬP qua thư viện tài nguyên của studio từ đợt 9 Q12 - người nhập chịu trách nhiệm về quyền dùng tệp).
 
 | Thành phần | Nguồn | Giấy phép | Câu ghi nguồn bắt buộc | Tệp trong kho |
 |---|---|---|---|---|
@@ -29,7 +29,9 @@ Mọi thứ trong bản đồ 3D đều là dữ liệu MỞ hoặc do dự án 
 | three.js | MIT |
 | @dimforge/rapier3d-compat | Apache-2.0 |
 | meshoptimizer - bộ giải mã Meshopt (`three/examples/jsm/libs/meshopt_decoder.module.js`) | MIT (c) Arseny Kapoulkine |
-| gltf-transform (chỉ trong `tools/tai-nguyen`, không vào gói phát hành) | MIT |
+| gltf-transform (`tools/tai-nguyen` + bản STUDIO: nhập mô hình vào thư viện tài nguyên - đợt 9 Q12; không vào gói trò chơi) | MIT |
+| meshoptimizer - bộ mã hoá + rút gọn lưới (bản STUDIO, nhập mô hình - đợt 9 Q12) | MIT (c) Arseny Kapoulkine |
+| fflate (qua bộ nạp FBX của three.js, bản STUDIO) | MIT |
 
 Bản phát hành bỏ chú thích giấy phép trong mã đã nén (đợt 4 Phase G1, `legalComments: 'none'`) - toàn văn ghi công nằm ở CHÍNH tệp này, được phát hành kèm tại `/LICENSES.md`.
 | Vite, TypeScript, Vitest (chỉ lúc dựng) | MIT / Apache-2.0 |
