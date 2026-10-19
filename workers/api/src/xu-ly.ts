@@ -27,7 +27,7 @@ export interface DiaDanhCongKhai { ma: string; ten: string; loai: string; viDo: 
 export interface NhanSuCongKhai { hoTen: string; chucVu: string | null; sdt: string | null }
 export interface DonViCongKhai {
   ma: string; ten: string; loai: string | null; kieu: string | null; diaChi: string | null; gioLamViec: string | null;
-  viDo: number; kinhDo: number; moTa: string | null; sdt: string | null; nhanSu: NhanSuCongKhai[];
+  viDo: number; kinhDo: number; moTa: string | null; sdt: string | null; tenCong?: string | null; logo?: string | null; nhanSu: NhanSuCongKhai[];
 }
 
 const HEADER_CHUNG = { 'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff' };
@@ -41,7 +41,7 @@ export const docDiaDanh = (db: CsdlDoc): Promise<DiaDanhCongKhai[]> =>
 
 export const docDonVi = async (db: CsdlDoc): Promise<DonViCongKhai[]> => {
   const dv = await db.tatCa<Omit<DonViCongKhai, 'nhanSu'>>(
-    `SELECT ma, ten, loai, kieu, dia_chi AS diaChi, gio_lam_viec AS gioLamViec, vi_do AS viDo, kinh_do AS kinhDo, mo_ta AS moTa, sdt
+    `SELECT ma, ten, loai, kieu, dia_chi AS diaChi, gio_lam_viec AS gioLamViec, vi_do AS viDo, kinh_do AS kinhDo, mo_ta AS moTa, sdt, ten_cong AS tenCong, logo
        FROM don_vi WHERE hien_thi = 1 ORDER BY thu_tu, ten`,
   );
   const ns = await db.tatCa<NhanSuCongKhai & { donVi: string }>('SELECT don_vi_ma AS donVi, ho_ten AS hoTen, chuc_vu AS chucVu, sdt FROM nhan_su ORDER BY thu_tu, id');
