@@ -18,10 +18,11 @@ export interface NguCanhVung {
   nha: ReadonlyArray<{ vong: Array<[number, number]> }>;
 }
 
-const MAT: Partial<Record<Vung['kieu'], { mau: string; lech: number }>> = { 'ruong-lua': { mau: '#6fa53a', lech: 0.12 }, 'bai-do': { mau: '#9ca3af', lech: 0.03 } };
+// Đợt 9 Q11 (Z10): ruộng lúa = MẶT NƯỚC RUỘNG (xanh rêu, hơi bóng) ở độ sâu studio đặt - khóm lúa (`ruong-lua.ts`) mọc lên từ nước.
+const MAT: Partial<Record<Vung['kieu'], { mau: string; lech: number; nuoc?: boolean }>> = { 'ruong-lua': { mau: '#4f6b45', lech: 0.06, nuoc: true }, 'bai-do': { mau: '#9ca3af', lech: 0.03 } };
 
 /** Mặt phủ bám đất: các ô vuông nhỏ đặt theo độ cao từng góc (đất lưới 30 m - mặt lớn một tấm sẽ chìm / nổi). */
-const matPhu = (v: Vung, ng: NguCanhVung, mau: string, lech: number): THREE.Mesh => {
+const matPhu = (v: Vung, ng: NguCanhVung, mau: string, lech: number, nuoc = false): THREE.Mesh => {
   const buoc = Math.max(3, Math.sqrt(dienTich(v.vong) / 6000));
   const diem = diemTrongVung(v.vong, buoc, v.id, 0, 6000);
   const vt = new Float32Array(diem.length * 18);
@@ -31,7 +32,8 @@ const matPhu = (v: Vung, ng: NguCanhVung, mau: string, lech: number): THREE.Mesh
   const r = sinhTheoMa(`${v.id}:mau`);
   const h = buoc / 2;
   diem.forEach(([x, z], i) => {
-    const y = (px: number, pz: number) => ng.caoMat(px, pz) + 0.12;
+    const nang = nuoc ? Math.max(0.02, v.mucNuoc ?? 0.06) : 0.12;
+    const y = (px: number, pz: number) => ng.caoMat(px, pz) + nang;
     const p = [[x - h, z - h], [x + h, z - h], [x + h, z + h], [x - h, z - h], [x + h, z + h], [x - h, z + h]];
     c.copy(goc).offsetHSL(0, 0, (r() * 2 - 1) * lech);
     p.forEach(([px, pz], k) => { vt.set([px, y(px, pz), pz], i * 18 + k * 3); mauDinh.set([c.r, c.g, c.b], i * 18 + k * 3); });
@@ -40,7 +42,9 @@ const matPhu = (v: Vung, ng: NguCanhVung, mau: string, lech: number): THREE.Mesh
   g.setAttribute('position', new THREE.BufferAttribute(vt, 3));
   g.setAttribute('color', new THREE.BufferAttribute(mauDinh, 3));
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2 }));
+  const m = new THREE.Mesh(g, nuoc
+    ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2, metalness: 0.05, transparent: true, opacity: 0.88, polygonOffset: true, polygonOffsetFactor: -2 })
+    : new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2 }));
   m.receiveShadow = true;
   m.name = `vung:${v.id}`;
   return m;
@@ -92,7 +96,7 @@ export const dungVung = (ds: readonly Vung[], ng: NguCanhVung): { nhom: THREE.Gr
   const dinhNha = (x: number, z: number, le: number) => ng.nha.some((n) => trongDaGiac(x, z, n.vong) || n.vong.some(([nx, nz]) => Math.hypot(nx - x, nz - z) < le));
   for (const v of ds) {
     const mat = MAT[v.kieu];
-    if (mat) nhom.add(matPhu(v, ng, mat.mau, mat.lech));
+    if (mat) nhom.add(matPhu(v, ng, mat.mau, mat.lech, mat.nuoc));
     if (v.kieu === 'hang-rao') { nhom.add(cocDocVien(v, ng, 2.5, '#8b5a2b', 1.2)); nhom.add(...thanhNgang(v, ng)); }
     if (v.kieu === 'khu-cam') nhom.add(cocDocVien(v, ng, 6, '#dc2626', 1));
     if (v.kieu === 'vuon-cay') viec.push(datMoHinh(nhom, v, ng, ['xoai', 'dua', 'xoai'], 9, 40, (x, z) => ng.trenDuong(x, z, 2) || dinhNha(x, z, 3)));

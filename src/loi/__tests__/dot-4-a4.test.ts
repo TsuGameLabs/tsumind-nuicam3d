@@ -62,6 +62,6 @@ describe('cánh dù ram-air (mô hình, kiểm bằng nguồn - module three.js 
     expect(m).not.toContain('addScaledVector(vBay, -cauHinhNv.cao * 1.0)');
     expect(m).toContain('nvThat.nhom.rotation.set(nghiengBay[0], dk.xoay, nghiengBay[1]);');
     expect(m).toContain('chongChong.quay(dt)');
-    expect(m.indexOf('du3d.dat(hienDu')).toBeGreaterThan(m.indexOf('nvThat.capNhat(dt, tt, ngoi'));
+    expect(m.indexOf('du3d?.dat(hienDu')).toBeGreaterThan(m.indexOf('nvThat.capNhat(dt, tt, ngoi'));
   });
 });
