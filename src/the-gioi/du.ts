@@ -5,7 +5,7 @@
  *  - `dong-co`  dù lượn gắn động cơ (paramotor): cùng cánh + lồng bảo vệ và cánh quạt quay sau lưng.
  *  - `phan-luc` động cơ đeo lưng (jetpack): hai bình + hai luồng lửa, không có cánh.
  * Bung dù: cánh lớn dần từ túi sau lưng trong `BUNG_DU` giây (vải phồng theo ô). Người + dù nghiêng theo hướng lái.
- * Toạ độ: nhóm đặt ở BÀN CHÂN người treo, trục Y lên, mặt trước -Z (như nhân vật). Dây vẽ trong hệ THẾ GIỚI mỗi khung (đầu dây ở
+ * Tọa độ: nhóm đặt ở BÀN CHÂN người treo, trục Y lên, mặt trước -Z (như nhân vật). Dây vẽ trong hệ THẾ GIỚI mỗi khung (đầu dây ở
  * tay / vai thật của nhân vật).
  */
 import * as THREE from 'three';
@@ -41,7 +41,7 @@ export const diemCanh = (u: number, v: number, mat: number, phong: number): [num
 
 const dungCanh = (): { canh: THREE.Mesh; suon: THREE.LineSegments; capNhat: (phong: number) => void } => {
   const NV = 10;
-  const cot = SO_O * 2 + 1; // hai cột mỗi ô để màu không nhoè giữa các ô
+  const cot = SO_O * 2 + 1; // hai cột mỗi ô để màu không nhòe giữa các ô
   const so = cot * (NV + 1) * 2;
   const vt = new Float32Array(so * 3);
   const mau = new Float32Array(so * 3);
@@ -246,7 +246,7 @@ export const dungDu = (): Du3d => {
 
 /** CHONG CHÓNG TRE trên đầu khi bay tự do: mũ nhỏ + trục + hai cánh quay. Gốc ở đỉnh đầu, trục Y = hướng đỉnh đầu. */
 export const dungChongChong = (): { nhom: THREE.Group; quay: (dt: number) => void } => {
-  // Đợt 5 P3: chong chóng tre TO hơn (sải 0,7 m), đế + trục chắc, và ĐĨA MỜ khi quay nhanh (mắt người thấy cánh nhoè thành đĩa) -
+  // Đợt 5 P3: chong chóng tre TO hơn (sải 0,7 m), đế + trục chắc, và ĐĨA MỜ khi quay nhanh (mắt người thấy cánh nhòe thành đĩa) -
   // nhìn rõ là chong chóng đang kéo người lên.
   const nhom = new THREE.Group();
   nhom.name = 'chong-chong';

@@ -9,13 +9,13 @@ import { MAU_LOAI, type Poi } from '../loi/poi';
 
 export interface BanDoNho {
   ve: (x: number, z: number, huong: number) => void;
-  /** Toạ độ điểm ảnh của canvas (đã tính tỉ lệ hiển thị) -> toạ độ cảnh. Dùng cho bản đồ lớn: bấm để dịch chuyển. */
+  /** Tọa độ điểm ảnh của canvas (đã tính tỉ lệ hiển thị) -> tọa độ cảnh. Dùng cho bản đồ lớn: bấm để dịch chuyển. */
   tuDiemAnh: (px: number, py: number) => [number, number];
   /** Bản đồ lớn: nhân độ phóng với `heSo` quanh điểm ảnh (px, py) - điểm dưới con trỏ / giữa hai ngón đứng yên. */
   phong: (heSo: number, px: number, py: number) => void;
   /** Bản đồ lớn: kéo nội dung đi (dx, dy) điểm ảnh canvas. */
   keo: (dx: number, dy: number) => void;
-  /** Bản đồ lớn: đặt tâm khung nhìn (toạ độ cảnh); `k` = độ phóng (bỏ trống = giữ). */
+  /** Bản đồ lớn: đặt tâm khung nhìn (tọa độ cảnh); `k` = độ phóng (bỏ trống = giữ). */
   datTam: (x: number, z: number, k?: number) => void;
   /** Độ phóng hiện tại (1 = thấy toàn xã). */
   doPhong: () => number;
@@ -137,7 +137,7 @@ export const taoBanDoNho = (khung: HTMLCanvasElement, d: DiaHinh, ranh: RanhGioi
     ve(x, z, huong) {
       ctx.clearRect(0, 0, W, H);
       if (lon) {
-        // Nền: cắt đúng phần đang nhìn của ảnh nền (toạ độ ảnh nền = toạ độ khung gốc x N).
+        // Nền: cắt đúng phần đang nhìn của ảnh nền (tọa độ ảnh nền = tọa độ khung gốc x N).
         const [x0, z0] = tuDiemAnh(0, 0);
         const [x1, z1] = tuDiemAnh(W, H);
         ctx.drawImage(nen, nx(x0), nz(z0), nx(x1) - nx(x0), nz(z1) - nz(z0), 0, 0, W, H);

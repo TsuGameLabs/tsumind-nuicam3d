@@ -15,7 +15,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Mũ, nón': 'Hat', 'Che mặt': 'Face cover', 'Không đội mũ': 'No hat', 'Nón lá': 'Conical hat (nón lá)', 'Nón cối': 'Pith helmet (nón cối)', 'Mũ lưỡi trai': 'Cap', 'Mũ tai bèo': 'Bucket hat', 'Mũ bảo hiểm': 'Helmet',
   'Không che mặt': 'No face cover', 'Khẩu trang': 'Face mask', 'Khăn che nắng': 'Sun scarf',
   'Tóc bob ngắn': 'Short bob', 'Tóc tết': 'Braid', 'Tóc bob dài': 'Long bob', 'Tóc cắt cao': 'Short crop',
-  'Nhân vật chỉ lưu trên thiết bị này. Trang phục là mẫu minh hoạ. Lên xe máy, xe đạp điện thì nhân vật tự đội mũ bảo hiểm.': 'Your character is stored on this device only. Outfits are illustrative. On a motorbike or e-bike the character puts on a helmet automatically.',
+  'Nhân vật chỉ lưu trên thiết bị này. Trang phục là mẫu minh họa. Lên xe máy, xe đạp điện thì nhân vật tự đội mũ bảo hiểm.': 'Your character is stored on this device only. Outfits are illustrative. On a motorbike or e-bike the character puts on a helmet automatically.',
   'Chọn phương tiện': 'Choose a vehicle', 'Chọn góc nhìn': 'Choose a view', 'Chọn thời tiết': 'Choose the weather',
   'Chọn phương tiện (phím X)': 'Choose a vehicle (X key)', 'Chọn góc nhìn (phím V)': 'Choose a view (V key)',
   'Thu gọn bảng thông tin': 'Collapse the information panel', 'Mở bảng thông tin': 'Expand the information panel',
@@ -40,14 +40,14 @@ export const TU_DIEN_EN: Record<string, string> = {
   'độ cao khoảng': 'altitude about', 'Địa danh mới:': 'New place visited:',
   'Điểm tham quan': 'Attraction', 'Cơ sở tín ngưỡng': 'Place of worship', 'Đỉnh núi': 'Peak', 'Điểm ngắm cảnh': 'Viewpoint', 'Di tích': 'Heritage site',
   'Cơ quan, đơn vị': 'Public office', 'Công an': 'Police', 'Cơ sở y tế': 'Health facility', 'Trường học': 'School', 'Chợ': 'Market',
-  'Đổi thời tiết': 'Change weather', 'Đồ hoạ': 'Graphics', 'Thời gian và thời tiết': 'Time and weather', 'Âm thanh và ảnh chụp': 'Sound and photos',
+  'Đổi thời tiết': 'Change weather', 'Đồ họa': 'Graphics', 'Thời gian và thời tiết': 'Time and weather', 'Âm thanh và ảnh chụp': 'Sound and photos',
   'Trợ giúp và dữ liệu': 'Help and data',
   'Địa chỉ:': 'Address:', 'Giờ làm việc:': 'Working hours:', 'Điện thoại:': 'Phone:',
   // --- Hộp dịch chuyển
   'Dịch chuyển tới địa danh': 'Travel to a place', 'Tìm địa danh': 'Search places', 'Đóng': 'Close', 'Đã ghé': 'Visited',
   'Thổ địa Núi Cấm': 'Núi Cấm local expert', 'Nhà thám hiểm': 'Explorer', 'Người hành hương': 'Pilgrim', 'Du khách': 'Visitor', 'Chưa ghé điểm nào': 'No place visited yet',
   // --- Cài đặt
-  'Chất lượng đồ hoạ': 'Graphics quality',
+  'Chất lượng đồ họa': 'Graphics quality',
   '"Tự động" chọn theo cấu hình máy và tự hạ xuống khi hình bị giật.': '"Automatic" picks a level for your device and lowers it when the picture stutters.',
   'Tự động': 'Automatic', 'Thấp': 'Low', 'Vừa': 'Medium', 'Cao': 'High', 'Đang dùng mức:': 'Level in use:',
   'Giờ trong ngày:': 'Time of day:', 'Thời gian tự trôi (một ngày = 24 phút)': 'Time passes automatically (one day = 24 minutes)',
@@ -55,19 +55,19 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Âm thanh môi trường (gió, nước)': 'Ambient sound (wind, water)', 'Hiện khung hình/giây và độ cao': 'Show frames per second and altitude',
   'Ảnh chụp có khung "Núi Cấm - An Giang"': 'Add the "Núi Cấm - An Giang" banner to photos',
   'Ngôn ngữ': 'Language', 'Tiếng Việt': 'Tiếng Việt', 'English': 'English',
-  'Hướng dẫn': 'Help', 'Thoát kẹt': 'Unstuck', 'Chép liên kết vị trí': 'Copy location link', 'Xoá dữ liệu của tôi': 'Delete my data',
+  'Hướng dẫn': 'Help', 'Thoát kẹt': 'Unstuck', 'Chép liên kết vị trí': 'Copy location link', 'Xóa dữ liệu của tôi': 'Delete my data',
   'Trang không yêu cầu đăng ký. Nhân vật, cài đặt, vị trí gần nhất và sổ tay địa danh chỉ lưu trên thiết bị này, không gửi về máy chủ.':
     'No sign-up is required. Your character, settings, last position and place notebook are stored only on this device and are never sent to a server.',
   'Đã chép liên kết vị trí.': 'Location link copied.', 'Liên kết tới vị trí này:': 'Link to this location:',
-  'Xoá nhân vật, cài đặt, vị trí và sổ tay địa danh đã lưu trên thiết bị này?': 'Delete the character, settings, position and place notebook stored on this device?',
+  'Xóa nhân vật, cài đặt, vị trí và sổ tay địa danh đã lưu trên thiết bị này?': 'Delete the character, settings, position and place notebook stored on this device?',
   'Vị trí địa lý đang được xây dựng và phát triển': 'Geographic positions are under construction and development',
   // --- Nhân vật
   'Nhân vật của bạn': 'Your character', 'Giới tính': 'Gender', 'Dáng người': 'Build', 'Chiều cao:': 'Height:', 'Màu da': 'Skin tone',
   'Kiểu tóc': 'Hairstyle', 'Màu tóc': 'Hair colour', 'Trang phục': 'Outfit', 'Màu trang phục': 'Outfit colour', 'Xong': 'Done',
-  'Nhân vật chỉ lưu trên thiết bị này. Trang phục là mẫu minh hoạ.':
+  'Nhân vật chỉ lưu trên thiết bị này. Trang phục là mẫu minh họa.':
     'Your character is stored only on this device. Outfits are illustrative.',
   'Nam': 'Male', 'Nữ': 'Female', 'Gầy': 'Slim', 'Ú': 'Chubby', 'Tóc ngắn': 'Short hair', 'Tóc dài': 'Long hair', 'Tóc búi': 'Bun', 'Đuôi ngựa': 'Ponytail',
-  'Du khách hiện đại': 'Modern visitor', 'Trekking / leo núi': 'Trekking', 'Áo bà ba': 'Áo bà ba', 'Áo dài': 'Áo dài', 'Trang phục Khmer (minh hoạ)': 'Khmer attire (illustrative)',
+  'Du khách hiện đại': 'Modern visitor', 'Trekking / leo núi': 'Trekking', 'Áo bà ba': 'Áo bà ba', 'Áo dài': 'Áo dài', 'Trang phục Khmer (minh họa)': 'Khmer attire (illustrative)',
   'Tông da': 'Skin tone', 'Màu áo': 'Colour',
   'Đang bật bộ gõ tiếng Việt: trò chơi vẫn đọc đúng phím, nhưng chuyển sang kiểu gõ E (tiếng Anh) sẽ mượt nhất.':
     'A Vietnamese input method is on: the game still reads your keys, but switching to English input is smoothest.',
@@ -80,7 +80,7 @@ export const TU_DIEN_EN: Record<string, string> = {
     'Controls still work with a Vietnamese input method (Telex, VNI) on; English input is smoothest.',
   'Kéo đổi vị trí, đổi cỡ từng nút trên điện thoại và máy tính bảng sẽ có ở bản cập nhật kế tiếp.':
     'Dragging and resizing each button on phones and tablets is coming in the next update.',
-  'Bạn đang chơi với tư cách khách. Đăng nhập bằng Google (tuỳ chọn, không bắt buộc) để lưu điểm theo tài khoản sẽ có ở bản cập nhật sau.':
+  'Bạn đang chơi với tư cách khách. Đăng nhập bằng Google (tùy chọn, không bắt buộc) để lưu điểm theo tài khoản sẽ có ở bản cập nhật sau.':
     'You are playing as a guest. Optional Google sign-in to keep points with your account is coming in a later update.',
   // --- Nút cảm ứng, làm gọn (đợt 4, Phase A2)
   'Thả dù': 'Open parachute', 'Đáp đất ngay': 'Land now', 'Nút Chạy': 'Run button', 'Nút Nhảy': 'Jump button', 'Nút Còi': 'Horn button',
@@ -88,7 +88,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Mở các nút bên trái': 'Open left buttons', 'Mở các nút bên phải': 'Open right buttons',
   'Đổi vị trí, cỡ và độ mờ của cần điều khiển, nút Chạy / Nhảy / Còi và cụm nút lái. Màn ngang và màn dọc lưu riêng.':
     'Change the position, size and opacity of the joystick, the Run / Jump / Horn buttons and the driving controls. Landscape and portrait are saved separately.',
-  'Hình minh hoạ vị trí các nút trên màn hình': 'Illustration of button positions on screen',
+  'Hình minh họa vị trí các nút trên màn hình': 'Illustration of button positions on screen',
   'Chỉnh vị trí và cỡ nút': 'Adjust button position and size', 'Khôi phục mặc định': 'Restore defaults',
   'Làm gọn giao diện: gom các nút hai bên vào nút ≡': 'Compact interface: fold side buttons into ≡',
   'Hợp với điện thoại: màn chơi thoáng hơn, bấm ≡ bên trái hoặc bên phải để mở các nút khi cần.':
@@ -96,14 +96,14 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Đã đưa mọi nút về vị trí mặc định.': 'All buttons are back in their default positions.',
   'Kéo từng nút tới chỗ bạn muốn. Chọn một nút để đổi cỡ và độ mờ.': 'Drag each button where you want it. Select a button to change its size and opacity.',
   'Bộ nút đang chỉnh': 'Button set being edited', 'Bộ nút đi bộ': 'Walking buttons', 'Bộ nút lái xe (kiểu nút)': 'Driving buttons (button style)',
-  'Cỡ': 'Size', 'Độ mờ': 'Opacity', 'Nút này về mặc định': 'Reset this button', 'Tất cả về mặc định': 'Reset all', 'Huỷ': 'Cancel', 'Lưu': 'Save', 'Đang chọn': 'Selected',
-  // --- Toạ độ, đồng hồ, bản đồ lớn (đợt 4, Phase A3)
-  'Đi tới toạ độ': 'Go to coordinates', 'Đi tới': 'Go',
-  'Kéo để di chuyển, lăn chuột hoặc chụm hai ngón để phóng to và kéo cùng lúc. Rê chuột hoặc chạm giữ để xem toạ độ. Bấm một điểm trong ranh giới để dịch chuyển tới đó.':
+  'Cỡ': 'Size', 'Độ mờ': 'Opacity', 'Nút này về mặc định': 'Reset this button', 'Tất cả về mặc định': 'Reset all', 'Hủy': 'Cancel', 'Lưu': 'Save', 'Đang chọn': 'Selected',
+  // --- Tọa độ, đồng hồ, bản đồ lớn (đợt 4, Phase A3)
+  'Đi tới tọa độ': 'Go to coordinates', 'Đi tới': 'Go',
+  'Kéo để di chuyển, lăn chuột hoặc chụm hai ngón để phóng to và kéo cùng lúc. Rê chuột hoặc chạm giữ để xem tọa độ. Bấm một điểm trong ranh giới để dịch chuyển tới đó.':
     'Drag to move; scroll or pinch to zoom and pan at once. Hover or touch and hold to see coordinates. Click a point inside the boundary to go there.',
-  'Toạ độ chỗ bạn đứng - bấm để chép': 'Your coordinates - click to copy', '10.48172, 104.99001': '10.48172, 104.99001',
-  'Đã chép toạ độ.': 'Coordinates copied.', 'Toạ độ chỗ bạn đứng:': 'Your coordinates:',
-  'Không đọc được toạ độ. Gõ "vĩ độ, kinh độ" như 10.48172, 104.99001 hoặc "x -1812 z -679".':
+  'Tọa độ chỗ bạn đứng - bấm để chép': 'Your coordinates - click to copy', '10.48172, 104.99001': '10.48172, 104.99001',
+  'Đã chép tọa độ.': 'Coordinates copied.', 'Tọa độ chỗ bạn đứng:': 'Your coordinates:',
+  'Không đọc được tọa độ. Gõ "vĩ độ, kinh độ" như 10.48172, 104.99001 hoặc "x -1812 z -679".':
     'Could not read the coordinates. Type "latitude, longitude" like 10.48172, 104.99001 or "x -1812 z -679".',
   'Sáng': 'Morning', 'Trưa': 'Noon', 'Chiều': 'Afternoon', 'Tối': 'Evening', 'Đêm': 'Night',
   // --- Dù (đợt 4, Phase A4)
@@ -205,7 +205,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Bản đồ nhỏ của xã - bấm để mở bản đồ lớn': 'Mini map of the commune - click to open the large map',
   'Bản đồ lớn - bấm một điểm trong xã để dịch chuyển tới đó': 'Large map - click a point inside the commune to travel there',
   'Bản đồ 2D của xã': '2D map of the commune',
-  'Trình duyệt này không hỗ trợ đồ hoạ 3D (WebGL 2) nên trang hiện bản đồ 2D thay cho cảnh tham quan.':
+  'Trình duyệt này không hỗ trợ đồ họa 3D (WebGL 2) nên trang hiện bản đồ 2D thay cho cảnh tham quan.':
     'This browser does not support 3D graphics (WebGL 2), so a 2D map is shown instead of the 3D scene.',
   'Về trang giới thiệu': 'Back to the introduction',
   'Trang tham quan 3D cần JavaScript và WebGL 2.': 'The 3D tour needs JavaScript and WebGL 2.',
@@ -225,7 +225,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Album ảnh Checkin': 'Check-in photo album', 'Album': 'Album', 'Checkin - chụp ảnh lưu vào Album': 'Check in - take a photo into the Album', 'Checkin': 'Check in',
   'Cảnh sát khu vực': 'Local police officer', 'Tiếp theo': 'Next', 'Album Checkin': 'Check-in album',
   'Ảnh chỉ lưu trên thiết bị này (tối đa 40 ảnh), không gửi về máy chủ.': 'Photos stay on this device only (up to 40), never sent to a server.',
-  'Tải về': 'Download', 'Xoá': 'Delete', 'Đã lưu ảnh vào Album.': 'Photo saved to the Album.', 'Album chưa có ảnh nào.': 'The album is empty.',
+  'Tải về': 'Download', 'Xóa': 'Delete', 'Đã lưu ảnh vào Album.': 'Photo saved to the Album.', 'Album chưa có ảnh nào.': 'The album is empty.',
   // --- Đợt 3 ngày 14/10/2026, Phase 5
   'Động tác tại chỗ (phím G)': 'Poses (G key)', 'Động tác': 'Poses', 'Chọn động tác': 'Choose a pose', 'Thôi động tác': 'Stop',
   'Nằm nghỉ': 'Lie down', 'Bò': 'Crawl',
@@ -240,7 +240,7 @@ export const TU_DIEN_EN: Record<string, string> = {
     'Driving: W accelerates, S brakes then reverses, A D steer, Space is the handbrake, Q sounds the horn, E gets off. Vehicles only turn while moving - like a real one.',
   'Phím X đổi phương tiện. Phím V đổi góc nhìn (thứ ba / thứ nhất - dùng cho cả đi bộ lẫn bay). Phím F ẩn giao diện.':
     'X changes vehicle. V changes view (third / first person - for both walking and flying). F hides the interface.',
-  'Điện thoại: cần điều khiển ở góc trái, nút Nhảy và Chạy ở góc phải, kéo một ngón để xoay góc nhìn. Giữ cần rồi vuốt lên tới dấu khoá để chạy tự động; chạm lại cần để dừng. Đang lái xe: nút Còi thay nút Nhảy; Cài đặt có kiểu lái bằng nút mũi tên + chân ga, chân phanh.':
+  'Điện thoại: cần điều khiển ở góc trái, nút Nhảy và Chạy ở góc phải, kéo một ngón để xoay góc nhìn. Giữ cần rồi vuốt lên tới dấu khóa để chạy tự động; chạm lại cần để dừng. Đang lái xe: nút Còi thay nút Nhảy; Cài đặt có kiểu lái bằng nút mũi tên + chân ga, chân phanh.':
     'Phones: joystick bottom left, Jump and Run bottom right, drag one finger to look around. Hold the joystick and slide up to the lock mark to auto-run; touch it again to stop. While driving the Horn button replaces Jump; Settings offers arrow buttons + pedals for driving.',
   'Còi': 'Horn', 'Phanh': 'Brake', 'Ga': 'Gas', 'Phanh, lùi': 'Brake, reverse', 'Bẻ lái': 'Steer', 'Chạy nhanh': 'Go fast', 'Cách': 'Space',
   'Phanh tay': 'Handbrake', 'Xuống xe': 'Get off', 'Góc nhìn': 'View', 'Đi bộ / Bay tự do (phím B)': 'Walk / Free flight (B key)',
@@ -259,7 +259,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Không khởi động được bản đồ 3D:': 'The 3D map could not start:', 'Trình duyệt cần hỗ trợ WebGL 2.': 'The browser must support WebGL 2.',
   // Đợt 4 Phase B4: modal nhân vật v2.
   "Biểu cảm": "Expression",
-  "Bộ toàn thân (áo dài, Khmer) khoá ô áo và quần. Lên xe máy, xe đạp điện thì nhân vật tự đội mũ bảo hiểm.": "Full-body outfits (ao dai, Khmer) lock the top and bottom slots. On a motorbike or e-bike the character puts on a helmet automatically.",
+  "Bộ toàn thân (áo dài, Khmer) khóa ô áo và quần. Lên xe máy, xe đạp điện thì nhân vật tự đội mũ bảo hiểm.": "Full-body outfits (ao dai, Khmer) lock the top and bottom slots. On a motorbike or e-bike the character puts on a helmet automatically.",
   "Bộ trang phục": "Outfit set",
   "Giày dép": "Footwear",
   "Hiện cả kiểu của giới kia": "Show styles of the other gender too",
@@ -268,7 +268,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   "Hoàn tác (Ctrl+Z)": "Undo (Ctrl+Z)",
   "Hoàn tác": "Undo",
   "Hãy tự sao chép mã trong ô.": "Please copy the code from the box.",
-  "Khoá vùng": "Lock areas",
+  "Khóa vùng": "Lock areas",
   "Làm lại (Ctrl+Y)": "Redo (Ctrl+Y)",
   "Làm lại": "Redo",
   "Màu giày": "Shoe colour",
@@ -276,9 +276,9 @@ export const TU_DIEN_EN: Record<string, string> = {
   "Mã chia sẻ nhân vật": "Character share code",
   "Mã nhân vật không hợp lệ.": "Invalid character code.",
   "NC2....": "NC2....",
-  "Ngẫu nhiên (giữ vùng đã khoá)": "Randomise (keeps locked areas)",
+  "Ngẫu nhiên (giữ vùng đã khóa)": "Randomise (keeps locked areas)",
   "Ngẫu nhiên": "Randomise",
-  "Nhóm tuỳ chỉnh": "Customisation groups",
+  "Nhóm tùy chỉnh": "Customisation groups",
   "Quần, váy": "Trousers, skirt",
   "Sao chép": "Copy",
   "Tên hiển thị (2-20 chữ) hiện trên đầu nhân vật khi chơi cùng người khác; tên không phù hợp bị thay bằng \"Du khách\". Mã chia sẻ không chứa tên.": "The display name (2-20 characters) shows above your character when playing with others; inappropriate names are replaced with \"Visitor\". Share codes do not include the name.",
@@ -332,7 +332,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   "Đăng nhập Google chưa được bật trên máy chủ.": "Google sign-in is not enabled on the server yet.",
   "Đăng nhập Google thành công.": "Signed in with Google.",
   "Đăng nhập bằng Google": "Sign in with Google",
-  "Đăng nhập là tuỳ chọn: chỉ nhận tên hiển thị, không lấy email. Trong ứng dụng Zalo / Facebook, hãy mở trang bằng trình duyệt ngoài (Chrome, Safari) để đăng nhập Google.": "Signing in is optional: only your display name is used, never your email. Inside the Zalo / Facebook apps, open this page in an external browser (Chrome, Safari) to sign in with Google.",
+  "Đăng nhập là tùy chọn: chỉ nhận tên hiển thị, không lấy email. Trong ứng dụng Zalo / Facebook, hãy mở trang bằng trình duyệt ngoài (Chrome, Safari) để đăng nhập Google.": "Signing in is optional: only your display name is used, never your email. Inside the Zalo / Facebook apps, open this page in an external browser (Chrome, Safari) to sign in with Google.",
   "Đăng xuất": "Sign out",
   // Đợt 4 Phase E2: điểm / cửa hàng.
   "Bảng xếp hạng": "Leaderboard",
@@ -358,7 +358,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   "Tải chưa xong (mất mạng?) - bấm Tải để tải tiếp.": "Download incomplete (connection lost?) - press Download to resume.",
   "Tải": "Download",
   "sẵn sàng offline": "ready offline",
-  "trình duyệt sẽ không tự xoá": "protected from automatic clearing",
+  "trình duyệt sẽ không tự xóa": "protected from automatic clearing",
   "tệp": "files",
   "Đang dùng": "Using",
   "Đã chép": "Copied",
@@ -404,12 +404,12 @@ export const TU_DIEN_EN: Record<string, string> = {
   "Quỹ đạo 360 độ": "360-degree orbit",
   "Đẩy vào": "Push in",
   "Cần cẩu": "Crane",
-  "Dolly qua điểm khoá": "Dolly through keyframes",
+  "Dolly qua điểm khóa": "Dolly through keyframes",
   "Thời lượng": "Duration",
   "tối đa": "max",
-  "điểm khoá": "keyframes",
-  "di chuyển camera rồi bấm \"Thêm điểm khoá\" (cần ít nhất 2)": "move the camera, then press \"Add keyframe\" (at least 2)",
-  "Thêm điểm khoá": "Add keyframe",
+  "điểm khóa": "keyframes",
+  "di chuyển camera rồi bấm \"Thêm điểm khóa\" (cần ít nhất 2)": "move the camera, then press \"Add keyframe\" (at least 2)",
+  "Thêm điểm khóa": "Add keyframe",
   "Bắt đầu quay": "Start recording",
   "Chia sẻ / Lưu vào Ảnh": "Share / Save to Photos",
   "Lưu vào thư mục...": "Save to folder...",
@@ -417,17 +417,17 @@ export const TU_DIEN_EN: Record<string, string> = {
   "Quay phim": "Record video",
   "Đường camera": "Camera path",
   "Trình duyệt này chưa ghi được phim.": "This browser cannot record video yet.",
-  "Cần ít nhất 2 điểm khoá.": "At least 2 keyframes are needed.",
+  "Cần ít nhất 2 điểm khóa.": "At least 2 keyframes are needed.",
   "Đã quay": "Recorded",
   "Quay lại": "Record again",
   "Dừng quay": "Stop recording",
   "Đang quay": "Recording",
-  // Đợt 4 Phase G3: tố cáo / khoá.
+  // Đợt 4 Phase G3: tố cáo / khóa.
   "Giải trình / kháng nghị": "Explanation / appeal",
   "Gửi giải trình": "Send explanation",
   "Người chơi cùng khu vực": "Players nearby",
-  "Tố cáo người chơi có tên xấu, spam hoặc quấy rối. Bị nhiều người khác nhau tố cáo thì tạm khoá chơi nhiều người 24 giờ (được gửi giải trình).": "Report players with offensive names, spam or harassment. Players reported by several different people are suspended from multiplayer for 24 hours (and may appeal).",
-  "Thiết bị đang bị tạm khoá chơi nhiều người đến": "This device is suspended from multiplayer until",
+  "Tố cáo người chơi có tên xấu, spam hoặc quấy rối. Bị nhiều người khác nhau tố cáo thì tạm khóa chơi nhiều người 24 giờ (được gửi giải trình).": "Report players with offensive names, spam or harassment. Players reported by several different people are suspended from multiplayer for 24 hours (and may appeal).",
+  "Thiết bị đang bị tạm khóa chơi nhiều người đến": "This device is suspended from multiplayer until",
   "Lý do": "Reason",
   "Đã gửi giải trình - người kiểm duyệt sẽ xem xét.": "Explanation sent - a moderator will review it.",
   "Chưa gửi được - viết ít nhất 10 chữ rồi thử lại.": "Not sent - write at least 10 characters and try again.",
@@ -474,4 +474,10 @@ export const TU_DIEN_EN: Record<string, string> = {
   "Lam biển": "Ocean blue", "Lục núi": "Mountain green", "Đỏ son": "Vermilion", "Tím hoa cà": "Lilac", "Vàng nghệ": "Turmeric", "Hồng sen": "Lotus pink", "Than đá": "Charcoal",
   "Xem chi tiết": "Details",
   "Giảm hiệu ứng (tắt chuyển động, hoa văn, làm mờ nền - tiết kiệm pin)": "Reduce effects (no motion, patterns or blur - saves battery)",
+  // --- Đợt 9 Q1
+  'FPS': 'FPS', 'm': 'm', 'Khung hình mỗi giây': 'Frames per second', 'Độ cao so với mực nước biển': 'Altitude above sea level',
+  'Hiện tên địa danh trên không (đồ họa Thấp tự tắt)': 'Show place names in the sky (off automatically on Low graphics)',
+  'Thoát trò chơi': 'Exit the game', 'Thời gian hiện:': 'Display time:', 'giây': 's', 'Mặc định (theo độ dài câu)': 'Default (by sentence length)',
+  'Khoảng cách dấu khóa chạy': 'Auto-run lock distance', 'Cỡ dấu khóa chạy': 'Auto-run lock size',
+  'Kéo thẳng dấu khóa (hình ổ khóa trên cần) lên / xuống để đổi khoảng cách.': 'Drag the lock icon above the joystick up / down to change its distance.',
 };

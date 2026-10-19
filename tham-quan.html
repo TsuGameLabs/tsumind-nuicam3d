@@ -39,7 +39,6 @@
       </div>
       <div id="thanh-tren">
       <button type="button" class="nut" id="gon-phai" aria-expanded="false" aria-controls="thanh-tren" title="Mở các nút bên phải"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="nhan">Mở các nút bên phải</span></button>
-      <a id="ve" class="nut" href="/"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 6 4 12l6 6M4 12h11a5 5 0 0 1 5 5v1"/></svg><span class="nhan">Thoát</span></a>
       <button type="button" class="nut" id="mo-dich-chuyen"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span class="nhan">Địa danh</span></button>
       <button type="button" class="nut" id="mo-cai-dat"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.0 9.8 L21.7 10.4 L21.7 13.6 L19.0 14.2 L18.5 15.4 L20.0 17.7 L17.7 20.0 L15.4 18.5 L14.2 19.0 L13.6 21.7 L10.4 21.7 L9.8 19.0 L8.6 18.5 L6.3 20.0 L4.0 17.7 L5.5 15.4 L5.0 14.2 L2.3 13.6 L2.3 10.4 L5.0 9.8 L5.5 8.6 L4.0 6.3 L6.3 4.0 L8.6 5.5 L9.8 5.0 L10.4 2.3 L13.6 2.3 L14.2 5.0 L15.4 5.5 L17.7 4.0 L20.0 6.3 L18.5 8.6 Z"/><circle cx="12" cy="12" r="3"/></svg><span class="nhan">Cài đặt</span></button>
       <button type="button" class="nut" id="mo-nhan-vat"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/></svg><span class="nhan">Nhân vật</span></button>
@@ -52,7 +51,7 @@
         </div>
         <div id="hang-thong-tin">
           <div id="cot-trai">
-      <p id="hud" aria-live="off"></p>
+      <p id="hud" aria-live="off"><span class="hud-o hud-fps" data-muc="tot" title="Khung hình mỗi giây"><span class="hud-den" aria-hidden="true"></span><b class="hud-so">--</b><span class="hud-dv">FPS</span></span><span class="hud-o hud-cao" title="Độ cao so với mực nước biển"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m2.5 19 6.5-11 4 6.5 2.5-3.5 6 8z"/></svg><b class="hud-so">--</b><span class="hud-dv">m</span></span></p>
       <p id="trang-thai" role="status" hidden>Đang bơi</p>
           </div>
           <div id="cot-giua">
@@ -72,7 +71,7 @@
           </div>
           <div id="cot-phai">
       <canvas id="ban-do" width="236" height="130" role="button" tabindex="0" aria-label="Bản đồ nhỏ của xã - bấm để mở bản đồ lớn"></canvas>
-      <button type="button" id="toa-do" title="Toạ độ chỗ bạn đứng - bấm để chép" aria-label="Toạ độ chỗ bạn đứng - bấm để chép"><span class="td-ll"></span><span class="td-xz"></span></button>
+      <button type="button" id="toa-do" title="Tọa độ chỗ bạn đứng - bấm để chép" aria-label="Tọa độ chỗ bạn đứng - bấm để chép"><span class="td-ll"></span><span class="td-xz"></span></button>
       <p id="dong-ho" aria-live="off"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="dh-gio"></span><span class="dh-buoi"></span></p>
           </div>
         </div>
@@ -94,7 +93,7 @@
           <label for="bs-ly-do">Lý do (biên tập viên sẽ xem và sửa)</label>
           <textarea id="bs-ly-do" rows="3" maxlength="500" minlength="5" required placeholder="Ví dụ: tôi đang đi dưới lòng đường, không phải vỉa hè"></textarea>
           <p id="bs-bao" role="status"></p>
-          <p class="hang-nut"><button type="button" id="bs-huy">Huỷ</button><button type="submit" class="nut-chinh" id="bs-gui">Gửi</button></p>
+          <p class="hang-nut"><button type="button" id="bs-huy">Hủy</button><button type="submit" class="nut-chinh" id="bs-gui">Gửi</button></p>
         </form>
       </dialog>
       <dialog id="dd-chi-tiet" aria-labelledby="dd-ct-ten">
@@ -125,7 +124,7 @@
         <h2 id="cai-dat-td">Cài đặt</h2>
         <div class="cd-khung">
         <div class="cd-the" role="tablist" aria-orientation="vertical" aria-label="Nhóm cài đặt">
-          <button type="button" role="tab" id="cd-the-do-hoa" aria-controls="cd-o-do-hoa" aria-selected="true" tabindex="0"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="nhan">Đồ hoạ</span></button>
+          <button type="button" role="tab" id="cd-the-do-hoa" aria-controls="cd-o-do-hoa" aria-selected="true" tabindex="0"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="nhan">Đồ họa</span></button>
           <button type="button" role="tab" id="cd-the-the-gioi" aria-controls="cd-o-the-gioi" aria-selected="false" tabindex="-1"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="3.5"/><path d="M9 2v1.5M2 9h1.5M4 4l1 1M14 4l-1 1M8 20a4 4 0 0 1 0-8h1a5 5 0 0 1 9.6 1.5A3.3 3.3 0 0 1 18 20z"/></svg><span class="nhan">Thời gian và thời tiết</span></button>
           <button type="button" role="tab" id="cd-the-am-thanh-tab" aria-controls="cd-o-am-thanh-tab" aria-selected="false" tabindex="-1"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span class="nhan">Âm thanh</span></button>
           <button type="button" role="tab" id="cd-the-dieu-khien" aria-controls="cd-o-dieu-khien" aria-selected="false" tabindex="-1"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="7" width="20" height="10" rx="5"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg><span class="nhan">Điều khiển</span></button>
@@ -137,8 +136,8 @@
         <div class="cd-noi-dung">
           <section role="tabpanel" id="cd-o-do-hoa" aria-labelledby="cd-the-do-hoa">
           <fieldset>
-          <legend>Đồ hoạ</legend>
-          <label for="chon-muc">Chất lượng đồ hoạ</label>
+          <legend>Đồ họa</legend>
+          <label for="chon-muc">Chất lượng đồ họa</label>
           <select id="chon-muc"></select>
           <p id="muc-dang-dung" class="tam"></p>
           <p class="tam">"Tự động" chọn theo cấu hình máy và tự hạ xuống khi hình bị giật.</p>
@@ -185,7 +184,7 @@
           <fieldset>
           <legend>Nút cảm ứng</legend>
           <p class="tam">Đổi vị trí, cỡ và độ mờ của cần điều khiển, nút Chạy / Nhảy / Còi và cụm nút lái. Màn ngang và màn dọc lưu riêng. Hình dưới vẽ theo kiểu lái đang chọn ở trên.</p>
-          <svg id="minh-hoa-nut" viewBox="0 0 240 120" role="img" aria-label="Hình minh hoạ vị trí các nút trên màn hình"></svg>
+          <svg id="minh-hoa-nut" viewBox="0 0 240 120" role="img" aria-label="Hình minh họa vị trí các nút trên màn hình"></svg>
           <p class="hang-nut">
             <button type="button" class="nut-chinh" id="mo-chinh-nut">Chỉnh vị trí và cỡ nút</button>
             <button type="button" id="khoi-phuc-nut">Khôi phục mặc định</button>
@@ -196,6 +195,7 @@
           <fieldset>
           <legend>Giao diện</legend>
           <label class="dong"><input type="checkbox" id="hien-so-do" checked /> Hiện khung hình/giây và độ cao</label>
+          <label class="dong"><input type="checkbox" id="ten-tren-khong" checked /> Hiện tên địa danh trên không (đồ họa Thấp tự tắt)</label>
           <label class="dong"><input type="checkbox" id="khung-anh" checked /> Ảnh chụp có khung "Núi Cấm - An Giang"</label>
           <label class="dong"><input type="checkbox" id="lam-gon" /> Làm gọn giao diện: gom các nút hai bên vào nút ≡</label>
           <label class="dong"><input type="checkbox" id="giam-hieu-ung" /> Giảm hiệu ứng (tắt chuyển động, hoa văn, làm mờ nền - tiết kiệm pin)</label>
@@ -226,11 +226,11 @@
           </div>
           <h3 class="tk-muc">Người chơi cùng khu vực</h3>
           <ul id="tk-nguoi-choi" class="tk-ds"></ul>
-          <p class="tam">Tố cáo người chơi có tên xấu, spam hoặc quấy rối. Bị nhiều người khác nhau tố cáo thì tạm khoá chơi nhiều người 24 giờ (được gửi giải trình).</p>
+          <p class="tam">Tố cáo người chơi có tên xấu, spam hoặc quấy rối. Bị nhiều người khác nhau tố cáo thì tạm khóa chơi nhiều người 24 giờ (được gửi giải trình).</p>
           <h3 class="tk-muc">Bảng xếp hạng</h3>
           <ol id="tk-xep-hang" class="tk-ds"></ol>
           <p class="tam">Xếp hạng chỉ tính điểm đã được máy chủ chấm lại và chỉ hiện người chơi đã đăng nhập.</p>
-          <p id="tk-ghi-chu" class="tam">Đăng nhập là tuỳ chọn: chỉ nhận tên hiển thị, không lấy email. Trong ứng dụng Zalo / Facebook, hãy mở trang bằng trình duyệt ngoài (Chrome, Safari) để đăng nhập Google.</p>
+          <p id="tk-ghi-chu" class="tam">Đăng nhập là tùy chọn: chỉ nhận tên hiển thị, không lấy email. Trong ứng dụng Zalo / Facebook, hãy mở trang bằng trình duyệt ngoài (Chrome, Safari) để đăng nhập Google.</p>
         </fieldset>
           </section>
           <section role="tabpanel" id="cd-o-du-lieu" aria-labelledby="cd-the-du-lieu" hidden>
@@ -248,7 +248,7 @@
             <button type="button" id="mo-huong-dan">Hướng dẫn</button>
             <button type="button" id="thoat-ket">Thoát kẹt</button>
             <button type="button" id="chep-vi-tri">Chép liên kết vị trí</button>
-            <button type="button" id="xoa-du-lieu">Xoá dữ liệu của tôi</button>
+            <button type="button" id="xoa-du-lieu">Xóa dữ liệu của tôi</button>
           </p>
           <p class="tam">Trang không yêu cầu đăng ký. Nhân vật, cài đặt, vị trí gần nhất và sổ tay địa danh chỉ lưu trên thiết bị này, không gửi về máy chủ.</p>
         </fieldset>
@@ -262,7 +262,10 @@
           </section>
         </div>
         </div>
-        <button type="button" class="nut-chinh" id="dong-cai-dat">Đóng</button>
+        <p class="cd-chan">
+          <button type="button" class="nut-chinh" id="dong-cai-dat">Đóng</button>
+          <a id="ve" class="nut-thoat" href="/"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 6 4 12l6 6M4 12h11a5 5 0 0 1 5 5v1"/></svg><span>Thoát trò chơi</span></a>
+        </p>
       </dialog>
       <dialog id="tao-nhan-vat" aria-labelledby="tao-nhan-vat-td">
         <div id="nv-xem"><p class="tam">Kéo để xem toàn cảnh nhân vật</p></div>
@@ -271,10 +274,10 @@
         <div class="nv-cong-cu">
           <button type="button" id="nv-hoan-tac" title="Hoàn tác (Ctrl+Z)" aria-label="Hoàn tác"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
           <button type="button" id="nv-lam-lai" title="Làm lại (Ctrl+Y)" aria-label="Làm lại"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
-          <button type="button" id="nv-ngau-nhien" title="Ngẫu nhiên (giữ vùng đã khoá)">Ngẫu nhiên</button>
-          <details id="nv-khoa"><summary>Khoá vùng</summary><div id="nv-khoa-ds"></div></details>
+          <button type="button" id="nv-ngau-nhien" title="Ngẫu nhiên (giữ vùng đã khóa)">Ngẫu nhiên</button>
+          <details id="nv-khoa"><summary>Khóa vùng</summary><div id="nv-khoa-ds"></div></details>
         </div>
-        <div class="nv-the" role="tablist" aria-label="Nhóm tuỳ chỉnh" id="nv-the"></div>
+        <div class="nv-the" role="tablist" aria-label="Nhóm tùy chỉnh" id="nv-the"></div>
         <section class="nv-o-the luoi" role="tabpanel" data-the="co-ban">
           <label for="nv-ten">Tên hiển thị</label><input type="text" id="nv-ten" maxlength="20" autocomplete="nickname" placeholder="Du khách" />
           <label for="nv-gioi-tinh">Giới tính</label><select id="nv-gioi-tinh"></select>
@@ -315,6 +318,8 @@
           <div id="nv-bong-kieu" class="nv-chip" role="radiogroup" aria-labelledby="nv-bong-kieu-td"></div>
           <p class="nv-nhan-nhom" id="nv-bong-mau-td">Màu nền</p>
           <div id="nv-bong-mau" class="nv-o-mau" role="radiogroup" aria-labelledby="nv-bong-mau-td"></div>
+          <label class="nv-nhan-nhom" for="nv-bong-giay">Thời gian hiện: <span id="nv-bong-giay-nhan"></span></label>
+          <input type="range" id="nv-bong-giay" min="4" max="10" step="1" value="4" />
         </section>
         <section class="nv-o-the" role="tabpanel" data-the="luu" hidden>
           <ol id="nv-o-luu" class="nv-o-luu"></ol>
@@ -322,7 +327,7 @@
           <div class="nv-ma"><input type="text" id="nv-ma" autocomplete="off" spellcheck="false" placeholder="NC2...." /><button type="button" id="nv-chep-ma">Sao chép</button><button type="button" id="nv-ap-ma">Áp dụng</button></div>
           <p id="nv-bao" class="tam" role="status"></p>
           <p class="tam">Tên hiển thị (2-20 chữ) hiện trên đầu nhân vật khi chơi cùng người khác; tên không phù hợp bị thay bằng "Du khách". Mã chia sẻ không chứa tên.</p>
-          <p class="tam">Nhân vật chỉ lưu trên thiết bị này. Trang phục là mẫu minh hoạ.</p>
+          <p class="tam">Nhân vật chỉ lưu trên thiết bị này. Trang phục là mẫu minh họa.</p>
         </section>
         <button type="button" class="nut-chinh" id="xong-nhan-vat">Xong</button>
         </div>
@@ -341,7 +346,7 @@
           <li>Xoay góc nhìn: kéo chuột. Thu phóng: lăn chuột.</li>
           <li>Phím X đổi phương tiện. Phím V đổi góc nhìn (thứ ba / thứ nhất - dùng cho cả đi bộ lẫn bay). Phím F ẩn giao diện.</li>
           <li>Phím M mở bản đồ. Phím Tab mở danh sách địa danh. Phím H mở hướng dẫn này.</li>
-          <li>Điện thoại: cần điều khiển ở góc trái, nút Nhảy và Chạy ở góc phải, kéo một ngón để xoay góc nhìn. Giữ cần rồi vuốt lên tới dấu khoá để chạy tự động; chạm lại cần để dừng. Đang lái xe: nút Còi thay nút Nhảy; Cài đặt có kiểu lái bằng nút mũi tên + chân ga, chân phanh.</li>
+          <li>Điện thoại: cần điều khiển ở góc trái, nút Nhảy và Chạy ở góc phải, kéo một ngón để xoay góc nhìn. Giữ cần rồi vuốt lên tới dấu khóa để chạy tự động; chạm lại cần để dừng. Đang lái xe: nút Còi thay nút Nhảy; Cài đặt có kiểu lái bằng nút mũi tên + chân ga, chân phanh.</li>
           <li>Tay cầm game: cần trái đi, cần phải xoay góc nhìn, nút A nhảy, nút B chạy.</li>
           <li>Tới gần cột mốc địa danh để xem giới thiệu. Mỗi địa danh đã ghé được ghi vào sổ tay của bạn.</li>
         </ul>
@@ -362,11 +367,11 @@
         <p id="ban-do-lon-bao" role="status" class="tam"></p>
         <div class="ban-do-lon-chan">
         <form id="bd-di-toi" class="bd-di-toi" novalidate>
-          <label for="bd-o-toa-do">Đi tới toạ độ</label>
+          <label for="bd-o-toa-do">Đi tới tọa độ</label>
           <input id="bd-o-toa-do" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="10.48172, 104.99001" />
           <button type="submit">Đi tới</button>
         </form>
-        <p class="tam">Kéo để di chuyển, lăn chuột hoặc chụm hai ngón để phóng to và kéo cùng lúc. Rê chuột hoặc chạm giữ để xem toạ độ. Bấm một điểm trong ranh giới để dịch chuyển tới đó.</p>
+        <p class="tam">Kéo để di chuyển, lăn chuột hoặc chụm hai ngón để phóng to và kéo cùng lúc. Rê chuột hoặc chạm giữ để xem tọa độ. Bấm một điểm trong ranh giới để dịch chuyển tới đó.</p>
         <button type="button" class="nut-chinh" id="dong-ban-do-lon">Đóng</button>
         </div>
       </dialog>
@@ -386,7 +391,7 @@
       <img id="anh-bay" alt="" hidden />
       <section id="du-phong" hidden>
         <h1>Bản đồ xã Núi Cấm</h1>
-        <p>Trình duyệt này không hỗ trợ đồ hoạ 3D (WebGL 2) nên trang hiện bản đồ 2D thay cho cảnh tham quan.</p>
+        <p>Trình duyệt này không hỗ trợ đồ họa 3D (WebGL 2) nên trang hiện bản đồ 2D thay cho cảnh tham quan.</p>
         <canvas id="du-phong-ban-do" width="1180" height="650" aria-label="Bản đồ 2D của xã"></canvas>
         <h2>Địa danh</h2>
         <ul id="du-phong-ds"></ul>

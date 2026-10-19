@@ -23,7 +23,7 @@ describe('hồ sơ v2', () => {
     expect(docHoSo(kho({ 'ban-do-3d.nhan-vat': '{hỏng' }))).toBeNull();
     expect(chuanHoaV2({ ao: 'ao-giap', quan: 1, giay: null })).toMatchObject({ ao: 'theo-bo', quan: 'theo-bo', giay: 'theo-bo' });
   });
-  it('đồ TOÀN THÂN (áo dài, Khmer) khoá áo + quần, giày vẫn đổi được', () => {
+  it('đồ TOÀN THÂN (áo dài, Khmer) khóa áo + quần, giày vẫn đổi được', () => {
     for (const bo of BO_TOAN_THAN.filter((b) => b !== 'cskv')) {
       const h = chuanHoaV2({ trangPhuc: bo, ao: 'polo', quan: 'dui', giay: 'guoc' });
       expect([h.ao, h.quan, h.giay]).toEqual(['theo-bo', 'theo-bo', 'guoc']);
@@ -48,7 +48,7 @@ describe('hồ sơ v2', () => {
 
 describe('mã chia sẻ', () => {
   const h = chuanHoaV2({ ...MAC_DINH_V2, gioiTinh: 'nu', ao: 'so-mi-cach-dieu', hoaVanAo: 'hoa', bieuCam: 'cao-quy', mat: { songMui: 0.4, moiDay: -0.3 } });
-  it('mã hoá rồi giải mã ra đúng hồ sơ; không mang tên hiển thị', () => {
+  it('mã hóa rồi giải mã ra đúng hồ sơ; không mang tên hiển thị', () => {
     const ma = maChiaSe({ ...h, ten: 'Lan' } as typeof h);
     expect(ma).toMatch(/^NC2\.[A-Za-z0-9_-]+\.[0-9a-z]{4}$/);
     expect(docMaChiaSe(ma)).toEqual(h);

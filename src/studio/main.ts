@@ -1,8 +1,8 @@
 /**
  * WORLD EDITOR (đợt 6 - viết lại theo cách làm của iD / RapiD / JOSM trong video tham khảo `nang-cap-studio3d.xanuicam.vn-studio/`).
  *   Thanh trên: công cụ Chọn / Điểm / Đường / Vùng / Nhà / Mô hình / Địa hình, Hoàn tác, Làm lại, Xuất bản (số thay đổi).
- *   Bảng trái: tìm kiếm + "Sửa đối tượng" theo loại (trường thuộc tính, đo đạc, xem dạng văn bản) hoặc tuỳ chọn của công cụ đang vẽ.
- *   Bản đồ: kéo trái dời, phải xoay, cuộn phóng theo con trỏ (`khung-nhin.ts`); 2D / 3D / Mặt đất; bản đồ nhỏ, thước, toạ độ.
+ *   Bảng trái: tìm kiếm + "Sửa đối tượng" theo loại (trường thuộc tính, đo đạc, xem dạng văn bản) hoặc tùy chọn của công cụ đang vẽ.
+ *   Bản đồ: kéo trái dời, phải xoay, cuộn phóng theo con trỏ (`khung-nhin.ts`); 2D / 3D / Mặt đất; bản đồ nhỏ, thước, tọa độ.
  *   Bảng phải: Nền, Lớp dữ liệu, Vấn đề (bộ kiểm `loi/kiem-the-gioi.ts`), Thay đổi (so với bản đang phát hành), Phím tắt, Khác.
  * Bản nháp DỰA TRÊN bản đang phát hành (`trinh-sua.ts` - soSanhGoi); xuất bản gửi kèm mã gói gốc để Worker chặn ghi đè (409).
  * Trạng thái = danh sách `ThaoTac` bất biến + lịch sử hoàn tác; mọi thứ vẽ ra màn hình suy ra từ danh sách đó.
@@ -532,10 +532,10 @@ const khoiDong = async (): Promise<void> => {
       chon: null,
       diem: 'Bấm lên bản đồ để đặt địa danh mới.',
       duong: dangVe.length
-        ? `${dangVe.length} điểm · ${chieuDai(dangVe).toFixed(0)} m${conTro ? ` · đoạn ${Math.hypot(conTro.x - dangVe[dangVe.length - 1][0], conTro.z - dangVe[dangVe.length - 1][1]).toFixed(1)} m hướng ${huongDo(dangVe[dangVe.length - 1], [conTro.x, conTro.z]).toFixed(0)}°` : ''}${moTaBat(batCuoi)} - Enter / nhấp đúp để xong; Backspace bỏ điểm; Esc huỷ; Shift: góc 15°; Alt: không bắt.`
+        ? `${dangVe.length} điểm · ${chieuDai(dangVe).toFixed(0)} m${conTro ? ` · đoạn ${Math.hypot(conTro.x - dangVe[dangVe.length - 1][0], conTro.z - dangVe[dangVe.length - 1][1]).toFixed(1)} m hướng ${huongDo(dangVe[dangVe.length - 1], [conTro.x, conTro.z]).toFixed(0)}°` : ''}${moTaBat(batCuoi)} - Enter / nhấp đúp để xong; Backspace bỏ điểm; Esc hủy; Shift: góc 15°; Alt: không bắt.`
         : `Bấm điểm đầu (bắt vào đầu / đỉnh / thân đường có sẵn để nối thành nút giao)${moTaBat(batCuoi)}.`,
-      vung: dangVe.length ? `${dangVe.length} đỉnh - bấm lại đỉnh đầu hoặc Enter để khép; Esc huỷ.` : 'Bấm từng đỉnh của vùng.',
-      nha: dangVe.length ? `${dangVe.length} đỉnh - bấm lại đỉnh đầu hoặc Enter để xong${tuyChon.tuVuong ? ' (tự vuông góc)' : ''}; Esc huỷ.` : 'Bấm từng góc nhà theo ảnh nền.',
+      vung: dangVe.length ? `${dangVe.length} đỉnh - bấm lại đỉnh đầu hoặc Enter để khép; Esc hủy.` : 'Bấm từng đỉnh của vùng.',
+      nha: dangVe.length ? `${dangVe.length} đỉnh - bấm lại đỉnh đầu hoặc Enter để xong${tuyChon.tuVuong ? ' (tự vuông góc)' : ''}; Esc hủy.` : 'Bấm từng góc nhà theo ảnh nền.',
       'mo-hinh': moDangChon ? `Bấm lên mặt đất để đặt "${moDangChon}".` : 'Chọn một mô hình ở bảng trái.',
       'dia-hinh': `Bấm để ${tuyChon.doi >= 0 ? 'nâng' : 'hạ'} ${Math.abs(tuyChon.doi)} m, bán kính ${tuyChon.banKinh} m.`,
     };
@@ -608,7 +608,7 @@ const khoiDong = async (): Promise<void> => {
         const r = await api<{ ma: string }>('/api/studio/dia-danh', 'POST', { ten: gt.ten, loai: gt.loai, viDo: vi, kinhDo: kinh, moTa: gt.moTa || null, hienThi: true });
         if (!r.ok || !r.data) { loi.textContent = r.message ?? 'Không lưu được.'; return; }
         await napGhim(); bao(`Đã thêm "${gt.ten}".`); datCongCu('chon'); datChon({ kieu: 'dia-danh', id: r.data.ma });
-      }, 'chinh'), nut('Huỷ', () => veBangTrai())),
+      }, 'chinh'), nut('Hủy', () => veBangTrai())),
     );
     (b.querySelector('input') as HTMLInputElement | null)?.focus();
   };
@@ -706,7 +706,7 @@ const khoiDong = async (): Promise<void> => {
       dk.enabled = true; khung.classList.remove('keo');
       const k = keo; keo = null; huy(nhomVe);
       // Vị trí CUỐI lấy từ chính sự kiện thả: `pointermove` xử lý theo khung hình - máy chậm (1-3 khung/giây) thả chuột trước khi
-      // khung kịp chạy thì cú kéo bị mất (đo 17/10 trên Chromium không card đồ hoạ).
+      // khung kịp chạy thì cú kéo bị mất (đo 17/10 trên Chromium không card đồ họa).
       const pTha = diemDat(e.clientX, e.clientY);
       if (k.kieu === 'ghim') { if (!laBam) void doiViTriGhim(k.khoa!, pTha ?? conTro); else veGhim(); return; }
       if (pTha && !laBam) k.hinh![k.i] = bam([pTha.x, pTha.z], e, undefined, chon?.id);
@@ -730,7 +730,7 @@ const khoiDong = async (): Promise<void> => {
     bamBanDo(e);
   });
   /**
-   * NHẤP ĐÚP (chuột) / CHẠM ĐÚP (ngón tay): đang vẽ = xong; trên ĐỈNH của đối tượng đang chọn = xoá đỉnh; trên CẠNH = thêm đỉnh ở đó;
+   * NHẤP ĐÚP (chuột) / CHẠM ĐÚP (ngón tay): đang vẽ = xong; trên ĐỈNH của đối tượng đang chọn = xóa đỉnh; trên CẠNH = thêm đỉnh ở đó;
    * trên đường sinh đang chọn = thêm điểm vào đường (làm điểm nối) mà không phải tạo bản sao.
    */
   const nhapDup = (cx: number, cy: number) => {
@@ -750,7 +750,7 @@ const khoiDong = async (): Promise<void> => {
       const moi = [...h]; moi.splice(tot + 1, 0, [Math.round(q[0] * 100) / 100, Math.round(q[1] * 100) / 100]);
       dinhChon = tot + 1;
       apLenh(TS.thayHinh(ds, chon.id, moi));
-      bao('Đã thêm đỉnh. Nhấp đúp lên đỉnh để xoá.');
+      bao('Đã thêm đỉnh. Nhấp đúp lên đỉnh để xóa.');
       return;
     }
     if (chon.kieu === 'duong-sinh') {
@@ -894,7 +894,7 @@ const khoiDong = async (): Promise<void> => {
   const xoaDinhChon = (): boolean => {
     const h = hinhChon();
     if (!h || dinhChon < 0) return false;
-    if (h.length <= (khepChon() ? 3 : 2)) { bao('Không xoá được: đối tượng còn quá ít đỉnh.'); return true; }
+    if (h.length <= (khepChon() ? 3 : 2)) { bao('Không xóa được: đối tượng còn quá ít đỉnh.'); return true; }
     const i = dinhChon;
     dinhChon = -1;
     apLenh(TS.thayHinh(ds, chon!.id, h.filter((_, k) => k !== i)));
@@ -954,7 +954,7 @@ const khoiDong = async (): Promise<void> => {
           oTich('Hiện trong trò chơi', dd.hienThi === 1, (v) => { dd.hienThi = v ? 1 : 0; }), loi,
           tao('div', { lop: 'hang' },
             nut('Lưu', async () => { const r = await api(`/api/studio/dia-danh/${encodeURIComponent(dd.ma)}`, 'PUT', { ...dd, hienThi: dd.hienThi === 1 }); if (!r.ok) { loi.textContent = r.message ?? 'Không lưu được.'; return; } await napGhim(); bao('Đã lưu địa danh.'); veBangTrai(); }, 'chinh'),
-            nut('Xoá', async () => { if (!window.confirm(`Xoá địa danh "${dd.ten}"?`)) return; const r = await api(`/api/studio/dia-danh/${encodeURIComponent(dd.ma)}`, 'DELETE', {}); if (!r.ok) { loi.textContent = r.message ?? 'Không xoá được.'; return; } await napGhim(); datChon(null); }, 'nguy')),
+            nut('Xóa', async () => { if (!window.confirm(`Xóa địa danh "${dd.ten}"?`)) return; const r = await api(`/api/studio/dia-danh/${encodeURIComponent(dd.ma)}`, 'DELETE', {}); if (!r.ok) { loi.textContent = r.message ?? 'Không xóa được.'; return; } await napGhim(); datChon(null); }, 'nguy')),
           tao('p', { lop: 'tam', textContent: 'Kéo ghim trên bản đồ để dời vị trí. Lưu thẳng vào máy chủ (không qua bản nháp).' }),
         );
       } else ra.push(tao('p', { lop: 'tam', textContent: c.kieu === 'don-vi' ? (quyen.sua ? 'Kéo ghim để dời. Sửa thông tin, số điện thoại, nhân sự ở trang quản trị - mục Cơ quan, đơn vị.' : 'Sửa ở trang quản trị.') : 'Cần vai trò Biên tập để sửa.' }));
@@ -1004,7 +1004,7 @@ const khoiDong = async (): Promise<void> => {
     const t = opCua(c.id);
     if (!t) { datChon(null); return; }
     const ghi = (gt: Record<string, unknown>) => apLenh(TS.suaThuocTinh(ds, c.id, gt));
-    const xoaNut = nut('Xoá', () => { apLenh(TS.xoaDoiTuong(ds, c.id)); datChon(null); }, 'nguy', 'Delete');
+    const xoaNut = nut('Xóa', () => { apLenh(TS.xoaDoiTuong(ds, c.id)); datChon(null); }, 'nguy', 'Delete');
     const ra: Array<Node | string | null | false> = [tao('h2', { textContent: TS.NHAN_LOAI[t.loai] })];
     if (t.loai === 'them-duong') {
       ra.push(doDac(t.diem, false),
@@ -1039,7 +1039,7 @@ const khoiDong = async (): Promise<void> => {
         oSo('Bán kính (m)', t.banKinh, (v) => ghi({ banKinh: Math.max(1, Math.min(200, v)) }), { min: 1, max: 200 }),
         oSo('Độ đổi (m)', t.doi, (v) => ghi({ doi: Math.max(-50, Math.min(50, v)) }), { min: -50, max: 50 })), tao('div', { lop: 'hang' }, xoaNut));
     }
-    if (TS.hinhCua(t)) ra.push(tao('p', { lop: 'tam', textContent: dinhChon >= 0 ? `Đỉnh ${dinhChon + 1} đang chọn - Delete để xoá đỉnh.` : 'Kéo đỉnh trắng để sửa; kéo chấm xám giữa cạnh để thêm đỉnh; bấm một đỉnh rồi Delete để xoá đỉnh.' }));
+    if (TS.hinhCua(t)) ra.push(tao('p', { lop: 'tam', textContent: dinhChon >= 0 ? `Đỉnh ${dinhChon + 1} đang chọn - Delete để xóa đỉnh.` : 'Kéo đỉnh trắng để sửa; kéo chấm xám giữa cạnh để thêm đỉnh; bấm một đỉnh rồi Delete để xóa đỉnh.' }));
     const vd = vanDe.filter((v) => v.id === c.id);
     if (vd.length) ra.push(tao('div', { lop: 'canh-bao' }, ...vd.map((v) => tao('div', { textContent: `${v.muc === 'loi' ? 'Lỗi' : 'Cảnh báo'}: ${v.tb}` }))));
     ra.push(nutChung(), xemVanBan(t));
@@ -1110,7 +1110,7 @@ const khoiDong = async (): Promise<void> => {
           nut('Chơi thử bản nháp', () => window.open(`/tham-quan.html?nhap=1&x=${Math.round(dk.target.x)}&z=${Math.round(dk.target.z)}`, '_blank', 'noopener'))),
       );
     } else if (bangPhai === 'phim') {
-      const dong = [['V / 1-6', 'Chọn / Điểm / Đường / Vùng / Nhà / Mô hình / Địa hình'], ['Kéo trái', 'Dời bản đồ'], ['Kéo phải / Ctrl + kéo', 'Xoay, nghiêng'], ['Cuộn', 'Phóng theo con trỏ'], ['Mũi tên', 'Dời (Shift: xoay)'], ['+ / -', 'Phóng to / thu nhỏ'], ['N', 'Về hướng Bắc'], ['D', 'Đổi 2D / 3D'], ['G', 'Nhìn mặt đất (W/A/S/D đi, Esc thoát)'], ['Enter / nhấp đúp', 'Vẽ xong'], ['Backspace', 'Bỏ điểm vừa vẽ'], ['Esc', 'Huỷ vẽ / bỏ chọn / đóng bảng'], ['Delete', 'Xoá đỉnh đang chọn hoặc đối tượng'], ['Q', 'Vuông góc nhà / vùng'], ['F', 'Bay tới đối tượng đang chọn'], ['W / E / R', 'Di chuyển / xoay / co giãn mô hình'], ['Ctrl+Z / Ctrl+Shift+Z', 'Hoàn tác / làm lại'], ['Ctrl+S', 'Xuất bản'], ['Ctrl+F hoặc /', 'Tìm kiếm'], ['B L I C ?', 'Bảng Nền / Lớp / Vấn đề / Thay đổi / Phím']];
+      const dong = [['V / 1-6', 'Chọn / Điểm / Đường / Vùng / Nhà / Mô hình / Địa hình'], ['Kéo trái', 'Dời bản đồ'], ['Kéo phải / Ctrl + kéo', 'Xoay, nghiêng'], ['Cuộn', 'Phóng theo con trỏ'], ['Mũi tên', 'Dời (Shift: xoay)'], ['+ / -', 'Phóng to / thu nhỏ'], ['N', 'Về hướng Bắc'], ['D', 'Đổi 2D / 3D'], ['G', 'Nhìn mặt đất (W/A/S/D đi, Esc thoát)'], ['Enter / nhấp đúp', 'Vẽ xong'], ['Backspace', 'Bỏ điểm vừa vẽ'], ['Esc', 'Hủy vẽ / bỏ chọn / đóng bảng'], ['Delete', 'Xóa đỉnh đang chọn hoặc đối tượng'], ['Q', 'Vuông góc nhà / vùng'], ['F', 'Bay tới đối tượng đang chọn'], ['W / E / R', 'Di chuyển / xoay / co giãn mô hình'], ['Ctrl+Z / Ctrl+Shift+Z', 'Hoàn tác / làm lại'], ['Ctrl+S', 'Xuất bản'], ['Ctrl+F hoặc /', 'Tìm kiếm'], ['B L I C ?', 'Bảng Nền / Lớp / Vấn đề / Thay đổi / Phím']];
       t.replaceChildren(tao('table', { lop: 'bang' }, ...dong.map(([a, c]) => tao('tr', {}, tao('td', {}, tao('kbd', { textContent: a })), tao('td', { textContent: c })))));
     } else if (bangPhai === 'khac') {
       const dx = tao('textarea', { rows: 5, spellcheck: false, placeholder: '{"thaoTac":[...]}' });
@@ -1205,7 +1205,7 @@ const khoiDong = async (): Promise<void> => {
     dsTim = [];
     if (q) {
       const xz = docToaDo(q, gocUtm);
-      if (xz) dsTim.push({ ten: `Toạ độ ${q}`, phu: `x ${Math.round(xz[0])} z ${Math.round(xz[1])}`, x: xz[0], z: xz[1] });
+      if (xz) dsTim.push({ ten: `Tọa độ ${q}`, phu: `x ${Math.round(xz[0])} z ${Math.round(xz[1])}`, x: xz[0], z: xz[1] });
       const k = boDau(q);
       for (const g of diaDanh) if (boDau(g.ten).includes(k)) { const [x, z] = sangCanh(g.kinhDo, g.viDo, gocUtm); dsTim.push({ ten: g.ten, phu: `Địa danh · ${NHAN_LOAI_DD[g.loai] ?? g.loai}`, x, z, chon: { kieu: 'dia-danh', id: g.ma } }); }
       for (const g of donVi) if (boDau(g.ten).includes(k)) { const [x, z] = sangCanh(g.kinhDo, g.viDo, gocUtm); dsTim.push({ ten: g.ten, phu: 'Cơ quan, đơn vị', x, z, chon: { kieu: 'don-vi', id: g.ma } }); }
@@ -1324,7 +1324,7 @@ const khoiDong = async (): Promise<void> => {
     if (!chon || chon.kieu !== 'tao' || !h) { bao('Chọn một đường mới, nhà mới hoặc vùng để di chuyển (mô hình 3D thì kéo tay cầm).'); return; }
     const tu: Diem = conTro ? [conTro.x, conTro.z] : tamDaGiac(h);
     diChuyen = { id: chon.id, hinh: [...h], tu };
-    goiY('Di chuyển: rê chuột tới chỗ mới rồi bấm để đặt; Esc huỷ.');
+    goiY('Di chuyển: rê chuột tới chỗ mới rồi bấm để đặt; Esc hủy.');
   };
   const saoChep = () => { const t = chon?.kieu === 'tao' ? opCua(chon.id) : undefined; if (t && t.loai !== 'do-cao') { banSao = t; bao('Đã sao chép - Ctrl+V để dán tại con trỏ.'); } };
   const dan = () => {

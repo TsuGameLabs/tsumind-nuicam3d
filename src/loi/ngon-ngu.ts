@@ -1,7 +1,7 @@
 /**
- * HAI NGÔN NGỮ GIAO DIỆN (mục 2.2): tiếng Việt (gốc) và tiếng Anh. Kiểu "chuỗi gốc làm khoá": mã nguồn và HTML viết tiếng Việt,
+ * HAI NGÔN NGỮ GIAO DIỆN (mục 2.2): tiếng Việt (gốc) và tiếng Anh. Kiểu "chuỗi gốc làm khóa": mã nguồn và HTML viết tiếng Việt,
  * `t('...')` trả bản dịch nếu đang ở tiếng Anh và CÓ trong từ điển, không thì trả nguyên chuỗi gốc - thiếu một dòng dịch thì
- * người dùng thấy tiếng Việt chứ không thấy mã khoá. Phép thử `ngon-ngu.test.ts` soát mọi chữ tĩnh của `tham-quan.html` và mọi
+ * người dùng thấy tiếng Việt chứ không thấy mã khóa. Phép thử `ngon-ngu.test.ts` soát mọi chữ tĩnh của `tham-quan.html` và mọi
  * `t('...')` trong `main.ts` đều có bản dịch.
  * KHÔNG dịch: tên địa danh và nội dung giới thiệu (dữ liệu do cán bộ nhập).
  */

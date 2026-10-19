@@ -1,8 +1,8 @@
 /**
- * VÉ PHÒNG + MÃ TỐ CÁO (đợt 4, Phase G3) - dùng chung cho Worker API và Worker phòng chơi (`workers/phong`), cùng khoá bí mật
+ * VÉ PHÒNG + MÃ TỐ CÁO (đợt 4, Phase G3) - dùng chung cho Worker API và Worker phòng chơi (`workers/phong`), cùng khóa bí mật
  * `PHIEN_KHOA` (đặt bằng `wrangler secret put` ở CẢ HAI Worker).
- *  - Vé phòng: API cấp cho thiết bị (cookie) KHÔNG bị khoá, sống 10 phút; phòng chơi giải vé để biết kết nối thuộc thiết bị nào và
- *    từ chối kết nối không có vé hợp lệ -> thiết bị đang bị khoá không vào được phòng.
+ *  - Vé phòng: API cấp cho thiết bị (cookie) KHÔNG bị khóa, sống 10 phút; phòng chơi giải vé để biết kết nối thuộc thiết bị nào và
+ *    từ chối kết nối không có vé hợp lệ -> thiết bị đang bị khóa không vào được phòng.
  *  - Mã tố cáo: phòng phát cho NGƯỜI KHÁC một mã AES-GCM chứa mã thiết bị (IV ngẫu nhiên mỗi lần - người chơi không đọc được, không
  *    so khớp được giữa hai lần); người tố cáo gửi mã đó về API, API giải ra thiết bị bị tố cáo. Sống 1 giờ.
  */

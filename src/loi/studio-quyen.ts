@@ -15,6 +15,6 @@ export const quyenCua = (ds: readonly VaiTro[]): Quyen => ({
 });
 
 export interface NhanSu { hoTen: string; chucVu: string | null; sdt: string | null }
-/** Ô nhân sự của form đơn vị: mỗi dòng "Họ tên | Chức vụ | SĐT" (hai cột sau tuỳ chọn); dòng không có tên bị bỏ. */
+/** Ô nhân sự của form đơn vị: mỗi dòng "Họ tên | Chức vụ | SĐT" (hai cột sau tùy chọn); dòng không có tên bị bỏ. */
 export const docNhanSu = (s: string): NhanSu[] => s.split('\n').map((d) => d.split('|').map((x) => x.trim())).filter((c) => c[0]).map(([hoTen, chucVu, sdt]) => ({ hoTen, chucVu: chucVu || null, sdt: sdt || null }));
 export const vietNhanSu = (ds: readonly NhanSu[]): string => ds.map((n) => [n.hoTen, n.chucVu ?? '', n.sdt ?? ''].join(' | ').replace(/( \| )+$/, '')).join('\n');

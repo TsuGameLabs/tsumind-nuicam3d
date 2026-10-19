@@ -1,6 +1,6 @@
 /**
  * CÂY CỐI trong cảnh (Giai đoạn 2): hình TẠM rất ít tam giác dựng bằng mã (thân + tán), vẽ bằng `InstancedMesh` theo từng Ô
- * địa hình và từng loài; ô nào xa hơn tầm cây của mức đồ hoạ thì ẩn cả ô. Mô hình cây thật (mục 6.3) thay vào `HINH` sau.
+ * địa hình và từng loài; ô nào xa hơn tầm cây của mức đồ họa thì ẩn cả ô. Mô hình cây thật (mục 6.3) thay vào `HINH` sau.
  */
 import * as THREE from 'three';
 import { hienCoTre } from '../loi/quan-ly-o';
@@ -108,7 +108,7 @@ export const dungCay = (v: DauVaoCay, that: Partial<Record<LoaiCay, THREE.Buffer
         const luoi = new THREE.InstancedMesh(hinh[loai], vl, ds.length);
         ds.forEach((c, i) => luoi.setMatrixAt(i, maTran(c)));
         luoi.instanceMatrix.needsUpdate = true;
-        // Hộp bao của InstancedMesh tính theo hình gốc ở gốc toạ độ -> bị loại nhầm khỏi tầm nhìn; ẩn/hiện do ta tự quản.
+        // Hộp bao của InstancedMesh tính theo hình gốc ở gốc tọa độ -> bị loại nhầm khỏi tầm nhìn; ẩn/hiện do ta tự quản.
         luoi.frustumCulled = false;
         g.add(luoi);
         lo.push({ luoi, ds, loai });
@@ -172,7 +172,7 @@ export const dungCay = (v: DauVaoCay, that: Partial<Record<LoaiCay, THREE.Buffer
       // Trễ chống nhấp nháy ở mép tầm (đợt 4 Phase R4).
       for (const x of o) x.g.visible = tam > 0 && hienCoTre(x.g.visible, Math.hypot(x.x - may.x, x.z - may.z), tam + nuaO);
       const g = tam > 0 ? gan : 0;
-      // Đổi bể khi đi quá 12 m hoặc mức đồ hoạ đổi.
+      // Đổi bể khi đi quá 12 m hoặc mức đồ họa đổi.
       if (be.size && (g !== ganCu || Math.hypot(quanh.x - tamX, quanh.z - tamZ) > 12)) { tamX = quanh.x; tamZ = quanh.z; ganCu = g; doiBe(quanh.x, quanh.z, g); }
     },
   };

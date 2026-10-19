@@ -2,7 +2,7 @@
  * RUỘNG LÚA (đợt 3 ngày 14/10/2026, Phase 7) - phần THUẦN. OpenStreetMap không vẽ từng thửa ruộng của xã; ảnh vệ tinh đã cho thấy
  * màu ruộng từ xa. Lại gần thì ruộng được SINH tại chỗ trên đất trũng, phẳng của vùng đồng bằng: chia thửa theo ô `O_THUA` mét, mỗi
  * thửa có bờ ruộng rộng `BO` mét không cấy; một phần thửa bỏ trống (đất cày / nước). Tránh đường, nhà, công trình, mặt nước.
- * Tất định theo toạ độ - đi ra rồi quay lại vẫn đúng các thửa ấy.
+ * Tất định theo tọa độ - đi ra rồi quay lại vẫn đúng các thửa ấy.
  */
 export const O_THUA = 32;
 export const BO = 0.8;

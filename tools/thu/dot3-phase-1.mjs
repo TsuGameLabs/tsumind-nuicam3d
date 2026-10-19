@@ -74,7 +74,7 @@ await chay({
         const l = document.querySelector('#nv-mu-nut').closest('dialog').querySelector('.ds-chon:not([hidden])');
         if (!l) return null;
         const r = l.getBoundingClientRect();
-        // Danh sách quay theo vùng chơi <=> ma trận biến đổi tích luỹ của nó trùng của #vung (đo bằng hướng của một mục: trên vùng đã
+        // Danh sách quay theo vùng chơi <=> ma trận biến đổi tích lũy của nó trùng của #vung (đo bằng hướng của một mục: trên vùng đã
         // quay, mục kế tiếp nằm BÊN TRÁI mục trước trên màn hình chứ không nằm dưới).
         const [a, b] = [...l.children].map((x) => x.getBoundingClientRect());
         return { trong: r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, ke: b ? [Math.round(b.left - a.left), Math.round(b.top - a.top)] : null, so: l.children.length, can: document.querySelector('#nv-mu').options.length };

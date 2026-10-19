@@ -52,7 +52,7 @@ export const taoAmThanh2 = () => {
     o.connect(g).connect(dich); o.start(t0); o.stop(t0 + dai + 0.05);
   };
   const chuong = (dich: AudioNode) => {
-    // Chuông chùa: các họa âm KHÔNG điều hoà, ngân dài 6 giây.
+    // Chuông chùa: các họa âm KHÔNG điều hòa, ngân dài 6 giây.
     for (const [k, a] of [[1, 0.5], [2.4, 0.25], [3.9, 0.15], [5.4, 0.08]] as const) tiengGo(dich, 196 * k, 6 / Math.sqrt(k), a);
   };
   return {

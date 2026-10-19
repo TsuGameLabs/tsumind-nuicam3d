@@ -1,7 +1,7 @@
 /**
- * DANH TÍNH (đợt 4, Phase E1): khách mặc định = THIẾT BỊ (mã ngẫu nhiên 128 bit + tên thiết bị, Q7); đăng nhập Google tuỳ chọn gắn
+ * DANH TÍNH (đợt 4, Phase E1): khách mặc định = THIẾT BỊ (mã ngẫu nhiên 128 bit + tên thiết bị, Q7); đăng nhập Google tùy chọn gắn
  * thiết bị vào TÀI KHOẢN. Phiên = cookie `tb` HttpOnly + Secure + SameSite=Lax trên `3d.xanuicam.vn`, giá trị `<mã>.<HMAC-SHA256>`
- * (khoá `PHIEN_KHOA` - `wrangler secret put`), không có gì để JS của trang đọc được.
+ * (khóa `PHIEN_KHOA` - `wrangler secret put`), không có gì để JS của trang đọc được.
  *
  *   GET   /api/toi                         -> { thietBi: {ma, ten} | null, taiKhoan: {ten, nhaCungCap} | null, google: bool }
  *   POST  /api/thiet-bi        {ten}       -> tạo thiết bị + đặt cookie (đã có cookie hợp lệ thì chỉ đổi tên)

@@ -26,7 +26,7 @@ export interface SuaDuong extends MatCat { ten?: string | null; rong?: number; t
 
 /**
  * Đợt 7: SỬA KHUÔN VIÊN công trình (trụ sở, trường, chợ, chùa...). Mô hình là các BỘ PHẬN có tên (`tools/blender/cong-trinh.py`:
- * `nha-chinh`, `hang-rao`, `cot-co`, `cay-1`...). Mỗi bộ phận: dời (m, hệ toạ độ RIÊNG của công trình: x ngang, z dọc, mặt trước -z),
+ * `nha-chinh`, `hang-rao`, `cot-co`, `cay-1`...). Mỗi bộ phận: dời (m, hệ tọa độ RIÊNG của công trình: x ngang, z dọc, mặt trước -z),
  * xoay quanh tâm của nó (rad), co giãn, ẩn, đổi màu từng mảng (`mau`: cặp [màu cũ, màu mới] dạng #rrggbb).
  * `dich`: dời / xoay CẢ khuôn viên so với chỗ trò chơi tự đặt.
  */
@@ -55,7 +55,7 @@ export interface WorldPatch { v: typeof PHIEN_BAN_PATCH; o: Record<string, ThaoT
 
 export const PATCH_RONG: WorldPatch = { v: PHIEN_BAN_PATCH, o: {} };
 
-/** Khoá ô 256 m chứa điểm (x, z). */
+/** Khóa ô 256 m chứa điểm (x, z). */
 export const khoaO = (x: number, z: number): string => `${Math.floor(x / CO_O)}_${Math.floor(z / CO_O)}`;
 
 const bamChu = (s: string): string => {
@@ -69,10 +69,10 @@ export const maDuong = (d: Pick<Duong, 'cap' | 'diem'>): string => `duong:${d.ca
 /** Ô của đối tượng sinh = ô chứa điểm đầu / đỉnh đầu (ổn định, rẻ). */
 export const oCua = (v: Array<[number, number]>): string => khoaO(v[0][0], v[0][1]);
 
-// ---- Kiểm + chuẩn hoá (dữ liệu từ máy chủ / studio / agent đều đi qua đây).
+// ---- Kiểm + chuẩn hóa (dữ liệu từ máy chủ / studio / agent đều đi qua đây).
 const so = (x: unknown, min: number, max: number): number | null => (typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max ? x : null);
 const ma = (x: unknown): string | null => (typeof x === 'string' && /^[a-z0-9:_.-]{1,120}$/i.test(x) ? x : null);
-const TAM = 20000; // toạ độ cảnh (m) - xã rộng ~15 km
+const TAM = 20000; // tọa độ cảnh (m) - xã rộng ~15 km
 
 const docVong = (x: unknown, min: number, max: number): Array<[number, number]> | null => {
   if (!Array.isArray(x) || x.length < min || x.length > max) return null;
@@ -190,7 +190,7 @@ const docThaoTac = (t: Record<string, unknown>): ThaoTac | null => {
 };
 
 /**
- * DI TRÚ + chuẩn hoá: nhận patch bất kỳ phiên bản đã biết (hiện có v1; bản "v0" thử nghiệm là mảng thao tác phẳng, chưa gom ô) -> v1
+ * DI TRÚ + chuẩn hóa: nhận patch bất kỳ phiên bản đã biết (hiện có v1; bản "v0" thử nghiệm là mảng thao tác phẳng, chưa gom ô) -> v1
  * hợp lệ. Thao tác hỏng bị bỏ (đếm `hong`), không làm hỏng cả gói. Phiên bản LỚN HƠN bản trò chơi biết -> null (trò chơi cũ không
  * đoán nghĩa dữ liệu mới - giữ thế giới sinh nguyên bản).
  */
@@ -265,7 +265,7 @@ export const apPatch = (p: WorldPatch, nha: Nha[], duong: Duong[]): KetQuaAp => 
     const d2 = c ? { ...d, diem: c.reduce((ds, p) => chenDinh(ds, p), d.diem) } : d;
     kq.duong.push(s ? { ...d2, ...s } : d2);
   }
-  // Vẽ mới: ẩn bằng `an` cùng mã cũng hợp lệ (xoá = bỏ thao tác, nhưng gói của agent có thể gửi `an`).
+  // Vẽ mới: ẩn bằng `an` cùng mã cũng hợp lệ (xóa = bỏ thao tác, nhưng gói của agent có thể gửi `an`).
   for (const [id, t] of duongMoi) {
     coThat.add(id);
     if (an.has(id)) continue;

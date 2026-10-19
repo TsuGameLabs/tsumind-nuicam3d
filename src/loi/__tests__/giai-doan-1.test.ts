@@ -19,7 +19,7 @@ const tamHo = (h: Ho): [number, number] => h.tam;
 
 describe('hồ nước', () => {
   it('có hồ từ OpenStreetMap; trong hồ trả mực nước, ngoài hồ trả null', () => {
-    expect(ho.map((h) => h.ten)).toContain('Hồ Thuỷ Liêm');
+    expect(ho.map((h) => h.ten)).toContain('Hồ Thủy Liêm');
     const lop = taoLopNuoc(ho);
     const [x, z] = tamHo(ho[0]);
     expect(lop.mucTai(x, z)).toBe(ho[0].muc);

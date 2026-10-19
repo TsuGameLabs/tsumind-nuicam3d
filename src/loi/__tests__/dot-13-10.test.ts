@@ -73,7 +73,7 @@ describe('ghi nhớ vị trí', () => {
     expect(v!.xoay).toBeCloseTo(2 * Math.PI - 4, 2);
   });
 
-  it('dữ liệu hỏng / bị sửa tay: toạ độ sai thì bỏ cả bản ghi, phần còn lại sai thì về mặc định', () => {
+  it('dữ liệu hỏng / bị sửa tay: tọa độ sai thì bỏ cả bản ghi, phần còn lại sai thì về mặc định', () => {
     for (const tho of ['', 'x', 'null', '[]', '{"x":"1","z":2}', '{"x":1}', '{"x":1e9,"z":0}', '{"x":null,"z":0}']) {
       expect(docViTri(khoGia({ [KHOA_VI_TRI]: tho }))).toBeNull();
     }
@@ -83,7 +83,7 @@ describe('ghi nhớ vị trí', () => {
     expect(docViTri({ getItem: () => { throw new Error('rieng tu'); } })).toBeNull();
   });
 
-  it('không ghi toạ độ không hữu hạn', () => {
+  it('không ghi tọa độ không hữu hạn', () => {
     const kho = khoGia();
     luuViTri(kho, { x: Number.NaN, z: 0, huong: 0, xoay: 0, phuongTien: 'di-bo', camera: 'thu-ba' });
     expect(kho.m.size).toBe(0);
@@ -113,7 +113,7 @@ describe('điểm vào', () => {
   it('tìm trụ sở UBND theo tên: có dấu / không dấu / viết đầy đủ; ưu tiên "xã Núi Cấm", không khớp nhầm', () => {
     const ds = (...ten: string[]) => ten.map((t) => ({ ten: t }));
     expect(timTruSo(ds('Chùa Vạn Linh', 'UBND xã Núi Cấm', 'KDL Lâm Viên Núi Cấm'))?.ten).toBe('UBND xã Núi Cấm');
-    expect(timTruSo(ds('Uỷ ban nhân dân xã Núi Cấm'))?.ten).toBe('Uỷ ban nhân dân xã Núi Cấm');
+    expect(timTruSo(ds('Ủy ban nhân dân xã Núi Cấm'))?.ten).toBe('Ủy ban nhân dân xã Núi Cấm');
     expect(timTruSo(ds('Ủy ban nhân dân xã Núi Cấm'))?.ten).toBe('Ủy ban nhân dân xã Núi Cấm');
     expect(timTruSo(ds('Bộ phận Một cửa - UBND xã Núi Cấm', 'Ban ấp Vồ Đầu (UBND)', 'UBND xã Núi Cấm'))?.ten).toBe('UBND xã Núi Cấm');
     expect(timTruSo(ds('Chùa Phật Lớn', 'Clubnd', 'Vồ Bồ Hong'))).toBeNull();
@@ -226,7 +226,7 @@ describe('Phase 3 - nhân vật: khung xương khớp lưới, trang phục Khme
     expect(mauXaRong('đỏ')).toBe(mauQuan('khmer'));
   });
 
-  it('người tự động: khoảng một phần năm mặc trang phục Khmer; tỉ lệ cộng lại đúng 1; chuẩn hoá nhận bộ mới', async () => {
+  it('người tự động: khoảng một phần năm mặc trang phục Khmer; tỉ lệ cộng lại đúng 1; chuẩn hóa nhận bộ mới', async () => {
     const { TI_LE_TRANG_PHUC, trangPhucTuDong, chuanHoa, NHAN_TRANG_PHUC } = await import('../nhan-vat');
     expect(TI_LE_TRANG_PHUC.reduce((s, [, tl]) => s + tl, 0)).toBeCloseTo(1, 9);
     const dem = new Map<string, number>();
@@ -235,7 +235,7 @@ describe('Phase 3 - nhân vật: khung xương khớp lưới, trang phục Khme
     expect([...dem.keys()].sort()).toEqual(Object.keys(NHAN_TRANG_PHUC).sort());
     expect(trangPhucTuDong(0.999999)).toBe('khmer');
     expect(chuanHoa({ trangPhuc: 'khmer' }).trangPhuc).toBe('khmer');
-    expect(NHAN_TRANG_PHUC.khmer).toContain('minh hoạ');
+    expect(NHAN_TRANG_PHUC.khmer).toContain('minh họa');
   });
 
   it('cử chỉ nào cũng có thời lượng', async () => {
@@ -440,7 +440,7 @@ describe('Phase 5 - đám đông: gặp nhau thì chào, xe tới thì giật m�
     expect(n.x).toBeLessThanOrEqual(0.51);
   });
 
-  it('ngân sách theo mức đồ hoạ: Thấp không có ai; mô hình thật luôn ít hơn nhiều so với tổng số người', async () => {
+  it('ngân sách theo mức đồ họa: Thấp không có ai; mô hình thật luôn ít hơn nhiều so với tổng số người', async () => {
     const { NGAN_SACH_NGUOI, TAM_THAT, cuChiGapNhau } = await import('../dam-dong');
     expect(NGAN_SACH_NGUOI.thap).toEqual({ nguoi: 0, that: 0, xe: 0 });
     expect(NGAN_SACH_NGUOI.cao.nguoi).toBeGreaterThan(NGAN_SACH_NGUOI.vua.nguoi);
@@ -529,7 +529,8 @@ describe('Phase 7 - giao diện: menu thả xuống, biểu tượng nội tuy�
 
   it('HTML: mọi nút nổi mang biểu tượng SVG NỘI TUYẾN (không tải ngoài) và nhãn chữ; ba nút menu nằm trong khung định vị', () => {
     const html = readFileSync('tham-quan.html', 'utf8');
-    for (const id of ['ve', 'mo-dich-chuyen', 'mo-cai-dat', 'mo-nhan-vat', 'chup-anh', 'doi-che-do', 'xuong-xe', 'doi-xe', 'doi-camera', 'doi-thoi-tiet', 'an-giao-dien', 'tour']) {
+    // Đợt 9 Q1 (Z17): nút Thoát chuyển vào hộp Cài đặt (dot-9-q1.test.ts).
+    for (const id of ['mo-dich-chuyen', 'mo-cai-dat', 'mo-nhan-vat', 'chup-anh', 'doi-che-do', 'xuong-xe', 'doi-xe', 'doi-camera', 'doi-thoi-tiet', 'an-giao-dien', 'tour']) {
       const the = html.match(new RegExp(`<(a|button)[^>]*id="${id}"[^>]*>(.*?)</(a|button)>`));
       expect(the, id).toBeTruthy();
       expect(the![2], id).toMatch(/^<svg class="bt[^"]*"[^>]*aria-hidden="true"[^>]*>.*<\/svg><span class="nhan">[^<]+<\/span>$/);

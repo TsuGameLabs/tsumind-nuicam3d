@@ -13,7 +13,7 @@ describe('định danh đối tượng sinh', () => {
     expect(new Set(idD).size).toBe(idD.length);
     expect(maNha(NHA[0])).toBe(maNha(JSON.parse(JSON.stringify(NHA[0]))));
   });
-  it('khoá ô 256 m (cả toạ độ âm)', () => {
+  it('khóa ô 256 m (cả tọa độ âm)', () => {
     expect(khoaO(10, 300)).toBe('0_1');
     expect(khoaO(-1, -257)).toBe('-1_-2');
   });

@@ -31,7 +31,7 @@ const moStudio = async (khung = { width: 1280, height: 800 }) => {
 };
 const tam = async (p) => p.$eval('#khung canvas.ve', (c) => { const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; });
 const trangThai = (p) => p.evaluate(() => { const s = window.__studio; return { x: s.quyDao.target.x, z: s.quyDao.target.z, az: s.quyDao.getAzimuthalAngle(), kc: s.may.position.distanceTo(s.quyDao.target) }; });
-/** Chờ camera ĐỨNG YÊN (máy không card đồ hoạ 1-3 khung/giây: hoạt ảnh bay 0,6 giây có thể mất vài giây đồng hồ thật). */
+/** Chờ camera ĐỨNG YÊN (máy không card đồ họa 1-3 khung/giây: hoạt ảnh bay 0,6 giây có thể mất vài giây đồng hồ thật). */
 const choYen = async (p) => {
   // Ba lần đọc liên tiếp KHÔNG đổi, cách 700 ms: máy 1-3 khung/giây có thể giữ nguyên một khung qua 400 ms dù camera còn đang bay.
   let truoc = ''; let giong = 0;

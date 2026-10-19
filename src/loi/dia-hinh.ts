@@ -2,7 +2,7 @@
  * LƯỚI ĐỘ CAO của xã (sinh bởi `tools/geo/dung-dia-hinh.mjs`) - phần THUẦN, không three.js, không DOM: dùng chung cho
  * dựng lưới hiển thị, vật lý và test.
  *
- * Toạ độ CẢNH: 1 đơn vị = 1 mét, gốc tại tâm xã, X = đông, Z = NAM, Y = độ cao. Hàng 0 của lưới là mép BẮC (z nhỏ nhất).
+ * Tọa độ CẢNH: 1 đơn vị = 1 mét, gốc tại tâm xã, X = đông, Z = NAM, Y = độ cao. Hàng 0 của lưới là mép BẮC (z nhỏ nhất).
  */
 export interface MoTaDiaHinh {
   cot: number;
@@ -15,7 +15,7 @@ export interface MoTaDiaHinh {
   caoMin: number;
   caoMax: number;
   nguon: string;
-  /** Gốc cảnh (0, 0) trong UTM 48N - để đổi kinh/vĩ độ từ máy chủ về toạ độ cảnh. */
+  /** Gốc cảnh (0, 0) trong UTM 48N - để đổi kinh/vĩ độ từ máy chủ về tọa độ cảnh. */
   gocUtm: { e: number; n: number; epsg: number };
 }
 

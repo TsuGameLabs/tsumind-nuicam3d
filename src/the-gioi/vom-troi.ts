@@ -1,6 +1,6 @@
 /**
  * VÒM TRỜI (đợt 8 P5, Y19): một mặt cầu quanh camera vẽ bằng shader - chuyển màu thiên đỉnh -> chân trời (chân trời = màu sương mù
- * để địa hình xa hoà vào trời), MÂY trôi (fbm, độ phủ / độ tối theo thời tiết), mặt trời + quầng + CHÓI khi nắng gắt, đêm: SAO lấp
+ * để địa hình xa hòa vào trời), MÂY trôi (fbm, độ phủ / độ tối theo thời tiết), mặt trời + quầng + CHÓI khi nắng gắt, đêm: SAO lấp
  * lánh + dải NGÂN HÀ + TRĂNG có pha theo ngày thật, CẦU VỒNG sau mưa (đối diện mặt trời, 40-42 độ). Số liệu: `loi/bau-troi.ts`.
  * Nạp TRỄ (`import()`); chưa nạp xong thì trời vẫn là màu nền + đĩa mặt trời / sao cũ (`mat-troi.ts`).
  */

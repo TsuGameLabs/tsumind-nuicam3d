@@ -34,25 +34,26 @@ describe('Đợt 8 P1 - bong bóng câu chào', () => {
   it('phòng chơi nhận mã kiểu `b`, máy cũ không gửi vẫn hợp lệ, mã sai bị bỏ', () => {
     expect(kiemTin(JSON.stringify({ t: 'cau', i: 2, b: 13 }))).toEqual({ t: 'cau', i: 2, b: 13 });
     expect(kiemTin(JSON.stringify({ t: 'cau', i: 2 }))).toEqual({ t: 'cau', i: 2 });
-    expect(kiemTin(JSON.stringify({ t: 'cau', i: 2, b: 500 }))).toEqual({ t: 'cau', i: 2 });
+    // Đợt 9 Q1 (Z22): mã có số giây hiện (500 = 5 giây, kiểu / màu mặc định) hợp lệ; quá 1099 bị bỏ.
+    expect(kiemTin(JSON.stringify({ t: 'cau', i: 2, b: 500 }))).toEqual({ t: 'cau', i: 2, b: 500 });
+    expect(kiemTin(JSON.stringify({ t: 'cau', i: 2, b: 2000 }))).toEqual({ t: 'cau', i: 2 });
   });
   it('modal Nhân vật có thẻ "Câu chào"; dòng chú thích bộ toàn thân đã bỏ', () => {
     expect(THE_NV).toContain('cau-chao');
     expect(html).toContain('data-the="cau-chao"');
-    expect(html).not.toContain('Bộ toàn thân (áo dài, Khmer) khoá ô áo và quần');
+    expect(html).not.toContain('Bộ toàn thân (áo dài, Khmer) khóa ô áo và quần');
   });
   it('chọn câu chào hiện bong bóng của chính mình ngay (không chờ phòng)', () => {
     const m = readFileSync('src/main.ts', 'utf8');
-    expect(m).toContain('nhieuNguoi.noiCau(Number(ma), maBong(dangBong));');
+    expect(m).toContain('nhieuNguoi.noiCau(Number(ma), maBong(dangBong, giayBong));');
     expect(m).toContain('const s = veBongBong(chu, dangBong);');
   });
 });
 
 describe('Đợt 8 P1 - giao diện trò chơi', () => {
-  it('nhãn BẢN THỬ KỸ THUẬT: góc dưới phải, xám mờ, không nền / viền', () => {
+  it('nhãn BẢN THỬ KỸ THUẬT: xám mờ, không nền / viền (đợt 9 Q1 dời xuống GIỮA DƯỚI - xem dot-9-q1.test.ts)', () => {
     expect(html).not.toContain('(đang phát triển)');
-    const r = css.slice(css.lastIndexOf('\n#nhan-thu {') + 1);
-    expect(r).toMatch(/^#nhan-thu \{[^}]*right:[^}]*bottom:[^}]*background: none !important;[^}]*border: 0;[^}]*color: rgb\(203 213 225 \/ 0\.42\)/);
+    expect(css).toMatch(/\n#nhan-thu \{[^}]*background: none !important;[^}]*border: 0;[^}]*color: rgb\(203 213 225 \/ 0\.42\)/);
     expect(TU_DIEN_EN['BẢN THỬ KỸ THUẬT']).toBe('TECHNICAL PREVIEW');
   });
   it('tên địa danh giữa phía trên, nút "Xem chi tiết" mở hộp nổi có nút Đóng', () => {

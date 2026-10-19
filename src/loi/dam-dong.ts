@@ -123,7 +123,7 @@ export const xuLyGapNhau = (ds: NguoiTuDong[], ngauNhien: () => number): number 
   return so;
 };
 
-/** Số người tự động và số mô hình thật (có khung xương) được hiện cùng lúc theo mức đồ hoạ - mô hình thật ~11 nghìn tam giác mỗi người. */
+/** Số người tự động và số mô hình thật (có khung xương) được hiện cùng lúc theo mức đồ họa - mô hình thật ~11 nghìn tam giác mỗi người. */
 export const NGAN_SACH_NGUOI = { thap: { nguoi: 0, that: 0, xe: 0 }, vua: { nguoi: 80, that: 5, xe: 18 }, cao: { nguoi: 140, that: 9, xe: 30 } } as const;
 /** Tầm đổi sang mô hình thật / trả về hình khối (mét) - hai ngưỡng lệch nhau để người đứng ở ranh không nhấp nháy. */
 export const TAM_THAT = { vao: 55, ra: 75 } as const;

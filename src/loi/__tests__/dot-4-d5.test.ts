@@ -43,7 +43,7 @@ describe('quy trình - ba luật cứng', () => {
     expect(conHieuLuc(LUAT.get('cu')!, '2024-12-31')).toBe(true);
     expect(conHieuLuc(LUAT.get('cu')!, '2025-01-01')).toBe(false);
   });
-  it('trả lại -> về soạn, tăng phiên bản, xoá người duyệt; gỡ bản đang xuất bản', () => {
+  it('trả lại -> về soạn, tăng phiên bản, xóa người duyệt; gỡ bản đang xuất bản', () => {
     const r = buoc(bg(), ['gui', AN], ['duyet', BINH], ['tra-lai', XB]);
     expect(r.ok && [r.bg.trangThai, r.bg.phienBan, r.bg.nguoiDuyet]).toEqual(['soan', 2, null]);
     const g = buoc(bg(), ['gui', AN], ['duyet', BINH], ['xuat-ban', XB], ['go', XB]);

@@ -351,7 +351,7 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 
 /* ---- DOT 3 Phase 12: hoi thoai CSKV, Checkin (loe trang + anh bay vao Album), Album. */
 #lop-giao-dien #hoi-dap-npc { pointer-events: auto; }
-#hoi-dap-npc { box-sizing: border-box; width: min(28rem, 100%); padding: 0.7rem 0.9rem; border-radius: var(--bo); background: rgb(15 23 42 / 0.92); box-shadow: var(--bong), var(--vien-sang); border-left: 4px solid #facc15; }
+#hoi-dap-npc { box-sizing: border-box; width: min(28rem, 100%); padding: 0.7rem 0.9rem; border-radius: var(--bo); background: rgb(15 23 42 / 0.92); box-shadow: var(--bong), var(--vien-sang); }
 #hoi-thoai p { margin: 0 0 0.35rem; }
 .hoi-thoai-ten { font-weight: 700; color: #facc15; font-size: var(--co-nho); }
 #loe { position: absolute; inset: 0; z-index: 25; background: #fff; pointer-events: none; animation: loe 0.5s ease-out forwards; }
@@ -503,7 +503,7 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 
 /* ---- Đợt 5 P6-P7: khung hội thoại CSKV có nền / viền / bóng; bảng địa danh lên cột giữa ở màn hẹp; hộp xem ảnh Album. */
 #lop-giao-dien #hoi-thoai { pointer-events: auto; }
-#hoi-thoai { box-sizing: border-box; width: min(28rem, 100%); padding: 0.7rem 0.9rem 0.55rem; border-radius: var(--bo); background: rgb(15 23 42 / 0.92); color: var(--chu); border: 1px solid rgb(250 204 21 / 0.55); border-left: 4px solid #facc15; box-shadow: var(--bong), var(--vien-sang); }
+#hoi-thoai { box-sizing: border-box; width: min(28rem, 100%); padding: 0.7rem 0.9rem 0.55rem; border-radius: var(--bo); background: rgb(15 23 42 / 0.92); color: var(--chu); border: 1px solid rgb(250 204 21 / 0.55); box-shadow: var(--bong), var(--vien-sang); }
 #hoi-thoai #hoi-thoai-chu { line-height: 1.45; }
 #hoi-thoai .hang-nut { margin: 0.3rem 0 0 !important; display: flex; gap: 0.4rem; justify-content: flex-end; }
 #cot-giua > #dia-danh { width: min(24rem, 100%); max-height: min(46vh, 22rem); z-index: 3; }
@@ -610,9 +610,8 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 #nhac-vp { border-radius: 14px; background: linear-gradient(180deg, rgb(153 27 27 / 0.94), rgb(110 20 20 / 0.94)); box-shadow: 0 12px 30px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.12); }
 
 /* ---- Hoi thoai NPC (canh sat khu vuc...): the ten dang ruy-bang noi tren khung, khung kinh toi + hoa van, vien vang, bong. */
-#hoi-thoai, #hoi-dap-npc { position: relative; border: 1px solid var(--vien-hop); border-left: 0; border-radius: 14px; background: var(--hoa-van) 0 0 / 44px, var(--nen-hop); box-shadow: var(--bong-hop); }
-#hoi-thoai::before, #hoi-dap-npc::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 4px; border-radius: 0 4px 4px 0; background: linear-gradient(180deg, var(--vang-nhat), var(--vang-dam)); box-shadow: 0 0 10px rgb(242 184 75 / 0.5); }
-#hoi-thoai { margin-top: 0.9rem; padding: 1rem 1rem 0.6rem 1.1rem; animation: hop-mo 0.25s var(--ra); }
+#hoi-thoai, #hoi-dap-npc { position: relative; border: 1px solid var(--vien-hop); border-radius: 14px; background: var(--hoa-van) 0 0 / 44px, var(--nen-hop); box-shadow: var(--bong-hop); }
+#hoi-thoai { margin-top: 0.9rem; padding: 1rem 1rem 0.6rem; animation: hop-mo 0.25s var(--ra); }
 #hoi-thoai .hoi-thoai-ten { position: absolute; left: 0.9rem; top: 0; transform: translateY(-55%); margin: 0; padding: 0.18rem 0.75rem 0.2rem; border: 1px solid rgb(253 230 138 / 0.75); border-radius: 999px; background: linear-gradient(180deg, #f8d27a, #c98a22); color: #1f1503; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.03em; box-shadow: 0 3px 10px rgb(0 0 0 / 0.4); }
 #hoi-thoai #hoi-thoai-chu { font-size: 0.98rem; color: #f1f5f9; }
 #hoi-dap-npc .ht-chon button, #hoi-dap-npc .ht-than > button { border-color: rgb(242 184 75 / 0.3); background: rgb(255 255 255 / 0.04); transition: background 0.15s, border-color 0.15s, transform 0.12s var(--ra); }
@@ -680,3 +679,154 @@ html.giam-hu dialog::backdrop, html.giam-hu .nut, html.giam-hu #dd-xem { backdro
 #mui-ten-dap { position: absolute; left: 0; top: 0; width: 2.4rem; height: 2.4rem; margin: -1.2rem 0 0 -1.2rem; pointer-events: none; z-index: 5; filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.6)); }
 #mui-ten-dap[hidden] { display: none; }
 #mui-ten-dap svg { width: 100%; height: 100%; fill: #38bdf8; stroke: #0c4a6e; stroke-width: 2; }
+
+/*
+ * ==== ĐỢT 9 Q1 (19/10/2026): GIAO DIỆN TRÒ CHƠI C - Z14 bỏ viền trái (đã gỡ ở trên), Z15 tên địa danh, Z16 HUD + biểu tượng nút cảm
+ * ứng có hoạt ảnh + dấu khóa chạy chỉnh được, Z17 nút Thoát trong Cài đặt, Z32 màn tải, Z33 nút Dừng tham quan, Z34 nhãn bản thử,
+ * Z35 chế độ gom nút, Z36 nút "Xem chi tiết".
+ */
+
+/* ---- Z15: tên địa danh ĐỌC ĐƯỢC TRÊN MỌI NỀN - chữ trắng viền tối (tám hướng bóng 1 px) + quầng tối mềm phía sau; mở TỪ TÂM ra. */
+#dia-danh h2 { position: relative; isolation: isolate; padding: 0.15rem 0.9rem 0.35rem; animation: none;
+  text-shadow: 1px 0 0 #0b1220, -1px 0 0 #0b1220, 0 1px 0 #0b1220, 0 -1px 0 #0b1220, 1px 1px 0 #0b1220, -1px -1px 0 #0b1220, 1px -1px 0 #0b1220, -1px 1px 0 #0b1220, 0 2px 6px rgb(0 0 0 / 0.85), 0 0 22px rgb(0 0 0 / 0.55); }
+#dia-danh h2::before { content: ""; position: absolute; z-index: -1; inset: -0.55em -1.4em; background: radial-gradient(closest-side, rgb(8 12 22 / 0.58), rgb(8 12 22 / 0.3) 60%, transparent); pointer-events: none; }
+/* Gạch hoa văn dưới tên: vàng, đậm ở giữa nhạt dần hai đầu - kéo ra từ tâm cùng chữ. */
+#dia-danh h2::after { content: ""; position: absolute; left: 8%; right: 8%; bottom: 0; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--vang) 30%, var(--vang-nhat) 50%, var(--vang) 70%, transparent); box-shadow: 0 0 8px rgb(242 184 75 / 0.6); }
+#dia-danh.mo-ten h2 { animation: ten-mo-tam 0.6s var(--ra) backwards; }
+#dia-danh.mo-ten h2::after { animation: gach-mo-tam 0.75s var(--ra) both; }
+#dia-danh.mo-ten #dd-xem { animation: hien-ten 0.5s 0.25s var(--ra) both; }
+/* Khung đầu đã thấy một khe chữ ở giữa (inset 46%) - đồng hồ hoạt ảnh đứng thì main.ts gỡ `.mo-ten` sau 0,9 giây. */
+@keyframes ten-mo-tam { from { clip-path: inset(-40% 46% -40% 46%); } to { clip-path: inset(-40% -10% -40% -10%); } }
+@keyframes gach-mo-tam { from { transform: scaleX(0.08); opacity: 0.6; } to { transform: none; opacity: 1; } }
+/* ---- Z36: nút "Xem chi tiết" cùng nền kính tối + viền vàng như các hộp / nút khác (trước là nền gần trong suốt). */
+#dd-xem { background: var(--nen-hop); border-color: var(--vien-hop); box-shadow: var(--bong), inset 0 1px 0 rgb(255 255 255 / 0.07); color: var(--vang-nhat); }
+#dd-xem:hover { background: linear-gradient(180deg, rgb(242 184 75 / 0.3), rgb(183 121 31 / 0.35)); }
+#dd-chi-tiet { background: var(--khung-goc), var(--hoa-van) 0 0 / 44px, var(--nen-hop); }
+
+/* ---- Z16: HUD kiểu trò chơi - hai ô nhỏ (FPS có đèn màu theo độ mượt, độ cao có biểu tượng núi). */
+#hud { display: flex; gap: 0.3rem; padding: 0; background: none; border: 0; }
+#hud .hud-o { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.55rem; border-radius: 999px; background: var(--kinh); border: 1px solid rgb(248 250 252 / 0.1); box-shadow: 0 2px 8px rgb(0 0 0 / 0.25); font: 600 0.74rem/1.2 system-ui, sans-serif; letter-spacing: 0.02em; }
+#hud .hud-so { font: 800 0.8rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; color: #fff; }
+#hud .hud-dv { color: var(--chu-phu); font-size: 0.66rem; }
+#hud .hud-den { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+#hud .hud-fps[data-muc="vua"] .hud-den { background: #facc15; box-shadow: 0 0 6px #facc15; }
+#hud .hud-fps[data-muc="kem"] .hud-den { background: #f87171; box-shadow: 0 0 6px #f87171; }
+#hud .hud-cao .bt { width: 0.95rem; height: 0.95rem; color: var(--vang-nhat); }
+#vung.gon #hud .hud-o { padding: 0.15rem 0.45rem; }
+
+/* ---- Z16: biểu tượng nút cảm ứng (`giao-dien/bieu-tuong.ts`) + hoạt ảnh khi chạm (`.an` / `.dang-giu`). */
+[data-nut] .bt-nut { display: block; margin: 0 auto; width: 1.65rem; height: 1.65rem; stroke-width: 1.9; overflow: visible; }
+[data-nut] .nhan-nut { display: block; margin-top: 0.12rem; font-size: 0.6rem; line-height: 1.05; font-weight: 700; letter-spacing: 0.01em; }
+#vung.cham.dang-lai [data-nut="chay"] .nhan-nut { font-size: 0.56rem; }
+#vung.cham.dang-lai.lai-nut [data-nut="coi"] .nhan-nut { display: none; }
+#ban-lai .ban-lai-phai button { flex-direction: column; gap: 0.15rem; font-size: 0.66rem; }
+#ban-lai .ban-lai-phai .bt-nut { width: 1.7rem; height: 1.7rem; overflow: visible; }
+#ban-lai .ban-lai-phai .tang-toc .bt-nut { width: 1.35rem; height: 1.35rem; }
+#ban-lai .ban-lai-phai .nhan-nut { display: block; }
+.bt-nut * { transform-box: fill-box; transform-origin: center; }
+[data-nut].an, [data-lai].dang-giu { transform: scale(0.94); }
+[data-nut] { transition: transform 0.1s var(--ra), background 0.12s; }
+[data-nut].an { background: linear-gradient(180deg, rgb(242 184 75 / 0.55), rgb(183 121 31 / 0.6)) !important; box-shadow: 0 0 14px rgb(242 184 75 / 0.55); }
+/* Chạy: chân đánh nhịp, người nhún; chạy nhanh thêm vệt gió. */
+[data-viec="chay"].an .chan, [data-viec="chay-nhanh"].an .chan { animation: bt-chan 0.32s ease-in-out infinite alternate; transform-origin: 30% 0; }
+[data-viec="chay"].an .bt-nut, [data-viec="chay-nhanh"].an .bt-nut { animation: bt-nhun 0.32s ease-in-out infinite alternate; }
+.bt-nut .vet { opacity: 0.7; }
+[data-viec="chay-nhanh"].an .vet { animation: bt-vet 0.4s linear infinite; }
+/* Nhảy: người bật lên, mặt đất đứng yên. */
+[data-viec="nhay"].an .nguoi { animation: bt-bat 0.45s cubic-bezier(.3, .7, .4, 1) infinite; }
+/* Còi: loa rung, sóng âm tỏa ra. */
+.bt-nut .song { opacity: 0.45; }
+[data-nut="coi"].an .song { animation: bt-song 0.5s ease-out infinite; transform-origin: 0 50%; }
+[data-nut="coi"].an .loa { animation: bt-rung 0.12s linear infinite; }
+/* Đèn: tia theo chế độ - tắt (gạch chéo, không tia), cos (tia chúi xuống), pha (tia thẳng, sáng xanh). */
+.bt-nut .tia, .bt-nut .gach { display: none; }
+[data-viec="den"][data-den="tat"] .gach { display: inline; opacity: 0.8; }
+[data-viec="den"][data-den="cos"] .tia-cos { display: inline; color: #86efac; stroke: #86efac; }
+[data-viec="den"][data-den="pha"] .tia-pha { display: inline; stroke: #93c5fd; }
+[data-viec="den"][data-den="pha"] .bong-den { fill: rgb(147 197 253 / 0.35); }
+[data-viec="den"][data-den="cos"] .bong-den { fill: rgb(134 239 172 / 0.3); }
+[data-viec="den"].an .tia { animation: bt-chop 0.35s ease-out; }
+/* Tăng tốc: hai mũi tên lao tới. */
+[data-viec="tang-toc"].an .mui-1, [data-lai="tang-toc"].dang-giu .mui-1 { animation: bt-lao 0.45s ease-in infinite; }
+[data-viec="tang-toc"].an .mui-2, [data-lai="tang-toc"].dang-giu .mui-2 { animation: bt-lao 0.45s 0.15s ease-in infinite; }
+/* Thả dù: dù đung đưa; Đáp đất: mũi tên lao xuống mặt đất. */
+[data-viec="tha-du"] .du { transform-origin: 50% 0; }
+[data-viec="tha-du"].an .du { animation: bt-dua 0.6s ease-in-out infinite alternate; }
+[data-viec="dap-dat"].an .mui { animation: bt-roi 0.45s ease-in infinite; }
+/* Chân ga / phanh: bàn đạp NHẤN XUỐNG khi giữ. */
+[data-lai="ga"] .ban-dap, [data-lai="phanh"] .ban-dap { transition: transform 0.08s; transform-origin: 50% 100%; }
+[data-lai="ga"].dang-giu .ban-dap, [data-lai="phanh"].dang-giu .ban-dap { transform: perspective(40px) rotateX(28deg) scaleY(0.88); }
+[data-lai="ga"].dang-giu { box-shadow: 0 0 14px rgb(34 197 94 / 0.6); }
+[data-lai="phanh"].dang-giu { box-shadow: 0 0 14px rgb(239 68 68 / 0.6); }
+@keyframes bt-chan { to { transform: rotate(-16deg); } }
+@keyframes bt-nhun { to { transform: translateY(-1.5px); } }
+@keyframes bt-vet { from { transform: translateX(3px); opacity: 0.9; } to { transform: translateX(-3px); opacity: 0; } }
+@keyframes bt-bat { 0%, 100% { transform: none; } 45% { transform: translateY(-4px); } }
+@keyframes bt-song { from { opacity: 0.95; transform: scale(0.85); } to { opacity: 0; transform: scale(1.3); } }
+@keyframes bt-rung { 0%, 100% { transform: none; } 25% { transform: translateX(-0.6px) rotate(-4deg); } 75% { transform: translateX(0.6px) rotate(4deg); } }
+@keyframes bt-chop { from { opacity: 0.2; } 40% { opacity: 1; filter: drop-shadow(0 0 3px currentColor); } }
+@keyframes bt-lao { from { transform: translateX(-3px); opacity: 0.35; } 60% { opacity: 1; } to { transform: translateX(3px); opacity: 0.2; } }
+@keyframes bt-dua { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+@keyframes bt-roi { from { transform: translateY(-4px); opacity: 0.4; } to { transform: translateY(3px); opacity: 1; } }
+
+/* ---- Z16: dấu khóa chạy - KHOẢNG CÁCH (bán kính cần, biến --khoa-kc) và CỠ (--khoa-co) do màn chỉnh nút đặt (mặc định 2,3 / 1).
+   Tâm dấu cách tâm cần kc * 3,75rem; dấu cao 2,1rem * co; đường chấm nối mép dưới dấu tới vành cần. */
+[data-can] { --khoa-kc: 2.3; --khoa-co: 1; }
+[data-can-khoa] { top: calc(3.75rem - var(--khoa-kc) * 3.75rem - 1.05rem * var(--khoa-co)); width: calc(2.1rem * var(--khoa-co)); height: calc(2.1rem * var(--khoa-co)); margin-left: calc(-1.05rem * var(--khoa-co)); }
+[data-can-khoa]::after { height: calc(var(--khoa-kc) * 3.75rem - 3.75rem - 1.05rem * var(--khoa-co)); }
+[data-can-khoa] .bt-nut { width: 62%; height: 62%; stroke-width: 2; }
+[data-can-khoa] .cang { transition: transform 0.18s var(--ra); }
+[data-can].khoa [data-can-khoa] .cang { transform: translateY(1.6px); }
+[data-can].sap-khoa [data-can-khoa] .bt-nut { animation: bt-rung 0.14s linear infinite; }
+#vung.chinh-nut [data-can-khoa] { opacity: 0.95; cursor: ns-resize; outline: 2px dashed rgb(250 204 21 / 0.8); outline-offset: 3px; }
+#chinh-nut-bang .cn-khoa { margin: 0.2rem 0 0; padding-top: 0.3rem; border-top: 1px solid rgb(242 184 75 / 0.25); }
+#chinh-nut-bang .cn-khoa .tam { margin-top: 0.2rem; }
+
+/* Mọi nút thanh trên / dưới: biểu tượng nảy nhẹ khi bấm (đúng lúc hành động xảy ra). */
+.nut .bt { transition: transform 0.12s var(--ra); }
+.nut:active .bt { transform: scale(0.82); }
+
+/* ---- Z17: Cài đặt - hàng chân: "Đóng" + "Thoát trò chơi" CĂN PHẢI cùng một hàng (Thoát không còn trên thanh nút). */
+#cai-dat .cd-chan { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; margin: 0.6rem 0 0; }
+#cai-dat .cd-chan .nut-chinh { margin: 0; }
+.nut-thoat { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.3rem; padding: 0.4rem 1rem; box-sizing: border-box; border: 1px solid rgb(254 202 202 / 0.55); border-radius: var(--bo-nho); background: linear-gradient(180deg, rgb(185 28 28 / 0.92), rgb(127 29 29 / 0.92)); color: #fff; font-weight: 600; text-decoration: none; box-shadow: 0 3px 0 rgb(69 10 10), 0 6px 14px rgb(0 0 0 / 0.35); transition: filter 0.12s, transform 0.12s var(--ra); }
+.nut-thoat:hover { filter: brightness(1.12); }
+.nut-thoat:active { transform: translateY(2px); }
+@container (max-height: 32rem) or (max-width: 34rem) {
+  #cai-dat .cd-chan { position: absolute; top: 0.55rem; right: 0.8rem; margin: 0; gap: 0.35rem; }
+  #cai-dat #dong-cai-dat, #cai-dat .cd-chan .nut-thoat { position: static; min-height: 2rem; padding: 0.25rem 0.75rem; }
+}
+
+/* ---- Z34: nhãn "BẢN THỬ KỸ THUẬT" GIỮA DƯỚI - đồng hồ tốc độ (khi lái) nằm ngay TRÊN nó. */
+#nhan-thu { right: auto; left: 50%; transform: translateX(-50%); bottom: calc(0.25rem + var(--at-duoi)); white-space: nowrap; }
+#vung.cham #nhan-thu { bottom: calc(0.1rem + var(--at-duoi)); }
+#dong-ho-toc { bottom: calc(1.15rem + var(--at-duoi)); }
+#vung.cham #dong-ho-toc { bottom: calc(0.85rem + var(--at-duoi)); }
+
+/* ---- Z33: đang tham quan tự động - nút "Dừng tham quan" LUÔN hiện, kể cả khi dải nút trái đang gom vào ≡. */
+#vung.lam-gon.dang-tour:not(.mo-trai) #thanh-duoi > .o-tour:not(#gon-trai) { display: flex !important; }
+#vung.lam-gon.dang-tour:not(.mo-trai) #thanh-duoi > .o-tour #tour-tien-do { display: none; }
+
+/* ---- Z35: chế độ gom nút - bản đồ nhỏ lên SÁT GÓC TRÊN PHẢI, ≡ phải nằm BÊN TRÁI bản đồ (hàng nút chừa đúng bề rộng bản đồ). */
+#vung { --rong-bd: 236px; }
+#vung.gon { --rong-bd: 150px; }
+#vung.thap { --rong-bd: 124px; }
+#vung.lam-gon #hang-nut { padding-right: calc(var(--rong-bd) + 0.4rem); }
+#vung.lam-gon #cot-phai { position: absolute; z-index: 2; top: calc(var(--cach) + var(--at-tren)); right: calc(var(--cach) + var(--at-phai)); }
+
+/* ---- Z32: màn tải - nền là ẢNH KẾT XUẤT TỪ CHÍNH TRÒ CHƠI (xoay vòng, mờ chồng, phóng chậm) + lớp tối để chữ đọc rõ; thanh tiến độ
+   có ÁNH SÁNG QUÉT liên tục. */
+#tai { overflow: hidden; }
+#tai .tai-nen { position: absolute; inset: 0; z-index: 0; background: center / cover no-repeat; opacity: 0; transition: opacity 1.2s ease; transform: scale(1.04); }
+#tai .tai-nen.hien { opacity: 1; animation: nen-troi 9s linear both; }
+@keyframes nen-troi { from { transform: scale(1.04); } to { transform: scale(1.12) translateY(-1%); } }
+#tai::after { content: ""; position: absolute; inset: 0; z-index: 1; background: radial-gradient(70% 60% at 50% 55%, rgb(2 6 23 / 0.35), rgb(2 6 23 / 0.78)); pointer-events: none; }
+#tai .tai-khoi { position: relative; z-index: 2; padding: 1.2rem 1.4rem 1rem; border-radius: 16px; background: rgb(8 13 24 / 0.42); box-shadow: 0 10px 40px rgb(0 0 0 / 0.4), inset 0 0 0 1px rgb(242 184 75 / 0.25); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+#tai-thanh { position: relative; height: 0.8rem; }
+#tai-ruot { position: relative; overflow: hidden; }
+#tai-ruot::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 45%; min-width: 3rem; background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.85) 50%, transparent); filter: blur(1px); animation: quet-sang 1.6s ease-in-out infinite; }
+#tai-thanh::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(100deg, transparent 0 40%, rgb(255 255 255 / 0.12) 50%, transparent 60% 100%) 0 0 / 250% 100%; animation: quet-ray 2.4s linear infinite; pointer-events: none; }
+@keyframes quet-sang { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
+@keyframes quet-ray { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+@media (prefers-reduced-motion: reduce) { #tai .tai-nen.hien { animation: none; } #tai-ruot::after, #tai-thanh::after { animation: none; display: none; } #dia-danh.mo-ten h2, #dia-danh.mo-ten h2::after { animation: none; } }
+html.giam-hu #tai .tai-khoi { backdrop-filter: none; -webkit-backdrop-filter: none; }

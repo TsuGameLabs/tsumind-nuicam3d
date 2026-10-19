@@ -1,6 +1,6 @@
 /**
  * MẢNH VỠ khi xe va chạm (đợt 8 P3, Y6): bể 64 mảnh dựng sẵn (một InstancedMesh), mỗi lần va bắn ra vài chục mảnh theo hướng xe
- * + toả ngang, rơi theo trọng lực, nảy một lần trên mặt đất rồi nằm yên 4 giây và biến mất. Không cấp phát trong vòng lặp.
+ * + tỏa ngang, rơi theo trọng lực, nảy một lần trên mặt đất rồi nằm yên 4 giây và biến mất. Không cấp phát trong vòng lặp.
  * Nạp trễ (`import()`) ở lần va đầu tiên.
  */
 import * as THREE from 'three';

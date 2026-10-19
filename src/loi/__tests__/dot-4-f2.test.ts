@@ -19,7 +19,7 @@ describe('đường camera', () => {
     expect(camTai('can-cau', 0, TAM, 0, [])!.vt.y - TAM.y).toBeCloseTo(1);
     expect(camTai('can-cau', 1, TAM, 0, [])!.vt.y - TAM.y).toBeCloseTo(27);
   });
-  it('dolly: đi qua đúng điểm khoá đầu / cuối; dưới 2 điểm hoặc theo trò chơi -> null', () => {
+  it('dolly: đi qua đúng điểm khóa đầu / cuối; dưới 2 điểm hoặc theo trò chơi -> null', () => {
     const d: DiemKhoa[] = [{ vt: [0, 10, 0], nhin: [0, 0, 10] }, { vt: [50, 20, 0], nhin: [50, 0, 10] }, { vt: [100, 10, 0], nhin: [100, 0, 10] }];
     expect(camTai('dolly', 0, TAM, 0, d)!.vt.toArray()).toEqual([0, 10, 0]);
     expect(camTai('dolly', 1, TAM, 0, d)!.vt.distanceTo(new THREE.Vector3(100, 10, 0))).toBeLessThan(1e-6);

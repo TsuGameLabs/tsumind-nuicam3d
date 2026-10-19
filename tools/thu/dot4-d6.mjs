@@ -1,6 +1,6 @@
 /**
  * ĐỢT 4 - PHASE D6: nhắc vi phạm trong trò chơi. Xe máy đặt trên vỉa hè đường tỉnh, hướng dọc đường, giữ ga -> thẻ "Xe đang chạy
- * trên vỉa hè"; đặt giữa làn, giữ ga vừa phải -> không nhắc; tắt tuỳ chọn -> không nhắc. Cách chạy: đầu tệp `chung.mjs`.
+ * trên vỉa hè"; đặt giữa làn, giữ ga vừa phải -> không nhắc; tắt tùy chọn -> không nhắc. Cách chạy: đầu tệp `chung.mjs`.
  */
 import { chay, kiem, moi, doLai, sanSang, ANH } from './chung.mjs';
 

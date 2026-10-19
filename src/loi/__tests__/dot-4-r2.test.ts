@@ -18,7 +18,7 @@ describe('manifest + tệp phát hành', () => {
     // Không còn tệp tên trần trong public/models.
     expect(readdirSync('public/models').filter((f) => f.endsWith('.glb') && !/\.[0-9a-f]{8}\.glb$/.test(f))).toEqual([]);
   });
-  it('tệp phát hành dùng Meshopt + lượng tử hoá; KHÔNG dùng KTX2 (bộ giải mã Basis cần eval - CSP chặn, trang treo trên production)', () => {
+  it('tệp phát hành dùng Meshopt + lượng tử hóa; KHÔNG dùng KTX2 (bộ giải mã Basis cần eval - CSP chặn, trang treo trên production)', () => {
     const doc = (p: string) => { const b = readFileSync(p); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()); };
     const nv = doc(`public${manifest.tep['nhan-vat-nu'].duong}`);
     expect(nv.extensionsRequired).toEqual(expect.arrayContaining(['EXT_meshopt_compression', 'KHR_mesh_quantization']));

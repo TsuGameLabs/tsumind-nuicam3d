@@ -26,6 +26,13 @@ export const THAM_SO: Record<MucDoHoa, ThamSoDoHoa> = {
   cao: { tiLeDiemAnh: 2, heSoLod: 1.7, tamNhin: 14000, tamNhan: 4000, tamCay: 1200 },
 };
 
+/**
+ * Đợt 9 Q1 (Z18): tên địa danh TRÊN KHÔNG (nhãn nổi trên cột mốc) - công tắc trong Cài đặt > Giao diện; đồ họa Thấp thì TỰ TẮT (máy
+ * yếu: mỗi nhãn là một lượt vẽ trong suốt không kiểm chiều sâu). Trả tầm hiện nhãn (mét, 0 = ẩn hết). THUẦN.
+ */
+export const tamNhanTrenKhong = (bat: boolean, muc: MucDoHoa): number => (bat && muc !== 'thap' ? THAM_SO[muc].tamNhan : 0);
+export const KHOA_TEN_TREN_KHONG = 'ban-do-3d.ten-tren-khong';
+
 export const NHAN_MUC: Record<LuaChon, string> = { 'tu-dong': 'Tự động', thap: 'Thấp', vua: 'Vừa', cao: 'Cao' };
 
 const THU_TU: MucDoHoa[] = ['thap', 'vua', 'cao'];

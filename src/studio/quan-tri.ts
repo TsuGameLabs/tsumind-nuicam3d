@@ -102,12 +102,12 @@ const veDiaDanh = async (khung: HTMLElement) => {
   const sua = coTheSua();
   khung.append(
     tao('div', { lop: 'hang' }, tao('h2', { textContent: `Địa danh (${ds.length})` }), sua ? nut('Thêm địa danh', () => moHop('Thêm địa danh', formDiaDanh(), async (f) => { await api('dia-danh', 'POST', docFormDiaDanh(f)); await veLai(); })) : null),
-    bang(['Tên', 'Loại', 'Toạ độ', 'Hiện', ''], ds.map((d) => [
+    bang(['Tên', 'Loại', 'Tọa độ', 'Hiện', ''], ds.map((d) => [
       d.ten, LOAI_DIA_DANH[d.loai] ?? d.loai, `${d.viDo.toFixed(5)}, ${d.kinhDo.toFixed(5)}`,
       tao('span', { lop: `nhan ${d.hienThi ? 'xanh' : ''}`, textContent: d.hienThi ? 'Hiện' : 'Ẩn' }),
       sua ? tao('div', { lop: 'hang' },
         nut('Sửa', () => moHop(`Sửa: ${d.ten}`, formDiaDanh(d), async (f) => { await api(`dia-danh/${encodeURIComponent(d.ma)}`, 'PUT', docFormDiaDanh(f)); await veLai(); })),
-        nut('Xoá', () => xacNhan(`Xoá địa danh "${d.ten}"? Trò chơi sẽ không còn hiện điểm này.`, async () => { await api(`dia-danh/${encodeURIComponent(d.ma)}`, 'DELETE', {}); await veLai(); }, 'Xoá'), 'nguy'),
+        nut('Xóa', () => xacNhan(`Xóa địa danh "${d.ten}"? Trò chơi sẽ không còn hiện điểm này.`, async () => { await api(`dia-danh/${encodeURIComponent(d.ma)}`, 'DELETE', {}); await veLai(); }, 'Xóa'), 'nguy'),
       ) : '',
     ])),
   );
@@ -143,7 +143,7 @@ const veDonVi = async (khung: HTMLElement) => {
       tao('span', { lop: `nhan ${d.hienThi ? 'xanh' : ''}`, textContent: d.hienThi ? 'Hiện' : 'Ẩn' }),
       sua ? tao('div', { lop: 'hang' },
         nut('Sửa', () => moHop(`Sửa: ${d.ten}`, formDonVi(d), async (f) => { await api(`don-vi/${encodeURIComponent(d.ma)}`, 'PUT', docFormDonVi(f)); await veLai(); })),
-        nut('Xoá', () => xacNhan(`Xoá đơn vị "${d.ten}" cùng danh sách nhân sự?`, async () => { await api(`don-vi/${encodeURIComponent(d.ma)}`, 'DELETE', {}); await veLai(); }, 'Xoá'), 'nguy'),
+        nut('Xóa', () => xacNhan(`Xóa đơn vị "${d.ten}" cùng danh sách nhân sự?`, async () => { await api(`don-vi/${encodeURIComponent(d.ma)}`, 'DELETE', {}); await veLai(); }, 'Xóa'), 'nguy'),
       ) : '',
     ])),
   );
@@ -211,7 +211,7 @@ const veTheGioi = async (khung: HTMLElement) => {
   const ds = await api<Array<{ bam: string; luc: string; nguoi: string; ghiChu: string | null; moiNhat: number; co: number }>>('the-gioi');
   khung.append(
     tao('h2', { textContent: 'Gói thế giới (World Editor)' }),
-    tao('p', { lop: 'tam', textContent: 'Soạn ở World Editor rồi bấm "Xuất bản" ở đó. Trò chơi đọc gói đang "Đang dùng" (bộ đệm tối đa 5 phút). Quay lại bản cũ = đánh dấu lại, không xoá gì.' }),
+    tao('p', { lop: 'tam', textContent: 'Soạn ở World Editor rồi bấm "Xuất bản" ở đó. Trò chơi đọc gói đang "Đang dùng" (bộ đệm tối đa 5 phút). Quay lại bản cũ = đánh dấu lại, không xóa gì.' }),
     tao('p', {}, tao('a', { lop: 'nut', href: '/studio.html', textContent: 'Mở World Editor' })),
     bang(['Xuất bản lúc (UTC)', 'Người', 'Ghi chú', 'Cỡ', ''], ds.map((g) => [
       g.luc, g.nguoi, g.ghiChu ?? '', `${Math.round(g.co / 1024)} kB`,
@@ -226,24 +226,24 @@ const veGiamSat = async (khung: HTMLElement) => {
     api<Array<{ thietBi: string; ten: string | null; soLuot: number; soNguoi: number; lanCuoi: string; lyDo: string; khoaDen: string | null; lyDoKhoa: string | null }>>('to-cao'),
     api<Array<{ id: number; thietBi: string; ten: string | null; noiDung: string; luc: string; trangThai: string; khoaDen: string | null; lyDoKhoa: string | null }>>('khang-nghi'),
   ]);
-  const khoa = (tb: string, ten: string | null) => moHop(`Khoá thiết bị: ${ten ?? tb}`, tao('div', {},
-    o('Số giờ khoá (1 - 8760)', 'gio', 24, { inputMode: 'numeric', required: true }), o('Lý do (người chơi nhìn thấy)', 'lyDo', '', { required: true, maxLength: 300 }),
-  ), async (f) => { await api(`thiet-bi/${encodeURIComponent(tb)}/khoa`, 'PUT', { gio: Number(gtForm(f, 'gio')), lyDo: gtForm(f, 'lyDo') }); await veLai(); }, 'Khoá');
-  const moKhoa = (tb: string) => xacNhan('Mở khoá thiết bị này ngay?', async () => { await api(`thiet-bi/${encodeURIComponent(tb)}/khoa`, 'PUT', { gio: 0 }); await veLai(); }, 'Mở khoá');
+  const khoa = (tb: string, ten: string | null) => moHop(`Khóa thiết bị: ${ten ?? tb}`, tao('div', {},
+    o('Số giờ khóa (1 - 8760)', 'gio', 24, { inputMode: 'numeric', required: true }), o('Lý do (người chơi nhìn thấy)', 'lyDo', '', { required: true, maxLength: 300 }),
+  ), async (f) => { await api(`thiet-bi/${encodeURIComponent(tb)}/khoa`, 'PUT', { gio: Number(gtForm(f, 'gio')), lyDo: gtForm(f, 'lyDo') }); await veLai(); }, 'Khóa');
+  const moKhoa = (tb: string) => xacNhan('Mở khóa thiết bị này ngay?', async () => { await api(`thiet-bi/${encodeURIComponent(tb)}/khoa`, 'PUT', { gio: 0 }); await veLai(); }, 'Mở khóa');
   khung.append(
     tao('h2', { textContent: 'Tố cáo 30 ngày qua' }),
     bang(['Thiết bị', 'Lượt / người tố', 'Lý do', 'Gần nhất (UTC)', 'Trạng thái', ''], tc.map((x) => [
       x.ten ?? x.thietBi, `${x.soLuot} / ${x.soNguoi}`, x.lyDo, x.lanCuoi,
-      x.khoaDen ? tao('span', { lop: 'nhan do', textContent: `Khoá tới ${x.khoaDen}` }) : 'Bình thường',
-      x.khoaDen ? nut('Mở khoá', () => moKhoa(x.thietBi)) : nut('Khoá', () => khoa(x.thietBi, x.ten), 'nguy'),
+      x.khoaDen ? tao('span', { lop: 'nhan do', textContent: `Khóa tới ${x.khoaDen}` }) : 'Bình thường',
+      x.khoaDen ? nut('Mở khóa', () => moKhoa(x.thietBi)) : nut('Khóa', () => khoa(x.thietBi, x.ten), 'nguy'),
     ])),
     tao('h2', { textContent: 'Kháng nghị' }),
-    bang(['Thiết bị', 'Nội dung', 'Lúc (UTC)', 'Khoá', 'Trạng thái', ''], kn.map((x) => [
+    bang(['Thiết bị', 'Nội dung', 'Lúc (UTC)', 'Khóa', 'Trạng thái', ''], kn.map((x) => [
       x.ten ?? x.thietBi, x.noiDung, x.luc, x.khoaDen ? `${x.khoaDen} - ${x.lyDoKhoa ?? ''}` : '-',
       x.trangThai === 'cho' ? 'Đang chờ' : x.trangThai === 'chap-nhan' ? 'Đã chấp nhận' : 'Đã bác',
       x.trangThai === 'cho' ? tao('div', { lop: 'hang' },
-        nut('Chấp nhận (gỡ khoá)', () => xacNhan('Chấp nhận kháng nghị và gỡ khoá thiết bị?', async () => { await api(`khang-nghi/${x.id}`, 'PUT', { trangThai: 'chap-nhan' }); await veLai(); })),
-        nut('Bác', () => xacNhan('Bác kháng nghị (thiết bị vẫn bị khoá tới hạn)?', async () => { await api(`khang-nghi/${x.id}`, 'PUT', { trangThai: 'bac' }); await veLai(); }), 'nguy'),
+        nut('Chấp nhận (gỡ khóa)', () => xacNhan('Chấp nhận kháng nghị và gỡ khóa thiết bị?', async () => { await api(`khang-nghi/${x.id}`, 'PUT', { trangThai: 'chap-nhan' }); await veLai(); })),
+        nut('Bác', () => xacNhan('Bác kháng nghị (thiết bị vẫn bị khóa tới hạn)?', async () => { await api(`khang-nghi/${x.id}`, 'PUT', { trangThai: 'bac' }); await veLai(); }), 'nguy'),
       ) : '',
     ])),
   );
@@ -264,8 +264,8 @@ const veBaoSai = async (khung: HTMLElement) => {
   ), async (f) => { await api(`bao-sai/${x.id}`, 'PUT', { trangThai: tt, ghiChu: gtForm(f, 'ghiChu') }); await veLai(); }, NHAN_TT_BS[tt]);
   khung.append(
     tao('div', { lop: 'hang' }, tao('h2', { textContent: 'Người chơi báo cảnh báo sai' }), loc),
-    tao('p', { lop: 'tam', textContent: 'Khi trò chơi nhắc vi phạm (lên vỉa hè, quá tốc độ, ngược chiều) mà người chơi thấy sai, họ bấm "Báo sai" và nhập lý do. Toạ độ x / z là toạ độ cảnh - mở World Editor, gõ vào ô tìm toạ độ để tới đúng chỗ rồi sửa đường / giới hạn tốc độ.' }),
-    bang(['#', 'Loại', 'Đường', 'Lý do', 'Toạ độ / tốc độ', 'Lúc (UTC)', 'Trạng thái', ''], ds.map((x) => [
+    tao('p', { lop: 'tam', textContent: 'Khi trò chơi nhắc vi phạm (lên vỉa hè, quá tốc độ, ngược chiều) mà người chơi thấy sai, họ bấm "Báo sai" và nhập lý do. Tọa độ x / z là tọa độ cảnh - mở World Editor, gõ vào ô tìm tọa độ để tới đúng chỗ rồi sửa đường / giới hạn tốc độ.' }),
+    bang(['#', 'Loại', 'Đường', 'Lý do', 'Tọa độ / tốc độ', 'Lúc (UTC)', 'Trạng thái', ''], ds.map((x) => [
       String(x.id), NHAN_LOAI_VP[x.loai] ?? x.loai, x.ten ?? '-', x.lyDo,
       `x ${Math.round(x.x)} z ${Math.round(x.z)}${x.tocDo !== null ? ` · ${x.tocDo}/${x.gioiHan ?? '?'} km/h` : ''}`, x.luc,
       `${NHAN_TT_BS[x.trangThai] ?? x.trangThai}${x.nguoiXuLy ? ` (${x.nguoiXuLy})` : ''}${x.ghiChu ? ` - ${x.ghiChu}` : ''}`,
@@ -286,7 +286,7 @@ const veNhatKy = async (khung: HTMLElement) => {
     vung0.replaceChildren(bang(['Lúc (UTC)', 'Người', 'Hành động', 'Đối tượng', 'Chi tiết'], ds.map((x) => [x.luc, x.nguoi, x.hanhDong, x.doiTuong ?? '', tao('pre', { textContent: x.chiTiet ?? '' })])));
     them.replaceChildren(moi.length === 100 ? nut('Xem cũ hơn', () => { void nap(); }) : tao('span', { lop: 'tam', textContent: 'Hết nhật ký.' }));
   };
-  khung.append(tao('h2', { textContent: 'Nhật ký quản trị (chỉ thêm, không sửa / xoá được)' }), vung0, them);
+  khung.append(tao('h2', { textContent: 'Nhật ký quản trị (chỉ thêm, không sửa / xóa được)' }), vung0, them);
   await nap();
 };
 

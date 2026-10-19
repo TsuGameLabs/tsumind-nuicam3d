@@ -21,7 +21,7 @@ export const docBaoSai = (b: Record<string, unknown>): BaoSai | string => {
   if (lyDo.length < 5) return 'Hãy viết lý do ít nhất 5 chữ.';
   const so = (v: unknown, tran: number) => (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= tran ? v : null);
   const x = so(b.x, 1e5); const z = so(b.z, 1e5);
-  if (x === null || z === null) return 'Toạ độ không hợp lệ.';
+  if (x === null || z === null) return 'Tọa độ không hợp lệ.';
   const tocDo = so(b.tocDo, 1000); const gioiHan = so(b.gioiHan, 1000);
   const ten = typeof b.ten === 'string' && b.ten.trim() ? b.ten.trim().slice(0, 120) : null;
   return { loai, ten, lyDo, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, tocDo: tocDo === null ? null : Math.round(tocDo), gioiHan: gioiHan === null ? null : Math.round(gioiHan) };

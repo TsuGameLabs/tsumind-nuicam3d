@@ -19,7 +19,7 @@ await chay({
     const o = await p.inputValue('#tim-dia-danh');
     kiem(o === 'ubnd xa', 'gõ "ubnd xa" bằng bàn phím: ô nhận ĐỦ dấu cách', JSON.stringify(o));
     const ten = await p.locator('#dich-chuyen-ds li button:not(.sao)').allTextContents();
-    kiem(ten.length > 0 && ten.length < tatCa && ten.every((x) => /ubnd/i.test(x.normalize('NFD').replace(/[̀-ͯ]/g, '')) || /UBND|Uỷ ban|Ủy ban/i.test(x)), 'kết quả lọc theo cả hai từ, không dấu', `${ten.length}/${tatCa}: ${ten.slice(0, 3).join(' | ')}`);
+    kiem(ten.length > 0 && ten.length < tatCa && ten.every((x) => /ubnd/i.test(x.normalize('NFD').replace(/[̀-ͯ]/g, '')) || /UBND|Ủy ban|Ủy ban/i.test(x)), 'kết quả lọc theo cả hai từ, không dấu', `${ten.length}/${tatCa}: ${ten.slice(0, 3).join(' | ')}`);
     await p.fill('#tim-dia-danh', '');
     await p.keyboard.type('xa ubnd', { delay: 30 });
     kiem((await p.locator('#dich-chuyen-ds li').count()) === ten.length, 'đảo thứ tự từ vẫn ra cùng kết quả');
@@ -39,7 +39,7 @@ await chay({
       const o = await p.locator('#cai-dat').boundingBox();
       await p.mouse.move(o.x + o.width / 2, o.y + o.height / 2);
       await p.mouse.wheel(0, 300);
-      // Cuộn chạy ở khung hình kế tiếp - máy không card đồ hoạ chỉ 1-3 khung/giây nên CHỜ theo kết quả, không theo đồng hồ.
+      // Cuộn chạy ở khung hình kế tiếp - máy không card đồ họa chỉ 1-3 khung/giây nên CHỜ theo kết quả, không theo đồng hồ.
       const ok = await p.waitForFunction(() => document.querySelector('#cai-dat').scrollTop > 0, null, { timeout: 8000 }).then(() => true, () => false);
       kiem(ok, 'lăn chuột trong hộp Cài đặt: hộp cuộn');
     } else kiem(true, 'hộp Cài đặt vừa khung nhìn (không cần cuộn)');

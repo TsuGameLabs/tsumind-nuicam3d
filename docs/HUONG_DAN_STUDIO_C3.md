@@ -93,7 +93,7 @@ npx wrangler secret put STUDIO_CHU
 ```
 
 > ⚠️ Lần `npx wrangler deploy` sau của Worker **giữ nguyên** các secret này, vì secret không nằm trong `wrangler.toml`. Biến kiểu
-> **Text** đặt trên bảng điều khiển thì có thể bị lần deploy bằng dòng lệnh **xoá mất**. Vì vậy hãy chọn **Secret**.
+> **Text** đặt trên bảng điều khiển thì có thể bị lần deploy bằng dòng lệnh **xóa mất**. Vì vậy hãy chọn **Secret**.
 
 ## Bước 6 - Kiểm tra
 
@@ -133,11 +133,11 @@ Nếu đầu trang báo lỗi:
 | Quản trị | mọi thứ, kể cả chuyển giao, đồng bộ, cấp vai trò |
 | Biên tập | sửa địa danh, đơn vị, câu nói |
 | Xuất bản | xuất bản / quay lại gói thế giới từ World Editor |
-| Giám sát | xem tố cáo, khoá / mở khoá thiết bị, duyệt kháng nghị, xem nhật ký |
+| Giám sát | xem tố cáo, khóa / mở khóa thiết bị, duyệt kháng nghị, xem nhật ký |
 | Thẩm định pháp lý | (chuẩn bị cho quy trình câu hỏi luật - Phase D5, cần bạn chỉ định người) |
 | Agent | chỉ xem |
 
-Mọi thao tác ghi đều để lại một dòng trong **Nhật ký**. Nhật ký chỉ thêm được, không ai sửa hay xoá được.
+Mọi thao tác ghi đều để lại một dòng trong **Nhật ký**. Nhật ký chỉ thêm được, không ai sửa hay xóa được.
 
 ---
 

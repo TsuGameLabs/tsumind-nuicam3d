@@ -27,7 +27,7 @@ interface Nguoi extends NguoiDoiSong { daDat?: boolean; cauHinh: CauHinhNhanVat;
 export interface LopNguoi {
   nhom: THREE.Group;
   soNguoi: number;
-  /** `toiDa` / `soThat`: ngân sách theo mức đồ hoạ (`NGAN_SACH_NGUOI`). `nc` = người chơi (null khi đang tham quan tự động). */
+  /** `toiDa` / `soThat`: ngân sách theo mức đồ họa (`NGAN_SACH_NGUOI`). `nc` = người chơi (null khi đang tham quan tự động). */
   capNhat: (
     dt: number, tam: THREE.Vector3, caoTai: (x: number, z: number) => number, trongNuoc: (x: number, z: number, tuX?: number, tuZ?: number) => boolean,
     nc: NguoiChoi | null, toiDa: number, soThat: number,

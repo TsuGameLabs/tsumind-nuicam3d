@@ -1,4 +1,4 @@
-/** Đợt 4, Phase R4: quản lý ô (tải / huỷ có trễ, ưu tiên hướng đi, giới hạn mỗi khung, huỷ yêu cầu đang chờ). */
+/** Đợt 4, Phase R4: quản lý ô (tải / hủy có trễ, ưu tiên hướng đi, giới hạn mỗi khung, hủy yêu cầu đang chờ). */
 import { describe, expect, it } from 'vitest';
 import { TRE, hienCoTre, maO, oCua, taoQuanLyO } from '../quan-ly-o';
 
@@ -27,7 +27,7 @@ describe('quản lý ô', () => {
     expect(ql.co(1, 0)).toBe(true);
     expect(ql.co(3, 0)).toBe(false);
   });
-  it('trễ: đi ra 200 m chưa huỷ (rHuy 300), ra 600 m mới huỷ', async () => {
+  it('trễ: đi ra 200 m chưa hủy (rHuy 300), ra 600 m mới hủy', async () => {
     const { ql, huy } = tao();
     ql.nhip(50, 50); await doi();
     ql.nhip(250, 50); await doi();
@@ -42,7 +42,7 @@ describe('quản lý ô', () => {
     expect(da[0]).toBe('0_0');
     expect(da.slice(1).every((k) => Number(k.split('_')[0]) >= 0)).toBe(true);
   });
-  it('ô ra khỏi vùng khi đang tải: yêu cầu bị huỷ (AbortSignal), dữ liệu về muộn được giải phóng, không lọt vào danh sách', async () => {
+  it('ô ra khỏi vùng khi đang tải: yêu cầu bị hủy (AbortSignal), dữ liệu về muộn được giải phóng, không lọt vào danh sách', async () => {
     let tinHieu: AbortSignal | null = null;
     let xong: (v: string) => void = () => undefined;
     const huy: string[] = [];

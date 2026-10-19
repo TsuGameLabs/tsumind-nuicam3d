@@ -2,7 +2,7 @@
  * THỜI TIẾT (Giai đoạn 2-3, mục 7.5; nâng cấp đợt 4 Phase A7): trời quang / NẮNG GẮT / sương mù / mưa.
  *  - Mưa: hạt rơi trong hệ THẾ GIỚI quanh camera; độ cao chạm (mặt đất, mặt đường, mái nhà, mặt nước, người chơi) tính MỘT lần lúc
  *    sinh hạt - không dò tia từng hạt mỗi khung. Chạm thì bắn TIA NƯỚC kiểu theo bề mặt (đường: tia trắng thấp; đất: tia đục; mái /
- *    người: văng tung toé) + GỢN TRÒN trên mặt nước / vũng. Vũng nước ở chỗ trũng + lề đường hiện dần theo độ ướt.
+ *    người: văng tung tóe) + GỢN TRÒN trên mặt nước / vũng. Vũng nước ở chỗ trũng + lề đường hiện dần theo độ ướt.
  *  - Nắng gắt: nắng mạnh, trời trắng gắt, chân trời hơi vàng; giọt mồ hôi rơi từ đầu nhân vật khi phơi nắng lâu.
  * Mức Thấp: ít hạt, không tia / vũng. Áp SAU bầu trời theo giờ mỗi khung hình.
  */
@@ -24,7 +24,7 @@ export interface LopThoiTiet {
   ban: (x: number, y: number, z: number, manh: number) => void;
   /** Giọt mồ hôi rơi từ (x, y, z). */
   moHoi: (x: number, y: number, z: number) => void;
-  /** Bật / tắt tia nước + vũng (mức đồ hoạ). */
+  /** Bật / tắt tia nước + vũng (mức đồ họa). */
   chiTiet: (bat: boolean) => void;
 }
 
@@ -58,7 +58,7 @@ export const taoThoiTiet = (
   let tt: ThoiTiet = 'quang';
   let coChiTiet = true;
   // ---- Hạt mưa (đợt 8 P5, Y19): mỗi hạt MỘT điểm vẽ bằng shader thành VỆT MỀM (tâm sáng, mép mờ dần theo phân bố chuông), gần
-  // camera vệt to và nhoè hơn, xa thì nhỏ và nhạt dần - thay cho đoạn thẳng 1 điểm ảnh sắc cứng của bản cũ.
+  // camera vệt to và nhòe hơn, xa thì nhỏ và nhạt dần - thay cho đoạn thẳng 1 điểm ảnh sắc cứng của bản cũ.
   const vt = new Float32Array(SO_HAT * 3);
   const dich = new Float32Array(SO_HAT); // độ cao chạm
   const loai = new Uint8Array(SO_HAT);

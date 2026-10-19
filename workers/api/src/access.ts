@@ -1,10 +1,10 @@
 /**
  * KIỂM JWT CỦA CLOUDFLARE ACCESS (đợt 4, Phase C3). Studio (`ubnd-3d-studio`) đứng sau Access: mọi lượt tới đã qua đăng nhập OTP
- * email ở biên, và Access gắn header `Cf-Access-Jwt-Assertion` (RS256). Worker KHÔNG tin header đó trần - kiểm chữ ký bằng khoá công
+ * email ở biên, và Access gắn header `Cf-Access-Jwt-Assertion` (RS256). Worker KHÔNG tin header đó trần - kiểm chữ ký bằng khóa công
  * khai của chính nhóm Access (`https://<nhom>/cdn-cgi/access/certs`), rồi `iss`, `aud`, `exp`, `nbf`.
  *
  * Thiếu cấu hình (`ACCESS_TEAM_DOMAIN` / `ACCESS_AUD`) -> TỪ CHỐI mọi lượt (đóng khi lỗi), không có chế độ "tạm mở" nào.
- * Hàm thuần: `layKhoa` + `bayGio` tiêm vào để vitest kiểm được bằng khoá tự sinh.
+ * Hàm thuần: `layKhoa` + `bayGio` tiêm vào để vitest kiểm được bằng khóa tự sinh.
  */
 
 export interface CauHinhAccess { ACCESS_TEAM_DOMAIN?: string; ACCESS_AUD?: string }
@@ -21,10 +21,10 @@ const docJson = (s: string): Record<string, unknown> | null => {
   try { const v = JSON.parse(new TextDecoder().decode(tuB64url(s))); return v && typeof v === 'object' ? v : null; } catch { return null; }
 };
 
-/** Tên nhóm Access hợp lệ: `<ten>.cloudflareaccess.com`, chữ thường. Chặn cấu hình trỏ khoá sang máy chủ khác. */
+/** Tên nhóm Access hợp lệ: `<ten>.cloudflareaccess.com`, chữ thường. Chặn cấu hình trỏ khóa sang máy chủ khác. */
 export const nhomHopLe = (d: string | undefined): d is string => typeof d === 'string' && /^[a-z0-9-]+\.cloudflareaccess\.com$/.test(d);
 
-// Bộ đệm khoá trong một isolate (Access xoay khoá định kỳ; `kid` lạ thì tải lại một lần).
+// Bộ đệm khóa trong một isolate (Access xoay khóa định kỳ; `kid` lạ thì tải lại một lần).
 let boDem: { nhom: string; luc: number; keys: JsonWebKey[] } | null = null;
 export const xoaBoDemKhoa = (): void => { boDem = null; };
 

@@ -31,9 +31,9 @@ const anhTron = (trong: string, ngoai: string, co = 128): THREE.Texture => {
 
 /** Mức sáng của sao theo độ cao mặt trời (thành phần y của hướng): đủ tối mới hiện. THUẦN. */
 export const doSaoHien = (yMatTroi: number): number => Math.max(0, Math.min(1, (-yMatTroi - 0.02) / 0.15));
-/** Khung bóng (nửa cạnh, mét) và cỡ bản đồ bóng theo mức đồ hoạ; null = không bóng. THUẦN. */
+/** Khung bóng (nửa cạnh, mét) và cỡ bản đồ bóng theo mức đồ họa; null = không bóng. THUẦN. */
 export const KHUNG_BONG: Record<MucDoHoa, { nua: number; co: number } | null> = { thap: null, vua: { nua: 70, co: 1024 }, cao: { nua: 110, co: 2048 } };
-/** Khớp một toạ độ vào lưới ô điểm ảnh của bản đồ bóng (bóng không rung khi di chuyển). THUẦN. */
+/** Khớp một tọa độ vào lưới ô điểm ảnh của bản đồ bóng (bóng không rung khi di chuyển). THUẦN. */
 export const khopO = (v: number, o: number): number => Math.round(v / o) * o;
 
 export interface BauTroiSao {
@@ -86,7 +86,7 @@ export const dungMatTroi = (): BauTroiSao => {
 };
 
 /**
- * Bật bóng cho nguồn sáng mặt trời theo mức đồ hoạ và đặt khung bóng quanh `tam` mỗi khung hình. Đối tượng muốn đổ bóng tự đặt
+ * Bật bóng cho nguồn sáng mặt trời theo mức đồ họa và đặt khung bóng quanh `tam` mỗi khung hình. Đối tượng muốn đổ bóng tự đặt
  * `castShadow`, mặt nhận bóng (đất, đường) đặt `receiveShadow` - xem `danhDauBong`.
  */
 export const taoBong = (ve: THREE.WebGLRenderer, matTroi: THREE.DirectionalLight) => {

@@ -1,6 +1,6 @@
 /**
  * ĐỢT 3 ngày 14/10/2026 - PHASE 1: ô chọn tự vẽ (quay theo vùng chơi), bản đồ lớn thu phóng, dải chữ ảnh chụp không chồng, màn tải
- * một lượt sóng + từng 1%, ngưỡng khoá chạy xa cần, nón của người tự động khớp giữa hai mức chi tiết, gợi ý Màn hình chính.
+ * một lượt sóng + từng 1%, ngưỡng khóa chạy xa cần, nón của người tự động khớp giữa hai mức chi tiết, gợi ý Màn hình chính.
  * Phần bấm thật trên trình duyệt: `tools/thu/dot3-phase-1.mjs`.
  */
 import { describe, expect, it } from 'vitest';
@@ -118,7 +118,7 @@ describe('màn tải', () => {
 });
 
 describe('cần điều khiển', () => {
-  it('vùng khoá chạy tự động nằm XA vành cần (2,3 bán kính)', () => {
+  it('vùng khóa chạy tự động nằm XA vành cần (2,3 bán kính)', () => {
     expect(NGUONG_KHOA).toBe(2.3);
     expect(docCan(0, -1.9).khoa).toBe(false);
     expect(docCan(0, -2.31).khoa).toBe(true);

@@ -43,7 +43,7 @@ await chay({
     await p.$eval('#nv-mat-matTo', (r) => { r.value = '0.8'; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); });
     await doLai(p);
     const ts = await p.evaluate(() => { let w = 0; window.__canh.traverse((o) => { if (o.isMesh && o.visible && o.morphTargetDictionary?.['mat-matTo+'] !== undefined) w = Math.max(w, o.morphTargetInfluences[o.morphTargetDictionary['mat-matTo+']]); }); return w; });
-    kiem(ts > 0.5, 'thanh trượt Cỡ mắt đổi khoá hình ngay', String(ts));
+    kiem(ts > 0.5, 'thanh trượt Cỡ mắt đổi khóa hình ngay', String(ts));
     if (ANH) await p.screenshot({ path: `${ANH}/dot4-b4-modal-mat.png` });
     await p.click('#nv-hoan-tac');
     const sauHt = await p.$eval('#nv-mat-matTo', (r) => r.value);
@@ -58,17 +58,17 @@ await chay({
     kiem(tocNu.length >= 6 && tocNu.length <= 8 && !tocNu.includes('troc'), 'thẻ Tóc: danh sách theo giới nữ', tocNu.join(','));
     await p.check('#nv-hien-het');
     kiem((await p.$$eval('#nv-toc option', (o) => o.length)) === 10, 'Hiện cả kiểu của giới kia: đủ 10 kiểu');
-    // Ngẫu nhiên có khoá vùng Tóc.
+    // Ngẫu nhiên có khóa vùng Tóc.
     await p.click('#nv-khoa summary');
     await p.check('#nv-khoa-ds input[data-vung="toc"]');
     const truoc = await p.evaluate(() => window.__nvHoSo());
     for (let i = 0; i < 4; i += 1) await p.click('#nv-ngau-nhien');
     const sau = await p.evaluate(() => window.__nvHoSo());
-    kiem(sau.toc === truoc.toc && JSON.stringify(sau) !== JSON.stringify(truoc), 'ngẫu nhiên đổi nhân vật nhưng GIỮ tóc đã khoá', `${truoc.toc} -> ${sau.toc}`);
-    // Trang phục: bộ toàn thân khoá ô áo.
+    kiem(sau.toc === truoc.toc && JSON.stringify(sau) !== JSON.stringify(truoc), 'ngẫu nhiên đổi nhân vật nhưng GIỮ tóc đã khóa', `${truoc.toc} -> ${sau.toc}`);
+    // Trang phục: bộ toàn thân khóa ô áo.
     await p.click('#nv-the-trang-phuc');
     await p.selectOption('#nv-trang-phuc', 'ao-dai');
-    kiem(await p.$eval('#nv-ao', (s) => s.disabled) && await p.$eval('#nv-ao + .o-chon', (b) => b.disabled), 'áo dài: ô Áo bị khoá (cả nút tự vẽ)');
+    kiem(await p.$eval('#nv-ao', (s) => s.disabled) && await p.$eval('#nv-ao + .o-chon', (b) => b.disabled), 'áo dài: ô Áo bị khóa (cả nút tự vẽ)');
     await p.selectOption('#nv-trang-phuc', 'du-khach');
     await p.selectOption('#nv-ao', 'polo');
     kiem((await p.evaluate(() => window.__nvHoSo())).ao === 'polo', 'chọn áo polo');

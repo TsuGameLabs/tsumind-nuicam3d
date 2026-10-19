@@ -51,7 +51,7 @@ describe('thả dù', () => {
     expect(k.du.x).toBeCloseTo(5);
     expect(k.du.z).toBe(0);
   });
-  it('mã nguồn: thôi bay sát đất thì đặt thẳng xuống; đang dù thì mục "Bay tự do" khoá và không lên xe được', () => {
+  it('mã nguồn: thôi bay sát đất thì đặt thẳng xuống; đang dù thì mục "Bay tự do" khóa và không lên xe được', () => {
     expect(CAO_TOI_THIEU_DU).toBe(3);
     const ma = readFileSync('src/main.ts', 'utf8');
     expect(ma).toContain("{ khoa: (ma) => ma === 'bay' && du !== null,");

@@ -1,6 +1,6 @@
 /**
  * PHƯƠNG TIỆN (đợt 4, Phase A5) - phần THUẦN: đèn cos / pha, đèn phanh, gọi xe chạy tới rồi lên xe, chân chống.
- * Toạ độ cảnh: hướng `huong` (rad) là góc quay quanh trục Y; mũi xe / mặt người nhìn về (-sin huong, -cos huong).
+ * Tọa độ cảnh: hướng `huong` (rad) là góc quay quanh trục Y; mũi xe / mặt người nhìn về (-sin huong, -cos huong).
  */
 import { KICH_XE, laHaiBanh, type LoaiXe } from './phuong-tien';
 

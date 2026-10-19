@@ -21,7 +21,7 @@ export interface Poi {
   /** Đoạn giới thiệu (chữ trơn) và liên kết bài viết - chỉ có ở danh sách chính thức từ máy chủ. */
   moTa?: string | null;
   lienKet?: string | null;
-  /** Chỉ có ở điểm là CƠ QUAN, ĐƠN VỊ: kiểu công trình, địa chỉ và các đơn vị làm việc tại điểm này (cùng toà nhà gộp một điểm). */
+  /** Chỉ có ở điểm là CƠ QUAN, ĐƠN VỊ: kiểu công trình, địa chỉ và các đơn vị làm việc tại điểm này (cùng tòa nhà gộp một điểm). */
   kieu?: KieuCongTrinh;
   diaChi?: string | null;
   donVi?: DonViTaiDiem[];

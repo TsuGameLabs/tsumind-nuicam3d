@@ -70,7 +70,7 @@ describe('Đợt 5 P6 - giao diện', () => {
   it('khung hội thoại có nền, viền, bóng', () => {
     expect(css).toMatch(/#hoi-thoai \{[^}]*background:[^}]*border:[^}]*box-shadow:/);
   });
-  it('hình minh hoạ nút cảm ứng vẽ theo kiểu lái', () => {
+  it('hình minh họa nút cảm ứng vẽ theo kiểu lái', () => {
     expect(m).toContain("const kieuNut = chonKieuLai.value === 'nut';");
     expect(m).toContain('veMinhHoaTre();');
   });

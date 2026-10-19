@@ -1,6 +1,6 @@
 /**
  * HẠ TẦNG trong cảnh (đợt 3 ngày 14/10/2026, Phase 13): cáp treo (ga, trụ, hai sợi cáp võng, cabin chạy vòng), đèn đường + cột
- * điện + dây điện dọc đường lớn, bảng tên địa danh khi tới gần, lan can quanh Hồ Thuỷ Liêm (kèm lưới va chạm).
+ * điện + dây điện dọc đường lớn, bảng tên địa danh khi tới gần, lan can quanh Hồ Thủy Liêm (kèm lưới va chạm).
  */
 import * as THREE from 'three';
 import { CAO_TRU, diemTrenCap, dungDiemTua, nhip, viTriCabin, datDoc, type DiemTua } from '../loi/cap-treo';

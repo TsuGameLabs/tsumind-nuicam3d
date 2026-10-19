@@ -33,7 +33,7 @@ const ENV = { PHIEN_KHOA: KHOA, GOOGLE_CLIENT_ID: 'cid', GOOGLE_CLIENT_SECRET: '
 const yc = (duong: string, o: RequestInit & { cookie?: string } = {}) => new Request(`https://3d.xanuicam.vn${duong}`, { ...o, headers: { origin: 'https://3d.xanuicam.vn', ...(o.cookie ? { cookie: o.cookie } : {}), ...(o.headers as object ?? {}) } });
 
 describe('cookie phiên', () => {
-  it('ký -> đọc lại đúng mã; sửa một ký tự là từ chối; khoá khác là từ chối', async () => {
+  it('ký -> đọc lại đúng mã; sửa một ký tự là từ chối; khóa khác là từ chối', async () => {
     const c = await kyCookie('abcdefghijklmnopqrstuv', KHOA);
     expect(await docCookie(`x=1; tb=${c}`, KHOA)).toBe('abcdefghijklmnopqrstuv');
     expect(await docCookie(`tb=${c.slice(0, -1)}A`, KHOA)).toBeNull();

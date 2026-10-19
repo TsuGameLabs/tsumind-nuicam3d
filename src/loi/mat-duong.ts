@@ -131,7 +131,7 @@ export const cotMatCat = (rong: number): number[] => {
  * MẶT ĐI CHÍNH XÁC: tra độ cao của chính LƯỚI TAM GIÁC mặt đường tại (x, z). Dải đường không phải lúc nào cũng cách địa hình đúng
  * `NANG_DUONG` (chỗ mặt đất gồ lên giữa hai mặt cắt thì dải được nâng thêm cho khỏi bị đất đâm xuyên), nên bánh xe muốn chạm đúng
  * mặt đường phải hỏi chính lưới đã vẽ. Băm tam giác theo ô `o` mét; trả `null` khi điểm không nằm trên tam giác nào.
- * `vt` = toạ độ đỉnh xếp liền (x, y, z) x 3 đỉnh x số tam giác.
+ * `vt` = tọa độ đỉnh xếp liền (x, y, z) x 3 đỉnh x số tam giác.
  */
 export const taoMatDi = (vt: ArrayLike<number>, o = 8): ((x: number, z: number) => number | null) => {
   const luoi = new Map<number, number[]>();

@@ -1,6 +1,6 @@
 /**
  * ĐỢT 4 - PHASE B2, ảnh khuôn mặt để người dùng duyệt (mặt người Việt, biểu cảm, thanh trượt). Cách chạy: đầu tệp `chung.mjs`.
- * Kiểm thêm: khoá hình thật sự có trọng số trên lưới (đọc morphTargetInfluences của nhân vật trong cảnh).
+ * Kiểm thêm: khóa hình thật sự có trọng số trên lưới (đọc morphTargetInfluences của nhân vật trong cảnh).
  */
 import { chay, kiem, moi, doLai, ANH } from './chung.mjs';
 
@@ -22,7 +22,7 @@ await chay({
       await doLai(p); await doLai(p);
       const ts = await p.evaluate(() => { const ra = {}; window.__canh.traverse((o) => { if (o.isMesh && o.morphTargetDictionary && o.visible) for (const [k, i] of Object.entries(o.morphTargetDictionary)) if (o.morphTargetInfluences[i] > 0.01 && k !== 'chop-mat') ra[k] = Math.round(o.morphTargetInfluences[i] * 100) / 100; }); return ra; });
       const mongDoi = hs.bieuCam ? `bc-${hs.bieuCam}` : hs.mat ? 'mat-matTo+' : null;
-      kiem(mongDoi ? ts[mongDoi] > 0 : Object.keys(ts).length === 0, `${ten}: trọng số khoá hình đúng`, JSON.stringify(ts));
+      kiem(mongDoi ? ts[mongDoi] > 0 : Object.keys(ts).length === 0, `${ten}: trọng số khóa hình đúng`, JSON.stringify(ts));
       const c = await p.evaluate(() => window.__chieuDau());
       if (ANH && c) await p.screenshot({ path: `${ANH}/dot4-b2-${ten}.png`, clip: { x: Math.max(0, c.x - 150), y: Math.max(0, c.y - 140), width: 300, height: 300 } });
       await p.context().close();

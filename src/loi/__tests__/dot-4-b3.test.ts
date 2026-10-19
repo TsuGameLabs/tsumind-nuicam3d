@@ -35,7 +35,7 @@ describe('slot -> lưới', () => {
       for (const l of ['ao-polo', 'ao-so-mi', 'ao-croptop', 'ao-khoac', 'quan-dui', 'quan-lung', 'quan-boi', 'de-dep', 'de-guoc']) expect(nut.has(l), `${g}: ${l}`).toBe(true);
     }
   });
-  it('shader hoa văn: đủ 6 kiểu, theo toạ độ tư thế nghỉ', () => {
+  it('shader hoa văn: đủ 6 kiểu, theo tọa độ tư thế nghỉ', () => {
     const m = readFileSync('src/the-gioi/mo-hinh.ts', 'utf8');
     expect(m).toContain('vPosNghi = position;');
     for (const i of [1, 2, 3, 4, 5, 6]) expect(m).toContain(`uKieuHv == ${i}`);

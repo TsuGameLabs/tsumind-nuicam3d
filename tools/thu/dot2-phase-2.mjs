@@ -1,6 +1,6 @@
 /**
  * PHÉP THỬ TRÌNH DUYỆT - ĐỢT 2 ngày 13/10/2026, Phase 2: bố cục trên mọi cỡ màn hình (không nút / nhãn nào chồng lên nhau, không
- * thứ gì tràn khỏi màn hình), tự xoay ngang trên điện thoại, cần điều khiển khoá chạy, hộp nhân vật có khung xem trước, tên màu.
+ * thứ gì tràn khỏi màn hình), tự xoay ngang trên điện thoại, cần điều khiển khóa chạy, hộp nhân vật có khung xem trước, tên màu.
  * Cách chạy: đầu `chung.mjs`. Nhóm `bo-cuc` chụp ảnh từng cỡ vào ANH.
  */
 import { ANH, chay, doLai, duLieu, kiem, moi, moThe } from './chung.mjs';
@@ -13,7 +13,7 @@ export const CO = [
   ['bang-doc', 768, 1024, true], ['bang-ngang', 1024, 768, true], ['may-tinh-nho', 1280, 720, false], ['may-tinh', 1920, 1080, false], ['rat-rong', 2560, 1080, false],
 ];
 
-/** Hộp bao (toạ độ màn hình) của mọi thứ NỔI trên cảnh đang hiện, ngoài hộp thoại. */
+/** Hộp bao (tọa độ màn hình) của mọi thứ NỔI trên cảnh đang hiện, ngoài hộp thoại. */
 const hopBao = (p) => p.evaluate(() => {
   const vung = document.querySelector('#vung');
   const ds = [];
@@ -98,21 +98,21 @@ await chay({
     await p.context().close();
   },
   async can() {
-    console.log('CẦN ĐIỀU KHIỂN: vuốt lên quá vành để khoá chạy tự động (điện thoại ngang 844 x 390)');
+    console.log('CẦN ĐIỀU KHIỂN: vuốt lên quá vành để khóa chạy tự động (điện thoại ngang 844 x 390)');
     // Xuất phát giữa Đường tỉnh 948 (chỗ trống): từ Phase 3 nhân vật không còn đi xuyên nhà nên ở sân trụ sở sẽ bị tường chặn.
     const p = await moi('/tham-quan.html?gio=10&x=-1812&z=-679&dong=0', { kho: KHO, mayChu: MAY_CHU, khung: { width: 844, height: 390 }, camUng: true });
     const c = await cham(p, '[data-can]');
     const n = await ngon(p);
     await n.xuong(c.x, c.y); await n.di(c.x, c.y - c.r * 0.8);
     await p.waitForTimeout(300);
-    kiem(await p.evaluate(() => !document.querySelector('[data-can]').classList.contains('sap-khoa')), 'đẩy cần trong vành: chưa vào vùng khoá');
-    // Đợt 3 ngày 14/10: vùng khoá dời ra 2,3 bán kính - 1,9 bán kính (ngưỡng cũ đã khoá) nay phải CHƯA khoá.
+    kiem(await p.evaluate(() => !document.querySelector('[data-can]').classList.contains('sap-khoa')), 'đẩy cần trong vành: chưa vào vùng khóa');
+    // Đợt 3 ngày 14/10: vùng khóa dời ra 2,3 bán kính - 1,9 bán kính (ngưỡng cũ đã khóa) nay phải CHƯA khóa.
     await n.di(c.x, c.y - c.r * 1.9);
     await p.waitForTimeout(300);
-    kiem(await p.evaluate(() => !document.querySelector('[data-can]').classList.contains('sap-khoa')), 'đẩy cần quá vành 1,9 bán kính: VẪN chưa khoá (dấu khoá đã dời xa)');
+    kiem(await p.evaluate(() => !document.querySelector('[data-can]').classList.contains('sap-khoa')), 'đẩy cần quá vành 1,9 bán kính: VẪN chưa khóa (dấu khóa đã dời xa)');
     await n.di(c.x, c.y - c.r * 2.6);
     await p.waitForFunction(() => document.querySelector('[data-can]').classList.contains('sap-khoa'), null, { timeout: 5000 }).catch(() => {});
-    kiem(await p.evaluate(() => document.querySelector('[data-can]').classList.contains('sap-khoa')), 'vuốt lên quá vành: dấu khoá sáng lên');
+    kiem(await p.evaluate(() => document.querySelector('[data-can]').classList.contains('sap-khoa')), 'vuốt lên quá vành: dấu khóa sáng lên');
     await n.nha();
     const d1 = await doLai(p);
     const d2 = await doLai(p);

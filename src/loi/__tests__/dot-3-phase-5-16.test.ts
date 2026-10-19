@@ -56,7 +56,7 @@ describe('Phase 7 - gió, ruộng lúa, bóng, trời', () => {
 });
 
 describe('Phase 8 - cá, đá, rác', () => {
-  it('Hồ Thuỷ Liêm chủ yếu cá chép, cỡ to nhỏ khác nhau; hồ khác có cá lóc dẫn đàn con', () => {
+  it('Hồ Thủy Liêm chủ yếu cá chép, cỡ to nhỏ khác nhau; hồ khác có cá lóc dẫn đàn con', () => {
     const tl = dungDanCa(1, 40000, true);
     const chep = tl.filter((c) => c.loai === 'chep');
     expect(chep.length / tl.length).toBeGreaterThan(0.6);
@@ -147,7 +147,7 @@ describe('Phase 12 - CSKV, album', () => {
     expect(cauThu(1, ['A', '', 'B'])).toBe('B');
     expect(CAU_MAC_DINH.at(-1)).toBe('Tính năng này đang được xây dựng và phát triển.');
   });
-  it('album: vượt giới hạn thì xoá ảnh CŨ nhất', () => {
+  it('album: vượt giới hạn thì xóa ảnh CŨ nhất', () => {
     expect(canXoa([{ id: 1, luc: 5 }, { id: 2, luc: 1 }, { id: 3, luc: 9 }], 2)).toEqual([2]);
   });
 });

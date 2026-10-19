@@ -37,7 +37,7 @@ describe('WorldPatch: them-duong / them-nha', () => {
   });
 });
 
-describe('trình sửa: sửa hình đường sinh, xoá, hoàn từng mục, danh sách thay đổi', () => {
+describe('trình sửa: sửa hình đường sinh, xóa, hoàn từng mục, danh sách thay đổi', () => {
   it('saoDuongSinh = ẩn bản gốc + bản sao mang đủ thuộc tính; apPatch chỉ còn bản sao', () => {
     const goc = { id: maDuong(DUONG[0]), ...DUONG[0], mat: 'be-tong' as const, tocDo: 30 };
     const r = saoDuongSinh([], goc);
@@ -45,7 +45,7 @@ describe('trình sửa: sửa hình đường sinh, xoá, hoàn từng mục, da
     expect(kq.duong).toEqual([expect.objectContaining({ ten: 'Đường A', rong: 5, mat: 'be-tong', tocDo: 30 })]);
     expect(r.ds.filter((t) => t.loai === 'an')).toHaveLength(1);
   });
-  it('xoá đối tượng TẠO = bỏ thao tác; xoá đối tượng SINH = thêm `an`; hoàn từng mục bỏ mọi thao tác của mã', () => {
+  it('xóa đối tượng TẠO = bỏ thao tác; xóa đối tượng SINH = thêm `an`; hoàn từng mục bỏ mọi thao tác của mã', () => {
     const { ds, id } = themNhaMoi([], [[0, 0], [5, 0], [5, 5], [0, 5]]);
     expect(xoaDoiTuong(ds, id)).toEqual([]);
     expect(xoaDoiTuong(ds, 'duong:x:1')).toHaveLength(2);
@@ -123,7 +123,7 @@ describe('bộ kiểm "Vấn đề"', () => {
   });
 });
 
-describe('nháp dựa trên bản phát hành (chống xoá sạch khi xuất bản)', () => {
+describe('nháp dựa trên bản phát hành (chống xóa sạch khi xuất bản)', () => {
   it('soSanhGoi: mới / đổi / bỏ theo đối tượng; hoàn một mục về như gốc', async () => {
     const { soSanhGoi, hoanVeGoc } = await import('../../studio/trinh-sua');
     const goc: ThaoTac[] = [{ loai: 'an', id: 'a' }, { loai: 'sua-nha', id: 'b', gt: { cao: 5 } }, { loai: 'an', id: 'c' }];

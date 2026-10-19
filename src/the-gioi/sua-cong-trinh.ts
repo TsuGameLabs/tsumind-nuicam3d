@@ -1,6 +1,6 @@
 /**
  * SỬA KHUÔN VIÊN (đợt 7): áp `SuaPhan` lên các bộ phận của một mẫu công trình rồi gộp lại MỘT hình - trò chơi và studio dùng CHUNG
- * hàm này nên thứ biên tập viên thấy ở studio đúng là thứ người chơi thấy. Toạ độ RIÊNG của công trình (sau khi quay nửa vòng cho mặt
+ * hàm này nên thứ biên tập viên thấy ở studio đúng là thứ người chơi thấy. Tọa độ RIÊNG của công trình (sau khi quay nửa vòng cho mặt
  * trước nhìn -Z, như `main.ts` vẫn làm): mỗi bộ phận xoay / co quanh TÂM ĐÁY của nó, rồi dời (dx, dy, dz).
  */
 import * as THREE from 'three';
@@ -17,7 +17,7 @@ export const tamDay = (h: THREE.BufferGeometry): THREE.Vector3 => {
 };
 
 const mauCua = new THREE.Color();
-/** Màu (hex sRGB) của từng đỉnh - cùng cách đổi ở mọi nơi nên khoá màu khớp nhau. */
+/** Màu (hex sRGB) của từng đỉnh - cùng cách đổi ở mọi nơi nên khóa màu khớp nhau. */
 export const hexDinh = (a: THREE.BufferAttribute, i: number): string => `#${mauCua.setRGB(a.getX(i), a.getY(i), a.getZ(i), THREE.LinearSRGBColorSpace).getHexString()}`;
 
 /** Các mảng màu của một bộ phận (hex, số đỉnh) - studio liệt kê để đổi từng mảng. */

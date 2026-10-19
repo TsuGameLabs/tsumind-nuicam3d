@@ -47,7 +47,7 @@ await chay({
     await doLai(p);
     const b = await ghiKhiGiu(p, ['KeyW'], 6);
     kiem(b.quang > 15, 'lái ô tô dọc đường', JSON.stringify(b));
-    // Máy không card đồ hoạ chạy 1-3 khung/giây: mỗi khung xe đi 1-2 m nên ngưỡng giật của xe rộng hơn người đi bộ một chút.
+    // Máy không card đồ họa chạy 1-3 khung/giây: mỗi khung xe đi 1-2 m nên ngưỡng giật của xe rộng hơn người đi bộ một chút.
     kiem(b.lechMin > -0.06 && b.lechMax < 0.1 && b.giat < 0.08, 'ô tô bám mặt đường, không nảy', `${b.lechMin.toFixed(3)} .. ${b.lechMax.toFixed(3)}, giật ${b.giat.toFixed(3)}`);
     if (ANH) await p.screenshot({ path: `${ANH}/dot3-p3-o-to.png` });
     await p.context().close();

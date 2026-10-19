@@ -59,9 +59,9 @@ export const NHAN_MU: Record<Mu, string> = { khong: 'Không đội mũ', 'non-la
 export const NHAN_CHE_MAT: Record<CheMat, string> = { khong: 'Không che mặt', 'khau-trang': 'Khẩu trang', khan: 'Khăn che nắng' };
 export const NHAN_TRANG_PHUC: Record<TrangPhucChon, string> = {
   'du-khach': 'Du khách hiện đại', trekking: 'Trekking / leo núi', 'ao-ba-ba': 'Áo bà ba', 'ao-dai': 'Áo dài',
-  // Bản GIẢN LƯỢC (người dùng chốt 13/10/2026): xà rông + áo + khăn krama rằn, màu trầm, không hoa văn tôn giáo. Là minh hoạ -
-  // sửa khi có người am hiểu văn hoá Khmer góp ý.
-  khmer: 'Trang phục Khmer (minh hoạ)',
+  // Bản GIẢN LƯỢC (người dùng chốt 13/10/2026): xà rông + áo + khăn krama rằn, màu trầm, không hoa văn tôn giáo. Là minh họa -
+  // sửa khi có người am hiểu văn hóa Khmer góp ý.
+  khmer: 'Trang phục Khmer (minh họa)',
 };
 
 /** Tỉ lệ người TỰ ĐỘNG mặc từng bộ (cộng lại = 1). Núi Cấm có đông đồng bào Khmer nên khoảng một phần năm mặc xà rông. */
@@ -95,7 +95,7 @@ const chiSo = (x: unknown, dai: number, md: number): number => {
   return Number.isInteger(n) && n >= 0 && n < dai ? n : md;
 };
 
-/** Chuẩn hoá một cấu hình bất kỳ (dữ liệu cũ trong localStorage, người dùng sửa tay) về cấu hình hợp lệ. */
+/** Chuẩn hóa một cấu hình bất kỳ (dữ liệu cũ trong localStorage, người dùng sửa tay) về cấu hình hợp lệ. */
 export const chuanHoa = (tho: unknown): CauHinhNhanVat => {
   const t = (tho && typeof tho === 'object' ? tho : {}) as Record<string, unknown>;
   const cao = Number(t.cao);

@@ -94,7 +94,7 @@ const hinhO = (d: DiaHinh, c0: number, r0: number, c1: number, r1: number, buoc:
  * Mỗi ô là một `THREE.LOD`: gần dùng lưới gốc, xa dần thưa đi 2/4/8 lần; three.js tự loại ô ngoài tầm nhìn.
  * `anh` = ảnh vệ tinh; chưa có (đang tải / tải hỏng) thì tô màu theo độ cao như Giai đoạn 0.
  */
-/** Đổi hệ số khoảng cách của MỌI ô địa hình (mức đồ hoạ) - khoảng cách gốc giữ ở `userData`. */
+/** Đổi hệ số khoảng cách của MỌI ô địa hình (mức đồ họa) - khoảng cách gốc giữ ở `userData`. */
 export const datHeSoLod = (nhom: THREE.Group, heSo: number): void => {
   for (const con of nhom.children) {
     if (!(con instanceof THREE.LOD)) continue;
@@ -117,7 +117,7 @@ export const dungDiaHinh = (d: DiaHinh, anh: THREE.Texture | null): THREE.Group 
       const r1 = Math.min(d.hang - 1, r0 + CANH_O);
       const lod = new THREE.LOD();
       for (const [buoc, xa] of MUC) lod.addLevel(new THREE.Mesh(hinhO(d, c0, r0, c1, r1, buoc, !anh), vl), xa);
-      // LOD đo khoảng cách tới GỐC của nó: đặt gốc ở tâm ô, đẩy ngược các lưới con về toạ độ cảnh.
+      // LOD đo khoảng cách tới GỐC của nó: đặt gốc ở tâm ô, đẩy ngược các lưới con về tọa độ cảnh.
       const tx = d.x0 + ((c0 + c1) / 2) * d.buoc;
       const tz = d.z0 + ((r0 + r1) / 2) * d.buoc;
       const ty = d.cao[Math.round((r0 + r1) / 2) * d.cot + Math.round((c0 + c1) / 2)];
@@ -130,8 +130,8 @@ export const dungDiaHinh = (d: DiaHinh, anh: THREE.Texture | null): THREE.Group 
 };
 
 /**
- * CHI TIẾT MẶT ĐẤT KHI NHÌN GẦN (Giai đoạn 2, mục 8.1): ảnh vệ tinh 10 m/điểm ảnh nhoè thành mảng màu phẳng khi đứng sát.
- * Nhân màu ảnh với một hoạ tiết nhiễu lát lặp theo toạ độ thế giới - đậm ở gần, tắt dần ngoài 260 m - để mặt đất có "hạt"
+ * CHI TIẾT MẶT ĐẤT KHI NHÌN GẦN (Giai đoạn 2, mục 8.1): ảnh vệ tinh 10 m/điểm ảnh nhòe thành mảng màu phẳng khi đứng sát.
+ * Nhân màu ảnh với một họa tiết nhiễu lát lặp theo tọa độ thế giới - đậm ở gần, tắt dần ngoài 260 m - để mặt đất có "hạt"
  * mà không tốn thêm ảnh nào. Chất liệu thật theo từng loại đất (mục 6.4) thay vào sau.
  */
 const themChiTietGan = (vl: THREE.MeshLambertMaterial): void => {
@@ -177,7 +177,7 @@ const themChiTietGan = (vl: THREE.MeshLambertMaterial): void => {
 };
 
 /**
- * Bộ lấy mẫu màu ảnh vệ tinh theo toạ độ cảnh (cho luật sinh cây). Trả `null` nếu trình duyệt không cho đọc điểm ảnh.
+ * Bộ lấy mẫu màu ảnh vệ tinh theo tọa độ cảnh (cho luật sinh cây). Trả `null` nếu trình duyệt không cho đọc điểm ảnh.
  * Ảnh phủ đúng khung lưới độ cao: u = tây -> đông, hàng 0 của ảnh = BẮC.
  */
 export const taoBoLayMau = (anh: THREE.Texture, d: DiaHinh): ((x: number, z: number) => [number, number, number]) | null => {

@@ -1,5 +1,5 @@
 /**
- * ĐỢT 4 - PHASE B5: người qua lại dùng hồ sơ v2 sinh từ seed; ngân sách tam giác MỖI nhân vật thật theo mức đồ hoạ. Cách chạy: đầu
+ * ĐỢT 4 - PHASE B5: người qua lại dùng hồ sơ v2 sinh từ seed; ngân sách tam giác MỖI nhân vật thật theo mức đồ họa. Cách chạy: đầu
  * tệp `chung.mjs`. Đếm tam giác theo LƯỚI ĐANG HIỆN của từng mô hình thật trong cảnh (gồm người chơi).
  */
 import { ANH, chay, doLai, duLieu, kiem, moi } from './chung.mjs';

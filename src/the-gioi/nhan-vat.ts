@@ -3,7 +3,7 @@
  * Mô hình glTF thật theo phong cách chân thực (khung xương humanoid chung - mục 5.5) do đội dựng mô hình giao sau và thay vào
  * ĐÚNG hàm `dungNhanVat`; cấu hình (`loi/nhan-vat.ts`) và hoạt ảnh gọi từ `main.ts` giữ nguyên chữ ký.
  *
- * Gốc toạ độ ở BÀN CHÂN, mặt hướng -Z. Bốn chi là các `Group` có trục xoay ở khớp (hông / vai) để `hoatAnh` vung được.
+ * Gốc tọa độ ở BÀN CHÂN, mặt hướng -Z. Bốn chi là các `Group` có trục xoay ở khớp (hông / vai) để `hoatAnh` vung được.
  */
 import * as THREE from 'three';
 import { MAU_AO, MAU_DA, MAU_TOC, type CauHinhNhanVat } from '../loi/nhan-vat';
@@ -21,7 +21,7 @@ export interface NhanVat {
 
 const vl = (mau: string | number) => new THREE.MeshLambertMaterial({ color: mau });
 
-/** Góc (rad) xoay quanh X của tay / chân hình khối khi ngồi xe - DƯƠNG = ra trước (mặt trước là -Z). Phép thử khoá dấu. */
+/** Góc (rad) xoay quanh X của tay / chân hình khối khi ngồi xe - DƯƠNG = ra trước (mặt trước là -Z). Phép thử khóa dấu. */
 export const GOC_TAY_NGOI = 0.95;
 export const GOC_CHAN_NGOI = 1.15;
 export const dungNhanVat = (c: CauHinhNhanVat): NhanVat => {

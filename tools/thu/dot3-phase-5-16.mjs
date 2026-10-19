@@ -2,7 +2,7 @@
  * ĐỢT 3 ngày 14/10/2026 - PHASE 5 tới 16, phép thử trình duyệt. Cách chạy: đầu tệp `chung.mjs`.
  *  - dongtac: menu động tác đủ bảy mục + "Thôi động tác"; chọn thì nhân vật vào tư thế, bấm phím đi thì tự thôi.
  *  - canh:    mức Cao có bóng đổ; ven đường có đèn + cột điện; lúa, thùng rác, người ở quán / chợ có mặt (số đo in ra).
- *  - nuoc:    Hồ Thuỷ Liêm có cá.
+ *  - nuoc:    Hồ Thủy Liêm có cá.
  *  - album:   Checkin chụp một ảnh vào Album (IndexedDB), mở Album thấy ảnh.
  *  - cap:     đứng ở ga Lâm Viên hiện nút "Lên cáp treo"; lên thì cabin chở đi.
  *  - am:      bật âm thanh + nhạc nền không lỗi JS.

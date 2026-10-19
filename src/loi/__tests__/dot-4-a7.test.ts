@@ -21,7 +21,7 @@ describe('mưa', () => {
     for (let i = 0; i < 100; i += 1) u = buocUot(u, false, 1);
     expect(u).toBe(0);
   });
-  it('tia văng theo bề mặt: mái / người tung toé hơn đường; đất thấp nhất', () => {
+  it('tia văng theo bề mặt: mái / người tung tóe hơn đường; đất thấp nhất', () => {
     expect(KIEU_TIA.mai.so).toBeGreaterThan(KIEU_TIA.duong.so);
     expect(KIEU_TIA.nguoi.xa).toBeGreaterThan(KIEU_TIA.duong.xa);
     expect(KIEU_TIA.dat.cao).toBeLessThan(KIEU_TIA.duong.cao);

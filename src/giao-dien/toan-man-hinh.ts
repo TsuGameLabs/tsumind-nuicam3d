@@ -1,10 +1,10 @@
 /**
  * MÀN HÌNH KHÔNG TỰ TẮT + GỢI Ý TOÀN MÀN HÌNH TRÊN IPHONE (đợt 3 ngày 14/10/2026, Phase 1).
  *
- * Giữ màn hình sáng: Screen Wake Lock API (Chrome / Edge / Android, Safari 16.4+). Trình duyệt tự nhả khoá khi thẻ bị ẩn - quay lại
+ * Giữ màn hình sáng: Screen Wake Lock API (Chrome / Edge / Android, Safari 16.4+). Trình duyệt tự nhả khóa khi thẻ bị ẩn - quay lại
  * thẻ thì xin lại. Trình duyệt không hỗ trợ thì thôi: KHÔNG dùng mẹo phát video ẩn (tốn pin, bị chặn tự phát).
  *
- * Toàn màn hình: Android vào toàn màn hình + khoá ngang ở lượt chạm đầu (`main.ts` `khoaNgang`). Safari trên iPhone KHÔNG cho trang
+ * Toàn màn hình: Android vào toàn màn hình + khóa ngang ở lượt chạm đầu (`main.ts` `khoaNgang`). Safari trên iPhone KHÔNG cho trang
  * web ẩn thanh địa chỉ (không có Fullscreen API cho phần tử thường) - lối duy nhất là "Thêm vào Màn hình chính": trang mở từ biểu
  * tượng đó chạy theo `display: fullscreen` của `manifest.webmanifest`, không còn thanh trình duyệt. Gợi ý hiện MỘT lần mỗi máy.
  */

@@ -39,7 +39,7 @@ describe('trang phục', () => {
     for (const ten of ['mu-kepi', 'cskv-phu-hieu', 'cskv-bang-ten', 'ao-dai-tay', 'quan']) expect(cs.has(ten), ten).toBe(true);
     expect(cs.has('non-la')).toBe(false);
   });
-  it('người chơi KHÔNG chọn được đồng phục CSKV (chuẩn hoá trả về mặc định); mũ / che mặt lạ về "không"', () => {
+  it('người chơi KHÔNG chọn được đồng phục CSKV (chuẩn hóa trả về mặc định); mũ / che mặt lạ về "không"', () => {
     expect(chuanHoa({ trangPhuc: 'cskv' }).trangPhuc).toBe(MAC_DINH.trangPhuc);
     expect('cskv' in NHAN_TRANG_PHUC).toBe(false);
     expect(chuanHoa({ mu: 'vuong-mien', che: 42 })).toMatchObject({ mu: 'khong', che: 'khong' });
@@ -80,8 +80,8 @@ describe.each(['nu', 'nam'])('tệp nhân vật %s', (g) => {
   // 3,2 MB và thêm trần cho dung lượng TRUYỀN THẬT (gzip, cái người chơi phải tải) là 1,35 MB.
   it('tệp không phình: thô dưới 3,2 MB, gzip dưới 1,35 MB; không ảnh chất liệu nào trên 150 kB (ảnh tóc 2048 điểm ảnh từng làm tệp nặng 4,9 MB)', () => {
     const tho = readFileSync(duong);
-    // Đợt 4 (R2 + B2): bản THÔ có thêm 33 khoá hình khuôn mặt / biểu cảm (trần thô 4 MB); thứ người chơi TẢI là bản phát hành đã
-    // nén Meshopt + khoá hình thưa (`public/models`, manifest) - trần 2,2 MB.
+    // Đợt 4 (R2 + B2): bản THÔ có thêm 33 khóa hình khuôn mặt / biểu cảm (trần thô 4 MB); thứ người chơi TẢI là bản phát hành đã
+    // nén Meshopt + khóa hình thưa (`public/models`, manifest) - trần 2,2 MB.
     // B4: +2 kiểu tóc mỗi giới (afro01 + một kiểu short) ~ +180 kB thô -> trần thô 4,5 MB; bản phát hành vẫn dưới 2,2 MB và GZIP (cái
     // người chơi tải thật) dưới 1,35 MB - hai trần này mới là cổng.
     expect(tho.byteLength).toBeLessThan(4.5 * 1024 * 1024);

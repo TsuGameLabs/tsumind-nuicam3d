@@ -26,7 +26,7 @@ export const hinhCa = (): THREE.BufferGeometry => {
     const [a, b, c, d] = [vong[i][k], vong[i][(k + 1) % 8], vong[i + 1][k], vong[i + 1][(k + 1) % 8]];
     tg(a, c, b); tg(b, c, d);
   }
-  // Đuôi (hai thuỳ) + vây lưng.
+  // Đuôi (hai thùy) + vây lưng.
   tg([0, 0.12, 0.43], [0, 0.26, 0.6], [0, 0.15, 0.5]);
   tg([0, 0.12, 0.43], [0, 0.09, 0.5], [0, -0.02, 0.6]);
   tg([0, 0.23, -0.12], [0, 0.31, 0.05], [0, 0.22, 0.18]);

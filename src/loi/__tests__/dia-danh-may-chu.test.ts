@@ -1,4 +1,4 @@
-/** Giai đoạn 2 - đổi toạ độ trong trình duyệt và danh sách địa danh từ máy chủ. */
+/** Giai đoạn 2 - đổi tọa độ trong trình duyệt và danh sách địa danh từ máy chủ. */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { donViTuMayChu, lienKetAnToan, sdtAnToan, thongTinDonVi, trungTen, tuMayChu } from '../dia-danh-may-chu';
@@ -10,7 +10,7 @@ const mt = JSON.parse(readFileSync('public/data/dia-hinh.json', 'utf8'));
 const goc = JSON.parse(readFileSync('data/boundary/nui-cam.geojson', 'utf8')).features[0].geometry.coordinates[0] as Array<[number, number]>;
 const ranh = JSON.parse(readFileSync('public/data/ranh-gioi.json', 'utf8')) as RanhGioi;
 
-describe('đổi toạ độ trong trình duyệt', () => {
+describe('đổi tọa độ trong trình duyệt', () => {
   it('khớp đường proj4 của công cụ dựng dữ liệu trên MỌI đỉnh ranh giới (lệch dưới 6 cm do làm tròn 0,1 m)', () => {
     expect(goc.length).toBe(ranh.vong[0].length);
     let lechMax = 0;
@@ -32,7 +32,7 @@ describe('địa danh từ máy chủ', () => {
   const nc = { goc: mt.gocUtm, caoTai: () => 12.34, trongXa: (x: number) => x > -9000 && x < 9000 };
   const dong = { ma: 'osm-n1', ten: ' Tượng Phật Di Lặc ', loai: 'tham-quan', viDo: 10.4974, kinhDo: 104.9843, moTa: ' Tượng cao 33,6 m.\nNhìn ra hồ. ', lienKet: 'https://thongtin.xanuicam.vn/tin/a' };
 
-  it('nhận cả mảng trần lẫn vỏ { data }; đổi toạ độ, lấy độ cao từ địa hình, giữ mô tả và liên kết', () => {
+  it('nhận cả mảng trần lẫn vỏ { data }; đổi tọa độ, lấy độ cao từ địa hình, giữ mô tả và liên kết', () => {
     for (const vao of [[dong], { data: [dong] }]) {
       const [p] = tuMayChu(vao, nc);
       expect(p).toMatchObject({ ma: 'osm-n1', ten: 'Tượng Phật Di Lặc', loai: 'tham-quan', cao: 12.3, moTa: 'Tượng cao 33,6 m.\nNhìn ra hồ.', lienKet: 'https://thongtin.xanuicam.vn/tin/a' });
@@ -40,7 +40,7 @@ describe('địa danh từ máy chủ', () => {
     }
   });
 
-  it('bỏ dòng thiếu tên / toạ độ hỏng / ngoài xã; loại lạ về "tham-quan"; liên kết lạ bị bỏ', () => {
+  it('bỏ dòng thiếu tên / tọa độ hỏng / ngoài xã; loại lạ về "tham-quan"; liên kết lạ bị bỏ', () => {
     expect(tuMayChu([{ ...dong, ten: '' }, { ...dong, viDo: 'x' }, { ...dong, kinhDo: 120 }], nc)).toHaveLength(0);
     expect(tuMayChu([{ ...dong, loai: 'bi-mat', lienKet: 'javascript:alert(1)' }], nc)[0]).toMatchObject({ loai: 'tham-quan', lienKet: null });
     expect(tuMayChu(null, nc)).toEqual([]);
@@ -66,7 +66,7 @@ describe('cơ quan, đơn vị từ /cms/ban-do (đợt 13/10, Phase 2)', () => 
     expect(tuMayChu({ diaDanh: [], donVi: [dv()] }, nc)).toHaveLength(1);
   });
 
-  it('các đơn vị chung toà nhà gộp MỘT điểm mang tên đơn vị đứng đầu; đơn vị ở xa là điểm riêng', () => {
+  it('các đơn vị chung tòa nhà gộp MỘT điểm mang tên đơn vị đứng đầu; đơn vị ở xa là điểm riêng', () => {
     const ds = donViTuMayChu([
       dv(), dv({ ma: 'dv-3', ten: 'Ban Xây dựng Đảng', viDo: 10.48284, kinhDo: 105.02393 }),
       dv({ ma: 'dv-13', ten: 'Công an xã', kieu: 'cong-an', viDo: 10.48988, kinhDo: 105.01964 }),

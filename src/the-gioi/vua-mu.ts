@@ -8,9 +8,9 @@
  *  3. Mũ: co ngang + hạ xuống bằng shader (không đụng hình học dùng chung giữa các nhân vật).
  *     Tóc: đỉnh nằm trên vành mũ mà lòi ra ngoài lòng mũ thì kéo vào trong (shader, chỉ bật khi đang đội mũ - kể cả mũ bảo hiểm động).
  *
- * ⚠️ Bẫy không gian toạ độ (đo 16/10/2026): lưới đã lượng tử hoá (KHR_mesh_quantization) có thuộc tính đỉnh trong không gian [-1, 1]
+ * ⚠️ Bẫy không gian tọa độ (đo 16/10/2026): lưới đã lượng tử hóa (KHR_mesh_quantization) có thuộc tính đỉnh trong không gian [-1, 1]
  * RIÊNG từng lưới, `bindMatrix` là đơn vị, phép giải lượng tử nằm TRONG `skeleton.boneInverses`. Vì vậy phép đổi đỉnh -> mô hình lúc nghỉ
- * là `Q = (xương đầu lúc nghỉ, so với gốc cảnh) x boneInverses[đầu]` của CHÍNH lưới đó - dùng chung một Q cho hai lưới là toạ độ rác.
+ * là `Q = (xương đầu lúc nghỉ, so với gốc cảnh) x boneInverses[đầu]` của CHÍNH lưới đó - dùng chung một Q cho hai lưới là tọa độ rác.
  */
 import * as THREE from 'three';
 
@@ -60,7 +60,7 @@ export const maTranNghi = (m: THREE.SkinnedMesh, dau: THREE.Bone, goc: THREE.Obj
   return new THREE.Matrix4().copy(goc.matrixWorld).invert().multiply(dau.matrixWorld).multiply(m.skeleton.boneInverses[i]);
 };
 
-/** Mọi đỉnh của lưới, đổi sang mô hình lúc nghỉ (đọc qua `getComponent` - thuộc tính chuẩn hoá Int16). */
+/** Mọi đỉnh của lưới, đổi sang mô hình lúc nghỉ (đọc qua `getComponent` - thuộc tính chuẩn hóa Int16). */
 export const dinhNghi = (m: THREE.Mesh, q: THREE.Matrix4): THREE.Vector3[] => {
   const a = m.geometry.attributes.position as THREE.BufferAttribute;
   const ra: THREE.Vector3[] = [];

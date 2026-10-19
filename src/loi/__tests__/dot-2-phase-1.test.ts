@@ -31,7 +31,7 @@ describe('phím trong ô nhập', () => {
 
 describe('tìm địa danh', () => {
   const ds = [
-    { ma: 'a', ten: 'Chợ An Hảo' }, { ma: 'b', ten: 'Chùa Vạn Linh' }, { ma: 'c', ten: 'Hồ Thuỷ Liêm' }, { ma: 'd', ten: 'Ga đi Cáp treo Núi Cấm' },
+    { ma: 'a', ten: 'Chợ An Hảo' }, { ma: 'b', ten: 'Chùa Vạn Linh' }, { ma: 'c', ten: 'Hồ Thủy Liêm' }, { ma: 'd', ten: 'Ga đi Cáp treo Núi Cấm' },
   ];
   const ten = (tim: string) => locDiaDanh(ds, tim, new Set()).map((p) => p.ten);
   it('nhiều từ có dấu cách, không dấu, không cần đúng thứ tự', () => {
@@ -39,7 +39,7 @@ describe('tìm địa danh', () => {
     expect(ten('hao cho')).toEqual(['Chợ An Hảo']);
     expect(ten('  chua   van ')).toEqual(['Chùa Vạn Linh']);
     expect(ten('ga di cap treo')).toEqual(['Ga đi Cáp treo Núi Cấm']);
-    expect(ten('HO thuy')).toEqual(['Hồ Thuỷ Liêm']);
+    expect(ten('HO thuy')).toEqual(['Hồ Thủy Liêm']);
   });
   it('ô trống ra tất cả; từ không có ra rỗng; chữ phụ (loại) cũng tìm được', () => {
     expect(ten('')).toHaveLength(4);
@@ -131,7 +131,7 @@ describe('Phase 2 - bố cục theo thiết bị', () => {
     expect([x, y]).toEqual([0, -1]);
     expect(doiTruc(0, 1, true)).toEqual([1, -0]);
   });
-  it('cần điều khiển: hướng không dài quá 1; vuốt lên quá vành mới vào vùng khoá', async () => {
+  it('cần điều khiển: hướng không dài quá 1; vuốt lên quá vành mới vào vùng khóa', async () => {
     const { docCan } = await import('../bo-cuc');
     expect(docCan(0, -0.5)).toEqual({ ngang: 0, doc: 0.5, khoa: false });
     const xa = docCan(3, -4);

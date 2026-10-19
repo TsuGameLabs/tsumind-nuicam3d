@@ -1,5 +1,5 @@
 /**
- * CHIA SẺ VỊ TRÍ (mục 7.4) - phần THUẦN: liên kết `tham-quan.html?x=..&z=..` (mét trong hệ toạ độ cảnh, số nguyên) đưa người
+ * CHIA SẺ VỊ TRÍ (mục 7.4) - phần THUẦN: liên kết `tham-quan.html?x=..&z=..` (mét trong hệ tọa độ cảnh, số nguyên) đưa người
  * mở tới đúng chỗ đó. Số đọc từ URL là dữ liệu KHÔNG TIN ĐƯỢC: chỉ nhận số hữu hạn; có nằm trong xã không thì nơi gọi kiểm.
  */
 export const taoLienKet = (goc: string, x: number, z: number): string => `${goc}/tham-quan.html?x=${Math.round(x)}&z=${Math.round(z)}`;

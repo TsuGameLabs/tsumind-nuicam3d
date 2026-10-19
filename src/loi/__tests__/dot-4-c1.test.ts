@@ -46,7 +46,7 @@ describe('Worker xu-ly', () => {
       expect(r.headers.get('x-nguon')).toBe('trong');
     }
   });
-  it('tuyến lạ 404, phương thức khác GET 405, sức khoẻ trả số địa danh', async () => {
+  it('tuyến lạ 404, phương thức khác GET 405, sức khỏe trả số địa danh', async () => {
     expect((await goi('/api/khac', csdl())).status).toBe(404);
     expect((await goi('/api/ban-do-3d/public', csdl(), 'POST')).status).toBe(405);
     const s = await goi('/api/suc-khoe', csdl());
