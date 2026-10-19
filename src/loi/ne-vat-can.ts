@@ -138,8 +138,9 @@ export const doQuat = (x: number, z: number, huong: number, xa: number, diDuoc: 
 };
 
 // ---------------------------------------------------------------- 3. lưới vật cản tĩnh
-export interface VatCanTron { x: number; z: number; r: number }
-export interface LuoiVatCan { quanh: (x: number, z: number, r: number, toiDa: number) => VatCanTron[]; cham: (x: number, z: number, r: number) => boolean; so: number }
+/** `maVat` (đợt 9 Q6): mã vật (`thung:<i>`, `den:<i>`, `cot:<i>`) - vật đã bị tông đổ thì tắt khỏi lưới (`tat`). */
+export interface VatCanTron { x: number; z: number; r: number; maVat?: string }
+export interface LuoiVatCan { quanh: (x: number, z: number, r: number, toiDa: number) => VatCanTron[]; cham: (x: number, z: number, r: number) => boolean; so: number; tat: (ma: string, co: boolean) => void }
 
 export const taoLuoiVatCan = (ds: readonly VatCanTron[], o = 24): LuoiVatCan => {
   const luoi = new Map<string, VatCanTron[]>();
@@ -149,9 +150,10 @@ export const taoLuoiVatCan = (ds: readonly VatCanTron[], o = 24): LuoiVatCan => 
     const a = luoi.get(kk);
     if (a) a.push(v); else luoi.set(kk, [v]);
   }
+  const tat = new Set<string>();
   const duyet = (x: number, z: number, r: number, f: (v: VatCanTron) => boolean | void) => {
     const [i0, i1, j0, j1] = [Math.floor((x - r) / o), Math.floor((x + r) / o), Math.floor((z - r) / o), Math.floor((z + r) / o)];
-    for (let i = i0; i <= i1; i += 1) for (let j = j0; j <= j1; j += 1) for (const v of luoi.get(k(i, j)) ?? []) if (f(v) === true) return true;
+    for (let i = i0; i <= i1; i += 1) for (let j = j0; j <= j1; j += 1) for (const v of luoi.get(k(i, j)) ?? []) if (!(v.maVat && tat.has(v.maVat)) && f(v) === true) return true;
     return false;
   };
   return {
@@ -162,6 +164,7 @@ export const taoLuoiVatCan = (ds: readonly VatCanTron[], o = 24): LuoiVatCan => 
       return ra.sort((a, b) => a.d - b.d).slice(0, toiDa).map(({ d: _d, ...v }) => v);
     },
     cham: (x, z, r) => duyet(x, z, r + 1, (v) => Math.hypot(v.x - x, v.z - z) < v.r + r),
+    tat(ma, co) { if (co) tat.add(ma); else tat.delete(ma); },
   };
 };
 

@@ -17,6 +17,7 @@ import { chonDiemVao, diemMacDinh, docViTri, luuViTri, timTruSo } from './loi/vi
 import { taoVatLy } from './loi/vat-ly';
 import { mucSauDoDau, mucTheoGpu, nenTaiNgam, nenToanManHinh } from './loi/thiet-bi';
 import { nguoiDuocNhin } from './loi/npc-tat-dinh';
+import { heSoTocSauVa, kieuDo, loaiCuaMa } from './loi/pha-huy';
 import { CHO_TRA_LOI, aiChoXin, laXe, ptDiCung, viTriGhe, xuLyXin } from './loi/di-cung';
 import { KHOA_TEN_TREN_KHONG, NHAN_MUC, THAM_SO, doanMuc, hopLe, tamNhanTrenKhong, taoBoTuDong, type LuaChon, type MucDoHoa } from './loi/chat-luong';
 import { datHeSoLod, dungCanh, dungDiaHinh, dungMatNuoc, dungRanhGioi, napAnhVeTinh, taoBoLayMau } from './the-gioi/canh';
@@ -502,7 +503,7 @@ const khoiDong = async (): Promise<void> => {
   const venDuong = dungVenDuong(dlDuong.duong, caoMat, DEN_THAT[muc].so, DEN_THAT[muc].bong, denHopLe);
   canh.add(venDuong.nhom);
   // Đợt 8 P3 (Y1): cột đèn, cột điện, thùng rác là VẬT CẢN - xe người chơi va dừng lại, người đi bộ tự động đi vòng.
-  const luoiVatCan = taoLuoiVatCan([...venDuong.vatCan(), ...thungRac.map((t) => ({ x: t.x, z: t.z, r: 0.38 }))]);
+  const luoiVatCan = taoLuoiVatCan([...venDuong.vatCan(), ...thungRac.map((t, i) => ({ x: t.x, z: t.z, r: 0.38, maVat: `thung:${i}` }))]);
   const bangTenDd = dungBangTen();
   // Đợt 5 P6: bảng tên CỐ ĐỊNH, mặt quay ra đường gần nhất (tính một lần mỗi địa danh) - bản cũ quay theo người chơi mỗi khung.
   const huongBangCache = new Map<string, number>();
@@ -572,6 +573,20 @@ const khoiDong = async (): Promise<void> => {
   let manhVo: import('./the-gioi/manh-vo').LopManhVo | null = null;
   let dangNapManhVo = false;
   let demVaCham = 0;
+  // ---- PHÁ HỦY (đợt 9 Q6, Z24): lớp nạp trễ ở cú tông đầu tiên; vật đổ tắt khỏi lưới vật cản NGAY (khung sau không va lại).
+  let phaHuy: import('./the-gioi/pha-huy').LopPhaHuy | null = null;
+  let napPhaHuy: Promise<import('./the-gioi/pha-huy').LopPhaHuy> | null = null;
+  const themVatDo = (v: import('./loi/pha-huy').VatDo) => {
+    luoiVatCanSom?.tat(v.ma, true);
+    datLaiTru();
+    napPhaHuy ??= import('./the-gioi/pha-huy').then((m) => (phaHuy = m.dungPhaHuy({
+      canh, caoMat, thung: thungRac, datThung: (i, tt) => rac.datThung(i, tt), datCong: (l, i, g, ux, uz) => venDuong.datCong(l, i, g, ux, uz),
+      cot: (l, i) => venDuong.cotVat(l, i), tatVatCan: (ma, co) => { luoiVatCanSom?.tat(ma, co); datLaiTru(); }, manhVo: (...a) => phatManhVo(...a),
+    })));
+    void napPhaHuy.then((l) => l.them(v));
+  };
+  const luoiVatCanSom: import('./loi/ne-vat-can').LuoiVatCan | null = luoiVatCan;
+  const datLaiTru = () => { viTriTru = { x: 1e9, z: 1e9 }; };
   let nghiengPhanLuc = 0;
   let chiTayDang = false;
   let tranXeY: number | null = null;
@@ -597,7 +612,9 @@ const khoiDong = async (): Promise<void> => {
   let xeRoll = 0;
   let laiTruoc = false;
   let ptTruoc: PhuongTien = 'di-bo';
-  let viTriTru = { x: Number.NaN, z: Number.NaN };
+  // ⚠️ Đợt 9 Q3/Q6: khởi tạo XA (không phải NaN) - `Math.hypot(NaN) > 6` luôn sai nên bản cũ KHÔNG BAO GIỜ dựng bể trụ: thân cây,
+  // cột đèn, thùng rác chưa từng là vật cản Rapier (người đi xuyên). `datLaiTru` = buộc dựng lại ở khung sau (vật vừa bị tông đổ).
+  let viTriTru = { x: 1e9, z: 1e9 };
   let tocNguoiChoi = 0;
   const viTriTruoc = { x: 0, z: 0 };
   const tuTheNgoi: { yen: THREE.Vector3; truoc: THREE.Vector3; trai: THREE.Vector3; len: THREE.Vector3; tay?: { trai: THREE.Vector3; phai: THREE.Vector3 }; chan?: { trai: THREE.Vector3; phai: THREE.Vector3 }; quayDau?: number } = {
@@ -879,6 +896,13 @@ const khoiDong = async (): Promise<void> => {
     xinDen = { id: tuId, luc: performance.now() };
     hoi('#loi-xin-di-chu').textContent = `${tenKhac(tuId)} ${t('xin đi cùng')}`;
     loiXinDi.hidden = false;
+  };
+  // Đợt 9 Q6 (Z24): người cùng phòng tông đổ một vật -> máy này vẽ đúng vật đó văng / cong rồi tổ công nhân dựng lại.
+  nhieuNguoi.nghe.doVat = (m) => {
+    const loai = loaiCuaMa(m.ma);
+    if (!loai || phaHuy?.dangDo(m.ma)) return;
+    const kieu = kieuDo(loai, Math.hypot(m.vx, m.vz));
+    if (kieu !== 'rung') themVatDo({ ma: m.ma, loai, kieu, x0: m.x, z0: m.z, vx: m.vx, vz: m.vz, t0: nhieuNguoi.dongHo() });
   };
   nhieuNguoi.nghe.traLoiDi = (tuId, ok) => {
     if (!xinDang || xinDang.id !== tuId) return;
@@ -2478,7 +2502,20 @@ const khoiDong = async (): Promise<void> => {
         let va: VatCan | null = null;
         for (const v of xeCo.vatCan()) if (khoangHo(xeNc, v) < 0) { va = v; break; }
         if (!va) for (const v of luoiVatCan.quanh(q0.x, q0.z, kich.dai + 2, 12)) if (khoangHo(xeNc, v) < 0) { va = v; break; }
-        if (va) {
+        // Đợt 9 Q6 (Z24): thùng rác / cột có mã -> tông ĐỔ được (văng, vỡ, cong) theo tốc độ; báo cả phòng chơi.
+        const loaiDo = va && 'maVat' in va && typeof va.maVat === 'string' ? loaiCuaMa(va.maVat) : null;
+        const kieu = loaiDo ? kieuDo(loaiDo, Math.abs(trangThaiXe.toc)) : null;
+        if (va && loaiDo && kieu && kieu !== 'rung') {
+          const ma = (va as unknown as { maVat: string }).maVat;
+          const toc = Math.abs(trangThaiXe.toc);
+          const v = { ma, loai: loaiDo, kieu, x0: va.x, z0: va.z, vx: hx * chieu * toc, vz: hz * chieu * toc, t0: nhieuNguoi.dongHo() };
+          themVatDo(v);
+          nhieuNguoi.guiDoVat({ ma, x: v.x0, z: v.z0, vx: v.vx, vz: v.vz });
+          if (kieu !== 'xe-dich') phatManhVo(va.x, caoMat(va.x, va.z) + 0.5, va.z, hx * chieu, hz * chieu, kieu === 'cong' ? 20 : 8, toc);
+          demVaCham += 1;
+          trangThaiXe.toc *= heSoTocSauVa(kieu);
+          if (kieu === 'cong') biChanTruoc = true;
+        } else if (va) {
           const muc = mucVaCham(Math.abs(trangThaiXe.toc));
           if (muc > 0) {
             const [ox, oz] = [(q0.x + va.x) / 2, (q0.z + va.z) / 2];
@@ -2718,6 +2755,10 @@ const khoiDong = async (): Promise<void> => {
     ruong.capNhat(nv.position, BAN_KINH_LUA[muc], caoMat);
     duoiNuoc.capNhat(tgNay, nv.position, (x, z) => caoTai(d, x, z));
     rac.capNhat(nv.position, BAN_KINH_RAC[muc], camRac);
+    // Đợt 9 Q6 (Z24): rác bị xe hất bay; vật bị tông (thùng văng, cột cong, tổ công nhân dựng lại) theo đồng hồ chung.
+    if (dangLai) rac.daXe(nv.position.x - Math.sin(trangThaiXe.huong) * KICH_XE[ptDung as LoaiXe].dai * 0.45, nv.position.z - Math.cos(trangThaiXe.huong) * KICH_XE[ptDung as LoaiXe].dai * 0.45, -Math.sin(trangThaiXe.huong), -Math.cos(trangThaiXe.huong), Math.abs(trangThaiXe.toc));
+    rac.capNhatBay(dt);
+    phaHuy?.capNhat(nhieuNguoi.dongHo(), dt);
     quanCho.capNhat(dt, tgNay, nv.position, muc === 'thap' ? -1 : muc === 'vua' ? 3 : 5);
     capTreo?.capNhat(tgNay);
     nhieuNguoi.capNhat(dt, { x: p.x, z: p.z, h: nv.rotation.y, tt: diCung ? 'ngoi' : dangDi ? (vao.chay ? 'chay' : 'di') : vl.dangBoi() ? 'boi' : 'dung', pt: diCung ? ptDiCung(diCung.id) : ptDung });
@@ -3364,6 +3405,8 @@ const khoiDong = async (): Promise<void> => {
     xinDen: xinDen?.id ?? null, nutXin: !nutXinDi.hidden,
   });
   (window as any).__lichNpc = (t: number) => nguoi?.lichTai(t) ?? [];
+  // Phép thử đợt 9 Q6: vật đang đổ; giả lập tin `do-vat` từ người cùng phòng.
+  (window as any).__q6 = { so: () => phaHuy?.so() ?? 0, tin: (m: { ma: string; x: number; z: number; vx: number; vz: number; id: number }) => nhieuNguoi.nghe.doVat?.(m), thung: () => thungRac.slice(0, 400).map((t, i) => ({ i, x: t.x, z: t.z })), tru: () => viTriTru };
   (window as any).__q2 = {
     trang: () => ({
       goi: goiXe?.pha ?? null, pt: phuongTien, kVao, raTu, dongTac, xoay: dk.xoay, huongXe: trangThaiXe.huong, chuyen: Boolean(chuyen),
