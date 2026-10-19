@@ -53,5 +53,22 @@ export const matNguoiLai = (yen: { x: number; y: number; z: number }, caoNguoi: 
   z: yen.z + (haiBanh ? -0.02 : 0.2),
 });
 
+/**
+ * Đợt 9 Q2 (Z30, G3): MẮT NGƯỜI LÁI theo XƯƠNG ĐẦU THẬT. `matNguoiLai` (đợt 5) lùi mắt 0,2 m sau đầu + kẹp dưới trần 0,14 m nên ở
+ * ô tô mắt thấp ngang ngực - chỉ thấy tay lái từ ngực trở xuống. Nay: gốc xương `head` (đáy sọ, đo trong HỆ XE và lọc lò xo để không
+ * giật theo IK) + mắt ở trên 8,5 cm, trước 9 cm (người 1,7 m); chỉ kẹp sát trần 6 cm. THUẦN.
+ */
+export const matTheoDau = (dau: { x: number; y: number; z: number }, caoNguoi: number, tran: number | null): { x: number; y: number; z: number } => {
+  const k = caoNguoi / 1.7;
+  const y = dau.y + 0.085 * k;
+  return { x: dau.x, y: tran === null ? y : Math.min(y, tran - 0.06), z: dau.z - 0.09 * k };
+};
+
+/**
+ * Đợt 9 Q2 (Z30): thu đầu (ẩn đầu ở góc thứ nhất) KHI NÀO. Đang chuyển cảnh: chỉ khi camera đã vào gần tâm đầu (< 0,3 m) - camera
+ * bay XUYÊN vào đầu thấy đầu tới phút cuối, bay ra thì đầu hiện lại khi camera đã ra khỏi đầu. Không chuyển: theo góc nhìn. THUẦN.
+ */
+export const nenAnDau = (thuNhat: boolean, dangChuyen: boolean, kcDau: number): boolean => (dangChuyen ? kcDau < 0.3 : thuNhat);
+
 /** Tỉ lệ góc nghiêng cua của xe hai bánh truyền sang camera (người lái thật giữ đầu gần thẳng; 100% gây chóng mặt). */
 export const TI_LE_NGHIENG_CAMERA = 0.35;

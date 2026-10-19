@@ -32,7 +32,7 @@ await chay({
     console.log('ĐỘNG TÁC TẠI CHỖ');
     const p = await moi(DUONG, { kho: KHO });
     const muc = await p.evaluate(() => [...document.querySelectorAll('#dong-tac + .menu [role="menuitemradio"]')].map((b) => b.textContent.trim()));
-    kiem(muc.length === 8 && muc[0] === 'Thôi động tác', 'menu động tác: "Thôi động tác" + bảy động tác', muc.join('|'));
+    kiem(muc.length === 10 && muc[0] === 'Thôi động tác', 'menu động tác: "Thôi động tác" + chín động tác', muc.join('|'));
     kiem(await chonMenu(p, '#dong-tac', 'Ngắm sao'), 'chọn "Ngắm sao"');
     const d1 = await doLai(p);
     kiem(d1.dongTac === 'ngam-sao', 'đang ngắm sao', String(d1.dongTac));

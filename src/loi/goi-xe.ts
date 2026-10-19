@@ -40,7 +40,15 @@ export const QUANG_GOI = 28; // xe xuất hiện cách điểm đỗ (m), phía 
 export const GIAY_CHAY = 2.6;
 export interface GoiXe {
   loai: LoaiXe;
-  pha: 'chay' | 'di';
+  /** `len` (đợt 9 Q2, Z19): đã tới cửa - quay người vào xe, bước vào ghế / vắt chân qua yên (`phaLen`). */
+  pha: 'chay' | 'di' | 'len';
+  /** Giây đã trôi của pha `len`, và chỗ người đứng lúc bắt đầu pha đó. */
+  tLen?: number;
+  tuCho?: [number, number];
+  huongTu?: number;
+  /** Chỗ NGỒI (thế giới) và độ hạ / nâng thân lúc ngồi xong (m, xương chậu từ độ cao đứng về mặt yên) - main đo từ mốc `yen` của xe. */
+  cho?: [number, number];
+  nangCuoi?: number;
   t: number;
   tu: [number, number];
   den: [number, number];
@@ -83,4 +91,34 @@ export const tuTheChan = (loai: LoaiXe, toc: number): TuTheChan => {
   if (toc < -0.15) return 'chong-hai';
   if (Math.abs(toc) < 0.3) return 'chong-trai';
   return 'gac';
+};
+
+// ---- LÊN XE CÓ HOẠT CẢNH (đợt 9 Q2, Z19 - người dùng: tới cửa là "biến" lên xe, màn hình giật). Pha `len`: quay mặt vào thân xe ->
+// ô tô: cúi người bước vào ghế (hạ thấp, xoay theo mũi xe); xe hai bánh: vắt chân qua yên (nhấc người lên). Vị trí đi liền từ chỗ
+// đứng tới chỗ ngồi (`den`) nên khi đổi sang lái không còn nhảy; camera quay dần ra sau xe cùng lúc (main.ts `xoayLen`).
+/** Thời lượng pha lên xe (giây). */
+export const giayLen = (loai: LoaiXe): number => (laHaiBanh(loai) ? 0.95 : 1.3);
+export interface TuTheLen { x: number; z: number; nang: number; huong: number; ngoi: boolean; k: number }
+const tronLen = (x: number) => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k); };
+const goc = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+/** Tư thế người trong pha lên xe, ghi vào `ra` (không cấp phát mỗi khung). THUẦN. */
+export const phaLen = (g: GoiXe, ra: TuTheLen): TuTheLen => {
+  const hai = laHaiBanh(g.loai);
+  const k = Math.min(1, (g.tLen ?? 0) / giayLen(g.loai));
+  const [x0, z0] = g.tuCho ?? g.cua;
+  // Hướng mặt nhìn VÀO thân xe (từ chỗ đứng về chỗ ngồi), rồi xoay theo mũi xe.
+  const [x1, z1] = g.cho ?? g.den;
+  const vao = Math.atan2(-(x1 - x0), -(z1 - z0));
+  const quay = tronLen(k / (hai ? 0.25 : 0.3));
+  const buoc = tronLen((k - (hai ? 0.25 : 0.3)) / (hai ? 0.6 : 0.55));
+  // Chưa bước: quay người từ hướng đang nhìn lúc tới cửa sang hướng vào xe; đang bước: xoay dần theo mũi xe.
+  const tu = g.huongTu ?? g.huong;
+  ra.huong = buoc <= 0 ? tu + goc(vao - tu) * quay : vao + goc(g.huong - vao) * buoc;
+  ra.x = x0 + (x1 - x0) * buoc;
+  ra.z = z0 + (z1 - z0) * buoc;
+  // Ô tô: cúi người chui vào (hạ thêm 0,15 m giữa chừng); xe hai bánh: nhấc người vắt chân (lên 0,14 m); cuối cùng mông tới mặt yên.
+  ra.nang = (g.nangCuoi ?? 0) * buoc + Math.sin(Math.PI * buoc) * (hai ? 0.14 : -0.15);
+  ra.ngoi = buoc > (hai ? 0.55 : 0.45);
+  ra.k = k;
+  return ra;
 };

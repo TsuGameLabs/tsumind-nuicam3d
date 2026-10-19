@@ -124,7 +124,7 @@ describe('camera (Y1, Y4)', () => {
     expect(mh).toContain('if (uChiTay > 0.5 && vLaTay < 0.5) discard;');
     expect(mh).toContain('customProgramCacheKey = () => `${khoaCu.call(vl)}|chi-tay`');
     const m = readFileSync('src/main.ts', 'utf8');
-    expect(m).toContain("chiTayDang = ngoiTrong && ptDung !== 'di-bo' && Boolean(ngoi);");
+    expect(m).toContain("chiTayDang = anDauNay && ptDung !== 'di-bo' && Boolean(ngoi);");
     expect(m).toContain('if (nvThat) nvThat.doMo(');
     expect(m).toContain('m.y = Math.min(m.y, tran - 0.14);');
   });

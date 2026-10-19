@@ -79,18 +79,18 @@
    "hoatAnh": 0
   },
   "nhan-vat-nam": {
-   "duong": "/models/nhan-vat-nam.6523e2fd.glb",
-   "co": 1993736,
-   "coTho": 4244148,
+   "duong": "/models/nhan-vat-nam.e1e4c189.glb",
+   "co": 2083232,
+   "coTho": 4414384,
    "tamGiac": 44037,
-   "hoatAnh": 37
+   "hoatAnh": 39
   },
   "nhan-vat-nu": {
-   "duong": "/models/nhan-vat-nu.60432c33.glb",
-   "co": 2046864,
-   "coTho": 4358384,
+   "duong": "/models/nhan-vat-nu.3ba42041.glb",
+   "co": 2136600,
+   "coTho": 4528620,
    "tamGiac": 43744,
-   "hoatAnh": 37
+   "hoatAnh": 39
   },
   "o-to": {
    "duong": "/models/o-to.8af33776.glb",

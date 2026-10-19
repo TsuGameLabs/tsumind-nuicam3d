@@ -28,14 +28,14 @@ describe('camera', () => {
   it('camera bay: tiến theo hướng nhìn, không chui xuống dưới mặt đất + 2 m, không vượt 2.500 m', () => {
     const san = () => 100;
     const tien = buocBay({ x: 0, y: 300, z: 0 }, 0, 0, { ngang: 0, doc: 1, len: false, nhanh: false }, 1, san);
-    expect(tien.z).toBeCloseTo(-45, 4);
+    expect(tien.z).toBeCloseTo(-12, 4);
     expect(tien.x).toBeCloseTo(0, 4);
     const chui = buocBay({ x: 0, y: 105, z: 0 }, 0, 1.2, { ngang: 0, doc: 1, len: false, nhanh: true }, 1, san);
     expect(chui.y).toBe(102);
     const len = buocBay({ x: 0, y: 2490, z: 0 }, 0, 0, { ngang: 0, doc: 0, len: true, nhanh: true }, 1, san);
     expect(len.y).toBe(2500);
     // Sang phải khi nhìn về -Z (xoay = 0) là +X.
-    expect(buocBay({ x: 0, y: 300, z: 0 }, 0, 0, { ngang: 1, doc: 0, len: false, nhanh: false }, 1, san).x).toBeCloseTo(45, 4);
+    expect(buocBay({ x: 0, y: 300, z: 0 }, 0, 0, { ngang: 1, doc: 0, len: false, nhanh: false }, 1, san).x).toBeCloseTo(12, 4);
   });
 });
 

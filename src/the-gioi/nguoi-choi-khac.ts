@@ -6,7 +6,8 @@
  *    GẦN NHẤT trong `nganSach().tam` mét (Cao: 12 người / 150 m, Vừa: 6 / 90 m, Thấp: 0);
  *  - hình khối (rẻ) cho phần còn lại / máy chưa nạp mô hình.
  * Đang lái xe thì ngồi trên chính loại xe đó (mô hình xe thật nếu có), tay chân bám mốc yên / tay lái.
- * Tên vẽ bằng canvas (đã lọc ở máy chủ, đặt bằng `fillText`, không HTML).
+ * Tên vẽ bằng canvas (đã lọc ở máy chủ, đặt bằng `fillText`, không HTML). Đợt 9 Q2 (Z21): bảng tên bám XƯƠNG ĐẦU (nằm, ngồi, bò,
+ * lái đều đúng trên đầu) và to dần theo khoảng cách tới camera (`loi/nhan-ten.ts`).
  */
 import * as THREE from 'three';
 import { chuanHoa, type CauHinhNhanVat } from '../loi/nhan-vat';
@@ -19,6 +20,7 @@ import type { BoXe } from './mo-hinh-xe';
 import type { NguoiKhac } from '../giao-dien/nhieu-nguoi';
 import { giaiGiayBong, giaiMaBong, hinhBong, thoiGianBong } from '../loi/bong-bong';
 import { boBongBong, datHinhBong, veBongBong } from './bong-bong';
+import { caoTen, coTen } from '../loi/nhan-ten';
 
 const nhanChu = (chu: string, nen: string, co = 34): THREE.Sprite => {
   const c = document.createElement('canvas');
@@ -65,7 +67,7 @@ export interface TuyChonNguoiKhac {
 interface Ve {
   g: THREE.Group; khoi: NhanVat; that: NhanVatThat | null; hoSo: CauHinhNhanVat; doiHinh: number;
   xe: THREE.Group | null; xeLoai: LoaiXe | null; ngoi: TuTheNgoi;
-  ten: THREE.Sprite; tenChu: string; cau: THREE.Sprite | null; cauLuc: number; cauSong: number; cauDau: number; pha: number; kc: number;
+  ten: THREE.Sprite; tenChu: string; tenRong: number; cau: THREE.Sprite | null; cauLuc: number; cauSong: number; cauDau: number; pha: number; kc: number;
 }
 
 export const dungNguoiChoiKhac = (cauMau: () => string[], tc: TuyChonNguoiKhac = { nganSach: () => ({ so: 0, tam: 0 }) }) => {
@@ -77,9 +79,11 @@ export const dungNguoiChoiKhac = (cauMau: () => string[], tc: TuyChonNguoiKhac =
   const boXe = (v: Ve) => { if (!v.xe) return; v.g.remove(v.xe); v.xe = null; v.xeLoai = null; };
   const huy = (v: Ve) => { boThat(v); boXe(v); v.khoi.huy(); boSprite(v.ten); if (v.cau) boBongBong(v.cau); nhom.remove(v.g); };
   const mocTg = (xe: THREE.Group, m: THREE.Vector3) => xe.localToWorld(m.clone());
+  const vDau = new THREE.Vector3();
   return {
     nhom,
-    capNhat(dt: number, khac: Map<number, NguoiKhac>, caoMat: (x: number, z: number) => number, toi?: { x: number; z: number }) {
+    /** `cam` = vị trí camera (đợt 9 Q2): bảng tên to dần theo khoảng cách tới camera. */
+    capNhat(dt: number, khac: Map<number, NguoiKhac>, caoMat: (x: number, z: number) => number, toi?: { x: number; z: number }, cam?: THREE.Vector3) {
       for (const [id, v] of ds) if (!khac.has(id)) { huy(v); ds.delete(id); }
       for (const k of khac.values()) {
         if (Number.isNaN(k.x)) continue;
@@ -96,12 +100,12 @@ export const dungNguoiChoiKhac = (cauMau: () => string[], tc: TuyChonNguoiKhac =
           g.add(ten);
           nhom.add(g);
           v = {
-            g, khoi, that: null, hoSo, doiHinh: k.doiHinh ?? 0, xe: null, xeLoai: null, ten, tenChu: k.ten, cau: null, cauLuc: 0, cauSong: 0, cauDau: 0, pha: 0, kc: Infinity,
+            g, khoi, that: null, hoSo, doiHinh: k.doiHinh ?? 0, xe: null, xeLoai: null, ten, tenChu: k.ten, tenRong: ten.scale.x, cau: null, cauLuc: 0, cauSong: 0, cauDau: 0, pha: 0, kc: Infinity,
             ngoi: { yen: new THREE.Vector3(), truoc: new THREE.Vector3(), trai: new THREE.Vector3(), len: new THREE.Vector3() },
           };
           ds.set(k.id, v);
         }
-        if (v.tenChu !== k.ten) { v.g.remove(v.ten); boSprite(v.ten); v.ten = nhanChu(k.ten, 'rgba(15,23,42,0.75)'); v.g.add(v.ten); v.tenChu = k.ten; }
+        if (v.tenChu !== k.ten) { v.g.remove(v.ten); boSprite(v.ten); v.ten = nhanChu(k.ten, 'rgba(15,23,42,0.75)'); v.tenRong = v.ten.scale.x; v.g.add(v.ten); v.tenChu = k.ten; }
         if (k.cau && k.cau.luc !== v.cauLuc) {
           if (v.cau) { v.g.remove(v.cau); boBongBong(v.cau); }
           const chu = cauMau()[k.cau.i] ?? '...';
@@ -140,8 +144,6 @@ export const dungNguoiChoiKhac = (cauMau: () => string[], tc: TuyChonNguoiKhac =
         const tt = trangThaiNguoiKhac(k.tt, k.pt);
         const di = tt === 'di' || tt === 'chay';
         v.pha += dt * (tt === 'chay' ? 13 : 8.5) * (di ? 1 : 0);
-        v.ten.position.y = v.xe ? 2.6 : 2.15;
-        if (v.cau) v.cau.position.y = v.ten.position.y + 0.22;
         if (v.xe) v.xe.rotation.set(0, k.h, 0);
         v.khoi.nhom.visible = !v.that;
         if (v.that) {
@@ -164,6 +166,12 @@ export const dungNguoiChoiKhac = (cauMau: () => string[], tc: TuyChonNguoiKhac =
           v.khoi.ngoiXe(k.pt !== 'di-bo');
           v.khoi.hoatAnh(v.pha, di ? 0.6 : 0, k.tt === 'boi');
         }
+        // Bảng tên + bong bóng: SAU khi đã đặt tư thế khung này (xương đầu đúng chỗ). Đầu lệch ngang (nằm, bò) thì tên theo ngang.
+        const coDau = Boolean(v.that && v.that.viTriDau(vDau));
+        v.ten.position.set(coDau ? vDau.x - v.g.position.x : 0, caoTen(coDau ? vDau.y : null, v.g.position.y, v.hoSo.cao, Boolean(v.xe)), coDau ? vDau.z - v.g.position.z : 0);
+        const co = coTen(cam ? cam.distanceTo(v.g.position) : 0);
+        v.ten.scale.set(v.tenRong * co, 0.32 * co, 1);
+        if (v.cau) v.cau.position.set(v.ten.position.x, v.ten.position.y + 0.22 * co, v.ten.position.z);
       });
     },
     so: () => ds.size,
