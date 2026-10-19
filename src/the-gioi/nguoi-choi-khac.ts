@@ -21,6 +21,7 @@ import type { NguoiKhac } from '../giao-dien/nhieu-nguoi';
 import { giaiGiayBong, giaiMaBong, hinhBong, thoiGianBong } from '../loi/bong-bong';
 import { boBongBong, datHinhBong, veBongBong } from './bong-bong';
 import { caoTen, coTen } from '../loi/nhan-ten';
+import { laXe, maChuXe, viTriGhe } from '../loi/di-cung';
 
 const nhanChu = (chu: string, nen: string, co = 34): THREE.Sprite => {
   const c = document.createElement('canvas');
@@ -53,7 +54,7 @@ export const hoSoNguoiKhac = (k: Pick<NguoiKhac, 'hinh' | 'maNv'>): CauHinhNhanV
 
 /** Trạng thái hoạt ảnh từ tin vị trí (`tt`, `pt`). THUẦN. */
 export const trangThaiNguoiKhac = (tt: string, pt: string): TrangThaiNv =>
-  ((CAC_LOAI_XE as string[]).includes(pt) ? 'ngoi' : tt === 'chay' || tt === 'chay-bo' ? 'chay' : tt === 'di' ? 'di' : tt === 'boi' ? 'boi' : 'dung');
+  ((CAC_LOAI_XE as string[]).includes(pt) || maChuXe(pt) !== null ? 'ngoi' : tt === 'chay' || tt === 'chay-bo' ? 'chay' : tt === 'di' ? 'di' : tt === 'boi' ? 'boi' : 'dung');
 
 export interface TuyChonNguoiKhac {
   taoThat?: (c: CauHinhNhanVat) => NhanVatThat | null;
@@ -83,7 +84,9 @@ export const dungNguoiChoiKhac = (cauMau: () => string[], tc: TuyChonNguoiKhac =
   return {
     nhom,
     /** `cam` = vị trí camera (đợt 9 Q2): bảng tên to dần theo khoảng cách tới camera. */
-    capNhat(dt: number, khac: Map<number, NguoiKhac>, caoMat: (x: number, z: number) => number, toi?: { x: number; z: number }, cam?: THREE.Vector3) {
+    /** `chuXe` (đợt 9 Q5, Z20): tìm chủ xe theo mã - người đang đi cùng (`pt = cung-<mã>`) ngồi ở ghế khách xe đó. */
+    capNhat(dt: number, khac: Map<number, NguoiKhac>, caoMat: (x: number, z: number) => number, toi?: { x: number; z: number }, cam?: THREE.Vector3,
+      chuXe?: (id: number) => { x: number; z: number; h: number; pt: string } | null) {
       for (const [id, v] of ds) if (!khac.has(id)) { huy(v); ds.delete(id); }
       for (const k of khac.values()) {
         if (Number.isNaN(k.x)) continue;
@@ -120,7 +123,11 @@ export const dungNguoiChoiKhac = (cauMau: () => string[], tc: TuyChonNguoiKhac =
           const [mo, to] = hinhBong((Date.now() - v.cauDau) / 1000, v.cauSong);
           if (mo <= 0) { v.g.remove(v.cau); boBongBong(v.cau); v.cau = null; } else datHinhBong(v.cau, mo, to);
         }
-        v.g.position.set(k.x, caoMat(k.x, k.z), k.z);
+        const chu = maChuXe(k.pt) !== null ? chuXe?.(maChuXe(k.pt)!) : null;
+        if (chu && laXe(chu.pt)) {
+          const g = viTriGhe(chu, chu.pt);
+          v.g.position.set(g.x, caoMat(g.x, g.z) + g.y - 0.53 * v.hoSo.cao, g.z);
+        } else v.g.position.set(k.x, caoMat(k.x, k.z), k.z);
         v.kc = toi ? Math.hypot(k.x - toi.x, k.z - toi.z) : 0;
       }
       // Mô hình thật cho người GẦN NHẤT trong ngân sách; mỗi khung dựng tối đa MỘT cái (nhân bản khung xương tốn vài mili giây).

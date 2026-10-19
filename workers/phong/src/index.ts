@@ -28,7 +28,8 @@ export class PhongChoi extends DurableObject<Env> {
     // Người mới nhận danh sách người đang có.
     const bi = this.env.PHIEN_KHOA;
     const dang = await Promise.all(this.ctx.getWebSockets().filter((w) => w !== may).map((w) => w.deserializeAttachment() as The).map(async (t) => ({ id: t.id, ten: t.ten, hinh: t.hinh, ...(t.maNv ? { maNv: t.maNv } : {}), ...(bi && t.tb ? { ma: await taoMaToCao(bi, t.tb) } : {}) })));
-    may.send(JSON.stringify({ t: 'chao-mung', id: the.id, dang }));
+    // `tg` (đợt 9 Q5): giờ máy chủ (ms) - máy khách đo độ lệch đồng hồ, người tự động tất định chạy theo ĐỒNG HỒ CHUNG.
+    may.send(JSON.stringify({ t: 'chao-mung', id: the.id, dang, tg: Date.now() }));
     return new Response(null, { status: 101, webSocket: khach });
   }
   private phat(tu: WebSocket, tin: unknown): void {
@@ -75,6 +76,12 @@ export class PhongChoi extends DurableObject<Env> {
       return;
     }
     ws.serializeAttachment(the);
+    // Đợt 9 Q5 (Z20): xin đi nhờ / trả lời chỉ tới đúng một người trong phòng.
+    if (tin.t === 'xin-di' || tin.t === 'tra-loi-di') {
+      const s = JSON.stringify({ ...tin, id: the.id });
+      for (const w of this.ctx.getWebSockets()) if (w !== ws && (w.deserializeAttachment() as The).id === tin.den) { try { w.send(s); } catch { /* đã đóng */ } }
+      return;
+    }
     this.phat(ws, { ...tin, id: the.id });
   }
   async webSocketClose(ws: WebSocket): Promise<void> {

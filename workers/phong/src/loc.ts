@@ -28,7 +28,14 @@ export interface TinVaoTri { t: 'vt'; x: number; z: number; h: number; tt: strin
 /** `b` (đợt 8 P1) = mã kiểu bong bóng (`loi/bong-bong.ts maBong`): 0-99, đợt 9 Q1 thêm số giây hiện * 100 (tới 1099) - tùy chọn, máy cũ không gửi. */
 export interface TinCau { t: 'cau'; i: number; b?: number }
 /** Đợt 5 P4: `maNv` = mã chia sẻ nhân vật v2 (`NC2.<base64url>.<kiểm>`) - người khác dựng ĐÚNG nhân vật đã tạo (mô hình thật). */
-export type TinVao = TinVaoTri | TinCau | { t: 'chao'; ten: string; hinh: unknown; ve?: string; maNv?: string } | { t: 'hinh'; hinh: unknown; maNv?: string };
+/**
+ * Đợt 9 Q5: đi NHỜ xe (Z20) - `xin-di` / `tra-loi-di` chỉ chuyển tới ĐÚNG người `den` (không phát cả phòng); `do-vat` (Z24) = một vật
+ * bị xe tông (mã vật, chỗ, vận tốc va) - phát cả phòng để mọi máy cùng thấy vật văng / cột cong.
+ */
+export interface TinXinDi { t: 'xin-di'; den: number }
+export interface TinTraLoiDi { t: 'tra-loi-di'; den: number; ok: boolean }
+export interface TinDoVat { t: 'do-vat'; ma: string; x: number; z: number; vx: number; vz: number }
+export type TinVao = TinVaoTri | TinCau | TinXinDi | TinTraLoiDi | TinDoVat | { t: 'chao'; ten: string; hinh: unknown; ve?: string; maNv?: string } | { t: 'hinh'; hinh: unknown; maNv?: string };
 /** Mã nhân vật hợp lệ (cùng dạng `docMaChiaSe` của trò chơi kiểm); sai dạng thì bỏ - máy nhận dựng hình theo `hinh` v1. THUẦN. */
 export const locMaNv = (v: unknown): string | undefined => (typeof v === 'string' && /^NC2\.[A-Za-z0-9_-]{8,1400}\.[0-9a-z]{4}$/.test(v) ? v : undefined);
 
@@ -55,6 +62,13 @@ export const kiemTin = (tho: string): TinVao | null => {
     return { t: 'chao', ten: o.ten, hinh: o.hinh, ...(typeof o.ve === 'string' && o.ve.length <= 600 ? { ve: o.ve } : {}), ...(maNv ? { maNv } : {}) };
   }
   if (o.t === 'hinh') { const maNv = locMaNv(o.maNv); return { t: 'hinh', hinh: o.hinh, ...(maNv ? { maNv } : {}) }; }
+  if (o.t === 'xin-di') { const den = so(o.den, 1, 1e10); return den === null ? null : { t: 'xin-di', den: Math.floor(den) }; }
+  if (o.t === 'tra-loi-di') { const den = so(o.den, 1, 1e10); return den === null || typeof o.ok !== 'boolean' ? null : { t: 'tra-loi-di', den: Math.floor(den), ok: o.ok }; }
+  if (o.t === 'do-vat') {
+    const ma = typeof o.ma === 'string' && o.ma.length <= 40 && /^[a-z0-9:_-]+$/.test(o.ma) ? o.ma : null;
+    const x = so(o.x, -20000, 20000); const z = so(o.z, -20000, 20000); const vx = so(o.vx, -80, 80); const vz = so(o.vz, -80, 80);
+    return ma === null || x === null || z === null || vx === null || vz === null ? null : { t: 'do-vat', ma, x, z, vx, vz };
+  }
   return null;
 };
 
