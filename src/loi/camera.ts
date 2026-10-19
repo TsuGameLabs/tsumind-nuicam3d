@@ -13,13 +13,19 @@ export const huongNhin = (xoay: number, ngang: number): { x: number; y: number; 
   x: -Math.sin(xoay) * Math.cos(ngang), y: -Math.sin(ngang), z: -Math.cos(xoay) * Math.cos(ngang),
 });
 
+/**
+ * TỐC ĐỘ BAY TỰ DO (m/giây). Đợt 9 Q2 (Z23, người dùng: bay quá nhanh, lệch hẳn với đi / lái): trước đây 45 / 160 m/giây (162 / 576
+ * km/h). Nay bay thường 12 m/giây (~ xe máy trong xã), giữ "Chạy nhanh" 36 m/giây (~ ô tô tăng tốc) - ngắm cảnh kịp, ra xa thì dùng bản đồ.
+ */
+export const TOC_BAY = 12;
+export const TOC_BAY_NHANH = 36;
 /** Một bước của camera bay: tiến / lùi theo hướng nhìn, sang ngang, lên; không chui xuống dưới `san + 2` và không quá 2.500 m. */
 export const buocBay = (
   vt: { x: number; y: number; z: number }, xoay: number, ngang: number,
   vao: { ngang: number; doc: number; len: boolean; nhanh: boolean }, dt: number, san: (x: number, z: number) => number,
 ): { x: number; y: number; z: number } => {
   const f = huongNhin(xoay, ngang);
-  const toc = (vao.nhanh ? 160 : 45) * dt;
+  const toc = (vao.nhanh ? TOC_BAY_NHANH : TOC_BAY) * dt;
   const x = vt.x + (f.x * vao.doc + Math.cos(xoay) * vao.ngang) * toc;
   const z = vt.z + (f.z * vao.doc - Math.sin(xoay) * vao.ngang) * toc;
   const y = vt.y + f.y * vao.doc * toc + (vao.len ? toc : 0);

@@ -143,10 +143,13 @@ export interface NhanVatThat {
   /**
    * `bayDung` (đợt 5 P3, 0..1): dáng BAY TỰ DO thẳng đứng - chân trái co lên (đùi gần ngang, cẳng chân buông), chân phải duỗi hơi lùi,
    * hai tay dang nhẹ giữ thăng bằng; chong chóng trên đầu kéo người lên. Áp SAU bộ trộn, ghi vào `daChinh` (không cộng dồn).
+   * `phaClip` (đợt 9 Q2, 0..1): TUA hoạt ảnh tới đúng pha đó (chuyển tiếp nằm / ngồi xuống - đứng dậy là tua ngược) thay cho tự chạy.
    */
-  capNhat: (dt: number, trangThai: TrangThaiNv, ngoi?: TuTheNgoi | null, bayDung?: number) => void;
+  capNhat: (dt: number, trangThai: TrangThaiNv, ngoi?: TuTheNgoi | null, bayDung?: number, phaClip?: number) => void;
   /** Vị trí THẾ GIỚI của vài khớp - cho phép thử trình duyệt đo tay có trên tay lái, xương chậu có trên yên không. */
   soDo: () => Record<'vai' | 'dau' | 'chau' | 'tayTrai' | 'tayPhai' | 'chanTrai' | 'chanPhai', THREE.Vector3 | null>;
+  /** Vị trí THẾ GIỚI của xương đầu vào `ra` (không cấp phát - gọi mỗi khung được); `false` nếu tệp không có xương đầu. */
+  viTriDau: (ra: THREE.Vector3) => boolean;
   /**
    * TƯ THẾ so với tư thế nghỉ, trong hệ của THÂN nhân vật (đợt 2 ngày 13/10/2026, Phase 4 - dò lỗi đầu ngước / quay ngược / thân cong):
    * `gocDau`, `gocLung` = góc (độ) xương đầu / cột sống đã quay khỏi tư thế nghỉ; `dauLech` = đầu lệch NGANG so với xương chậu
@@ -343,7 +346,7 @@ export const napBoNhanVat = (): BoNhanVat => {
       for (const ten of ['head', 'spine_03']) { const q0 = soVoiThan(ten); if (q0) nghi.set(ten, q0); }
       return {
         nhom,
-        capNhat(dt, trangThai, ngoi, bayDung = 0) {
+        capNhat(dt, trangThai, ngoi, bayDung = 0, phaClip) {
           // ⚠️ GỐC RỄ "đầu ngước lên trời / quay ngược ra sau / thân bẻ cong / tay run khi ngồi xe" (tìm ra 13/10/2026, đợt 2 Phase 4):
           // bộ trộn hoạt ảnh của three.js CHỈ ghi lại một thuộc tính khi giá trị hoạt ảnh của nó ĐỔI so với khung trước. Hoạt ảnh `ngoi`
           // gần như đứng yên (cổ, đầu, tay là hằng số) nên các xương đó không được ghi lại - phép ngả lưng / ngửa cổ / IK của khung
@@ -355,6 +358,11 @@ export const napBoNhanVat = (): BoNhanVat => {
             hd.get(trangThai)!.reset().fadeIn(0.2).play();
             if (dang) hd.get(dang)?.fadeOut(0.2);
             dang = trangThai;
+          }
+          {
+            const a = hd.get(trangThai);
+            // Tua: đứng yên ở đúng pha (dưới mốc cuối một chút - hoạt ảnh lặp sẽ quay về khung 0 nếu chạm đúng độ dài).
+            if (a) { a.timeScale = phaClip === undefined ? 1 : 0; if (phaClip !== undefined) a.time = Math.min(0.999, Math.max(0, phaClip)) * a.getClip().duration; }
           }
           tron.update(dt);
           // Chớp mắt + thần thái (đợt 4 Phase B2). Xương đầu vào `daChinh` để khung sau trả về tư thế hoạt ảnh trước khi xoay lại.
@@ -448,6 +456,12 @@ export const napBoNhanVat = (): BoNhanVat => {
           nhom.updateMatrixWorld(true);
           const o = (ten: string) => xuong.get(ten)?.getWorldPosition(new THREE.Vector3()) ?? null;
           return { vai: o('upperarm_l'), dau: o('head'), chau: o('pelvis'), tayTrai: o('hand_l'), tayPhai: o('hand_r'), chanTrai: o('foot_l'), chanPhai: o('foot_r') };
+        },
+        viTriDau(ra) {
+          if (!xuongDau) return false;
+          xuongDau.updateWorldMatrix(true, false);
+          ra.setFromMatrixPosition(xuongDau.matrixWorld);
+          return true;
         },
         tuThe() {
           nhom.updateMatrixWorld(true);

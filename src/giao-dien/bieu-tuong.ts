@@ -1,6 +1,6 @@
 /**
  * BỘ BIỂU TƯỢNG NÚT CẢM ỨNG (đợt 9 Q1, Z16): một nguồn SVG cho mọi nút hành động (chạy, nhảy, còi, đèn tắt / cos / pha, tăng tốc,
- * thả dù, đáp đất, chân ga, chân phanh, khoá chạy). Vẽ NỘI TUYẾN (không `<use>`) để CSS chọn được từng phần bên trong - hoạt ảnh chạy
+ * thả dù, đáp đất, chân ga, chân phanh, khóa chạy). Vẽ NỘI TUYẾN (không `<use>`) để CSS chọn được từng phần bên trong - hoạt ảnh chạy
  * theo `data-viec` / `data-den` khi nút đang được chạm (`.an`, `.dang-giu`) - xem mục "ĐỢT 9 Q1" của `tham-quan.css`.
  * Nét vẽ theo khung 24 x 24, `currentColor`, cùng kiểu với biểu tượng thanh nút (`.bt`).
  */
@@ -35,7 +35,7 @@ export const datNutBieuTuong = (nut: HTMLElement, ma: MaBieuTuong, nhan: string)
 };
 
 /**
- * Gắn hoạt ảnh "đang chạm" cho mọi nút cảm ứng (`[data-nut]`): thêm `.an` lúc nhấn, gỡ lúc nhả / huỷ / rời. Cụm lái (`[data-lai]`)
+ * Gắn hoạt ảnh "đang chạm" cho mọi nút cảm ứng (`[data-nut]`): thêm `.an` lúc nhấn, gỡ lúc nhả / hủy / rời. Cụm lái (`[data-lai]`)
  * đã có `.dang-giu` từ `dieu-khien.ts`. Nghe ở pha BẮT để không đổi thứ tự trình nghe sẵn có của nút.
  */
 export const ganHoatAnhNut = (vung: HTMLElement): void => {
