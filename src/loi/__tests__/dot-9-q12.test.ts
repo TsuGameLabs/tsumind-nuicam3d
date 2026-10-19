@@ -27,7 +27,7 @@ describe('Đợt 9 Q12 - lõi thư viện tài nguyên', () => {
     expect(nhomCuaMau('xe-tai')).toBe('phuong-tien');
     expect(nhomCuaMau('ghe-da')).toBe('tien-ich');
   });
-  it('kiểm dữ liệu sửa: tên, nhóm, thẻ (thường hoá, bỏ trùng, tối đa 12), tỉ lệ kẹp', () => {
+  it('kiểm dữ liệu sửa: tên, nhóm, thẻ (thường hóa, bỏ trùng, tối đa 12), tỉ lệ kẹp', () => {
     expect(docTaiNguyenVao({ ten: ' Cổng tre ', nhom: 'hang-rao', the: ['Tre', 'tre', ' ', 'x'.repeat(40), 'cổng'], tiLe: 500 })).toEqual({ ten: 'Cổng tre', nhom: 'hang-rao', the: ['tre', 'cổng'], tiLe: 100 });
     expect(() => docTaiNguyenVao({ ten: '', nhom: 'nha' })).toThrow();
     expect(() => docTaiNguyenVao({ ten: 'a', nhom: 'la' })).toThrow();

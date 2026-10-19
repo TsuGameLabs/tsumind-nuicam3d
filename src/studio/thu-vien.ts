@@ -185,7 +185,7 @@ export const taoThuVien = (ng: NguCanhThuVien) => {
     const phanTich = nut('Phân tích + tối ưu', async () => {
       const ds = [...(chonTep.files ?? [])];
       if (!ds.length) { baoCao.replaceChildren(tao('p', { lop: 'loi', textContent: 'Chọn tệp mô hình trước (có thể chọn kèm .bin, .mtl, ảnh).' })); return; }
-      baoCao.replaceChildren(tao('p', { lop: 'tam', textContent: 'Đang đọc, chuẩn hoá, rút gọn và nén...' }));
+      baoCao.replaceChildren(tao('p', { lop: 'tam', textContent: 'Đang đọc, chuẩn hóa, rút gọn và nén...' }));
       try {
         const { nhapMoHinh } = await import('./nhap-mo-hinh');
         kq = await nhapMoHinh(ds, { donVi: gt.donVi, zLen: gt.zLen });

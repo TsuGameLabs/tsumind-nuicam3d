@@ -1,5 +1,5 @@
 /**
- * NHẬP MÔ HÌNH vào thư viện tài nguyên (đợt 9 Q12 - W4.3 "kiểm -> chuẩn hoá -> tối ưu -> lưu"), chạy TRONG TRÌNH DUYỆT của studio
+ * NHẬP MÔ HÌNH vào thư viện tài nguyên (đợt 9 Q12 - W4.3 "kiểm -> chuẩn hóa -> tối ưu -> lưu"), chạy TRONG TRÌNH DUYỆT của studio
  * (0 đồng, không máy chủ chuyển đổi). Nạp TRỄ khi mở hộp Nhập - không vào gói trò chơi.
  *   1. ĐỌC: GLB / glTF (kèm .bin + ảnh), OBJ (+ MTL + ảnh), FBX, DAE (SketchUp xuất ra) bằng bộ nạp của three.js.
  *   2. CHUẨN HOÁ: đơn vị -> mét (tự đoán theo kích thước nếu không chọn), trục Z-lên -> Y-lên, gốc ở ĐÁY GIỮA, pháp tuyến tính lại khi
@@ -164,7 +164,7 @@ export const nhapMoHinh = async (tep: File[], tc: TuyChonNhap): Promise<KetQuaNh
   if (!ds.length) throw new Error('Tệp không có lưới tam giác nào.');
   const tamGiacTruoc = soTamGiac(ds);
   if (tamGiacTruoc > 1_500_000) throw new Error(`Mô hình ${Math.round(tamGiacTruoc).toLocaleString('vi-VN')} tam giác - quá lớn để nhập (tối đa 1,5 triệu).`);
-  // Chuẩn hoá: trục, đơn vị, gốc ở đáy giữa.
+  // Chuẩn hóa: trục, đơn vị, gốc ở đáy giữa.
   const xoay = new THREE.Matrix4().makeRotationX(tc.zLen ? -Math.PI / 2 : 0);
   for (const m of ds) m.geometry.applyMatrix4(xoay);
   const hop0 = new THREE.Box3(); for (const m of ds) { m.geometry.computeBoundingBox(); hop0.union(m.geometry.boundingBox!); }

@@ -28,7 +28,7 @@ export const nhomCuaMau = (ma: string): NhomTn => {
 };
 
 export interface TaiNguyenVao { ten: string; nhom: NhomTn; the: string[]; tiLe: number }
-/** Kiểm + chuẩn hoá dữ liệu sửa tài nguyên (Worker). Lỗi -> ném `Error` thông điệp tiếng Việt. THUẦN. */
+/** Kiểm + chuẩn hóa dữ liệu sửa tài nguyên (Worker). Lỗi -> ném `Error` thông điệp tiếng Việt. THUẦN. */
 export const docTaiNguyenVao = (b: Record<string, unknown>): TaiNguyenVao => {
   const ten = typeof b.ten === 'string' ? b.ten.trim() : '';
   if (!ten || ten.length > 120) throw new Error('Tên tài nguyên 1-120 ký tự.');
@@ -38,7 +38,7 @@ export const docTaiNguyenVao = (b: Record<string, unknown>): TaiNguyenVao => {
   return { ten, nhom: b.nhom, the, tiLe };
 };
 
-/** Đơn vị của tệp nguồn -> hệ số ra mét (chuẩn hoá). */
+/** Đơn vị của tệp nguồn -> hệ số ra mét (chuẩn hóa). */
 export const DON_VI: Record<'m' | 'cm' | 'mm' | 'inch' | 'ft', number> = { m: 1, cm: 0.01, mm: 0.001, inch: 0.0254, ft: 0.3048 };
 /**
  * Đoán đơn vị theo kích thước hộp bao lớn nhất (m nếu đọc thẳng): > 400 "mét" mà là một mô hình thì gần như chắc là cm / mm. THUẦN.
