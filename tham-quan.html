@@ -62,6 +62,11 @@
             <p id="canh-bao" role="status" hidden>Bạn đã tới ranh giới xã Núi Cấm.</p>
       <p id="thong-bao" role="status" hidden></p>
       <button type="button" id="npc-noi" hidden></button>
+      <button type="button" id="xin-di" hidden></button>
+      <section id="loi-xin-di" role="alertdialog" aria-labelledby="loi-xin-di-chu" hidden>
+        <p id="loi-xin-di-chu"></p>
+        <div class="hang-nut"><button type="button" id="xin-di-khong">Từ chối</button><button type="button" id="xin-di-co">Chấp nhận</button></div>
+      </section>
       <section id="nhac-vp" role="alert" hidden>
         <h2 id="nhac-vp-td"></h2>
         <p id="nhac-vp-chu"></p>
@@ -176,6 +181,7 @@
           <select id="kieu-lai"><option value="can">Cần điều khiển</option><option value="nut">Nút mũi tên + chân ga, chân phanh</option></select>
           <label class="dong"><input type="checkbox" id="tu-xoay" checked /> Tự xoay ngang trên điện thoại</label>
           <label class="dong"><input type="checkbox" id="hoat-canh-xe" checked /> Hoạt cảnh gọi xe: xe chạy tới, nhân vật đi lại lên xe</label>
+          <label class="dong"><input type="checkbox" id="cho-di-cung" /> Cho người khác tự lên xe của tôi (tắt: hỏi Chấp nhận / Từ chối)</label>
           <label class="dong"><input type="checkbox" id="nhac-vi-pham" checked /> Nhắc nhở khi vi phạm giao thông (leo vỉa hè, quá tốc độ, ngược chiều) - chỉ nhắc, không phạt</label>
           <label class="dong"><input type="checkbox" id="gioi-han-toc" checked /> Lái xe: tự giới hạn theo biển tốc độ của đoạn đường (giữ ga là đứng ở mức tối đa, không bị nhắc vượt tốc độ)</label>
           <p class="tam">Bàn phím: W A S D hoặc mũi tên để đi, Shift chạy (lái xe: tăng tốc theo loại xe), phím cách nhảy (lái xe: phanh), C trườn (lái xe: giữ tốc độ, = / - đổi 5 km/h), B bay / thả dù, X phương tiện (đổi nhanh), V góc nhìn, E xuống xe, Q còi, L đèn tắt / cos / pha (giữ: nháy pha), G động tác, T câu chào, M bản đồ, F ẩn giao diện, H hướng dẫn.</p>

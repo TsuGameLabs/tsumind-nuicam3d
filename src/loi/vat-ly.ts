@@ -50,6 +50,8 @@ export interface TheGioiVatLy {
   tia: (o: { x: number; y: number; z: number }, h: { x: number; y: number; z: number }, xa: number) => number | null;
   /** Như `tia` nhưng CHỈ tính mặt DỐC ĐỨNG (tường, kè, thân cây: pháp tuyến lệch phương đứng quá 60 độ) - mũi xe dò tường. */
   tiaTuong: (o: { x: number; y: number; z: number }, h: { x: number; y: number; z: number }, xa: number) => number | null;
+  /** Như `tiaTuong` nhưng chỉ vật cản TĨNH (bỏ bể trụ thân cây quanh người chơi) - giống nhau trên mọi máy. */
+  tiaTuongTinh: (o: { x: number; y: number; z: number }, h: { x: number; y: number; z: number }, xa: number) => number | null;
   /** Độ cao mặt trên cùng ở (x, z) NGAY DƯỚI độ cao `y` (mái nhà, sân, địa hình). Dù hạ xuống chạm mặt này. */
   matDuoi: (x: number, z: number, y: number) => number;
 }
@@ -80,6 +82,8 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
   const quay = (huong: number) => ({ x: 0, y: Math.sin(huong / 2), z: 0, w: Math.cos(huong / 2) });
   const beTru: Array<{ c: import('@dimforge/rapier3d-compat').Collider; r: number; cao: number }> = [];
   const XA = -9000;
+  /** Vật cản ĐỘNG theo chỗ người chơi (bể trụ thân cây) - phép dò TĨNH bỏ qua (đợt 9 Q5: lịch người tự động phải giống nhau mọi máy). */
+  const laTru = new Set<number>();
 
   const dk = world.createCharacterController(0.02);
   dk.setUp({ x: 0, y: 1, z: 0 });
@@ -196,8 +200,8 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
         let t = beTru[i];
         if (!v) { if (t) t.c.setTranslation({ x: 0, y: XA, z: 0 }); continue; }
         // Trụ đổi cỡ (loài cây khác): tạo lại; cùng cỡ thì chỉ dời chỗ.
-        if (t && (Math.abs(t.r - v.r) > 0.02 || Math.abs(t.cao - v.cao) > 0.1)) { world.removeCollider(t.c, false); t = undefined as never; }
-        if (!t) { t = { c: world.createCollider(RAPIER.ColliderDesc.cylinder(v.cao / 2, v.r)), r: v.r, cao: v.cao }; beTru[i] = t; soVatCan += 1; }
+        if (t && (Math.abs(t.r - v.r) > 0.02 || Math.abs(t.cao - v.cao) > 0.1)) { laTru.delete(t.c.handle); world.removeCollider(t.c, false); t = undefined as never; }
+        if (!t) { t = { c: world.createCollider(RAPIER.ColliderDesc.cylinder(v.cao / 2, v.r)), r: v.r, cao: v.cao }; beTru[i] = t; laTru.add(t.c.handle); soVatCan += 1; }
         t.c.setTranslation({ x: v.x, y: v.y + v.cao / 2, z: v.z });
       }
     },
@@ -219,6 +223,10 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
     },
     tiaTuong(o, h, xa) {
       const t = world.castRayAndGetNormal(new RAPIER.Ray(o, h), xa, true, undefined, undefined, nang);
+      return t && Math.abs(t.normal.y) < 0.5 ? t.timeOfImpact : null;
+    },
+    tiaTuongTinh(o, h, xa) {
+      const t = world.castRayAndGetNormal(new RAPIER.Ray(o, h), xa, true, undefined, undefined, nang, undefined, (c) => !laTru.has(c.handle));
       return t && Math.abs(t.normal.y) < 0.5 ? t.timeOfImpact : null;
     },
     matDuoi(x, z, y) {
