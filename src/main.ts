@@ -1091,8 +1091,8 @@ const khoiDong = async (): Promise<void> => {
   const [tdLl, tdXz, dhGio, dhBuoi] = [hoi('#toa-do .td-ll'), hoi('#toa-do .td-xz'), hoi('#dong-ho .dh-gio'), hoi('#dong-ho .dh-buoi')];
   const hudToaDo = { ll: '', xz: '', gio: '' };
   const [dongHoTocEl, dhTocSo, dhTocKim, dhTocDen] = [hoi('#dong-ho-toc'), hoi('#dong-ho-toc .dht-so'), hoi('#dong-ho-toc .dht-kim'), hoi('#dong-ho-toc .dht-den')];
-  const dongHoToc = { hien: false, kmh: -1, den: '', bien: '-', giu: '-' };
-  const [dhTocBien, dhTocGiu] = [hoi('#dong-ho-toc .dht-bien'), hoi('#dong-ho-toc .dht-giu')];
+  const dongHoToc = { hien: false, kmh: -1, den: '', bien: '-', giu: '-', min: '-' };
+  const [dhTocBien, dhTocGiu, dhTocMin] = [hoi('#dong-ho-toc .dht-bien'), hoi('#dong-ho-toc .dht-giu'), hoi('#dong-ho-toc .dht-min')];
   const hop = hoi<HTMLDialogElement>('#dich-chuyen');
   const ds = hoi('#dich-chuyen-ds');
   // Sổ tay: địa danh đã ghé + yêu thích (lưu ở máy). Danh sách dựng lại mỗi lần mở / gõ ô tìm / bấm sao.
@@ -1123,6 +1123,8 @@ const khoiDong = async (): Promise<void> => {
   let denHauCuoi = false;
   let batGioiHan = (() => { try { return kho?.getItem('ban-do-3d.gioi-han-toc') !== '0'; } catch { return true; } })();
   let gioiHanDang: number | null = null;
+  // Đợt 9 Q6 (Z12): tốc độ tối thiểu của tuyến đang chạy (studio đặt) - biển xanh trên đồng hồ.
+  let toiThieuDang: number | null = null;
   let demGioiHan = 0;
   /** Nâng điểm nhìn của camera thứ ba lên tới mặt (chỉ móc chụp ảnh khuôn mặt dùng). */
   let nangNhinMat = 0;
@@ -1630,7 +1632,7 @@ const khoiDong = async (): Promise<void> => {
   const oNhacVp = hoi<HTMLInputElement>('#nhac-vi-pham');
   try { oNhacVp.checked = kho?.getItem('ban-do-3d.nhac-vi-pham') !== '0'; } catch { /* riêng tư */ }
   oNhacVp.addEventListener('change', () => { try { kho?.setItem('ban-do-3d.nhac-vi-pham', oNhacVp.checked ? '1' : '0'); } catch { /* riêng tư */ } });
-  let boViPham: { buoc: (m: { t: number; x: number; z: number; toc: number; fx: number; fz: number; laiXe: boolean }) => Array<{ loai: string; t: number; ten: string | null; tocDoKmh?: number; gioiHan?: number }> } | null = null;
+  let boViPham: { buoc: (m: { t: number; x: number; z: number; toc: number; fx: number; fz: number; laiXe: boolean; xe?: ReadonlyArray<{ x: number; z: number; fx: number; fz: number; toc: number }> }) => Array<{ loai: string; t: number; ten: string | null; tocDoKmh?: number; gioiHan?: number }> } | null = null;
   let loiNhacVp: Record<string, { tieuDe: string; dung: string }> = {};
   let demVp = 0;
   void import('./loi/vi-pham').then((m) => { boViPham = m.taoBoPhatHien(matDuong); loiNhacVp = m.LOI_NHAC; });
@@ -2464,6 +2466,7 @@ const khoiDong = async (): Promise<void> => {
         const q = vl.viTri();
         const g = matDuong.gan(q.x, q.z, 20);
         gioiHanDang = g ? g.tocDo ?? TOC_DO_MAC_DINH[g.cap] ?? 40 : null;
+        toiThieuDang = g?.tocMin ?? null;
       }
       const phanhNgay = tuDo && (vao.nhay || dk.phanh);
       if (giuToc !== null && (!tuDo || thoiGiuToc({ phanh: phanhNgay, ga: vao.doc, toc: trangThaiXe.toc, giu: giuToc }))) datGiuToc(false);
@@ -2484,7 +2487,7 @@ const khoiDong = async (): Promise<void> => {
         if (demVp >= 0.1) {
           demVp = 0;
           const q = vl.viTri();
-          for (const v of boViPham.buoc({ t: performance.now() / 1000, x: q.x, z: q.z, toc: Math.abs(trangThaiXe.toc), fx: hx, fz: hz, laiXe: true })) hienViPham(v);
+          for (const v of boViPham.buoc({ t: performance.now() / 1000, x: q.x, z: q.z, toc: Math.abs(trangThaiXe.toc), fx: hx, fz: hz, laiXe: true, xe: xeCo.soDo().gan })) hienViPham(v);
         }
       }
       if (muc !== 'thap' && Math.abs(trangThaiXe.toc) > 0.2) {
@@ -2536,7 +2539,8 @@ const khoiDong = async (): Promise<void> => {
         vTam.set(hx, 0, hz);
         for (const lech of [0, -0.45, 0.45]) {
           vGoc.set(q0.x + px0 * kich.rong * lech, vl.chan() + 0.75, q0.z + pz0 * kich.rong * lech);
-          const cham = vl.tiaTuong(vGoc, vTam, can);
+          // Đợt 9 Q6: bỏ qua trụ cột / thùng rác ven đường - chúng có phép tông riêng (đổ / cong) ở trên.
+          const cham = vl.tiaTuong(vGoc, vTam, can, true);
           if (cham !== null && cham < can) { trangThaiXe.toc = 0; biChanTruoc = true; break; }
         }
       }
@@ -3078,7 +3082,10 @@ const khoiDong = async (): Promise<void> => {
     const coDongHo = dangLai && ptDung !== 'xe-dap';
     if (coDongHo !== dongHoToc.hien) { dongHoToc.hien = coDongHo; dongHoTocEl.hidden = !coDongHo; }
     if (coDongHo) {
-      const bien = batGioiHan && gioiHanDang !== null ? String(gioiHanDang) : '';
+      // Đợt 9 Q6 (Z12): biển giới hạn của tuyến LUÔN hiện khi đang trên đường (trước: chỉ khi bật "chạy theo biển").
+      const bien = gioiHanDang !== null ? String(gioiHanDang) : '';
+      const min = toiThieuDang !== null ? String(toiThieuDang) : '';
+      if (min !== dongHoToc.min) { dongHoToc.min = min; dhTocMin.textContent = min; dhTocMin.hidden = min === ''; }
       // Biển thấp hơn tốc độ đã đặt: xe chạy theo biển - đồng hồ hiện tốc độ đang THỰC GIỮ.
       const giuChu = giuToc !== null ? String(Math.round(Math.min(sangKmh(giuToc), batGioiHan && gioiHanDang !== null ? gioiHanDang : Infinity))) : '';
       if (bien !== dongHoToc.bien) { dongHoToc.bien = bien; dhTocBien.textContent = bien; dhTocBien.hidden = bien === ''; }
@@ -3202,7 +3209,7 @@ const khoiDong = async (): Promise<void> => {
     if (coVaCham && (cay || luoiVatCan.so) && Math.hypot(p.x - viTriTru.x, p.z - viTriTru.z) > 6) {
       viTriTru = { x: p.x, z: p.z };
       // Đợt 8 P3 (Y1): cột đèn / cột điện / thùng rác gần nhất (tối đa 16) cũng vào bể trụ - người chơi đi bộ không xuyên cột.
-      const cot = luoiVatCan.quanh(p.x, p.z, 40, 16).map((c) => ({ x: c.x, y: caoMat(c.x, c.z) - 0.3, z: c.z, r: c.r, cao: c.r > 0.3 ? 1.3 : 9 }));
+      const cot = luoiVatCan.quanh(p.x, p.z, 40, 16).map((c) => ({ x: c.x, y: caoMat(c.x, c.z) - 0.3, z: c.z, r: c.r, cao: c.r > 0.3 ? 1.3 : 9, ven: true }));
       vl.datTru([...cot, ...(cay?.quanh(p.x, p.z, 45, SO_TRU - cot.length) ?? []).map((c) => ({ x: c.x, y: c.y - 0.5, z: c.z, r: THAN_CAY[c.loai].r * c.tiLe, cao: THAN_CAY[c.loai].cao * c.tiLe + 0.5 }))]);
     }
     // Gần nước: đang bơi = 1; đứng trong tầm 60 m quanh hồ thì nghe nhỏ dần.

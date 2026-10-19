@@ -39,7 +39,8 @@ export interface TheGioiVatLy {
   /** Lưới tam giác tĩnh (công trình có sân, cổng, tường rào): đỉnh ở tọa độ riêng của mô hình, đặt tại `dat`. */
   themLuoi: (dinh: Float32Array, chiSo: Uint32Array, dat?: { x: number; y: number; z: number; huong: number } | null, phang?: boolean) => void;
   /** Bể trụ đứng (thân cây, cột) quanh người chơi: thay TOÀN BỘ danh sách. Trụ thừa bị cất đi. */
-  datTru: (ds: ReadonlyArray<{ x: number; y: number; z: number; r: number; cao: number }>) => void;
+  /** `ven` (đợt 9 Q6): trụ của vật VEN ĐƯỜNG (cột, thùng rác) - tia mũi xe bỏ qua (xe tông được, xử lý ở `main.ts`). */
+  datTru: (ds: ReadonlyArray<{ x: number; y: number; z: number; r: number; cao: number; ven?: boolean }>) => void;
   /** Bán kính thân va chạm: đi bộ 0,3 m; ngồi xe thì to theo bề ngang xe (không quá 0,8 m). */
   datBanKinh: (r: number) => void;
   soVatCan: () => number;
@@ -49,7 +50,7 @@ export interface TheGioiVatLy {
    */
   tia: (o: { x: number; y: number; z: number }, h: { x: number; y: number; z: number }, xa: number) => number | null;
   /** Như `tia` nhưng CHỈ tính mặt DỐC ĐỨNG (tường, kè, thân cây: pháp tuyến lệch phương đứng quá 60 độ) - mũi xe dò tường. */
-  tiaTuong: (o: { x: number; y: number; z: number }, h: { x: number; y: number; z: number }, xa: number) => number | null;
+  tiaTuong: (o: { x: number; y: number; z: number }, h: { x: number; y: number; z: number }, xa: number, boVen?: boolean) => number | null;
   /** Như `tiaTuong` nhưng chỉ vật cản TĨNH (bỏ bể trụ thân cây quanh người chơi) - giống nhau trên mọi máy. */
   tiaTuongTinh: (o: { x: number; y: number; z: number }, h: { x: number; y: number; z: number }, xa: number) => number | null;
   /** Độ cao mặt trên cùng ở (x, z) NGAY DƯỚI độ cao `y` (mái nhà, sân, địa hình). Dù hạ xuống chạm mặt này. */
@@ -84,6 +85,7 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
   const XA = -9000;
   /** Vật cản ĐỘNG theo chỗ người chơi (bể trụ thân cây) - phép dò TĨNH bỏ qua (đợt 9 Q5: lịch người tự động phải giống nhau mọi máy). */
   const laTru = new Set<number>();
+  const laVen = new Set<number>();
 
   const dk = world.createCharacterController(0.02);
   dk.setUp({ x: 0, y: 1, z: 0 });
@@ -200,9 +202,10 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
         let t = beTru[i];
         if (!v) { if (t) t.c.setTranslation({ x: 0, y: XA, z: 0 }); continue; }
         // Trụ đổi cỡ (loài cây khác): tạo lại; cùng cỡ thì chỉ dời chỗ.
-        if (t && (Math.abs(t.r - v.r) > 0.02 || Math.abs(t.cao - v.cao) > 0.1)) { laTru.delete(t.c.handle); world.removeCollider(t.c, false); t = undefined as never; }
+        if (t && (Math.abs(t.r - v.r) > 0.02 || Math.abs(t.cao - v.cao) > 0.1)) { laTru.delete(t.c.handle); laVen.delete(t.c.handle); world.removeCollider(t.c, false); t = undefined as never; }
         if (!t) { t = { c: world.createCollider(RAPIER.ColliderDesc.cylinder(v.cao / 2, v.r)), r: v.r, cao: v.cao }; beTru[i] = t; laTru.add(t.c.handle); soVatCan += 1; }
         t.c.setTranslation({ x: v.x, y: v.y + v.cao / 2, z: v.z });
+        if (v.ven) laVen.add(t.c.handle); else laVen.delete(t.c.handle);
       }
     },
     datBanKinh(r) {
@@ -221,8 +224,8 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       const t = world.castRay(new RAPIER.Ray(o, h), xa, true, undefined, undefined, nang);
       return t ? t.timeOfImpact : null;
     },
-    tiaTuong(o, h, xa) {
-      const t = world.castRayAndGetNormal(new RAPIER.Ray(o, h), xa, true, undefined, undefined, nang);
+    tiaTuong(o, h, xa, boVen = false) {
+      const t = world.castRayAndGetNormal(new RAPIER.Ray(o, h), xa, true, undefined, undefined, nang, undefined, boVen ? (c) => !laVen.has(c.handle) : undefined);
       return t && Math.abs(t.normal.y) < 0.5 ? t.timeOfImpact : null;
     },
     tiaTuongTinh(o, h, xa) {
