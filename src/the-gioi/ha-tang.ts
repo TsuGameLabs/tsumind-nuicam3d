@@ -2,6 +2,7 @@
  * HẠ TẦNG trong cảnh (đợt 3 ngày 14/10/2026, Phase 13): cáp treo (ga, trụ, hai sợi cáp võng, cabin chạy vòng), đèn đường + cột
  * điện + dây điện dọc đường lớn, bảng tên địa danh khi tới gần, lan can quanh Hồ Thủy Liêm (kèm lưới va chạm).
  */
+import { tuyenCotDoc, type CotDoc } from '../loi/bien-bao';
 import * as THREE from 'three';
 import { CAO_TRU, diemTrenCap, dungDiemTua, nhip, viTriCabin, datDoc, type DiemTua } from '../loi/cap-treo';
 import { chonDenGan, huongCanRaDuong, tamVungSang, thongSoDenDuong, type ThongSoDenDuong } from '../loi/den-duong';
@@ -88,7 +89,7 @@ export const dungCapTreo = (ds: Array<{ x: number; z: number; loai: string; ten:
  *    mọi shader, khựng hình).
  */
 export const dungVenDuong = (
-  ds: Array<{ rong: number; viaHe?: number; diem: Array<[number, number]> }>, caoMat: (x: number, z: number) => number,
+  ds: Array<{ rong: number; viaHe?: number; diem: Array<[number, number]>; cotDoc?: CotDoc | null }>, caoMat: (x: number, z: number) => number,
   soThat = 0, coBong = false, hopLe?: (x: number, z: number, tx: number, tz: number) => boolean,
 ) => {
   const nhom = new THREE.Group();
@@ -96,6 +97,19 @@ export const dungVenDuong = (
   const den: Array<{ x: number; z: number; huong: number; ts: ThongSoDenDuong; tam: { x: number; z: number }; y: number }> = [];
   const cot: Array<{ x: number; z: number; huong: number }> = [];
   for (const d of ds) {
+    // Đợt 9 Q10 (Z11): studio đặt CỘT HÀNG LOẠT cho tuyến (kiểu, khoảng cách, bên) - thay hẳn cách tự đặt theo vỉa hè của tuyến đó.
+    if (d.cotDoc) {
+      const ts = thongSoDenDuong(d.rong);
+      for (const t of tuyenCotDoc(d.diem, d.cotDoc)) {
+        if (d.cotDoc.kieu === 'den') {
+          for (const p0 of datDoc(t.diem, d.cotDoc.cach, d.rong / 2 + 0.6, t.soLe)) {
+            const huong = huongCanRaDuong(p0.huong);
+            den.push({ x: p0.x, z: p0.z, huong, ts, tam: tamVungSang(p0.x, p0.z, huong, ts.can), y: caoMat(p0.x, p0.z) });
+          }
+        } else cot.push(...datDoc(t.diem, d.cotDoc.cach, d.rong / 2 + (d.viaHe ?? 0) + 0.6, t.soLe));
+      }
+      continue;
+    }
     if (!d.viaHe) continue;
     const ts = thongSoDenDuong(d.rong);
     for (const p0 of datDoc(d.diem, 32, d.rong / 2 + 0.6, true)) {

@@ -7,6 +7,10 @@
  * Bản nháp DỰA TRÊN bản đang phát hành (`trinh-sua.ts` - soSanhGoi); xuất bản gửi kèm mã gói gốc để Worker chặn ghi đè (409).
  * Trạng thái = danh sách `ThaoTac` bất biến + lịch sử hoàn tác; mọi thứ vẽ ra màn hình suy ra từ danh sách đó.
  */
+import { NHAN_PHAN_CACH, THONG_SO_PC, type KieuPhanCach, type PhanCach } from '../loi/dai-phan-cach';
+import { NHAN_GACH, NHAN_VACH_TIM, VACH_MAC_DINH, type DoanGach, type KieuGach, type VachKe } from '../loi/vach-gach';
+import { NHAN_BIEN, type CotDoc, type KieuBien } from '../loi/bien-bao';
+import { MAT_NEN_THI_CONG, NHAN_MAT_DUONG, TOC_MIN_CAP, chuyenDuongDat } from '../loi/loai-mat';
 import { KIEU_TRANG_THAI, demTrangThai, phanTrangThai } from '../loi/trang-thai-op';
 import * as THREE from 'three';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
@@ -38,12 +42,15 @@ type Chon = { kieu: 'tao' | 'nha-sinh' | 'duong-sinh' | 'dia-danh' | 'don-vi' | 
 interface DiaDanhMay { ma: string; ten: string; loai: string; viDo: number; kinhDo: number; moTa: string | null; lienKet: string | null; hienThi: number; thuTu: number }
 interface DonViMay { ma: string; ten: string; loai: string | null; kieu: string | null; diaChi: string | null; gioLamViec: string | null; viDo: number; kinhDo: number; moTa: string | null; sdt: string | null; hienThi: number; thuTu: number; nhanSu: unknown[] }
 
-const NHAN_CAP: Record<CapDuong, string> = { primary: 'Quốc lộ / đường chính', secondary: 'Đường tỉnh', tertiary: 'Đường huyện / xã', unclassified: 'Đường liên ấp', residential: 'Đường trong khu dân cư', service: 'Đường nội bộ / hẻm', track: 'Đường đất', path: 'Lối đi bộ' };
+// Đợt 9 Q10 (Z7): + Cao tốc, Hương lộ; "Đường huyện / xã" -> "Đường xã"; "Đường đất" BỎ khỏi danh sách chọn (đường cũ tự chuyển).
+const NHAN_CAP: Record<CapDuong, string> = { motorway: 'Cao tốc', primary: 'Quốc lộ / đường chính', secondary: 'Đường tỉnh', 'huong-lo': 'Hương lộ', tertiary: 'Đường xã', unclassified: 'Đường liên ấp', residential: 'Đường trong khu dân cư', service: 'Đường nội bộ / hẻm', track: 'Đường đất (cũ)', path: 'Lối đi bộ' };
+const NHAN_CAP_CHON = Object.fromEntries(Object.entries(NHAN_CAP).filter(([k]) => k !== 'track')) as Record<CapDuong, string>;
 const NHAN_VUNG: Record<KieuVung, string> = { 'khu-cam': 'Khu cấm đi vào', 'ruong-lua': 'Ruộng lúa', 'hang-rao': 'Hàng rào', 'khu-dan-cu': 'Khu dân cư', 'vuon-cay': 'Vườn cây', 'bai-do': 'Bãi đỗ xe' };
 const MAU_VUNG: Record<KieuVung, string> = { 'khu-cam': '#ef4444', 'ruong-lua': '#84cc16', 'hang-rao': '#a16207', 'khu-dan-cu': '#f97316', 'vuon-cay': '#22c55e', 'bai-do': '#94a3b8' };
 const NHAN_LOAI_DD: Record<string, string> = { 'tham-quan': 'Tham quan', 'tin-nguong': 'Tín ngưỡng', 'dinh-nui': 'Đỉnh núi', 'diem-ngam': 'Điểm ngắm', 'di-tich': 'Di tích' };
 const MAU_DD: Record<string, string> = { 'tham-quan': '#22c55e', 'tin-nguong': '#f59e0b', 'dinh-nui': '#a78bfa', 'diem-ngam': '#38bdf8', 'di-tich': '#f472b6' };
-const NHAN_MAT: Record<string, string> = { '': '(theo cấp đường)', nhua: 'Nhựa', 'be-tong': 'Bê tông', 'dat-do': 'Đường đất' };
+const NHAN_MAT: Record<string, string> = { '': '(theo cấp đường)', ...NHAN_MAT_DUONG };
+const NHAN_MAT_NEN: Record<string, string> = Object.fromEntries(MAT_NEN_THI_CONG.map((m) => [m, NHAN_MAT_DUONG[m]]));
 
 interface KetQuaApi<T> { ok: boolean; status: number; data?: T; message?: string }
 const api = async <T>(duong: string, phuongThuc = 'GET', than?: unknown): Promise<KetQuaApi<T>> => {
@@ -92,6 +99,9 @@ const khoiDong = async (): Promise<void> => {
     if (!coNhap) { ds = [...banPhat.ds]; TS.luuNhap(kho, ds); }
   }
   let gocHt: { bam: string | null; ds: ThaoTac[] } = goc ?? { bam: null, ds: [] };
+  // Đợt 9 Q10 (Z7): đường vẽ cũ cấp "Đường đất" TỰ CHUYỂN thành Đường xã + Đường đất cứng (giữ bề rộng); bảng Vấn đề liệt kê để rà.
+  const daChuyenDat = new Set<string>();
+  { const c = chuyenDuongDat(ds); if (c.doi.length) { ds = c.ds; for (const id of c.doi) daChuyenDat.add(id); TS.luuNhap(kho, ds); } }
   // Đợt 9 Q9: lịch sử 200 bước (trước: 100).
   const lichSu = new TS.LichSu<ThaoTac[]>(ds, 200);
   // ---- Đợt 9 Q9 (Z9): bản ĐANG CHỜ DUYỆT của chính mình (so trạng thái từng thay đổi) + danh sách chờ duyệt (người duyệt xem).
@@ -227,6 +237,16 @@ const khoiDong = async (): Promise<void> => {
     }
     nhomNet.visible = lop.net;
   };
+  // Đợt 9 Q10 (Z11): biển báo đặt - vòng đỏ 1,5 m + vạch chỉ hướng mặt biển.
+  const nhomBien = new THREE.Group();
+  canh.add(nhomBien);
+  const veBienBao = () => {
+    huy(nhomBien);
+    for (const t of ds) if (t.loai === 'bien-bao') {
+      nhomBien.add(net(Array.from({ length: 16 }, (_, i): Diem => [t.x + Math.cos((i / 16) * Math.PI * 2) * 1.5, t.z + Math.sin((i / 16) * Math.PI * 2) * 1.5]), '#ef4444', true, 3));
+      nhomBien.add(net([[t.x, t.z], [t.x + Math.sin(t.huong) * 3, t.z + Math.cos(t.huong) * 3]], '#fde047', false, 3));
+    }
+  };
 
   // ---- Đợt 9 Q9 (Z9): lớp TRẠNG THÁI - viền màu + độ mờ theo nháp / đã gửi duyệt (bản đã xuất bản không tô) + chú giải đếm.
   const nhomTrangThai = new THREE.Group();
@@ -238,7 +258,7 @@ const khoiDong = async (): Promise<void> => {
       const s = tt.get(t.id);
       if (!s || s === 'da-xuat-ban' || t.loai === 'an') continue;
       const k = KIEU_TRANG_THAI[s];
-      const v = TS.hinhCua(t) ?? (t.loai === 'them' || t.loai === 'do-cao' ? Array.from({ length: 20 }, (_, i): Diem => [t.x + Math.cos((i / 20) * Math.PI * 2) * 3, t.z + Math.sin((i / 20) * Math.PI * 2) * 3]) : t.loai === 'sua-duong' ? duongHien.find((q) => q.id === t.id)?.d.diem ?? null : null);
+      const v = TS.hinhCua(t) ?? (t.loai === 'them' || t.loai === 'do-cao' || t.loai === 'bien-bao' ? Array.from({ length: 20 }, (_, i): Diem => [t.x + Math.cos((i / 20) * Math.PI * 2) * 3, t.z + Math.sin((i / 20) * Math.PI * 2) * 3]) : t.loai === 'sua-duong' ? duongHien.find((q) => q.id === t.id)?.d.diem ?? null : null);
       if (!v) continue;
       const l = net(v, k.mau, t.loai !== 'them-duong' && t.loai !== 'sua-duong', 4);
       (l.material as THREE.LineBasicMaterial).opacity = k.mo;
@@ -353,9 +373,26 @@ const khoiDong = async (): Promise<void> => {
   const hinhChon = (): Diem[] | null => (chon?.kieu === 'tao' ? TS.hinhCua(opCua(chon.id)) : null);
   const khepChon = () => { const t = chon?.kieu === 'tao' ? opCua(chon.id) : undefined; return t?.loai === 'them-nha' || t?.loai === 'vung'; };
 
+  // Đợt 9 Q10 (Z5): các tuyến chọn THÊM (Shift) - tô tím; `thongTinTuyen` lấy hình + thuộc tính của một tuyến (vẽ mới / sinh).
+  let chonThem: Chon[] = [];
+  const laTuyen = (c: Chon): boolean => Boolean(c) && (c!.kieu === 'duong-sinh' || (c!.kieu === 'tao' && opCua(c!.id)?.loai === 'them-duong'));
+  const thongTinTuyen = (c: Chon) => {
+    if (!c) return null;
+    if (c.kieu === 'duong-sinh') {
+      const x = duongHien.find((q) => q.id === c.id);
+      if (!x) return null;
+      const { cap, rong, ten, diem, ...con } = x.d as Duong & SuaDuong;
+      return { id: c.id, moi: false, cap, rong, ten, diem, thuocTinh: Object.fromEntries(Object.entries(con).filter(([k]) => ['mat', 'matNen', 'tocDo', 'tocMin', 'motChieu', 'viaHe', 'ranh', 'sauRanh', 'cachCong', 'phanCach', 'cotDoc', 'vachKe', 'gachHe', 'gachHeDoan'].includes(k))) };
+    }
+    const t = opCua(c.id);
+    if (t?.loai !== 'them-duong') return null;
+    const { loai: _l, id: _i, cap, rong, ten, diem, ...con } = t;
+    return { id: c.id, moi: true, cap, rong, ten, diem, thuocTinh: con as Record<string, unknown> };
+  };
   const veChon = () => {
     huy(nhomChon);
     const ve1 = (v: readonly Diem[], khep: boolean) => nhomChon.add(net(v, '#38bdf8', khep, 2));
+    for (const c of chonThem) { const x = thongTinTuyen(c); if (x) nhomChon.add(net(x.diem, '#c084fc', false, 2.2)); }
     if (chon?.kieu === 'duong-sinh') { const id = chon.id; const x = duongHien.find((q) => q.id === id); if (x) ve1(x.d.diem, false); }
     if (chon?.kieu === 'nha-sinh') { const id = chon.id; const x = nhaHien.find((q) => q.id === id); if (x) ve1(x.n.vong, true); }
     const h = hinhChon();
@@ -409,6 +446,10 @@ const khoiDong = async (): Promise<void> => {
         trongVungChoi: ranh ? (x, z) => trongVungChoi(ranh, x, z) : undefined,
         boQua: ds.filter((t) => (t.loai === 'an' || t.loai === 'sua-duong' || t.loai === 'sua-nha') && !coThat.has(t.id)).map((t) => t.id),
       });
+      for (const id of daChuyenDat) {
+        const t = ds.find((x): x is Extract<ThaoTac, { loai: 'them-duong' }> => x.loai === 'them-duong' && x.id === id);
+        if (t && t.cap === 'tertiary') vanDe.push({ muc: 'canh-bao', ma: 'chuyen-duong-dat', id, x: t.diem[0][0], z: t.diem[0][1], tb: `"${t.ten ?? 'Đường chưa có tên'}": đã tự chuyển "Đường đất" -> Đường xã + mặt Đường đất cứng - rà lại loại đường / mặt đường.` });
+      }
       const soLoi = vanDe.filter((v) => v.muc === 'loi').length;
       const dem = hoi('#dem-van-de');
       dem.textContent = vanDe.length ? String(vanDe.length) : '';
@@ -426,7 +467,7 @@ const khoiDong = async (): Promise<void> => {
   const apDs = (moi: ThaoTac[]) => {
     ds = moi;
     TS.luuNhap(kho, ds);
-    veDat(); tinhHien(); veDuong(); veNha(); veVung(); veNetDat(); void veThem(); veTrangThai();
+    veDat(); tinhHien(); veDuong(); veNha(); veVung(); veNetDat(); veBienBao(); void veThem(); veTrangThai();
     // Khuôn viên đặt theo đường (dời khỏi lòng đường như trò chơi) - đường đổi thì đặt lại; không thì chỉ dựng lại phần sửa.
     if (kv) { if (duongVuaDoi) datKhuonVien(); else kv.veLai(); }
     duongVuaDoi = false;
@@ -463,13 +504,14 @@ const khoiDong = async (): Promise<void> => {
     if (c.kieu === 'cong-trinh') return kv?.viTri(c.id) ?? null;
     const t = opCua(c.id) ?? gocHt.ds.find((q) => q.id === c.id);
     if (!t) return null;
-    if (t.loai === 'them' || t.loai === 'do-cao') return [t.x, t.z];
+    if (t.loai === 'them' || t.loai === 'do-cao' || t.loai === 'bien-bao') return [t.x, t.z];
     const h = TS.hinhCua(t);
     return h ? tamDaGiac(h) : null;
   };
   const datChon = (c: Chon, bay = false) => {
     if (kv?.dangSua() && !(c?.kieu === 'cong-trinh' && c.id === kv.dangSua())) kv.thoatSua();
     chon = c; dinhChon = -1;
+    if (!c) chonThem = [];
     veChon(); veBangTrai();
     if (bay && c) { const p = viTriCua(c); if (p) kn.bayToi(p[0], p[1]); }
   };
@@ -531,6 +573,7 @@ const khoiDong = async (): Promise<void> => {
       if (n) return { kieu: n.moi ? 'tao' : 'nha-sinh', id: n.id };
     }
     if (lop.vung) { const v = [...ds].reverse().find((t) => t.loai === 'vung' && trongDaGiac(p.x, p.z, t.vong)); if (v) return { kieu: 'tao', id: v.id }; }
+    { const b = [...ds].reverse().find((t) => t.loai === 'bien-bao' && Math.hypot(t.x - p.x, t.z - p.z) < 2.5); if (b) return { kieu: 'tao', id: b.id }; }
     if (duongTot) return { kieu: 'duong-sinh', id: duongTot.id };
     if (lop.net) { const n = ds.find((t) => t.loai === 'do-cao' && Math.hypot(t.x - p.x, t.z - p.z) < t.banKinh * 0.25); if (n) return { kieu: 'tao', id: n.id }; }
     return null;
@@ -700,7 +743,20 @@ const khoiDong = async (): Promise<void> => {
       return;
     }
     if (cc === 'chon' && kv?.dangSua()) { kv.chonPhan(kv.nhatPhan(ndc(e.clientX, e.clientY))); return; }
-    if (cc === 'chon') { datChon(nhat(e.clientX, e.clientY, p)); return; }
+    if (cc === 'chon') {
+      const c = nhat(e.clientX, e.clientY, p);
+      // Đợt 9 Q10 (Z5): Shift + bấm tuyến khác = chọn THÊM; Ctrl + bấm tuyến đang chọn = bỏ chọn tuyến đó.
+      if (e.shiftKey && chon && c && laTuyen(chon) && laTuyen(c) && c.id !== chon.id) {
+        if (!chonThem.some((x) => x?.id === c.id)) chonThem.push(c);
+        veChon(); veBangTrai(); return;
+      }
+      if ((e.ctrlKey || e.metaKey) && c && (c.id === chon?.id || chonThem.some((x) => x?.id === c.id))) {
+        if (c.id === chon?.id) { const ke = chonThem.shift() ?? null; datChon(ke); } else { chonThem = chonThem.filter((x) => x?.id !== c.id); veChon(); veBangTrai(); }
+        return;
+      }
+      chonThem = [];
+      datChon(c); return;
+    }
     if (!p) return;
     const xz: Diem = [p.x, p.z];
     if (cc === 'duong' || cc === 'vung' || cc === 'nha') {
@@ -771,8 +827,22 @@ const khoiDong = async (): Promise<void> => {
    * NHẤP ĐÚP (chuột) / CHẠM ĐÚP (ngón tay): đang vẽ = xong; trên ĐỈNH của đối tượng đang chọn = xóa đỉnh; trên CẠNH = thêm đỉnh ở đó;
    * trên đường sinh đang chọn = thêm điểm vào đường (làm điểm nối) mà không phải tạo bản sao.
    */
-  const nhapDup = (cx: number, cy: number) => {
+  /** Đợt 9 Q10 (Z3): nhấp đúp lên ĐƯỜNG SINH (OSM) = vào "Sửa hình dạng" (bản sao kéo đỉnh được); Shift + nhấp đúp = chèn điểm nối. */
+  const suaHinhDuongSinh = (id: string) => {
+    const x = duongHien.find((q) => q.id === id);
+    if (!x) return false;
+    const r = TS.saoDuongSinh(ds, { id, ...x.d });
+    apLenh(r.ds); datChon({ kieu: 'tao', id: r.id });
+    bao('Đang sửa hình dạng: kéo đỉnh, nhấp đúp lên đường để thêm đỉnh (bản gốc đã ẩn).');
+    return true;
+  };
+  const nhapDup = (cx: number, cy: number, shift = false) => {
     if (dangVe.length) { dangVe.pop(); dangVeBat.pop(); xongVe(); return; }
+    if (cc === 'chon' && !chon && !kv?.dangSua()) {
+      const p0 = diemDat(cx, cy);
+      const c0 = p0 ? nhat(cx, cy, p0) : null;
+      if (c0?.kieu === 'duong-sinh') { suaHinhDuongSinh(c0.id); return; }
+    }
     if (cc !== 'chon' || !chon || kv?.dangSua()) return;
     const h = hinhChon();
     const td = trungDinh(cx, cy);
@@ -794,10 +864,11 @@ const khoiDong = async (): Promise<void> => {
     if (chon.kieu === 'duong-sinh') {
       const x = duongHien.find((q) => q.id === chon!.id);
       const b = x ? batDiem([p.x, p.z], [{ id: x.id, diem: x.d.diem }], 30) : null;
+      if (b?.kieu === 'canh' && !shift) { suaHinhDuongSinh(chon.id); return; }
       if (b?.kieu === 'canh') { apLenh(TS.noiVaoDuong(ds, [b], [b.diem], (d0, q) => chenDinh(d0, q, 0.5))); bao('Đã thêm điểm vào đường (bắt vào đó để nối đường mới thành nút giao).'); }
     }
   };
-  ve.domElement.addEventListener('dblclick', (e) => { e.preventDefault(); nhapDup(e.clientX, e.clientY); });
+  ve.domElement.addEventListener('dblclick', (e) => { e.preventDefault(); nhapDup(e.clientX, e.clientY, e.shiftKey); });
   let chamTruoc: { x: number; y: number; t: number } | null = null;
   ve.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -816,7 +887,7 @@ const khoiDong = async (): Promise<void> => {
     nut('Chơi thử tại đây', () => { const p = (chon ? viTriCua(chon) : null) ?? [dk.target.x, dk.target.z]; window.open(`/tham-quan.html?nhap=1&x=${Math.round(p[0])}&z=${Math.round(p[1])}`, '_blank', 'noopener'); }),
   );
   // ---- Đợt 7: khối MẶT CẮT NGANG, ĐƯỜNG SONG SONG, CÔNG CỤ HÌNH HỌC trong bảng đường.
-  type MatCatGt = { viaHe?: number; ranh?: number; sauRanh?: number; cachCong?: number };
+  type MatCatGt = { viaHe?: number; ranh?: number; sauRanh?: number; cachCong?: number; phanCach?: PhanCach | null };
   const SVG = 'http://www.w3.org/2000/svg';
   /** Sơ đồ mặt cắt (nửa phải đối xứng): lòng đường, rãnh, bó vỉa, vỉa hè - tỉ lệ thật theo bề ngang. */
   const soDoMatCat = (rong: number, mc: { viaHe: number; ranh: number; sauRanh: number }): SVGSVGElement => {
@@ -841,6 +912,68 @@ const khoiDong = async (): Promise<void> => {
     const dau = [diem[0], diem[diem.length - 1]];
     return duongHien.filter((x) => x.id !== id && x.d.diem.some((q) => dau.some((p) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.15))).sort((a, b) => b.d.rong - a.d.rong)[0];
   };
+  /**
+   * Đợt 9 Q10 (Z12): tốc độ TỐI ĐA + TỐI THIỂU của tuyến, kèm hình biển báo xem trước (tròn viền đỏ / tròn nền xanh) - đúng hai biển
+   * trò chơi hiện trên đồng hồ tốc độ khi xe chạy trên tuyến này; vi phạm tính theo hai số này.
+   */
+  const khoiTocDo = (tocDo: number | undefined, tocMin: number | undefined, ghi: (gt: { tocDo?: number; tocMin?: number }) => void) => {
+    const bien = (so: number | undefined, min: boolean) => {
+      const c = tao('span', { lop: `bien-toc ${min ? 'min' : 'max'}`, textContent: so ? String(so) : '-', title: min ? 'Biển tốc độ tối thiểu' : 'Biển tốc độ tối đa' });
+      return c;
+    };
+    return tao('div', { lop: 'khoi-toc' },
+      tao('div', { lop: 'hang' }, bien(tocDo, false), bien(tocMin, true)),
+      oSo('Tốc độ tối đa (km/h, 0 = theo luật)', tocDo ?? 0, (v) => ghi({ tocDo: v >= 5 ? Math.min(120, v) : undefined }), { min: 0, max: 120, buoc: 5 }),
+      oSo('Tốc độ tối thiểu (km/h, 0 = không có)', tocMin ?? 0, (v) => ghi({ tocMin: v >= 5 ? Math.min(100, v, (tocDo ?? 120) - 5) : undefined }), { min: 0, max: 100, buoc: 5 }));
+  };
+  /** Đợt 9 Q10 (Z11): CỘT ĐÈN / CỘT ĐIỆN hàng loạt dọc tuyến (thay cột tự sinh của tuyến) + đặt biển ở hai đầu tuyến. */
+  const khoiCotDoc = (cd: CotDoc | null | undefined, ghi: (gt: { cotDoc?: CotDoc | null }) => void) => {
+    const c: CotDoc = cd ?? { kieu: 'den', cach: 30, ben: 'hai-ben' };
+    return tao('div', { lop: 'o' },
+      tao('h3', { textContent: 'Cột dọc tuyến' }),
+      oChon('Kiểu', cd?.kieu ?? '', { '': '(tự động theo cấp đường)', den: 'Cột đèn chiếu sáng', 'cot-dien': 'Cột điện', khong: 'Không có cột' }, (v) => ghi({ cotDoc: v ? { ...c, kieu: v as CotDoc['kieu'] } : null })),
+      cd && cd.kieu !== 'khong' ? tao('div', { lop: 'luoi-2' },
+        oSo('Khoảng cách (m)', cd.cach, (v) => ghi({ cotDoc: { ...cd, cach: Math.max(8, Math.min(200, v)) } }), { min: 8, max: 200, buoc: 1 }),
+        oChon('Bên', cd.ben, { phai: 'Bên phải', trai: 'Bên trái', 'hai-ben': 'Hai bên (so le)' }, (v) => ghi({ cotDoc: { ...cd, ben: v as CotDoc['ben'] } }))) : '');
+  };
+  /** Đợt 9 Q10 (P11 - Y21 / Y13): VẠCH KẺ tùy chỉnh + KIỂU GẠCH VỈA HÈ cả tuyến / áp một đoạn (mét dọc tuyến). */
+  type VachGachGt = { vachKe?: VachKe | null; gachHe?: KieuGach; gachHeDoan?: DoanGach[] };
+  const khoiVachGach = (d: VachGachGt & { diem: readonly Diem[] }, ghi: (gt: VachGachGt) => void) => {
+    const vk = d.vachKe ?? null;
+    const dai = Math.round(chieuDai(d.diem as Diem[]));
+    const doan = { tu: 0, den: Math.min(dai, 20), kieu: 'xam-vuong' as KieuGach };
+    const dsDoan = d.gachHeDoan ?? [];
+    return tao('div', { lop: 'o' },
+      tao('h3', { textContent: 'Vạch kẻ + gạch vỉa hè' }),
+      oChon('Vạch tim', vk?.tim ?? '', { '': '(tự động theo bề rộng)', ...NHAN_VACH_TIM } as Record<string, string>, (v) => ghi({ vachKe: v ? { ...(vk ?? VACH_MAC_DINH), tim: v as VachKe['tim'] } : null })),
+      vk ? tao('div', { lop: 'luoi-2' },
+        oChon('Màu vạch', vk.mau, { trang: 'Trắng', vang: 'Vàng' }, (v) => ghi({ vachKe: { ...vk, mau: v } })),
+        vk.tim === 'dut' ? oSo('Dài nét (m)', vk.son, (v) => ghi({ vachKe: { ...vk, son: Math.max(0.5, Math.min(20, v)) } }), { min: 0.5, max: 20, buoc: 0.5 }) : '',
+        vk.tim === 'dut' ? oSo('Khoảng nghỉ (m)', vk.nghi, (v) => ghi({ vachKe: { ...vk, nghi: Math.max(0.5, Math.min(30, v)) } }), { min: 0.5, max: 30, buoc: 0.5 }) : '',
+        oTich('Vạch mép hai bên', vk.mep, (v) => ghi({ vachKe: { ...vk, mep: v } })),
+        oTich('Vạch dừng tới sát vỉa hè', vk.dungToiVia, (v) => ghi({ vachKe: { ...vk, dungToiVia: v } }))) : '',
+      oChon('Gạch vỉa hè (cả tuyến)', d.gachHe ?? 'cam-hoa', NHAN_GACH, (v) => ghi({ gachHe: v })),
+      tao('div', { lop: 'luoi-2' },
+        oSo('Áp đoạn từ (m)', doan.tu, (v) => { doan.tu = Math.max(0, v); }, { min: 0, max: dai, buoc: 1 }),
+        oSo('đến (m)', doan.den, (v) => { doan.den = Math.min(dai, v); }, { min: 0, max: dai, buoc: 1 }),
+        oChon('Kiểu đoạn', doan.kieu, NHAN_GACH, (v) => { doan.kieu = v; })),
+      tao('div', { lop: 'hang' }, nut('Áp gạch cho đoạn', () => { if (doan.den > doan.tu) ghi({ gachHeDoan: [...dsDoan, { ...doan }] }); else bao('Đoạn phải có "đến" lớn hơn "từ".'); })),
+      dsDoan.length ? tao('ul', { lop: 'ds-doan' }, ...dsDoan.map((x, i) => tao('li', {}, `${x.tu}-${x.den} m: ${NHAN_GACH[x.kieu]} `, nut('Bỏ', () => ghi({ gachHeDoan: dsDoan.filter((_, j) => j !== i) }))))) : '',
+      tao('p', { lop: 'tam', textContent: `Tuyến dài ${dai} m. Gạch chỉ thấy khi đường có vỉa hè.` }));
+  };
+  const khoiDatBien = (diem: readonly Diem[], rong: number) => {
+    let kieu: KieuBien = 'toc-do';
+    const dat = (cuoi: boolean) => {
+      const a = cuoi ? diem[diem.length - 1] : diem[0]; const b = cuoi ? diem[diem.length - 2] : diem[1];
+      if (!a || !b) return;
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; const [tx, tz] = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+      const r = TS.themBienBao(ds, kieu, a[0] + tx * 3 - tz * (rong / 2 + 0.8), a[1] + tz * 3 + tx * (rong / 2 + 0.8), Math.atan2(-tx, -tz));
+      apLenh(r); datChon({ kieu: 'tao', id: r[r.length - 1].id });
+    };
+    return tao('div', { lop: 'o' }, tao('h3', { textContent: 'Biển báo' }),
+      oChon('Kiểu biển', kieu, NHAN_BIEN as Record<string, string>, (v) => { kieu = v as KieuBien; }),
+      tao('div', { lop: 'hang' }, nut('Đặt ở đầu tuyến', () => dat(false)), nut('Đặt ở cuối tuyến', () => dat(true))));
+  };
   const khoiMatCat = (id: string, d: Duong & SuaDuong, ghi: (gt: MatCatGt) => void, xoa: () => void) => {
     const mc = matCatCua(d);
     const goc = duongDangNoi(id, d.diem);
@@ -853,6 +986,11 @@ const khoiDong = async (): Promise<void> => {
         oSo('Rãnh sâu (m)', mc.sauRanh, (v) => ghi({ sauRanh: Math.max(0, Math.min(2, v)) }), { min: 0, max: 2, buoc: 0.05 }),
         oSo('Miệng cống cách (m, 0 = không)', mc.cachCong, (v) => ghi({ cachCong: Math.max(0, Math.min(200, v)) }), { min: 0, max: 200, buoc: 1 })),
       tao('p', { lop: 'tam', textContent: 'Rãnh và miệng cống nằm sát bó vỉa - chỉ có khi đường có vỉa hè.' }),
+      // Đợt 9 Q10 (Z4 / Y20): DẢI PHÂN CÁCH - giữa tim đường, hoặc hai bên mép lòng đường (ngăn làn xe máy một chiều / vỉa hè).
+      oChon('Dải phân cách', d.phanCach?.kieu ?? '', { '': '(không có)', ...NHAN_PHAN_CACH } as Record<string, string>, (v) => ghi({ phanCach: v ? { kieu: v as KieuPhanCach, viTri: d.phanCach?.viTri ?? 'hai-ben', ...(d.phanCach?.rong ? { rong: d.phanCach.rong } : {}) } : null })),
+      d.phanCach ? tao('div', { lop: 'luoi-2' },
+        oChon('Vị trí dải', d.phanCach.viTri, { giua: 'Giữa tim đường', 'hai-ben': 'Hai bên mép lòng đường' }, (v) => ghi({ phanCach: { ...d.phanCach!, viTri: v } })),
+        oSo('Bề rộng dải (m)', d.phanCach.rong ?? THONG_SO_PC[d.phanCach.kieu].rong, (v) => ghi({ phanCach: { ...d.phanCach!, rong: Math.max(0.1, Math.min(6, v)) } }), { min: 0.1, max: 6, buoc: 0.1 })) : '',
       tao('div', { lop: 'hang' },
         goc ? nut(`Lấy theo "${goc.d.ten ?? 'đường đang nối'}"`, () => ghi(matCatCua(goc.d)), '', 'Chép vỉa hè, rãnh, cống của đường nối ở đầu / cuối') : '',
         nut('Mặc định theo cấp', xoa)),
@@ -877,7 +1015,7 @@ const khoiDong = async (): Promise<void> => {
       tao('h3', { textContent: 'Đường song song (làn xe máy, đường gom, lối đi)' }),
       tao('div', { lop: 'luoi-2' },
         oChon<'phai' | 'trai' | 'hai-ben'>('Bên', 'phai', { phai: 'Phải (cùng chiều)', trai: 'Trái (ngược chiều)', 'hai-ben': 'Hai bên' }, (v) => { o.ben = v; }),
-        oChon('Cấp', 'service', NHAN_CAP, (v) => { o.cap = v; }),
+        oChon('Cấp', 'service', NHAN_CAP_CHON, (v) => { o.cap = v; }),
         oSo('Bề rộng (m)', o.rong, (v) => { o.rong = Math.max(1.5, Math.min(40, v)); }, { min: 1.5, max: 40, buoc: 0.5 }),
         oSo('Dải phân cách (m)', o.ho, (v) => { o.ho = Math.max(0, Math.min(30, v)); }, { min: 0, max: 30, buoc: 0.25 }),
         oSo('Vát nối hai đầu (m, 0 = không)', o.vat, (v) => { o.vat = Math.max(0, Math.min(100, v)); }, { min: 0, max: 100, buoc: 1 })),
@@ -939,10 +1077,25 @@ const khoiDong = async (): Promise<void> => {
     return true;
   };
   veBangTrai = () => {
+    if (cc === 'chon' && chon && chonThem.length) {
+      const ds2 = [chon, ...chonThem].map(thongTinTuyen).filter((x): x is NonNullable<ReturnType<typeof thongTinTuyen>> => Boolean(x));
+      const ra: Array<Node | string | null | false> = [
+        tao('h2', { textContent: `Đang chọn ${ds2.length} tuyến` }),
+        tao('ul', { lop: 'ds' }, ...ds2.map((x, i) => tao('li', { textContent: `${i === 0 ? '(đầu) ' : ''}${x.ten ?? 'Đường chưa có tên'} · ${NHAN_CAP[x.cap as CapDuong] ?? x.cap}` }))),
+        tao('p', { lop: 'tam', textContent: 'Shift + bấm: chọn thêm. Ctrl + bấm tuyến đang chọn: bỏ chọn. Gộp: hai tuyến liền nhau (đầu cách đầu tối đa 3 m), tuyến mới theo kiểu tuyến chọn ĐẦU.' }),
+      ];
+      if (ds2.length === 2 && quyen.sua) {
+        const g = TS.gopHaiTuyen(ds, ds2[0], ds2[1]);
+        ra.push(g ? nut('Gộp hai tuyến', () => { apLenh(g.ds); chonThem = []; datChon({ kieu: 'tao', id: g.id }); bao('Đã gộp thành một tuyến (theo kiểu tuyến chọn đầu).'); }, 'chinh') : tao('p', { lop: 'canh-bao', textContent: `Hai tuyến không liền nhau (đầu cách đầu quá ${TS.KHOANG_GOP} m) - chưa gộp được.` }));
+      }
+      ra.push(nut('Bỏ chọn tất cả', () => { chonThem = []; datChon(null); }));
+      ghiBang(ra);
+      return;
+    }
     if (cc !== 'chon' && !(cc === 'mo-hinh' && chon)) {
       const tieuDe: Record<CongCu, string> = { chon: '', diem: 'Điểm - địa danh mới', duong: 'Vẽ đường mới', vung: 'Vẽ vùng', nha: 'Vẽ nhà mới', 'mo-hinh': 'Đặt mô hình 3D', 'dia-hinh': 'Bút địa hình' };
       const ra: Array<Node | string | null | false> = [tao('h2', { textContent: tieuDe[cc] })];
-      if (cc === 'duong') ra.push(oChon('Loại đường', tuyChon.cap, NHAN_CAP, (v) => { tuyChon.cap = v; }), oTich('Bám vào đường có sẵn (giữ Alt để tắt tạm)', tuyChon.bam, (v) => { tuyChon.bam = v; }), tao('p', { lop: 'tam', textContent: 'Đầu và cuối đường nên bám vào đường khác - nếu không, bộ kiểm báo "đường cụt".' }));
+      if (cc === 'duong') ra.push(oChon('Loại đường', tuyChon.cap, NHAN_CAP_CHON, (v) => { tuyChon.cap = v; }), oTich('Bám vào đường có sẵn (giữ Alt để tắt tạm)', tuyChon.bam, (v) => { tuyChon.bam = v; }), tao('p', { lop: 'tam', textContent: 'Đầu và cuối đường nên bám vào đường khác - nếu không, bộ kiểm báo "đường cụt".' }));
       if (cc === 'nha') ra.push(oChon('Loại công trình', tuyChon.kieuNha, { nha: 'Nhà', chua: 'Chùa / đình' }, (v) => { tuyChon.kieuNha = v; }), oSo('Chiều cao (m)', tuyChon.caoNha, (v) => { tuyChon.caoNha = Math.max(2, Math.min(120, v)); }, { min: 2, max: 120, buoc: 0.5 }), tao('p', { lop: 'tam', textContent: 'Gợi ý: nhà 1 tầng 4,5 m; mỗi tầng thêm 3,3 m.' }), oTich('Tự vuông góc khi vẽ xong (Q)', tuyChon.tuVuong, (v) => { tuyChon.tuVuong = v; capNhatGoiY(); }));
       if (cc === 'vung') ra.push(oChon('Loại vùng', tuyChon.kieuVung, NHAN_VUNG, (v) => { tuyChon.kieuVung = v; }));
       if (cc === 'dia-hinh') ra.push(oSo('Bán kính (m)', tuyChon.banKinh, (v) => { tuyChon.banKinh = Math.max(10, Math.min(200, v)); capNhatGoiY(); }, { min: 10, max: 200, buoc: 10 }), oSo('Độ đổi (m, âm = hạ)', tuyChon.doi, (v) => { tuyChon.doi = Math.max(-50, Math.min(50, v)); capNhatGoiY(); }, { min: -50, max: 50, buoc: 1 }), tao('p', { lop: 'tam', textContent: 'Lưới độ cao 30 m mỗi ô. Mỗi nét là một thao tác hoàn tác được.' }));
@@ -1016,11 +1169,13 @@ const khoiDong = async (): Promise<void> => {
         oChu('Tên đường', x.d.ten ?? '', (v) => ghi({ ten: v || null })),
         oSo('Bề rộng (m)', x.d.rong, (v) => ghi({ rong: Math.max(1.5, Math.min(40, v)) }), { min: 1.5, max: 40, buoc: 0.5 }),
         oChon('Mặt đường', (sua.mat ?? '') as string, NHAN_MAT, (v) => { if (v) ghi({ mat: v as SuaDuong['mat'] }); }),
-        oSo('Tốc độ tối đa (km/h, 0 = theo luật)', sua.tocDo ?? 0, (v) => { if (v >= 5) ghi({ tocDo: Math.min(120, v) }); }, { min: 0, max: 120, buoc: 5 }),
+        sua.mat === 'thi-cong' ? oChon('Mặt nền đang làm', (sua.matNen ?? 'cap-phoi') as string, NHAN_MAT_NEN, (v) => ghi({ matNen: v as SuaDuong['matNen'] })) : '',
+        khoiTocDo(sua.tocDo, sua.tocMin, (gt) => ghi(gt)),
         oTich('Đường một chiều', Boolean(sua.motChieu), (v) => ghi({ motChieu: v })),
+        khoiCotDoc(sua.cotDoc, (gt) => ghi(gt)), khoiVachGach({ ...sua, diem: x.d.diem }, (gt) => ghi(gt)), khoiDatBien(x.d.diem, x.d.rong),
         khoiMatCat(c.id, x.d, (gt) => ghi(gt), () => apLenh(ds.map((t) => (t.loai === 'sua-duong' && t.id === c.id ? { ...t, gt: Object.fromEntries(Object.entries(t.gt).filter(([k]) => !['viaHe', 'ranh', 'sauRanh', 'cachCong'].includes(k))) } : t)))),
         khoiSongSong({ diem: x.d.diem, rong: x.d.rong, viaHe: matCatCua(x.d).viaHe, ten: x.d.ten }),
-        tao('p', { lop: 'tam', textContent: 'Nhấp đúp lên đường để thêm một điểm (làm điểm nối cho đường mới).' }),
+        tao('p', { lop: 'tam', textContent: 'Nhấp đúp lên đường để sửa hình dạng; Shift + nhấp đúp để thêm một điểm nối (cho đường mới nối vào).' }),
         tao('div', { lop: 'hang' },
           nut('Sửa hình dạng', () => { const r = TS.saoDuongSinh(ds, { id: c.id, ...x.d }); apLenh(r.ds); datChon({ kieu: 'tao', id: r.id }); bao('Đã tạo bản sao sửa được (bản gốc ẩn). Kéo đỉnh để sửa.'); }, '', 'Ẩn bản gốc + tạo bản sao kéo đỉnh được'),
           nut('Ẩn đường', () => { apLenh(TS.xoaDoiTuong(ds, c.id)); datChon(null); }, 'nguy')),
@@ -1046,12 +1201,14 @@ const khoiDong = async (): Promise<void> => {
     const ra: Array<Node | string | null | false> = [tao('h2', { textContent: TS.NHAN_LOAI[t.loai] })];
     if (t.loai === 'them-duong') {
       ra.push(doDac(t.diem, false),
-        oChon('Loại đường', t.cap, NHAN_CAP, (v) => ghi({ cap: v, rong: RONG_MAC_DINH[v] })),
+        oChon('Loại đường', t.cap, t.cap === 'track' ? NHAN_CAP : NHAN_CAP_CHON, (v) => ghi({ cap: v, rong: RONG_MAC_DINH[v], ...(TOC_MIN_CAP[v] && !t.tocMin ? { tocMin: TOC_MIN_CAP[v] } : {}) })),
         oChu('Tên đường', t.ten ?? '', (v) => ghi({ ten: v || null })),
         oSo('Bề rộng (m)', t.rong, (v) => ghi({ rong: Math.max(1.5, Math.min(40, v)) }), { min: 1.5, max: 40, buoc: 0.5 }),
         oChon('Mặt đường', (t.mat ?? '') as string, NHAN_MAT, (v) => ghi({ mat: v || undefined })),
-        oSo('Tốc độ tối đa (km/h, 0 = theo luật)', t.tocDo ?? 0, (v) => ghi({ tocDo: v >= 5 ? Math.min(120, v) : undefined }), { min: 0, max: 120, buoc: 5 }),
+        t.mat === 'thi-cong' ? oChon('Mặt nền đang làm', (t.matNen ?? 'cap-phoi') as string, NHAN_MAT_NEN, (v) => ghi({ matNen: v })) : '',
+        khoiTocDo(t.tocDo, t.tocMin, (gt) => ghi(gt)),
         oTich('Đường một chiều', Boolean(t.motChieu), (v) => ghi({ motChieu: v })),
+        khoiCotDoc(t.cotDoc, (gt) => ghi(gt)), khoiVachGach(t, (gt) => ghi(gt)), khoiDatBien(t.diem, t.rong),
         khoiMatCat(c.id, { ...t, diem: t.diem }, (gt) => ghi(gt), () => ghi({ viaHe: undefined, ranh: undefined, sauRanh: undefined, cachCong: undefined })),
         khoiCongCu(t),
         khoiSongSong({ diem: t.diem, rong: t.rong, viaHe: matCatCua(t).viaHe, ten: t.ten }),
@@ -1072,6 +1229,13 @@ const khoiDong = async (): Promise<void> => {
           oSo('Xoay (độ)', Math.round((t.xoay * 180) / Math.PI), (v) => apLenh(TS.doiMoHinh(ds, c.id, { xoay: (v * Math.PI) / 180 })), { buoc: 5 }),
           oSo('Cỡ (lần)', t.co, (v) => apLenh(TS.doiMoHinh(ds, c.id, { co: Math.max(0.05, Math.min(20, v)) })), { min: 0.05, max: 20, buoc: 0.1 })),
         tao('div', { lop: 'hang' }, xoaNut));
+    } else if (t.loai === 'bien-bao') {
+      ra.push(oChon('Kiểu biển', t.kieu, NHAN_BIEN as Record<string, string>, (v) => ghi({ kieu: v })),
+        t.kieu === 'toc-do' || t.kieu === 'toc-min' ? oSo('Số trên biển (km/h)', t.so ?? (t.kieu === 'toc-do' ? 40 : 30), (v) => ghi({ so: Math.max(5, Math.min(120, Math.round(v / 5) * 5)) }), { min: 5, max: 120, buoc: 5 }) : '',
+        tao('div', { lop: 'luoi-2' },
+          oSo('Hướng mặt biển (độ)', Math.round((t.huong * 180) / Math.PI), (v) => ghi({ huong: Math.round(Math.atan2(Math.sin((v * Math.PI) / 180), Math.cos((v * Math.PI) / 180)) * 1000) / 1000 }), { buoc: 15 }),
+          oSo('X (m)', t.x, (v) => ghi({ x: v }), { buoc: 0.5 }), oSo('Z (m)', t.z, (v) => ghi({ z: v }), { buoc: 0.5 })),
+        tao('div', { lop: 'hang' }, nut('Quay 180°', () => ghi({ huong: Math.round(Math.atan2(-Math.sin(t.huong), -Math.cos(t.huong)) * 1000) / 1000 })), xoaNut));
     } else if (t.loai === 'do-cao') {
       ra.push(tao('div', { lop: 'luoi-2' },
         oSo('Bán kính (m)', t.banKinh, (v) => ghi({ banKinh: Math.max(1, Math.min(200, v)) }), { min: 1, max: 200 }),

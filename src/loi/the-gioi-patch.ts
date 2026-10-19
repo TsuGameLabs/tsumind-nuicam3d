@@ -8,6 +8,10 @@
  * (đếm vào `boQua`, studio hiện cảnh báo) chứ không áp nhầm sang đối tượng khác.
  */
 import { NHAN_KIEU_BIEN, type KieuBien } from './bien-cong';
+import { laLoaiMat, type LoaiMat } from './loai-mat';
+import { laPhanCach, type PhanCach } from './dai-phan-cach';
+import { laDoanGach, laKieuGach, laVachKe, type DoanGach, type KieuGach, type VachKe } from './vach-gach';
+import { laCotDoc, laKieuBien as laKieuBienBao, type CotDoc, type KieuBien as KieuBienBao } from './bien-bao';
 import type { Duong, Nha } from '../the-gioi/duong-nha';
 
 export const PHIEN_BAN_PATCH = 1;
@@ -22,9 +26,12 @@ export interface SuaNha { cao?: number }
  * Đợt 7: MẶT CẮT NGANG sửa được - `viaHe` (m mỗi bên, 0 = không hè), `ranh` (bề ngang rãnh sát bó vỉa, m), `sauRanh` (độ sâu rãnh, m),
  * `cachCong` (khoảng cách miệng cống, m; 0 = không cống). Vắng = trò chơi dùng mặc định theo cấp đường như trước.
  */
-export interface MatCat { viaHe?: number; ranh?: number; sauRanh?: number; cachCong?: number }
+/** `phanCach` (đợt 9 Q10, Z4 / Y20): dải phân cách giữa / hai bên lòng đường (`loi/dai-phan-cach.ts`); `null` = bỏ dải đã đặt. */
+export interface MatCat { viaHe?: number; ranh?: number; sauRanh?: number; cachCong?: number; phanCach?: PhanCach | null; /** Đợt 9 Q10 (Z11): cột đèn / cột điện hàng loạt dọc tuyến. */ cotDoc?: CotDoc | null;
+  /** Đợt 9 Q10 (P11): vạch kẻ tùy chỉnh, kiểu gạch vỉa hè cả tuyến + từng đoạn (`loi/vach-gach.ts`). */
+  vachKe?: VachKe | null; gachHe?: KieuGach; gachHeDoan?: DoanGach[] }
 /** `tocMin` (đợt 9 Q6, Z12): tốc độ TỐI THIỂU của tuyến (km/h) - đồng hồ hiện biển xanh, chạy chậm hơn lâu thì nhắc. */
-export interface SuaDuong extends MatCat { ten?: string | null; rong?: number; tocDo?: number; tocMin?: number; mat?: 'nhua' | 'be-tong' | 'dat-do'; motChieu?: boolean }
+export interface SuaDuong extends MatCat { ten?: string | null; rong?: number; tocDo?: number; tocMin?: number; mat?: LoaiMat; matNen?: LoaiMat; motChieu?: boolean }
 
 /**
  * Đợt 7: SỬA KHUÔN VIÊN công trình (trụ sở, trường, chợ, chùa...). Mô hình là các BỘ PHẬN có tên (`tools/blender/cong-trinh.py`:
@@ -42,16 +49,19 @@ export type ThaoTac =
   | { loai: 'do-cao'; id: string; x: number; z: number; banKinh: number; doi: number }
   | { loai: 'vung'; id: string; kieu: KieuVung; vong: Array<[number, number]> }
   // Đợt 6 P2: VẼ MỚI ở studio (kiểu iD "Line" / "Area: Building"). Trò chơi dựng chúng y như đường / nhà sinh từ OSM.
-  | ({ loai: 'them-duong'; id: string; cap: CapDuong; rong: number; ten: string | null; diem: Array<[number, number]>; mat?: SuaDuong['mat']; tocDo?: number; tocMin?: number; motChieu?: boolean } & MatCat)
+  | ({ loai: 'them-duong'; id: string; cap: CapDuong; rong: number; ten: string | null; diem: Array<[number, number]>; mat?: SuaDuong['mat']; matNen?: SuaDuong['matNen']; tocDo?: number; tocMin?: number; motChieu?: boolean } & MatCat)
   | { loai: 'them-nha'; id: string; kieuNha: 'nha' | 'chua'; cao: number; vong: Array<[number, number]> }
   // Đợt 7: chèn đỉnh vào đường SINH (để đường mới nối vào GIỮA nó thành nút giao thật - nút giao chỉ hình thành ở đỉnh chung).
   | { loai: 'chen-dinh'; id: string; duong: string; diem: [number, number] }
   // Đợt 9 Q8 (Y8, Y21): gán địa danh (mã) cho công trình, chữ riêng trên biển cổng, kiểu biển theo loại công trình (`khong` = bỏ biển).
+  // Đợt 9 Q10 (Z11): biển báo đặt bất kỳ (kiểu, số của biển tốc độ, hướng mặt biển nhìn về (sin, cos)).
+  | { loai: 'bien-bao'; id: string; kieu: KieuBienBao; x: number; z: number; huong: number; so?: number }
   | { loai: 'cong-trinh'; id: string; ma: string; dich?: { dx: number; dz: number; xoay: number }; phan: Record<string, SuaPhan>; diaDanh?: string; tenCong?: string; kieuBien?: KieuBien | 'tu-dong' };
 
 /** Cấp đường vẽ mới được (cùng tên cấp OSM mà `loi/hinh-duong.ts` hiểu) + bề rộng mặc định khớp dữ liệu sinh. */
-export type CapDuong = 'primary' | 'secondary' | 'tertiary' | 'unclassified' | 'residential' | 'service' | 'track' | 'path';
-export const RONG_MAC_DINH: Record<CapDuong, number> = { primary: 10, secondary: 8, tertiary: 7, unclassified: 5, residential: 5, service: 4, track: 3, path: 1.6 };
+/** Đợt 9 Q10 (Z7): thêm Cao tốc (`motorway`), Hương lộ (`huong-lo`); `track` (Đường đất) chỉ còn cho dữ liệu cũ - studio tự chuyển. */
+export type CapDuong = 'motorway' | 'primary' | 'secondary' | 'huong-lo' | 'tertiary' | 'unclassified' | 'residential' | 'service' | 'track' | 'path';
+export const RONG_MAC_DINH: Record<CapDuong, number> = { motorway: 22, 'huong-lo': 7, primary: 10, secondary: 8, tertiary: 7, unclassified: 5, residential: 5, service: 4, track: 3, path: 1.6 };
 export const CAP_DUONG = Object.keys(RONG_MAC_DINH) as CapDuong[];
 
 export interface WorldPatch { v: typeof PHIEN_BAN_PATCH; o: Record<string, ThaoTac[]> }
@@ -95,6 +105,11 @@ const docMatCat = (g: Record<string, unknown>): MatCat => {
   const ranh = so(g.ranh, 0, 3); if (ranh !== null) ra.ranh = ranh;
   const sauRanh = so(g.sauRanh, 0, 2); if (sauRanh !== null) ra.sauRanh = sauRanh;
   const cachCong = so(g.cachCong, 0, 200); if (cachCong !== null) ra.cachCong = cachCong;
+  if (g.cotDoc === null) ra.cotDoc = null; else if (laCotDoc(g.cotDoc)) ra.cotDoc = { kieu: g.cotDoc.kieu, cach: g.cotDoc.cach, ben: g.cotDoc.ben };
+  if (g.vachKe === null) ra.vachKe = null; else if (laVachKe(g.vachKe)) { const v = g.vachKe; ra.vachKe = { tim: v.tim, mau: v.mau, son: v.son, nghi: v.nghi, mep: v.mep, dungToiVia: v.dungToiVia }; }
+  if (laKieuGach(g.gachHe)) ra.gachHe = g.gachHe;
+  if (Array.isArray(g.gachHeDoan)) { const dg = g.gachHeDoan.slice(0, 50).filter(laDoanGach).map((x) => ({ tu: x.tu, den: x.den, kieu: x.kieu })); if (dg.length) ra.gachHeDoan = dg; }
+  if (g.phanCach === null) ra.phanCach = null; else if (laPhanCach(g.phanCach)) ra.phanCach = { kieu: g.phanCach.kieu, viTri: g.phanCach.viTri, ...(g.phanCach.rong !== undefined ? { rong: g.phanCach.rong } : {}) };
   return ra;
 };
 const MAU_HEX = /^#[0-9a-f]{6}$/;
@@ -129,7 +144,8 @@ const docThaoTac = (t: Record<string, unknown>): ThaoTac | null => {
       const rong = so(g.rong, 1.5, 40); if (rong !== null) gt.rong = rong;
       const tocDo = so(g.tocDo, 5, 120); if (tocDo !== null) gt.tocDo = tocDo;
       const tocMin = so(g.tocMin, 5, 100); if (tocMin !== null) gt.tocMin = tocMin;
-      if (g.mat === 'nhua' || g.mat === 'be-tong' || g.mat === 'dat-do') gt.mat = g.mat;
+      if (laLoaiMat(g.mat)) gt.mat = g.mat;
+      if (laLoaiMat(g.matNen)) gt.matNen = g.matNen;
       if (typeof g.motChieu === 'boolean') gt.motChieu = g.motChieu;
       Object.assign(gt, docMatCat(g));
       return Object.keys(gt).length ? { loai: 'sua-duong', id, gt } : null;
@@ -161,7 +177,8 @@ const docThaoTac = (t: Record<string, unknown>): ThaoTac | null => {
       if (!cap || rong === null || !diem) return null;
       const ten = typeof t.ten === 'string' && t.ten.length <= 120 ? t.ten : null;
       const ra: ThaoTac = { loai: 'them-duong', id, cap, rong, ten, diem };
-      if (t.mat === 'nhua' || t.mat === 'be-tong' || t.mat === 'dat-do') ra.mat = t.mat;
+      if (laLoaiMat(t.mat)) ra.mat = t.mat;
+      if (laLoaiMat(t.matNen)) ra.matNen = t.matNen;
       const tocDo = so(t.tocDo, 5, 120); if (tocDo !== null) ra.tocDo = tocDo;
       const tocMin = so(t.tocMin, 5, 100); if (tocMin !== null) ra.tocMin = tocMin;
       if (typeof t.motChieu === 'boolean') ra.motChieu = t.motChieu;
@@ -170,6 +187,12 @@ const docThaoTac = (t: Record<string, unknown>): ThaoTac | null => {
     case 'chen-dinh': {
       const duong = ma(t.duong); const p = docVong([t.diem], 1, 1);
       return duong && p ? { loai: 'chen-dinh', id, duong, diem: p[0] } : null;
+    }
+    case 'bien-bao': {
+      const x = so(t.x, -20000, 20000); const z = so(t.z, -20000, 20000); const huong = so(t.huong ?? 0, -10, 10);
+      if (!laKieuBienBao(t.kieu) || x === null || z === null || huong === null) return null;
+      const sb = so(t.so, 5, 120);
+      return { loai: 'bien-bao', id, kieu: t.kieu, x, z, huong, ...(sb !== null ? { so: Math.round(sb) } : {}) };
     }
     case 'cong-trinh': {
       const maCt = typeof t.ma === 'string' && /^[a-z0-9][a-z0-9._-]{0,119}$/i.test(t.ma) ? t.ma : null;
@@ -216,7 +239,7 @@ export const diTruPatch = (tho: unknown): { patch: WorldPatch; hong: number } | 
   for (const [k0, t] of ds) {
     const tt = docThaoTac(t as Record<string, unknown>);
     if (!tt) { hong += 1; continue; }
-    const k = k0 && /^-?\d+_-?\d+$/.test(k0) ? k0 : tt.loai === 'them' || tt.loai === 'do-cao' ? khoaO(tt.x, tt.z) : tt.loai === 'vung' || tt.loai === 'them-nha' ? oCua(tt.vong) : tt.loai === 'them-duong' ? oCua(tt.diem) : tt.loai === 'chen-dinh' ? khoaO(tt.diem[0], tt.diem[1]) : '0_0';
+    const k = k0 && /^-?\d+_-?\d+$/.test(k0) ? k0 : tt.loai === 'them' || tt.loai === 'do-cao' || tt.loai === 'bien-bao' ? khoaO(tt.x, tt.z) : tt.loai === 'vung' || tt.loai === 'them-nha' ? oCua(tt.vong) : tt.loai === 'them-duong' ? oCua(tt.diem) : tt.loai === 'chen-dinh' ? khoaO(tt.diem[0], tt.diem[1]) : '0_0';
     (patch.o[k] ??= []).push(tt);
   }
   return { patch, hong };
@@ -224,9 +247,11 @@ export const diTruPatch = (tho: unknown): { patch: WorldPatch; hong: number } | 
 
 export interface KetQuaAp {
   nha: Nha[];
-  duong: Array<Duong & { tocDo?: number; tocMin?: number; mat?: SuaDuong['mat']; motChieu?: boolean } & MatCat>;
+  duong: Array<Duong & { tocDo?: number; tocMin?: number; mat?: SuaDuong['mat']; matNen?: SuaDuong['matNen']; motChieu?: boolean } & MatCat>;
   /** Đợt 7: sửa khuôn viên theo mã công trình (mã địa danh / đơn vị). */
   congTrinh: Map<string, Extract<ThaoTac, { loai: 'cong-trinh' }>>;
+  /** Đợt 9 Q10 (Z11): biển báo studio đặt. */
+  bienBao: Array<Extract<ThaoTac, { loai: 'bien-bao' }>>;
   them: Array<Extract<ThaoTac, { loai: 'them' }>>;
   doCao: Array<Extract<ThaoTac, { loai: 'do-cao' }>>;
   vung: Array<Extract<ThaoTac, { loai: 'vung' }>>;
@@ -239,7 +264,7 @@ export const apPatch = (p: WorldPatch, nha: Nha[], duong: Duong[]): KetQuaAp => 
   const an = new Set<string>();
   const suaNha = new Map<string, SuaNha>();
   const suaDuong = new Map<string, SuaDuong>();
-  const kq: KetQuaAp = { nha: [], duong: [], them: [], doCao: [], vung: [], boQua: [], congTrinh: new Map() };
+  const kq: KetQuaAp = { nha: [], duong: [], them: [], doCao: [], vung: [], boQua: [], congTrinh: new Map(), bienBao: [] };
   const chen = new Map<string, Array<[number, number]>>();
   const duongMoi = new Map<string, Extract<ThaoTac, { loai: 'them-duong' }>>();
   const nhaMoi = new Map<string, Extract<ThaoTac, { loai: 'them-nha' }>>();
@@ -254,6 +279,7 @@ export const apPatch = (p: WorldPatch, nha: Nha[], duong: Duong[]): KetQuaAp => 
     else if (t.loai === 'them-nha') nhaMoi.set(t.id, t);
     else if (t.loai === 'chen-dinh') { (chen.get(t.duong) ?? chen.set(t.duong, []).get(t.duong)!).push(t.diem); tro.add(t.duong); }
     else if (t.loai === 'cong-trinh') kq.congTrinh.set(t.ma, t);
+    else if (t.loai === 'bien-bao') { if (!an.has(t.id)) kq.bienBao.push(t); }
     else kq.vung.push(t);
   }
   // Ẩn một mô hình đã THÊM (cùng id) cũng hợp lệ.

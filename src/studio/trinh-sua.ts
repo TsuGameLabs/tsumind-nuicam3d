@@ -47,7 +47,7 @@ export const doiMoHinh = (ds: readonly ThaoTac[], id: string, gt: Partial<Pick<T
   ds.map((t) => (t.loai === 'them' && t.id === id ? { ...t, ...Object.fromEntries(Object.entries(gt).map(([k, v]) => [k, Math.round((v as number) * 1000) / 1000])) } : t));
 
 /** Thao tác TẠO đối tượng (xóa = bỏ thao tác), khác với đối tượng SINH từ dữ liệu mở (xóa = thêm `an`). */
-const LOAI_TAO = new Set<ThaoTac['loai']>(['them', 'them-duong', 'them-nha', 'vung', 'do-cao', 'chen-dinh', 'cong-trinh']);
+const LOAI_TAO = new Set<ThaoTac['loai']>(['them', 'them-duong', 'them-nha', 'vung', 'do-cao', 'chen-dinh', 'cong-trinh', 'bien-bao']);
 
 /** Xóa: đối tượng do studio TẠO thì bỏ thao tác tạo; đối tượng SINH thì thêm thao tác ẩn (một lần). */
 export const xoaDoiTuong = (ds: readonly ThaoTac[], id: string): ThaoTac[] => {
@@ -84,6 +84,10 @@ const soLonNhat = (ds: readonly ThaoTac[], tien: string) => ds.reduce((n, t) => 
 
 export const themDoCao = (ds: readonly ThaoTac[], x: number, z: number, banKinh: number, doi: number): ThaoTac[] =>
   [...ds, { loai: 'do-cao', id: `dc-${soLonNhat(ds, 'dc') + 1}`, x: Math.round(x), z: Math.round(z), banKinh, doi }];
+
+/** Đợt 9 Q10 (Z11): đặt một BIỂN BÁO (mã `bb-N`). `huong` = góc mặt biển (rad, mặt nhìn về (sin, cos)). */
+export const themBienBao = (ds: readonly ThaoTac[], kieu: Extract<ThaoTac, { loai: 'bien-bao' }>['kieu'], x: number, z: number, huong: number, so?: number): ThaoTac[] =>
+  [...ds, { loai: 'bien-bao', id: `bb-${soLonNhat(ds, 'bb') + 1}`, kieu, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, huong: Math.round(huong * 1000) / 1000, ...(so ? { so } : {}) }];
 
 export const themVung = (ds: readonly ThaoTac[], kieu: KieuVung, vong: Array<[number, number]>): ThaoTac[] =>
   vong.length < 3 ? [...ds] : [...ds, { loai: 'vung', id: `vung-${soLonNhat(ds, 'vung') + 1}`, kieu, vong: vong.map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10] as [number, number]) }];
@@ -153,7 +157,7 @@ export const hoanDoiTuong = (ds: readonly ThaoTac[], id: string): ThaoTac[] => d
 
 export const NHAN_LOAI: Record<ThaoTac['loai'], string> = {
   an: 'Ẩn đối tượng', 'sua-nha': 'Sửa nhà', 'sua-duong': 'Sửa đường', them: 'Đặt mô hình', 'do-cao': 'Nét địa hình', vung: 'Vùng',
-  'them-duong': 'Đường mới', 'them-nha': 'Nhà mới', 'chen-dinh': 'Điểm nối vào đường', 'cong-trinh': 'Sửa khuôn viên',
+  'them-duong': 'Đường mới', 'them-nha': 'Nhà mới', 'chen-dinh': 'Điểm nối vào đường', 'cong-trinh': 'Sửa khuôn viên', 'bien-bao': 'Biển báo',
 };
 /** Danh sách thay đổi (mỗi đối tượng một dòng - thao tác cuối cùng quyết định nhãn). */
 export const tomTatThayDoi = (ds: readonly ThaoTac[]): Array<{ id: string; loai: ThaoTac['loai']; nhan: string; soThaoTac: number }> => {
@@ -232,4 +236,46 @@ export const danBanSao = (ds: readonly ThaoTac[], t: ThaoTac, dx: number, dz: nu
   if (t.loai === 'vung') { const moi = themVung(ds, t.kieu, dich(t.vong)); return { ds: moi, id: moi[moi.length - 1].id }; }
   if (t.loai === 'them') { const r = themMoHinh(ds, t.mo, t.x + dx, t.z + dz); return { id: r.id, ds: doiMoHinh(r.ds, r.id, { xoay: t.xoay, co: t.co }) }; }
   return null;
+};
+
+// ---- Đợt 9 Q10 (Z5): GỘP HAI TUYẾN LIỀN KỀ.
+/** Hai đầu gần nhất cách nhau tối đa ngần này mét thì gộp được. */
+export const KHOANG_GOP = 3;
+/**
+ * Nối hình hai tuyến: thử 4 cách đặt chiều, chọn cách hai đầu GẶP NHAU gần nhất (<= `KHOANG_GOP`); hai đầu gần như trùng (< 0,5 m)
+ * thì bỏ một điểm. Trả hình mới (theo chiều của tuyến A) hoặc `null` nếu hai tuyến không liền kề. THUẦN.
+ */
+export const noiHaiTuyen = (a: ReadonlyArray<[number, number]>, b: ReadonlyArray<[number, number]>): Array<[number, number]> | null => {
+  const kc = (p: readonly number[], q: readonly number[]) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  const ab = [...b].reverse();
+  const cach: Array<[number, Array<[number, number]>]> = [
+    [kc(a[a.length - 1], b[0]), [...a, ...b]],
+    [kc(a[a.length - 1], b[b.length - 1]), [...a, ...ab]],
+    [kc(a[0], b[b.length - 1]), [...b, ...a]],
+    [kc(a[0], b[0]), [...ab, ...a]],
+  ];
+  const [d, hinh] = cach.reduce((x, y) => (y[0] < x[0] ? y : x));
+  if (d > KHOANG_GOP) return null;
+  // Mọi cách ghép đều giữ thứ tự điểm của A (chỉ B bị lật khi cần) - đường một chiều không đảo chiều.
+  const moi: Array<[number, number]> = [];
+  for (const p of hinh) if (!moi.length || kc(moi[moi.length - 1], p) >= 0.5) moi.push([p[0], p[1]]);
+  return moi;
+};
+
+/**
+ * Gộp hai tuyến (đường vẽ mới hoặc đường sinh) thành MỘT tuyến vẽ mới mang thuộc tính của tuyến chọn ĐẦU (`a`): đường vẽ mới bị
+ * bỏ, đường sinh bị ẩn. Một bước hoàn tác. THUẦN.
+ */
+export const gopHaiTuyen = (
+  ds: readonly ThaoTac[],
+  a: { id: string; moi: boolean; cap: string; rong: number; ten: string | null; diem: Array<[number, number]>; thuocTinh?: Record<string, unknown> },
+  b: { id: string; moi: boolean; diem: Array<[number, number]> },
+): { ds: ThaoTac[]; id: string } | null => {
+  const hinh = noiHaiTuyen(a.diem, b.diem);
+  if (!hinh) return null;
+  let r = ds.filter((t) => !(t.loai === 'them-duong' && (t.id === a.id || t.id === b.id)));
+  for (const x of [a, b]) if (!x.moi && !r.some((t) => t.loai === 'an' && t.id === x.id)) r = [...r, { loai: 'an', id: x.id }];
+  const cap = (a.cap in RONG_MAC_DINH ? a.cap : 'residential') as CapDuong;
+  const m = themDuongMoi(r, hinh, cap, a.ten);
+  return { ds: suaThuocTinh(m.ds, m.id, { rong: a.rong, ...(a.thuocTinh ?? {}) }), id: m.id };
 };

@@ -24,7 +24,7 @@ describe('công trình + vỉa hè', () => {
     expect(MAU.via[0]).toBeGreaterThan(MAU.via[1] + 0.2);
     expect(MAU.via[1]).toBeGreaterThan(MAU.via[2]);
     const d = readFileSync('src/the-gioi/duong-nha.ts', 'utf8');
-    expect(d).toContain('const khoa = khoaVao.clone();');
+    expect(d).toContain('const khoa = khoaVao.map((c) => c.clone());');
   });
   it('trụ sở UBND / văn phòng ấp / công an đổi sang bảng màu xám khi xuất', () => {
     const b = readFileSync('tools/blender/cong-trinh.py', 'utf8');

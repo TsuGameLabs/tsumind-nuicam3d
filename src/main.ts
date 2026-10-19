@@ -15,6 +15,8 @@ import { khoetLongHo, taoLopNuoc, type Ho } from './loi/nuoc';
 import { NHAN_LOAI, diemXuatPhat, poiGanNhat, type Poi } from './loi/poi';
 import { chonDiemVao, diemMacDinh, docViTri, luuViTri, timTruSo } from './loi/vi-tri';
 import { taoVatLy } from './loi/vat-ly';
+import { HE_SO_TOC_MAT } from './loi/loai-mat';
+import { dungDaiPhanCach } from './loi/dai-phan-cach';
 import { mucSauDoDau, mucTheoGpu, nenTaiNgam, nenToanManHinh } from './loi/thiet-bi';
 import { nguoiDuocNhin } from './loi/npc-tat-dinh';
 import { heSoTocSauVa, kieuDo, loaiCuaMa } from './loi/pha-huy';
@@ -188,6 +190,7 @@ const khoiDong = async (): Promise<void> => {
   // Trên đường: độ cao của CHÍNH lưới mặt đường đã vẽ (`taoMatDi`) - bánh xe chạm đúng mặt đường. Ngoài mép: vát dần về mặt đất.
   let matDi: (x: number, z: number) => number | null = () => null;
   let hinhDuongVl: THREE.BufferGeometry | null = null;
+  let hinhPcVl: THREE.BufferGeometry | null = null;
   // Đợt 3 (14/10/2026): mặt đường + hè + ta luy là VẬT CẢN THẬT trong vật lý - ngoài lưới đường thì mặt đi chính là địa hình.
   const caoMat = (x: number, z: number) => matDi(x, z) ?? caoTai(d, x, z);
   khoetLongHo(d, dlNuoc.ho);
@@ -275,6 +278,27 @@ const khoiDong = async (): Promise<void> => {
     vatLieuUot.push(...([luoiDuong.material].flat() as THREE.Material[]).map((m) => ({ m: m as THREE.MeshStandardMaterial, mau: (m as THREE.MeshStandardMaterial).color?.clone(), nham: (m as THREE.MeshStandardMaterial).roughness ?? 1, k: 0.68, nhamUot: 0.22 })));
     danhDauBong(luoiDuong, false, true);
     hinhDuongVl = luoiDuong.geometry;
+    // Đợt 9 Q10 (Z4 / Y20): DẢI PHÂN CÁCH studio đặt (bồn hoa, bồn cây lớn, cây kiểng, rào sắt, rào di động) - lưới riêng, cũng là vật cản.
+    const coPc = dlDuong.duong.filter((x) => (x as { phanCach?: unknown }).phanCach);
+    if (coPc.length) {
+      const vt: number[] = []; const mau: number[] = [];
+      for (const x of coPc) {
+        const pc = (x as unknown as { phanCach: import('./loi/dai-phan-cach').PhanCach }).phanCach;
+        const r = dungDaiPhanCach(x.diem, pc, x.rong, (a, b) => caoTai(d, a, b));
+        vt.push(...r.vt); mau.push(...r.mau);
+      }
+      if (vt.length) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(vt, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(mau, 3));
+        g.computeVertexNormals();
+        const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+        m.name = 'dai-phan-cach';
+        danhDauBong(m, true, true);
+        canh.add(m);
+        hinhPcVl = g;
+      }
+    }
     matDi = taoMatDi((luoiDuong.geometry.attributes.position as THREE.BufferAttribute).array);
   }
   // CÔNG TRÌNH CÔNG CỘNG (Phase 6): trụ sở, công an, trạm y tế, trường, chợ, chùa, cổng chào dựng theo `kieu` của đơn vị / tên địa danh.
@@ -553,6 +577,22 @@ const khoiDong = async (): Promise<void> => {
     }).catch(() => undefined);
   }, 2500);
   (window as any).__bienCong = () => soBienCong;
+  // ---- BIỂN BÁO (đợt 9 Q10, Z11): biển studio đặt + biển "đang thi công" tự có ở hai đầu tuyến mặt "Đang thi công"; nạp trễ.
+  let soBienBao = 0;
+  const dsBien: Array<{ x: number; z: number; huong: number; kieu: import('./loi/bien-bao').KieuBien; so?: number }> = [...(tg?.bienBao ?? [])];
+  const coThiCong = dlDuong.duong.filter((x) => (x as { mat?: string }).mat === 'thi-cong');
+  if (dsBien.length || coThiCong.length) {
+    window.setTimeout(() => {
+      void Promise.all([import('./loi/bien-bao'), import('./the-gioi/bien-bao')]).then(([L, V]) => {
+        for (const x of coThiCong) for (const b of L.bienThiCong(x.diem, x.rong)) dsBien.push({ ...b, kieu: 'thi-cong' });
+        const lop = V.dungBienBao(dsBien.map((b) => ({ ...b, y: caoMat(b.x, b.z) })));
+        danhDauBong(lop.nhom, true, false);
+        canh.add(lop.nhom);
+        soBienBao = lop.so;
+      }).catch(() => undefined);
+    }, 3000);
+  }
+  (window as any).__bienBao = () => soBienBao;
   let diCap: { k: number } | null = null;
   const nutLenCap = hoi('#len-cap');
   nutLenCap.addEventListener('click', () => {
@@ -997,6 +1037,7 @@ const khoiDong = async (): Promise<void> => {
     // bó vỉa 15 cm, kè đá chặn lại - thay cho cách cũ "đứng trên đất rồi cộng độ nâng khi vẽ" (nguồn của nảy lên xuống).
     if (hinhDuongVl) vl.themLuoi(...luoiCua(hinhDuongVl), null, true);
     if (hinhBacVl) vl.themLuoi(...luoiCua(hinhBacVl), null, true);
+    if (hinhPcVl) vl.themLuoi(...luoiCua(hinhPcVl));
     themVaCham = (o) => vl.themLuoi(...luoiTuMoHinh(o));
     for (const o of choVaCham.splice(0)) themVaCham(o);
     // Đợt 8 P2 (Y18): điểm vào chọn TRƯỚC khi có vật cản - trúng nhà (mặt trên cùng là mái / sàn) thì dò ra chỗ trống gần nhất.
@@ -1157,6 +1198,7 @@ const khoiDong = async (): Promise<void> => {
   let gioiHanDang: number | null = null;
   // Đợt 9 Q6 (Z12): tốc độ tối thiểu của tuyến đang chạy (studio đặt) - biển xanh trên đồng hồ.
   let toiThieuDang: number | null = null;
+  let heSoMatDang = 1;
   let demGioiHan = 0;
   /** Nâng điểm nhìn của camera thứ ba lên tới mặt (chỉ móc chụp ảnh khuôn mặt dùng). */
   let nangNhinMat = 0;
@@ -2499,10 +2541,13 @@ const khoiDong = async (): Promise<void> => {
         const g = matDuong.gan(q.x, q.z, 20);
         gioiHanDang = g ? g.tocDo ?? TOC_DO_MAC_DINH[g.cap] ?? 40 : null;
         toiThieuDang = g?.tocMin ?? null;
+        // Đợt 9 Q10 (Z6): mặt lầy / cát / đất / đang thi công làm xe chậm lại (nhựa, bê tông như cũ).
+        heSoMatDang = g?.mat ? HE_SO_TOC_MAT[g.mat] : 1;
       }
       const phanhNgay = tuDo && (vao.nhay || dk.phanh);
       if (giuToc !== null && (!tuDo || thoiGiuToc({ phanh: phanhNgay, ga: vao.doc, toc: trangThaiXe.toc, giu: giuToc }))) datGiuToc(false);
-      const tran = tranTheoBien(batGioiHan, gioiHanDang);
+      const tran0 = tranTheoBien(batGioiHan, gioiHanDang);
+      const tran = heSoMatDang < 1 ? Math.min(tran0 ?? Infinity, ts.tocToiDa * HE_SO_TANG_TOC[ptDung as LoaiXe] * heSoMatDang) : tran0;
       trangThaiXe = buocXe(trangThaiXe, {
         ga: tuDo ? vao.doc : 0, lai: tuDo ? -vao.ngang : 0, nhanh: vao.chay, phanhTay: phanhNgay,
         heSoNhanh: HE_SO_TANG_TOC[ptDung as LoaiXe], tran, giu: giuToc,
