@@ -149,7 +149,19 @@ const docSuaPhan = (x: unknown): SuaPhan | null => {
   return Object.keys(ra).length ? ra : null;
 };
 
+/**
+ * Đợt 9 Q16 (Outliner / Inspector): mọi thao tác TẠO có thể mang NHÓM (thư mục), THẺ, TÊN chung - thêm sau khi kiểm từng loại.
+ */
 const docThaoTac = (t: Record<string, unknown>): ThaoTac | null => {
+  const r = docThaoTacLoai(t);
+  if (!r || ['an', 'sua-nha', 'sua-duong', 'sua-ho', 'cong-trinh'].includes(r.loai)) return r;
+  const o = r as ThaoTac & { nhom?: string; the?: string[]; ten?: string | null };
+  if (typeof t.nhom === 'string' && t.nhom.trim() && t.nhom.length <= 60) o.nhom = t.nhom.trim();
+  if (Array.isArray(t.the)) { const th = [...new Set(t.the.filter((x): x is string => typeof x === 'string').map((x) => x.trim().toLowerCase()).filter((x) => x && x.length <= 30))].slice(0, 12); if (th.length) o.the = th; }
+  if (!('ten' in o) && typeof t.ten === 'string' && t.ten.length <= 120) o.ten = t.ten;
+  return o;
+};
+const docThaoTacLoai = (t: Record<string, unknown>): ThaoTac | null => {
   const id = ma(t?.id);
   if (!id) return null;
   switch (t.loai) {

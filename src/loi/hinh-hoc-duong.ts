@@ -133,32 +133,66 @@ export const xoayHinh = (ds: readonly Diem[], goc: number, tam: Diem): Diem[] =>
   return ds.map(([x, z]) => tronD([tam[0] + (x - tam[0]) * c - (z - tam[1]) * s, tam[1] + (x - tam[0]) * s + (z - tam[1]) * c]));
 };
 
-export interface KetQuaBam { diem: Diem; kieu: 'dau' | 'dinh' | 'canh' | 'goc'; id?: string; ten?: string | null; i?: number }
+export interface KetQuaBam { diem: Diem; kieu: 'dau' | 'dinh' | 'canh' | 'goc' | 'giua' | 'giao' | 'vuong' | 'truc' | 'luoi'; id?: string; ten?: string | null; i?: number }
+/** Đợt 9 Q16 (W4.2): loại bắt điểm bật / tắt từng cái (mặc định đầu / đỉnh / cạnh bật, còn lại tắt - như trước). */
+export interface LoaiBam { dau?: boolean; dinh?: boolean; canh?: boolean; giua?: boolean; giao?: boolean; vuong?: boolean; truc?: boolean; luoi?: number }
 /**
  * BẮT ĐIỂM của công cụ vẽ (đợt 7, thay `bamDiem`): ưu tiên ĐẦU đường > ĐỈNH > TRÊN CẠNH (điểm chiếu, kèm chỉ số đoạn để chèn đỉnh vào
  * đường gốc = nút giao thật) > GÓC (Shift: hướng từ điểm trước làm tròn 15 độ). `bo` = mã đường không bắt vào (chính đường đang sửa).
  */
 export const batDiem = (
   p: Diem, duong: ReadonlyArray<{ id: string; ten?: string | null; diem: readonly Diem[] }>, banKinh: number,
-  o: { truoc?: Diem; goc?: boolean; bo?: string } = {},
+  o: { truoc?: Diem; goc?: boolean; bo?: string; loai?: LoaiBam } = {},
 ): KetQuaBam | null => {
+  const L: LoaiBam = { dau: true, dinh: true, canh: true, ...o.loai };
   let tot: (KetQuaBam & { kc: number; hang: number }) | null = null;
   const xet = (k: KetQuaBam, kc: number, hang: number) => { if (kc <= banKinh && (!tot || hang < tot.hang || (hang === tot.hang && kc < tot.kc))) tot = { ...k, kc, hang }; };
   for (const d of duong) {
     if (d.id === o.bo) continue;
     d.diem.forEach((q, i) => {
+      const dau = i === 0 || i === d.diem.length - 1;
+      if (dau ? !L.dau : !L.dinh) return;
       const kc = Math.hypot(p[0] - q[0], p[1] - q[1]);
-      xet({ diem: [q[0], q[1]], kieu: i === 0 || i === d.diem.length - 1 ? 'dau' : 'dinh', id: d.id, ten: d.ten, i }, kc, i === 0 || i === d.diem.length - 1 ? 0 : 1);
+      xet({ diem: [q[0], q[1]], kieu: dau ? 'dau' : 'dinh', id: d.id, ten: d.ten, i }, kc, dau ? 0 : 1);
     });
     for (let i = 1; i < d.diem.length; i += 1) {
       const [a, b] = [d.diem[i - 1], d.diem[i]];
       const vx = b[0] - a[0]; const vz = b[1] - a[1]; const l2 = vx * vx + vz * vz || 1;
+      if (L.giua) { const m: Diem = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; xet({ diem: tronD(m), kieu: 'giua', id: d.id, ten: d.ten, i }, Math.hypot(p[0] - m[0], p[1] - m[1]), 1.5); }
+      // Chân đường vuông góc từ điểm trước xuống đoạn (vẽ đường vuông góc với đường có sẵn).
+      if (L.vuong && o.truoc) {
+        const tv = ((o.truoc[0] - a[0]) * vx + (o.truoc[1] - a[1]) * vz) / l2;
+        if (tv > 0 && tv < 1) { const f: Diem = [a[0] + vx * tv, a[1] + vz * tv]; xet({ diem: tronD(f), kieu: 'vuong', id: d.id, ten: d.ten, i }, Math.hypot(p[0] - f[0], p[1] - f[1]), 1.6); }
+      }
+      if (!L.canh) continue;
       const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vz) / l2));
       const c: Diem = [a[0] + vx * t, a[1] + vz * t];
       xet({ diem: tronD(c), kieu: 'canh', id: d.id, ten: d.ten, i }, Math.hypot(p[0] - c[0], p[1] - c[1]), 2);
     }
   }
+  // GIAO ĐIỂM của hai đoạn bất kỳ gần con trỏ (chỉ xét đoạn cách con trỏ < 4 lần bán kính bắt).
+  if (L.giao) {
+    const gan: Array<[Diem, Diem, string, string | null | undefined]> = [];
+    for (const d of duong) { if (d.id === o.bo) continue; for (let i = 1; i < d.diem.length; i += 1) { const [a, b] = [d.diem[i - 1], d.diem[i]]; const vx = b[0] - a[0]; const vz = b[1] - a[1]; const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vz) / (vx * vx + vz * vz || 1))); if (Math.hypot(p[0] - a[0] - vx * t, p[1] - a[1] - vz * t) < banKinh * 4) gan.push([a, b, d.id, d.ten]); } }
+    for (let i = 0; i < gan.length; i += 1) for (let j = i + 1; j < gan.length; j += 1) {
+      const [a, b] = gan[i]; const [c, e] = gan[j];
+      const den = (b[0] - a[0]) * (e[1] - c[1]) - (b[1] - a[1]) * (e[0] - c[0]);
+      if (Math.abs(den) < 1e-9) continue;
+      const t = ((c[0] - a[0]) * (e[1] - c[1]) - (c[1] - a[1]) * (e[0] - c[0])) / den;
+      const u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / den;
+      if (t <= 0 || t >= 1 || u <= 0 || u >= 1) continue;
+      const g: Diem = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      xet({ diem: tronD(g), kieu: 'giao', id: gan[i][2], ten: gan[i][3] }, Math.hypot(p[0] - g[0], p[1] - g[1]), 0.5);
+    }
+  }
   if (tot) { const { kc: _k, hang: _h, ...ra } = tot as KetQuaBam & { kc: number; hang: number }; return ra; }
+  // Khóa trục X / Z từ điểm trước khi lệch dưới 5 độ; lưới: làm tròn theo bước.
+  if (L.truc && o.truoc) {
+    const dx = p[0] - o.truoc[0]; const dz = p[1] - o.truoc[1];
+    if (Math.abs(dz) < Math.abs(dx) * Math.tan(Math.PI / 36)) return { diem: tronD([p[0], o.truoc[1]]), kieu: 'truc' };
+    if (Math.abs(dx) < Math.abs(dz) * Math.tan(Math.PI / 36)) return { diem: tronD([o.truoc[0], p[1]]), kieu: 'truc' };
+  }
+  if (L.luoi && L.luoi > 0 && !o.goc) return { diem: [Math.round(p[0] / L.luoi) * L.luoi, Math.round(p[1] / L.luoi) * L.luoi], kieu: 'luoi' };
   if (o.goc && o.truoc) {
     const dx = p[0] - o.truoc[0]; const dz = p[1] - o.truoc[1]; const l = Math.hypot(dx, dz);
     const g = Math.round(Math.atan2(dz, dx) / (Math.PI / 12)) * (Math.PI / 12);

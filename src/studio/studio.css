@@ -145,3 +145,20 @@ button.nho { min-height: 1.6rem; padding: 0.05rem 0.45rem; font-size: 0.78rem; }
 .bao-cao-nhap th { text-align: left; padding: 0.15rem 0.6rem 0.15rem 0; color: var(--chu-phu); font-weight: 600; }
 #hop-nhap-mo-hinh label { display: grid; gap: 0.2rem; margin-bottom: 0.45rem; }
 #hop-nhap-mo-hinh label.tich { display: flex; gap: 0.4rem; align-items: center; }
+/* Đợt 9 Q16: Outliner, chọn khung, thanh trượt thuộc tính chung, thu gọn bảng trái. */
+.ds-cay { list-style: none; margin: 0; padding: 0; font-size: 0.82rem; }
+.ds-cay li { display: flex; align-items: center; gap: 0.25rem; padding: 0.1rem 0; border-bottom: 1px solid rgb(71 85 105 / 0.35); }
+.ds-cay li.dang-chon .ten-cay { color: var(--nhan); font-weight: 600; }
+.ds-cay li.an .ten-cay { opacity: 0.45; text-decoration: line-through; }
+.ten-cay { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+#phai-than details > summary { cursor: pointer; font-weight: 600; margin: 0.35rem 0 0.2rem; }
+.khung-chon { position: absolute; border: 1px dashed var(--nhan); background: rgb(59 130 246 / 0.12); pointer-events: none; z-index: 5; }
+.khoi-truot label.truot { display: grid; grid-template-columns: 9rem 1fr 3rem; align-items: center; gap: 0.4rem; margin-bottom: 0.2rem; font-size: 0.82rem; }
+.khoi-truot input[type=range] { width: 100%; }
+tr.bam-duoc { cursor: pointer; }
+tr.bam-duoc:hover td { color: var(--nhan); }
+#trai { position: relative; }
+.nut-thu-gon { position: absolute; top: 0.35rem; right: -0.2rem; min-height: 1.6rem; padding: 0 0.4rem; z-index: 3; }
+#trai.thu-gon { width: 1.8rem !important; min-width: 1.8rem; overflow: hidden; }
+#trai.thu-gon > :not(.nut-thu-gon) { display: none; }
+.nhan-lop { min-width: 9rem; font-size: 0.85rem; }
