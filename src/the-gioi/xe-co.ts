@@ -28,7 +28,7 @@ interface Xe {
 export interface LopXe {
   nhom: THREE.Group;
   soXe: number;
-  /** `vatCanNgoai`: người đi bộ + người chơi. `nganSach`: số xe được chạy theo mức đồ hoạ. */
+  /** `vatCanNgoai`: người đi bộ + người chơi. `nganSach`: số xe được chạy theo mức đồ họa. */
   capNhat: (dt: number, tam: THREE.Vector3, caoTai: (x: number, z: number) => number, vatCanNgoai: readonly VatCan[], nganSach: number) => void;
   /** Xe đang ở gần người chơi dưới dạng vật cản (cho xe của người chơi). */
   vatCan: () => VatCan[];

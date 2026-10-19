@@ -72,7 +72,7 @@ const UU_TIEN: MauCongTrinh[] = ['tru-so', 'cho', 'chua-khmer', 'chua', 'truong-
 
 /**
  * Xếp công trình cho danh sách địa danh: chọn mẫu, quay mặt ra đường, BỎ cái chồng lên công trình đã đặt (các phòng ban chung một
- * khuôn viên trụ sở; trường mẫu giáo sát vách uỷ ban...). Hai khuôn viên được coi là chồng khi tâm cách nhau dưới 80% tổng bán kính.
+ * khuôn viên trụ sở; trường mẫu giáo sát vách ủy ban...). Hai khuôn viên được coi là chồng khi tâm cách nhau dưới 80% tổng bán kính.
  * Cổng chào đứng ngay trên con đường gần nhất (trong 60 m), quay dọc theo... mặt cổng vuông góc với đường.
  */
 export const xepCongTrinh = (
@@ -114,7 +114,7 @@ export const viTriBangCong = (c: ViTriCongTrinh): { x: number; z: number; huong:
 export const trongKhuonVien = (c: ViTriCongTrinh, x: number, z: number, le = 0): boolean => {
   const [dx, dz] = [x - c.x, z - c.z];
   const [s, k] = [Math.sin(c.huong), Math.cos(c.huong)];
-  // Toạ độ riêng của công trình: trục "trước" là (-sin, -cos).
+  // Tọa độ riêng của công trình: trục "trước" là (-sin, -cos).
   const truoc = -dx * s - dz * k;
   const ngang = dx * k - dz * s;
   return Math.abs(ngang) <= KICH_CONG_TRINH[c.mau].rong / 2 + le && Math.abs(truoc) <= KICH_CONG_TRINH[c.mau].sau / 2 + le;

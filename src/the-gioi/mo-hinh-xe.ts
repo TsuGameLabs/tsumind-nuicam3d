@@ -2,7 +2,7 @@
  * MÔ HÌNH XE THẬT (.glb, `tools/blender/xe.py`; đợt 13/10/2026 Phase 4). Mỗi tệp có hai lưới: `son` (màu theo đỉnh TRẮNG - nhân
  * màu sơn riêng từng bản sao) và `khac` (lốp, yên, kính... màu cố định), cùng các MỐC không hình: `yen`, `tay-trai`, `tay-phai`,
  * `chan-trai`, `chan-phai`, `ban-dap`. Mọi bản sao dùng CHUNG hình học; chỉ vật liệu sơn là riêng (đệm theo màu).
- * Toạ độ mốc trả về ở hệ của XE trong bản đồ: đầu xe hướng -Z, bên trái là -X (tệp gốc: đầu xe +Z của glTF nên quay nửa vòng).
+ * Tọa độ mốc trả về ở hệ của XE trong bản đồ: đầu xe hướng -Z, bên trái là -X (tệp gốc: đầu xe +Z của glTF nên quay nửa vòng).
  */
 import * as THREE from 'three';
 import { hinhTheGioi, lay } from '../tai-nguyen/quan-ly';

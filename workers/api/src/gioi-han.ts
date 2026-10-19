@@ -1,7 +1,7 @@
 /**
- * GIỚI HẠN TẦN SUẤT (đợt 4, Phase G2) cho các tuyến GHI của Worker. Đếm trong D1 theo (khoá, phút) - một câu UPSERT ... RETURNING
- * mỗi lượt gọi, không cần Durable Object. Khoá = tuyến + mã thiết bị (đã có cookie) hoặc IP ĐÃ BĂM (SHA-256 + khoá phiên, cắt 16
- * ký tự): KHÔNG lưu IP thô (Q7). Vượt trần -> 429 + Retry-After. Lỗi CSDL khi đếm -> cho qua (đừng khoá người chơi vì bộ đếm hỏng).
+ * GIỚI HẠN TẦN SUẤT (đợt 4, Phase G2) cho các tuyến GHI của Worker. Đếm trong D1 theo (khóa, phút) - một câu UPSERT ... RETURNING
+ * mỗi lượt gọi, không cần Durable Object. Khóa = tuyến + mã thiết bị (đã có cookie) hoặc IP ĐÃ BĂM (SHA-256 + khóa phiên, cắt 16
+ * ký tự): KHÔNG lưu IP thô (Q7). Vượt trần -> 429 + Retry-After. Lỗi CSDL khi đếm -> cho qua (đừng khóa người chơi vì bộ đếm hỏng).
  */
 import type { CsdlGhi } from './csdl';
 

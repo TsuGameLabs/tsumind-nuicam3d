@@ -8,8 +8,8 @@ import { MAU_LOAI, type Poi } from '../loi/poi';
 
 
 /**
- * Đợt 8 P1: nhãn kiểu trò chơi - nền chuyển màu tối có hoa văn lưỡi mác mờ, viền kép (vàng ngoài + chỉ sáng trong), dải màu LOẠI
- * địa danh bên trái kèm hình thoi, đuôi nhọn chỉ xuống cột mốc.
+ * Đợt 8 P1: nhãn kiểu trò chơi - nền chuyển màu tối có hoa văn lưỡi mác mờ, viền kép (vàng ngoài + chỉ sáng trong), hình thoi màu
+ * LOẠI địa danh trước tên, đuôi nhọn chỉ xuống cột mốc. Đợt 9 Q1 (Z14): bỏ dải màu viền trái.
  */
 const veNhan = (ten: string, mau: string): THREE.Sprite => {
   const o = document.createElement('canvas');
@@ -38,7 +38,6 @@ const veNhan = (ten: string, mau: string): THREE.Sprite => {
   const bong = b.createLinearGradient(0, y0, 0, y0 + cao * 0.5);
   bong.addColorStop(0, 'rgba(255,255,255,0.12)'); bong.addColorStop(1, 'rgba(255,255,255,0)');
   b.fillStyle = bong; b.fillRect(x0, y0, rong, cao * 0.5);
-  b.fillStyle = mau; b.fillRect(x0, y0, 12, cao);
   b.restore();
   b.lineWidth = 3; b.strokeStyle = '#f2b84b';
   b.beginPath(); b.roundRect(x0, y0, rong, cao, 16); b.stroke();
@@ -64,7 +63,7 @@ const veNhan = (ten: string, mau: string): THREE.Sprite => {
 
 export interface LopDiaDanh {
   nhom: THREE.Group;
-  /** Gọi mỗi khung hình: ẩn/hiện nhãn theo khoảng cách tới camera (`tam` mét - theo mức đồ hoạ). */
+  /** Gọi mỗi khung hình: ẩn/hiện nhãn theo khoảng cách tới camera (`tam` mét - theo mức đồ họa). */
   capNhat: (may: THREE.Vector3, tam: number) => void;
 }
 

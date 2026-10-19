@@ -51,7 +51,7 @@ export const dangGoChu = (dich: unknown): boolean => {
 
 /**
  * `dangXoay()` = vùng chơi đang bị quay 90 độ (điện thoại cầm dọc) - mọi độ dời con trỏ phải đổi trục.
- * `khiBamPhim(ma, e)` = phím vừa đổi từ NHẢ sang GIỮ (mã vật lý đã chuẩn hoá qua bộ gõ) - nơi đặt phím tắt bật / tắt. Gói lặp của bộ
+ * `khiBamPhim(ma, e)` = phím vừa đổi từ NHẢ sang GIỮ (mã vật lý đã chuẩn hóa qua bộ gõ) - nơi đặt phím tắt bật / tắt. Gói lặp của bộ
  * gõ tiếng Việt không gọi lại, nên giữ X không đổi xe liên tục (đợt 4, Phase A1).
  * `khiThayBoGo()` = lần đầu thấy phím do bộ gõ gửi ra (để nhắc người chơi một lần).
  */
@@ -144,7 +144,8 @@ export const ganDieuKhien = (
       const o = can.getBoundingClientRect();
       const bk = o.width / 2;
       const [dx, dy] = doiTruc((e.clientX - (o.left + bk)) / bk, (e.clientY - (o.top + bk)) / bk, dangXoay());
-      const c = docCan(dx, dy);
+      // Ngưỡng / cỡ dấu khóa do màn "Chỉnh vị trí và cỡ nút" đặt lên `data-khoa-kc` / `data-khoa-co` (đợt 9 Q1).
+      const c = docCan(dx, dy, Number(can.dataset.khoaKc) || undefined, Number(can.dataset.khoaCo) || undefined);
       tt.ngang = c.ngang; tt.doc = c.doc;
       if (c.khoa !== sapKhoa) { sapKhoa = c.khoa; if (sapKhoa) navigator.vibrate?.(15); veKhoa(); }
       num.style.transform = `translate(${c.ngang * bk * 0.6}px, ${-c.doc * bk * 0.6}px)`;
@@ -154,7 +155,7 @@ export const ganDieuKhien = (
     const nha = (e: PointerEvent) => {
       if (id !== e.pointerId) return;
       id = null; tt.ngang = 0; tt.doc = 0;
-      // Nhả tay trong vùng khoá: chạy tự động, núm đứng ở đỉnh cần để người chơi thấy đang khoá.
+      // Nhả tay trong vùng khóa: chạy tự động, núm đứng ở đỉnh cần để người chơi thấy đang khóa.
       tt.tuChay = sapKhoa && e.type === 'pointerup';
       sapKhoa = false;
       num.style.transform = tt.tuChay ? `translate(0px, ${-o6()}px)` : '';
@@ -167,7 +168,7 @@ export const ganDieuKhien = (
   for (const nut of document.querySelectorAll<HTMLElement>('[data-nut]')) {
     const ten = nut.dataset.nut as 'nhay' | 'chay' | 'coi';
     if (ten === 'coi') {
-      // Chỉ đổi `coi` - gọi lại cả `capNhatPhim` là xoá hướng đi của cần điều khiển đang giữ ở tay kia.
+      // Chỉ đổi `coi` - gọi lại cả `capNhatPhim` là xóa hướng đi của cần điều khiển đang giữ ở tay kia.
       nut.addEventListener('pointerdown', () => { nutCoi = true; tt.coi = true; });
       const tha = () => { nutCoi = false; tt.coi = phim.co('KeyQ'); };
       nut.addEventListener('pointerup', tha);

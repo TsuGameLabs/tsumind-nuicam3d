@@ -1,6 +1,6 @@
 /**
  * ĐỢT 7 - công cụ đường + khuôn viên: nối đường mới vào THÂN đường có sẵn (chèn đỉnh = nút giao), mặt cắt lấy theo đường gốc, hai làn
- * xe máy song song, nhấp đúp thêm / xoá đỉnh, mặt cắt ngang, biên tập khuôn viên (dời bộ phận, ẩn cây), trò chơi chạy được gói nháp.
+ * xe máy song song, nhấp đúp thêm / xóa đỉnh, mặt cắt ngang, biên tập khuôn viên (dời bộ phận, ẩn cây), trò chơi chạy được gói nháp.
  *   npm run dev   +   CHROME=~/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome node tools/thu/dot7.mjs [duong|khuon-vien|tro-choi]
  */
 import { chay, kiem, moi, ANH } from './chung.mjs';
@@ -30,7 +30,7 @@ const choYen = async (p) => {
     truoc = v;
   }
 };
-/** Toạ độ màn hình của điểm cảnh (x, z). */
+/** Tọa độ màn hình của điểm cảnh (x, z). */
 const manHinh = (p, x, z) => p.evaluate(([x, z]) => { const s = window.__studio; const r = s.raManHinh(x, s.caoTai(x, z) + 2, z); return r ? { x: r[0], y: r[1] } : null; }, [x, z]);
 
 await chay({
@@ -60,7 +60,7 @@ await chay({
     kiem(moi1?.viaHe === 2.5, 'mặt cắt lấy theo đường gốc (vỉa hè 2,5 m)', String(moi1?.viaHe));
     const hien = await p.evaluate((id) => window.__studio.duongHien().find((x) => x.id === id).d.diem.length, goc.id);
     kiem(hien === goc.diem.length + 1, 'đường gốc có thêm một đỉnh', `${goc.diem.length} -> ${hien}`);
-    // Nhấp đúp lên cạnh đường mới: thêm đỉnh; nhấp đúp lên đỉnh đó: xoá.
+    // Nhấp đúp lên cạnh đường mới: thêm đỉnh; nhấp đúp lên đỉnh đó: xóa.
     await p.evaluate((id) => window.__studio.datChon({ kieu: 'tao', id }), moi1.id); await p.waitForTimeout(300);
     const m = await manHinh(p, giua[0] + n[0] * 25, giua[1] + n[1] * 25);
     await p.mouse.dblclick(m.x, m.y); await p.waitForTimeout(700);
@@ -70,7 +70,7 @@ await chay({
     const md = await manHinh(p, dinh[0], dinh[1]);
     await p.mouse.dblclick(md.x, md.y); await p.waitForTimeout(700);
     soDinh = await p.evaluate((id) => window.__studio.ds().find((t) => t.id === id).diem.length, moi1.id);
-    kiem(soDinh === 2, 'nhấp đúp lên đỉnh: xoá đỉnh', String(soDinh));
+    kiem(soDinh === 2, 'nhấp đúp lên đỉnh: xóa đỉnh', String(soDinh));
     // Hai làn xe máy song song đường gốc.
     await p.evaluate((id) => window.__studio.datChon({ kieu: 'duong-sinh', id }), goc.id); await p.waitForTimeout(500);
     await p.click('text=Hai làn xe máy một chiều'); await p.waitForTimeout(900);

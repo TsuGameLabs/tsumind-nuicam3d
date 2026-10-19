@@ -1,4 +1,4 @@
-/** Đợt 4, Phase A3: toạ độ dưới bản đồ nhỏ, đồng hồ, chụm hai ngón vừa phóng vừa kéo, Đi tới toạ độ. */
+/** Đợt 4, Phase A3: tọa độ dưới bản đồ nhỏ, đồng hồ, chụm hai ngón vừa phóng vừa kéo, Đi tới tọa độ. */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 // @ts-expect-error - tệp .mjs của công cụ dựng dữ liệu, không có kiểu
@@ -9,7 +9,7 @@ import { chumHaiNgon } from '../../giao-dien/ban-do-nho';
 const meta = JSON.parse(readFileSync('public/data/dia-hinh.json', 'utf8'));
 const goc = meta.gocUtm as { e: number; n: number };
 
-describe('toạ độ cảnh <-> kinh / vĩ độ', () => {
+describe('tọa độ cảnh <-> kinh / vĩ độ', () => {
   it('ngược khớp proj4 dưới 1 cm trên cả lưới địa hình', () => {
     for (const [x, z] of [[0, 0], [-8835, -4860], [8835, 4860], [-1812, -679], [3000, -2000]]) {
       const [kd, vd] = sangLonLat(x, z, goc);
@@ -29,7 +29,7 @@ describe('toạ độ cảnh <-> kinh / vĩ độ', () => {
   });
 });
 
-describe('ô Đi tới toạ độ', () => {
+describe('ô Đi tới tọa độ', () => {
   const [kd, vd] = sangLonLat(-1812, -679, goc);
   it('"vĩ, kinh" kiểu Google Maps, có / không dấu phẩy, gõ ngược thứ tự', () => {
     for (const chu of [`${vd}, ${kd}`, `${vd} ${kd}`, `${kd}, ${vd}`, ` ${vd.toFixed(6)}°, ${kd.toFixed(6)}° `]) {
@@ -37,7 +37,7 @@ describe('ô Đi tới toạ độ', () => {
       expect(Math.hypot(r[0] + 1812, r[1] + 679), chu).toBeLessThan(0.5);
     }
   });
-  it('toạ độ cảnh có chữ x / z', () => {
+  it('tọa độ cảnh có chữ x / z', () => {
     expect(docToaDo('x -1812 z -679', goc)).toEqual([-1812, -679]);
     expect(docToaDo('X: 120, Z: 45.5', goc)).toEqual([120, 45.5]);
   });
@@ -82,7 +82,7 @@ describe('chụm hai ngón', () => {
 
 describe('HTML', () => {
   const html = readFileSync('tham-quan.html', 'utf8');
-  it('toạ độ + đồng hồ dưới bản đồ nhỏ, toạ độ + ô Đi tới trên bản đồ lớn, nút tham quan hai biểu tượng', () => {
+  it('tọa độ + đồng hồ dưới bản đồ nhỏ, tọa độ + ô Đi tới trên bản đồ lớn, nút tham quan hai biểu tượng', () => {
     for (const id of ['toa-do', 'dong-ho', 'bd-toa-do', 'bd-di-toi', 'bd-o-toa-do']) expect(html, id).toContain(`id="${id}"`);
     expect(html.indexOf('id="toa-do"')).toBeGreaterThan(html.indexOf('id="ban-do"'));
     expect(html).toContain('class="bt bt-dung"');

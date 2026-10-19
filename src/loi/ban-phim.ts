@@ -8,7 +8,7 @@
  *
  * Cách sửa: (1) `maPhim` suy mã phím vật lý từ cả `code`, `keyCode` lẫn KÝ TỰ mà bộ gõ gửi ra ("ư" -> W, "á" -> S, "đ" -> D...);
  * (2) `BoGiuPhim` coi phím do bộ gõ gửi là đang GIỮ cho tới khi hết hạn (gia hạn mỗi gói lặp), bỏ qua keyup giả của nó; phím thật
- * nhả sau 40 ms và huỷ nếu keydown tới lại ngay (một số bộ gõ chèn keyup giả giữa chuỗi lặp); (3) chỉ báo "bấm MỚI" khi phím đổi
+ * nhả sau 40 ms và hủy nếu keydown tới lại ngay (một số bộ gõ chèn keyup giả giữa chuỗi lặp); (3) chỉ báo "bấm MỚI" khi phím đổi
  * từ nhả sang giữ, nên phím bật / tắt (X, V, B...) không nhảy liên tục theo gói lặp.
  */
 
@@ -74,7 +74,7 @@ export class BoGiuPhim {
   private giuPhim = new Map<string, { hetHan: number; boGo: boolean; lap: boolean; daNha?: boolean }>();
 
   /**
-   * @param treThat  ms giữ thêm sau keyup THẬT (huỷ nếu keydown tới lại) - chống keyup giả chèn giữa chuỗi lặp.
+   * @param treThat  ms giữ thêm sau keyup THẬT (hủy nếu keydown tới lại) - chống keyup giả chèn giữa chuỗi lặp.
    * @param treDau   ms giữ sau gói ĐẦU của bộ gõ - phải dài hơn độ trễ lặp phím của hệ điều hành (mặc định Windows 500 ms).
    * @param treLap   ms giữ sau mỗi gói LẶP của bộ gõ (nhịp lặp ~33 ms).
    */

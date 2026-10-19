@@ -16,7 +16,7 @@ const choDen = async (p, dk, lan = 25) => {
 
 await chay({
   async 'dam-dong'() {
-    console.log('ĐÁM ĐÔNG: ngân sách theo mức đồ hoạ, mô hình thật cho người gần, chào khi người chơi lại gần');
+    console.log('ĐÁM ĐÔNG: ngân sách theo mức đồ họa, mô hình thật cho người gần, chào khi người chơi lại gần');
     for (const [muc, tranThat] of [['vua', 6], ['cao', 12]]) {
       const p = await moi('/tham-quan.html', { mayChu: MAY_CHU, kho: KHO(muc) });
       const d = await choDen(p, (x) => x.nguoi && x.nguoi.that >= 2);

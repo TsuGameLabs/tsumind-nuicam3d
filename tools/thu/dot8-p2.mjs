@@ -57,7 +57,7 @@ await chay({
       await p.evaluate(([x, z]) => window.__den(x, z), nha.goc[0]);
       await choTg(p, 0.3);
       const pn = await p.evaluate(() => window.__viTriNv());
-      // Toạ độ trong hệ nhà (gocNha: thế giới = tâm + (x c + z s, -x s + z c)), cộng bán kính thân 0,3 m.
+      // Tọa độ trong hệ nhà (gocNha: thế giới = tâm + (x c + z s, -x s + z c)), cộng bán kính thân 0,3 m.
       const trong = await p.evaluate(([x, z, n]) => { const c = Math.cos(n.huong); const s = Math.sin(n.huong); const dx = x - n.goc[0][0]; const dz = z - n.goc[0][1]; const lx = dx * c - dz * s; const lz = dx * s + dz * c; return Math.abs(lx) < n.rong / 2 + 0.3 && Math.abs(lz) < n.sau / 2 + 0.3; }, [pn.x, pn.z, nha]);
       kiem(!trong, 'dịch chuyển vào giữa nhà -> đứng NGOÀI nhà', `${Math.hypot(pn.x - nha.goc[0][0], pn.z - nha.goc[0][1]).toFixed(1)} m từ tâm nhà ${nha.rong.toFixed(1)} x ${nha.sau.toFixed(1)}`);
       kiem(pn.chan - pn.dat < 1.4, 'chân sát đất (không đứng trên mái)', `${(pn.chan - pn.dat).toFixed(2)} m`);

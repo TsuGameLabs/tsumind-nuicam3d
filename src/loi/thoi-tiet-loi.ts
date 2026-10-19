@@ -66,7 +66,7 @@ export const NGUONG_MO_HOI = 20;
 export const NGUONG_MET = 40;
 export const CU_CHI_MET = ['lau-mo-hoi', 'tho-doc', 'nhin-quanh'] as const;
 export type CuChiMet = (typeof CU_CHI_MET)[number];
-/** Giây phơi nắng tích luỹ: tăng khi ngoài nắng gắt, giảm gấp ba khi trong bóng mát / không nắng gắt; trần 120. */
+/** Giây phơi nắng tích lũy: tăng khi ngoài nắng gắt, giảm gấp ba khi trong bóng mát / không nắng gắt; trần 120. */
 export const buocPhoiNang = (giay: number, nangGat: boolean, trongBong: boolean, dt: number): number =>
   Math.max(0, Math.min(120, giay + (nangGat && !trongBong ? dt : -3 * dt)));
 /** Cử chỉ mệt kế tiếp (luân phiên tất định) khi đứng yên đủ lâu dưới nắng. */

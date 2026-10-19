@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 
 describe('kiểm toán tài nguyên', () => {
-  it('nhân vật thật giải phóng skeleton (bone texture) + bộ nhớ đệm bộ trộn khi huỷ', () => {
+  it('nhân vật thật giải phóng skeleton (bone texture) + bộ nhớ đệm bộ trộn khi hủy', () => {
     const m = readFileSync('src/the-gioi/mo-hinh.ts', 'utf8');
     const huy = m.slice(m.indexOf('huy() {'), m.indexOf('huy() {') + 400);
     expect(huy).toContain('m.skeleton.dispose()');
     expect(huy).toContain('tron.uncacheRoot(canh)');
   });
-  it('không .ts nào trong src chứa dữ liệu đồ hoạ thô (Base64 / chuỗi dài / tệp > 150 kB ngoài main.ts)', () => {
+  it('không .ts nào trong src chứa dữ liệu đồ họa thô (Base64 / chuỗi dài / tệp > 150 kB ngoài main.ts)', () => {
     const duyet = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(`${d}/${f}`).isDirectory() ? duyet(`${d}/${f}`) : f.endsWith('.ts') ? [`${d}/${f}`] : []));
     for (const f of duyet('src').filter((x) => !x.includes('__tests__'))) {
       const s = readFileSync(f, 'utf8');

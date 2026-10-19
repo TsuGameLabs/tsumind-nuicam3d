@@ -2,8 +2,8 @@
  * QUẢN LÝ Ô (đợt 4, Phase R4; tài liệu tài nguyên v2 mục 8) - phần THUẦN, không đụng three.js.
  *  - `hienCoTre`: bật khi vào trong `r`, chỉ tắt khi ra quá `r * (1 + TRE)` - ô nằm sát mép tầm nhìn không nhấp nháy bật / tắt
  *    mỗi khung khi người chơi đứng ở ranh (lỗi cũ của cây / khu dân cư / công trình).
- *  - `taoQuanLyO`: tải ô trong `rTai`, huỷ ô ngoài `rHuy` (> rTai, có trễ), ưu tiên ô gần + nằm theo hướng đi, tối đa `moiKhung` việc
- *    tải mới mỗi khung (không giật), huỷ yêu cầu đang chờ bằng `AbortController` khi ô ra khỏi vùng trước khi tải xong. Dùng cho dữ liệu
+ *  - `taoQuanLyO`: tải ô trong `rTai`, hủy ô ngoài `rHuy` (> rTai, có trễ), ưu tiên ô gần + nằm theo hướng đi, tối đa `moiKhung` việc
+ *    tải mới mỗi khung (không giật), hủy yêu cầu đang chờ bằng `AbortController` khi ô ra khỏi vùng trước khi tải xong. Dùng cho dữ liệu
  *    ô tải từ máy chủ (lớp sửa đè thế giới - đợt D).
  */
 export const TRE = 0.15;
@@ -32,7 +32,7 @@ export const taoQuanLyO = <T>(t: TuyChonQuanLyO<T>) => {
   return {
     /** Gọi mỗi khung: (x, z) vị trí, (hx, hz) hướng đi (đơn vị, 0 nếu đứng yên). Trả số việc tải mới đã khởi động. */
     nhip(x: number, z: number, hx = 0, hz = 0): number {
-      // Huỷ ô quá xa (đã tải hoặc đang tải).
+      // Hủy ô quá xa (đã tải hoặc đang tải).
       for (const [k, v] of daTai) { const [cx, cz] = tam(v.o); if (Math.hypot(cx - x, cz - z) > t.rHuy) { t.huy(v.o, v.du); daTai.delete(k); } }
       for (const [k, v] of dangTai) { const [cx, cz] = tam(v.o); if (Math.hypot(cx - x, cz - z) > t.rHuy) { v.huy.abort(); dangTai.delete(k); } }
       // Ô cần tải, xếp theo điểm: khoảng cách trừ phần nằm theo hướng đi (tải trước phía trước mặt).
@@ -68,7 +68,7 @@ export const taoQuanLyO = <T>(t: TuyChonQuanLyO<T>) => {
     soDaTai: () => daTai.size,
     soDangTai: () => dangTai.size,
     co: (i: number, j: number) => daTai.has(maO(i, j)),
-    /** Huỷ hết (đổi mức đồ hoạ / rời trang). */
+    /** Hủy hết (đổi mức đồ họa / rời trang). */
     xoaHet(): void {
       for (const v of daTai.values()) t.huy(v.o, v.du);
       for (const v of dangTai.values()) v.huy.abort();

@@ -6,7 +6,7 @@
  *   GET    /api/studio/dia-danh                 -> mọi địa danh (cả đang ẩn)            [mọi vai trò]
  *   POST   /api/studio/dia-danh                 -> tạo                                  [quan-tri, bien-tap]
  *   PUT    /api/studio/dia-danh/:ma             -> sửa                                  [như trên]
- *   DELETE /api/studio/dia-danh/:ma             -> xoá                                  [như trên]
+ *   DELETE /api/studio/dia-danh/:ma             -> xóa                                  [như trên]
  *   GET/POST /api/studio/don-vi, PUT/DELETE /api/studio/don-vi/:ma  (kèm nhân sự)       [như trên]
  *   GET    /api/studio/cau-hinh, PUT /api/studio/cau-hinh/:khoa (cskv | cau_mau)       [như trên]
  *   GET    /api/studio/xuat                     -> tệp sao lưu (địa danh, đơn vị, câu nói - cả dòng ẩn)   [quan-tri]
@@ -17,7 +17,7 @@
  *   GET    /api/studio/nhat-ky?truoc=<id>       -> 100 dòng                             [quan-tri, giam-sat]
  *   GET    /api/studio/nguoi-dung, PUT /api/studio/nguoi-dung/:email {vaiTro[]}           [quan-tri]
  *
- * Mọi thao tác GHI thêm một dòng `nhat_ky` (chỉ-thêm, trigger chặn sửa / xoá) TRONG CÙNG lô với thay đổi.
+ * Mọi thao tác GHI thêm một dòng `nhat_ky` (chỉ-thêm, trigger chặn sửa / xóa) TRONG CÙNG lô với thay đổi.
  * Chống CSRF: tuyến ghi đòi `x-studio: 1` + `content-type: application/json` (hai header không "đơn giản" -> trình duyệt phải hỏi
  * CORS trước, mà studio không trả CORS cho ai) - cookie `CF_Authorization` của Access không giúp được trang lạ.
  *
@@ -67,7 +67,7 @@ const lienKet = (x: unknown): string | null => {
   if (s && !/^https?:\/\/[^\s<>"']+$/i.test(s)) throw new LoiNhap('Liên kết phải bắt đầu bằng http:// hoặc https://');
   return s;
 };
-// Vùng chơi quanh xã Núi Cấm (rộng tay - chỉ chặn toạ độ gõ nhầm hẳn ra ngoài tỉnh).
+// Vùng chơi quanh xã Núi Cấm (rộng tay - chỉ chặn tọa độ gõ nhầm hẳn ra ngoài tỉnh).
 const VI_DO: [number, number] = [10.2, 10.8];
 const KINH_DO: [number, number] = [104.7, 105.3];
 
@@ -116,7 +116,7 @@ export const docDonVi = (b: Record<string, unknown>): DonViGhi => {
   };
 };
 
-/** Câu nói: tối đa 30 câu, mỗi câu 1-300 ký tự sau khi bỏ khoảng trắng; rỗng = xoá cấu hình (trò chơi về mặc định). Cùng luật ubnd. */
+/** Câu nói: tối đa 30 câu, mỗi câu 1-300 ký tự sau khi bỏ khoảng trắng; rỗng = xóa cấu hình (trò chơi về mặc định). Cùng luật ubnd. */
 export const docCau = (x: unknown): string[] => {
   if (!Array.isArray(x)) throw new LoiNhap('Thiếu danh sách câu (giaTri).');
   const ds = x.filter((c): c is string => typeof c === 'string').map((c) => c.normalize('NFC').trim()).filter(Boolean);
@@ -153,7 +153,7 @@ export interface TepNhap { diaDanh: Array<DiaDanhGhi & { ma: string }>; donVi: A
 export const docTepNhap = (tho: unknown): TepNhap => {
   const t = tho as Record<string, unknown> | null;
   if (!t || typeof t !== 'object' || t.phienBan !== 1 || !Array.isArray(t.diaDanh) || !Array.isArray(t.donVi)) throw new LoiNhap('Không phải tệp sao lưu dữ liệu trò chơi (phienBan 1).');
-  if (!t.diaDanh.length) throw new LoiNhap('Tệp không có địa danh nào - không nhập (tránh xoá trắng dữ liệu).');
+  if (!t.diaDanh.length) throw new LoiNhap('Tệp không có địa danh nào - không nhập (tránh xóa trắng dữ liệu).');
   const ma = (x: unknown, vt: string): string => { const s = chu(x, 200, true, `Mã ${vt}`)!; if (!/^[a-z0-9][a-z0-9._-]*$/i.test(s)) throw new LoiNhap(`Mã ${vt} không hợp lệ.`); return s; };
   const trung = new Set<string>();
   const diaDanh = t.diaDanh.map((x: Record<string, unknown>, i: number) => {
@@ -256,7 +256,7 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
       }
       if (m === 'PUT' && p.length === 2) {
         const c = can(SUA); if (c) return c;
-        const khoa = trongDs(p[1], KHOA_CAU_HINH, 'Khoá cấu hình');
+        const khoa = trongDs(p[1], KHOA_CAU_HINH, 'Khóa cấu hình');
         const ds = docCau((await than()).giaTri);
         await db.chayLo([ds.length ? capCauHinh(khoa, JSON.stringify(ds)) : { sql: 'DELETE FROM cau_hinh WHERE khoa = ?1', thamSo: [khoa] }, ghiNhatKy(ai.email, 'sua-cau-hinh', khoa, { soCau: ds.length })]);
         return ok({ khoa, giaTri: ds });
@@ -327,7 +327,7 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
       }
     }
 
-    // ---- Giám sát: tố cáo, kháng nghị, khoá thiết bị
+    // ---- Giám sát: tố cáo, kháng nghị, khóa thiết bị
     // ---- Báo sai cảnh báo (đợt 8 P2): biên tập / giám sát xem, đánh dấu đã xử lý / bỏ qua kèm ghi chú.
     if (p[0] === 'bao-sai') {
       const c = can(XEM_BAO_SAI); if (c) return c;
@@ -379,7 +379,7 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
       }
       if (p[0] === 'thiet-bi' && m === 'PUT' && p.length === 3 && p[2] === 'khoa') {
         const b = await than();
-        const gio = b.gio === 0 || b.gio === null ? 0 : Math.round(so(b.gio, 1, 24 * 365, 'Số giờ khoá'));
+        const gio = b.gio === 0 || b.gio === null ? 0 : Math.round(so(b.gio, 1, 24 * 365, 'Số giờ khóa'));
         const lyDo = gio ? chu(b.lyDo, 300, true, 'Lý do') : null;
         const [tb] = await db.tatCa<{ id: string }>('SELECT id FROM thiet_bi WHERE id = ?1', p[1]);
         if (!tb) return loi(404, 'Không có thiết bị này.');

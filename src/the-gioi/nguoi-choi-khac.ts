@@ -17,7 +17,7 @@ import { dungNhanVat, type NhanVat } from './nhan-vat';
 import type { NhanVatThat, TuTheNgoi } from './mo-hinh';
 import type { BoXe } from './mo-hinh-xe';
 import type { NguoiKhac } from '../giao-dien/nhieu-nguoi';
-import { giaiMaBong, hinhBong, thoiGianBong } from '../loi/bong-bong';
+import { giaiGiayBong, giaiMaBong, hinhBong, thoiGianBong } from '../loi/bong-bong';
 import { boBongBong, datHinhBong, veBongBong } from './bong-bong';
 
 const nhanChu = (chu: string, nen: string, co = 34): THREE.Sprite => {
@@ -56,7 +56,7 @@ export const trangThaiNguoiKhac = (tt: string, pt: string): TrangThaiNv =>
 export interface TuyChonNguoiKhac {
   taoThat?: (c: CauHinhNhanVat) => NhanVatThat | null;
   boXe?: BoXe | null;
-  /** Ngân sách mô hình thật theo mức đồ hoạ (đọc mỗi khung - đổi mức là có hiệu lực ngay). */
+  /** Ngân sách mô hình thật theo mức đồ họa (đọc mỗi khung - đổi mức là có hiệu lực ngay). */
   nganSach: () => { so: number; tam: number };
   /** Sau khi dựng mô hình thật / xe (đánh dấu đổ bóng...). */
   khiDung?: (o: THREE.Object3D) => void;
@@ -109,7 +109,7 @@ export const dungNguoiChoiKhac = (cauMau: () => string[], tc: TuyChonNguoiKhac =
           v.cau = veBongBong(chu, giaiMaBong(k.cau.b));
           v.g.add(v.cau);
           v.cauLuc = k.cau.luc;
-          v.cauSong = thoiGianBong(chu);
+          v.cauSong = thoiGianBong(chu, giaiGiayBong(k.cau.b));
           v.cauDau = Date.now();
         }
         if (v.cau) {

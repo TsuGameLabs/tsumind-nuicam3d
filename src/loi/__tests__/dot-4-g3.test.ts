@@ -1,4 +1,4 @@
-/** Đợt 4, Phase G3: vé phòng + mã tố cáo (AES-GCM), tố cáo -> tạm khoá theo ngưỡng, kháng nghị, phòng bắt buộc vé. */
+/** Đợt 4, Phase G3: vé phòng + mã tố cáo (AES-GCM), tố cáo -> tạm khóa theo ngưỡng, kháng nghị, phòng bắt buộc vé. */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { docMaToCao, docVe, taoMaToCao, taoVe } from '../../../workers/api/src/ve-phong';
@@ -9,7 +9,7 @@ import { kiemTin } from '../../../workers/phong/src/loc';
 
 const BI = 'b'.repeat(40);
 describe('vé phòng + mã tố cáo', () => {
-  it('vé: đọc lại đúng thiết bị; hết hạn / khoá khác / sửa một ký tự -> null; vé không dùng làm mã tố cáo và ngược lại', async () => {
+  it('vé: đọc lại đúng thiết bị; hết hạn / khóa khác / sửa một ký tự -> null; vé không dùng làm mã tố cáo và ngược lại', async () => {
     const ve = await taoVe(BI, 'tb-1', 1000);
     expect(await docVe(BI, ve, 2000)).toBe('tb-1');
     expect(await docVe(BI, ve, 1000 + 600_001)).toBeNull();
@@ -18,13 +18,13 @@ describe('vé phòng + mã tố cáo', () => {
     expect(await docMaToCao(BI, ve, 2000)).toBeNull();
     expect(await docVe(BI, await taoMaToCao(BI, 'tb-1', 1000), 2000)).toBeNull();
   });
-  it('mã tố cáo: mỗi lần mã hoá ra chuỗi KHÁC (không so khớp được), không chứa mã thiết bị', async () => {
+  it('mã tố cáo: mỗi lần mã hóa ra chuỗi KHÁC (không so khớp được), không chứa mã thiết bị', async () => {
     const a = await taoMaToCao(BI, 'tb-bi-mat'); const b = await taoMaToCao(BI, 'tb-bi-mat');
     expect(a).not.toBe(b);
     expect(a).not.toContain('tb-bi-mat');
     expect(await docMaToCao(BI, a)).toBe('tb-bi-mat');
   });
-  it('phòng: tin chào nhận vé (giới hạn độ dài), phòng có khoá thì bắt buộc vé', () => {
+  it('phòng: tin chào nhận vé (giới hạn độ dài), phòng có khóa thì bắt buộc vé', () => {
     expect(kiemTin(JSON.stringify({ t: 'chao', ten: 'A', hinh: {}, ve: 'abc' }))).toMatchObject({ ve: 'abc' });
     expect(kiemTin(JSON.stringify({ t: 'chao', ten: 'A', hinh: {}, ve: 'x'.repeat(700) }))).not.toHaveProperty('ve');
     const ph = readFileSync('workers/phong/src/index.ts', 'utf8');
@@ -32,7 +32,7 @@ describe('vé phòng + mã tố cáo', () => {
   });
 });
 
-describe('tố cáo -> tạm khoá', () => {
+describe('tố cáo -> tạm khóa', () => {
   const csdl = () => {
     const tc: Array<{ to: string; bi: string; ngay: string }> = []; const khoa = new Map<string, string>(); const kn: string[] = [];
     const db: CsdlGhi = {
@@ -51,7 +51,7 @@ describe('tố cáo -> tạm khoá', () => {
   };
   const goi = async (db: CsdlGhi, duong: string, tb: string, body?: unknown, method = 'POST') => xuLyToCao(new Request(`https://3d.xanuicam.vn${duong}`, { method, body: body ? JSON.stringify(body) : undefined, headers: { origin: 'https://3d.xanuicam.vn', cookie: `tb=${await kyCookie(tb, BI)}` } }), db, { PHIEN_KHOA: BI });
   const TB = (n: number) => `thietbi-${String(n).padStart(8, '0')}`;
-  it(`>= ${NGUONG_KHOA} người KHÁC NHAU tố cáo thì khoá; một người tố nhiều lần chỉ tính một; không tự tố cáo`, async () => {
+  it(`>= ${NGUONG_KHOA} người KHÁC NHAU tố cáo thì khóa; một người tố nhiều lần chỉ tính một; không tự tố cáo`, async () => {
     const { db, khoa } = csdl();
     const ma = await taoMaToCao(BI, TB(9));
     expect((await goi(db, '/api/to-cao', TB(9), { ma, lyDo: 'spam' }))!.status).toBe(400);
@@ -62,7 +62,7 @@ describe('tố cáo -> tạm khoá', () => {
     await goi(db, '/api/to-cao', TB(3), { ma, lyDo: 'quay-roi' });
     expect(khoa.has(TB(9))).toBe(true);
   });
-  it('bị khoá: không được cấp vé (403 + lý do); kháng nghị cần >= 10 chữ và chỉ khi đang khoá', async () => {
+  it('bị khóa: không được cấp vé (403 + lý do); kháng nghị cần >= 10 chữ và chỉ khi đang khóa', async () => {
     const { db, khoa, kn } = csdl();
     expect((await goi(db, '/api/ve-phong', TB(5), undefined, 'GET'))!.status).toBe(200);
     expect((await goi(db, '/api/khang-nghi', TB(5), { noiDung: 'Tôi không làm gì sai cả mà.' }))!.status).toBe(400);

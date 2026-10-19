@@ -10,7 +10,7 @@ import { locTen, tenPhong } from '../../workers/phong/src/loc';
 export const CAU_MAU_MAC_DINH = ['Xin chào!', 'Rất vui được gặp bạn!', 'Đẹp quá!', 'Cảm ơn bạn!', 'Đi cùng nhé!', 'Hẹn gặp lại!', 'Bạn từ đâu tới?', 'Chụp ảnh chung nhé!'];
 export const NHIP_GUI = 1 / 3;
 
-export interface NguoiKhac { id: number; ten: string; hinh: Record<string, string | number>; x: number; z: number; h: number; tt: string; pt: string; xt: number; zt: number; ht: number; luc: number; cau: { i: number; luc: number; b?: number } | null; /** Mã tố cáo do phòng cấp (đợt 4 Phase G3), mã hoá - không lộ mã thiết bị. */ ma?: string;
+export interface NguoiKhac { id: number; ten: string; hinh: Record<string, string | number>; x: number; z: number; h: number; tt: string; pt: string; xt: number; zt: number; ht: number; luc: number; cau: { i: number; luc: number; b?: number } | null; /** Mã tố cáo do phòng cấp (đợt 4 Phase G3), mã hóa - không lộ mã thiết bị. */ ma?: string;
   /** Đợt 5 P4: mã chia sẻ nhân vật v2 (dựng mô hình thật đúng như người đó tạo) + lần đổi hình gần nhất (dựng lại). */ maNv?: string; doiHinh?: number }
 
 /** Có nên gửi vị trí mới không: đủ nhịp VÀ đã đi > 0,25 m hoặc quay > 0,15 rad hoặc đổi trạng thái. THUẦN. */
@@ -30,7 +30,7 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
   let tuLan = 0;
   let toiId = 0;
   let tenDuyet = '';
-  /** Thiết bị đang bị tạm khoá phòng chơi (đợt 4 Phase G3) - API từ chối cấp vé. */
+  /** Thiết bị đang bị tạm khóa phòng chơi (đợt 4 Phase G3) - API từ chối cấp vé. */
   let biKhoa: { den: string; lyDo: string | null } | null = null;
   let dangXinVe = false;
   const layVe = async (): Promise<string | null | 'khoa'> => {
@@ -51,7 +51,7 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
     if (dangXinVe) return;
     dangXinVe = true;
     void layVe().finally(() => { dangXinVe = false; }).then((ve) => {
-      // Bị khoá: không vào phòng, chơi một mình (thử lại sau 1 giờ). Không xin được vé (máy dev / API lỗi): vẫn thử - phòng có bật
+      // Bị khóa: không vào phòng, chơi một mình (thử lại sau 1 giờ). Không xin được vé (máy dev / API lỗi): vẫn thử - phòng có bật
       // vé bắt buộc sẽ đóng 4003 và lùi như lỗi thường.
       if (ve === 'khoa') { nghiToi = Date.now() + 3600_000; return; }
       if (phong !== p) return;
@@ -80,7 +80,7 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
       } else if (m.t === 'cau') { const k = khac.get(m.id); if (k) k.cau = { i: m.i, luc: Date.now(), b: m.b }; }
     };
     w.onclose = (e) => {
-      // Kết nối CŨ bị phòng thay (4001) đóng sau khi kết nối mới đã mở: không được xoá kết nối mới.
+      // Kết nối CŨ bị phòng thay (4001) đóng sau khi kết nối mới đã mở: không được xóa kết nối mới.
       if (ws !== w) return;
       ws = null; khac.clear();
       // Phòng đầy (503 ở máy chủ thành đóng 1006) / lỗi liên tiếp: nghỉ 2 phút rồi mới thử lại - chơi một mình trong lúc đó.

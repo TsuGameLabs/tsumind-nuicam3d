@@ -1,6 +1,6 @@
 /**
  * CỎ VÀ CÂY BỤI GẦN NGƯỜI CHƠI (mục 8.2) - phần THUẦN. Không rải cả xã (hàng triệu bụi): chỉ sinh trong một vòng tròn quanh
- * người chơi, trên lưới ô `BUOC` mét cố định trong hệ toạ độ cảnh và băm TẤT ĐỊNH theo ô - đi đi lại lại vẫn thấy đúng bụi cỏ
+ * người chơi, trên lưới ô `BUOC` mét cố định trong hệ tọa độ cảnh và băm TẤT ĐỊNH theo ô - đi đi lại lại vẫn thấy đúng bụi cỏ
  * cũ. Chỗ ảnh vệ tinh xanh đậm (rừng) ra cây bụi; chỗ còn lại ra cỏ thưa hơn; dốc quá 38 độ, hồ nước, ngoài xã thì không có.
  */
 import { bam } from './cay';

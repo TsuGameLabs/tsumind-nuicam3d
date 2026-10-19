@@ -20,7 +20,7 @@ describe('gió theo độ cao', () => {
 });
 
 describe('công trình + vỉa hè', () => {
-  it('vỉa hè màu CAM (khoá shader gạch), shader sao chép khoá ngay', () => {
+  it('vỉa hè màu CAM (khóa shader gạch), shader sao chép khóa ngay', () => {
     expect(MAU.via[0]).toBeGreaterThan(MAU.via[1] + 0.2);
     expect(MAU.via[1]).toBeGreaterThan(MAU.via[2]);
     const d = readFileSync('src/the-gioi/duong-nha.ts', 'utf8');

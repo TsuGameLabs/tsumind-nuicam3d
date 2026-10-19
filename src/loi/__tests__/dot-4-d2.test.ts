@@ -6,7 +6,7 @@ import { KHOA_NHAP, LichSu, docNhap, doiMoHinh, hienLai, luuNhap, maMoi, themMoH
 const khoGia = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); } }; };
 
 describe('trình sửa', () => {
-  it('thêm -> đổi -> xoá; mỗi bước tạo danh sách MỚI (bất biến)', () => {
+  it('thêm -> đổi -> xóa; mỗi bước tạo danh sách MỚI (bất biến)', () => {
     const a = themMoHinh([], 'xoai', 300.1234, 10, 0);
     expect(a.id).toBe('them-1');
     expect(a.ds[0]).toMatchObject({ loai: 'them', mo: 'xoai', x: 300.12, co: 1 });
@@ -15,17 +15,17 @@ describe('trình sửa', () => {
     expect(a.ds[0]).toMatchObject({ x: 300.12 });
     expect(xoaDoiTuong(b, 'them-1')).toEqual([]);
   });
-  it('xoá đối tượng SINH = thêm thao tác ẩn (một lần); hiện lại bỏ ẩn', () => {
+  it('xóa đối tượng SINH = thêm thao tác ẩn (một lần); hiện lại bỏ ẩn', () => {
     const a = xoaDoiTuong([], 'nha:nha:abc');
     expect(a).toEqual([{ loai: 'an', id: 'nha:nha:abc' }]);
     expect(xoaDoiTuong(a, 'nha:nha:abc')).toHaveLength(1);
     expect(hienLai(a, 'nha:nha:abc')).toEqual([]);
   });
-  it('mã mới không tái dùng mã đã xoá trong phiên (hoàn tác an toàn)', () => {
+  it('mã mới không tái dùng mã đã xóa trong phiên (hoàn tác an toàn)', () => {
     expect(maMoi([{ loai: 'them', id: 'them-4', mo: 'x', x: 0, z: 0, xoay: 0, co: 1 }])).toBe('them-5');
     expect(maMoi([], 7)).toBe('them-8');
   });
-  it('lịch sử: hoàn tác / làm lại / nhánh mới xoá làm lại / trần số bước', () => {
+  it('lịch sử: hoàn tác / làm lại / nhánh mới xóa làm lại / trần số bước', () => {
     const ls = new LichSu<number>(0, 3);
     ls.them(1); ls.them(2); ls.them(3);
     expect(ls.hoanTac()).toBe(2);
@@ -43,7 +43,7 @@ describe('trình sửa', () => {
     kho.setItem(KHOA_NHAP, '{hỏng');
     expect(docNhap(kho)).toEqual([]);
   });
-  it('studio KHÔNG vào bản phát hành của trò chơi (từ C3 build riêng bằng vite.studio.config.ts); game đọc nháp bằng đúng khoá', () => {
+  it('studio KHÔNG vào bản phát hành của trò chơi (từ C3 build riêng bằng vite.studio.config.ts); game đọc nháp bằng đúng khóa', () => {
     expect(readFileSync('vite.config.ts', 'utf8')).toMatch(/input: \{ index: resolve\(__dirname, 'index\.html'\), 'tham-quan': resolve\(__dirname, 'tham-quan\.html'\) \}/);
     expect(readFileSync('src/main.ts', 'utf8')).toContain(`getItem('${KHOA_NHAP}')`);
   });

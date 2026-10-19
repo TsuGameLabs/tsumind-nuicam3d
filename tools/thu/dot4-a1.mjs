@@ -42,7 +42,7 @@ await chay({
     const buoc = mau.map((m, i) => cach(m, i ? mau[i - 1] : truoc));
     const dung = buoc.slice(1).filter((b) => b < 0.05).length;
     kiem(mau.length >= 3, 'có đủ nhịp đo', `${mau.length} nhịp`);
-    // Đo theo ĐỒNG HỒ TRÒ CHƠI (`__tg`), không theo đồng hồ thật: máy không card đồ hoạ chỉ 1-2 khung/giây, mỗi khung mô phỏng tối
+    // Đo theo ĐỒNG HỒ TRÒ CHƠI (`__tg`), không theo đồng hồ thật: máy không card đồ họa chỉ 1-2 khung/giây, mỗi khung mô phỏng tối
     // đa 0,1 s - quãng đi trong 8 giây thật tỉ lệ theo SỐ KHUNG (lượt 16/10/2026 đo 1,7 m vẫn là đang đi bình thường).
     const tgDi = (await p.evaluate(() => window.__tg)) - tg0;
     const tocDo = cach(mau.at(-1), truoc) / Math.max(0.1, tgDi);
@@ -79,7 +79,7 @@ await chay({
     const p = await moi(DUONG, { kho: KHO });
     await p.click('#mo-cai-dat');
     const dem = await p.evaluate(() => ({ the: document.querySelectorAll('#cai-dat [role="tab"]').length, hien: [...document.querySelectorAll('#cai-dat [role="tabpanel"]')].filter((b) => !b.hidden).map((b) => b.id) }));
-    kiem(dem.the === 9 && dem.hien.join() === 'cd-o-do-hoa', '9 thẻ, chỉ bảng Đồ hoạ hiện', JSON.stringify(dem));
+    kiem(dem.the === 9 && dem.hien.join() === 'cd-o-do-hoa', '9 thẻ, chỉ bảng Đồ họa hiện', JSON.stringify(dem));
     kiem(await p.evaluate(() => document.querySelector('#mo-cai-dat svg path').getAttribute('d').split('L').length > 20), 'nút Cài đặt dùng biểu tượng bánh răng');
     await p.click('#cd-the-am-thanh-tab');
     kiem(await p.evaluate(() => !document.querySelector('#cd-o-am-thanh-tab').hidden && document.querySelector('#cd-o-do-hoa').hidden), 'bấm thẻ Âm thanh: đổi bảng');

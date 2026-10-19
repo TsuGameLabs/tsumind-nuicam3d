@@ -78,11 +78,11 @@ describe('sổ tay', () => {
     expect(danhHieu(0, 26)).toBe('Chưa ghé điểm nào');
     expect(danhHieu(1, 26)).toBe('Du khách');
     expect(danhHieu(26, 26)).toBe('Thổ địa Núi Cấm');
-    const ds = [{ ma: '1', ten: 'Chùa Vạn Linh' }, { ma: '2', ten: 'Hồ Thuỷ Liêm' }, { ma: '3', ten: 'Chùa Phật Lớn' }];
+    const ds = [{ ma: '1', ten: 'Chùa Vạn Linh' }, { ma: '2', ten: 'Hồ Thủy Liêm' }, { ma: '3', ten: 'Chùa Phật Lớn' }];
     expect(locDiaDanh(ds, 'chua', new Set(['3'])).map((p) => p.ma)).toEqual(['3', '1']);
     expect(locDiaDanh(ds, ' HO thuy ', new Set()).map((p) => p.ma)).toEqual(['2']);
   });
-  it('xoá dữ liệu chỉ xoá khoá của trang này', () => {
+  it('xóa dữ liệu chỉ xóa khóa của trang này', () => {
     const k = khoGia({ 'ban-do-3d.nhan-vat': '{}', 'ban-do-3d.da-ghe': '[]', 'khac.khoa': '1' });
     xoaTatCa(k);
     expect([...k.m.keys()]).toEqual(['khac.khoa']);

@@ -1,7 +1,7 @@
 /**
  * SỔ CÁI ĐIỂM (đợt 4, Phase E2) - phần THUẦN: sự kiện từ Outbox của máy khách -> bút toán sổ cái. Máy chủ KHÔNG tin điểm máy khách
  * tự tính: câu trả lời được CHẤM LẠI từ gói nội dung gốc (có đáp án, chỉ máy chủ giữ), quãng đường bị kẹp theo tốc độ hợp lý và trần
- * ngày. Sổ cái CHỈ-THÊM (trigger chặn sửa / xoá); mỗi sự kiện có `id` duy nhất -> gửi lại không cộng trùng (INSERT OR IGNORE).
+ * ngày. Sổ cái CHỈ-THÊM (trigger chặn sửa / xóa); mỗi sự kiện có `id` duy nhất -> gửi lại không cộng trùng (INSERT OR IGNORE).
  *
  * Ba loại số (Q9 - điểm chỉ đổi vật phẩm trong game):
  *   thuong  : điểm thưởng, TIÊU được ở cửa hàng (trả lời đúng: 10 x độ khó; trần 300 / ngày)
@@ -30,7 +30,7 @@ export interface NguCanhCham {
 export const TRAN = { thuongNgay: 300, metNgay: 50000, tocDoMax: 35, loSuKien: 100 } as const;
 const MA = /^[A-Za-z0-9_-]{8,64}$/;
 
-/** Kiểm + chuẩn hoá lô sự kiện thô (dữ liệu máy khách gửi). Hỏng thì bỏ, không làm hỏng cả lô. */
+/** Kiểm + chuẩn hóa lô sự kiện thô (dữ liệu máy khách gửi). Hỏng thì bỏ, không làm hỏng cả lô. */
 export const docLo = (tho: unknown, bayGio: number): SuKien[] => {
   const ds = Array.isArray((tho as { suKien?: unknown })?.suKien) ? (tho as { suKien: unknown[] }).suKien.slice(0, TRAN.loSuKien) : [];
   const ra: SuKien[] = [];

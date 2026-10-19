@@ -31,13 +31,13 @@ export const ganTheDuLieu = (d: PhuThuocDuLieu) => {
         bao(kq === 'xong' ? t('Đã tải xong dữ liệu offline.') : kq === 'dung' ? t('Đã tạm dừng - bấm Tải để tải tiếp.') : t('Tải chưa xong (mất mạng?) - bấm Tải để tải tiếp.'));
         void veOffline();
       });
-      li.append(chu, tai, nut('Xoá', async () => { await ql.xoa(g); try { kho?.removeItem('ban-do-3d.offline-ban'); } catch { /* riêng tư */ } void veOffline(); }));
+      li.append(chu, tai, nut('Xóa', async () => { await ql.xoa(g); try { kho?.removeItem('ban-do-3d.offline-ban'); } catch { /* riêng tư */ } void veOffline(); }));
       return li;
     })));
     try {
       const e = await navigator.storage?.estimate?.();
       const ben = await navigator.storage?.persisted?.();
-      hoi('#o-nho').textContent = e ? `${t('Đang dùng')} ${m.coByte(e.usage ?? 0)} / ${m.coByte(e.quota ?? 0)}${ben ? ` · ${t('trình duyệt sẽ không tự xoá')}` : ''}` : '';
+      hoi('#o-nho').textContent = e ? `${t('Đang dùng')} ${m.coByte(e.usage ?? 0)} / ${m.coByte(e.quota ?? 0)}${ben ? ` · ${t('trình duyệt sẽ không tự xóa')}` : ''}` : '';
     } catch { /* không hỗ trợ */ }
     hoi('#thu-muc-that').hidden = !('showDirectoryPicker' in window);
   };
@@ -54,7 +54,7 @@ export const ganTheDuLieu = (d: PhuThuocDuLieu) => {
         await f.write(await r.blob()); await f.close(); n += 1;
       }
       bao(`${t('Đã chép')} ${n} ${t('tệp')}`);
-    } catch { /* người dùng huỷ */ }
+    } catch { /* người dùng hủy */ }
   });
   hoi('#nap-thu-muc').addEventListener('click', async () => {
     try {
@@ -72,7 +72,7 @@ export const ganTheDuLieu = (d: PhuThuocDuLieu) => {
         n += 1;
       }
       bao(`${t('Đã nạp')} ${n} ${t('tệp')}`); void veOffline();
-    } catch { /* người dùng huỷ */ }
+    } catch { /* người dùng hủy */ }
   });
 
   daGan = { veOffline };

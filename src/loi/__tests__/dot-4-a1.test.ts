@@ -121,7 +121,7 @@ describe('Dáng người và Cài đặt dạng thẻ', () => {
       expect(html, id).toContain(`id="${id}"`);
     }
   });
-  it('mã nguồn: phím tắt đi qua bộ chuẩn hoá (không đọc e.code trực tiếp), có nhả khi ẩn thẻ', () => {
+  it('mã nguồn: phím tắt đi qua bộ chuẩn hóa (không đọc e.code trực tiếp), có nhả khi ẩn thẻ', () => {
     const main = readFileSync('src/main.ts', 'utf8');
     const dk = readFileSync('src/dieu-khien/dieu-khien.ts', 'utf8');
     expect(main).not.toMatch(/e\.code === 'Key/);

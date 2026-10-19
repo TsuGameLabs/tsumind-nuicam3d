@@ -1,5 +1,5 @@
 /**
- * MODAL "NHÂN VẬT CỦA BẠN" v2 (đợt 4, Phase B4) - phần THUẦN: lịch sử hoàn tác / làm lại, ngẫu nhiên có khoá từng vùng, 5 ô lưu,
+ * MODAL "NHÂN VẬT CỦA BẠN" v2 (đợt 4, Phase B4) - phần THUẦN: lịch sử hoàn tác / làm lại, ngẫu nhiên có khóa từng vùng, 5 ô lưu,
  * thẻ -> góc camera. Giao diện ở `main.ts` + `tham-quan.html` (#tao-nhan-vat).
  */
 import { MAU_AO, MAU_DA, MAU_TOC, NHAN_CHE_MAT, NHAN_DANG, NHAN_MU, NHAN_TRANG_PHUC, type GioiTinh } from './nhan-vat';
@@ -32,7 +32,7 @@ export class LichSuNv {
   lamLai(): HoSoV2 | null { if (!this.coLamLai) return null; this.i += 1; return this.hienTai; }
 }
 
-// ---- Ngẫu nhiên có khoá vùng.
+// ---- Ngẫu nhiên có khóa vùng.
 export const VUNG_NV = ['than', 'mat', 'bieu-cam', 'toc', 'trang-phuc'] as const;
 export type VungNv = (typeof VUNG_NV)[number];
 export const NHAN_VUNG_NV: Record<VungNv, string> = { than: 'Thân', mat: 'Mặt', 'bieu-cam': 'Biểu cảm', toc: 'Tóc', 'trang-phuc': 'Trang phục' };

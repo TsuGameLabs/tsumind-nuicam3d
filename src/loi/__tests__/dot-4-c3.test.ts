@@ -40,7 +40,7 @@ describe('JWT Cloudflare Access', () => {
   it('hợp lệ -> email chữ thường', async () => {
     expect(await kiemJwtAccess(await ky(THAN('Chu@Xa.VN')), ENV, layKhoa, BAY_GIO)).toEqual({ email: 'chu@xa.vn', sub: 's' });
   });
-  it('từ chối: sai khoá, sai aud, sai iss, hết hạn, chưa tới nbf, alg lạ, kid lạ, rác, thiếu cấu hình', async () => {
+  it('từ chối: sai khóa, sai aud, sai iss, hết hạn, chưa tới nbf, alg lạ, kid lạ, rác, thiếu cấu hình', async () => {
     const hong = [
       await ky(THAN('a@b.vn'), { kp: khoaLa }),
       await ky(THAN('a@b.vn', { aud: ['khac'] })),
@@ -57,7 +57,7 @@ describe('JWT Cloudflare Access', () => {
     expect(await kiemJwtAccess(tot, { ACCESS_AUD: AUD }, layKhoa, BAY_GIO)).toBeNull();
     expect(await kiemJwtAccess(tot, { ...ENV, ACCESS_TEAM_DOMAIN: 'evil.example.com' }, layKhoa, BAY_GIO)).toBeNull();
   });
-  it('tên nhóm chỉ nhận <ten>.cloudflareaccess.com (không trỏ khoá sang máy chủ lạ)', () => {
+  it('tên nhóm chỉ nhận <ten>.cloudflareaccess.com (không trỏ khóa sang máy chủ lạ)', () => {
     expect(nhomHopLe('xanuicam.cloudflareaccess.com')).toBe(true);
     for (const d of ['cloudflareaccess.com.evil.vn', 'a.b.cloudflareaccess.com', 'x.cloudflareaccess.com/', undefined]) expect(nhomHopLe(d)).toBe(false);
   });
@@ -132,9 +132,9 @@ describe.skipIf(!coPython())('tuyến studio trên SQLite thật (đủ migratio
     expect(() => docTepNhap({ ...TEP, phienBan: 2 })).toThrow(/phienBan 1/);
   });
   it('CRUD địa danh / đơn vị / câu nói; giám sát chỉ xem', async () => {
-    const tao = await goi('bientap@xa.vn', 'dia-danh', { method: 'POST', body: { ten: 'Hồ Thuỷ Liêm', loai: 'tham-quan', viDo: '10.46', kinhDo: 104.97, lienKet: 'javascript:x' } });
+    const tao = await goi('bientap@xa.vn', 'dia-danh', { method: 'POST', body: { ten: 'Hồ Thủy Liêm', loai: 'tham-quan', viDo: '10.46', kinhDo: 104.97, lienKet: 'javascript:x' } });
     expect(tao.s).toBe(400);
-    const t2 = await goi('bientap@xa.vn', 'dia-danh', { method: 'POST', body: { ten: 'Hồ Thuỷ Liêm', loai: 'tham-quan', viDo: '10.46', kinhDo: 104.97 } });
+    const t2 = await goi('bientap@xa.vn', 'dia-danh', { method: 'POST', body: { ten: 'Hồ Thủy Liêm', loai: 'tham-quan', viDo: '10.46', kinhDo: 104.97 } });
     expect(t2.s).toBe(201);
     const ma = t2.b.data.ma as string;
     expect(ma).toMatch(/^st-[0-9a-f]{12}$/);
@@ -177,7 +177,7 @@ describe.skipIf(!coPython())('tuyến studio trên SQLite thật (đủ migratio
     const g = await (await xuLy(new Request('https://noi-bo/api/the-gioi'), db)).json() as any;
     expect(g.data.bam).toBe(a.b.data.bam);
   });
-  it('giám sát: tố cáo, khoá / mở khoá thiết bị, chấp nhận kháng nghị gỡ khoá; nhật ký chỉ-thêm', async () => {
+  it('giám sát: tố cáo, khóa / mở khóa thiết bị, chấp nhận kháng nghị gỡ khóa; nhật ký chỉ-thêm', async () => {
     await db.chayLo([
       { sql: "INSERT INTO thiet_bi (id, ten) VALUES ('tb1', 'Máy 1'), ('tb2', 'Máy 2'), ('tb3', 'Máy 3')", thamSo: [] },
       { sql: "INSERT INTO to_cao (nguoi_to, nguoi_bi, ly_do, ngay) VALUES ('tb2', 'tb1', 'spam', '2026-10-17'), ('tb3', 'tb1', 'ten-xau', '2026-10-17')", thamSo: [] },

@@ -20,7 +20,7 @@ await chay({
     const goc = await tam(p, '[data-can]');
     await p.evaluate(() => document.querySelector('#mo-cai-dat').click());
     await moThe(p, 'dieu-khien');
-    kiem(await p.evaluate(() => document.querySelectorAll('#minh-hoa-nut circle').length >= 3), 'thẻ Nút cảm ứng có hình minh hoạ');
+    kiem(await p.evaluate(() => document.querySelectorAll('#minh-hoa-nut circle').length >= 3), 'thẻ Nút cảm ứng có hình minh họa');
     await p.click('#mo-chinh-nut');
     kiem(await p.evaluate(() => !document.querySelector('#cai-dat').open && Boolean(document.querySelector('#chinh-nut-bang'))), 'vào màn chỉnh: hộp Cài đặt đóng, bảng chỉnh hiện');
     const truoc = await doLai(p);

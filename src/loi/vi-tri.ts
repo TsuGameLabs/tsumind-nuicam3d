@@ -25,7 +25,7 @@ export interface ViTriLuu {
 
 const goc = (x: unknown): number => { const n = Number(x); return Number.isFinite(n) ? Math.atan2(Math.sin(n), Math.cos(n)) : 0; };
 
-/** Đọc vị trí đã lưu. `null` = chưa có / hỏng. Toạ độ chỉ nhận số hữu hạn trong tầm 100 km; phần còn lại sai thì về mặc định. */
+/** Đọc vị trí đã lưu. `null` = chưa có / hỏng. Tọa độ chỉ nhận số hữu hạn trong tầm 100 km; phần còn lại sai thì về mặc định. */
 export const docViTri = (kho: Pick<Storage, 'getItem'> | null): ViTriLuu | null => {
   try {
     const tho = kho?.getItem(KHOA_VI_TRI);
@@ -53,7 +53,7 @@ export const luuViTri = (kho: Pick<Storage, 'setItem'> | null, v: ViTriLuu): voi
 };
 
 /**
- * Trụ sở UBND xã trong danh sách địa danh, tìm theo TÊN (không dấu, không phân biệt hoa thường): "UBND ..." hoặc "Uỷ ban nhân
+ * Trụ sở UBND xã trong danh sách địa danh, tìm theo TÊN (không dấu, không phân biệt hoa thường): "UBND ..." hoặc "Ủy ban nhân
  * dân ...". Nhiều dòng khớp thì ưu tiên dòng có "xã Núi Cấm", rồi tên ngắn nhất (trụ sở chính, không phải bộ phận trực thuộc).
  */
 export const timTruSo = <T extends Pick<Poi, 'ten'>>(ds: T[]): T | null => {

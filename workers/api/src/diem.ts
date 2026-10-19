@@ -38,7 +38,7 @@ export const xuLyDiem = async (req: Request, db: CsdlGhi, env: MoiTruong, bayGio
       "SELECT k.ten AS ten, SUM(s.diem) AS diem FROM so_cai s JOIN tai_khoan k ON k.id = s.chu WHERE s.loai = 'thuong' AND s.diem > 0 GROUP BY s.chu ORDER BY diem DESC LIMIT 20");
     return json(r.map((x, i) => ({ hang: i + 1, ten: (x.ten ?? 'Người chơi').slice(0, 20), diem: x.diem })));
   }
-  // Đợt 4 Phase G1 (Q3): tín hiệu trình duyệt tự động - CHỈ ghi nhận (một dòng / thiết bị / loại / giờ), không khoá, không chặn.
+  // Đợt 4 Phase G1 (Q3): tín hiệu trình duyệt tự động - CHỈ ghi nhận (một dòng / thiết bị / loại / giờ), không khóa, không chặn.
   if (p === '/api/tin-hieu' && req.method === 'POST') {
     if (!NGUON_DUOC.some((r) => r.test(req.headers.get('origin') ?? ''))) return json('Nguồn gọi không hợp lệ.', 403);
     const tb = env.PHIEN_KHOA ? await docCookie(req.headers.get('cookie'), env.PHIEN_KHOA) : null;
@@ -58,7 +58,7 @@ export const xuLyDiem = async (req: Request, db: CsdlGhi, env: MoiTruong, bayGio
   const [tt] = await db.tatCa<{ tk: string | null; khoa: string | null }>('SELECT tai_khoan_id AS tk, bi_khoa_den AS khoa FROM thiet_bi WHERE id = ?1', tb);
   if (!tt) return json('Thiết bị không tồn tại.', 401);
   // `bi_khoa_den` là datetime của SQLite ("YYYY-MM-DD HH:MM:SS", UTC) - so với CÙNG định dạng (chuỗi ISO có chữ T thì trong cùng ngày luôn lớn hơn).
-  if (tt.khoa && tt.khoa > new Date(bayGio).toISOString().replace('T', ' ').slice(0, 19)) return json('Thiết bị đang bị tạm khoá.', 403);
+  if (tt.khoa && tt.khoa > new Date(bayGio).toISOString().replace('T', ' ').slice(0, 19)) return json('Thiết bị đang bị tạm khóa.', 403);
   const chu = tt.tk ?? `tb:${tb}`;
 
   if (p === '/api/diem' && req.method === 'GET') {
@@ -79,7 +79,7 @@ export const xuLyDiem = async (req: Request, db: CsdlGhi, env: MoiTruong, bayGio
     if (co.n) return json('Bạn đã có vật phẩm này.', 409);
     const soDu = (await tong(db, chu)).thuong;
     if (soDu < v.gia) return json('Chưa đủ điểm thưởng.', 402);
-    // `su_kien` = mua:<chủ>:<mã> - mua lại cùng món (bấm hai lần) bị UNIQUE chặn, sở hữu là khoá chính - một lô một giao dịch.
+    // `su_kien` = mua:<chủ>:<mã> - mua lại cùng món (bấm hai lần) bị UNIQUE chặn, sở hữu là khóa chính - một lô một giao dịch.
     await db.chayLo([
       { sql: "INSERT INTO so_cai (su_kien, chu, thiet_bi_id, loai, diem, ly_do, luc_mk) VALUES (?1, ?2, ?3, 'thuong', ?4, ?5, ?6)", thamSo: [`mua:${chu}:${ma}`, chu, tb, -v.gia, `mua:${ma}`, bayGio] },
       { sql: 'INSERT INTO so_huu (chu, ma) VALUES (?1, ?2)', thamSo: [chu, ma] },

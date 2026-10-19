@@ -5,8 +5,8 @@
  */
 import { doiTruc } from '../loi/bo-cuc';
 import {
-  CAC_NUT, NHAN_NUT, docBoTri, doiNut, huongMan, kepViTri, kieuNut, luuBoTri,
-  type BoTri, type HoSoBoTri, type MaNut, type ViTriNut,
+  CAC_NUT, CO_KHOA_MAX, CO_KHOA_MIN, KC_KHOA_MAX, KC_KHOA_MIN, NHAN_NUT, docBoTri, docKhoaChay, doiNut, huongMan, keoKhoaChay, kepKhoaChay,
+  kepViTri, kieuNut, luuBoTri, luuKhoaChay, type BoTri, type HoSoBoTri, type KhoaChay, type MaNut, type ViTriNut,
 } from '../loi/bo-tri-nut';
 
 const CHON: Record<MaNut, string> = {
@@ -17,9 +17,9 @@ const THUOC_TINH = ['left', 'top', 'right', 'bottom', 'transform', 'opacity'] as
 export interface BoTriNut {
   /** Áp bố trí đã lưu cho hướng màn hiện tại (gọi lại khi đổi cỡ / xoay). */
   apDung: () => void;
-  /** Vào màn chỉnh. `xong` gọi khi người chơi Lưu hoặc Huỷ. */
+  /** Vào màn chỉnh. `xong` gọi khi người chơi Lưu hoặc Hủy. */
   moChinh: (xong?: () => void) => void;
-  /** Xoá mọi chỉnh sửa (cả hai hướng màn). */
+  /** Xóa mọi chỉnh sửa (cả hai hướng màn). */
   khoiPhuc: () => void;
   hoSo: () => HoSoBoTri;
 }
@@ -34,7 +34,17 @@ export const ganBoTriNut = (vung: HTMLElement, kho: Storage | null, dich: (s: st
     for (const t of THUOC_TINH) el.style.setProperty(t, k[t]);
   };
   const apBoTri = (bt: BoTri) => { for (const ma of CAC_NUT) { const el = phanTu(ma); if (el) datKieu(el, bt[ma]); } };
-  const apDung = () => apBoTri(hoSo[huong()]);
+  // Dấu khóa chạy (đợt 9 Q1, Z16): biến CSS đặt chỗ / cỡ dấu, data-* cho bộ đọc cần điều khiển (`dieu-khien.ts`).
+  let khoaChay = docKhoaChay(kho);
+  const apKhoa = (k: KhoaChay) => {
+    const can = phanTu('can');
+    if (!can) return;
+    can.style.setProperty('--khoa-kc', k.kc.toFixed(2));
+    can.style.setProperty('--khoa-co', k.co.toFixed(2));
+    can.dataset.khoaKc = k.kc.toFixed(2);
+    can.dataset.khoaCo = k.co.toFixed(2);
+  };
+  const apDung = () => { apBoTri(hoSo[huong()]); apKhoa(khoaChay); };
 
   /** Tâm hiện tại của nút theo tỉ lệ vùng chơi - đo bằng offset (không bị phép xoay 90 độ của vùng chơi làm lệch). */
   const tamHienTai = (ma: MaNut, el: HTMLElement, bt: BoTri): ViTriNut => {
@@ -51,6 +61,7 @@ export const ganBoTriNut = (vung: HTMLElement, kho: Storage | null, dich: (s: st
     if (bang) return;
     const h = huong();
     const nhap: BoTri = { ...hoSo[h] };
+    let nhapKhoa: KhoaChay = { ...khoaChay };
     const coChamTruoc = vung.classList.contains('cham');
     vung.classList.add('chinh-nut', 'cham');
     let chon: MaNut = 'can';
@@ -68,15 +79,26 @@ export const ganBoTriNut = (vung: HTMLElement, kho: Storage | null, dich: (s: st
       <p class="cn-chon" aria-live="polite"></p>
       <label>${dich('Cỡ')} <input type="range" class="cn-co" min="0.6" max="1.6" step="0.05" /></label>
       <label>${dich('Độ mờ')} <input type="range" class="cn-mo" min="0.3" max="1" step="0.05" /></label>
+      <div class="cn-khoa">
+        <label>${dich('Khoảng cách dấu khóa chạy')} <input type="range" class="cn-khoa-kc" min="${KC_KHOA_MIN}" max="${KC_KHOA_MAX}" step="0.05" /></label>
+        <label>${dich('Cỡ dấu khóa chạy')} <input type="range" class="cn-khoa-co" min="${CO_KHOA_MIN}" max="${CO_KHOA_MAX}" step="0.05" /></label>
+        <p class="tam">${dich('Kéo thẳng dấu khóa (hình ổ khóa trên cần) lên / xuống để đổi khoảng cách.')}</p>
+      </div>
       <p class="hang-nut">
         <button type="button" class="cn-mac-dinh-1">${dich('Nút này về mặc định')}</button>
         <button type="button" class="cn-mac-dinh">${dich('Tất cả về mặc định')}</button>
-        <button type="button" class="cn-huy">${dich('Huỷ')}</button>
+        <button type="button" class="cn-huy">${dich('Hủy')}</button>
         <button type="button" class="nut-chinh cn-luu">${dich('Lưu')}</button>
       </p>`;
     vung.append(bang);
     const oCo = bang.querySelector<HTMLInputElement>('.cn-co')!;
     const oMo = bang.querySelector<HTMLInputElement>('.cn-mo')!;
+    const oKhoa = bang.querySelector<HTMLElement>('.cn-khoa')!;
+    const oKc = bang.querySelector<HTMLInputElement>('.cn-khoa-kc')!;
+    const oCoKhoa = bang.querySelector<HTMLInputElement>('.cn-khoa-co')!;
+    const veKhoa = () => { oKc.value = String(nhapKhoa.kc); oCoKhoa.value = String(nhapKhoa.co); apKhoa(nhapKhoa); };
+    oKc.addEventListener('input', () => { nhapKhoa = kepKhoaChay({ ...nhapKhoa, kc: Number(oKc.value) }); apKhoa(nhapKhoa); });
+    oCoKhoa.addEventListener('input', () => { nhapKhoa = kepKhoaChay({ ...nhapKhoa, co: Number(oCoKhoa.value) }); apKhoa(nhapKhoa); });
     const veChon = () => {
       for (const ma of CAC_NUT) phanTu(ma)?.classList.toggle('cn-dang-chon', ma === chon);
       bang!.querySelector('.cn-chon')!.textContent = `${dich('Đang chọn')}: ${dich(NHAN_NUT[chon])}`;
@@ -84,6 +106,8 @@ export const ganBoTriNut = (vung: HTMLElement, kho: Storage | null, dich: (s: st
       const v = el ? tamHienTai(chon, el, nhap) : null;
       oCo.value = String(v?.co ?? 1);
       oMo.value = String(v?.mo ?? 1);
+      oKhoa.hidden = chon !== 'can';
+      veKhoa();
     };
     const doiChon = (thuocTinh: 'co' | 'mo', gt: number) => {
       const el = phanTu(chon);
@@ -105,6 +129,8 @@ export const ganBoTriNut = (vung: HTMLElement, kho: Storage | null, dich: (s: st
 
     // Kéo: bắt ở pha capture của vùng chơi để trình nghe của nút (đi, chạy, nhảy...) không bao giờ nhận được.
     let keo: { ma: MaNut; id: number; x: number; y: number; v: ViTriNut } | null = null;
+    // Kéo DẤU KHOÁ (không phải cả cần): đổi khoảng cách dấu khóa theo trục dọc của cần.
+    let keoKhoa: { id: number; x: number; y: number; k: KhoaChay; bk: number } | null = null;
     const maCua = (dich0: EventTarget | null): MaNut | null => {
       const el = dich0 instanceof Element ? dich0 : null;
       if (!el || el.closest('#chinh-nut-bang')) return null;
@@ -116,11 +142,24 @@ export const ganBoTriNut = (vung: HTMLElement, kho: Storage | null, dich: (s: st
       e.stopPropagation(); e.preventDefault();
       const el = phanTu(ma)!;
       chon = ma;
+      if (ma === 'can' && e.target instanceof Element && e.target.closest('[data-can-khoa]')) {
+        keoKhoa = { id: e.pointerId, x: e.clientX, y: e.clientY, k: { ...nhapKhoa }, bk: (el.getBoundingClientRect().width || el.offsetWidth) / 2 };
+        try { vung.setPointerCapture(e.pointerId); } catch { /* con trỏ đã nhả */ }
+        veChon();
+        return;
+      }
       keo = { ma, id: e.pointerId, x: e.clientX, y: e.clientY, v: tamHienTai(ma, el, nhap) };
       try { vung.setPointerCapture(e.pointerId); } catch { /* con trỏ đã nhả */ }
       veChon();
     };
     const di = (e: PointerEvent) => {
+      if (keoKhoa && keoKhoa.id === e.pointerId) {
+        e.stopPropagation();
+        const [, dy] = doiTruc(e.clientX - keoKhoa.x, e.clientY - keoKhoa.y, dangXoay());
+        nhapKhoa = keoKhoaChay(keoKhoa.k, dy, keoKhoa.bk);
+        veKhoa();
+        return;
+      }
       if (!keo || keo.id !== e.pointerId) return;
       e.stopPropagation();
       const [dx, dy] = doiTruc(e.clientX - keo.x, e.clientY - keo.y, dangXoay());
@@ -128,7 +167,10 @@ export const ganBoTriNut = (vung: HTMLElement, kho: Storage | null, dich: (s: st
       nhap[keo.ma] = v;
       datKieu(phanTu(keo.ma)!, v);
     };
-    const len = (e: PointerEvent) => { if (keo && keo.id === e.pointerId) { e.stopPropagation(); keo = null; } };
+    const len = (e: PointerEvent) => {
+      if (keoKhoa && keoKhoa.id === e.pointerId) { e.stopPropagation(); keoKhoa = null; }
+      if (keo && keo.id === e.pointerId) { e.stopPropagation(); keo = null; }
+    };
     const chanSuKien = (e: Event) => { if (maCua(e.target)) e.stopPropagation(); };
     vung.addEventListener('pointerdown', xuong, true);
     vung.addEventListener('pointermove', di, true);
@@ -142,7 +184,7 @@ export const ganBoTriNut = (vung: HTMLElement, kho: Storage | null, dich: (s: st
       vung.removeEventListener('pointerup', len, true);
       vung.removeEventListener('pointercancel', len, true);
       for (const sk of ['click', 'pointerleave', 'lostpointercapture']) vung.removeEventListener(sk, chanSuKien, true);
-      if (luu) { hoSo = { ...hoSo, [h]: nhap }; luuBoTri(kho, hoSo); }
+      if (luu) { hoSo = { ...hoSo, [h]: nhap }; luuBoTri(kho, hoSo); khoaChay = nhapKhoa; luuKhoaChay(kho, khoaChay); }
       for (const ma of CAC_NUT) phanTu(ma)?.classList.remove('cn-dang-chon');
       vung.classList.remove('chinh-nut', 'cn-bo-lai');
       if (!coChamTruoc) vung.classList.remove('cham');
@@ -153,14 +195,18 @@ export const ganBoTriNut = (vung: HTMLElement, kho: Storage | null, dich: (s: st
     };
     bang.querySelector('.cn-luu')!.addEventListener('click', () => dong(true));
     bang.querySelector('.cn-huy')!.addEventListener('click', () => dong(false));
-    bang.querySelector('.cn-mac-dinh-1')!.addEventListener('click', () => { delete nhap[chon]; const el = phanTu(chon); if (el) datKieu(el, undefined); veChon(); });
-    bang.querySelector('.cn-mac-dinh')!.addEventListener('click', () => { for (const ma of CAC_NUT) delete nhap[ma]; apBoTri(nhap); veChon(); });
+    bang.querySelector('.cn-mac-dinh-1')!.addEventListener('click', () => {
+      delete nhap[chon]; const el = phanTu(chon); if (el) datKieu(el, undefined);
+      if (chon === 'can') nhapKhoa = kepKhoaChay(null);
+      veChon();
+    });
+    bang.querySelector('.cn-mac-dinh')!.addEventListener('click', () => { for (const ma of CAC_NUT) delete nhap[ma]; nhapKhoa = kepKhoaChay(null); apBoTri(nhap); veChon(); });
     apBoTri(nhap);
     veChon();
     bang.querySelector<HTMLButtonElement>('.cn-luu')!.focus();
   };
 
-  const khoiPhuc = () => { hoSo = { v: 1, ngang: {}, doc: {} }; luuBoTri(kho, hoSo); apDung(); };
+  const khoiPhuc = () => { hoSo = { v: 1, ngang: {}, doc: {} }; luuBoTri(kho, hoSo); khoaChay = kepKhoaChay(null); luuKhoaChay(kho, null); apDung(); };
   apDung();
   return { apDung, moChinh, khoiPhuc, hoSo: () => hoSo };
 };

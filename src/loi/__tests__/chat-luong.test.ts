@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { THAM_SO, doanMuc, hopLe, taoBoTuDong } from '../chat-luong';
 
-describe('mức đồ hoạ', () => {
+describe('mức đồ họa', () => {
   it('đoán theo cấu hình máy; thiếu thông tin thì "vừa"', () => {
     expect(doanMuc({})).toBe('vua');
     expect(doanMuc({ soLoi: 2, boNhoGb: 8 })).toBe('thap');

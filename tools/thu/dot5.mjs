@@ -8,12 +8,12 @@
  *  - dieuToc:  ô tô giữ ga: đứng ở biển tốc độ; C giữ tốc độ, nhả ga vẫn giữ; phanh là thôi.
  *  - banDo:    quét cả xã: không nhà / khối OSM / công trình nào lấn lòng đường + hè; cần đèn quay ra đường; ban đêm có đèn chiếu thật.
  *  - hep:      điện thoại nằm ngang: bảng địa danh lên cột giữa, ẩn nhãn BẢN THỬ, không chồng đồng hồ tốc độ.
- *  - album:    Checkin -> ảnh vào Album -> Xem mở hộp (X đóng, Tải về); Cài đặt: hình minh hoạ theo kiểu lái.
+ *  - album:    Checkin -> ảnh vào Album -> Xem mở hộp (X đóng, Tải về); Cài đặt: hình minh họa theo kiểu lái.
  */
 import { chay, kiem, moi, doLai, ANH } from './chung.mjs';
 
 const KHO = { 'ban-do-3d.da-xem-huong-dan': '1', 'ban-do-3d.do-hoa': 'vua', 'ban-do-3d.nhan-vat': '{"gioiTinh":"nam"}', 'ban-do-3d.hoat-canh-xe': '0' };
-// Đường tỉnh gần trụ sở (dùng lại toạ độ của bài thử đợt 4 A5).
+// Đường tỉnh gần trụ sở (dùng lại tọa độ của bài thử đợt 4 A5).
 const DUONG = (gio = 10, them = '') => `/tham-quan.html?gio=${gio}&x=-1812&z=-679&dong=0${them}`;
 const choTg = (p, giay) => p.evaluate(() => window.__tg).then((t0) => p.waitForFunction(([a, g]) => window.__tg - a >= g, [t0, giay], { timeout: 300000 }));
 const chonMenu = async (p, nut, chu) => {
@@ -199,7 +199,7 @@ await chay({
     await p.click('#cd-the-dieu-khien').catch(() => {});
     await p.selectOption('#kieu-lai', 'nut').catch(() => {});
     const svg = await p.evaluate(() => ({ rect: document.querySelectorAll('#minh-hoa-nut rect').length, chu: document.querySelector('#minh-hoa-nut').textContent, trong: Boolean(document.querySelector('#cd-o-dieu-khien #minh-hoa-nut')) }));
-    kiem(svg.trong, 'hình minh hoạ nút nằm trong thẻ Điều khiển');
+    kiem(svg.trong, 'hình minh họa nút nằm trong thẻ Điều khiển');
     kiem(svg.rect >= 3 && svg.chu.includes('Ga'), 'chọn "nút mũi tên + ga, phanh": hình vẽ bàn đạp Ga / Phanh', JSON.stringify(svg));
     await p.context().close();
   },

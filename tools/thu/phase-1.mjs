@@ -5,8 +5,8 @@
  * Kho này KHÔNG cài playwright (giữ gói phụ thuộc nhỏ). Mượn bản đã cài ở nơi khác và trình duyệt Chromium có sẵn:
  *   npm run dev                                   # cổng 3010, ở một cửa sổ khác
  *   CHROME=~/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome node tools/thu/phase-1.mjs
- * Tuỳ chọn: GOC=http://localhost:3010 (trang cần thử), ANH=<thư mục> (lưu ảnh chụp), tham số dòng lệnh = tên nhóm cần chạy.
- * Máy không có card đồ hoạ vẫn chạy được (SwiftShader, 1-3 khung/giây) - cả bộ mất khoảng 4 phút.
+ * Tùy chọn: GOC=http://localhost:3010 (trang cần thử), ANH=<thư mục> (lưu ảnh chụp), tham số dòng lệnh = tên nhóm cần chạy.
+ * Máy không có card đồ họa vẫn chạy được (SwiftShader, 1-3 khung/giây) - cả bộ mất khoảng 4 phút.
  * `/api/ban-do-3d/public` được trả bằng ảnh chụp dữ liệu máy chủ 13/10 (có "UBND xã Núi Cấm") để kết quả không phụ thuộc mạng.
  */
 import { createRequire } from 'node:module';
@@ -16,7 +16,7 @@ const { chromium } = createRequire(resolve(process.env.PLAYWRIGHT ?? '.') + '/')
 const GOC = process.env.GOC ?? 'http://localhost:3010';
 const ANH = process.env.ANH ?? '';
 const DU_LIEU = new URL('../../src/loi/__tests__/du-lieu/ban-do-3d-public-13-10.json', import.meta.url).pathname;
-/** Toạ độ cảnh của "UBND xã Núi Cấm" trong ảnh chụp dữ liệu (10,482838 B; 105,024065 Đ). */
+/** Tọa độ cảnh của "UBND xã Núi Cấm" trong ảnh chụp dữ liệu (10,482838 B; 105,024065 Đ). */
 const UBND = { x: -1714.6, z: -984.6 };
 const DA_QUA_MAN_DAU = { 'ban-do-3d.da-xem-huong-dan': '1', 'ban-do-3d.nhan-vat': '{"gioiTinh":"nu"}' };
 
@@ -144,13 +144,13 @@ const NHOM = {
     await p.click('#thoat-ket');
     d = await doLai(p);
     kiem(cach(d, UBND) < 45, 'Thoát kẹt đưa về trụ sở UBND', `cách ${Math.round(cach(d, UBND))} m`);
-    // Xoá dữ liệu của tôi: lần vào sau là "lần đầu".
+    // Xóa dữ liệu của tôi: lần vào sau là "lần đầu".
     p.once('dialog', (h) => h.accept());
     await p.click('#mo-cai-dat');
     await moThe(p, 'du-lieu');
     await Promise.all([p.waitForNavigation({ waitUntil: 'commit', timeout: 60000 }), p.click('#xoa-du-lieu')]);
     await sanSang(p);
-    kiem(await p.evaluate(() => localStorage.getItem('ban-do-3d.vi-tri')) === null, '"Xoá dữ liệu của tôi" xoá cả vị trí đã lưu');
+    kiem(await p.evaluate(() => localStorage.getItem('ban-do-3d.vi-tri')) === null, '"Xóa dữ liệu của tôi" xóa cả vị trí đã lưu');
     await p.context().close();
 
     p = await moi('/tham-quan.html', { mayChu: false });

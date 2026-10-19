@@ -1,9 +1,9 @@
 /**
  * TỐ CÁO + TẠM KHOÁ + KHÁNG NGHỊ (đợt 4, Phase G3).
- *   GET  /api/ve-phong              -> { ve } (thiết bị đang bị khoá: 403 + lý do, hạn)
+ *   GET  /api/ve-phong              -> { ve } (thiết bị đang bị khóa: 403 + lý do, hạn)
  *   POST /api/to-cao   {ma, lyDo}   -> ghi tố cáo (một người tố một người tối đa một lần / ngày); >= NGUONG_KHOA người KHÁC NHAU trong
- *                                      24 giờ thì tạm khoá 24 giờ (`thiet_bi.bi_khoa_den`, `ly_do_khoa`)
- *   POST /api/khang-nghi {noiDung}  -> người bị khoá gửi giải trình (người duyệt xử lý ở studio - C3)
+ *                                      24 giờ thì tạm khóa 24 giờ (`thiet_bi.bi_khoa_den`, `ly_do_khoa`)
+ *   POST /api/khang-nghi {noiDung}  -> người bị khóa gửi giải trình (người duyệt xử lý ở studio - C3)
  * Mọi tuyến ghi đã qua giới hạn tần suất (G2) + kiểm Origin.
  */
 import type { CsdlGhi } from './csdl';
@@ -27,7 +27,7 @@ export const xuLyToCao = async (req: Request, db: CsdlGhi, env: MoiTruong, bayGi
   const dangKhoa = Boolean(tt.khoa && tt.khoa > new Date(bayGio).toISOString().replace('T', ' ').slice(0, 19));
 
   if (p === '/api/ve-phong' && req.method === 'GET') {
-    if (dangKhoa) return json({ message: 'Thiết bị đang bị tạm khoá phòng chơi nhiều người.', khoa: { den: tt.khoa, lyDo: tt.lyDo } }, 403);
+    if (dangKhoa) return json({ message: 'Thiết bị đang bị tạm khóa phòng chơi nhiều người.', khoa: { den: tt.khoa, lyDo: tt.lyDo } }, 403);
     return json({ ve: await taoVe(env.PHIEN_KHOA, tb, bayGio) });
   }
   if (p === '/api/to-cao' && req.method === 'POST') {
@@ -50,7 +50,7 @@ export const xuLyToCao = async (req: Request, db: CsdlGhi, env: MoiTruong, bayGi
     try { tho = await req.json(); } catch { /* rỗng */ }
     const nd = typeof tho.noiDung === 'string' ? tho.noiDung.trim().slice(0, 500) : '';
     if (nd.length < 10) return json('Hãy viết ít nhất 10 chữ.', 400);
-    if (!dangKhoa) return json('Thiết bị không bị khoá.', 400);
+    if (!dangKhoa) return json('Thiết bị không bị khóa.', 400);
     await db.chayLo([{ sql: 'INSERT INTO khang_nghi (thiet_bi_id, noi_dung) VALUES (?1, ?2)', thamSo: [tb, nd] }]);
     return json({ ok: true });
   }

@@ -4,7 +4,7 @@
  * OSM chỉ có 14 công trình cho cả xã nên cảnh trống trơn. Không có dữ liệu mở về từng căn nhà (và cũng không được dựng lại nhà
  * cụ thể của ai - mục 11.1), nên nhà được SUY RA: đi dọc đường, chỗ nào ảnh vệ tinh cho thấy đất xây dựng (sáng, không xanh lá)
  * thì đặt một căn nhà mẫu quay mặt ra đường; giữa đồng thì chỉ lác đác. TẤT ĐỊNH (băm theo tuyến + quãng) - quay lại vẫn thấy
- * đúng căn nhà cũ. Đây là minh hoạ khu dân cư, KHÔNG phải bản đồ nhà thật.
+ * đúng căn nhà cũ. Đây là minh họa khu dân cư, KHÔNG phải bản đồ nhà thật.
  */
 import { bam } from './cay';
 import { daiTuyen, diemTrenTuyen } from './tuyen-duong';
@@ -70,10 +70,10 @@ export const sinhNhaVenDuong = (v: DauVaoKhuDanCu, toiDa: number): NhaMau[] => {
   return ra;
 };
 
-/** Kích thước mặt bằng của một mẫu nhà (mét): rộng theo mặt tiền (X), sâu (Z), cao; `tam` = tâm hộp bao trong toạ độ mô hình. */
+/** Kích thước mặt bằng của một mẫu nhà (mét): rộng theo mặt tiền (X), sâu (Z), cao; `tam` = tâm hộp bao trong tọa độ mô hình. */
 export interface KichNha { rong: number; sau: number; cao: number; tam: [number, number, number] }
 
-/** Bốn góc + tâm mặt bằng của một căn nhà đã quay (toạ độ cảnh), co / nới `le` mét. */
+/** Bốn góc + tâm mặt bằng của một căn nhà đã quay (tọa độ cảnh), co / nới `le` mét. */
 export const gocNha = (n: Pick<NhaMau, 'x' | 'z' | 'huong'>, k: KichNha, le = 0): Array<[number, number]> => {
   const [s, c] = [Math.sin(n.huong), Math.cos(n.huong)];
   const dat = (lx: number, lz: number): [number, number] => { const [x, z] = [lx + k.tam[0], lz + k.tam[2]]; return [n.x + x * c + z * s, n.z - x * s + z * c]; };

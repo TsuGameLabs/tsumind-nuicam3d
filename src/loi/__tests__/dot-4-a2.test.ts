@@ -50,7 +50,7 @@ describe('nút theo ngữ cảnh', () => {
 describe('HTML + CSS', () => {
   const html = readFileSync('tham-quan.html', 'utf8');
   const css = readFileSync('src/tham-quan.css', 'utf8');
-  it('thẻ Nút cảm ứng có nút chỉnh + khôi phục + hình minh hoạ; thẻ Giao diện có ô làm gọn', () => {
+  it('thẻ Nút cảm ứng có nút chỉnh + khôi phục + hình minh họa; thẻ Giao diện có ô làm gọn', () => {
     for (const id of ['mo-chinh-nut', 'khoi-phuc-nut', 'minh-hoa-nut', 'lam-gon']) expect(html, id).toContain(`id="${id}"`);
   });
   it('làm gọn: hai nút ≡ trái / phải có aria-expanded', () => {

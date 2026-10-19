@@ -5,7 +5,7 @@
 export interface MuiTenRia { hien: boolean; x: number; y: number; /** Góc quay (rad) của mũi tên, 0 = chỉ sang phải, theo chiều kim đồng hồ trên màn hình. */ goc: number }
 
 /**
- * `ndc` = toạ độ chuẩn hoá của điểm đáp (-1..1, y hướng LÊN), `sau` = điểm nằm sau lưng camera. `rong` / `cao` = khung (px), `le` =
+ * `ndc` = tọa độ chuẩn hóa của điểm đáp (-1..1, y hướng LÊN), `sau` = điểm nằm sau lưng camera. `rong` / `cao` = khung (px), `le` =
  * lề trong (px). Trong khung (và trước camera) thì không hiện.
  */
 export const muiTenRia = (ndcX: number, ndcY: number, sau: boolean, rong: number, cao: number, le = 36): MuiTenRia => {

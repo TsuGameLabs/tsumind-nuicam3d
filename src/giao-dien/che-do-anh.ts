@@ -1,6 +1,6 @@
 /**
  * CHẾ ĐỘ CHỤP ẢNH (đợt 4, Phase F1). Nạp TRỄ khi người chơi bấm "Chế độ ảnh" / phím P (không vào gói khởi động).
- *  - Thế giới ĐÓNG BĂNG (vòng lặp chính chỉ gọi `khung` của chế độ này rồi vẽ); ẩn giao diện, tuỳ chọn ẩn người / xe tự động.
+ *  - Thế giới ĐÓNG BĂNG (vòng lặp chính chỉ gọi `khung` của chế độ này rồi vẽ); ẩn giao diện, tùy chọn ẩn người / xe tự động.
  *  - Camera: Quỹ đạo quanh nhân vật (kéo xoay, lăn thu phóng) hoặc Tự do (kéo + W A S D / Q E dời điểm nhìn).
  *  - Tiêu cự 20-120 mm (khổ phim 35 mm), phơi sáng, bộ lọc màu (xem trước bằng CSS filter, ảnh xuất vẽ lại với ctx.filter), lưới 1/3,
  *    tỉ lệ khung (gốc / 16:9 / 4:3 / 1:1 / 9:16), dải chữ "Núi Cấm - An Giang" (Q3).

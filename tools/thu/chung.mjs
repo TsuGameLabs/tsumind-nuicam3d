@@ -3,8 +3,8 @@
  * repo này (devDependency từ đợt 6 - trước đó mượn của repo ubnd) + trình duyệt Chromium có sẵn trong bộ đệm máy:
  *   npm run dev                                   # cổng 3010, ở một cửa sổ khác
  *   CHROME=~/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome node tools/thu/phase-2.mjs
- * Tuỳ chọn: GOC=http://localhost:3010 (trang cần thử), ANH=<thư mục> (lưu ảnh chụp), tham số dòng lệnh = tên nhóm cần chạy.
- * Máy không có card đồ hoạ vẫn chạy được (SwiftShader, 1-3 khung/giây).
+ * Tùy chọn: GOC=http://localhost:3010 (trang cần thử), ANH=<thư mục> (lưu ảnh chụp), tham số dòng lệnh = tên nhóm cần chạy.
+ * Máy không có card đồ họa vẫn chạy được (SwiftShader, 1-3 khung/giây).
  */
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';

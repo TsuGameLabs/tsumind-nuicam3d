@@ -1,4 +1,4 @@
-/** RANH GIỚI xã trong toạ độ cảnh - phần THUẦN. Vòng đầu là vòng ngoài; các vòng sau (nếu có) là lỗ. */
+/** RANH GIỚI xã trong tọa độ cảnh - phần THUẦN. Vòng đầu là vòng ngoài; các vòng sau (nếu có) là lỗ. */
 export interface RanhGioi {
   trangThai: string;
   nguon: string;

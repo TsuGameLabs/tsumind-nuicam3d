@@ -22,7 +22,7 @@ export const veDiem = async (pt: PhuThuocTk): Promise<void> => {
 
 };
 
-// ---- Tố cáo / tạm khoá / kháng nghị (đợt 4 Phase G3).
+// ---- Tố cáo / tạm khóa / kháng nghị (đợt 4 Phase G3).
 export const LY_DO: Record<string, string> = { 'ten-xau': 'Tên không phù hợp', spam: 'Spam câu chào', 'quay-roi': 'Quấy rối / chặn đường người khác', khac: 'Khác' };
 export interface PhuThuocToCao extends PhuThuocTk {
   danhSach: () => Array<{ id: number; ten: string; ma?: string }>;
@@ -32,7 +32,7 @@ export const veToCao = (pt: PhuThuocToCao): void => {
   const { hoi, t, bao, goi } = pt;
   const hop = hoi('#tk-khoa');
   hop.hidden = !pt.khoa;
-  if (pt.khoa) hoi('#tk-khoa-chu').textContent = `${t('Thiết bị đang bị tạm khoá chơi nhiều người đến')} ${pt.khoa.den} (UTC). ${t('Lý do')}: ${pt.khoa.lyDo ?? '-'}`;
+  if (pt.khoa) hoi('#tk-khoa-chu').textContent = `${t('Thiết bị đang bị tạm khóa chơi nhiều người đến')} ${pt.khoa.den} (UTC). ${t('Lý do')}: ${pt.khoa.lyDo ?? '-'}`;
   const nutGui = hoi<HTMLButtonElement>('#tk-gui-khang-nghi');
   nutGui.onclick = async () => {
     const r = await goi('/api/khang-nghi', { method: 'POST', body: JSON.stringify({ noiDung: hoi<HTMLTextAreaElement>('#tk-khang-nghi').value }) });

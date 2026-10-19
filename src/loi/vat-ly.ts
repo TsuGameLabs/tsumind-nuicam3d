@@ -36,7 +36,7 @@ export interface TheGioiVatLy {
   buocVanToc: (dt: number, vx: number, vz: number) => void;
   /** VẬT CẢN TĨNH (đợt 2 ngày 13/10/2026, Phase 3): hộp đã quay quanh trục Y. `(x, y, z)` là TÂM hộp. */
   themHop: (v: { x: number; y: number; z: number; nuaX: number; nuaY: number; nuaZ: number; huong: number }) => void;
-  /** Lưới tam giác tĩnh (công trình có sân, cổng, tường rào): đỉnh ở toạ độ riêng của mô hình, đặt tại `dat`. */
+  /** Lưới tam giác tĩnh (công trình có sân, cổng, tường rào): đỉnh ở tọa độ riêng của mô hình, đặt tại `dat`. */
   themLuoi: (dinh: Float32Array, chiSo: Uint32Array, dat?: { x: number; y: number; z: number; huong: number } | null, phang?: boolean) => void;
   /** Bể trụ đứng (thân cây, cột) quanh người chơi: thay TOÀN BỘ danh sách. Trụ thừa bị cất đi. */
   datTru: (ds: ReadonlyArray<{ x: number; y: number; z: number; r: number; cao: number }>) => void;

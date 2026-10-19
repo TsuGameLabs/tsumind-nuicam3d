@@ -39,7 +39,7 @@ export const danhHieu = (daGhe: number, tong: number): string => {
   return tl >= 1 ? 'Thổ địa Núi Cấm' : tl >= 0.6 ? 'Nhà thám hiểm' : tl >= 0.25 ? 'Người hành hương' : daGhe > 0 ? 'Du khách' : 'Chưa ghé điểm nào';
 };
 
-/** Xoá mọi thứ trang này đã lưu ở máy (nút "Xoá dữ liệu của tôi", mục 11.4). */
+/** Xóa mọi thứ trang này đã lưu ở máy (nút "Xóa dữ liệu của tôi", mục 11.4). */
 export const xoaTatCa = (kho: Pick<Storage, 'length' | 'key' | 'removeItem'> | null): void => {
   if (!kho) return;
   try {

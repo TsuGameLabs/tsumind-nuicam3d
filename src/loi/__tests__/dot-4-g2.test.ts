@@ -34,13 +34,13 @@ describe('giới hạn tần suất', () => {
     expect((await kiemGioiHan(yc('/api/su-kien'), db, 'm', 'tb-a', T))?.status).toBe(429);
     expect(await kiemGioiHan(yc('/api/su-kien'), db, 'm', 'tb-b', T)).toBeNull();
   });
-  it('khoá đếm KHÔNG chứa IP thô; băm phụ thuộc muối', async () => {
+  it('khóa đếm KHÔNG chứa IP thô; băm phụ thuộc muối', async () => {
     const { db, dem } = csdl();
     await kiemGioiHan(yc('/api/tin-hieu', '203.0.113.9'), db, 'muoi', null, T);
     expect([...dem.keys()].join()).not.toContain('203.0.113.9');
     expect(await bamIp('203.0.113.9', 'a')).not.toBe(await bamIp('203.0.113.9', 'b'));
   });
-  it('bộ đếm hỏng thì cho qua (không khoá người chơi vì CSDL lỗi)', async () => {
+  it('bộ đếm hỏng thì cho qua (không khóa người chơi vì CSDL lỗi)', async () => {
     const db: CsdlGhi = { tatCa: async () => { throw new Error('D1'); }, chayLo: async () => {} };
     expect(await kiemGioiHan(yc('/api/tin-hieu'), db, 'm', null, T)).toBeNull();
   });

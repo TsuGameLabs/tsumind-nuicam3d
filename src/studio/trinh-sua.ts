@@ -25,7 +25,7 @@ export class LichSu<T> {
 
 export type ThaoTacThem = Extract<ThaoTac, { loai: 'them' }>;
 
-/** Mã mới cho mô hình thêm: `them-<số>` lớn hơn mọi mã đang có (không tái dùng mã đã xoá trong phiên - hoàn tác an toàn). */
+/** Mã mới cho mô hình thêm: `them-<số>` lớn hơn mọi mã đang có (không tái dùng mã đã xóa trong phiên - hoàn tác an toàn). */
 export const maMoi = (ds: readonly ThaoTac[], daDung = 0): string => {
   let n = daDung;
   for (const t of ds) { const m = /^them-(\d+)$/.exec(t.id); if (m) n = Math.max(n, Number(m[1])); }
@@ -41,10 +41,10 @@ export const themMoHinh = (ds: readonly ThaoTac[], mo: string, x: number, z: num
 export const doiMoHinh = (ds: readonly ThaoTac[], id: string, gt: Partial<Pick<ThaoTacThem, 'x' | 'z' | 'y' | 'xoay' | 'co'>>): ThaoTac[] =>
   ds.map((t) => (t.loai === 'them' && t.id === id ? { ...t, ...Object.fromEntries(Object.entries(gt).map(([k, v]) => [k, Math.round((v as number) * 1000) / 1000])) } : t));
 
-/** Thao tác TẠO đối tượng (xoá = bỏ thao tác), khác với đối tượng SINH từ dữ liệu mở (xoá = thêm `an`). */
+/** Thao tác TẠO đối tượng (xóa = bỏ thao tác), khác với đối tượng SINH từ dữ liệu mở (xóa = thêm `an`). */
 const LOAI_TAO = new Set<ThaoTac['loai']>(['them', 'them-duong', 'them-nha', 'vung', 'do-cao', 'chen-dinh', 'cong-trinh']);
 
-/** Xoá: đối tượng do studio TẠO thì bỏ thao tác tạo; đối tượng SINH thì thêm thao tác ẩn (một lần). */
+/** Xóa: đối tượng do studio TẠO thì bỏ thao tác tạo; đối tượng SINH thì thêm thao tác ẩn (một lần). */
 export const xoaDoiTuong = (ds: readonly ThaoTac[], id: string): ThaoTac[] => {
   if (ds.some((t) => LOAI_TAO.has(t.loai) && t.id === id)) return ds.filter((t) => t.id !== id);
   if (ds.some((t) => t.loai === 'an' && t.id === id)) return [...ds];

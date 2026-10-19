@@ -36,7 +36,7 @@ export const laiNe = (x: number, z: number, huong: number, buoc: number, diDuoc:
 
 /** Đẩy các cặp người gần hơn `CACH_TOI_THIEU` ra hai phía (mỗi người nửa phần chồng). Vật cản cố định (người chơi) chỉ đẩy người. */
 /**
- * Đợt 5 P4: `diDuoc` (tuỳ chọn) - phép đẩy KHÔNG được đưa người vào chỗ cấm (trong nhà, xuyên tường, xuống nước). Bản cũ đẩy mù: người
+ * Đợt 5 P4: `diDuoc` (tùy chọn) - phép đẩy KHÔNG được đưa người vào chỗ cấm (trong nhà, xuyên tường, xuống nước). Bản cũ đẩy mù: người
  * đứng sát tường bị người khác / người chơi ép xuyên qua tường bê tông.
  */
 export const tachNhau = (ds: Array<{ x: number; z: number }>, coDinh: Array<{ x: number; z: number; r: number }> = [], diDuoc?: DiDuoc): number => {

@@ -1,6 +1,6 @@
 /**
  * CHECKIN + ALBUM (đợt 3 ngày 14/10/2026, Phase 12 - đợt 2 P5.3). Ảnh chỉ lưu trong IndexedDB của trình duyệt (không gửi máy chủ),
- * tối đa `TOI_DA_ANH` ảnh (đủ thì xoá ảnh cũ nhất). Trình duyệt chặn IndexedDB (riêng tư) thì Album chỉ sống trong phiên.
+ * tối đa `TOI_DA_ANH` ảnh (đủ thì xóa ảnh cũ nhất). Trình duyệt chặn IndexedDB (riêng tư) thì Album chỉ sống trong phiên.
  */
 export const TOI_DA_ANH = 40;
 const TEN_CSDL = 'ban-do-3d-album';
@@ -8,7 +8,7 @@ const KHO = 'anh';
 
 export interface AnhAlbum { id: number; luc: number; ten: string; blob: Blob }
 
-/** Bỏ các ảnh cũ nhất khi vượt giới hạn: trả id phải xoá. THUẦN. */
+/** Bỏ các ảnh cũ nhất khi vượt giới hạn: trả id phải xóa. THUẦN. */
 export const canXoa = (ds: ReadonlyArray<{ id: number; luc: number }>, toiDa = TOI_DA_ANH): number[] =>
   [...ds].sort((a, b) => a.luc - b.luc).slice(0, Math.max(0, ds.length - toiDa)).map((a) => a.id);
 

@@ -17,7 +17,7 @@ await chay({
     for (const [nhan, them] of [['có va chạm', ''], ['đối chứng ?va=0', '&va=0']]) {
       const p = await moi(`/tham-quan.html?gio=10${them}`, { kho: KHO, mayChu: MAY_CHU });
       const d0 = await doLai(p);
-      // Đứng trước cổng trụ sở 10 m, nhìn thẳng vào toà nhà, đi tới 12 giây trò chơi (50 m): không va chạm thì xuyên qua cả khuôn viên.
+      // Đứng trước cổng trụ sở 10 m, nhìn thẳng vào tòa nhà, đi tới 12 giây trò chơi (50 m): không va chạm thì xuyên qua cả khuôn viên.
       const dat = await p.evaluate(() => window.__thuVaCham?.('tru-so', 10));
       if (!dat) { kiem(false, `${nhan}: không tìm thấy trụ sở để thử`); await p.context().close(); continue; }
       await doLai(p);
@@ -26,9 +26,9 @@ await chay({
       const d1 = await doLai(p);
       const qua = await p.evaluate(() => window.__thuVaCham('tru-so', 10, true));
       console.log(`    (${nhan}: sau 12 giây đi tới, còn cách tâm ${qua.doc.toFixed(1)} m; xuất phát ở 26 m)`);
-      // Qua cổng, qua sân là được; tới TƯỜNG toà nhà (quanh tâm khuôn viên) thì phải dừng. Không va chạm thì ra tận sau khuôn viên.
-      if (them) kiem(qua.doc < -15, `${nhan}: nhân vật đi XUYÊN ra sau toà nhà (đúng là lỗi cũ)`, `cách tâm ${qua.doc.toFixed(1)} m theo trục trước-sau`);
-      else kiem(qua.doc > -6 && d1.vatCan > 100, `${nhan}: nhân vật bị TƯỜNG toà nhà chặn lại`, `còn ở ${qua.doc.toFixed(1)} m trước tâm; ${d1.vatCan} vật cản; ban đầu ${d0.vatCan}`);
+      // Qua cổng, qua sân là được; tới TƯỜNG tòa nhà (quanh tâm khuôn viên) thì phải dừng. Không va chạm thì ra tận sau khuôn viên.
+      if (them) kiem(qua.doc < -15, `${nhan}: nhân vật đi XUYÊN ra sau tòa nhà (đúng là lỗi cũ)`, `cách tâm ${qua.doc.toFixed(1)} m theo trục trước-sau`);
+      else kiem(qua.doc > -6 && d1.vatCan > 100, `${nhan}: nhân vật bị TƯỜNG tòa nhà chặn lại`, `còn ở ${qua.doc.toFixed(1)} m trước tâm; ${d1.vatCan} vật cản; ban đầu ${d0.vatCan}`);
       if (ANH && !them) await p.screenshot({ path: `${ANH}/dot2-p3-va-cham.png` });
       await p.context().close();
     }
@@ -88,7 +88,7 @@ await chay({
     const s = await p.evaluate(() => window.__duong?.());
     kiem(s && s.rong948 === 16, 'Đường tỉnh 948 rộng 16 m (trước: 8 m)', JSON.stringify(s));
     kiem(s && s.nhaTrenDuong === 0, 'không căn nhà mẫu nào có góc nằm trên mặt đường', `${d.soNhaMau} căn giữ lại / ${d.soNhaTho} căn sinh ra`);
-    kiem(d.soNhaMau > 300 && d.soNhaMau <= d.soNhaTho, 'lọc chồng lấn không xoá sạch khu dân cư', `${d.soNhaMau}`);
+    kiem(d.soNhaMau > 300 && d.soNhaMau <= d.soNhaTho, 'lọc chồng lấn không xóa sạch khu dân cư', `${d.soNhaMau}`);
     if (ANH) { await p.evaluate(() => window.__raDuong()); await doLai(p); await p.screenshot({ path: `${ANH}/dot2-p3-duong.png` }); }
     await p.context().close();
   },

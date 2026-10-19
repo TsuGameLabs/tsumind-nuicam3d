@@ -13,7 +13,7 @@ const duyet = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); i
 duyet(GOC);
 let hong = 0;
 const kiem = (dung, ten, ct = '') => { if (!dung) hong += 1; console.log(`${dung ? '  ✓' : '  ❌'} ${ten}${ct ? ` - ${ct}` : ''}`); };
-// Khoá kiểu AWS / Google chỉ tính khi đứng TRONG dấu nháy: khối WASM base64 của Rapier chứa chuỗi trông giống (dương tính giả đo 16/10).
+// Khóa kiểu AWS / Google chỉ tính khi đứng TRONG dấu nháy: khối WASM base64 của Rapier chứa chuỗi trông giống (dương tính giả đo 16/10).
 const BI_MAT = [/["'`]AKIA[0-9A-Z]{16}["'`]/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bghp_[A-Za-z0-9]{36}\b/, /\bxox[baprs]-[A-Za-z0-9-]{10,}/, /GOOGLE_CLIENT_SECRET\s*[:=]\s*["'][^"']+/, /PHIEN_KHOA\s*[:=]\s*["'][^"']+/, /["'`]AIza[0-9A-Za-z_-]{35}["'`]/];
 const DEV = [/\/home\/[a-z0-9_-]+\//i, /[A-Z]:\\Users\\/, /localhost:30(08|10)/];
 

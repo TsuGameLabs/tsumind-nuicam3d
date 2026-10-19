@@ -29,5 +29,5 @@ export const tamVungSang = (x: number, z: number, huong: number, can: number): {
 export const chonDenGan = (ds: ReadonlyArray<{ x: number; z: number }>, x: number, z: number, n: number, r: number): number[] =>
   ds.map((d, i) => ({ i, k: Math.hypot(d.x - x, d.z - z) })).filter((o) => o.k < r).sort((a, b) => a.k - b.k).slice(0, n).map((o) => o.i);
 
-/** Số đèn chiếu thật theo mức đồ hoạ (Thấp 0 - chỉ quầng + vùng sáng giả). Bóng đổ chỉ đèn gần nhất ở mức Cao. */
+/** Số đèn chiếu thật theo mức đồ họa (Thấp 0 - chỉ quầng + vùng sáng giả). Bóng đổ chỉ đèn gần nhất ở mức Cao. */
 export const DEN_THAT: Record<'thap' | 'vua' | 'cao', { so: number; bong: boolean }> = { thap: { so: 0, bong: false }, vua: { so: 2, bong: false }, cao: { so: 4, bong: true } };

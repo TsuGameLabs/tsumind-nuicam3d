@@ -1,4 +1,4 @@
-/** Đợt 4, Phase B4: mũ ôm đầu + ép tóc, tóc theo giới, modal nhân vật v2 (lịch sử, ngẫu nhiên có khoá, ô lưu). */
+/** Đợt 4, Phase B4: mũ ôm đầu + ép tóc, tóc theo giới, modal nhân vật v2 (lịch sử, ngẫu nhiên có khóa, ô lưu). */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
@@ -60,7 +60,7 @@ describe('mũ ôm đầu', () => {
 });
 
 describe('modal v2', () => {
-  it('hoàn tác / làm lại; thao tác mới xoá nhánh làm lại; bỏ qua bước trùng', () => {
+  it('hoàn tác / làm lại; thao tác mới xóa nhánh làm lại; bỏ qua bước trùng', () => {
     const a = chuanHoaV2({}); const b = chuanHoaV2({ toc: 'dai' }); const c = chuanHoaV2({ toc: 'tet' });
     const ls = new LichSuNv(a);
     ls.them(b); ls.them(b);
@@ -77,7 +77,7 @@ describe('modal v2', () => {
     let n = 0; while (ls.hoanTac()) n += 1;
     expect(n).toBe(4);
   });
-  it('ngẫu nhiên: vùng khoá giữ nguyên, món chỉ-nữ không ra cho nam, 300 lượt đều hợp lệ', () => {
+  it('ngẫu nhiên: vùng khóa giữ nguyên, món chỉ-nữ không ra cho nam, 300 lượt đều hợp lệ', () => {
     const goc = chuanHoaV2({ gioiTinh: 'nam', toc: 'cat-cao', mat: { matTo: 0.5 } });
     const r = rnd(7);
     for (let i = 0; i < 300; i += 1) {
@@ -90,7 +90,7 @@ describe('modal v2', () => {
       expect(JSON.stringify(chuanHoaV2(h))).toBe(JSON.stringify(h));
     }
   });
-  it('5 ô lưu: ghi / đọc / xoá; dữ liệu hỏng thành ô trống', () => {
+  it('5 ô lưu: ghi / đọc / xóa; dữ liệu hỏng thành ô trống', () => {
     const kho = khoGia();
     expect(docOLuu(kho)).toEqual(Array(SO_O_LUU).fill(null));
     ghiOLuu(kho, 2, chuanHoaV2({ toc: 'tet' }), 123);

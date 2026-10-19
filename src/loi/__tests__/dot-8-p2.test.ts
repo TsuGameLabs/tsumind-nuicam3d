@@ -15,7 +15,7 @@ describe('viền ranh giới 4 mức (Y15)', () => {
     expect([0, 50, 51, 100, 101, 150, 151, 199].map(mucVien)).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
     expect([0, 1, 2, 3].map((m) => coChuCanhBao(m as 0))).toEqual([false, false, true, true]);
   });
-  it('theo toạ độ: trong xã luôn 0', () => {
+  it('theo tọa độ: trong xã luôn 0', () => {
     expect(mucVienTai(vuong, 500, 500)).toBe(0);
     expect(mucVienTai(vuong, -30, 500)).toBe(0);
     expect(mucVienTai(vuong, -80, 500)).toBe(1);

@@ -9,7 +9,7 @@
  *
  * Danh sách đặt `position: fixed` và nằm TRONG hộp thoại chứa ô chọn: hộp modal ở lớp trên cùng (không quay) thì `fixed` tính theo
  * màn hình; hộp không modal trong vùng chơi đã quay thì `fixed` tính theo chính `#vung` (phần tử có `transform` là khối chứa) -
- * nên toạ độ phải đổi sang hệ của vùng chơi (`veHeVung`).
+ * nên tọa độ phải đổi sang hệ của vùng chơi (`veHeVung`).
  */
 
 /** Hộp bao trên MÀN HÌNH -> hộp bao trong hệ của vùng chơi đã quay 90 độ theo chiều kim đồng hồ (`#vung.xoay`). THUẦN. */
@@ -76,7 +76,7 @@ export const nangCapOChon = (chon: HTMLSelectElement, vung: HTMLElement): void =
   chon.addEventListener('change', veNhan);
   chon.addEventListener('input', veNhan);
   veNhan();
-  // Ô gốc bị khoá (`disabled`, vd ô áo / quần khi mặc bộ toàn thân - đợt 4 Phase B4) thì nút tự vẽ cũng khoá.
+  // Ô gốc bị khóa (`disabled`, vd ô áo / quần khi mặc bộ toàn thân - đợt 4 Phase B4) thì nút tự vẽ cũng khóa.
   const dongBoKhoa = () => { nut.disabled = chon.disabled; };
   new MutationObserver(dongBoKhoa).observe(chon, { attributes: true, attributeFilter: ['disabled'] });
   dongBoKhoa();
@@ -155,7 +155,7 @@ export const nangCapOChon = (chon: HTMLSelectElement, vung: HTMLElement): void =
     if (ke !== null) { e.preventDefault(); e.stopPropagation(); dangSang = ke; sang(ke); return; }
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); chonMuc(dangSang); dong(true); }
   });
-  // Hộp thoại đóng / cuộn: danh sách đặt theo toạ độ cố định nên phải đóng theo.
+  // Hộp thoại đóng / cuộn: danh sách đặt theo tọa độ cố định nên phải đóng theo.
   chua.addEventListener('close', () => dong(false));
   chon.closest('dialog, #nv-bang')?.addEventListener('scroll', () => dong(false), { passive: true });
   window.addEventListener('resize', () => dong(false));

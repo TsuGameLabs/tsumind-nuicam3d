@@ -39,7 +39,7 @@ export const gioTheoThoiTiet = (tt: string): { manh: number; rap: number } => {
 
 /**
  * Chèn gió vào một vật liệu chuẩn của three.js (Lambert / Standard / Phong) dùng cho `InstancedMesh`. `caoHinh` = chiều cao hình
- * gốc (m) để chuẩn hoá biên độ; `deo` = độ dẻo (cỏ, lúa 1; tán cây 0,25). Lúa (`lua = true`) còn ngả theo `gioRap`.
+ * gốc (m) để chuẩn hóa biên độ; `deo` = độ dẻo (cỏ, lúa 1; tán cây 0,25). Lúa (`lua = true`) còn ngả theo `gioRap`.
  */
 export const ganGio = (vl: THREE.Material, caoHinh: number, deo = 1, lua = false): THREE.Material => {
   vl.onBeforeCompile = (sh) => {
@@ -122,7 +122,7 @@ export const taoVatLieuNuoc = (): VatLieuNuoc => {
     transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false,
   });
   const uTroi = { value: new THREE.Color(0x9cc7e6) };
-  // UV của mặt nước: lấy thẳng từ toạ độ thế giới (mặt hồ là ShapeGeometry không có UV hợp lý) - lát 9 m.
+  // UV của mặt nước: lấy thẳng từ tọa độ thế giới (mặt hồ là ShapeGeometry không có UV hợp lý) - lát 9 m.
   const truocDich = vl.onBeforeCompile;
   vl.onBeforeCompile = (sh, r) => {
     truocDich?.call(vl, sh, r);

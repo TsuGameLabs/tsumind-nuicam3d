@@ -16,8 +16,8 @@ export interface Nha { cao: number; loai: 'nha' | 'chua'; vong: Array<[number, n
  * hai lưới CON, đẩy độ sâu mạnh hơn cho khỏi nhấp nháy với mặt đường.
  */
 /**
- * GẠCH VỈA HÈ (đợt 4 Phase A8): mặt vỉa hè vẽ hoa văn gạch con sâu / gạch hoa màu CAM phổ biến ở Việt Nam bằng shader theo toạ độ
- * thế giới - lưới đường chỉ có màu đỉnh, không có UV. Nhận ra mặt vỉa hè nhờ màu đỉnh đúng bằng `MAU.via` (khoá). Viên 40 cm, mạch
+ * GẠCH VỈA HÈ (đợt 4 Phase A8): mặt vỉa hè vẽ hoa văn gạch con sâu / gạch hoa màu CAM phổ biến ở Việt Nam bằng shader theo tọa độ
+ * thế giới - lưới đường chỉ có màu đỉnh, không có UV. Nhận ra mặt vỉa hè nhờ màu đỉnh đúng bằng `MAU.via` (khóa). Viên 40 cm, mạch
  * vữa xám, xen hai tông, hình thoi + chấm giữa viên.
  */
 const ganGachViaHe = (vl: THREE.MeshLambertMaterial, khoaVao: THREE.Color) => {
@@ -89,7 +89,7 @@ export const dungNha = (ds: Nha[], d: DiaHinh): THREE.Mesh => {
       day(x0, mong, z0, mt); day(x1, mong, z1, mt); day(x0, dinh, z0, mt);
       day(x0, dinh, z0, mt); day(x1, mong, z1, mt); day(x1, dinh, z1, mt);
     }
-    // Mái phẳng: tam giác hoá bằng ShapeUtils (chịu được đa giác lõm).
+    // Mái phẳng: tam giác hóa bằng ShapeUtils (chịu được đa giác lõm).
     const diem = v.map(([x, z]) => new THREE.Vector2(x, z));
     for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(diem, [])) {
       for (const k of [a, b, c]) day(v[k][0], dinh, v[k][1], mai[n.loai]);

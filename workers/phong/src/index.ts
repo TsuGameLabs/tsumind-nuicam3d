@@ -8,7 +8,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { kiemTin, locHinh, locMaNv, locTen } from './loc';
 import { docVe, taoMaToCao } from '../../api/src/ve-phong';
 
-// PHIEN_KHOA: cùng khoá bí mật với Worker API (đợt 4 Phase G3) - có thì BẮT BUỘC vé phòng hợp lệ, không có thì chạy như trước.
+// PHIEN_KHOA: cùng khóa bí mật với Worker API (đợt 4 Phase G3) - có thì BẮT BUỘC vé phòng hợp lệ, không có thì chạy như trước.
 interface Env { PHONG: DurableObjectNamespace<PhongChoi>; PHIEN_KHOA?: string }
 const TOI_DA = 40;
 const NGUON_DUOC = [/^https:\/\/3d\.xanuicam\.vn$/, /^https:\/\/([a-z0-9-]+\.)?ubnd-3d\.pages\.dev$/, /^http:\/\/localhost(:\d+)?$/];
@@ -47,7 +47,7 @@ export class PhongChoi extends DurableObject<Env> {
     if (tin.t === 'chao') {
       const bi = this.env.PHIEN_KHOA;
       if (bi) {
-        // Đợt 4 Phase G3: vé phòng bắt buộc - thiết bị đang bị khoá không được API cấp vé nên không vào được phòng.
+        // Đợt 4 Phase G3: vé phòng bắt buộc - thiết bị đang bị khóa không được API cấp vé nên không vào được phòng.
         const tb = await docVe(bi, tin.ve);
         if (!tb) { ws.close(4003, 've khong hop le'); return; }
         the.tb = tb;
@@ -63,7 +63,7 @@ export class PhongChoi extends DurableObject<Env> {
         }
       }
       the.ten = locTen(tin.ten, the.id % 1000); the.hinh = locHinh(tin.hinh); the.maNv = locMaNv(tin.maNv); ws.serializeAttachment(the);
-      // Mã tố cáo mã hoá RIÊNG cho từng người nhận (IV ngẫu nhiên) - không lộ, không so khớp được mã thiết bị.
+      // Mã tố cáo mã hóa RIÊNG cho từng người nhận (IV ngẫu nhiên) - không lộ, không so khớp được mã thiết bị.
       for (const w of this.ctx.getWebSockets()) if (w !== ws) { try { w.send(JSON.stringify({ t: 'vao', id: the.id, ten: the.ten, hinh: the.hinh, ...(the.maNv ? { maNv: the.maNv } : {}), ...(bi && the.tb ? { ma: await taoMaToCao(bi, the.tb) } : {}) })); } catch { /* đã đóng */ } }
       ws.send(JSON.stringify({ t: 'ten', ten: the.ten }));
       return;

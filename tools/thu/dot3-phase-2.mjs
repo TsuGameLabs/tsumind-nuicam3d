@@ -1,6 +1,6 @@
 /**
  * ĐỢT 3 ngày 14/10/2026 - PHASE 2, phép thử trình duyệt. Cách chạy: đầu tệp `chung.mjs`.
- *  - bay:     nút chế độ riêng; bay lên cao; góc nhìn thứ ba / thứ nhất dùng được khi bay; thôi bay = thả dù (nút Bay khoá), đáp
+ *  - bay:     nút chế độ riêng; bay lên cao; góc nhìn thứ ba / thứ nhất dùng được khi bay; thôi bay = thả dù (nút Bay khóa), đáp
  *             ĐÚNG chỗ đang bay.
  *  - lui:     bay lùi ở góc thứ nhất: camera tự lùi ra sau (thấy toàn thân), thôi lùi thì về lại.
  *  - tuong:   đứng sát một căn nhà, xoay camera một vòng: có hướng camera bị vật cản kéo lại gần, và camera không bao giờ vào trong nhà.
@@ -58,7 +58,7 @@ await chay({
     const d3 = await doLai(p);
     kiem(d3.cheDoDC === 'di-bo' && d3.du && d3.du.y > 20, 'thôi bay ở trên cao: BUNG DÙ', JSON.stringify(d3.du));
     await p.click('#doi-che-do');
-    kiem(await p.evaluate(() => [...document.querySelectorAll('#doi-che-do + .menu [role="menuitemradio"]')].find((b) => b.textContent === 'Bay tự do').getAttribute('aria-disabled') === 'true'), 'đang thả dù: mục "Bay tự do" bị khoá');
+    kiem(await p.evaluate(() => [...document.querySelectorAll('#doi-che-do + .menu [role="menuitemradio"]')].find((b) => b.textContent === 'Bay tự do').getAttribute('aria-disabled') === 'true'), 'đang thả dù: mục "Bay tự do" bị khóa');
     await p.keyboard.press('Escape');
     if (ANH) await p.screenshot({ path: `${ANH}/dot3-p2-tha-du.png` });
     const vet = [];

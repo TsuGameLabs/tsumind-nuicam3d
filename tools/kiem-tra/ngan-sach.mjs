@@ -27,7 +27,7 @@ const lonNhat = glb.map((f) => [f, statSync(f).size]).sort((a, b) => b[1] - a[1]
 kiem(lonNhat[1] <= NGAN_SACH.glbToiDa, `.glb lớn nhất <= ${NGAN_SACH.glbToiDa / 1048576} MB`, `${lonNhat[0]} ${(lonNhat[1] / 1048576).toFixed(2)} MB`);
 const gzModels = glb.reduce((a, f) => a + gzipSync(readFileSync(f), { level: 9 }).length, 0);
 kiem(gzModels <= NGAN_SACH.tongModelsGzip, `tổng mô hình (gzip) <= ${NGAN_SACH.tongModelsGzip / 1048576} MB`, `${(gzModels / 1048576).toFixed(2)} MB`);
-// 2. Gói JS khởi động: nhỏ, không chứa dữ liệu đồ hoạ nhúng.
+// 2. Gói JS khởi động: nhỏ, không chứa dữ liệu đồ họa nhúng.
 const jsChinh = tep.filter((f) => /assets\/tham-quan-[A-Za-z0-9_-]+\.js$/.test(f));
 for (const f of jsChinh) {
   const s = readFileSync(f, 'utf8');

@@ -1,5 +1,5 @@
 /**
- * WGS84 (kinh độ, vĩ độ) -> UTM 48N -> toạ độ CẢNH, chạy trong TRÌNH DUYỆT (Giai đoạn 2). Địa danh từ máy chủ đến ở dạng
+ * WGS84 (kinh độ, vĩ độ) -> UTM 48N -> tọa độ CẢNH, chạy trong TRÌNH DUYỆT (Giai đoạn 2). Địa danh từ máy chủ đến ở dạng
  * kinh/vĩ độ; công cụ dựng dữ liệu (`tools/geo/reproject.mjs`) dùng proj4, còn ở đây là công thức chuỗi Krüger chuẩn của
  * phép chiếu Mercator ngang - đủ chính xác dưới 1 mm trong múi - để không kéo cả thư viện proj4 vào gói tải của trang.
  * Phép thử đối chiếu hai đường với nhau trên chính ranh giới xã.
@@ -40,7 +40,7 @@ export const sangCanh = (kinhDo: number, viDo: number, goc: { e: number; n: numb
   return [e - goc.e, -(n - goc.n)];
 };
 
-// ---- Chiều NGƯỢC (đợt 4, Phase A3): toạ độ cảnh -> kinh / vĩ độ để hiện dưới bản đồ nhỏ và trên bản đồ lớn.
+// ---- Chiều NGƯỢC (đợt 4, Phase A3): tọa độ cảnh -> kinh / vĩ độ để hiện dưới bản đồ nhỏ và trên bản đồ lớn.
 const BETA = [
   N_ / 2 - (2 / 3) * N_ ** 2 + (37 / 96) * N_ ** 3,
   (1 / 48) * N_ ** 2 + (1 / 15) * N_ ** 3,
@@ -78,8 +78,8 @@ export const chuToaDo = (kinhDo: number, viDo: number, en = false): string =>
     .replace(/° N/, en ? '° N' : '° B').replace(/° S/, en ? '° S' : '° N').replace(/° E/, en ? '° E' : '° Đ').replace(/° W/, en ? '° W' : '° T');
 
 /**
- * Đọc toạ độ người chơi gõ vào ô "Đi tới toạ độ": "10.48172, 104.99001" (vĩ, kinh - kiểu Google Maps), "10.48172 104.99001",
- * hoặc toạ độ cảnh "x -1812 z -679" / "-1812, -679" khi có chữ x/z. Trả `null` nếu không đọc được. Số nằm trong khoảng kinh / vĩ độ
+ * Đọc tọa độ người chơi gõ vào ô "Đi tới tọa độ": "10.48172, 104.99001" (vĩ, kinh - kiểu Google Maps), "10.48172 104.99001",
+ * hoặc tọa độ cảnh "x -1812 z -679" / "-1812, -679" khi có chữ x/z. Trả `null` nếu không đọc được. Số nằm trong khoảng kinh / vĩ độ
  * hợp lệ của Việt Nam thì hiểu là kinh / vĩ độ (tự đảo nếu gõ ngược thứ tự).
  */
 export const docToaDo = (chu: string, goc: { e: number; n: number }): [number, number] | null => {

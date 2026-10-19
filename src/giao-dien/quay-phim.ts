@@ -11,7 +11,7 @@ import * as THREE from 'three';
 
 export type DuongCam = 'tro-choi' | 'quy-dao' | 'day-vao' | 'can-cau' | 'dolly';
 export const NHAN_DUONG_CAM: Record<DuongCam, string> = {
-  'tro-choi': 'Theo góc nhìn trò chơi', 'quy-dao': 'Quỹ đạo 360 độ', 'day-vao': 'Đẩy vào', 'can-cau': 'Cần cẩu', dolly: 'Dolly qua điểm khoá',
+  'tro-choi': 'Theo góc nhìn trò chơi', 'quy-dao': 'Quỹ đạo 360 độ', 'day-vao': 'Đẩy vào', 'can-cau': 'Cần cẩu', dolly: 'Dolly qua điểm khóa',
 };
 export interface DiemKhoa { vt: [number, number, number]; nhin: [number, number, number] }
 
@@ -70,8 +70,8 @@ export const moQuayPhim = (d: PhuThuocPhim) => {
   const veDai = () => { nhanDai.textContent = `${t('Thời lượng')}: ${dai} s (${t('tối đa')} ${d.tranGiay} s)`; };
   oDai.addEventListener('input', () => { dai = Number(oDai.value); veDai(); });
   const dongDiem = tao('p'); dongDiem.className = 'tam';
-  const veDiem = () => { dongDiem.textContent = dc === 'dolly' ? `${diem.length} ${t('điểm khoá')} - ${t('di chuyển camera rồi bấm "Thêm điểm khoá" (cần ít nhất 2)')}` : ''; nutDiem.hidden = dc !== 'dolly'; };
-  const nutDiem = nut('Thêm điểm khoá', () => {
+  const veDiem = () => { dongDiem.textContent = dc === 'dolly' ? `${diem.length} ${t('điểm khóa')} - ${t('di chuyển camera rồi bấm "Thêm điểm khóa" (cần ít nhất 2)')}` : ''; nutDiem.hidden = dc !== 'dolly'; };
+  const nutDiem = nut('Thêm điểm khóa', () => {
     const f = new THREE.Vector3(); d.may.getWorldDirection(f);
     diem.push({ vt: d.may.position.toArray() as [number, number, number], nhin: d.may.position.clone().addScaledVector(f, 10).toArray() as [number, number, number] });
     veDiem();
@@ -84,7 +84,7 @@ export const moQuayPhim = (d: PhuThuocPhim) => {
   const chiaSe = nut('Chia sẻ / Lưu vào Ảnh', async () => {
     if (!ketQua) return;
     const tep = new File([ketQua.blob], ketQua.ten, { type: ketQua.blob.type });
-    try { await navigator.share({ files: [tep], title: 'Núi Cấm 3D' }); } catch { /* huỷ */ }
+    try { await navigator.share({ files: [tep], title: 'Núi Cấm 3D' }); } catch { /* hủy */ }
   });
   chiaSe.hidden = !(navigator.canShare?.({ files: [new File([new Blob()], 'a.mp4', { type: 'video/mp4' })] }));
   const thuMuc = nut('Lưu vào thư mục...', async () => {
@@ -92,7 +92,7 @@ export const moQuayPhim = (d: PhuThuocPhim) => {
     try {
       const h = await (window as any).showSaveFilePicker({ suggestedName: ketQua.ten });
       const w = await h.createWritable(); await w.write(ketQua.blob); await w.close(); d.bao(t('Đã lưu phim.'));
-    } catch { /* huỷ */ }
+    } catch { /* hủy */ }
   });
   thuMuc.hidden = !('showSaveFilePicker' in window);
   hangLuu.append(luuTai, chiaSe, thuMuc);
@@ -112,7 +112,7 @@ export const moQuayPhim = (d: PhuThuocPhim) => {
     const dd = chonDinhDang((m) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m));
     const canvas = d.ve.domElement as HTMLCanvasElement & { captureStream?: (fps: number) => MediaStream };
     if (!dd || !canvas.captureStream) { d.bao(t('Trình duyệt này chưa ghi được phim.')); return; }
-    if (dc === 'dolly' && diem.length < 2) { d.bao(t('Cần ít nhất 2 điểm khoá.')); return; }
+    if (dc === 'dolly' && diem.length < 2) { d.bao(t('Cần ít nhất 2 điểm khóa.')); return; }
     const luong = canvas.captureStream(30);
     for (const tr of d.luongAm()?.getAudioTracks() ?? []) luong.addTrack(tr);
     khucRam = []; viet = null; tepOpfs = null;
@@ -127,7 +127,7 @@ export const moQuayPhim = (d: PhuThuocPhim) => {
       let blob: Blob;
       if (viet && tepOpfs) { await viet.close(); blob = await tepOpfs.getFile(); } else blob = new Blob(khucRam, { type: dd.mime });
       const ten = `nui-cam-3d-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${dd.duoi}`;
-      // Phim rỗng (bộ mã hoá của trình duyệt không chạy - đo được ở Chromium không đầu): báo rõ, KHÔNG đưa tệp 0 byte cho người dùng.
+      // Phim rỗng (bộ mã hóa của trình duyệt không chạy - đo được ở Chromium không đầu): báo rõ, KHÔNG đưa tệp 0 byte cho người dùng.
       if (!blob.size) { trangThai.textContent = t('Trình duyệt này chưa ghi được phim.'); nutGhi.textContent = t('Quay lại'); ketQua = null; return; }
       ketQua = { blob: new Blob([blob], { type: dd.mime.split(';')[0] }), ten };
       xem.src = URL.createObjectURL(ketQua.blob); xem.hidden = false; hangLuu.hidden = false;

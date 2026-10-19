@@ -16,8 +16,8 @@ const daNap = new Map<string, Promise<GLTF | null>>();
 
 /**
  * Hình học của một lưới trong HỆ THẾ GIỚI, mọi thuộc tính ở dạng Float32. Tệp phát hành đã LƯỢNG TỬ HOÁ (KHR_mesh_quantization:
- * toạ độ là số nguyên 16 bit chuẩn hoá + phép co giãn ở nút): `applyMatrix4` thẳng lên mảng nguyên ghi số thực vào mảng số nguyên
- * -> toạ độ rác -> Rapier bẫy "unreachable" lúc dựng vật cản (lỗi đã gặp ở Phase R2-R3). Đổi về Float32 trước (getX giải chuẩn hoá).
+ * tọa độ là số nguyên 16 bit chuẩn hóa + phép co giãn ở nút): `applyMatrix4` thẳng lên mảng nguyên ghi số thực vào mảng số nguyên
+ * -> tọa độ rác -> Rapier bẫy "unreachable" lúc dựng vật cản (lỗi đã gặp ở Phase R2-R3). Đổi về Float32 trước (getX giải chuẩn hóa).
  */
 export const hinhTheGioi = (luoi: THREE.Mesh): THREE.BufferGeometry => {
   const g = luoi.geometry.clone();

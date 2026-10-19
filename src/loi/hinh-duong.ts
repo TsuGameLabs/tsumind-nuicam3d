@@ -365,14 +365,14 @@ export const dungHinhDuong = (ds: readonly DuongVao[], caoTai: (x: number, z: nu
       tg(mat, [n.x, y, n.z], [n.x + Math.cos(g1) * n.r, y, n.z + Math.sin(g1) * n.r], [n.x + Math.cos(g0) * n.r, y, n.z + Math.sin(g0) * n.r], mauN);
     }
   }
-  // MỌI tam giác của mặt đi quay pháp tuyến LÊN (mặt đứng: ra ngoài tuỳ ý). Vật lý bật FIX_INTERNAL_EDGES - cờ đó coi lưới là CÓ
+  // MỌI tam giác của mặt đi quay pháp tuyến LÊN (mặt đứng: ra ngoài tùy ý). Vật lý bật FIX_INTERNAL_EDGES - cờ đó coi lưới là CÓ
   // HƯỚNG; tam giác úp ngược bị coi như trần nhà và bộ điều khiển nhân vật không bao giờ báo "đứng đất" (đo 15/10/2026).
   datHuongLen(mat.vt);
   return { mat, vach, cong, soDo: { soMatCat, soMatCatGoc, soNut: dsNut.length, taLuyCaoNhat, keCaoNhat, congDem, vachDaMet, kheDem } };
 };
 
 /**
- * TUYẾN NGẮN NHẤT trên mạng đường (Dijkstra trên các đỉnh gốc dùng chung) từ đường gần điểm `den` nhất tới đường thoả `tu`.
+ * TUYẾN NGẮN NHẤT trên mạng đường (Dijkstra trên các đỉnh gốc dùng chung) từ đường gần điểm `den` nhất tới đường thỏa `tu`.
  * Dùng để tìm "Đường lên Núi Cấm - Chùa Vạn Linh": OpenStreetMap không đặt tên tuyến này - nó là chuỗi đường không tên nối Đường
  * tỉnh 948 lên chùa (đo 14/10: 6 đoạn, 5,5 km). Trả chỉ số các đường thuộc tuyến.
  */

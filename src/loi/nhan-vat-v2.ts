@@ -3,7 +3,7 @@
  *
  * Mở rộng `CauHinhNhanVat` (v1) mà KHÔNG làm vỡ thứ đang chạy: các trường cũ giữ nguyên, `trangPhuc` vẫn là "bộ" mặc định; các
  * SLOT mới (áo / quần / giày dép) có giá trị `theo-bo` = vẽ như bộ cũ cho tới khi Phase B3 dựng lưới mới. Đồ TOÀN THÂN (áo dài,
- * Khmer, đồng phục) khoá áo + quần. Kiểu tóc theo GIỚI. Biểu cảm + thanh trượt khuôn mặt (Phase B2 dựng shape key tương ứng).
+ * Khmer, đồng phục) khóa áo + quần. Kiểu tóc theo GIỚI. Biểu cảm + thanh trượt khuôn mặt (Phase B2 dựng shape key tương ứng).
  * Lưu trên thiết bị; mã chia sẻ `NC2.<base64url>.<kiểm>` để gửi nhân vật cho người khác.
  */
 import { KHOA_NHAN_VAT, MAC_DINH, chuanHoa, type CauHinhNhanVat, type GioiTinh, type KieuToc, type TrangPhuc } from './nhan-vat';
@@ -48,7 +48,7 @@ export const TOC_THEO_GIOI: Record<GioiTinh, KieuToc[]> = {
   nam: ['ngan', 'cat-cao', 'ngan-2', 'bui', 'xoan', 'duoi-ngua', 'troc'],
   nu: ['dai', 'bui', 'duoi-ngua', 'tet', 'bob-dai', 'ngan', 'cat-cao', 'xoan'],
 };
-/** Bộ trang phục TOÀN THÂN: khoá slot áo + quần (giày vẫn đổi được). */
+/** Bộ trang phục TOÀN THÂN: khóa slot áo + quần (giày vẫn đổi được). */
 export const BO_TOAN_THAN: TrangPhuc[] = ['ao-dai', 'khmer', 'cskv'];
 
 export interface HoSoV2 extends CauHinhNhanVat {
@@ -81,7 +81,7 @@ export const chuanHoaMat = (x: unknown): KhuonMat => {
 };
 
 /**
- * Chuẩn hoá hồ sơ bất kỳ (v1 đã lưu, v2, dữ liệu hỏng, mã chia sẻ) về v2 hợp lệ. Hồ sơ v1 DI TRÚ: mọi slot = `theo-bo` (vẽ y như cũ),
+ * Chuẩn hóa hồ sơ bất kỳ (v1 đã lưu, v2, dữ liệu hỏng, mã chia sẻ) về v2 hợp lệ. Hồ sơ v1 DI TRÚ: mọi slot = `theo-bo` (vẽ y như cũ),
  * mặt gốc, biểu cảm bình thường. Bộ toàn thân thì áo + quần bị ép về `theo-bo`.
  */
 export const chuanHoaV2 = (tho: unknown): HoSoV2 => {
@@ -105,7 +105,7 @@ export const chuanHoaV2 = (tho: unknown): HoSoV2 => {
 
 export const MAC_DINH_V2: HoSoV2 = chuanHoaV2(MAC_DINH);
 
-/** Slot nào đang khoá (đồ toàn thân) - giao diện làm mờ ô chọn tương ứng. */
+/** Slot nào đang khóa (đồ toàn thân) - giao diện làm mờ ô chọn tương ứng. */
 export const slotKhoa = (h: Pick<HoSoV2, 'trangPhuc'>): { ao: boolean; quan: boolean } => {
   const k = BO_TOAN_THAN.includes(h.trangPhuc);
   return { ao: k, quan: k };
@@ -133,7 +133,7 @@ export const docMaChiaSe = (ma: string): HoSoV2 | null => {
   try { return chuanHoaV2(JSON.parse(tuB64(m[1]))); } catch { return null; }
 };
 
-/** Đọc hồ sơ đã lưu (cùng khoá với v1 - hồ sơ v1 tự di trú). `null` = chưa từng tạo. */
+/** Đọc hồ sơ đã lưu (cùng khóa với v1 - hồ sơ v1 tự di trú). `null` = chưa từng tạo. */
 export const docHoSo = (kho: Pick<Storage, 'getItem'> | null): HoSoV2 | null => {
   try { const tho = kho?.getItem(KHOA_NHAN_VAT); return tho ? chuanHoaV2(JSON.parse(tho)) : null; } catch { return null; }
 };

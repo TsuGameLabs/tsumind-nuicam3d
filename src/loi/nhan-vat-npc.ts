@@ -38,5 +38,5 @@ export const hoSoNpc = (i: number, k: number): HoSoV2 => {
   });
 };
 
-/** Ngân sách tam giác MỘT nhân vật thật theo mức đồ hoạ (kế hoạch B5). Mức Thấp không có người qua lại - trần áp cho người chơi. */
+/** Ngân sách tam giác MỘT nhân vật thật theo mức đồ họa (kế hoạch B5). Mức Thấp không có người qua lại - trần áp cho người chơi. */
 export const TRAN_TAM_GIAC_NV = { thap: 15000, vua: 25000, cao: 40000 } as const;

@@ -23,7 +23,7 @@ export const THAN_THAI: Record<BieuCam, [number, number]> = {
 };
 const MA_HOA_VAN: Record<HoaVan, number> = { tron: 0, soc: 1, caro: 2, 'ke-o': 3, 'cham-bi': 4, hoa: 5, ran: 6 };
 /**
- * HOA VĂN VẢI (đợt 4 Phase B3): vẽ theo toạ độ TƯ THẾ NGHỈ của đỉnh (`position` trước khi có xương) - họa tiết dính vào vải khi
+ * HOA VĂN VẢI (đợt 4 Phase B3): vẽ theo tọa độ TƯ THẾ NGHỈ của đỉnh (`position` trước khi có xương) - họa tiết dính vào vải khi
  * nhân vật cử động, không trôi. Màu phụ = màu chính pha trắng (hoặc sẫm với rằn). Đơn vị: mét của mô hình.
  */
 /** Lưới mũ / nón co theo đầu + kiểu tóc (đợt 4 Phase B4). */
@@ -76,7 +76,7 @@ export const ganHoaVan = (vl: THREE.MeshStandardMaterial, kieu: HoaVan): void =>
   vl.customProgramCacheKey = () => `hoa-van-${ma}`;
 };
 
-/** Trọng số các khoá hình từ hồ sơ: kênh dương -> khoá `+`, âm -> khoá `-`; biểu cảm -> khoá `bc-...`. THUẦN. */
+/** Trọng số các khóa hình từ hồ sơ: kênh dương -> khóa `+`, âm -> khóa `-`; biểu cảm -> khóa `bc-...`. THUẦN. */
 export const trongSoKhoa = (h: Partial<Pick<HoSoV2, 'mat' | 'bieuCam'>>): Record<string, number> => {
   const ra: Record<string, number> = {};
   for (const k of KENH_MAT) { const v = h.mat?.[k] ?? 0; if (v > 0) ra[`mat-${k}+`] = v; else if (v < 0) ra[`mat-${k}-`] = -v; }
@@ -91,7 +91,7 @@ import { LUOI_DONG, MAU_AO_CSKV, MAU_AO_KHMER, MAU_PHU_KIEN, laLuoiDau, luoiHien
 
 /**
  * Đổi mỗi khi tên lưới / hoạt ảnh trong tệp nhân vật đổi. Bộ đệm ngoại tuyến (`public/sw.js`) trả bản CŨ của `/models/*` ngay rồi mới
- * tải bản mới cho lần sau: mã mới gặp tệp cũ thì gọi tên lưới không tồn tại (áo dài không có thân áo). Tham số này đổi khoá bộ đệm.
+ * tải bản mới cho lần sau: mã mới gặp tệp cũ thì gọi tên lưới không tồn tại (áo dài không có thân áo). Tham số này đổi khóa bộ đệm.
  */
 // Đổi khi lưới / hoạt ảnh trong tệp nhân vật đổi (sw.js trả bản cũ của /models/* trước). d3p4: dáng gọn, nón cối, ba lô mới, tay nắm.
 export const PHIEN_BAN_NHAN_VAT = 'd3p4';
@@ -122,7 +122,7 @@ export const napHinh = async (duong: string): Promise<THREE.BufferGeometry | nul
 };
 
 /**
- * Tư thế NGỒI XE (Phase 4): toạ độ THẾ GIỚI của yên (đặt xương chậu vào đó), hai tay nắm và hai chỗ để chân; `truoc` / `trai` là
+ * Tư thế NGỒI XE (Phase 4): tọa độ THẾ GIỚI của yên (đặt xương chậu vào đó), hai tay nắm và hai chỗ để chân; `truoc` / `trai` là
  * hướng đầu xe và bên trái xe (đơn vị) để chọn phía khuỷu tay, đầu gối chĩa ra. Thiếu `tay` / `chan` thì giữ tư thế của hoạt ảnh.
  */
 export interface TuTheNgoi {
@@ -223,7 +223,7 @@ export const napBoNhanVat = (): BoNhanVat => {
         else if (ten === 'long-may') vl.color.set(MAU_TOC[Math.min(c.mauToc, 2)] ?? MAU_TOC[0]).multiplyScalar(1.6);
         else if (ten.startsWith('quan') && v2.quan && v2.quan !== 'theo-bo') vl.color.set(MAU_AO[v2.mauQuan ?? 7] ?? MAU_AO[7]);
         else if (ten === 'quan' || ten === 'quan-rong') vl.color.set(mauQuan(c.trangPhuc));
-        // Dép / guốc: giày MPFB tô màu da, BỎ ảnh chất liệu (nhân màu lên ảnh giày vẫn ra giày xám + tất trắng) = bàn chân trần (mặt nạ giày đã xoá bàn chân của thân); giày v2 khác thì đổi màu giày.
+        // Dép / guốc: giày MPFB tô màu da, BỎ ảnh chất liệu (nhân màu lên ảnh giày vẫn ra giày xám + tất trắng) = bàn chân trần (mặt nạ giày đã xóa bàn chân của thân); giày v2 khác thì đổi màu giày.
         else if (ten === 'giay' && v2.giay && v2.giay !== 'theo-bo') { if (GIAY_LUOI[v2.giay].chanTran) { vl.map = null; vl.normalMap = null; vl.color.set(MAU_DA[c.da] ?? MAU_DA[1]).multiplyScalar(0.36); vl.roughness = 0.8; vl.metalness = 0; vl.needsUpdate = true; } else vl.color.set(MAU_AO[v2.mauGiay ?? 7] ?? MAU_AO[7]); }
         else if (ten === 'xa-rong') vl.color.set(mauXaRong(mauChinh));
         else if (ten.startsWith('ao-')) vl.color.set(mauAo);
@@ -275,7 +275,7 @@ export const napBoNhanVat = (): BoNhanVat => {
       const uMoThan = { value: 1 };
       let chiTayDang = false;
       for (const ds of theoTen.values()) for (const m of ds) if ((m as THREE.SkinnedMesh).isSkinnedMesh && rieng.includes(m.material as THREE.Material)) ganChiTay(m as THREE.SkinnedMesh, uChiTay, uMoThan);
-      // Khuôn mặt + biểu cảm (đợt 4 Phase B2): khoá hình trên thân, lông mày, lông mi cùng một trọng số theo TÊN khoá.
+      // Khuôn mặt + biểu cảm (đợt 4 Phase B2): khóa hình trên thân, lông mày, lông mi cùng một trọng số theo TÊN khóa.
       const tsKhoa = trongSoKhoa(c as Partial<HoSoV2>);
       const coKhoa: THREE.Mesh[] = [];
       canh.traverse((o) => {
@@ -390,7 +390,7 @@ export const napBoNhanVat = (): BoNhanVat => {
           for (const x of [lung, co, ...TAY.trai, ...TAY.phai, ...CHAN.trai, ...CHAN.phai]) if (x) daChinh.push([x, x.quaternion.clone()]);
           // Xương chậu vào yên: dời CẢ nhóm (vị trí nhóm được nơi gọi đặt lại mỗi khung hình nên không cộng dồn).
           // ⚠️ Đo vị trí xương chậu TRƯỚC rồi mới dời: viết gộp `position.add(yen).sub(chau.getWorldPosition())` thì vế đo chạy SAU
-          // khi vị trí đã cộng `yen` (getWorldPosition tự cập nhật ma trận) - nhân vật văng về gốc toạ độ của cảnh.
+          // khi vị trí đã cộng `yen` (getWorldPosition tự cập nhật ma trận) - nhân vật văng về gốc tọa độ của cảnh.
           chau.getWorldPosition(vChau);
           nhom.position.add(ngoi.yen).sub(vChau);
           nhom.updateMatrixWorld(true);

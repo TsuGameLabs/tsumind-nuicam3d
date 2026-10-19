@@ -1,6 +1,6 @@
 /**
  * PHÉP THỬ TRÌNH DUYỆT - Phase 2 đợt 13/10/2026: cơ quan, đơn vị từ `/cms/ban-do` trên bản đồ 3D. Cách chạy: đầu `chung.mjs`.
- * Dữ liệu máy chủ là tệp `ban-do-3d-public-phase-2.json`: địa danh thật 13/10 + tám đơn vị (tên và toạ độ công khai; người và số
+ * Dữ liệu máy chủ là tệp `ban-do-3d-public-phase-2.json`: địa danh thật 13/10 + tám đơn vị (tên và tọa độ công khai; người và số
  * điện thoại trong tệp là GIẢ). Chỉ Trạm Y tế được "bật" số điện thoại + danh bạ - các đơn vị khác phải không có liên lạc nào.
  */
 import { ANH, chay, doLai, duLieu, kiem, moi, sanSang } from './chung.mjs';
@@ -30,7 +30,7 @@ await chay({
     const dem = (k) => ds.filter((x) => x.includes(k)).length;
     kiem(dem('UBND') === 1 && dem('Công an xã') === 1 && dem('Trạm Y tế') === 1 && dem('Ban Chỉ huy quân sự') === 1 && dem('Ban ấp An Hòa') === 1,
       'danh sách dịch chuyển: mỗi cơ quan MỘT dòng (không còn dòng nhập tay trùng)', `UBND ${dem('UBND')}, công an ${dem('Công an xã')}, y tế ${dem('Trạm Y tế')}`);
-    kiem(dem('Ban Xây dựng Đảng') === 0 && dem('Văn phòng HĐND') === 0, 'đơn vị chung toà nhà gộp vào điểm trụ sở');
+    kiem(dem('Ban Xây dựng Đảng') === 0 && dem('Văn phòng HĐND') === 0, 'đơn vị chung tòa nhà gộp vào điểm trụ sở');
     kiem(dem('Chợ An Hảo') === 1 && dem('Tượng Phật Di Lặc') === 1, 'địa danh du lịch và dòng nhập tay không trùng đơn vị vẫn còn');
     kiem(ds.some((x) => x.includes('Công an xã · Công an')) && ds.some((x) => x.includes('Trạm Y tế · Cơ sở y tế')) && ds.some((x) => x.includes('Trường TH và THCS Núi Cấm · Trường học')), 'loại địa danh mới hiện đúng nhãn');
 

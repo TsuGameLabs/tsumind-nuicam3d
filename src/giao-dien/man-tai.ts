@@ -27,6 +27,16 @@ export const chuKySong = (n: number): number => Math.max(0, n - 1) * BUOC_SONG +
 /** Số hiện ở bước kế: tăng đúng 1 về phía `that` (không bao giờ vượt, không lùi). THUẦN. */
 export const buocHien = (dangHien: number, that: number): number => (dangHien < that ? dangHien + 1 : dangHien);
 
+/**
+ * Đợt 9 Q1 (Z32): NỀN MÀN TẢI là ảnh kết xuất từ chính trò chơi (`src/anh/nen-tai/*.webp`, chụp bằng `tools/thu/chup-nen.mjs`),
+ * xoay vòng mỗi `DOI_NEN` ms, mờ chồng. Ảnh đầu chọn theo phút hiện tại (mỗi lần vào thấy cảnh khác). Ảnh chỉ hiện khi đã TẢI XONG
+ * (không chớp nền trống); máy giảm chuyển động thì đứng một ảnh. THUẦN: `nenDau`, `nenKe`.
+ */
+export const DOI_NEN = 6000;
+export const nenDau = (n: number, phut: number): number => (n > 0 ? ((Math.floor(phut) % n) + n) % n : -1);
+export const nenKe = (i: number, n: number): number => (n > 0 ? (i + 1) % n : -1);
+const ANH_NEN: string[] = Object.values(import.meta.glob<string>('../anh/nen-tai/*.webp', { eager: true, query: '?url', import: 'default' }));
+
 export interface ManTai {
   /** Các câu luân phiên của giai đoạn hiện tại. */
   chu: (cau: string[]) => void;
@@ -44,6 +54,27 @@ export const taoManTai = (goc: HTMLElement, kt: KichThuoc, tong: number): ManTai
   const thanh = goc.querySelector<HTMLElement>('#tai-thanh') as HTMLElement;
   const ruot = goc.querySelector<HTMLElement>('#tai-ruot') as HTMLElement;
   const so = goc.querySelector<HTMLElement>('#tai-pt') as HTMLElement;
+  // Hai lớp nền chồng nhau: lớp mới tải xong thì hiện lên, lớp cũ mờ đi.
+  const lopNen = [0, 1].map(() => { const l = document.createElement('div'); l.className = 'tai-nen'; l.setAttribute('aria-hidden', 'true'); goc.prepend(l); return l; });
+  let nenDang = nenDau(ANH_NEN.length, Date.now() / 60000);
+  let lopDang = 0;
+  let henNen = 0;
+  const hienNen = (i: number) => {
+    if (i < 0) return;
+    const anh = new Image();
+    anh.decoding = 'async';
+    anh.onload = () => {
+      if (goc.hidden) return;
+      const moi = lopNen[lopDang ^ 1];
+      moi.style.backgroundImage = `url("${ANH_NEN[i]}")`;
+      moi.classList.remove('hien');
+      void moi.offsetWidth;
+      moi.classList.add('hien');
+      lopNen[lopDang].classList.remove('hien');
+      lopDang ^= 1;
+    };
+    anh.src = ANH_NEN[i];
+  };
   let cau: string[] = [];
   let luot = 0;
   let dem = 0;
@@ -88,6 +119,8 @@ export const taoManTai = (goc: HTMLElement, kt: KichThuoc, tong: number): ManTai
     if (moi !== hien) { hien = moi; veThanh(); }
   }, 12);
   veThanh();
+  hienNen(nenDang);
+  if (ANH_NEN.length > 1 && !giam) henNen = window.setInterval(() => { nenDang = nenKe(nenDang, ANH_NEN.length); hienNen(nenDang); }, DOI_NEN);
 
   const fetchGoc = window.fetch;
   window.fetch = async (vao: RequestInfo | URL, tc?: RequestInit): Promise<Response> => {
@@ -128,6 +161,7 @@ export const taoManTai = (goc: HTMLElement, kt: KichThuoc, tong: number): ManTai
         window.clearInterval(cho);
         window.clearInterval(nhip);
         window.clearTimeout(henCau);
+        window.clearInterval(henNen);
         hien = 100;
         veThanh();
         goc.classList.add('xong');

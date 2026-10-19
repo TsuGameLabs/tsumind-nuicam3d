@@ -57,7 +57,7 @@ export const noiDungTroChoi = (tho: unknown): { cskv: string[] | null; cauMau: s
   return { cskv: ds(trong?.cskv), cauMau: ds(trong?.cauMau) };
 };
 
-/** Hai đơn vị cách nhau dưới ngần này mét là CÙNG một toà nhà: gộp thành một điểm, liệt kê các đơn vị trong bảng thông tin. */
+/** Hai đơn vị cách nhau dưới ngần này mét là CÙNG một tòa nhà: gộp thành một điểm, liệt kê các đơn vị trong bảng thông tin. */
 export const BAN_KINH_GOP = 30;
 /** Địa danh nhập tay nằm trong tầm này của một đơn vị VÀ trùng tên thì nhường cho đơn vị (dữ liệu `/cms/ban-do` là nguồn chính). */
 export const BAN_KINH_TRUNG = 400;
@@ -71,7 +71,7 @@ export const trungTen = (a: string, b: string): boolean => {
 };
 
 /**
- * CƠ QUAN, ĐƠN VỊ từ `/cms/ban-do` thành điểm của cảnh. Các đơn vị chung toà nhà (cách nhau dưới `BAN_KINH_GOP`) gộp một điểm
+ * CƠ QUAN, ĐƠN VỊ từ `/cms/ban-do` thành điểm của cảnh. Các đơn vị chung tòa nhà (cách nhau dưới `BAN_KINH_GOP`) gộp một điểm
  * mang tên đơn vị đứng đầu theo thứ tự máy chủ; bảng thông tin liệt kê đủ từng đơn vị.
  */
 export const donViTuMayChu = (tho: unknown[], nc: NguCanh): Poi[] => {
@@ -103,7 +103,7 @@ export const donViTuMayChu = (tho: unknown[], nc: NguCanh): Poi[] => {
 /**
  * Danh sách điểm của cảnh từ câu trả lời của máy chủ: địa danh du lịch + cơ quan, đơn vị. Địa danh trùng với một đơn vị (cùng
  * tên, gần nhau) bị BỎ ở đây - trước Phase 2 cán bộ đã nhập tay trụ sở, công an, trạm y tế... vào danh sách địa danh; nay các
- * điểm đó đến từ `/cms/ban-do`, hiện cả hai là hai cột mốc chồng nhau. Không xoá gì ở máy chủ.
+ * điểm đó đến từ `/cms/ban-do`, hiện cả hai là hai cột mốc chồng nhau. Không xóa gì ở máy chủ.
  */
 export const tuMayChu = (tho: unknown, nc: NguCanh): Poi[] => {
   const vo = bocVo(tho);

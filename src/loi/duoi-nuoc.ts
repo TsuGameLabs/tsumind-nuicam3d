@@ -1,10 +1,10 @@
 /**
  * DƯỚI NƯỚC + RÁC (đợt 3 ngày 14/10/2026, Phase 8) - phần THUẦN.
- *  - Cá: các LOÀI cá nước ngọt quen ở An Giang. Mỗi hồ một đàn hỗn hợp; Hồ Thuỷ Liêm (đỉnh núi) chủ yếu CÁ CHÉP to nhỏ khác nhau.
+ *  - Cá: các LOÀI cá nước ngọt quen ở An Giang. Mỗi hồ một đàn hỗn hợp; Hồ Thủy Liêm (đỉnh núi) chủ yếu CÁ CHÉP to nhỏ khác nhau.
  *    Cá lóc đi thành ĐÀN: một con mẹ dẫn, đàn cá con bơi bám sau.
  *  - Đá đáy: rải trong đa giác hồ, cỡ 0,3-1,8 m.
  *  - Rác: giấy, bọc ni lông, lon rải thưa trên đất; thùng rác đặt dọc mép ngoài vỉa hè mỗi `CACH_THUNG` mét.
- * Tất định theo toạ độ / chỉ số.
+ * Tất định theo tọa độ / chỉ số.
  */
 export type LoaiCa = 'chep' | 'ro-phi' | 'loc' | 'loc-con' | 'tra' | 'me';
 export const CA: Record<LoaiCa, { ten: string; dai: [number, number]; mau: string; soc?: string; toc: number }> = {
@@ -39,7 +39,7 @@ export const dienTich = (vong: ReadonlyArray<readonly [number, number]>): number
 
 export interface Ca { loai: LoaiCa; dai: number; /** Chỉ số con đầu đàn (cá lóc con bám theo mẹ) hoặc -1. */ theo: number; pha: number }
 /**
- * Đàn cá của một hồ: số cá theo diện tích (tối đa `toiDa`). `thuyLiem` = Hồ Thuỷ Liêm: 85% cá chép, cỡ trải rộng. THUẦN.
+ * Đàn cá của một hồ: số cá theo diện tích (tối đa `toiDa`). `thuyLiem` = Hồ Thủy Liêm: 85% cá chép, cỡ trải rộng. THUẦN.
  */
 export const dungDanCa = (ma: number, dienTichHo: number, thuyLiem: boolean, toiDa = 70): Ca[] => {
   const so = Math.min(toiDa, Math.max(6, Math.round(Math.sqrt(dienTichHo) * (thuyLiem ? 0.9 : 0.35))));

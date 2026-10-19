@@ -37,7 +37,7 @@ const BO: Record<TrangPhuc, string[]> = {
   'ao-dai': ['ao-dai', 'quan-rong'],
   // Khmer giản lược: áo tay dài + xà rông (thay quần - để quần bên dưới thì ống quần thò ra và thúc qua vải khi bước) + khăn krama.
   khmer: ['ao-dai-tay', 'xa-rong', 'khan-krama'],
-  // Cảnh sát khu vực (chỉ nhân vật tự động): áo + quần đồng phục, cấp hiệu Đại uý + thắt lưng, bảng tên "CSKV", mũ kê-pi.
+  // Cảnh sát khu vực (chỉ nhân vật tự động): áo + quần đồng phục, cấp hiệu Đại úy + thắt lưng, bảng tên "CSKV", mũ kê-pi.
   cskv: ['ao-dai-tay', 'quan', 'cskv-phu-hieu', 'cskv-bang-ten', 'mu-kepi'],
 };
 const MU: Record<Exclude<Mu, 'khong'>, string> = { 'non-la': 'non-la', 'non-coi': 'non-coi', 'luoi-trai': 'mu-luoi-trai', 'tai-beo': 'mu-tai-beo', 'bao-hiem': 'mu-bao-hiem' };
@@ -63,7 +63,7 @@ export const QUAN_LUOI: Record<Exclude<Quan, 'theo-bo'>, string[]> = {
   dai: ['quan'], tay: ['quan'], 'the-thao': ['quan'], 'ong-loe': ['quan-rong'], lung: ['quan-lung'], dui: ['quan-dui'], boi: ['quan-boi'],
   'chan-vay': ['xa-rong'], vay: ['xa-rong'],
 };
-/** Dép / guốc: đế + quai riêng; giày MPFB vẫn hiện nhưng tô MÀU DA (bàn chân trần - mặt nạ giày đã xoá lưới bàn chân của thân). */
+/** Dép / guốc: đế + quai riêng; giày MPFB vẫn hiện nhưng tô MÀU DA (bàn chân trần - mặt nạ giày đã xóa lưới bàn chân của thân). */
 export const GIAY_LUOI: Record<Exclude<Giay, 'theo-bo'>, { de?: string; chanTran: boolean }> = {
   'the-thao': { chanTran: false }, 'giay-da': { chanTran: false }, 'dep-to-ong': { de: 'de-dep', chanTran: true },
   'dep-lao': { de: 'de-dep', chanTran: true }, sandal: { de: 'de-dep', chanTran: true }, guoc: { de: 'de-guoc', chanTran: true },
@@ -90,7 +90,7 @@ export const luoiHien = (c: Pick<CauHinhNhanVat, 'toc' | 'trangPhuc'> & Partial<
 
 /** Quần: jean xanh đậm (du khách), kaki (trekking), đen (bà ba), trắng (áo dài). */
 export const mauQuan = (t: TrangPhuc): string => ({ 'du-khach': '#2b3a55', trekking: '#6b5b3e', 'ao-ba-ba': '#16161a', 'ao-dai': '#f4f4f5', khmer: '#5b2a2a', cskv: '#5d6440' }[t]);
-/** Áo đồng phục Cảnh sát khu vực (màu cỏ úa nhạt - minh hoạ). */
+/** Áo đồng phục Cảnh sát khu vực (màu cỏ úa nhạt - minh họa). */
 export const MAU_AO_CSKV = '#a7ad78';
 /** Màu cố định của phụ kiện không theo màu trang phục. */
 export const MAU_PHU_KIEN: Record<string, string> = { 'mu-luoi-trai': '#22324f', 'khau-trang': '#cfe6f2' };

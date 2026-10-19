@@ -1,5 +1,5 @@
 /**
- * HÌNH HỌC ĐƯỜNG cho World Editor (đợt 7) - THUẦN. Toạ độ cảnh (x đông, z nam), mét. Pháp tuyến PHẢI của chiều đi = (-tz, tx) - cùng
+ * HÌNH HỌC ĐƯỜNG cho World Editor (đợt 7) - THUẦN. Tọa độ cảnh (x đông, z nam), mét. Pháp tuyến PHẢI của chiều đi = (-tz, tx) - cùng
  * quy ước với `hinh-duong.ts` (giao thông đi bên PHẢI: làn bên phải cùng chiều thứ tự điểm).
  */
 export type Diem = [number, number];

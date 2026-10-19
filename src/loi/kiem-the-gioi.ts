@@ -1,7 +1,7 @@
 /**
  * HÌNH HỌC + KIỂM LỖI cho World Editor (đợt 6, P2) - THUẦN, không three.js / DOM. Studio gọi lúc vẽ (bám, vuông góc), lúc chọn (đo)
  * và trước khi xuất bản (bộ kiểm "Vấn đề" kiểu iD: lỗi CHẶN xuất bản, cảnh báo chỉ hỏi lại).
- * Toạ độ cảnh: mét, (x, z) - cùng hệ với dữ liệu nhà / đường.
+ * Tọa độ cảnh: mét, (x, z) - cùng hệ với dữ liệu nhà / đường.
  */
 import type { ThaoTac } from './the-gioi-patch';
 
@@ -111,7 +111,7 @@ export const vuongGoc = (vong: readonly Diem[], nguongDo = 25): Diem[] | null =>
     const canhNgang = h[truoc] === 'n' ? [p[truoc], p[i]] : [p[i], p[(i + 1) % n]];
     return [(canhDoc[0][0] + canhDoc[1][0]) / 2, (canhNgang[0][1] + canhNgang[1][1]) / 2];
   });
-  // Vòng thứ hai để các đỉnh dùng chung cạnh khớp nhau tuyệt đối (lần một mỗi đỉnh tính từ toạ độ CŨ của hàng xóm).
+  // Vòng thứ hai để các đỉnh dùng chung cạnh khớp nhau tuyệt đối (lần một mỗi đỉnh tính từ tọa độ CŨ của hàng xóm).
   const kq = ra.map((_, i): Diem => {
     const truoc = (i - 1 + n) % n;
     const doc = h[truoc] === 'd' ? [ra[truoc], ra[i]] : [ra[i], ra[(i + 1) % n]];
@@ -174,7 +174,7 @@ export const kiemTheGioi = (ds: readonly ThaoTac[], nc: NguCanhKiem): VanDe[] =>
   }
   for (const id of nc.boQua ?? []) {
     const t = ds.find((x) => x.id === id);
-    them('canh-bao', 'tro-mat', id, t && 'x' in t ? [t.x, t.z] : [0, 0], 'Thao tác trỏ vào đối tượng không còn trong dữ liệu (dữ liệu bản đồ đã dựng lại) - nên xoá.');
+    them('canh-bao', 'tro-mat', id, t && 'x' in t ? [t.x, t.z] : [0, 0], 'Thao tác trỏ vào đối tượng không còn trong dữ liệu (dữ liệu bản đồ đã dựng lại) - nên xóa.');
   }
   return ra;
 };

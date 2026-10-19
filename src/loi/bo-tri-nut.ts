@@ -69,6 +69,30 @@ export const kieuNut = (v: ViTriNut): Record<string, string> => ({
   transform: `translate(-50%, -50%) scale(${v.co.toFixed(2)})`, opacity: v.mo.toFixed(2),
 });
 
+/**
+ * ---- DẤU KHOÁ CHẠY TỰ ĐỘNG của cần điều khiển (đợt 9 Q1, Z16): người chơi chỉnh KHOẢNG CÁCH (bán kính cần, tính từ tâm cần) và CỠ dấu
+ * khóa - cỡ lớn thì vùng nhận khóa cũng rộng theo. Lưu riêng một khóa (hồ sơ vị trí nút giữ nguyên dạng cũ), chung hai hướng màn.
+ */
+export interface KhoaChay { kc: number; co: number }
+export const KHOA_KHOA_CHAY = 'ban-do-3d.khoa-chay';
+export const KHOA_CHAY_MAC_DINH: KhoaChay = { kc: 2.3, co: 1 };
+export const KC_KHOA_MIN = 1.6;
+export const KC_KHOA_MAX = 3.6;
+export const CO_KHOA_MIN = 0.7;
+export const CO_KHOA_MAX = 1.8;
+export const kepKhoaChay = (k: Partial<KhoaChay> | null | undefined): KhoaChay => ({
+  kc: kep(Number(k?.kc ?? KHOA_CHAY_MAC_DINH.kc), KC_KHOA_MIN, KC_KHOA_MAX),
+  co: kep(Number(k?.co ?? KHOA_CHAY_MAC_DINH.co), CO_KHOA_MIN, CO_KHOA_MAX),
+});
+export const docKhoaChay = (kho: Pick<Storage, 'getItem'> | null): KhoaChay => {
+  try { const raw = kho?.getItem(KHOA_KHOA_CHAY); return kepKhoaChay(raw ? (JSON.parse(raw) as Partial<KhoaChay>) : null); } catch { return { ...KHOA_CHAY_MAC_DINH }; }
+};
+export const luuKhoaChay = (kho: Pick<Storage, 'setItem' | 'removeItem'> | null, k: KhoaChay | null): void => {
+  try { if (k) kho?.setItem(KHOA_KHOA_CHAY, JSON.stringify(kepKhoaChay(k))); else kho?.removeItem(KHOA_KHOA_CHAY); } catch { /* bộ nhớ bị chặn */ }
+};
+/** Kéo dấu khóa dọc theo trục cần: `dy` px (âm = lên) trên cần bán kính `bk` px -> khoảng cách mới (bán kính). THUẦN. */
+export const keoKhoaChay = (k: KhoaChay, dy: number, bk: number): KhoaChay => kepKhoaChay({ ...k, kc: k.kc - dy / Math.max(1, bk) });
+
 // ---- Nút theo ngữ cảnh: hai nút tròn bên phải đổi nghĩa theo trạng thái người chơi.
 export type ViecNut = 'chay' | 'chay-nhanh' | 'nhay' | 'coi' | 'tha-du' | 'dap-dat' | 'den' | 'tang-toc';
 export const NHAN_VIEC: Record<ViecNut, string> = {
