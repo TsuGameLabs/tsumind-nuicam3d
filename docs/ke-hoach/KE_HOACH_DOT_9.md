@@ -56,6 +56,49 @@ mục 1 + mục 3 của tệp đó khi phase trỏ tới). Đợt 8 P1-P5 đã x
 | Z36 | Hộp "Xem chi tiết" có màu nền như các hộp khác. |
 | Z37 | Rà toàn bộ studio (`studio3d.xanuicam.vn`): giao diện / modal / nút / màu - vd `#noi-dung` các hộp "Câu nói của Cảnh sát khu vực", "Bảng câu mẫu (chat nhanh)" sai cỡ, màu thiếu chuyên nghiệp. |
 
+## 1b. Tài liệu yêu cầu kỹ thuật World Editor 19/10 (mã W)
+
+Nguồn: tệp người dùng thả ở gốc repo `20261019-Tài liệu yêu cầu kỹ thuật ... World Editor 3D.md` (331 dòng, KHÔNG commit - đã đưa vào
+`.gitignore`). Mã giữ theo tài liệu (TER-xx) hoặc W + mục. Đối chiếu với cái ĐÃ CÓ để không làm lại; cột "Phase" = nơi làm.
+
+| Mã | Yêu cầu (gọn) | Đã có | Phase |
+|---|---|---|---|
+| TER-01/02/03 | Cọ nâng / hạ / làm mịn / san phẳng (theo cao độ chọn hoặc điểm bấm đầu), falloff tuyến tính / mượt / hằng; cọ đồi, thung lũng, hố, cọ theo hình, áp lực bút (`PointerEvent.pressure`) | Nét địa hình tròn `do-cao` | Q14 |
+| TER-04/05 | Nhập heightmap PNG 16-bit / RAW / ASC / GeoTIFF (xem trước, khoảng cao, độ phân giải); xuất PNG 16-bit + world file | DEM dựng sẵn bằng `tools/geo` | Q14 |
+| TER-06 | Lớp vật liệu bề mặt (splat) >= 8 lớp bằng cọ, trộn theo dốc / cao độ | Ảnh vệ tinh + vùng | Q14 |
+| TER-07 | San nền tự động dưới nhà / đường / vùng | Mặt cắt đường phẳng + ta luy (đợt 3) | Q14 |
+| TER-08 | Địa hình theo ô (chunk) + LOD, sửa theo ô | Gói thế giới theo ô 256 m | Q14 |
+| TER-09 | Sông, hồ có mực nước chỉnh được, tự cắt theo địa hình | Hồ OSM (`dlNuoc.ho`) | Q11 |
+| TER-10 | Nền: vệ tinh / bản đồ / không nền, độ trong suốt, nguồn XYZ; sửa ảnh vệ tinh MỜ ở tầm trung (mipmap + anisotropic, mức zoom) | Nút Nền | Q17 |
+| W4.2-diem | Loại điểm có biểu tượng + thuộc tính tùy biến (lược đồ quản trị định nghĩa: tên, mô tả, ảnh, liên kết, nhãn); nhãn tránh chồng + gom cụm khi thu nhỏ | Địa danh / đơn vị | Q17 |
+| W4.2-duong | Loại tuyến: giao thông, SÔNG, ĐƯỜNG DÂY ĐIỆN, RANH GIỚI (mặt cắt + vật liệu riêng); Bezier / spline; ĐỘ DỐC từng đoạn + trung bình + chênh cao, cảnh báo vượt ngưỡng (cấu hình) | Bắt điểm đầu / đỉnh / cạnh / 15 độ, đo dài (đợt 7) | Q11 |
+| W4.2-bat | Bắt điểm giữa, giao điểm, vuông góc, trục X / Z, lưới - bật / tắt TỪNG loại; Alt tạm tắt | Một phần (đợt 7, Q9) | Q16 |
+| W4.2-vung | Lỗ trong vùng, kiểm tự cắt + chồng lấn; hợp / cắt / trừ / tách / gộp / đệm (buffer); vùng làm phẳng địa hình hoặc nơi rải cây | Vùng + diện tích / chu vi | Q17 |
+| W4.2-do | Công cụ đo: khoảng cách, diện tích, góc, cao độ, TIẾT DIỆN địa hình; m / km / ha | `doDac` trong bảng | Q17 |
+| W4.3-tv | Thư viện tài nguyên 5 nhóm (Nhà có biến thể, Thực vật, Phương tiện tĩnh / chạy theo tuyến, Đồ đường phố đặt đều theo tuyến, Mô hình người dùng theo thư mục / thẻ); tìm, lọc thẻ, KÉO THẢ vào khung 3D, ảnh xem trước, phiên bản tài nguyên, dung lượng + số lần dùng | Đặt mô hình (danh sách cố định) | Q12 |
+| W4.3-nhap | Nhập GLB / glTF, OBJ + MTL, FBX (đổi sang GLB NGAY TRONG TRÌNH DUYỆT - loader three.js, không máy chủ chuyển đổi), DAE (SketchUp xuất ra); quy trình kiểm -> chuẩn hoá (đơn vị, Y-up, pháp tuyến) -> tối ưu (Meshopt, ảnh WebP, LOD 3 mức, khối bao) -> lưu R2 + báo cáo trước / sau | - | Q12 |
+| W4.3-gizmo | Local / World, bám mặt (theo pháp tuyến), bước tỷ lệ; chọn kéo khung, theo loại / lớp, tất cả cùng loại; Ctrl+D, mảng thẳng / vòng, nhóm / rã nhóm, căn / phân bố đều; khóa / ẩn / cô lập; Inspector (vị trí, xoay, tỷ lệ, kích thước, vật liệu, lớp, thẻ, thuộc tính, nguồn: tệp gốc / người tạo / lúc) | W / E / R + bắt lưới (Q9) | Q16 |
+| W4.3-rai | Công cụ RẢI cây / đá theo cọ hoặc vùng: mật độ, xoay / tỷ lệ / biến thể ngẫu nhiên, dốc tối đa, cách tối thiểu, tránh đường + nhà; vẽ bằng instancing | Cây tự sinh | Q17 |
+| W4.3-xuat | Xuất GLB, GeoJSON, DXF (tuyến / vùng), ảnh PNG / JPG, PDF có tỷ lệ + chú giải | - | Q19 |
+| W4.3-gis | Nhập GeoJSON (P0), KML / GPX, Shapefile, DXF (lớp -> lớp bản đồ); 3DM qua `rhino3dm` (MIT, WASM, chỉ studio, nạp trễ); IFC chỉ xem qua `web-ifc` (P2) | - | Q19 |
+| W4.4-ui | Thanh trên thêm Cây, Phương tiện, Đo đạc; tooltip có phím; thanh tùy chọn theo công cụ; Outliner cây (nhóm loại / lớp / thư mục, kéo thả, ẩn / khóa, đổi tên tại chỗ, bấm = chọn + bay tới); bấm số thống kê để lọc; thu gọn bảng + nhớ bố cục | Bảng thống kê, kéo rộng (Q9) | Q16 |
+| W4.4-camera | Lưu / gọi góc nhìn (bookmark), chế độ đi bộ ngang tầm mắt, lưới bật / tắt; bảng LỚP (bật / tắt, trong suốt, thứ tự, khóa, nhóm) | 2D / 3D, la bàn, bản đồ nhỏ, thước | Q16 |
+| W4.4-phim | Bảng phím tắt cho ĐỔI phím (mặc định theo tài liệu nếu không đụng phím đang dùng); hướng dẫn nhanh người mới; chuỗi sẵn đa ngôn ngữ | Bảng Phím | Q16 |
+| W4.4-p2 | Đường bay camera keyframe + xuất video, giờ trong ngày / sương / bóng ở studio | Chế độ phim / ảnh trong trò chơi | Q19 |
+| W4.5-luu | Tự lưu nháp 30 giây + sau thay đổi lớn vào IndexedDB, ngoại tuyến rồi đồng bộ lại | Nháp localStorage | Q18 |
+| W4.5-pb | Mỗi lần xuất bản = phiên bản ĐÁNH SỐ (ghi chú, người, lúc); so sánh hai phiên bản theo đối tượng; KHÔI PHỤC (chỉ quản trị); nhật ký từng thay đổi (ai, khi nào, đối tượng, trước / sau); chặn xuất bản khi còn LỖI nghiêm trọng | Gói thế giới có lịch sử, gửi duyệt (Q9) | Q18 |
+| W4.5-rbac | Vai trò Người xem; Biên tập viên theo KHU VỰC / LỚP; kiểm quyền ở Worker mọi tuyến; xem nhật ký (quản trị: tất cả, biên tập: của mình) | Quản trị / xuất bản / biên tập (C3) | Q18 |
+| W4.5-tt | Nhiều người sửa cùng lúc: thấy con trỏ / đối tượng người khác chọn, KHÓA MỀM đối tượng đang sửa (Durable Object như `workers/phong`) | - | Q18 |
+| W6 | Hiệu năng studio: 10.000 đối tượng >= 60 FPS máy trung bình, 50.000 đối tượng / dự án, < 300 lượt vẽ, < 2 triệu tam giác, hiện địa hình thô <= 3 giây, phản hồi < 100 ms, không rò bộ nhớ sau 100 lần nạp / giải phóng; bảng bộ nhớ trên thanh trạng thái | FPS / tam giác / lượt vẽ (Q9) | Q15 (+ Q16 instancing) |
+| W7 | Sao lưu hằng ngày (cron Worker xuất D1 -> R2, giữ 30 bản) + quy trình khôi phục đã thử; giới hạn tốc độ tuyến studio; quét tệp tải lên (loại, cỡ) | Kiểm loại + cỡ logo (Q8) | Q18 |
+| W9 | Tài liệu bàn giao: kiến trúc + sơ đồ D1 (ERD) + luồng tương tác 3D + đặc tả API (OpenAPI) + định dạng gói thế giới; hướng dẫn người dùng tiếng Việt; triển khai / sao lưu / khôi phục; cách thêm công cụ / loại đối tượng; danh sách thư viện + giấy phép | `LICENSES.md`, `docs/HUONG_DAN_STUDIO_C3.md` | Q15 |
+
+KHÔNG làm (ghi lý do, đề xuất thay thế - mục 10 của tài liệu trả lời trong tài liệu kiến trúc Q15): PostgreSQL / PostGIS, Docker, máy chủ
+chuyển đổi, React / Vue (luật 0 đồng + stack hiện có: Cloudflare D1 / R2 / Workers / Pages, TypeScript thuần; D1 có chỉ mục theo ô thay
+cho GiST); DWG (không có bộ chuyển miễn phí hợp pháp - người dùng xuất DXF từ AutoCAD), SKP (SDK có ràng buộc giấy phép - xuất GLB / DAE
+từ SketchUp); Draco (dùng Meshopt, tài liệu cho phép "hoặc"); KTX2 (từng treo production 16/10 vì CSP - dùng WebP); Yjs / CRDT đầy đủ (khóa
+mềm theo đối tượng đủ cho vài biên tập viên của xã). Kiểm thử với người dùng thật (mục 8) và đào tạo / bảo hành (mục 9.5) - người dùng làm.
+
 ## 2. Gốc rễ / bẫy đã biết (bổ sung dần)
 
 | # | Nội dung |
@@ -78,11 +121,15 @@ mục 1 + mục 3 của tệp đó khi phase trỏ tới). Đợt 8 P1-P5 đã x
 | Q8 | ĐƠN VỊ + CỔNG = đợt 8 P7 (Y8, Y21 gán địa danh). | R2 bucket miễn phí. |
 | Q9 | STUDIO NỀN TẢNG = đợt 8 P8 + Z9 (màu / mờ theo trạng thái nháp - gửi duyệt - xuất bản) + Z37 (rà giao diện studio) + Z8 (chế độ 3D: bay tới, sửa đường / mô hình trong 3D). | Hệ thiết kế studio chung với trò chơi (token màu). |
 | Q10 | STUDIO ĐƯỜNG A = đợt 8 P11 (Y20, Y21, Y13 gạch vỉa hè) + Z3, Z4, Z5, Z6, Z7 (+ chuyển dữ liệu cũ), Z11, Z12 phía studio. | Thêm loại thao tác WorldPatch -> deploy Worker TRƯỚC Pages. Bê tông đúc: khe co giãn vẽ trong shader mặt đường theo quãng dọc tuyến. |
-| Q11 | STUDIO ĐƯỜNG B + HẠ TẦNG NƯỚC: Z1 (cầu sắt / bê tông tham số, cống, bờ đất, đường ruộng, rãnh, mương), Z2 (ổ gà, ổ voi, sụt lún, sạt lở - khoét lưới mặt đường + va chạm), Z10 (ruộng lúa không cây / mô hình + mực nước). | Cầu tự đặt khi đường cắt sông / mương (gặp Y13 của đợt 8 P12). |
-| Q12 | THƯ VIỆN TÀI NGUYÊN = đợt 8 P9 (Y9, Y12 thẻ phân loại, Y13 lớp dữ liệu). | |
-| Q13 | CÔNG TRÌNH THAM SỐ + CẦU THANG = đợt 8 P10. | Cầu thang đi được kiểm lại bằng bot Q3. |
-| Q14 | ĐỊA HÌNH + MẪU KIẾN TRÚC = đợt 8 P12. | |
-| Q15 | HOÀN THIỆN = đợt 8 P13 + đo 60 FPS máy trung bình, Lighthouse trang giới thiệu >= 85, tài liệu biên tập viên `docs/HUONG_DAN_STUDIO_DOT_9.md`, đóng đợt. | |
+| Q11 | STUDIO ĐƯỜNG B + HẠ TẦNG NƯỚC: Z1 (cầu sắt / bê tông tham số, cống, bờ đất, đường ruộng, rãnh, mương), Z2 (ổ gà, ổ voi, sụt lún, sạt lở - khoét lưới mặt đường + va chạm), Z10 (ruộng lúa không cây / mô hình + mực nước) + TER-09 (sông / hồ mực nước chỉnh được) + W4.2-duong (loại tuyến sông / dây điện / ranh giới, spline, độ dốc + cảnh báo). | Cầu tự đặt khi đường cắt sông / mương (gặp Y13 của đợt 8 P12). |
+| Q12 | THƯ VIỆN TÀI NGUYÊN = đợt 8 P9 (Y9, Y12 thẻ phân loại, Y13 lớp dữ liệu) + W4.3-tv + W4.3-nhap. | |
+| Q13 | CÔNG TRÌNH THAM SỐ + CẦU THANG = đợt 8 P10 + biến thể nhà của W4.3-tv (số tầng, kiểu mái, màu). | Cầu thang đi được kiểm lại bằng bot Q3. |
+| Q14 | ĐỊA HÌNH + MẪU KIẾN TRÚC = đợt 8 P12 + TER-01..08. | |
+| Q16 | STUDIO TƯƠNG TÁC (W4.2-bat, W4.3-gizmo, W4.4-ui, W4.4-camera, W4.4-phim) + phần P8 hoãn từ Q9 nếu Q12 chưa làm: Outliner, chế độ chọn, thanh trượt chung, bóng mờ bản gốc. | Mọi hành động qua `apLenh` (đã là command + hoàn tác); Outliner ảo hoá danh sách (hàng chục nghìn đối tượng). |
+| Q17 | BẢN ĐỒ NÂNG CAO (TER-10, W4.2-diem, W4.2-vung, W4.2-do, W4.3-rai). | Phép toán vùng: `polygon-clipping` (MIT) nạp trễ chỉ ở studio; rải cây = thao tác mới (deploy Worker trước). |
+| Q18 | DỮ LIỆU + QUYỀN (W4.5-luu, W4.5-pb, W4.5-rbac, W4.5-tt, W7). | Migration D1 mới (phiên bản đánh số, nhật ký thay đổi, phạm vi vai trò); khóa mềm qua Durable Object. |
+| Q19 | NHẬP / XUẤT CHUYÊN NGHIỆP (W4.3-xuat, W4.3-gis, W4.4-p2). | Thư viện đọc tệp nạp trễ chỉ trong studio, không vào gói trò chơi. |
+| Q15 | HOÀN THIỆN (CHẠY CUỐI, sau Q19) = đợt 8 P13 + W6 + W9 + đo 60 FPS máy trung bình, Lighthouse trang giới thiệu >= 85, tài liệu biên tập viên `docs/HUONG_DAN_STUDIO_DOT_9.md`, đóng đợt. | |
 
 ## 4. Tiến độ
 
