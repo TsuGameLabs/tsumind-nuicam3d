@@ -20,7 +20,7 @@ import type { ChiMucDuong } from './mat-duong';
 export type LoaiViPham = 'leo-via-he' | 'qua-toc-do' | 'nguoc-chieu' | 'sai-lan' | 'lan-lan' | 'vuot-au' | 'cham-toi-thieu';
 
 /** Tốc độ tối đa mặc định (km/h) theo cấp đường khi gói thế giới chưa đặt - mức của xe máy trong khu đông dân cư, làm tròn an toàn. */
-export const TOC_DO_MAC_DINH: Record<string, number> = { trunk: 60, primary: 60, secondary: 60, tertiary: 50, unclassified: 40, residential: 40, service: 30, track: 30 };
+export const TOC_DO_MAC_DINH: Record<string, number> = { motorway: 100, 'huong-lo': 50, trunk: 60, primary: 60, secondary: 60, tertiary: 50, unclassified: 40, residential: 40, service: 30, track: 30 };
 
 export const LO_DUNG = { viaHe: 1.5, tocDo: 2, nguocChieu: 2, nghi: 20, duTocDo: 5, saiLan: 4, lanLan: 3, vuotAu: 0.3, chamToiThieu: 5 } as const;
 

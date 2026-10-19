@@ -75,10 +75,11 @@ describe('Đợt 8 P1 - giao diện trò chơi', () => {
     expect(html).toContain('id="giam-hieu-ung"');
     expect(css).toContain('html.giam-hu *');
   });
-  it('studio: "Đất đỏ" đổi thành "Đường đất"', () => {
+  it('studio: nhãn mặt đường lấy từ bảng chung (đợt 9 Q10 Z6 thay P1: Đất đỏ và Đường đất cứng là hai mặt riêng)', () => {
     const st = readFileSync('src/studio/main.ts', 'utf8');
-    expect(st).toContain("'dat-do': 'Đường đất'");
-    expect(st).not.toContain('Đất đỏ');
+    expect(st).toContain('NHAN_MAT_DUONG');
+    const lm = readFileSync('src/loi/loai-mat.ts', 'utf8');
+    expect(lm).toContain("'dat-cung': 'Đường đất cứng'");
   });
   it('mọi chuỗi mới có bản dịch', () => {
     for (const k of ['Câu chào', 'Kiểu khung', 'Màu nền', 'Xem chi tiết', 'Hoa sen', 'Lam biển']) expect(TU_DIEN_EN[k]).toBeTruthy();

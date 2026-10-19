@@ -15,10 +15,18 @@
  *  6. GỘP MẶT CẮT: lấy mẫu 4 m rồi bỏ những mặt cắt thẳng hàng (lệch dưới 4 cm cao, 15 cm ngang) - đường thẳng phẳng còn vài mặt cắt.
  * Hướng: X đông, Z nam, Y lên. Pháp tuyến n = (-tz, tx) chỉ sang PHẢI của chiều đi theo thứ tự điểm.
  */
+import { coVachSon, kheCoGian, matCua, mauHienThi } from './loai-mat';
+import { dsVachTim, gachTai, MAU_GACH, type DoanGach, type VachKe } from './vach-gach';
 export interface DuongVao {
   cap: string; rong: number; ten: string | null; diem: Array<[number, number]>; viaHe?: number; nui?: boolean; ngoaiXa?: boolean;
   /** Đợt 7 (studio): bề ngang rãnh sát bó vỉa (m, mặc định 0,4), độ sâu rãnh (m, mặc định 1 cm), khoảng cách miệng cống (m, 0 = không). */
   ranh?: number; sauRanh?: number; cachCong?: number;
+  /** Đợt 9 Q10 (Z6): mặt đường studio đặt (`loi/loai-mat.ts`) + mặt nền khi "Đang thi công". */
+  mat?: string; matNen?: string;
+  /** Đợt 9 Q10: dải phân cách GIỮA thì bỏ vạch tim đường. */
+  phanCach?: { viTri: string } | null;
+  /** Đợt 9 Q10 (P11): vạch kẻ tùy chỉnh + kiểu gạch vỉa hè (cả tuyến / từng đoạn) - `loi/vach-gach.ts`. */
+  vachKe?: VachKe | null; gachHe?: string; gachHeDoan?: DoanGach[];
 }
 
 export const NANG_MAT = 0.15;
@@ -45,7 +53,7 @@ export const laNhua = (d: Pick<DuongVao, 'rong' | 'nui'>): boolean => d.rong >= 
 /** Vách đá phía trong đường lên núi: thấp nhất / cao nhất so với mặt đường (m), và độ chênh hai bên đường (m) mới coi là sườn núi. */
 export const VACH_DA = { thap: 3.5, cao: 16, chenh: 1.2 } as const;
 /** Hạng để xếp chồng ở nút giao: đường lớn hơn nằm trên (cao hơn vài cm) - không z-fighting giữa hai mặt đường. */
-const HANG: Record<string, number> = { trunk: 5, primary: 5, secondary: 4, tertiary: 3, unclassified: 2, residential: 2, service: 1, track: 0, path: 0, footway: 0, steps: 0 };
+const HANG: Record<string, number> = { motorway: 6, 'huong-lo': 3, trunk: 5, primary: 5, secondary: 4, tertiary: 3, unclassified: 2, residential: 2, service: 1, track: 0, path: 0, footway: 0, steps: 0 };
 export const hangDuong = (d: Pick<DuongVao, 'cap' | 'rong'>): number => Math.max(HANG[d.cap] ?? 1, d.rong >= 10 ? 4 : 0);
 /** Mỗi hạng cao hơn ngần này (m). Nhỏ thôi: chênh ở mép mặt nút là một BẬC xe phải leo (đo 14/10: 1,2 cm / hạng + 2 cm = bậc 7 cm, xe giật). */
 export const CAO_MOI_HANG = 0.004;
@@ -100,15 +108,19 @@ export const dungHinhDuong = (ds: readonly DuongVao[], caoTai: (x: number, z: nu
   // ---- 1. Nút giao: đỉnh gốc dùng chung bởi >= 2 đường (hoặc hai lần trong một đường vòng).
   const demNut = new Map<string, number>();
   for (const d of ds) for (const p of new Set(d.diem.map(khoaDiem))) demNut.set(p, (demNut.get(p) ?? 0) + 1);
-  const nut = new Map<string, { id: number; x: number; z: number; r: number; h: number; hang: number; nhua: boolean }>();
+  const nut = new Map<string, { id: number; x: number; z: number; r: number; h: number; hang: number; nhua: boolean; mau: Mau | null; hangMat: number }>();
   for (const d of ds) {
     for (const p of d.diem) {
       const k = khoaDiem(p);
       if ((demNut.get(k) ?? 0) < 2) continue;
-      const cu = nut.get(k) ?? { id: nut.size, x: p[0], z: p[1], r: 0, h: -Infinity, hang: 0, nhua: false };
+      const cu = nut.get(k) ?? { id: nut.size, x: p[0], z: p[1], r: 0, h: -Infinity, hang: 0, nhua: false, mau: null, hangMat: -1 };
       cu.r = Math.max(cu.r, d.rong / 2 + 0.6);
       cu.hang = Math.max(cu.hang, hangDuong(d));
-      cu.nhua = cu.nhua || laNhua(d);
+      cu.nhua = cu.nhua || (d.mat === undefined ? laNhua(d) : coVachSon(matCua(d)));
+      // Đợt 9 Q10 (P11): mặt chung của nút = mặt của đường HẠNG CAO NHẤT tới nút (bằng hạng: nhựa > mặt cứng khác > đất) - ngã ba ba
+      // loại mặt liền một miếng, không chồng ba màu.
+      const hm = hangDuong(d) * 3 + (matCua(d) === 'nhua' ? 2 : coVachSon(matCua(d)) ? 1 : 0);
+      if (hm > cu.hangMat) { cu.hangMat = hm; cu.mau = mauHienThi(d) as Mau; }
       nut.set(k, cu);
     }
   }
@@ -180,7 +192,9 @@ export const dungHinhDuong = (ds: readonly DuongVao[], caoTai: (x: number, z: nu
     const a = d.rong / 2;
     const b = a + via;
     const tren = hangDuong(d) * CAO_MOI_HANG;
-    const mauMat = laNhua(d) ? MAU.nhua : d.rong >= 4 ? MAU.beTong : MAU.dat;
+    // Đợt 9 Q10 (Z6): mặt studio đặt (không đặt: như cũ - nhựa / bê tông / đất theo bề rộng).
+    const mauMat = mauHienThi(d) as Mau;
+    const loaiMat = matCua(d);
     const Y = (m: Mc) => m.h + NANG_MAT + tren;
     // Khoảng cách tới nút gần nhất dọc tuyến + bán kính nút đó.
     const moc = mc.filter((m) => m.nut >= 0);
@@ -257,7 +271,7 @@ export const dungHinhDuong = (ds: readonly DuongVao[], caoTai: (x: number, z: nu
           // hướng nên bước từ lòng đường lên hè bên đó chạm mặt sau, viên nang vướng mép như ở bậc cổng).
           if (ben < 0) tu(mat, diemO(m0, vi, y0), diemO(m0, vi, y0 + CAO_BO_VIA), diemO(m1, vi, y1), diemO(m1, vi, y1 + CAO_BO_VIA), MAU.boVia);
           else tu(mat, diemO(m0, vi, y0 + CAO_BO_VIA), diemO(m0, vi, y0), diemO(m1, vi, y1 + CAO_BO_VIA), diemO(m1, vi, y1), MAU.boVia);
-          tu(mat, diemO(m0, vi, y0 + CAO_BO_VIA), diemO(m0, vo, y0 + CAO_BO_VIA), diemO(m1, vi, y1 + CAO_BO_VIA), diemO(m1, vo, y1 + CAO_BO_VIA), MAU.via);
+          tu(mat, diemO(m0, vi, y0 + CAO_BO_VIA), diemO(m0, vo, y0 + CAO_BO_VIA), diemO(m1, vi, y1 + CAO_BO_VIA), diemO(m1, vo, y1 + CAO_BO_VIA), MAU_GACH[gachTai(d, m0.s)]);
         }
       }
       // Ta luy hai bên: từ mép ngoài cùng (mặt hè nếu có, không thì mép đường) xuống chân. Trong vùng nút giao KHÔNG có ta luy - dải đất
@@ -307,13 +321,23 @@ export const dungHinhDuong = (ds: readonly DuongVao[], caoTai: (x: number, z: nu
       tu(kho, diemO(p.m, o0, p.y), diemO(p.m, o1, p.y), diemO(q.m, o0, q.y), diemO(q.m, o1, q.y), mauV);
     };
     const tronNut = (s: number, them = 0) => moc.some((n) => Math.abs(s - n.s) < dsNut[n.nut].r + them);
-    // Đường bê tông lên núi: không vạch sơn, chỉ KHE CO GIÃN cắt ngang mặt mỗi 5 m (tấm bê tông đổ từng đoạn).
-    if (d.nui) for (let s = 2.5; s < dai; s += 5) if (!tronNut(s, 1)) { dai2(s, s + 0.06, -a + 0.05, a - 0.05, MAU.khe); kheDem += 1; }
-    if (laNhua(d)) {
+    // KHE CO GIÃN cắt ngang mặt bê tông đổ từng tấm: đường lên núi mỗi 5 m; "Bê tông đúc" (studio, Z6) mỗi 10 m + khe dọc giữa khi
+    // rộng >= 10 m. "Bê tông" (liền) không khe.
+    const khe = kheCoGian(d);
+    if (khe) {
+      for (let s = khe.cach / 2; s < dai; s += khe.cach) if (!tronNut(s, 1)) { dai2(s, s + 0.06, -a + 0.05, a - 0.05, MAU.khe); kheDem += 1; }
+      if (khe.doc) for (let s = 0; s < dai; s += 4) if (!tronNut(s, 1) && !tronNut(s + 4, 1)) dai2(s, s + 4, -0.03, 0.03, MAU.khe);
+    }
+    const vk = d.vachKe ?? null;
+    if (vk ? coVachSon(loaiMat) : d.mat === undefined ? laNhua(d) : coVachSon(loaiMat) && d.rong >= 5 && !d.nui) {
       const rong = d.rong >= 10;
       const [son, nghi, mauTim] = rong ? [2, 4, MAU.vang] : [3, 5, MAU.trang];
-      for (let s = 0; s < dai; s += son + nghi) if (!tronNut(s, rong ? 5 : 1) && !tronNut(s + son, rong ? 5 : 1)) dai2(s, s + son, -0.075, 0.075, mauTim);
-      if (rong) {
+      // Vạch tim: studio đặt (`vachKe`) thì theo đó; không thì như cũ theo bề rộng.
+      if (d.phanCach?.viTri !== 'giua') {
+        if (vk) for (const [s0, s1, o0, o1] of dsVachTim(vk, dai, (s) => tronNut(s, rong ? 5 : 1))) dai2(s0, s1, o0, o1, vk.mau === 'vang' ? MAU.vang : MAU.trang);
+        else for (let s = 0; s < dai; s += son + nghi) if (!tronNut(s, rong ? 5 : 1) && !tronNut(s + son, rong ? 5 : 1)) dai2(s, s + son, -0.075, 0.075, mauTim);
+      }
+      if (vk ? vk.mep : rong) {
         for (const ben of [-1, 1]) {
           const o = (a - (via ? 0.55 : 0.3)) * ben;
           for (let s = 0; s < dai; s += 6) {
@@ -332,7 +356,8 @@ export const dungHinhDuong = (ds: readonly DuongVao[], caoTai: (x: number, z: nu
           const dDung = nn.r + (rong ? 4.6 : 1.2);
           const sDung = n.s + chieu * dDung;
           if (sDung < 0.5 || sDung > dai - 0.5) continue;
-          const [o0, o1] = chieu < 0 ? [0.1, a - 0.3] : [-a + 0.3, -0.1];
+          const mepD = vk?.dungToiVia ? 0.02 : 0.3;
+          const [o0, o1] = chieu < 0 ? [0.1, a - mepD] : [-a + mepD, -0.1];
           dai2(Math.min(sDung, sDung - 0.4 * chieu), Math.max(sDung, sDung - 0.4 * chieu), o0, o1, MAU.trang);
           if (!rong) continue;
           const [z0, z1] = [n.s + chieu * (nn.r + 0.8), n.s + chieu * (nn.r + 3.8)].sort((x, y) => x - y);
@@ -361,7 +386,7 @@ export const dungHinhDuong = (ds: readonly DuongVao[], caoTai: (x: number, z: nu
   for (const n of dsNut) {
     if (n.h === -Infinity) continue;
     const y = n.h + NANG_MAT + n.hang * CAO_MOI_HANG + 0.006;
-    const mauN = n.nhua ? MAU.nhua : MAU.beTong;
+    const mauN = n.mau ?? (n.nhua ? MAU.nhua : MAU.beTong);
     const so = 20;
     for (let k = 0; k < so; k += 1) {
       const [g0, g1] = [(k / so) * Math.PI * 2, ((k + 1) / so) * Math.PI * 2];

@@ -7,15 +7,18 @@
  * Sửa: mặt đường chỉ nhô `NANG_DUONG` và bám địa hình ở TỪNG mép; mọi thứ đứng trên đường (người chơi, xe, người tự động) lấy độ
  * cao qua `nang(x, z)` của chỉ mục này - một nguồn, không còn hai con số gõ tay ở hai nơi.
  */
+import { matCua, type LoaiMat } from './loai-mat';
 export interface DuongRong {
   cap: string; rong: number; ten: string | null; diem: Array<[number, number]>; viaHe?: number; nui?: boolean; /** Đoạn ngoài xã (đợt 4 Phase A6): dựng giản lược. */ ngoaiXa?: boolean;
   /** Từ gói thế giới của studio (đợt 4 Phase D3 / D6): tốc độ tối đa km/h, đường một chiều (chiều = thứ tự `diem`). */
   tocDo?: number; tocMin?: number; motChieu?: boolean;
+  /** Đợt 9 Q10 (Z6): mặt đường studio đặt (`loi/loai-mat.ts`). */
+  mat?: string;
 }
 
 /** Bề rộng mặt đường (mét) theo cấp OpenStreetMap. Đường tỉnh (secondary: ĐT 948, 949, 945) rộng GẤP ĐÔI bản trước (8 -> 16). */
 export const RONG_THEO_CAP: Record<string, number> = {
-  trunk: 18, primary: 16, secondary: 16, tertiary: 10, unclassified: 6.5, residential: 6, service: 4, track: 3, path: 1.6, footway: 1.6, steps: 1.6,
+  motorway: 22, 'huong-lo': 8, trunk: 18, primary: 16, secondary: 16, tertiary: 10, unclassified: 6.5, residential: 6, service: 4, track: 3, path: 1.6, footway: 1.6, steps: 1.6,
 };
 export const moRongDuong = <T extends { cap: string; rong: number }>(ds: T[]): T[] => ds.map((d) => ({ ...d, rong: RONG_THEO_CAP[d.cap] ?? d.rong }));
 
@@ -45,7 +48,7 @@ export const NANG_DUONG = 0.15;
 /** Ra khỏi mép đường thì độ nâng giảm dần về 0 trong quãng này (không giật cục khi bước lên / xuống đường). */
 const VAT_MEP = 0.7;
 
-export interface DuongGan { kc: number; rong: number; /** Bề rộng cả vỉa hè. */ ngoai: number; cap: string; ten: string | null; /** Điểm gần nhất trên tim đường. */ x: number; z: number; /** Hướng đoạn đường (đơn vị). */ fx: number; fz: number; tocDo?: number; tocMin?: number; motChieu?: boolean }
+export interface DuongGan { kc: number; rong: number; /** Bề rộng cả vỉa hè. */ ngoai: number; cap: string; ten: string | null; /** Điểm gần nhất trên tim đường. */ x: number; z: number; /** Hướng đoạn đường (đơn vị). */ fx: number; fz: number; tocDo?: number; tocMin?: number; motChieu?: boolean; /** Loại mặt đường thật (đợt 9 Q10). */ mat?: LoaiMat }
 export interface ChiMucDuong {
   /** Đường gần nhất có tim cách (x, z) không quá `tam` mét (mặc định 40), ưu tiên điểm nằm TRONG mặt đường. */
   gan: (x: number, z: number, tam?: number) => DuongGan | null;
@@ -59,7 +62,7 @@ export interface ChiMucDuong {
 
 const O = 48;
 export const taoChiMucDuong = (ds: readonly DuongRong[]): ChiMucDuong => {
-  interface Doan { ax: number; az: number; bx: number; bz: number; rong: number; ngoai: number; cap: string; ten: string | null; tocDo?: number; tocMin?: number; motChieu?: boolean }
+  interface Doan { ax: number; az: number; bx: number; bz: number; rong: number; ngoai: number; cap: string; ten: string | null; tocDo?: number; tocMin?: number; motChieu?: boolean; mat: LoaiMat }
   const luoi = new Map<number, Doan[]>();
   const khoa = (cx: number, cz: number) => (cx + 32768) * 65536 + (cz + 32768);
   let rongMax = 0;
@@ -67,7 +70,7 @@ export const taoChiMucDuong = (ds: readonly DuongRong[]): ChiMucDuong => {
     // Chỉ mục tính cả VỈA HÈ (nhà, cây không được mọc trên hè); `gan().rong` vẫn trả bề rộng LÒNG ĐƯỜNG cho xe.
     rongMax = Math.max(rongMax, d.rong + 2 * (d.viaHe ?? 0));
     for (let i = 1; i < d.diem.length; i += 1) {
-      const dn: Doan = { ax: d.diem[i - 1][0], az: d.diem[i - 1][1], bx: d.diem[i][0], bz: d.diem[i][1], rong: d.rong, ngoai: d.rong + 2 * (d.viaHe ?? 0), cap: d.cap, ten: d.ten, tocDo: d.tocDo, tocMin: d.tocMin, motChieu: d.motChieu };
+      const dn: Doan = { ax: d.diem[i - 1][0], az: d.diem[i - 1][1], bx: d.diem[i][0], bz: d.diem[i][1], rong: d.rong, ngoai: d.rong + 2 * (d.viaHe ?? 0), cap: d.cap, ten: d.ten, tocDo: d.tocDo, tocMin: d.tocMin, motChieu: d.motChieu, mat: matCua(d) };
       const c0 = Math.floor(Math.min(dn.ax, dn.bx) / O); const c1 = Math.floor(Math.max(dn.ax, dn.bx) / O);
       const r0 = Math.floor(Math.min(dn.az, dn.bz) / O); const r1 = Math.floor(Math.max(dn.az, dn.bz) / O);
       for (let c = c0; c <= c1; c += 1) for (let r = r0; r <= r1; r += 1) { const k = khoa(c, r); (luoi.get(k) ?? luoi.set(k, []).get(k)!).push(dn); }
@@ -91,7 +94,7 @@ export const taoChiMucDuong = (ds: readonly DuongRong[]): ChiMucDuong => {
           if (kc > tam) continue;
           // Xếp hạng theo khoảng cách tới MÉP (âm = đang ở trong mặt đường): đứng trên đường lớn sát một hẻm thì vẫn là đường lớn.
           const d2 = kc - dn.ngoai / 2;
-          if (d2 < diem) { diem = d2; const dai = Math.sqrt(dai2) || 1; tot = { kc, rong: dn.rong, ngoai: dn.ngoai, cap: dn.cap, ten: dn.ten, x: px, z: pz, fx: dx / dai, fz: dz / dai, ...(dn.tocDo ? { tocDo: dn.tocDo } : {}), ...(dn.tocMin ? { tocMin: dn.tocMin } : {}), ...(dn.motChieu ? { motChieu: true } : {}) }; }
+          if (d2 < diem) { diem = d2; const dai = Math.sqrt(dai2) || 1; tot = { kc, rong: dn.rong, ngoai: dn.ngoai, cap: dn.cap, ten: dn.ten, x: px, z: pz, fx: dx / dai, fz: dz / dai, ...(dn.tocDo ? { tocDo: dn.tocDo } : {}), ...(dn.tocMin ? { tocMin: dn.tocMin } : {}), mat: dn.mat, ...(dn.motChieu ? { motChieu: true } : {}) }; }
         }
       }
     }

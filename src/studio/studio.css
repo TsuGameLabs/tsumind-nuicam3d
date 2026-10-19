@@ -120,3 +120,7 @@ kbd { display: inline-block; padding: 0 0.35rem; border: 1px solid var(--vien); 
 .keo-rong { position: absolute; top: 0; right: -3px; width: 6px; height: 100%; cursor: col-resize; z-index: 5; }
 .keo-rong:hover, .keo-rong.dang { background: rgb(59 130 246 / 0.45); }
 .chi-so { font: 12px/1 ui-monospace, monospace; color: var(--chu-phu); }
+/* Đợt 9 Q10 (Z12): biển tốc độ xem trước. */
+.bien-toc { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; font: 800 0.85rem/1 system-ui, sans-serif; }
+.bien-toc.max { background: #fff; color: #111827; border: 0.3rem solid #dc2626; }
+.bien-toc.min { background: #1d4ed8; color: #fff; border: 0.15rem solid #fff; }
