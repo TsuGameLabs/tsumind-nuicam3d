@@ -47,7 +47,7 @@ export const doiMoHinh = (ds: readonly ThaoTac[], id: string, gt: Partial<Pick<T
   ds.map((t) => (t.loai === 'them' && t.id === id ? { ...t, ...Object.fromEntries(Object.entries(gt).map(([k, v]) => [k, Math.round((v as number) * 1000) / 1000])) } : t));
 
 /** Thao tác TẠO đối tượng (xóa = bỏ thao tác), khác với đối tượng SINH từ dữ liệu mở (xóa = thêm `an`). */
-const LOAI_TAO = new Set<ThaoTac['loai']>(['them', 'them-duong', 'them-nha', 'vung', 'do-cao', 'chen-dinh', 'cong-trinh', 'bien-bao']);
+const LOAI_TAO = new Set<ThaoTac['loai']>(['them', 'them-duong', 'them-nha', 'vung', 'do-cao', 'chen-dinh', 'cong-trinh', 'bien-bao', 'ha-tang', 'hu-hong']);
 
 /** Xóa: đối tượng do studio TẠO thì bỏ thao tác tạo; đối tượng SINH thì thêm thao tác ẩn (một lần). */
 export const xoaDoiTuong = (ds: readonly ThaoTac[], id: string): ThaoTac[] => {
@@ -89,6 +89,20 @@ export const themDoCao = (ds: readonly ThaoTac[], x: number, z: number, banKinh:
 export const themBienBao = (ds: readonly ThaoTac[], kieu: Extract<ThaoTac, { loai: 'bien-bao' }>['kieu'], x: number, z: number, huong: number, so?: number): ThaoTac[] =>
   [...ds, { loai: 'bien-bao', id: `bb-${soLonNhat(ds, 'bb') + 1}`, kieu, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, huong: Math.round(huong * 1000) / 1000, ...(so ? { so } : {}) }];
 
+/** Đợt 9 Q11 (Z1): hạ tầng theo tuyến (`ht-N`), hư hỏng mặt đường (`hh-N`), mực nước hồ OSM (một thao tác mỗi hồ - đặt lại thì thay). */
+export const themHaTang = (ds: readonly ThaoTac[], kieu: Extract<ThaoTac, { loai: 'ha-tang' }>['kieu'], diem: Array<[number, number]>): { ds: ThaoTac[]; id: string } => {
+  const id = `ht-${soLonNhat(ds, 'ht') + 1}`;
+  return { ds: [...ds, { loai: 'ha-tang', id, kieu, diem: diem.map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10] as [number, number]) }], id };
+};
+export const themHuHong = (ds: readonly ThaoTac[], kieu: Extract<ThaoTac, { loai: 'hu-hong' }>['kieu'], x: number, z: number, r: number, sau: number): { ds: ThaoTac[]; id: string } => {
+  const id = `hh-${soLonNhat(ds, 'hh') + 1}`;
+  return { ds: [...ds, { loai: 'hu-hong', id, kieu, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, r, sau }], id };
+};
+export const datMucHo = (ds: readonly ThaoTac[], id: string, muc: number | null): ThaoTac[] => {
+  const con = ds.filter((t) => !(t.loai === 'sua-ho' && t.id === id));
+  return muc === null ? con : [...con, { loai: 'sua-ho', id, muc: Math.round(muc * 100) / 100 }];
+};
+
 export const themVung = (ds: readonly ThaoTac[], kieu: KieuVung, vong: Array<[number, number]>): ThaoTac[] =>
   vong.length < 3 ? [...ds] : [...ds, { loai: 'vung', id: `vung-${soLonNhat(ds, 'vung') + 1}`, kieu, vong: vong.map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10] as [number, number]) }];
 
@@ -121,12 +135,12 @@ export const themNhaMoi = (ds: readonly ThaoTac[], vong: Array<[number, number]>
   return { ds: [...ds, { loai: 'them-nha', id, kieuNha, cao, vong: tron(vong) }], id };
 };
 
-type CoHinh = Extract<ThaoTac, { loai: 'them-duong' | 'them-nha' | 'vung' }>;
+type CoHinh = Extract<ThaoTac, { loai: 'them-duong' | 'them-nha' | 'vung' | 'ha-tang' }>;
 /** Thay HÌNH (đỉnh) của đường mới / nhà mới / vùng - giữ nguyên vị trí trong danh sách để thứ tự áp không đổi. */
 export const thayHinh = (ds: readonly ThaoTac[], id: string, hinh: Array<[number, number]>): ThaoTac[] =>
   ds.map((t) => {
     if (t.id !== id) return t;
-    if (t.loai === 'them-duong') return hinh.length >= 2 ? { ...t, diem: tron(hinh) } : t;
+    if (t.loai === 'them-duong' || t.loai === 'ha-tang') return hinh.length >= 2 ? { ...t, diem: tron(hinh) } : t;
     if (t.loai === 'them-nha' || t.loai === 'vung') return hinh.length >= 3 ? { ...t, vong: tron(hinh) } : t;
     return t;
   });
@@ -136,7 +150,7 @@ export const suaThuocTinh = (ds: readonly ThaoTac[], id: string, gt: Record<stri
   ds.map((t) => (t.id === id && LOAI_TAO.has(t.loai) ? ({ ...t, ...gt, loai: t.loai, id: t.id } as ThaoTac) : t));
 
 export const hinhCua = (t: ThaoTac | undefined): Array<[number, number]> | null =>
-  !t ? null : t.loai === 'them-duong' ? t.diem : t.loai === 'them-nha' || t.loai === 'vung' ? t.vong : null;
+  !t ? null : t.loai === 'them-duong' || t.loai === 'ha-tang' ? t.diem : t.loai === 'them-nha' || t.loai === 'vung' ? t.vong : null;
 export const coHinh = (t: ThaoTac | undefined): t is CoHinh => Boolean(hinhCua(t));
 
 /**
@@ -157,7 +171,7 @@ export const hoanDoiTuong = (ds: readonly ThaoTac[], id: string): ThaoTac[] => d
 
 export const NHAN_LOAI: Record<ThaoTac['loai'], string> = {
   an: 'Ẩn đối tượng', 'sua-nha': 'Sửa nhà', 'sua-duong': 'Sửa đường', them: 'Đặt mô hình', 'do-cao': 'Nét địa hình', vung: 'Vùng',
-  'them-duong': 'Đường mới', 'them-nha': 'Nhà mới', 'chen-dinh': 'Điểm nối vào đường', 'cong-trinh': 'Sửa khuôn viên', 'bien-bao': 'Biển báo',
+  'them-duong': 'Đường mới', 'them-nha': 'Nhà mới', 'chen-dinh': 'Điểm nối vào đường', 'cong-trinh': 'Sửa khuôn viên', 'bien-bao': 'Biển báo', 'ha-tang': 'Hạ tầng theo tuyến', 'hu-hong': 'Hư hỏng mặt đường', 'sua-ho': 'Mực nước hồ',
 };
 /** Danh sách thay đổi (mỗi đối tượng một dòng - thao tác cuối cùng quyết định nhãn). */
 export const tomTatThayDoi = (ds: readonly ThaoTac[]): Array<{ id: string; loai: ThaoTac['loai']; nhan: string; soThaoTac: number }> => {

@@ -21,7 +21,28 @@ export interface DauVaoRuong {
   docTai: (x: number, z: number) => number;
   /** Chỗ cấm cấy (đường + hè, nhà, công trình, nước). */
   cam: (x: number, z: number) => boolean;
+  /** Đợt 9 Q11 (Z10): trong vùng RUỘNG LÚA studio khoanh - luôn cấy (bỏ luật độ cao / dốc / thửa bỏ trống), vẫn chừa bờ. */
+  vung?: (x: number, z: number) => boolean;
 }
+
+/**
+ * Đợt 9 Q11: hàm "điểm nằm trong một trong các đa giác" có hộp bao lọc trước - cho vùng ruộng studio (cây, nhà mẫu không mọc trong
+ * ruộng; lúa luôn cấy). Không cấp phát khi tra. THUẦN.
+ */
+export const taoTrongVung = (ds: ReadonlyArray<ReadonlyArray<readonly [number, number]>>): ((x: number, z: number) => boolean) => {
+  const hop = ds.map((v) => [Math.min(...v.map((p) => p[0])), Math.min(...v.map((p) => p[1])), Math.max(...v.map((p) => p[0])), Math.max(...v.map((p) => p[1]))]);
+  return (x, z) => {
+    for (let k = 0; k < ds.length; k += 1) {
+      const b = hop[k];
+      if (x < b[0] || z < b[1] || x > b[2] || z > b[3]) continue;
+      const v = ds[k];
+      let t = false;
+      for (let i = 0, j = v.length - 1; i < v.length; j = i, i += 1) if ((v[i][1] > z) !== (v[j][1] > z) && x < ((v[j][0] - v[i][0]) * (z - v[i][1])) / (v[j][1] - v[i][1]) + v[i][0]) t = !t;
+      if (t) return true;
+    }
+    return false;
+  };
+};
 
 /** Điểm (x, z) có lúa không. THUẦN. */
 export const laRuong = (x: number, z: number, v: DauVaoRuong): boolean => {
@@ -31,6 +52,7 @@ export const laRuong = (x: number, z: number, v: DauVaoRuong): boolean => {
   const lx = x - cx * O_THUA;
   const lz = z - cz * O_THUA;
   if (lx < BO || lz < BO) return false;
+  if (v.vung?.(x, z)) return !v.cam(x, z);
   // 78% số thửa đang có lúa.
   if (bam(cx, cz) > 0.78) return false;
   const h = v.caoTai(x, z);
