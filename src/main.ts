@@ -31,6 +31,7 @@ import { dongXe, xoayTheoVoLang, type MocXe } from './the-gioi/mo-hinh-xe';
 import { taoTour, xepTuyen, type Tour } from './loi/tour';
 import { NHAN_THOI_TIET, taoThoiTiet, type ThoiTiet } from './the-gioi/thoi-tiet';
 import { dungNguoiQuaLai, type LopNguoi } from './the-gioi/nguoi-qua-lai';
+import { luoiTuMoHinh } from './the-gioi/va-cham';
 import type { NhanVatThat } from './the-gioi/mo-hinh';
 import { DAI_MOT_LUOT, canMuBaoHiem, trangThaiNv, type TrangThaiNv } from './loi/nhan-vat-that';
 import { dungThamCo } from './the-gioi/tham-co';
@@ -90,7 +91,7 @@ import { NGUONG_MET, NGUONG_MO_HOI, buocPhoiNang, buocUot, cuChiMet, timVungNuoc
 import { dungRuongLua } from './the-gioi/ruong-lua';
 import { dungDuoiNuoc, dungRac } from './the-gioi/duoi-nuoc';
 import { datThungRac } from './loi/duoi-nuoc';
-import { dungBacCong } from './loi/bac-cong';
+import { SAU_BAC, dungBacCong } from './loi/bac-cong';
 import { dungQuanCho } from './the-gioi/quan-cho';
 import { LOAI_CO_CSKV, TAM_MO_HOI_THOAI, cauThu } from './loi/cskv';
 import { taoAlbum } from './giao-dien/album';
@@ -271,6 +272,9 @@ const khoiDong = async (): Promise<void> => {
   const luoiNhaOsm = nhaOsm.length ? dungNha(nhaOsm, d) : null;
   if (luoiNhaOsm) canh.add(luoiNhaOsm);
   // Mô hình THÊM bởi studio (đợt 4 Phase D1): mã mô hình = mã trong manifest, bám mặt đi nếu gói không cho độ cao.
+  // Nạp xong TRƯỚC khi có thế giới vật lý thì xếp hàng `choVaCham`, có rồi thì thêm ngay (`themVaCham`, gán sau `taoVatLy`).
+  const choVaCham: THREE.Object3D[] = [];
+  let themVaCham: ((o: THREE.Object3D) => void) | null = null;
   if (tg?.them.length) {
     void import('./tai-nguyen/quan-ly').then(async ({ lay }) => {
       for (const t of tg.them) {
@@ -283,6 +287,8 @@ const khoiDong = async (): Promise<void> => {
         o.scale.setScalar(t.co);
         danhDauBong(o, true, true);
         canh.add(o);
+        // Đợt 9 Q3 (Z13): mô hình studio CÓ VA CHẠM (lưới tam giác của chính hình) - trước đây người / xe đi xuyên qua.
+        if (themVaCham) themVaCham(o); else choVaCham.push(o);
       }
     });
   }
@@ -649,6 +655,8 @@ const khoiDong = async (): Promise<void> => {
   // hộp bao của mô hình; công trình (có sân, cổng, tường rào) và nhà OSM = lưới tam giác của chính hình vẽ; thân cây = bể trụ
   // quanh người chơi (bên dưới). `?va=0` tắt (gỡ lỗi).
   const coVaCham = thamSo.get('va') !== '0';
+  // Đợt 9 Q3: người tự động bám mặt trên cùng (bậc, sân, mô hình studio) - tạo MỘT lần, không cấp phát mỗi khung.
+  const matDuoiNpc = (x: number, z: number, y: number) => vl.matDuoi(x, z, y);
   // Lan can Hồ Thủy Liêm (Phase 13) là vật cản.
   const lanCan: Array<{ nhom: THREE.Group; x: number; z: number; r: number }> = [];
   for (const h of dlNuoc.ho.filter((x) => /thu[ỷy] li[êe]m/i.test(x.ten ?? ''))) {
@@ -815,6 +823,8 @@ const khoiDong = async (): Promise<void> => {
     // bó vỉa 15 cm, kè đá chặn lại - thay cho cách cũ "đứng trên đất rồi cộng độ nâng khi vẽ" (nguồn của nảy lên xuống).
     if (hinhDuongVl) vl.themLuoi(...luoiCua(hinhDuongVl), null, true);
     if (hinhBacVl) vl.themLuoi(...luoiCua(hinhBacVl), null, true);
+    themVaCham = (o) => vl.themLuoi(...luoiTuMoHinh(o));
+    for (const o of choVaCham.splice(0)) themVaCham(o);
     // Đợt 8 P2 (Y18): điểm vào chọn TRƯỚC khi có vật cản - trúng nhà (mặt trên cùng là mái / sàn) thì dò ra chỗ trống gần nhất.
     const [vx, vz] = choTha(ranh, bx, bz, (a, b) => vl.matDuoi(a, b, caoTai(d, a, b) + 80), (a, b) => caoTai(d, a, b));
     if (vx !== bx || vz !== bz) vl.dichChuyen(vx, caoTai(d, vx, vz), vz);
@@ -2976,7 +2986,7 @@ const khoiDong = async (): Promise<void> => {
           }
         }
         return false;
-      }, nc, ns.nguoi, ns.that);
+      }, nc, ns.nguoi, ns.that, coVaCham ? matDuoiNpc : undefined);
       const kichNc = laiXe ? KICH_XE[ptDung].dai * 0.42 : 0.4;
       xeCo.capNhat(dt, nv.position, caoMat, [...(nguoi?.vatCan() ?? []), { x: p.x, z: p.z, r: kichNc, la: 'nguoi-choi' }], ns.xe);
     }
@@ -3245,6 +3255,29 @@ const khoiDong = async (): Promise<void> => {
   (window as any).__banDoLon = () => ({ k: banDoLon.doPhong() });
   (window as any).__dk = dk;
   (window as any).__duongGan = (x: number, z: number) => matDuong.gan(x, z);
+  // Bot dò lỗi vật lý (đợt 9 Q3, tools/thu/rong-bien.mjs): điểm mẫu dọc đường thật, dịch tới + quay theo tuyến, trạng thái chân.
+  (window as any).__q3 = {
+    mau: (n: number) => {
+      const ds = dlDuong.duong.filter((x) => x.diem.length > 3 && trongXa(ranh, x.diem[1][0], x.diem[1][1]));
+      return Array.from({ length: n }, (_, k) => {
+        const du = ds[Math.floor(((k + 0.5) * ds.length) / n)];
+        const i = Math.max(1, Math.floor(du.diem.length / 2));
+        const [a, b] = [du.diem[i - 1], du.diem[i]];
+        return { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, h: Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])), rong: du.rong, ten: du.ten ?? '' };
+      });
+    },
+    // Cổng công trình có sân cao (bậc + dốc): đứng 4,5 m trước cổng, nhìn vào sân; `san` = độ cao mặt sân.
+    cong: () => congTrinh.dat.filter((c) => KICH_CONG_TRINH[c.mau] && c.mau !== 'cong-chao').map((c) => {
+      const k = KICH_CONG_TRINH[c.mau]!;
+      const [fx, fz] = [-Math.sin(c.huong), -Math.cos(c.huong)];
+      // Chân cầu thang thật (bậc chạy tới khi chạm đất) + 1,5 m.
+      const kc = k.sau / 2 + dungBacCong({ x: c.x, z: c.z, huong: c.huong, sau: k.sau, rong: k.rong, ySan: c.y + 0.2 }, (x, z) => caoTai(d, x, z)).soBac * SAU_BAC + 1.5;
+      return { x: c.x + fx * kc, z: c.z + fz * kc, h: c.huong + Math.PI, san: c.y + 0.2, ten: c.mau, giay: Math.max(4, (kc - k.sau / 2) / 3.5 + 1.5) };
+    }),
+    den: (x: number, z: number, h: number) => { denNoi(x, z); nv.rotation.y = h; dk.xoay = h; trangThaiXe = { ...trangThaiXe, huong: h, toc: 0 }; },
+    xe: (ma: PhuongTien) => { goiXe = null; phuongTien = ma; menuXe.dongBo(); },
+    trang: () => { const q = vl.viTri(); return { x: q.x, z: q.z, chan: vl.chan(), mat: caoMat(q.x, q.z), dat: caoTai(d, q.x, q.z), dung: vl.dangDungDat(), toc: trangThaiXe.toc, nvY: nv.position.y }; },
+  };
   (window as any).__datHuongXe = (h: number) => { trangThaiXe = { ...trangThaiXe, huong: h, toc: 0 }; nv.rotation.y = h; };
   // Nhà mẫu gần (x, z) nhất: phép thử camera chống xuyên tường đứng cạnh một căn nhà thật.
   (window as any).__nhaGan = (x: number, z: number) => {

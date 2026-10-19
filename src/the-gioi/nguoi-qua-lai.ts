@@ -8,6 +8,7 @@
  * mức nên lúc đổi không thành người khác.
  */
 import * as THREE from 'three';
+import { yBamMat } from '../loi/bam-mat';
 import { bam } from '../loi/cay';
 import { SO_NGUOI_THEO_LOAI, TAM_THAT, buocNguoi, xuLyGapNhau, type NguoiChoi, type NguoiTuDong } from '../loi/dam-dong';
 import type { VatCan } from '../loi/giao-thong';
@@ -22,7 +23,7 @@ import { timChoTrong } from '../loi/cho-tha';
 /** Nhân vật thật (có khung xương) nếu bản đồ nạp được. */
 export interface HinhThat { nhom: THREE.Group; capNhat: (dt: number, trangThai: TrangThaiNv) => void; huy: () => void }
 
-interface Nguoi extends NguoiDoiSong { daDat?: boolean; cauHinh: CauHinhNhanVat; goc: THREE.Group; khoi: NhanVat | null; that: HinhThat | null; pha: number; kc: number; huongVe?: number }
+interface Nguoi extends NguoiDoiSong { daDat?: boolean; y?: number; cauHinh: CauHinhNhanVat; goc: THREE.Group; khoi: NhanVat | null; that: HinhThat | null; pha: number; kc: number; huongVe?: number }
 
 export interface LopNguoi {
   nhom: THREE.Group;
@@ -31,6 +32,8 @@ export interface LopNguoi {
   capNhat: (
     dt: number, tam: THREE.Vector3, caoTai: (x: number, z: number) => number, trongNuoc: (x: number, z: number, tuX?: number, tuZ?: number) => boolean,
     nc: NguoiChoi | null, toiDa: number, soThat: number,
+    /** Đợt 9 Q3: mặt trên cùng dưới độ cao `y` (Rapier) - bám bậc / sân / mô hình thay cho chỉ mặt đường. */
+    matDuoi?: (x: number, z: number, y: number) => number,
   ) => void;
   /** Người đang hoạt động (trong tầm) dưới dạng vật cản cho xe. */
   vatCan: () => VatCan[];
@@ -75,13 +78,13 @@ export const dungNguoiQuaLai = (poi: Poi[], moiDiem = 6, toiDa = 110, taoThat?: 
   return {
     nhom,
     soNguoi: ds.length,
-    capNhat(dt, tam, caoTai, trongNuoc, nc, nganSach, soThat) {
+    capNhat(dt, tam, caoTai, trongNuoc, nc, nganSach, soThat, matDuoi) {
       ganDay = [];
       ds.forEach((n, i) => {
         n.kc = Math.hypot(n.x - tam.x, n.z - tam.z);
         const hd = i < nganSach && n.kc < TAM_HOAT_DONG;
         n.goc.visible = hd;
-        if (hd) ganDay.push(n); else boThat(n);
+        if (hd) ganDay.push(n); else { boThat(n); n.y = undefined; }
         // Đợt 8 P3 (Y18): lần đầu vào tầm mà chỗ sinh (rải quanh cột mốc - hay nằm giữa nhà) là chỗ cấm thì dời ra chỗ trống gần nhất;
         // bản cũ cho người "thoát ra" bằng cách đi xuyên tường.
         if (hd && !n.daDat) { n.daDat = true; if (trongNuoc(n.x, n.z)) [n.x, n.z] = timChoTrong(n.x, n.z, (a, b) => trongNuoc(a, b), undefined, 1.5, 45); }
@@ -104,7 +107,9 @@ export const dungNguoiQuaLai = (poi: Poi[], moiDiem = 6, toiDa = 110, taoThat?: 
         if (!n.that && !n.khoi) { n.khoi = dungNhanVat(n.cauHinh); n.goc.add(n.khoi.nhom); }
         if (n.khoi) n.khoi.nhom.visible = !n.that;
         if (buocNguoi(n, dt, Math.random, trongNuoc, nc)) demGiat += 1;
-        n.goc.position.set(n.x, caoTai(n.x, n.z), n.z);
+        const mat = caoTai(n.x, n.z);
+        n.y = matDuoi ? yBamMat(n.y, mat, (y) => matDuoi(n.x, n.z, y), dt) : mat;
+        n.goc.position.set(n.x, n.y, n.z);
         // Mặt hướng -Z của mô hình: hướng đi (sin, cos) ứng với góc quay y = huong + PI.
         // Đợt 5 P4 - HẾT GIẬT KHI NÉ: hướng đi đổi theo từng khung (lái né tường thử lần lượt các góc lệch) - quay thân THEO lò xo góc
         // thay vì đặt thẳng; quay mặt nhìn người (chào, giật mình) vẫn nhanh nhưng không gập trong một khung.

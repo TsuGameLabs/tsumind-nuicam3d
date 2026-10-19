@@ -253,7 +253,10 @@ export const dungHinhDuong = (ds: readonly DuongVao[], caoTai: (x: number, z: nu
           if (!coVia) continue;
           // Bó vỉa (mặt đứng) + mặt hè.
           const [vi, vo] = ben < 0 ? [-a, -b] : [a, b];
-          tu(mat, diemO(m0, vi, y0), diemO(m0, vi, y0 + CAO_BO_VIA), diemO(m1, vi, y1), diemO(m1, vi, y1 + CAO_BO_VIA), MAU.boVia);
+          // Đợt 9 Q3 (Z13): mặt đứng bó vỉa quay RA LÒNG ĐƯỜNG ở CẢ HAI bên (trước đây một bên ngược - `FIX_INTERNAL_EDGES` coi lưới có
+          // hướng nên bước từ lòng đường lên hè bên đó chạm mặt sau, viên nang vướng mép như ở bậc cổng).
+          if (ben < 0) tu(mat, diemO(m0, vi, y0), diemO(m0, vi, y0 + CAO_BO_VIA), diemO(m1, vi, y1), diemO(m1, vi, y1 + CAO_BO_VIA), MAU.boVia);
+          else tu(mat, diemO(m0, vi, y0 + CAO_BO_VIA), diemO(m0, vi, y0), diemO(m1, vi, y1 + CAO_BO_VIA), diemO(m1, vi, y1), MAU.boVia);
           tu(mat, diemO(m0, vi, y0 + CAO_BO_VIA), diemO(m0, vo, y0 + CAO_BO_VIA), diemO(m1, vi, y1 + CAO_BO_VIA), diemO(m1, vo, y1 + CAO_BO_VIA), MAU.via);
         }
       }
