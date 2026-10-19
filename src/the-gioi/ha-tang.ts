@@ -214,6 +214,14 @@ export const dungVenDuong = (
   // Dựng lại danh sách thể hiện khi người chơi đã đi quá 1/4 bán kính - không phải mỗi khung.
   let tamCu: { x: number; z: number; r: number } | null = null;
   const hienDen: boolean[] = den.map(() => false);
+  // Đợt 9 Q6: ma trận GỐC (dựng thẳng) để cong / dựng lại; đèn đang tắt vì cột cong; bộ đệm tính toán (không cấp phát mỗi lần).
+  const mtDenGoc = mtDen.map((m) => m.clone());
+  const mtCotGoc = mtCot.map((m) => m.clone());
+  const mtVungGoc = mtVung.map((m) => m.clone());
+  const mtNonGoc = mtNon.map((m) => m.clone());
+  const tatDen: boolean[] = den.map(() => false);
+  const mAn = new THREE.Matrix4().makeScale(0, 0, 0);
+  const [qCong, vTrucCong, vChan, mCong] = [new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Matrix4()];
   let tamThat: { x: number; z: number } | null = null;
   const datThat = (x: number, z: number) => {
     if (!that.length) return;
@@ -237,7 +245,26 @@ export const dungVenDuong = (
     nhom, soDen: den.length, soCot: cot.length,
     dangVe: () => iCot.count + iCd.count,
     /** Đợt 8 P3: chân cột đèn + cột điện là vật cản tròn (xe người chơi, người đi bộ tự động). */
-    vatCan: () => [...den.map((d) => ({ x: d.x, z: d.z, r: 0.14 * d.ts.ti + 0.04 })), ...cot.map((c) => ({ x: c.x, z: c.z, r: 0.22 }))],
+    vatCan: () => [...den.map((d, i) => ({ x: d.x, z: d.z, r: 0.14 * d.ts.ti + 0.04, maVat: `den:${i}` })), ...cot.map((c, i) => ({ x: c.x, z: c.z, r: 0.22, maVat: `cot:${i}` }))],
+    /** Chân + hướng (mặt cột quay ra lòng đường) của cột thứ `i` - xe công nhân đỗ dọc đường theo đó (đợt 9 Q6). */
+    cotVat: (loai: 'den' | 'cot', i: number) => { const v = loai === 'den' ? den[i] : cot[i]; return v ? { x: v.x, z: v.z, huong: v.huong } : null; },
+    /**
+     * Đợt 9 Q6 (Z24): CONG cột thứ `i` quanh chân một góc `goc` (rad) nghiêng về hướng (ux, uz) - 0 là dựng thẳng lại. Đèn bị cong thì
+     * TẮT (vùng sáng, chóp, quầng). Vẽ lại tập đang hiện ở lượt `ganCho` kế tiếp.
+     */
+    datCong(loai: 'den' | 'cot', i: number, goc: number, ux: number, uz: number) {
+      const ds = loai === 'den' ? den : cot;
+      const v = ds[i];
+      if (!v) return;
+      const goc0 = loai === 'den' ? mtDenGoc[i] : mtCotGoc[i];
+      const mt0 = loai === 'den' ? mtDen[i] : mtCot[i];
+      // Trục nghiêng: nằm ngang, vuông góc hướng tông (cột đổ VỀ phía xe đẩy tới).
+      qCong.setFromAxisAngle(vTrucCong.set(uz, 0, -ux).normalize(), goc);
+      vChan.setFromMatrixPosition(goc0);
+      mt0.copy(goc0).setPosition(0, 0, 0).premultiply(mCong.makeRotationFromQuaternion(qCong)).setPosition(vChan);
+      if (loai === 'den') { tatDen[i] = goc > 0.05; mtVung[i].copy(tatDen[i] ? mAn : mtVungGoc[i]); mtNon[i].copy(tatDen[i] ? mAn : mtNonGoc[i]); }
+      tamCu = null;
+    },
     /** Cho phép thử: chân cột, tâm vùng sáng (đầu cần), chiều cao từng đèn; đèn chiếu thật đang sáng. */
     soDo: () => ({ den: den.map((d) => ({ x: d.x, z: d.z, tx: d.tam.x, tz: d.tam.z, cao: d.ts.cao })), that: that.filter((t) => t.l.intensity > 0).length, bong: that.some((t) => t.l.castShadow) }),
     ganCho(x: number, z: number, r: number) {
@@ -261,13 +288,13 @@ export const dungVenDuong = (
       cot.forEach((c, i) => { if (trong(c) && trong(cot[i + 1])) for (const v of dayCua[i]) day.push(v); });
       dayDien.geometry.dispose();
       dayDien.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(day, 3));
-      quang.forEach((s, i) => { s.visible = Boolean(batCu) && hienDen[i]; });
+      quang.forEach((s, i) => { s.visible = Boolean(batCu) && hienDen[i] && !tatDen[i]; });
     },
     datDen(bat: boolean) {
       if (bat === batCu) return;
       batCu = bat;
       vlChup.color.set(bat ? '#fff1c4' : '#4b5156');
-      quang.forEach((s, i) => { s.visible = bat && hienDen[i]; });
+      quang.forEach((s, i) => { s.visible = bat && hienDen[i] && !tatDen[i]; });
       iVung.visible = bat; iNon.visible = bat;
       if (tamThat) datThat(tamThat.x, tamThat.z);
     },

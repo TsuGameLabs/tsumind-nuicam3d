@@ -145,7 +145,7 @@ describe('xe', () => {
   it('mã nguồn: xe chặn cả khi LÙI; dò tường ở mũi / đuôi; nghiêng theo dốc', () => {
     const ma = readFileSync('src/main.ts', 'utf8');
     expect(ma).toContain('const [hx, hz] = lui ? [-fx, -fz] : [fx, fz];');
-    expect(ma).toContain('vl.tiaTuong(vGoc, vTam, can)');
+    expect(ma).toContain('vl.tiaTuong(vGoc, vTam, can, true)');
     expect(ma).toContain('x.nhom.rotation.set(xePitch, huongNv, nghieng + xeRoll);');
     expect(readFileSync('src/the-gioi/xe-co.ts', 'utf8')).toContain('x.hinh.rotation.set(Math.atan2(hT - hS, 2 * L)');
     expect(ma).toContain('if (hinhDuongVl) vl.themLuoi(...luoiCua(hinhDuongVl), null, true);');
