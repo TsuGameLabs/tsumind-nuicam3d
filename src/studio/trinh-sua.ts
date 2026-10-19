@@ -21,6 +21,11 @@ export class LichSu<T> {
   }
   hoanTac(): T | null { if (!this.coHoanTac) return null; this.i -= 1; return this.hienTai; }
   lamLai(): T | null { if (!this.coLamLai) return null; this.i += 1; return this.hienTai; }
+  /** Đợt 9 Q9 (P8): bảng Lịch sử - số bước, bước đang đứng, nhảy thẳng tới một bước (như hoàn tác / làm lại nhiều lần). */
+  get soBuoc(): number { return this.ds.length; }
+  get viTri(): number { return this.i; }
+  buoc(k: number): T | undefined { return this.ds[k]; }
+  den(k: number): T | null { if (k < 0 || k >= this.ds.length) return null; this.i = k; return this.hienTai; }
 }
 
 export type ThaoTacThem = Extract<ThaoTac, { loai: 'them' }>;
