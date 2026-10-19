@@ -219,5 +219,5 @@ export const taoThuVien = (ng: NguCanhThuVien) => {
     hop.showModal();
   };
 
-  return { bang, napMay, dsMay: () => may, tenCua, moHopNhap, dsMau };
+  return { bang, napMay, dsMay: () => may, tenCua, moHopNhap, dsMau, datNhom: (n: NhomTn | 'tat-ca') => { nhom = n; } };
 };
