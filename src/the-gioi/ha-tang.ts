@@ -172,8 +172,56 @@ export const dungVenDuong = (
     for (let k = 0; k <= 8; k += 1) { const r = k / 8; g.addColorStop(r, `rgba(255,214,150,${(Math.max(0, 1 - r * r) / (1 + 3 * r * r)).toFixed(3)})`); }
     b.fillStyle = g; b.fillRect(0, 0, 128, 128);
   }, 128, 128);
-  const vlVung = new THREE.MeshBasicMaterial({ map: anhVung, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-  const iVung = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2), vlVung, Math.max(1, den.length));
+  const vlVung = new THREE.MeshBasicMaterial({ map: anhVung, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  // Đợt 9 Q7 (Z28, G2): vùng sáng ÔM MẶT ĐẤT. Bản cũ là đĩa PHẲNG ở độ cao tâm đèn: mặt đường dốc dọc tuyến thì nửa đĩa chìm dưới
+  // mặt đường - vệt sáng bị cắt thẳng ngang đường ("đèn chia đôi mặt đường"). Nay mỗi đĩa là 6 vòng x 32 nan, độ cao từng đỉnh lấy
+  // theo mặt đi (+ độ lệch decal bên dưới); một lưới gộp cho mọi đèn đang hiện, dựng lại khi đổi tập đèn (`ganCho`, đi 1/4 bán kính mới đổi).
+  const [VONG_VS, NAN_VS] = [6, 32];
+  const DINH_VS = 1 + VONG_VS * NAN_VS;
+  const TOI_DA_VS = Math.max(1, Math.min(den.length, 64));
+  const hVung = new THREE.BufferGeometry();
+  hVung.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TOI_DA_VS * DINH_VS * 3), 3));
+  hVung.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(TOI_DA_VS * DINH_VS * 2), 2));
+  {
+    const ix: number[] = [];
+    for (let k = 0; k < TOI_DA_VS; k += 1) {
+      const g = k * DINH_VS;
+      for (let j = 0; j < NAN_VS; j += 1) {
+        const j1 = (j + 1) % NAN_VS;
+        ix.push(g, g + 1 + j1, g + 1 + j);
+        for (let r = 0; r < VONG_VS - 1; r += 1) {
+          const [a, b, c, e] = [g + 1 + r * NAN_VS + j, g + 1 + r * NAN_VS + j1, g + 1 + (r + 1) * NAN_VS + j, g + 1 + (r + 1) * NAN_VS + j1];
+          ix.push(a, b, c, b, e, c);
+        }
+      }
+    }
+    hVung.setIndex(ix);
+    hVung.setDrawRange(0, 0);
+  }
+  // Độ lệch DECAL: đỉnh đĩa đẩy về phía camera 0,8 m (trong hệ nhìn) - vùng sáng luôn nổi trên mặt đường / hè / bó vỉa dù mặt đi
+  // đắp cao hơn đất (độ cao đỉnh lấy theo mặt đất có thể thấp hơn mặt đường), vẫn bị nhà / xe / người đứng xa hơn 0,8 m che như thường.
+  vlVung.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz += normalize(-mvPosition.xyz) * 0.8;\ngl_Position = projectionMatrix * mvPosition;');
+  };
+  vlVung.customProgramCacheKey = () => 'vung-sang-decal';
+  const iVung = new THREE.Mesh(hVung, vlVung);
+  const gienVs: number[] = [];
+  /** Đặt đĩa vùng sáng thứ `k` của lưới gộp cho đèn `d`. */
+  const datDia = (k: number, d: (typeof den)[number]) => {
+    const vt = hVung.attributes.position as THREE.BufferAttribute;
+    const uv = hVung.attributes.uv as THREE.BufferAttribute;
+    const g = k * DINH_VS;
+    vt.setXYZ(g, d.tam.x, caoMat(d.tam.x, d.tam.z) + 0.05, d.tam.z); uv.setXY(g, 0.5, 0.5);
+    for (let r = 0; r < VONG_VS; r += 1) {
+      const f = (r + 1) / VONG_VS;
+      for (let j = 0; j < NAN_VS; j += 1) {
+        const a = (j / NAN_VS) * Math.PI * 2;
+        const [x, z] = [d.tam.x + Math.cos(a) * d.ts.banKinh * f, d.tam.z + Math.sin(a) * d.ts.banKinh * f];
+        vt.setXYZ(g + 1 + r * NAN_VS + j, x, caoMat(x, z) + 0.05, z);
+        uv.setXY(g + 1 + r * NAN_VS + j, 0.5 + Math.cos(a) * 0.5 * f, 0.5 + Math.sin(a) * 0.5 * f);
+      }
+    }
+  };
   // CHÓP SÁNG: nón hở đáy, đỉnh ở chụp đèn. Shader riêng: mờ dần xuống đất VÀ mờ ở MÉP hình (theo góc giữa pháp tuyến và hướng nhìn) -
   // không có viền cứng; chỉ thấy rõ khi mưa / sương (`datTanXa`).
   const vlNon = new THREE.ShaderMaterial({
@@ -197,13 +245,15 @@ export const dungVenDuong = (
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   });
   const iNon = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 24, 1, true).translate(0, -0.5, 0), vlNon, Math.max(1, den.length));
-  for (const m of [iVung, iNon]) { m.count = 0; m.frustumCulled = false; m.visible = false; nhom.add(m); }
+  iNon.count = 0;
+  for (const m of [iVung, iNon]) { m.frustumCulled = false; m.visible = false; nhom.add(m); }
   const mtVung = den.map((d) => mt.compose(p.set(d.tam.x, caoMat(d.tam.x, d.tam.z) + 0.05, d.tam.z), q.identity(), one.set(d.ts.banKinh, 1, d.ts.banKinh)).clone());
   const mtNon = den.map((d) => { const h = 7.85 * d.ts.ti; return mt.compose(p.set(d.tam.x, d.y + h, d.tam.z), q.identity(), one.set(d.ts.banKinh * 0.45, h, d.ts.banKinh * 0.45)).clone(); });
   one.set(1, 1, 1);
   // ĐÈN CHIẾU THẬT gần người chơi.
   const that = Array.from({ length: soThat }, (_, i) => {
-    const l = new THREE.SpotLight('#ffd7a0', 0, 30, 1.05, 0.65, 2);
+    // Mép nón MỀM HẲN (penumbra 1) - không còn đường cắt sáng / tối gắt ngang mặt đường (Z28).
+    const l = new THREE.SpotLight('#ffd7a0', 0, 30, 1.0, 1, 2);
     l.castShadow = coBong && i === 0;
     if (l.castShadow) { l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.0008; l.shadow.normalBias = 0.05; l.shadow.camera.near = 0.5; l.shadow.autoUpdate = false; }
     nhom.add(l, l.target);
@@ -273,12 +323,20 @@ export const dungVenDuong = (
       if (tamCu && tamCu.r === r && Math.hypot(x - tamCu.x, z - tamCu.z) < r / 4) return;
       tamCu = { x, z, r };
       let n = 0;
+      let nVs = 0;
+      gienVs.length = 0;
       den.forEach((d, i) => {
         hienDen[i] = Math.hypot(d.x - x, d.z - z) < r;
         if (!hienDen[i]) return;
-        iCot.setMatrixAt(n, mtDen[i]); iCan.setMatrixAt(n, mtDen[i]); iChup.setMatrixAt(n, mtDen[i]); iVung.setMatrixAt(n, mtVung[i]); iNon.setMatrixAt(n, mtNon[i]); n += 1;
+        iCot.setMatrixAt(n, mtDen[i]); iCan.setMatrixAt(n, mtDen[i]); iChup.setMatrixAt(n, mtDen[i]); iNon.setMatrixAt(n, mtNon[i]); n += 1;
+        if (!tatDen[i]) gienVs.push(i);
       });
-      for (const m of [iCot, iCan, iChup, iVung, iNon]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
+      for (const m of [iCot, iCan, iChup, iNon]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
+      // Vùng sáng cho `TOI_DA_VS` đèn GẦN NHẤT (không phải đèn đầu danh sách - bản đầu từng vẽ đĩa cách 300 m, đèn cạnh người không sáng).
+      gienVs.sort((a, b) => Math.hypot(den[a].x - x, den[a].z - z) - Math.hypot(den[b].x - x, den[b].z - z));
+      for (const i of gienVs) { if (nVs >= TOI_DA_VS) break; datDia(nVs, den[i]); nVs += 1; }
+      hVung.setDrawRange(0, nVs * NAN_VS * (3 + (VONG_VS - 1) * 6));
+      hVung.attributes.position.needsUpdate = true; hVung.attributes.uv.needsUpdate = true;
       let k = 0;
       cot.forEach((c, i) => { if (Math.hypot(c.x - x, c.z - z) < r) { iCd.setMatrixAt(k, mtCot[i]); iXa.setMatrixAt(k, mtCot[i]); k += 1; } });
       for (const m of [iCd, iXa]) { m.count = k; m.instanceMatrix.needsUpdate = true; }

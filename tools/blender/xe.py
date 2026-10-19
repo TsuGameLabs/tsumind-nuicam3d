@@ -479,6 +479,169 @@ def xe_khach():
                                    'chan-trai': (0.6, -2.02, 0.86), 'chan-phai': (0.4, -2.02, 0.86)})
 
 
+# ------------------------------------------------------------------ XE TU DONG CHO HANG / CONG TRINH (dot 9 Q7, Z27)
+# Chi xe tu dong (nguoi choi khong lai): xe tai nho, xe ben, may cay tay (keo ro-mooc), may ui, may xuc banh xich, xe cau.
+# Mau chung, khong logo; ngan sach <= 2.000 tam giac moi xe. Son (phan TRANG) duoc ban do to mau: xe tai / xe ben / xe cau theo
+# bang mau xe tai, may cong trinh mau vang cam cong nghiep.
+VANG_CN, XICH = mau('#e0a21a'), mau('#2b2b2b')
+
+
+def xich(K, x, y0, y1, r, rong):
+    """Banh xich: hop dai + hai banh dan o hai dau (khong quay)."""
+    K.hop((x, (y0 + y1) / 2, 0.02), (rong, y1 - y0, r * 2 - 0.04), XICH)
+    for y in (y0 + r, y1 - r):
+        K.tru(Vector((x - rong / 2 - 0.01, y, r)), Vector((x + rong / 2 + 0.01, y, r)), r, r, XAM, canh=10)
+
+
+def cabin_tai(S, K, y_mui, rong, cao=1.55):
+    """Cabin xe tai mui bang: than + kinh truoc + kinh ben + den + guong."""
+    S.hop((0, y_mui + 0.8, 0.55), (rong, 1.6, cao), TRANG)
+    K.hop((0, y_mui - 0.01, 0.55 + cao * 0.5), (rong - 0.2, 0.04, cao * 0.42), KINH)
+    for x in (-rong / 2 - 0.005, rong / 2 + 0.005):
+        K.hop((x, y_mui + 0.55, 0.55 + cao * 0.5), (0.01, 0.8, cao * 0.4), KINH)
+        K.hop((x * 1.12, y_mui + 0.15, 0.55 + cao * 0.55), (0.05, 0.12, 0.28), DEN)
+    for x in (-rong / 2 + 0.25, rong / 2 - 0.25):
+        K.hop((x, y_mui - 0.02, 0.62), (0.3, 0.04, 0.14), DEN_PHA)
+    K.hop((0, y_mui - 0.03, 0.42), (rong + 0.04, 0.1, 0.2), DEN)
+    K.hop((0, y_mui - 0.04, 0.5), (0.5, 0.02, 0.12), BIEN)
+
+
+def xe_tai():
+    """Xe tai nho 2,5 tan: cabin mui bang + thung hang thanh go/thep, 4 banh (sau kep)."""
+    S, K = Luoi(), Luoi()
+    R, D = 1.9, 5.6
+    y0 = -D / 2
+    for x in (-0.82, 0.82):
+        banh(K, x, y0 + 1.0, 0.4, 0.26)
+        banh(K, x, D / 2 - 1.2, 0.4, 0.34)
+    K.hop((0, 0.2, 0.42), (1.0, D - 0.6, 0.18), DEN)                 # khung gam
+    cabin_tai(S, K, y0, R)
+    S.hop((0, 0.95, 0.85), (R + 0.05, 3.4, 0.12), TRANG)              # san thung
+    for x in (-(R + 0.05) / 2, (R + 0.05) / 2):
+        S.hop((x, 0.95, 0.97), (0.05, 3.4, 0.62), TRANG)              # thanh thung ben
+    S.hop((0, 2.62, 0.97), (R + 0.05, 0.05, 0.62), TRANG)             # bung sau
+    S.hop((0, -0.72, 0.97), (R + 0.05, 0.05, 1.0), TRANG)             # vach truoc thung
+    for x in (-0.7, 0.7):
+        K.hop((x, D / 2 + 0.01, 0.6), (0.18, 0.03, 0.12), DEN_HAU)
+    K.hop((0, D / 2 + 0.02, 0.45), (0.5, 0.02, 0.12), BIEN)
+    return xong('xe-tai', S, K, {'yen': (0.45, y0 + 0.95, 1.05)})
+
+
+def xe_ben():
+    """Xe ben (tu do) 3 chan: cabin + thung ben thep nghieng hop vat ve sau, 6 banh."""
+    S, K = Luoi(), Luoi()
+    R, D = 2.3, 6.8
+    y0 = -D / 2
+    for x in (-1.0, 1.0):
+        banh(K, x, y0 + 1.2, 0.48, 0.32)
+        for y in (D / 2 - 2.1, D / 2 - 0.9):
+            banh(K, x, y, 0.48, 0.4)
+    K.hop((0, 0.3, 0.5), (1.1, D - 0.6, 0.24), DEN)
+    cabin_tai(S, K, y0, R, cao=1.7)
+    # Thung ben: day + hai thanh vat + vach truoc cao (che cabin) + cua sau.
+    S.hop((0, 1.25, 1.0), (R, 4.2, 0.12), TRANG)
+    for x in (-R / 2, R / 2):
+        S.mat([Vector((x, -0.85, 1.1)), Vector((x, 3.35, 1.1)), Vector((x, 3.35, 2.0)), Vector((x, -0.85, 2.25))] if x > 0 else
+              [Vector((x, -0.85, 2.25)), Vector((x, 3.35, 2.0)), Vector((x, 3.35, 1.1)), Vector((x, -0.85, 1.1))], TRANG)
+    S.hop((0, -0.88, 1.1), (R, 0.06, 1.35), TRANG)
+    S.hop((0, -0.6, 2.45), (R, 0.6, 0.06), TRANG)                     # mai che cabin
+    S.hop((0, 3.36, 1.1), (R, 0.06, 0.9), TRANG)
+    K.hop((0, 0.3, 1.15), (0.25, 0.4, 0.4), XAM)                      # xi lanh nang ben
+    for x in (-0.9, 0.9):
+        K.hop((x, D / 2 + 0.01, 0.75), (0.2, 0.03, 0.14), DEN_HAU)
+    return xong('xe-ben', S, K, {'yen': (0.55, y0 + 1.0, 1.15)})
+
+
+def may_cay():
+    """May cay tay (cong nong) keo ro-mooc: dau may 2 banh lon + tay lai dai, nguoi lai ngoi tren mep ro-mooc."""
+    S, K = Luoi(), Luoi()
+    for x in (-0.42, 0.42):
+        banh(K, x, -1.35, 0.42, 0.22, nan=6)
+    S.hop((0, -1.45, 0.62), (0.5, 0.75, 0.42), TRANG)                 # dong co
+    K.hop((0, -1.85, 0.9), (0.34, 0.12, 0.3), XAM)                   # ket nuoc
+    K.tru(Vector((0, -1.2, 1.15)), Vector((0, -1.2, 1.55)), 0.04, 0.04, DEN)   # ong xa
+    for x in (-0.35, 0.35):
+        ong(K, Vector((x * 0.6, -1.15, 0.85)), Vector((x, -0.35, 1.05)), 0.025, DEN)   # tay lai
+    K.hop((0, -0.35, 1.0), (0.75, 0.05, 0.05), DEN)
+    # Ro-mooc: san go + thanh ben thap + 2 banh.
+    S.hop((0, 0.75, 0.55), (1.4, 1.9, 0.1), TRANG)
+    for x in (-0.7, 0.7):
+        S.hop((x, 0.75, 0.65), (0.04, 1.9, 0.3), TRANG)
+    S.hop((0, 1.7, 0.65), (1.4, 0.04, 0.3), TRANG)
+    for x in (-0.78, 0.78):
+        banh(K, x, 1.0, 0.3, 0.14, nan=5)
+    K.hop((0, -0.2, 0.5), (0.1, 0.9, 0.08), DEN)                     # cang noi
+    return xong('may-cay', S, K, {'yen': (0.0, -0.05, 0.85)})
+
+
+def may_ui():
+    """May ui banh xich: than may + cabin khung kinh + luoi ui cong phia truoc + hai tay don."""
+    S, K = Luoi(), Luoi()
+    for x in (-1.05, 1.05):
+        xich(K, x, -1.6, 1.6, 0.42, 0.5)
+    S.hop((0, 0.2, 0.75), (1.6, 2.6, 0.75), TRANG)                    # than / dong co
+    S.hop((0, 0.9, 1.5), (1.3, 1.2, 1.2), TRANG)                      # cabin
+    for x in (-0.66, 0.66):
+        K.hop((x, 0.9, 1.75), (0.02, 1.0, 0.75), KINH)
+    K.hop((0, 0.29, 1.75), (1.1, 0.02, 0.75), KINH)
+    K.tru(Vector((0.4, -0.6, 1.5)), Vector((0.4, -0.6, 2.2)), 0.06, 0.06, DEN)  # ong xa
+    S.mat([Vector((-1.5, -2.35, 0.05)), Vector((1.5, -2.35, 0.05)), Vector((1.5, -2.15, 1.25)), Vector((-1.5, -2.15, 1.25))], TRANG)  # luoi ui
+    S.mat([Vector((-1.5, -2.15, 1.25)), Vector((1.5, -2.15, 1.25)), Vector((1.5, -2.35, 0.05)), Vector((-1.5, -2.35, 0.05))], TRANG)
+    for x in (-0.95, 0.95):
+        ong(K, Vector((x, -2.15, 0.5)), Vector((x, -0.9, 0.6)), 0.07, XAM)
+    return xong('may-ui', S, K, {'yen': (0.0, 0.95, 1.6)})
+
+
+def may_xuc():
+    """May xuc banh xich: xich + mam xoay + cabin ben trai + can (boom) gap hai doan + gau xuc."""
+    S, K = Luoi(), Luoi()
+    for x in (-1.05, 1.05):
+        xich(K, x, -1.7, 1.7, 0.38, 0.55)
+    K.hop((0, 0, 0.72), (1.5, 1.5, 0.22), XAM)                       # mam xoay
+    S.hop((0, 0.45, 0.94), (2.3, 2.2, 0.9), TRANG)                    # than tren / doi trong
+    S.hop((0.6, -0.45, 0.94), (0.95, 1.1, 1.65), TRANG)               # cabin (ben trai = +X)
+    K.hop((0.6, -1.005, 1.25), (0.85, 0.02, 1.15), KINH)
+    K.hop((1.08, -0.45, 1.3), (0.02, 0.9, 1.0), KINH)
+    # Can: tu goc (-0.2, -0.6, 1.4) vuon len truoc, gap xuong toi gau.
+    a, b, c = Vector((-0.25, -0.7, 1.5)), Vector((-0.25, -3.0, 3.1)), Vector((-0.25, -4.4, 1.2))
+    for p, q in ((a, b), (b, c)):
+        S.tru(p, q, 0.2, 0.16, TRANG, canh=6)
+    K.tru(a + Vector((0, -0.4, -0.2)), b + Vector((0, 0.6, -0.5)), 0.07, 0.07, CROM, canh=6)   # xi lanh
+    g = c
+    S.mat([g + Vector((-0.45, 0, 0)), g + Vector((0.45, 0, 0)), g + Vector((0.45, -0.55, -0.55)), g + Vector((-0.45, -0.55, -0.55))], TRANG)
+    S.mat([g + Vector((-0.45, -0.55, -0.55)), g + Vector((0.45, -0.55, -0.55)), g + Vector((0.45, 0, 0)), g + Vector((-0.45, 0, 0))], TRANG)
+    for dx in (-0.45, 0.45):
+        S.mat([g + Vector((dx, 0, 0)), g + Vector((dx, -0.55, -0.55)), g + Vector((dx, 0.15, -0.6))], TRANG)
+    return xong('may-xuc', S, K, {'yen': (0.6, -0.4, 1.35)})
+
+
+def can_cau():
+    """Xe cau (cau truc tren xe tai): cabin + san + mam xoay + can cau ong long nghieng + chan chong."""
+    S, K = Luoi(), Luoi()
+    R, D = 2.3, 7.4
+    y0 = -D / 2
+    for x in (-1.0, 1.0):
+        banh(K, x, y0 + 1.2, 0.46, 0.32)
+        for y in (D / 2 - 2.0, D / 2 - 0.85):
+            banh(K, x, y, 0.46, 0.34)
+    K.hop((0, 0.3, 0.5), (1.1, D - 0.6, 0.24), DEN)
+    cabin_tai(S, K, y0, R, cao=1.6)
+    S.hop((0, 1.0, 0.85), (R, 4.8, 0.2), TRANG)                       # san
+    K.hop((0, 1.9, 1.05), (1.3, 1.3, 0.3), XAM)                       # mam xoay
+    S.hop((0, 2.2, 1.35), (1.2, 1.4, 0.7), TRANG)                     # thap / doi trong
+    # Can ong long: tu (0, 2.0, 1.8) nghieng ra truoc qua noc cabin.
+    S.tru(Vector((0, 2.4, 1.8)), Vector((0, -3.6, 4.6)), 0.3, 0.18, TRANG, canh=6)
+    K.tru(Vector((0, 1.6, 1.4)), Vector((0, 0.4, 2.6)), 0.09, 0.09, CROM, canh=6)
+    K.tru(Vector((0, -3.6, 4.6)), Vector((0, -3.6, 2.6)), 0.015, 0.015, DEN, canh=4)   # cap
+    K.hop((0, -3.6, 2.35), (0.25, 0.2, 0.25), VANG_CN)                # moc
+    for x in (-1.35, 1.35):
+        for y in (-0.3, 3.0):
+            K.hop((x, y, 0.05), (0.3, 0.3, 0.75), XAM)                # chan chong
+    return xong('can-cau', S, K, {'yen': (0.55, y0 + 0.95, 1.1)})
+
+
 don_canh()
-for ham in (xe_dap, xe_dap_dien, xe_may, xe_may_dien, o_to, xe_dien, xe_khach):
-    ham()
+CHON = set(os.environ['CHI_XE'].split(',')) if os.environ.get('CHI_XE') else None
+for ham in (xe_dap, xe_dap_dien, xe_may, xe_may_dien, o_to, xe_dien, xe_khach, xe_tai, xe_ben, may_cay, may_ui, may_xuc, can_cau):
+    if CHON is None or ham.__name__.replace('_', '-') in CHON:
+        ham()
