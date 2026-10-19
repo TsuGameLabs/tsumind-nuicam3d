@@ -14,6 +14,8 @@
  *   POST   /api/studio/nhap                     -> khôi phục từ tệp sao lưu (thay TOÀN BỘ)                 [quan-tri]
  *   GET    /api/studio/the-gioi, GET /api/studio/the-gioi/:bam, POST {patch, ghiChu, goc, ghiDe?}, POST /api/studio/the-gioi/:bam/moi-nhat  [quan-tri, xuat-ban]
  *          (CHỐNG GHI ĐÈ: `goc` = mã gói bản nháp dựa trên; khác gói đang dùng -> 409 trừ khi `ghiDe: true`)
+ *   GET    /api/studio/gui-duyet (50 dòng mới nhất; bản đang chờ kèm nội dung), POST {patch, ghiChu, goc}  [Biên tập, Xuất bản]
+ *          POST /api/studio/gui-duyet/:id/duyet (-> gói thế giới mới), POST /:id/tra-lai {lyDo}        [quan-tri, xuat-ban]
  *   GET    /api/studio/to-cao, GET /api/studio/khang-nghi, PUT /api/studio/khang-nghi/:id, PUT /api/studio/thiet-bi/:id/khoa [quan-tri, giam-sat]
  *   GET    /api/studio/nhat-ky?truoc=<id>       -> 100 dòng                             [quan-tri, giam-sat]
  *   GET    /api/studio/nguoi-dung, PUT /api/studio/nguoi-dung/:email {vaiTro[]}           [quan-tri]
@@ -299,6 +301,50 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
     }
 
     // ---- Gói thế giới (World Editor): xuất bản + quay lại bản cũ
+    // ---- Gửi duyệt (đợt 9 Q9, Z9): Biên tập gửi bản nháp -> người có quyền Xuất bản duyệt (thành gói thế giới mới) / trả lại.
+    if (p[0] === 'gui-duyet') {
+      if (m === 'GET' && p.length === 1) {
+        return ok(await db.tatCa("SELECT id, nguoi, ghi_chu AS ghiChu, gui_luc AS guiLuc, trang_thai AS trangThai, xu_ly_boi AS xuLyBoi, xu_ly_luc AS xuLyLuc, ly_do AS lyDo, goc, CASE WHEN trang_thai = 'cho' THEN noi_dung END AS noiDung FROM gui_duyet ORDER BY id DESC LIMIT 50"));
+      }
+      if (m === 'POST' && p.length === 1) {
+        const c = can([...SUA, 'xuat-ban']); if (c) return c;
+        const b = await than();
+        const kq = diTruPatch(b.patch);
+        if (!kq) return loi(400, 'Bản nháp không hợp lệ.');
+        if (kq.hong) return loi(400, `Bản nháp có ${kq.hong} thao tác hỏng - sửa rồi gửi lại.`);
+        const noiDung = JSON.stringify(kq.patch);
+        if (noiDung.length > 2_000_000) return loi(413, 'Bản nháp quá 2 MB.');
+        const ghiChu = chu(b.ghiChu, 300, true, 'Ghi chú gửi duyệt')!;
+        const goc = typeof b.goc === 'string' && /^[0-9a-f]{1,64}$/.test(b.goc) ? b.goc : null;
+        // Mỗi người MỘT bản đang chờ: gửi lại thì bản cũ chuyển "rút".
+        await db.chayLo([
+          { sql: "UPDATE gui_duyet SET trang_thai = 'rut', xu_ly_boi = ?1, xu_ly_luc = datetime('now') WHERE nguoi = ?1 AND trang_thai = 'cho'", thamSo: [ai.email] },
+          { sql: 'INSERT INTO gui_duyet (noi_dung, goc, nguoi, ghi_chu) VALUES (?1, ?2, ?3, ?4)', thamSo: [noiDung, goc, ai.email, ghiChu] },
+          ghiNhatKy(ai.email, 'gui-duyet', null, { co: noiDung.length, ghiChu }),
+        ]);
+        return ok({}, 201);
+      }
+      if (m === 'POST' && p.length === 3 && (p[2] === 'duyet' || p[2] === 'tra-lai')) {
+        const c = can(XUAT_BAN); if (c) return c;
+        const id = Number(p[1]);
+        const [g] = await db.tatCa<{ noiDung: string; nguoi: string; ghiChu: string }>("SELECT noi_dung AS noiDung, nguoi, ghi_chu AS ghiChu FROM gui_duyet WHERE id = ?1 AND trang_thai = 'cho'", id);
+        if (!g) return loi(404, 'Không có bản chờ duyệt này (đã xử lý hoặc đã rút).');
+        if (p[2] === 'tra-lai') {
+          const lyDo = chu((await than()).lyDo, 300, true, 'Lý do trả lại')!;
+          await db.chayLo([{ sql: "UPDATE gui_duyet SET trang_thai = 'tra-lai', xu_ly_boi = ?2, xu_ly_luc = datetime('now'), ly_do = ?3 WHERE id = ?1", thamSo: [id, ai.email, lyDo] }, ghiNhatKy(ai.email, 'tra-lai-gui-duyet', String(id), { lyDo })]);
+          return ok({ id });
+        }
+        const bam = (await sha256(g.noiDung)).slice(0, 32);
+        await db.chayLo([
+          { sql: 'UPDATE goi_the_gioi SET moi_nhat = 0 WHERE moi_nhat = 1', thamSo: [] },
+          { sql: 'INSERT INTO goi_the_gioi (bam, noi_dung, nguoi, ghi_chu, moi_nhat) VALUES (?1, ?2, ?3, ?4, 1) ON CONFLICT (bam) DO UPDATE SET moi_nhat = 1', thamSo: [bam, g.noiDung, `${g.nguoi} (duyệt: ${ai.email})`, g.ghiChu] },
+          { sql: "UPDATE gui_duyet SET trang_thai = 'da-duyet', xu_ly_boi = ?2, xu_ly_luc = datetime('now') WHERE id = ?1", thamSo: [id, ai.email] },
+          ghiNhatKy(ai.email, 'duyet-xuat-ban', bam, { id, nguoi: g.nguoi }),
+        ]);
+        return ok({ bam });
+      }
+    }
+
     if (p[0] === 'the-gioi') {
       const c = can(XUAT_BAN); if (c) return c;
       if (m === 'GET' && p.length === 1) return ok(await db.tatCa('SELECT bam, xuat_ban_luc AS luc, nguoi, ghi_chu AS ghiChu, moi_nhat AS moiNhat, length(noi_dung) AS co FROM goi_the_gioi ORDER BY xuat_ban_luc DESC LIMIT 50'));

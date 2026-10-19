@@ -42,3 +42,26 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .o { padding: 0.75rem; border: 1px solid var(--vien); border-radius: 8px; margin-bottom: 0.75rem; }
 pre { white-space: pre-wrap; word-break: break-word; margin: 0; font: 12px/1.4 ui-monospace, monospace; color: var(--chu-phu); }
 @media (max-width: 640px) { .luoi-2 { grid-template-columns: 1fr; } main { padding: 0.75rem; } }
+
+/* ĐỢT 9 Q9 (Z37): rà giao diện quản trị. Ô soạn / ô nhập ĐỨNG NGOÀI label (hộp "Câu nói của Cảnh sát khu vực", "Bảng câu mẫu") trước
+   đây không nhận kiểu nào - nền trắng, cỡ mặc định của trình duyệt. Nay mọi ô cùng một kiểu; hộp nội dung là thẻ có nền + tiêu đề rõ. */
+textarea, input[type="text"], input[type="search"], input[type="number"], input:not([type]), select {
+  width: 100%; padding: 0.45rem 0.55rem; border-radius: 6px; border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit;
+}
+textarea { font: 13px/1.5 system-ui, sans-serif; resize: vertical; min-height: 8rem; }
+textarea:disabled { opacity: 0.7; }
+input[type="file"] { font: inherit; color: var(--chu-phu); }
+.o { background: linear-gradient(180deg, var(--nen-2), var(--nen)); border-color: var(--nen-3); box-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 6px 18px rgb(0 0 0 / 0.25); }
+.o > h3:first-child { margin: 0 0 0.5rem; color: var(--chu); font-size: 1rem; display: flex; align-items: center; gap: 0.45rem; }
+.o > h3:first-child::before { content: ''; width: 0.3rem; height: 1.05rem; border-radius: 2px; background: var(--nhan); }
+.o .hang.cuoi { align-items: center; }
+.o .hang.cuoi .tam { margin-right: auto; }
+@media (min-width: 1000px) { main > div:has(> .o + .o) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; align-items: start; } main > div:has(> .o + .o) > :not(.o) { grid-column: 1 / -1; } }
+.dau { background: linear-gradient(90deg, rgb(59 130 246 / 0.12), transparent 60%); }
+.the button { transition: background 0.15s, border-color 0.15s; }
+.the button:hover { background: var(--nen-3); }
+th { position: sticky; top: 0; }
+tr:hover td { background: rgb(255 255 255 / 0.025); }
+dialog { box-shadow: 0 20px 50px rgb(0 0 0 / 0.55); }
+dialog h2 { padding-bottom: 0.5rem; border-bottom: 1px solid var(--vien); }
+img[alt="Logo"] { border-radius: 6px; background: #fff; object-fit: contain; }

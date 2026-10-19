@@ -103,3 +103,20 @@ kbd { display: inline-block; padding: 0 0.35rem; border: 1px solid var(--vien); 
   .dai-nut button { min-height: 1.8rem; padding: 0.1rem 0.4rem; font-size: 0.8rem; }
   .ten-app { display: none; }
 }
+
+/* ĐỢT 9 Q9 (Z9): chú giải trạng thái thay đổi + nhãn gửi duyệt; bảng trái kéo đổi rộng; chỉ số khung hình. */
+:root { --tt-nhap: #f97316; --tt-cho: #3b82f6; --tt-xb: #94a3b8; }
+.chu-giai-tt { display: inline-flex; gap: 0.6rem; font-size: 0.78rem; color: var(--chu-phu); }
+.chu-giai-tt span::before { content: ''; display: inline-block; width: 0.7rem; height: 0.7rem; margin-right: 0.25rem; border-radius: 2px; vertical-align: -0.08rem; }
+.chu-giai-tt .tt-nhap::before { background: var(--tt-nhap); }
+.chu-giai-tt .tt-cho-duyet::before { background: var(--tt-cho); opacity: 0.55; }
+.chu-giai-tt .tt-da-xuat-ban::before { background: transparent; border: 1px solid var(--tt-xb); }
+.gd-cho, .gd-da-duyet, .gd-tra-lai, .gd-rut { display: inline-block; padding: 0 0.4rem; border-radius: 999px; font-size: 0.75rem; }
+.gd-cho { background: rgb(59 130 246 / 0.25); color: #bfdbfe; }
+.gd-da-duyet { background: rgb(74 222 128 / 0.2); color: #bbf7d0; }
+.gd-tra-lai { background: rgb(248 113 113 / 0.2); color: #fecaca; }
+.gd-rut { background: rgb(148 163 184 / 0.2); color: var(--chu-phu); }
+#trai { position: relative; }
+.keo-rong { position: absolute; top: 0; right: -3px; width: 6px; height: 100%; cursor: col-resize; z-index: 5; }
+.keo-rong:hover, .keo-rong.dang { background: rgb(59 130 246 / 0.45); }
+.chi-so { font: 12px/1 ui-monospace, monospace; color: var(--chu-phu); }
