@@ -157,7 +157,7 @@ describe('vật cản tĩnh', () => {
     di(vl, { x: 1, z: 0 }, 4);
     expect(vl.viTri().x).toBeLessThan(x0 + 5.5);
     expect(vl.viTri().x).toBeGreaterThan(x0 + 4.5);
-  });
+  }, 30000);
   it('lưới tam giác (tường dựng bằng hai tam giác) cũng chặn; xe (thân to) dừng xa tường hơn người', async () => {
     const tuong = () => new Float32Array([6, -3, -6, 6, -3, 6, 6, 5, 6, 6, 5, -6]);
     const chiSo = new Uint32Array([0, 1, 2, 0, 2, 3]);

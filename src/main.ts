@@ -15,6 +15,7 @@ import { khoetLongHo, taoLopNuoc, type Ho } from './loi/nuoc';
 import { NHAN_LOAI, diemXuatPhat, poiGanNhat, type Poi } from './loi/poi';
 import { chonDiemVao, diemMacDinh, docViTri, luuViTri, timTruSo } from './loi/vi-tri';
 import { taoVatLy } from './loi/vat-ly';
+import { mucSauDoDau, mucTheoGpu, nenTaiNgam, nenToanManHinh } from './loi/thiet-bi';
 import { KHOA_TEN_TREN_KHONG, NHAN_MUC, THAM_SO, doanMuc, hopLe, tamNhanTrenKhong, taoBoTuDong, type LuaChon, type MucDoHoa } from './loi/chat-luong';
 import { datHeSoLod, dungCanh, dungDiaHinh, dungMatNuoc, dungRanhGioi, napAnhVeTinh, taoBoLayMau } from './the-gioi/canh';
 import { dungCay } from './the-gioi/cay';
@@ -114,6 +115,17 @@ const layJson = <T,>(duong: string, macDinh: T): Promise<T> =>
   fetch(duong).then((r) => (r.ok ? (r.json() as Promise<T>) : macDinh)).catch(() => macDinh);
 
 const KHOA_LUU = 'ban-do-3d.do-hoa';
+/** Tên GPU (đợt 9 Q4) qua một ngữ cảnh WebGL TẠM - trả lại ngay (`WEBGL_lose_context`). `null` khi trình duyệt giấu / không có. */
+const docTenGpu = (): string | null => {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    if (!gl) return null;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const ten = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '');
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return ten || null;
+  } catch { return null; }
+};
 const docLuaChon = (): LuaChon => {
   try { const x = localStorage.getItem(KHOA_LUU); return hopLe(x) ? x : 'tu-dong'; } catch { return 'tu-dong'; }
 };
@@ -199,11 +211,14 @@ const khoiDong = async (): Promise<void> => {
 
   // ---- MỨC ĐỒ HOẠ: lựa chọn đã lưu, hoặc "Tự động" (đoán theo máy rồi tự hạ khi chậm).
   let luaChon = docLuaChon();
-  const boTuDong = taoBoTuDong(doanMuc({
+  // Đợt 9 Q4 (Z26): đoán thêm theo TÊN GPU (`WEBGL_debug_renderer_info`, đọc bằng một ngữ cảnh tạm rồi trả lại ngay).
+  const diDong = window.matchMedia('(pointer: coarse)').matches;
+  const tenGpu = luaChon === 'tu-dong' ? docTenGpu() : null;
+  const boTuDong = taoBoTuDong(mucTheoGpu(tenGpu, doanMuc({
     soLoi: navigator.hardwareConcurrency,
     boNhoGb: (navigator as any).deviceMemory,
-    camUng: window.matchMedia('(pointer: coarse)').matches,
-  }));
+    camUng: diDong,
+  }), { diDong, soLoi: navigator.hardwareConcurrency, boNhoGb: (navigator as any).deviceMemory }));
   let muc: MucDoHoa = luaChon === 'tu-dong' ? boTuDong.muc() : luaChon;
 
   const khung = hoi<HTMLCanvasElement>('#canh');
@@ -231,6 +246,8 @@ const khoiDong = async (): Promise<void> => {
   const vHuongTroi = new THREE.Vector3();
   // Đợt 8 P5: hướng mặt trời THẬT (đêm ở dưới đất) cho bầu trời; `vHuongTroi` là hướng nguồn sáng (đêm = trăng) cho bóng / nắng.
   const vMatTroiThat = new THREE.Vector3();
+  const doDau: number[] = [];
+  let giayDaChay = 0;
   const apMuc = (m: MucDoHoa) => {
     muc = m;
     bong.datMuc(m);
@@ -705,6 +722,32 @@ const khoiDong = async (): Promise<void> => {
     const nap = () => Promise.all([import('./giao-dien/goi-offline'), fetch('/offline-manifest.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)]);
     // Giao diện thẻ "Dữ liệu và riêng tư" ở module nạp trễ (giữ gói khởi động dưới trần 300 kB).
     const theDuLieu = () => import('./giao-dien/the-du-lieu').then((m) => m.ganTheDuLieu({ hoi, t, bao, kho, nap }));
+    // Đợt 9 Q4 (Z26): TẢI NGẦM mọi gói offline (không hộp thoại) khi Wi-Fi / mạng không đo lưu lượng - bắt đầu 20 giây sau khi vào
+    // (để phần đang cần tải trước), dừng ngay khi đổi sang 4G / bật Tiết kiệm dữ liệu / tắt công tắc; lần sau tải tiếp phần thiếu.
+    const oTaiNgam = hoi<HTMLInputElement>('#tai-ngam');
+    try { oTaiNgam.checked = kho?.getItem('ban-do-3d.tai-ngam') !== '0'; } catch { /* riêng tư */ }
+    oTaiNgam.addEventListener('change', () => { try { kho?.setItem('ban-do-3d.tai-ngam', oTaiNgam.checked ? '1' : '0'); } catch { /* riêng tư */ } if (oTaiNgam.checked) void taiNgam(); });
+    const duocTaiNgam = () => nenTaiNgam((navigator as any).connection, window.matchMedia('(pointer: coarse)').matches, !oTaiNgam.checked) && navigator.onLine;
+    let dangTaiNgam = false;
+    const taiNgam = async () => {
+      if (dangTaiNgam || !('caches' in window) || !duocTaiNgam()) return;
+      dangTaiNgam = true;
+      try {
+        const [m, tho] = await nap();
+        const dm = m.docDanhMuc(tho);
+        if (!dm) return;
+        const ql = m.taoQuanLyGoi({ caches, fetch: (...a) => fetch(...a), goc: location.origin });
+        let xong = true;
+        for (const g of dm.goi) if ((await ql.tai(g, () => {}, () => !duocTaiNgam())) !== 'xong') { xong = false; break; }
+        if (xong) { try { kho?.setItem('ban-do-3d.offline-ban', dm.ban); } catch { /* riêng tư */ } void ql.donCu(dm); }
+        trangThaiTaiNgam = xong ? 'xong' : 'dung';
+      } catch { trangThaiTaiNgam = 'loi'; } finally { dangTaiNgam = false; }
+    };
+    let trangThaiTaiNgam: 'chua' | 'xong' | 'dung' | 'loi' = 'chua';
+    (window as any).__thietBi = () => ({ gpu: tenGpu, muc, doDau: [...doDau], luaChon });
+    (window as any).__taiNgam = () => ({ duoc: duocTaiNgam(), dang: dangTaiNgam, trang: trangThaiTaiNgam });
+    if (!kiosk) window.setTimeout(() => { void taiNgam(); }, Number(thamSo.get('tai-ngam-sau') ?? 20000));
+    (navigator as any).connection?.addEventListener?.('change', () => { void taiNgam(); });
     hoi('#cd-the-du-lieu').addEventListener('click', () => { void theDuLieu().then((x) => x.veOffline()); });
     // Cập nhật nền: đã từng cài gói và bản phát hành đổi -> tải phần đổi sau 30 s (không tranh băng thông lúc vào game).
     let banDaCai: string | null = null; try { banDaCai = kho?.getItem('ban-do-3d.offline-ban') ?? null; } catch { /* riêng tư */ }
@@ -846,6 +889,7 @@ const khoiDong = async (): Promise<void> => {
   const KHOA_TU_XOAY = 'ban-do-3d.tu-xoay';
   let tuXoay = thamSo.get('xoay') !== '0' && (() => { try { return kho?.getItem(KHOA_TU_XOAY) !== '0'; } catch { return true; } })();
   const kichVung = { rong: window.innerWidth, cao: window.innerHeight };
+  let daVeKhungDau = false;
   const doiCo = () => {
     const bc = boCuc({ rong: window.innerWidth, cao: window.innerHeight, camUng: window.matchMedia('(pointer: coarse)').matches, tuXoay });
     for (const lop of ['xoay', 'cham', 'gon', 'thap'] as const) vung.classList.toggle(lop, bc[lop]);
@@ -857,17 +901,22 @@ const khoiDong = async (): Promise<void> => {
     ve.setSize(w, h, false);
     may.aspect = w / h;
     may.updateProjectionMatrix();
+    // Đợt 9 Q4 (Z26) - HẾT CHỚP khi xoay máy: `setSize` xóa canvas, khung kế tiếp mới vẽ lại -> một khung trống. Vẽ lại NGAY.
+    if (daVeKhungDau) ve.render(canh, may);
   };
   window.addEventListener('resize', doiCo);
+  // Xoay máy: đổi bố cục ngay khi hướng màn hình đổi (trước sự kiện `resize` - trình duyệt có thể đã vẽ một khung bố cục cũ).
+  window.matchMedia('(orientation: portrait)').addEventListener('change', doiCo);
+  window.screen.orientation?.addEventListener?.('change', doiCo);
   doiCo();
   // Nơi trình duyệt CHO khóa hướng (Android, sau khi toàn màn hình): khóa ngang thật ở lượt chạm đầu - màn hình hết dọc thì lớp
   // `xoay` tự tắt. iOS Safari không có `orientation.lock`: giữ cách quay bằng CSS. Chỉ thử MỘT lần, hỏng thì thôi.
+  // Đợt 9 Q4 (Z26): MỌI lượt mở trên Android vào toàn màn hình + khóa ngang ở lượt chạm đầu (trước: chỉ khi đang cầm dọc).
   const khoaNgang = () => {
-    if (!vung.classList.contains('xoay')) return;
     const huong = window.screen.orientation as (ScreenOrientation & { lock?: (h: string) => Promise<void> }) | undefined;
-    if (!huong?.lock || !document.fullscreenEnabled) return;
+    if (!nenToanManHinh({ coKhoaHuong: Boolean(huong?.lock), choToanManHinh: document.fullscreenEnabled, camUng: window.matchMedia('(pointer: coarse)').matches, dangToanManHinh: Boolean(document.fullscreenElement), kiosk: thamSo.get('kiosk') === '1' })) return;
     void (document.fullscreenElement ? Promise.resolve() : document.documentElement.requestFullscreen({ navigationUI: 'hide' }))
-      .then(() => huong.lock?.('landscape')).catch(() => { /* không khóa được: vẫn quay bằng CSS */ });
+      .then(() => huong?.lock?.('landscape')).catch(() => { /* không khóa được: vẫn quay bằng CSS */ });
   };
   window.addEventListener('pointerup', khoaNgang, { once: true });
   /** Mở hộp thoại. Vùng chơi đang bị quay thì mở KHÔNG modal: hộp modal thuộc lớp trên cùng của trình duyệt, không quay theo. */
@@ -3038,6 +3087,7 @@ const khoiDong = async (): Promise<void> => {
 
     quayPhim?.ap(); // camera phim (F2) đè lên camera trò chơi khi đang ghi
     ve.render(canh, may);
+    daVeKhungDau = true;
     // Checkin: hết nửa đầu động tác giơ máy thì chụp; ảnh vào Album (không tải về).
     if (checkinCon > 0) {
       checkinCon -= dt;
@@ -3133,7 +3183,9 @@ const khoiDong = async (): Promise<void> => {
       if (giayChuaGhi >= 5) { giayChuaGhi = 0; ghiViTri(); }
       // Tự động: máy chậm thì hạ một bậc (chỉ khi trang đang hiện - thẻ nền bị trình duyệt bóp khung hình).
       if (luaChon === 'tu-dong' && document.visibilityState === 'visible') {
-        const ha = boTuDong.ghi(fps);
+        // Đợt 9 Q4: 5 giây ĐẦU (sau màn tải) đo riêng - chậm hẳn thì hạ ngay, không chờ nhiều lượt 4 giây.
+        if (++giayDaChay > 2 && doDau.length < 5) { doDau.push(fps); if (doDau.length === 5) { const m = mucSauDoDau(muc, doDau.reduce((a, b) => a + b, 0) / 5); if (m) { boTuDong.datMuc(m); apMuc(m); doiCo(); capNhatGhiChu(); } } }
+        const ha = doDau.length < 5 ? null : boTuDong.ghi(fps);
         if (ha) { apMuc(ha); doiCo(); capNhatGhiChu(); }
       }
       // Đợt 9 Q1 (Z16): HUD kiểu trò chơi - ô FPS có đèn màu theo độ mượt + ô độ cao; số tam giác chỉ còn ở chú thích (rê chuột).
