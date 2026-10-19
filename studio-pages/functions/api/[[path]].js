@@ -22,11 +22,12 @@ export async function onRequest({ request, params, env }) {
     return new Response(tl.body, { status: tl.status, headers: { ...JSON_CT, 'content-type': tl.headers.get('content-type') ?? JSON_CT['content-type'] } });
   }
   // Đợt 9 Q8: xem trước logo đã tải (cùng dạng khóa).
-  if (request.method === 'GET' && /^tep\/logo\/[0-9a-f]{64}\.(png|jpg|webp)$/.test(duong)) {
+  // Đợt 9 Q12: + mô hình / ảnh xem trước của thư viện tài nguyên.
+  if (request.method === 'GET' && (/^tep\/logo\/[0-9a-f]{64}\.(png|jpg|webp)$/.test(duong) || /^tep\/mo-hinh\/[0-9a-f]{64}\.glb$/.test(duong) || /^tep\/anh\/[0-9a-f]{64}\.(png|webp)$/.test(duong))) {
     const tl = await env.API.fetch(new Request(`https://api.noi-bo/api/${duong}`));
     return new Response(tl.body, { status: tl.status, headers: { 'content-type': tl.headers.get('content-type') ?? 'application/octet-stream', 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff' } });
   }
-  if (request.method === 'GET' && (duong === 'ban-do-3d/public' || duong === 'the-gioi')) {
+  if (request.method === 'GET' && (duong === 'ban-do-3d/public' || duong === 'the-gioi' || duong === 'tai-nguyen')) {
     const kem = duong === 'ban-do-3d/public' && url.searchParams.get('kem') === 'don-vi' ? '?kem=don-vi' : '';
     const tl = await env.API.fetch(new Request(`https://api.noi-bo/api/${duong}${kem}`, { headers: { accept: 'application/json' } }));
     return new Response(tl.body, { status: tl.status, headers: JSON_CT });

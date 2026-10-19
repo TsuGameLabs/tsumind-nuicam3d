@@ -14,6 +14,8 @@
  *   POST   /api/studio/nhap                     -> khôi phục từ tệp sao lưu (thay TOÀN BỘ)                 [quan-tri]
  *   GET    /api/studio/the-gioi, GET /api/studio/the-gioi/:bam, POST {patch, ghiChu, goc, ghiDe?}, POST /api/studio/the-gioi/:bam/moi-nhat  [quan-tri, xuat-ban]
  *          (CHỐNG GHI ĐÈ: `goc` = mã gói bản nháp dựa trên; khác gói đang dùng -> 409 trừ khi `ghiDe: true`)
+ *   GET    /api/studio/tai-nguyen (cả bản ẩn), POST {ten, nhom, the[], tiLe, tep: GLB base64, anh?: base64, tamGiac, nguon}  [Biên tập]
+ *          PUT /:ma {ten, nhom, the[], tiLe} · POST /:ma/phien-ban {tep, anh?, tamGiac, nguon} · DELETE /:ma (ẩn) · POST /:ma/hien  (đợt 9 Q12)
  *   GET    /api/studio/gui-duyet (50 dòng mới nhất; bản đang chờ kèm nội dung), POST {patch, ghiChu, goc}  [Biên tập, Xuất bản]
  *          POST /api/studio/gui-duyet/:id/duyet (-> gói thế giới mới), POST /:id/tra-lai {lyDo}        [quan-tri, xuat-ban]
  *   GET    /api/studio/to-cao, GET /api/studio/khang-nghi, PUT /api/studio/khang-nghi/:id, PUT /api/studio/thiet-bi/:id/khoa [quan-tri, giam-sat]
@@ -29,7 +31,8 @@
 import type { CsdlGhi, Lenh } from './csdl';
 import { kiemJwtAccess, type CauHinhAccess, type LayKhoa } from './access';
 import { diTruPatch } from '../../../src/loi/the-gioi-patch';
-import { luuLogo, khoaHopLe, type KhoTep } from './tep';
+import { luuAnhXem, luuLogo, luuMoHinh, khoaHopLe, type KhoTep } from './tep';
+import { docTaiNguyenVao, laMaTn } from '../../../src/loi/thu-vien';
 
 export interface MoiTruongStudio extends CauHinhAccess { STUDIO_CHU?: string; TEP?: KhoTep }
 
@@ -238,6 +241,52 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
       const b = await than();
       try { const khoa = await luuLogo(env.TEP, b.duLieu); await db.chayLo([ghiNhatKy(ai.email, 'tai-tep', khoa, undefined)]); return ok({ khoa }, 201); }
       catch (e) { return loi(400, (e as Error).message); }
+    }
+    // ---- Thư viện tài nguyên (đợt 9 Q12): mô hình người dùng nhập -> R2 + bảng `tai_nguyen`. Xóa = ẩn (bản đã đặt vẫn nạp được).
+    if (p[0] === 'tai-nguyen') {
+      const COT = 'ma, ten, nhom, the, tep, anh, tam_giac AS tamGiac, kich_thuoc AS kichThuoc, ti_le AS tiLe, phien_ban AS phienBan, nguon, nguoi, tao_luc AS taoLuc, cap_nhat_luc AS capNhatLuc, an';
+      if (m === 'GET' && p.length === 1) return ok((await db.tatCa<Record<string, unknown> & { the: string }>(`SELECT ${COT} FROM tai_nguyen ORDER BY an, nhom, ten`)).map((r) => ({ ...r, the: JSON.parse(r.the) as string[] })));
+      const c = can(SUA); if (c) return c;
+      if (!env.TEP) return loi(503, 'Máy chủ chưa nối kho tệp (R2).');
+      const b = await than();
+      const soTg = typeof b.tamGiac === 'number' && Number.isFinite(b.tamGiac) ? Math.max(0, Math.min(1e7, Math.round(b.tamGiac))) : 0;
+      const nguon = typeof b.nguon === 'string' ? b.nguon.slice(0, 200) : null;
+      try {
+        if (m === 'POST' && p.length === 1) {
+          const v = docTaiNguyenVao(b);
+          const tep = await luuMoHinh(env.TEP, b.tep);
+          const anh = b.anh ? await luuAnhXem(env.TEP, b.anh) : null;
+          const ma = `tn-${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
+          await db.chayLo([
+            { sql: 'INSERT INTO tai_nguyen (ma, ten, nhom, the, tep, anh, tam_giac, kich_thuoc, ti_le, nguon, nguoi) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)', thamSo: [ma, v.ten, v.nhom, JSON.stringify(v.the), tep.khoa, anh, soTg, tep.co, v.tiLe, nguon, ai.email] },
+            ghiNhatKy(ai.email, 'tao-tai-nguyen', ma, { ...v, tep: tep.khoa, co: tep.co, tamGiac: soTg }),
+          ]);
+          return ok({ ma, tep: tep.khoa, anh }, 201);
+        }
+        if (p.length >= 2 && laMaTn(p[1])) {
+          const [co] = await db.tatCa<{ ma: string; phienBan: number }>('SELECT ma, phien_ban AS phienBan FROM tai_nguyen WHERE ma = ?1', p[1]);
+          if (!co) return loi(404, 'Không tìm thấy tài nguyên.');
+          if (m === 'PUT' && p.length === 2) {
+            const v = docTaiNguyenVao(b);
+            await db.chayLo([{ sql: "UPDATE tai_nguyen SET ten = ?2, nhom = ?3, the = ?4, ti_le = ?5, cap_nhat_luc = datetime('now') WHERE ma = ?1", thamSo: [p[1], v.ten, v.nhom, JSON.stringify(v.the), v.tiLe] }, ghiNhatKy(ai.email, 'sua-tai-nguyen', p[1], v)]);
+            return ok({ ma: p[1] });
+          }
+          if (m === 'POST' && p[2] === 'phien-ban') {
+            const tep = await luuMoHinh(env.TEP, b.tep);
+            const anh = b.anh ? await luuAnhXem(env.TEP, b.anh) : null;
+            await db.chayLo([
+              { sql: "UPDATE tai_nguyen SET tep = ?2, anh = COALESCE(?3, anh), tam_giac = ?4, kich_thuoc = ?5, nguon = COALESCE(?6, nguon), phien_ban = phien_ban + 1, cap_nhat_luc = datetime('now') WHERE ma = ?1", thamSo: [p[1], tep.khoa, anh, soTg, tep.co, nguon] },
+              ghiNhatKy(ai.email, 'phien-ban-tai-nguyen', p[1], { tep: tep.khoa, phienBan: co.phienBan + 1 }),
+            ]);
+            return ok({ ma: p[1], tep: tep.khoa, phienBan: co.phienBan + 1 });
+          }
+          if ((m === 'DELETE' && p.length === 2) || (m === 'POST' && p[2] === 'hien')) {
+            const an = m === 'DELETE' ? 1 : 0;
+            await db.chayLo([{ sql: "UPDATE tai_nguyen SET an = ?2, cap_nhat_luc = datetime('now') WHERE ma = ?1", thamSo: [p[1], an] }, ghiNhatKy(ai.email, an ? 'an-tai-nguyen' : 'hien-tai-nguyen', p[1], undefined)]);
+            return ok({ ma: p[1], an: an === 1 });
+          }
+        }
+      } catch (e) { return loi(400, (e as Error).message); }
     }
     // ---- Đơn vị (+ nhân sự). Mọi SĐT / người nhập ở đây đều HIỆN CÔNG KHAI khi đơn vị đang hiện.
     if (p[0] === 'don-vi') {

@@ -13,6 +13,27 @@ let boNap: GLTFLoader | null = null;
 let manifest: Manifest | null = null;
 const hangDoi = taoHangDoi(6);
 const daNap = new Map<string, Promise<GLTF | null>>();
+/** Đợt 9 Q12: mô hình người dùng nhập (mã `tn-...`) -> đường dẫn tệp R2 qua `/api/tep/` (danh mục `/api/tai-nguyen`). */
+const ngoai = new Map<string, { duong: string; tiLe: number }>();
+export const datNgoai = (ds: ReadonlyArray<{ ma: string; tep: string; tiLe?: number }>): void => {
+  for (const x of ds) if (/^tn-[a-z0-9]{6,20}$/.test(x.ma) && /^mo-hinh\/[0-9a-f]{64}\.glb$/.test(x.tep)) ngoai.set(x.ma, { duong: `/api/tep/${x.tep}`, tiLe: x.tiLe ?? 1 });
+};
+export const tiLeNgoai = (ma: string): number => ngoai.get(ma)?.tiLe ?? 1;
+/**
+ * Bản sao để đặt vào cảnh. Tệp nhập từ thư viện có ba con `lod0` / `lod1` / `lod2` (đợt 9 Q12) -> `THREE.LOD` đổi mức theo khoảng
+ * cách (theo bán kính mô hình); hai mức phụ đánh dấu `khongVaCham` để lưới va chạm chỉ lấy mức chi tiết nhất.
+ */
+export const banSaoMau = (g: GLTF): THREE.Object3D => {
+  const o = g.scene.clone(true);
+  const muc = [0, 1, 2].map((i) => o.getObjectByName(`lod${i}`)).filter((x): x is THREE.Object3D => Boolean(x));
+  if (muc.length < 2) return o;
+  const r = new THREE.Box3().setFromObject(muc[0]).getSize(new THREE.Vector3()).length() / 2;
+  const lod = new THREE.LOD();
+  const kc = [0, Math.max(25, r * 12), Math.max(70, r * 35)];
+  muc.forEach((m, i) => { m.removeFromParent(); if (i > 0) m.traverse((x) => { x.userData.khongVaCham = true; }); lod.addLevel(m, kc[i]); });
+  o.add(lod);
+  return o;
+};
 
 /**
  * Hình học của một lưới trong HỆ THẾ GIỚI, mọi thuộc tính ở dạng Float32. Tệp phát hành đã LƯỢNG TỬ HOÁ (KHR_mesh_quantization:
@@ -79,7 +100,7 @@ export const lay = (vao: string, uuTien = 5): Promise<GLTF | null> => {
   let p = daNap.get(ma);
   if (!p) {
     const nap = boNap ?? new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    p = hangDoi.them(() => thuLai(() => nap.loadAsync(duongTaiNguyen(manifest, ma))), uuTien);
+    p = hangDoi.them(() => thuLai(() => nap.loadAsync(ngoai.get(ma)?.duong ?? duongTaiNguyen(manifest, ma))), uuTien);
     daNap.set(ma, p);
   }
   return p;
