@@ -47,7 +47,7 @@ export const doiMoHinh = (ds: readonly ThaoTac[], id: string, gt: Partial<Pick<T
   ds.map((t) => (t.loai === 'them' && t.id === id ? { ...t, ...Object.fromEntries(Object.entries(gt).map(([k, v]) => [k, Math.round((v as number) * 1000) / 1000])) } : t));
 
 /** Thao tác TẠO đối tượng (xóa = bỏ thao tác), khác với đối tượng SINH từ dữ liệu mở (xóa = thêm `an`). */
-const LOAI_TAO = new Set<ThaoTac['loai']>(['them', 'them-duong', 'them-nha', 'vung', 'do-cao', 'chen-dinh', 'cong-trinh', 'bien-bao', 'ha-tang', 'hu-hong', 'cong-trinh-ts']);
+const LOAI_TAO = new Set<ThaoTac['loai']>(['them', 'them-duong', 'them-nha', 'vung', 'do-cao', 'chen-dinh', 'cong-trinh', 'bien-bao', 'ha-tang', 'hu-hong', 'cong-trinh-ts', 'net-co', 'san-nen', 'luoi-cao', 'son-dat']);
 
 /** Xóa: đối tượng do studio TẠO thì bỏ thao tác tạo; đối tượng SINH thì thêm thao tác ẩn (một lần). */
 export const xoaDoiTuong = (ds: readonly ThaoTac[], id: string): ThaoTac[] => {
@@ -103,6 +103,16 @@ export const themCongTrinhTs = (ds: readonly ThaoTac[], x: number, z: number, hu
   const id = `ctts-${soLonNhat(ds, 'ctts') + 1}`;
   return { ds: [...ds, { loai: 'cong-trinh-ts', id, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, huong: Math.round(huong * 1000) / 1000, ts, ...(mau ? { mau } : {}) }], id };
 };
+/** Đợt 9 Q14: thao tác địa hình (mã `dh-N`) - nét cọ, sơn mặt đất, san nền, lưới nhập. Tọa độ làm tròn 0,1 m. */
+const tron1 = (p: Array<[number, number]>) => p.map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10] as [number, number]);
+export const themSuaDat = (ds: readonly ThaoTac[], t: DistributiveOmit<Extract<ThaoTac, { loai: 'net-co' | 'son-dat' | 'san-nen' | 'luoi-cao' }>, 'id'>): { ds: ThaoTac[]; id: string } => {
+  const id = `dh-${soLonNhat(ds, 'dh') + 1}`;
+  const t2 = { ...t, id } as ThaoTac;
+  if (t2.loai === 'net-co' || t2.loai === 'son-dat') t2.diem = tron1(t2.diem);
+  if (t2.loai === 'san-nen') t2.vong = tron1(t2.vong);
+  return { ds: [...ds, t2], id };
+};
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 export const datMucHo = (ds: readonly ThaoTac[], id: string, muc: number | null): ThaoTac[] => {
   const con = ds.filter((t) => !(t.loai === 'sua-ho' && t.id === id));
   return muc === null ? con : [...con, { loai: 'sua-ho', id, muc: Math.round(muc * 100) / 100 }];
@@ -176,7 +186,7 @@ export const hoanDoiTuong = (ds: readonly ThaoTac[], id: string): ThaoTac[] => d
 
 export const NHAN_LOAI: Record<ThaoTac['loai'], string> = {
   an: 'Ẩn đối tượng', 'sua-nha': 'Sửa nhà', 'sua-duong': 'Sửa đường', them: 'Đặt mô hình', 'do-cao': 'Nét địa hình', vung: 'Vùng',
-  'them-duong': 'Đường mới', 'them-nha': 'Nhà mới', 'chen-dinh': 'Điểm nối vào đường', 'cong-trinh': 'Sửa khuôn viên', 'bien-bao': 'Biển báo', 'ha-tang': 'Hạ tầng theo tuyến', 'hu-hong': 'Hư hỏng mặt đường', 'sua-ho': 'Mực nước hồ', 'cong-trinh-ts': 'Công trình tham số',
+  'them-duong': 'Đường mới', 'them-nha': 'Nhà mới', 'chen-dinh': 'Điểm nối vào đường', 'cong-trinh': 'Sửa khuôn viên', 'bien-bao': 'Biển báo', 'ha-tang': 'Hạ tầng theo tuyến', 'hu-hong': 'Hư hỏng mặt đường', 'sua-ho': 'Mực nước hồ', 'cong-trinh-ts': 'Công trình tham số', 'net-co': 'Nét cọ địa hình', 'san-nen': 'San nền', 'luoi-cao': 'Lưới cao độ nhập', 'son-dat': 'Sơn mặt đất',
 };
 /** Danh sách thay đổi (mỗi đối tượng một dòng - thao tác cuối cùng quyết định nhãn). */
 export const tomTatThayDoi = (ds: readonly ThaoTac[]): Array<{ id: string; loai: ThaoTac['loai']; nhan: string; soThaoTac: number }> => {
