@@ -51,6 +51,40 @@ export const loaiXeTuDong = (r: number, rongDuong: number): LoaiXe => {
   return 'xe-may';
 };
 
+// ---- XE CHỈ CÓ Ở GIAO THÔNG TỰ ĐỘNG (đợt 9 Q7, Z27): xe chở hàng + máy công trình - người chơi không lái (mô hình `tools/blender/xe.py`).
+export const XE_CHI_TU_DONG = ['xe-tai', 'xe-ben', 'may-cay', 'may-ui', 'may-xuc', 'can-cau'] as const;
+export type LoaiXeTD = LoaiXe | (typeof XE_CHI_TU_DONG)[number];
+export const CAC_LOAI_XE_TD: LoaiXeTD[] = [...CAC_LOAI_XE, ...XE_CHI_TU_DONG];
+export const KICH_XE_TD: Record<LoaiXeTD, { rong: number; dai: number }> = {
+  ...KICH_XE, 'xe-tai': { rong: 1.95, dai: 5.6 }, 'xe-ben': { rong: 2.35, dai: 6.8 }, 'may-cay': { rong: 1.5, dai: 3.8 },
+  'may-ui': { rong: 3, dai: 4.7 }, 'may-xuc': { rong: 2.7, dai: 6.4 }, 'can-cau': { rong: 2.4, dai: 7.4 },
+};
+/** Xe chậm (máy công trình): chạy dưới 20 km/h, chỉ trên đường vùng ruộng / đường thi công. */
+export const laMayCongTrinh = (l: LoaiXeTD): boolean => l === 'may-cay' || l === 'may-ui' || l === 'may-xuc';
+
+/**
+ * LUẬT LOẠI XE THEO LOẠI ĐƯỜNG (Z27) - xe tự động trên một tuyến từ số tất định `r`:
+ *  - đường lớn (>= 6 m, cấp quốc / tỉnh / huyện): thêm xe tải, xe ben, thỉnh thoảng xe cẩu;
+ *  - đường ruộng / đường đất cạnh RUỘNG (`ganRuong`): máy cày kéo rơ-moóc là chính, ít máy xúc / máy ủi; không ô tô khách;
+ *  - đường đang thi công (`thiCong`, mặt "Đang thi công" ở studio): máy xúc, máy ủi, xe ben, xe cẩu;
+ *  - còn lại như cũ (`loaiXeTuDong`). THUẦN.
+ */
+export const loaiXeTheoDuong = (r: number, d: { rong: number; cap?: string; ganRuong?: boolean; thiCong?: boolean }): LoaiXeTD => {
+  const chon = (bang: Array<[LoaiXeTD, number]>): LoaiXeTD => {
+    const tong = bang.reduce((t, [, w]) => t + w, 0);
+    let c = 0;
+    for (const [l, w] of bang) { c += w / tong; if (r < c) return l; }
+    return bang[bang.length - 1][0];
+  };
+  if (d.thiCong) return chon([['may-xuc', 0.3], ['may-ui', 0.25], ['xe-ben', 0.3], ['can-cau', 0.15]]);
+  if (d.ganRuong && (d.cap === 'track' || d.cap === 'unclassified' || d.cap === 'path' || d.rong < 5)) return chon([['may-cay', 0.45], ['xe-may', 0.3], ['xe-dap', 0.12], ['may-xuc', 0.07], ['may-ui', 0.06]]);
+  if (d.rong >= 6 && (d.cap === 'primary' || d.cap === 'secondary' || d.cap === 'tertiary' || d.cap === 'trunk')) {
+    if (r < 0.14) return chon([['xe-tai', 0.6], ['xe-ben', 0.3], ['can-cau', 0.1]]);
+    return loaiXeTuDong((r - 0.14) / 0.86, d.rong);
+  }
+  return loaiXeTuDong(r, d.rong);
+};
+
 export const keTiep = (pt: PhuongTien): PhuongTien => THU_TU_PT[(THU_TU_PT.indexOf(pt) + 1) % THU_TU_PT.length];
 /** Phương tiện thực dùng: đang bơi thì luôn là đi bộ. */
 export const hieuLuc = (pt: PhuongTien, dangBoi: boolean): PhuongTien => (dangBoi ? 'di-bo' : pt);

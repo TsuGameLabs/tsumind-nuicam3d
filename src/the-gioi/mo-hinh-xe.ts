@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import { hinhTheGioi, lay } from '../tai-nguyen/quan-ly';
-import { CAC_LOAI_XE, type LoaiXe } from '../loi/phuong-tien';
+import { CAC_LOAI_XE_TD, type LoaiXeTD } from '../loi/phuong-tien';
 
 export const TEN_MOC = ['yen', 'tay-trai', 'tay-phai', 'chan-trai', 'chan-phai', 'ban-dap', 'vo-lang-tam', 'vo-lang-truc'] as const;
 export type TenMoc = (typeof TEN_MOC)[number];
@@ -20,7 +20,7 @@ export interface MauXe {
   /** Đợt 8 P3: độ cao MẶT TRONG của trần ngay trên ghế lái (hệ xe, m); null = xe không mui (hai bánh). */
   tranTrong: number | null;
 }
-export type BoXe = Partial<Record<LoaiXe, MauXe>>;
+export type BoXe = Partial<Record<LoaiXeTD, MauXe>>;
 
 /**
  * BÁNH XE QUAY + VÔ LĂNG XOAY (đợt 3 ngày 14/10/2026, Phase 6). Tệp xe mới có lưới riêng `banh-truoc-N` / `banh-sau-N` và `vo-lang`.
@@ -113,7 +113,8 @@ const docMau = (g: THREE.Group): MauXe | null => {
 /** Nạp mọi loại xe. Tệp nào hỏng thì loại đó vắng trong kết quả - nơi gọi dùng lại hình khối tạm. */
 export const napBoXe = async (): Promise<BoXe> => {
   const bo: BoXe = {};
-  await Promise.all(CAC_LOAI_XE.map(async (loai) => {
+  // Đợt 9 Q7: cả xe chỉ có ở giao thông tự động (xe tải, máy công trình) - tệp nhỏ (7-30 kB).
+  await Promise.all(CAC_LOAI_XE_TD.map(async (loai) => {
     const g = await lay(loai, 3).catch(() => null);
     const mau = g ? docMau(g.scene) : null;
     if (mau) bo[loai] = mau;

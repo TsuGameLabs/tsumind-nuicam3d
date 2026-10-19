@@ -1,6 +1,13 @@
 {
  "phienBan": 1,
  "tep": {
+  "can-cau": {
+   "duong": "/models/can-cau.9eb40719.glb",
+   "co": 30260,
+   "coTho": 113464,
+   "tamGiac": 1388,
+   "hoatAnh": 0
+  },
   "cay-rung": {
    "duong": "/models/cay-rung.ff332cde.glb",
    "co": 21960,
@@ -48,6 +55,27 @@
    "co": 10172,
    "coTho": 40728,
    "tamGiac": 464,
+   "hoatAnh": 0
+  },
+  "may-cay": {
+   "duong": "/models/may-cay.7f99e22b.glb",
+   "co": 22024,
+   "coTho": 72376,
+   "tamGiac": 920,
+   "hoatAnh": 0
+  },
+  "may-ui": {
+   "duong": "/models/may-ui.9656063f.glb",
+   "co": 6788,
+   "coTho": 18088,
+   "tamGiac": 206,
+   "hoatAnh": 0
+  },
+  "may-xuc": {
+   "duong": "/models/may-xuc.00f8b8a4.glb",
+   "co": 6748,
+   "coTho": 18088,
+   "tamGiac": 204,
    "hoatAnh": 0
   },
   "nha-cap-4": {
@@ -148,6 +176,13 @@
    "tamGiac": 628,
    "hoatAnh": 0
   },
+  "xe-ben": {
+   "duong": "/models/xe-ben.7e06cbd3.glb",
+   "co": 29400,
+   "coTho": 110792,
+   "tamGiac": 1348,
+   "hoatAnh": 0
+  },
   "xe-dap-dien": {
    "duong": "/models/xe-dap-dien.19e7bcc4.glb",
    "co": 13268,
@@ -188,6 +223,13 @@
    "co": 14532,
    "coTho": 50700,
    "tamGiac": 600,
+   "hoatAnh": 0
+  },
+  "xe-tai": {
+   "duong": "/models/xe-tai.18a0649c.glb",
+   "co": 22888,
+   "coTho": 80664,
+   "tamGiac": 980,
    "hoatAnh": 0
   },
   "xoai": {

@@ -16,7 +16,9 @@ export interface ThongSoDenDuong {
 export const thongSoDenDuong = (rongDuong: number): ThongSoDenDuong => {
   const cao = rongDuong >= 9 ? 12 : rongDuong >= 6 ? 10 : 8;
   const ti = cao / 8;
-  return { cao, ti, can: 1.55 * ti, banKinh: cao * 1.55, cuongDo: 70 * ti * ti };
+  // Đợt 9 Q7 (Z28, G2): cường độ đèn thật 70 -> 24 (nhân ti^2) - đèn thật chỉ có ở 2-4 cột gần người chơi; mạnh gấp mấy lần vùng sáng
+  // giả của các cột còn lại thì mặt đường bị "CHIA ĐÔI": một đoạn chói, đoạn kế tối hẳn với mép gần như thẳng.
+  return { cao, ti, can: 1.55 * ti, banKinh: cao * 1.55, cuongDo: 24 * ti * ti };
 };
 
 /** Hướng mô hình cột sao cho cần vươn RA lòng đường (xem đầu tệp). */

@@ -3,7 +3,7 @@
  * dọc tuyến của nó, mỗi khung hình hỏi "có vật cản trong vùng phanh phía trước không" rồi tăng / giảm tốc cho êm.
  * Việt Nam đi bên PHẢI: xe lệch sang phải tim đường theo chiều chạy nên hai chiều không đối đầu.
  */
-import type { LoaiXe } from './phuong-tien';
+import type { LoaiXe, LoaiXeTD } from './phuong-tien';
 
 /** Một vật cản hình tròn trên mặt đất (người, xe khác, người chơi). `ma` để một xe không tự coi mình là vật cản. */
 export interface VatCan { x: number; z: number; r: number; ma?: number; la?: 'nguoi' | 'xe' | 'nguoi-choi' }
@@ -11,7 +11,9 @@ export interface VatCan { x: number; z: number; r: number; ma?: number; la?: 'ng
 export interface XeDangChay { x: number; z: number; /** Hướng chạy (đơn vị). */ fx: number; fz: number; rong: number; dai: number; toc: number; ma?: number }
 
 /** Tốc độ chạy đều của từng loại (m/giây) - đường quê, không ai chạy nhanh. */
-export const TOC_XE: Record<LoaiXe, number> = { 'xe-dap': 3.6, 'xe-dap-dien': 5.5, 'xe-may': 8.5, 'xe-may-dien': 7.5, 'o-to': 10, 'xe-dien': 6, 'xe-khach': 8.5 };
+export const TOC_XE: Record<LoaiXeTD, number> = { 'xe-dap': 3.6, 'xe-dap-dien': 5.5, 'xe-may': 8.5, 'xe-may-dien': 7.5, 'o-to': 10, 'xe-dien': 6, 'xe-khach': 8.5,
+  // Đợt 9 Q7: xe chở hàng chậm hơn ô tô; máy công trình bò dưới 20 km/h.
+  'xe-tai': 8, 'xe-ben': 7, 'can-cau': 6, 'may-cay': 3.2, 'may-ui': 2.2, 'may-xuc': 2.2 };
 
 /** Quãng nhìn trước để phanh (mét): chỗ trống tối thiểu + quãng đi được trong ~0,9 giây ở tốc độ hiện tại. */
 export const quangPhanh = (toc: number): number => 2.5 + toc * 0.9;

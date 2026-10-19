@@ -93,6 +93,7 @@ import { buocTroi, doCauVong, doSangNgay, huongMatTroiThat, phaTrang } from './l
 import { datGio, ganGio, gioTheoThoiTiet, heSoGioCao, taoVatLieuNuoc } from './the-gioi/gio-nuoc';
 import { NGUONG_MET, NGUONG_MO_HOI, buocPhoiNang, buocUot, cuChiMet, timVungNuoc, type BeMat } from './loi/thoi-tiet-loi';
 import { dungRuongLua } from './the-gioi/ruong-lua';
+import { laRuong } from './loi/ruong-lua';
 import { dungDuoiNuoc, dungRac } from './the-gioi/duoi-nuoc';
 import { datThungRac } from './loi/duoi-nuoc';
 import { SAU_BAC, dungBacCong } from './loi/bac-cong';
@@ -459,12 +460,17 @@ const khoiDong = async (): Promise<void> => {
   let nguoi: LopNguoi | null = null;
   const dungNguoi = () => { nguoi = dungNguoiQuaLai(poi, 6, NGAN_SACH_NGUOI.cao.nguoi, boNv ? (c) => { const h = boNv.tao(c); if (h) danhDauBong(h.nhom, true, false); return h; } : undefined); danhDauBong(nguoi.nhom, true, false); canh.add(nguoi.nhom); };
   if (boNv) void Promise.all([boNv.nap('nam'), boNv.nap('nu')]).then(dungNguoi); else dungNguoi();
-  const xeCo = dungXeCo(dlDuong.duong, boXe as import('./the-gioi/mo-hinh-xe').BoXe, NGAN_SACH_NGUOI.cao.xe);
+  // Đợt 9 Q7: cùng phép xét ruộng với lớp lúa (bên dưới) - tuyến qua ruộng có máy cày.
+  const vaoRuong: import('./loi/ruong-lua').DauVaoRuong = {
+    caoTai: (x, z) => caoTai(d, x, z), docTai: (x, z) => docTai(d, x, z),
+    cam: (x, z) => matDuong.tren(x, z, 1.5) || nuoc.mucTai(x, z) !== null || trongCongTrinh(x, z, 3) || ganNha(x, z, 6) || !trongXa(ranh, x, z),
+  };
+  const xeCo = dungXeCo(dlDuong.duong, boXe as import('./the-gioi/mo-hinh-xe').BoXe, NGAN_SACH_NGUOI.cao.xe, (x, z) => laRuong(x, z, vaoRuong));
   canh.add(xeCo.nhom);
   // Đợt 8 P3: xe tự động bị chặn lâu thì bấm còi ngắn (0,45 giây) - dùng chung kênh còi của người chơi.
   let coiNpc: { loai: 'o-to' | 'xe-may' | 'chuong'; den: number } | null = null;
   let demCoiNpc = 0;
-  xeCo.khiCoi((_x, _z, loai) => { demCoiNpc += 1; coiNpc = { loai: coBanDap(loai) ? 'chuong' : laHaiBanh(loai) ? 'xe-may' : 'o-to', den: performance.now() + 450 }; });
+  xeCo.khiCoi((_x, _z, loai) => { demCoiNpc += 1; coiNpc = { loai: coBanDap(loai as PhuongTien) ? 'chuong' : laHaiBanh(loai as PhuongTien) ? 'xe-may' : 'o-to', den: performance.now() + 450 }; });
   danhDauBong(xeCo.nhom, true, false);
   const thamCo = dungThamCo({
     trongXa: (x, z) => trongXa(ranh, x, z),
@@ -474,10 +480,7 @@ const khoiDong = async (): Promise<void> => {
   });
   canh.add(thamCo.nhom);
   // Ruộng lúa quanh người chơi trên đất trũng phẳng của đồng bằng (Phase 7); Thấp tắt.
-  const ruong = dungRuongLua({
-    caoTai: (x, z) => caoTai(d, x, z), docTai: (x, z) => docTai(d, x, z),
-    cam: (x, z) => matDuong.tren(x, z, 1.5) || nuoc.mucTai(x, z) !== null || trongCongTrinh(x, z, 3) || ganNha(x, z, 6) || !trongXa(ranh, x, z),
-  });
+  const ruong = dungRuongLua(vaoRuong);
   canh.add(ruong.nhom);
   const BAN_KINH_LUA: Record<MucDoHoa, number> = { thap: 0, vua: 26, cao: 38 };
   // Dưới nước (Phase 8): cá, đá đáy, nước văng; rác + thùng rác dọc vỉa hè.
