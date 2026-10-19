@@ -7,6 +7,7 @@
  * Phần THUẦN: đổi dòng máy chủ (kinh/vĩ độ) thành `Poi` của cảnh, bỏ dòng hỏng / nằm ngoài xã. Máy chủ không trả lời hoặc
  * trả danh sách rỗng thì trang lùi về tệp tạm `poi.json` - bản đồ không bao giờ trống địa danh vì một lượt gọi hỏng.
  */
+import { logoHopLe } from './bien-cong';
 import { LOAI_THEO_KIEU, NHAN_LOAI, type DonViTaiDiem, type KieuCongTrinh, type LoaiPoi, type NguoiLienHe, type Poi } from './poi';
 import { boDau } from './so-tay';
 import { sangCanh } from './toa-do';
@@ -88,13 +89,21 @@ export const donViTuMayChu = (tho: unknown[], nc: NguCanh): Poi[] => {
       return hoTen ? [{ hoTen, chucVu: chu(n?.chucVu, 150), sdt: sdtAnToan(n?.sdt) }] : [];
     });
     const dv: DonViTaiDiem = { ten, gioLamViec: chu(d.gioLamViec, 200), moTa: chu(d.moTa, 4000), sdt: sdtAnToan(d.sdt), nhanSu };
+    // Đợt 9 Q8: tên trên cổng + logo (đơn vị đầu tiên có thì dùng; đơn vị chung tòa nhà bổ sung nếu đơn vị đầu chưa đặt).
+    const tenCong = chu(d.tenCong, 120);
+    const logo = logoHopLe(d.logo) ? d.logo : null;
     const chung = ra.find((p) => Math.hypot(p.x - x, p.z - z) < BAN_KINH_GOP);
-    if (chung) { chung.donVi?.push(dv); continue; }
+    if (chung) {
+      chung.donVi?.push(dv);
+      if (chung.cong && !chung.cong.ten && tenCong) chung.cong.ten = tenCong;
+      if (chung.cong && !chung.cong.logo && logo) chung.cong.logo = logo;
+      continue;
+    }
     const kieu = (typeof d.kieu === 'string' && d.kieu in LOAI_THEO_KIEU ? d.kieu : 'khac') as KieuCongTrinh;
     ra.push({
       ma: typeof d.ma === 'string' ? d.ma.slice(0, 60) : `dv-${ra.length}`, ten, loai: LOAI_THEO_KIEU[kieu], kieu,
       x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, cao: Math.round(nc.caoTai(x, z) * 10) / 10, doCao: null,
-      moTa: dv.moTa, lienKet: null, diaChi: chu(d.diaChi, 400), donVi: [dv],
+      moTa: dv.moTa, lienKet: null, diaChi: chu(d.diaChi, 400), donVi: [dv], cong: { ten: tenCong, logo },
     });
   }
   return ra;

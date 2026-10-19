@@ -11,6 +11,7 @@ import { xuLyToCao } from './to-cao';
 import { xuLyBaoSai } from './bao-sai';
 import { docCookie } from './danh-tinh';
 import { xuLyStudio, type MoiTruongStudio } from './studio';
+import { phucVuTep } from './tep';
 
 interface Env extends MoiTruong, MoiTruongStudio { DB: D1Database }
 
@@ -25,6 +26,9 @@ export default {
     try {
       if (env.DB) {
         const db = boc(env.DB);
+        // Đợt 9 Q8: ảnh đã tải lên (logo cơ quan) - công khai, chỉ đọc, R2.
+        const tep = await phucVuTep(req, env.TEP);
+        if (tep) return tep;
         // Đợt 4 Phase C3: tuyến studio - chỉ Pages Function của studio gọi tới; danh tính = JWT Cloudflare Access (studio.ts).
         const st = await xuLyStudio(req, db, env);
         if (st) return st;

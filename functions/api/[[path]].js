@@ -11,6 +11,7 @@
  * Vì sao có nó: Worker không mở workers.dev (chỉ gọi được qua service binding) - lượt gọi cùng-origin giữ CSP `connect-src 'self'`.
  *
  * Đợt 4 D1 thêm ĐÚNG MỘT tuyến nữa: GET /api/the-gioi (gói thế giới, chỉ từ Worker riêng).
+ * Đợt 9 Q8 thêm GET /api/tep/logo/<sha256>.<png|jpg|webp> (logo cơ quan, R2 qua Worker).
  * Đợt 4 E1 thêm nhóm tuyến danh tính (`TUYEN_DANH_TINH`) - chỉ tới Worker riêng của trò chơi, không bao giờ tới máy chủ UBND.
  *
  * ⛔ KHÔNG mở rộng thành proxy chung cho `/api/*`: trang này công khai và không có đăng nhập - mọi tuyến khác của máy chủ
@@ -33,6 +34,12 @@ const quaWorker = async (env, kem) => {
 
 export async function onRequest({ request, params, env }) {
   const duong = Array.isArray(params.path) ? params.path.join('/') : String(params.path ?? '');
+  // Đợt 9 Q8: ẢNH tải lên ở studio (logo cơ quan trên biển cổng) - chỉ GET, đúng dạng khóa máy chủ tạo; không chuyển header nào.
+  if (/^tep\/logo\/[0-9a-f]{64}\.(png|jpg|webp)$/.test(duong)) {
+    if (request.method !== 'GET' || !env?.API) return new Response('khong co', { status: 404 });
+    const tl = await env.API.fetch(new Request(`https://api.noi-bo/api/${duong}`));
+    return new Response(tl.body, { status: tl.status, headers: { 'content-type': tl.headers.get('content-type') ?? 'application/octet-stream', 'cache-control': tl.ok ? 'public, max-age=31536000, immutable' : 'no-store', 'x-content-type-options': 'nosniff' } });
+  }
   // Đợt 4 Phase E1: tuyến DANH TÍNH của Worker riêng - chuyển nguyên phương thức, thân, cookie `tb` (HttpOnly, chỉ của máy chủ trò chơi),
   // Origin (Worker kiểm chống CSRF) và User-Agent; trả nguyên Set-Cookie / Location. Đúng danh sách dưới đây, không hơn.
   if (TUYEN_DANH_TINH.has(duong)) {

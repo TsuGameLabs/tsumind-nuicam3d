@@ -519,11 +519,40 @@ const khoiDong = async (): Promise<void> => {
   const ctTheoMa = new Map(viTriCongTrinh.filter((c) => c.mau !== 'cong-chao').map((c) => [c.ma, c] as const));
   const poiBang = poi.map((q) => {
     const c = ctTheoMa.get(q.ma);
-    if (!c) return { ten: q.ten, x: q.x + 3, z: q.z };
+    // Đợt 9 Q8 (Y8): điểm KHÔNG có khuôn viên (cơ quan đặt trong nhà dân / nhà OSM) - cắm bảng ở MÉP ĐƯỜNG gần nhất, mặt quay ra đường.
+    // Bản cũ cắm cách cột mốc 3 m: cột mốc đơn vị thường nằm giữa tòa nhà nên bảng kẹt trong tường, không ai thấy.
+    if (!c) {
+      const g = matDuong.gan(q.x, q.z, 60);
+      if (!g || g.kc < g.ngoai / 2 + 0.5) return { ten: q.ten, x: q.x + 3, z: q.z };
+      const [ux, uz] = [(q.x - g.x) / g.kc, (q.z - g.z) / g.kc];
+      const cach = g.ngoai / 2 + 0.9;
+      return { ten: q.ten, x: g.x + ux * cach, z: g.z + uz * cach, h: Math.atan2(-ux, -uz) + Math.PI };
+    }
     const v = viTriBangCong(c);
     return { ten: q.ten, x: v.x, z: v.z, h: v.huong };
   });
   canh.add(bangTenDd.nhom);
+  // ---- BIỂN CỔNG CƠ QUAN (đợt 9 Q8, Y8): in tên + logo lên tấm biển trống của mô hình; nạp trễ (không vào gói khởi động).
+  let soBienCong = 0;
+  window.setTimeout(() => {
+    void Promise.all([import('./loi/bien-cong'), import('./the-gioi/bien-cong')]).then(([L, V]) => {
+      const ds: import('./the-gioi/bien-cong').BienCong[] = [];
+      for (const c of viTriCongTrinh) {
+        const sua = tg?.congTrinh.get(c.ma);
+        const kieu = L.kieuBien(c.mau, sua?.kieuBien);
+        const dat = congTrinh.dat.find((x) => x.mau === c.mau && Math.hypot(x.x - c.x, x.z - c.z) < 0.5);
+        const vt = kieu === 'khong' || !dat ? null : L.viTriBien({ ...c, y: dat.y });
+        if (!vt || kieu === 'khong') continue;
+        const q = poi.find((p) => p.ma === (sua?.diaDanh ?? c.ma));
+        ds.push({ ...vt, kieu, chu: L.chuBien({ studio: sua?.tenCong, donVi: q?.cong?.ten, diaDanh: q?.ten ?? c.ma }), logo: q?.cong?.logo ?? null });
+      }
+      const lop = V.dungBienCong(ds);
+      danhDauBong(lop.nhom, false, true);
+      canh.add(lop.nhom);
+      soBienCong = lop.so;
+    }).catch(() => undefined);
+  }, 2500);
+  (window as any).__bienCong = () => soBienCong;
   let diCap: { k: number } | null = null;
   const nutLenCap = hoi('#len-cap');
   nutLenCap.addEventListener('click', () => {

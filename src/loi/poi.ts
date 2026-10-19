@@ -25,6 +25,8 @@ export interface Poi {
   kieu?: KieuCongTrinh;
   diaChi?: string | null;
   donVi?: DonViTaiDiem[];
+  /** Đợt 9 Q8 (Y8): biển cổng - "tên trên cổng" + khóa logo của đơn vị đứng đầu tại điểm (studio `#don-vi`). */
+  cong?: { ten: string | null; logo: string | null };
 }
 
 export const NHAN_LOAI: Record<LoaiPoi, string> = {

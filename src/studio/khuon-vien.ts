@@ -12,7 +12,8 @@ import type { SuaPhan, ThaoTac } from '../loi/the-gioi-patch';
 import type { Poi } from '../loi/poi';
 import { dungCongTrinh, type LopCongTrinh } from '../the-gioi/cong-trinh';
 import { bangMau, doiMauHinh, dungHinhSua, tamDay, type PhanHinh } from '../the-gioi/sua-cong-trinh';
-import { nut, oSo, tao } from './dom';
+import { nut, oChon, oChu, oSo, tao } from './dom';
+import { NHAN_KIEU_BIEN, MAT_BIEN, type KieuBien } from '../loi/bien-cong';
 
 type OpCongTrinh = Extract<ThaoTac, { loai: 'cong-trinh' }>;
 export interface NguCanhKhuonVien {
@@ -56,7 +57,7 @@ export const ghiCongTrinh = (ds: readonly ThaoTac[], ma: string, doi: (op: OpCon
   const moi = doi(cu ? { ...cu, phan: { ...cu.phan } } : { loai: 'cong-trinh', id, ma, phan: {} });
   for (const k of Object.keys(moi.phan)) { const g = gon(moi.phan[k]); if (g) moi.phan[k] = g; else delete moi.phan[k]; }
   if (moi.dich && !moi.dich.dx && !moi.dich.dz && !moi.dich.xoay) delete moi.dich;
-  const rong = !Object.keys(moi.phan).length && !moi.dich;
+  const rong = !Object.keys(moi.phan).length && !moi.dich && !moi.diaDanh && !moi.tenCong && (!moi.kieuBien || moi.kieuBien === 'tu-dong');
   if (cu) return rong ? ds.filter((t) => t !== cu) : ds.map((t) => (t === cu ? moi : t));
   return rong ? [...ds] : [...ds, moi];
 };
@@ -217,6 +218,13 @@ export const taoKhuonVien = async (nc: NguCanhKhuonVien) => {
           oSo('Dời đông (m)', o?.dich?.dx ?? 0, (v) => suaDich({ dx: v }, ma), { buoc: 0.5 }),
           oSo('Dời nam (m)', o?.dich?.dz ?? 0, (v) => suaDich({ dz: v }, ma), { buoc: 0.5 })),
         oSo('Xoay thêm (độ)', Math.round(((o?.dich?.xoay ?? 0) * 180) / Math.PI), (v) => suaDich({ xoay: (v * Math.PI) / 180 }, ma), { buoc: 5 }),
+        // Đợt 9 Q8 (Y8, Y21): BIỂN CỔNG + gán địa danh. Biển in tên + logo (logo / "tên trên cổng" đặt ở quản trị - Cơ quan, đơn vị).
+        tao('h3', { textContent: 'Biển cổng và địa danh' }),
+        MAT_BIEN[d.c.mau]
+          ? oChon<KieuBien | 'tu-dong'>('Kiểu biển', o?.kieuBien ?? 'tu-dong', NHAN_KIEU_BIEN, (v) => nc.apLenh(ghiCongTrinh(nc.layDs(), ma, (x) => ({ ...x, kieuBien: v === 'tu-dong' ? undefined : v }))))
+          : tao('p', { lop: 'tam', textContent: 'Mẫu công trình này không có biển cổng.' }),
+        MAT_BIEN[d.c.mau] ? oChu('Chữ riêng trên biển (trống = tên trên cổng của đơn vị / tên địa danh)', o?.tenCong ?? '', (v) => nc.apLenh(ghiCongTrinh(nc.layDs(), ma, (x) => ({ ...x, tenCong: v.trim() || undefined })))) : '',
+        oChon('Gán địa danh cho công trình', o?.diaDanh ?? '', { '': '(địa danh tại chỗ)', ...Object.fromEntries([...tenCua].map(([m, t]) => [m, t])) } as Record<string, string>, (v) => nc.apLenh(ghiCongTrinh(nc.layDs(), ma, (x) => ({ ...x, diaDanh: v || undefined })))),
         o ? nut('Khôi phục như trò chơi tự dựng', () => nc.apLenh(nc.layDs().filter((t) => t !== o)), 'nguy') : '',
       );
       return k;

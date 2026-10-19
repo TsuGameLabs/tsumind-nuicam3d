@@ -17,3 +17,8 @@ migrations_dir = "migrations"
 # Dot 4 Phase C2: dong bo ban cong khai tu may chu UBND moi 15 phut (cron mien phi). Tat: cau_hinh.dong_bo_tu_ubnd = '0'.
 [triggers]
 crons = ["*/15 * * * *"]
+
+# Dot 9 Q8: tep tai len tu studio (logo co quan) - R2 mien phi (10 GB). Doc cong khai qua /api/tep/<khoa> (Worker, co cache).
+[[r2_buckets]]
+binding = "TEP"
+bucket_name = "ban-do-3d-tep"

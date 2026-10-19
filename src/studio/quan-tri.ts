@@ -114,7 +114,33 @@ const veDiaDanh = async (khung: HTMLElement) => {
 };
 
 // ---------------------------------------------------------------- Đơn vị
-interface DonVi { ma: string; ten: string; loai: string | null; kieu: string | null; diaChi: string | null; gioLamViec: string | null; viDo: number; kinhDo: number; moTa: string | null; sdt: string | null; hienThi: number; thuTu: number; nhanSu: NhanSu[] }
+interface DonVi { ma: string; ten: string; loai: string | null; kieu: string | null; diaChi: string | null; gioLamViec: string | null; viDo: number; kinhDo: number; moTa: string | null; sdt: string | null; hienThi: number; thuTu: number; tenCong?: string | null; logo?: string | null; nhanSu: NhanSu[] }
+/**
+ * Đợt 9 Q8 (Y8): LOGO trên biển cổng - chọn ảnh, thu về WebP cạnh dài <= 512 px ngay trong trình duyệt (ảnh điện thoại vài MB
+ * thành ~20-60 kB), gửi `/api/studio/tep` (máy chủ kiểm byte đầu, lưu R2), giữ khóa trả về trong ô ẩn `logo`.
+ */
+const oLogo = (khoa: string | null | undefined) => {
+  const an = tao('input', { type: 'hidden', name: 'logo', value: khoa ?? '' });
+  const xem = tao('img', { alt: 'Logo', width: 64, height: 64, hidden: !khoa, src: khoa ? `/api/tep/${khoa}` : '' } as Partial<HTMLImageElement>);
+  const bao = tao('span', { lop: 'tam' });
+  const tep = tao('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp' });
+  tep.addEventListener('change', async () => {
+    const f = tep.files?.[0];
+    if (!f) return;
+    bao.textContent = 'Đang tải...';
+    try {
+      const anh = await createImageBitmap(f);
+      const k = Math.min(1, 512 / Math.max(anh.width, anh.height));
+      const cv = tao('canvas', { width: Math.round(anh.width * k), height: Math.round(anh.height * k) });
+      cv.getContext('2d')!.drawImage(anh, 0, 0, cv.width, cv.height);
+      const duLieu = cv.toDataURL('image/webp', 0.86).split(',')[1];
+      const r = await api<{ khoa: string }>('tep', 'POST', { loai: 'image/webp', duLieu });
+      an.value = r.khoa; xem.src = `/api/tep/${r.khoa}`; xem.hidden = false; bao.textContent = 'Đã tải logo.';
+    } catch (e) { bao.textContent = `Không tải được: ${(e as Error).message}`; }
+  });
+  const bo = nut('Bỏ logo', () => { an.value = ''; xem.hidden = true; bao.textContent = ''; });
+  return tao('label', {}, 'Logo trên cổng (PNG / JPEG / WebP)', tao('div', { lop: 'hang' }, xem, tep, bo, bao), an);
+};
 const formDonVi = (d?: DonVi) => tao('div', {},
   tao('p', { lop: 'canh-bao', textContent: 'Số điện thoại và nhân sự nhập ở đây HIỆN CÔNG KHAI trên 3d.xanuicam.vn khi đơn vị đang hiện. Chỉ nhập số của cơ quan và người đã đồng ý công khai.' }),
   o('Tên đơn vị', 'ten', d?.ten, { required: true, maxLength: 300 }),
@@ -126,12 +152,15 @@ const formDonVi = (d?: DonVi) => tao('div', {},
   vung('Mô tả', 'moTa', d?.moTa ?? null, 2),
   vung('Nhân sự công khai - mỗi dòng: Họ tên | Chức vụ | SĐT', 'nhanSu', vietNhanSu(d?.nhanSu ?? []), 4),
   o('Thứ tự', 'thuTu', d?.thuTu, { inputMode: 'numeric' }),
+  o('Tên trên cổng (trống = tên đơn vị)', 'tenCong', d?.tenCong, { maxLength: 120 }),
+  oLogo(d?.logo),
   tich('Hiện trên 3d.xanuicam.vn', 'hienThi', d ? d.hienThi === 1 : true),
 );
 const docFormDonVi = (f: HTMLFormElement) => ({
   ten: gtForm(f, 'ten'), loai: rongLaNull(gtForm(f, 'loai')), kieu: rongLaNull(gtForm(f, 'kieu')), diaChi: rongLaNull(gtForm(f, 'diaChi')),
   gioLamViec: rongLaNull(gtForm(f, 'gioLamViec')), viDo: gtForm(f, 'viDo').replace(',', '.'), kinhDo: gtForm(f, 'kinhDo').replace(',', '.'),
   sdt: rongLaNull(gtForm(f, 'sdt')), moTa: rongLaNull(gtForm(f, 'moTa')), nhanSu: docNhanSu(gtForm(f, 'nhanSu')), thuTu: rongLaNull(gtForm(f, 'thuTu')), hienThi: tichForm(f, 'hienThi'),
+  tenCong: rongLaNull(gtForm(f, 'tenCong')), logo: rongLaNull(gtForm(f, 'logo')),
 });
 const veDonVi = async (khung: HTMLElement) => {
   const ds = await api<DonVi[]>('don-vi');

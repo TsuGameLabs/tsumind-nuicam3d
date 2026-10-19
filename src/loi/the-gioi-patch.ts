@@ -7,6 +7,7 @@
  * 0,1 m (`maNha`, `maDuong`). Tất định theo tệp dữ liệu: dựng lại dữ liệu mà hình đổi thì thao tác tro vào đối tượng cũ bị BỎ QUA
  * (đếm vào `boQua`, studio hiện cảnh báo) chứ không áp nhầm sang đối tượng khác.
  */
+import { NHAN_KIEU_BIEN, type KieuBien } from './bien-cong';
 import type { Duong, Nha } from '../the-gioi/duong-nha';
 
 export const PHIEN_BAN_PATCH = 1;
@@ -45,7 +46,8 @@ export type ThaoTac =
   | { loai: 'them-nha'; id: string; kieuNha: 'nha' | 'chua'; cao: number; vong: Array<[number, number]> }
   // Đợt 7: chèn đỉnh vào đường SINH (để đường mới nối vào GIỮA nó thành nút giao thật - nút giao chỉ hình thành ở đỉnh chung).
   | { loai: 'chen-dinh'; id: string; duong: string; diem: [number, number] }
-  | { loai: 'cong-trinh'; id: string; ma: string; dich?: { dx: number; dz: number; xoay: number }; phan: Record<string, SuaPhan> };
+  // Đợt 9 Q8 (Y8, Y21): gán địa danh (mã) cho công trình, chữ riêng trên biển cổng, kiểu biển theo loại công trình (`khong` = bỏ biển).
+  | { loai: 'cong-trinh'; id: string; ma: string; dich?: { dx: number; dz: number; xoay: number }; phan: Record<string, SuaPhan>; diaDanh?: string; tenCong?: string; kieuBien?: KieuBien | 'tu-dong' };
 
 /** Cấp đường vẽ mới được (cùng tên cấp OSM mà `loi/hinh-duong.ts` hiểu) + bề rộng mặc định khớp dữ liệu sinh. */
 export type CapDuong = 'primary' | 'secondary' | 'tertiary' | 'unclassified' | 'residential' | 'service' | 'track' | 'path';
@@ -181,6 +183,9 @@ const docThaoTac = (t: Record<string, unknown>): ThaoTac | null => {
       const dx = so(d0?.dx, -300, 300); const dz = so(d0?.dz, -300, 300); const xoay = so(d0?.xoay ?? 0, -10, 10);
       const ra: ThaoTac = { loai: 'cong-trinh', id, ma: maCt, phan };
       if (dx !== null && dz !== null && xoay !== null && (dx || dz || xoay)) ra.dich = { dx, dz, xoay };
+      if (typeof t.diaDanh === 'string' && /^[a-z0-9][a-z0-9._-]{0,59}$/i.test(t.diaDanh)) ra.diaDanh = t.diaDanh;
+      if (typeof t.tenCong === 'string' && t.tenCong.trim() && t.tenCong.length <= 120) ra.tenCong = t.tenCong.trim();
+      if (typeof t.kieuBien === 'string' && t.kieuBien in NHAN_KIEU_BIEN) ra.kieuBien = t.kieuBien as KieuBien | 'tu-dong';
       return ra;
     }
     case 'them-nha': {
