@@ -1,6 +1,6 @@
 /**
  * RÁC + THÙNG RÁC dọc vỉa hè (Phase 8; tách khỏi `duoi-nuoc.ts` ở đợt 9 Q11 để lớp cá / đáy hồ nạp trễ - lớp rác cần ngay vì va chạm
- * phá huỷ dùng thùng rác).
+ * phá hủy dùng thùng rác).
  */
 import * as THREE from 'three';
 import { raiRac, type LoaiRac } from '../loi/duoi-nuoc';
