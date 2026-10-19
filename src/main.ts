@@ -193,6 +193,9 @@ const khoiDong = async (): Promise<void> => {
     }
     if (htMod) for (const t of tg.haTang) if (t.kieu === 'song') dlNuoc.ho.push(...htMod.songThanhHo(t.diem, t.rong ?? 20, (x, z) => caoTai(d, x, z), t.muc, t.id));
   }
+  // Đợt 9 Q13: CÔNG TRÌNH THAM SỐ (nạp trễ) - dựng trước vật lý; mặt bằng dùng chung bộ lọc "không mọc đè" với ruộng.
+  const ctLop = tg?.congTrinhTs.length ? await import('./the-gioi/cong-trinh-ts').then((m) => m.dungLopCongTrinhTs(tg.congTrinhTs, (x, z) => caoTai(d, x, z))).catch(() => null) : null;
+  const trongCtts = taoTrongVung(ctLop?.vien ?? []);
   // Đợt 9 Q11 (Z10): vùng RUỘNG LÚA studio khoanh - cây / nhà mẫu không mọc trong ruộng, lúa luôn cấy.
   const trongRuong = taoTrongVung(tg ? tg.vung.filter((v) => v.kieu === 'ruong-lua').map((v) => v.vong) : []);
   // BỀ RỘNG theo cấp đường (đường tỉnh gấp đôi bản trước) + chỉ mục "điểm này có trên đường không" - dùng chung cho mặt đi, lọc
@@ -327,6 +330,8 @@ const khoiDong = async (): Promise<void> => {
     canh.add(l.nhom);
     hinhHtVl = l.vc;
   }
+  if (ctLop) { danhDauBong(ctLop.nhom, true, true); canh.add(ctLop.nhom); }
+  (window as any).__congTrinhTs = () => ({ so: tg?.congTrinhTs.length ?? 0, vatCan: ctLop?.vc ? ctLop.vc.attributes.position.count / 3 : 0 });
   (window as any).__haTang = () => ({ tuyen: tg?.haTang.length ?? 0, ho: dlNuoc.ho.length, vatCan: hinhHtVl ? hinhHtVl.attributes.position.count / 3 : 0 });
   // ---- HƯ HỎNG MẶT ĐƯỜNG (đợt 9 Q11 - Z2): ổ gà / ổ voi / sụt lún / sạt lở - miếng lõm vẽ nổi + XE XÓC (độ lõm trừ vào bốn điểm
   // tiếp đất) + chậm lại. Module nạp trễ; trước khi nạp xong thì không có hiệu ứng.
@@ -501,7 +506,7 @@ const khoiDong = async (): Promise<void> => {
     doc: (x, z) => docTai(d, x, z),
     xayDung: layMau ? (x, z) => { const [r, g, b] = layMau(x, z); return laDatXayDung(r, g, b); } : () => false,
     tranh: [...poi.map((p): [number, number] => [p.x, p.z]), ...dlNha.nha.map((n): [number, number] => n.vong[0])],
-  }, 900).filter((n) => !trongCongTrinh(n.x, n.z, 8) && !trongRuong(n.x, n.z)) : [];
+  }, 900).filter((n) => !trongCongTrinh(n.x, n.z, 8) && !trongRuong(n.x, n.z) && !trongCtts(n.x, n.z)) : [];
   const nhaMau = locNhaChong(nhaMauTho, kichNha, (x, z, le) => matDuong.tren(x, z, le));
   // Chỗ có nhà (mẫu + OSM) - cây không mọc sát nhà.
   const oNha = new Map<string, Array<[number, number]>>();
@@ -520,7 +525,7 @@ const khoiDong = async (): Promise<void> => {
     trongNuoc: (x, z) => nuoc.mucTai(x, z) !== null,
     rung: (x, z) => { const [r, g, b] = layMau(x, z); return doRung(r, g, b); },
     // Không mọc trên mặt đường (lề 2 m), trong khuôn viên công trình, sát nhà mẫu / nhà OSM.
-    cam: (x, z) => matDuong.tren(x, z, 2) || trongCongTrinh(x, z, 2) || ganNha(x, z, 7) || trongRuong(x, z),
+    cam: (x, z) => matDuong.tren(x, z, 2) || trongCongTrinh(x, z, 2) || ganNha(x, z, 7) || trongRuong(x, z) || trongCtts(x, z),
   }, hinhCay) : null;
   if (cay) { canh.add(cay.nhom); danhDauBong(cay.nhom, true, false); }
   const amThanh = taoAmThanh();
@@ -549,7 +554,7 @@ const khoiDong = async (): Promise<void> => {
   // Đợt 9 Q7: cùng phép xét ruộng với lớp lúa (bên dưới) - tuyến qua ruộng có máy cày.
   const vaoRuong: import('./loi/ruong-lua').DauVaoRuong = {
     caoTai: (x, z) => caoTai(d, x, z), docTai: (x, z) => docTai(d, x, z),
-    cam: (x, z) => matDuong.tren(x, z, 1.5) || nuoc.mucTai(x, z) !== null || trongCongTrinh(x, z, 3) || ganNha(x, z, 6) || !trongXa(ranh, x, z),
+    cam: (x, z) => matDuong.tren(x, z, 1.5) || nuoc.mucTai(x, z) !== null || trongCongTrinh(x, z, 3) || ganNha(x, z, 6) || !trongXa(ranh, x, z) || trongCtts(x, z),
     vung: trongRuong,
   };
   const xeCo = dungXeCo(dlDuong.duong, boXe as import('./the-gioi/mo-hinh-xe').BoXe, NGAN_SACH_NGUOI.cao.xe, (x, z) => laRuong(x, z, vaoRuong));
@@ -1110,6 +1115,7 @@ const khoiDong = async (): Promise<void> => {
     if (hinhBacVl) vl.themLuoi(...luoiCua(hinhBacVl), null, true);
     if (hinhPcVl) vl.themLuoi(...luoiCua(hinhPcVl));
     if (hinhHtVl) vl.themLuoi(...luoiCua(hinhHtVl), null, true);
+    if (ctLop?.vc) vl.themLuoi(...luoiCua(ctLop.vc), null, true);
     // Sạt lở (đợt 9 Q11): đống đất đá chắn một phần đường - ba khối tất định quanh tâm.
     for (const h of tg?.huHong ?? []) if (h.kieu === 'sat-lo') for (let k = 0; k < 3; k += 1) {
       const g = k * 2.1 + h.x * 0.13;
@@ -3681,7 +3687,7 @@ const khoiDong = async (): Promise<void> => {
   (window as any).__viTriNv = () => { const q = vl.viTri(); return { x: q.x, z: q.z, huong: nv.rotation.y, chan: vl.chan(), dat: caoTai(d, q.x, q.z) }; };
   // Lối cho phép thử tự động và cho gỡ lỗi: dịch chuyển tới một tọa độ cảnh.
   (window as any).__den = (x: number, z: number) => denNoi(x, z);
-  (window as any).__vl = { tiaTuong: (o: THREE.Vector3Like, h: THREE.Vector3Like, xa: number) => vl.tiaTuong(o, h, xa), tia: (o: THREE.Vector3Like, h: THREE.Vector3Like, xa: number) => vl.tia(o, h, xa), chan: () => vl.chan(), dat: () => { const q = vl.viTri(); return caoTai(d, q.x, q.z); }, dungDat: () => vl.dangDungDat(), nhatKy,
+  (window as any).__vl = { matDuoi: (x: number, z: number, tu: number) => vl.matDuoi(x, z, tu), tiaTuong: (o: THREE.Vector3Like, h: THREE.Vector3Like, xa: number) => vl.tiaTuong(o, h, xa), tia: (o: THREE.Vector3Like, h: THREE.Vector3Like, xa: number) => vl.tia(o, h, xa), chan: () => vl.chan(), dat: () => { const q = vl.viTri(); return caoTai(d, q.x, q.z); }, dungDat: () => vl.dangDungDat(), nhatKy,
     // Đợt 8 P2: đặt THẲNG (bỏ qua kẹp ranh / né nhà của denNoi) - chỉ để phép thử đứng ngoài xã như khi tự đi ra.
     datThang: (x: number, z: number) => { trongLanCuoi = { x, z }; vl.dichChuyen(x, caoTai(d, x, z), z); } };
 
