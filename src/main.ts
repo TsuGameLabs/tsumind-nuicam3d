@@ -177,7 +177,8 @@ const khoiDong = async (): Promise<void> => {
   const dlNha = tg ? { nha: tg.nha } : dlNhaGoc;
   const d = taoDiaHinh(mt, new Int16Array(bin));
   // Bút địa hình của studio (đợt 4 Phase D3): áp TRƯỚC mọi thứ đọc độ cao (hồ, lưới đất, Rapier, đường, nhà, cây).
-  if (tgMod && tg?.doCao.length) tgMod.apDoCao(d, tg.doCao);
+  // Đợt 9 Q14: + nét cọ, lưới nhập, san nền - đúng thứ tự gói.
+  if (tgMod && tg?.suaDat.length) tgMod.apSuaDat(d, tg.suaDat);
   // Đợt 9 Q11 (TER-09): mực nước hồ OSM studio sửa + vùng "mặt nước" + sông / kênh vẽ mới -> vào danh sách hồ TRƯỚC khi khoét lòng
   // (dùng lại cả lớp nước: mặt nước, bơi, dưới nước). Hồ >= 2 ha mặc định lấy bờ THẤP nhất - 0,2 m (lòng được khoét), nhỏ hơn lấy
   // bờ CAO nhất + 5 cm (lưới đất 30 m không hạ được lòng hẹp - mặt nước nổi).
@@ -413,6 +414,10 @@ const khoiDong = async (): Promise<void> => {
       return v.xong.then(() => { v.nhom.traverse(() => { soVatVung += 1; }); });
     });
   }
+  // Đợt 9 Q14 (TER-06): lớp sơn mặt đất - module nạp trễ, chỉ khi gói có nét sơn.
+  let soOSon = 0;
+  if (tg?.sonDat.length) void import('./the-gioi/son-dat').then(({ dungLopSonDat }) => { const m = dungLopSonDat(tg.sonDat, caoMat); soOSon = m.userData.soO as number; canh.add(m); }).catch(() => undefined);
+  (window as any).__sonDat = () => soOSon;
   (window as any).__vung = () => ({ soVat: soVatVung, nhom: canh.getObjectByName('vung-studio')?.children.length ?? 0 });
   (window as any).__caoTai = (x: number, z: number) => caoTai(d, x, z);
   (window as any).__theGioi = () => ({ coGoi: Boolean(tg), boQua: tg?.boQua ?? [], them: tg?.them.length ?? 0, nha: dlNha.nha.length, duong: dlDuongTho.duong.length });

@@ -6,17 +6,17 @@
  * Lưới địa hình 30 m / ô không khoét được rãnh 1-3 m, nên mọi thứ dựng NỔI trên mặt đất (bờ đắp hai bên + mặt nước giữa) - đúng
  * dáng mương ở đồng bằng. Hình trả về là tam giác liền (x, y, z) + màu sRGB theo đỉnh; `vc` = phần đi được / vật cản.
  */
-export const KIEU_HT = ['cau-be-tong', 'cau-sat', 'cong', 'bo-dat', 'duong-ruong', 'ranh', 'muong', 'song', 'day-dien', 'ranh-gioi'] as const;
+export const KIEU_HT = ['cau-be-tong', 'cau-sat', 'cong', 'bo-dat', 'duong-ruong', 'ranh', 'muong', 'song', 'day-dien', 'ranh-gioi', 'pin-mat-troi'] as const;
 export type KieuHt = (typeof KIEU_HT)[number];
 export const NHAN_HT: Record<KieuHt, string> = {
   'cau-be-tong': 'Cầu bê tông', 'cau-sat': 'Cầu sắt', cong: 'Cống (ống ngang)', 'bo-dat': 'Bờ đất', 'duong-ruong': 'Đường ruộng / lối xuống ruộng',
-  ranh: 'Rãnh bê tông', muong: 'Mương', song: 'Sông / kênh (mặt nước)', 'day-dien': 'Đường dây điện', 'ranh-gioi': 'Ranh giới (cột mốc)',
+  ranh: 'Rãnh bê tông', muong: 'Mương', song: 'Sông / kênh (mặt nước)', 'day-dien': 'Đường dây điện', 'ranh-gioi': 'Ranh giới (cột mốc)', 'pin-mat-troi': 'Hàng pin mặt trời',
 };
 /** Bề rộng mặc định (m) - cầu / bờ: mặt trên; mương / rãnh / sông: lòng nước; cống: đường kính. `cao`: bờ, lan can; `sau`: rãnh. */
 export const THONG_SO_HT: Record<KieuHt, { rong: number; cao: number }> = {
   'cau-be-tong': { rong: 5, cao: 0.9 }, 'cau-sat': { rong: 3, cao: 1.1 }, cong: { rong: 1, cao: 0 }, 'bo-dat': { rong: 1.5, cao: 0.8 },
   'duong-ruong': { rong: 1.2, cao: 0.35 }, ranh: { rong: 0.6, cao: 0.3 }, muong: { rong: 3, cao: 0.5 }, song: { rong: 20, cao: 0 },
-  'day-dien': { rong: 0, cao: 9 }, 'ranh-gioi': { rong: 0, cao: 0.8 },
+  'day-dien': { rong: 0, cao: 9 }, 'ranh-gioi': { rong: 0, cao: 0.8 }, 'pin-mat-troi': { rong: 2, cao: 0.8 },
 };
 export const laKieuHt = (v: unknown): v is KieuHt => typeof v === 'string' && (KIEU_HT as readonly string[]).includes(v);
 
@@ -185,6 +185,26 @@ export const dungHaTang = (t: { kieu: KieuHt; diem: ReadonlyArray<[number, numbe
       }
     }
     for (const m of [mau[0], mau[mau.length - 1]]) hop(h, m.x, m.z, caoTai(m.x, m.z) - 0.3, caoTai(m.x, m.z) + r * 0.9, 0.12, MAU.beTong);
+    return h;
+  }
+  if (t.kieu === 'pin-mat-troi') {
+    // Tấm 1 x `rong` m mỗi 1,1 m dọc tuyến, nghiêng 15 độ, mép THẤP quay về phía NAM (+z) - đúng hướng nắng ở bắc bán cầu; hai chân.
+    const ds = diemCach(t.diem, 1.1);
+    for (let i = 0; i + 1 < ds.length; i += 1) {
+      const [a, b] = [ds[i], ds[i + 1]];
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const [tx, tz] = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+      let [nx, nz] = [-tz, tx];
+      if (nz < 0) { nx = -nx; nz = -nz; }
+      const [cx, cz] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const y0 = caoTai(cx, cz) + cao;
+      const doc = w * Math.sin((15 * Math.PI) / 180);
+      const P = (u: number, o: number): D3 => [cx + tx * u + nx * o, y0 + (o < 0 ? doc : -doc) + 0.0, cz + tz * u + nz * o];
+      const [A, B, C, D] = [P(-0.48, w), P(0.48, w), P(0.48, -w), P(-0.48, -w)];
+      tu(h, A, B, C, D, [0.1, 0.16, 0.32]);
+      tu(h, B, A, D, C, [0.55, 0.57, 0.6]);
+      for (const o of [w * 0.6, -w * 0.6]) hop(h, cx + nx * o, cz + nz * o, y0 - cao - 0.2, y0 + (o < 0 ? doc * 0.6 : -doc * 0.6), 0.04, [0.55, 0.57, 0.6]);
+    }
     return h;
   }
   if (t.kieu === 'day-dien' || t.kieu === 'ranh-gioi') {
