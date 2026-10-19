@@ -477,6 +477,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   // --- Đợt 9 Q1
   'FPS': 'FPS', 'm': 'm', 'Khung hình mỗi giây': 'Frames per second', 'Độ cao so với mực nước biển': 'Altitude above sea level',
   'Hiện tên địa danh trên không (đồ họa Thấp tự tắt)': 'Show place names in the sky (off automatically on Low graphics)',
+  'Tự tải ngầm khi dùng Wi-Fi (4G / Tiết kiệm dữ liệu: chỉ tải phần đang cần)': 'Download in the background on Wi-Fi (on 4G / Data Saver: only what is needed)',
   'Thoát trò chơi': 'Exit the game', 'Thời gian hiện:': 'Display time:', 'giây': 's', 'Mặc định (theo độ dài câu)': 'Default (by sentence length)',
   'Khoảng cách dấu khóa chạy': 'Auto-run lock distance', 'Cỡ dấu khóa chạy': 'Auto-run lock size',
   'Kéo thẳng dấu khóa (hình ổ khóa trên cần) lên / xuống để đổi khoảng cách.': 'Drag the lock icon above the joystick up / down to change its distance.',

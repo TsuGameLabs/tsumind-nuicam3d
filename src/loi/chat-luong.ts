@@ -58,6 +58,8 @@ export interface BoTuDong {
   /** Gọi mỗi giây với số khung/giây vừa đo. Trả mức MỚI khi cần hạ, không thì `null`. */
   ghi: (fps: number) => MucDoHoa | null;
   muc: () => MucDoHoa;
+  /** Đặt mức từ ngoài (đợt 9 Q4: đo 5 giây đầu) - các lần hạ sau tính tiếp từ mức này. */
+  datMuc: (m: MucDoHoa) => void;
 }
 
 export const taoBoTuDong = (banDau: MucDoHoa): BoTuDong => {
@@ -65,6 +67,7 @@ export const taoBoTuDong = (banDau: MucDoHoa): BoTuDong => {
   let mau: number[] = [];
   return {
     muc: () => muc,
+    datMuc(m) { muc = m; mau = []; },
     ghi(fps) {
       mau.push(fps);
       if (mau.length < SO_GIAY) return null;
