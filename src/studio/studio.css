@@ -165,3 +165,8 @@ tr.bam-duoc:hover td { color: var(--nhan); }
 /* Đợt 9 Q17: tiết diện đo đạc. */
 svg.tiet-dien { width: 100%; height: auto; background: var(--nen-2); border-radius: 6px; margin: 0.3rem 0; }
 .ket-qua-do td:first-child { color: var(--chu-phu); }
+/* Đợt 9 Q18: phiên bản, lịch sử đối tượng, ngoại tuyến. */
+.nhan-doi { font-size: 0.7rem; padding: 0 0.3rem; border-radius: 4px; margin-right: 0.3rem; }
+.nhan-doi.them { background: #14532d; } .nhan-doi.xoa { background: #7f1d1d; } .nhan-doi.sua { background: #1e3a8a; }
+pre.truoc-sau { white-space: pre-wrap; word-break: break-all; font-size: 0.72rem; max-height: 12rem; overflow: auto; background: var(--nen-2); padding: 0.4rem; border-radius: 6px; }
+.chi-so.ngoai-tuyen::after { content: ' · NGOẠI TUYẾN'; color: var(--vang); font-weight: 700; }

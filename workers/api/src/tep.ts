@@ -10,6 +10,9 @@
 export interface KhoTep {
   put: (k: string, v: ArrayBuffer | Uint8Array, o?: { httpMetadata?: { contentType?: string; cacheControl?: string } }) => Promise<unknown>;
   get: (k: string) => Promise<{ body: ReadableStream; httpMetadata?: { contentType?: string } } | null>;
+  /** Đợt 9 Q18 (sao lưu): R2 có, kho giả trong bài thử có thể không. */
+  list?: (o: { prefix: string }) => Promise<{ objects: Array<{ key: string; size: number }> }>;
+  delete?: (k: string) => Promise<unknown>;
 }
 export const CO_TOI_DA = 300 * 1024;
 const KIEU: Array<{ loai: string; duoi: string; dau: (b: Uint8Array) => boolean }> = [

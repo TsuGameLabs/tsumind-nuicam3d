@@ -205,6 +205,15 @@ const veSaoLuu = async (khung: HTMLElement) => {
   const kq = tao('p', { lop: 'tam', role: 'status' } as Partial<HTMLParagraphElement>);
   khung.append(
     tao('h2', { textContent: 'Sao lưu dữ liệu trò chơi' }),
+    await (async () => {
+      // Đợt 9 Q18 (W7): bản sao lưu TỰ ĐỘNG mỗi ngày ở R2 (giữ 30 bản) - tải về / tạo ngay. Khôi phục: tải tệp rồi dùng ô "Khôi phục" bên dưới.
+      let ds: Array<{ khoa: string; co: number }> = [];
+      try { ds = await api<typeof ds>('sao-luu'); } catch { /* chưa có quyền / chưa nối R2 */ }
+      const ngay = (k: string) => k.replace(/^sao-luu\/|\.json$/g, '');
+      return tao('div', { lop: 'o' }, tao('h3', { textContent: `Sao lưu tự động hằng ngày (${ds.length} bản, giữ 30)` }),
+        ds.length ? bang(['Ngày', 'Cỡ', ''], ds.map((x) => [ngay(x.khoa), `${Math.round(x.co / 1024)} kB`, tao('a', { lop: 'nut', href: `/api/studio/sao-luu/${ngay(x.khoa)}`, textContent: 'Tải về', download: `sao-luu-${ngay(x.khoa)}.json` })])) : tao('p', { lop: 'tam', textContent: 'Chưa có bản nào (cron chạy mỗi 15 phút, tạo một bản mỗi ngày).' }),
+        nut('Sao lưu ngay', async () => { await api('sao-luu', 'POST', {}); await veLai(); }));
+    })(),
     tao('p', { lop: 'tam', textContent: 'Studio là nơi DUY NHẤT sửa địa danh, đơn vị và câu nói của trò chơi (đã tách hẳn khỏi hệ thống điều hành ngày 17/10/2026). Nên tải một bản sao lưu trước mỗi đợt sửa lớn.' }),
     tao('div', { lop: 'o' },
       tao('h3', { textContent: 'Tải bản sao lưu' }),
@@ -237,13 +246,13 @@ const veSaoLuu = async (khung: HTMLElement) => {
 
 // ---------------------------------------------------------------- Thế giới
 const veTheGioi = async (khung: HTMLElement) => {
-  const ds = await api<Array<{ bam: string; luc: string; nguoi: string; ghiChu: string | null; moiNhat: number; co: number }>>('the-gioi');
+  const ds = await api<Array<{ bam: string; so?: number | null; luc: string; nguoi: string; ghiChu: string | null; moiNhat: number; co: number }>>('the-gioi');
   khung.append(
     tao('h2', { textContent: 'Gói thế giới (World Editor)' }),
     tao('p', { lop: 'tam', textContent: 'Soạn ở World Editor rồi bấm "Xuất bản" ở đó. Trò chơi đọc gói đang "Đang dùng" (bộ đệm tối đa 5 phút). Quay lại bản cũ = đánh dấu lại, không xóa gì.' }),
     tao('p', {}, tao('a', { lop: 'nut', href: '/studio.html', textContent: 'Mở World Editor' })),
-    bang(['Xuất bản lúc (UTC)', 'Người', 'Ghi chú', 'Cỡ', ''], ds.map((g) => [
-      g.luc, g.nguoi, g.ghiChu ?? '', `${Math.round(g.co / 1024)} kB`,
+    bang(['#', 'Xuất bản lúc (UTC)', 'Người', 'Ghi chú', 'Cỡ', ''], ds.map((g) => [
+      g.so ? String(g.so) : '', g.luc, g.nguoi, g.ghiChu ?? '', `${Math.round(g.co / 1024)} kB`,
       g.moiNhat ? tao('span', { lop: 'nhan xanh', textContent: 'Đang dùng' }) : nut('Dùng lại bản này', () => xacNhan(`Đưa trò chơi về gói xuất bản lúc ${g.luc}?`, async () => { await api(`the-gioi/${g.bam}/moi-nhat`, 'POST', {}); await veLai(); })),
     ])),
   );
@@ -322,6 +331,8 @@ const veNhatKy = async (khung: HTMLElement) => {
 // ---------------------------------------------------------------- Người dùng
 const veNguoiDung = async (khung: HTMLElement) => {
   const d = await api<{ chuSoHuu: string[]; nguoiDung: Array<{ email: string; vaiTro: VaiTro[] }> }>('nguoi-dung');
+  // Đợt 9 Q18: PHẠM VI khu vực (giao ở World Editor - bảng vùng, "Giao phạm vi").
+  const pv = await api<Array<{ email: string; vong: unknown[]; ghiChu: string | null }>>('pham-vi').catch(() => []);
   const formVaiTro = (email: string | null, co: readonly VaiTro[]) => tao('div', {},
     email ? tao('p', { textContent: email }) : o('Email (đúng email đăng nhập Cloudflare Access)', 'email', '', { type: 'email', required: true }),
     ...(Object.keys(nhanVaiTro) as VaiTro[]).map((v) => tich(nhanVaiTro[v], `vt-${v}`, co.includes(v))),
@@ -335,7 +346,7 @@ const veNguoiDung = async (khung: HTMLElement) => {
   khung.append(
     tao('div', { lop: 'hang' }, tao('h2', { textContent: 'Người dùng studio' }), nut('Cấp vai trò cho email mới', () => moHop('Cấp vai trò', formVaiTro(null, []), luu(null)))),
     tao('p', { lop: 'tam', textContent: `Chủ sở hữu (luôn là Quản trị, đặt bằng biến STUDIO_CHU của Worker): ${d.chuSoHuu.join(', ') || '(chưa đặt)'}` }),
-    bang(['Email', 'Vai trò', ''], d.nguoiDung.map((n) => [n.email, nhanVaiTroDs(n.vaiTro), tao('div', { lop: 'hang' },
+    bang(['Email', 'Vai trò', 'Phạm vi', ''], d.nguoiDung.map((n) => [n.email, nhanVaiTroDs(n.vaiTro), (() => { const x = pv.find((q) => q.email === n.email); return x ? tao('span', {}, `${x.ghiChu ?? 'Khu vực'} (${x.vong.length} đỉnh) `, nut('Bỏ', () => xacNhan(`Bỏ phạm vi của ${n.email}? (được sửa toàn xã)`, async () => { await api(`pham-vi/${encodeURIComponent(n.email)}`, 'DELETE', {}); await veLai(); }, 'Bỏ'))) : 'Toàn xã'; })(), tao('div', { lop: 'hang' },
       nut('Đổi vai trò', () => moHop(`Vai trò: ${n.email}`, formVaiTro(n.email, n.vaiTro), luu(n.email))),
       nut('Gỡ hết', () => xacNhan(`Gỡ mọi vai trò của ${n.email}?`, async () => { await api(`nguoi-dung/${encodeURIComponent(n.email)}`, 'PUT', { vaiTro: [] }); await veLai(); }, 'Gỡ'), 'nguy'),
     )])),

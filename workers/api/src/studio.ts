@@ -32,11 +32,14 @@ import type { CsdlGhi, Lenh } from './csdl';
 import { kiemJwtAccess, type CauHinhAccess, type LayKhoa } from './access';
 import { diTruPatch } from '../../../src/loi/the-gioi-patch';
 import { luuAnhXem, luuLogo, luuMoHinh, khoaHopLe, type KhoTep } from './tep';
+import { saoLuu } from './sao-luu';
 import { docTaiNguyenVao, laMaTn } from '../../../src/loi/thu-vien';
+import { dsThaoTac, laVongPhamVi, ngoaiPhamVi, soSanhPhienBan } from '../../../src/loi/phien-ban';
+import type { WorldPatch } from '../../../src/loi/the-gioi-patch';
 
 export interface MoiTruongStudio extends CauHinhAccess { STUDIO_CHU?: string; TEP?: KhoTep }
 
-export const VAI_TRO = ['quan-tri', 'bien-tap', 'tham-dinh', 'xuat-ban', 'giam-sat', 'agent'] as const;
+export const VAI_TRO = ['quan-tri', 'bien-tap', 'tham-dinh', 'xuat-ban', 'giam-sat', 'agent', 'nguoi-xem'] as const;
 export type VaiTroStudio = (typeof VAI_TRO)[number];
 const SUA: VaiTroStudio[] = ['quan-tri', 'bien-tap'];
 const XUAT_BAN: VaiTroStudio[] = ['quan-tri', 'xuat-ban'];
@@ -203,7 +206,42 @@ const sha256 = async (s: string): Promise<string> => [...new Uint8Array(await cr
 
 const giayChoPhep = (vaiTro: readonly VaiTroStudio[], can: readonly VaiTroStudio[]) => vaiTro.some((v) => can.includes(v));
 
+const p0Ghi = (u: URL) => !u.pathname.endsWith('/hien-dien');
 export const dsChuSoHuu = (env: MoiTruongStudio): string[] => (env.STUDIO_CHU ?? '').split(/[,\s]+/).map((e) => e.trim().toLowerCase()).filter((e) => /^[^\s@]+@[^\s@]+$/.test(e));
+
+/**
+ * Đợt 9 Q18: XUẤT BẢN một gói (dùng chung cho Xuất bản trực tiếp và Duyệt): số phiên bản = lớn nhất + 1, NHẬT KÝ TỪNG ĐỐI TƯỢNG so với
+ * gói đang dùng (tối đa 500 dòng, trước / sau cắt 4.000 ký tự). Trả các lệnh để chạy cùng lô.
+ */
+const lenhXuatBan = async (db: CsdlGhi, noiDung: string, bam: string, nguoi: string, ghiChu: string | null): Promise<{ lenh: Lenh[]; so: number; soDoi: number }> => {
+  const [dang] = await db.tatCa<{ noiDung: string }>('SELECT noi_dung AS noiDung FROM goi_the_gioi WHERE moi_nhat = 1 LIMIT 1');
+  const [{ so }] = await db.tatCa<{ so: number }>('SELECT COALESCE(MAX(so), 0) + 1 AS so FROM goi_the_gioi');
+  const doi = soSanhPhienBan(dsThaoTac(dang ? JSON.parse(dang.noiDung) as WorldPatch : null), dsThaoTac(JSON.parse(noiDung) as WorldPatch));
+  const cat = (x: string | null) => (x && x.length > 4000 ? `${x.slice(0, 4000)}...` : x);
+  return {
+    so, soDoi: doi.length,
+    lenh: [
+      { sql: 'UPDATE goi_the_gioi SET moi_nhat = 0 WHERE moi_nhat = 1', thamSo: [] },
+      { sql: 'INSERT INTO goi_the_gioi (bam, noi_dung, nguoi, ghi_chu, moi_nhat, so) VALUES (?1, ?2, ?3, ?4, 1, ?5) ON CONFLICT (bam) DO UPDATE SET moi_nhat = 1', thamSo: [bam, noiDung, nguoi, ghiChu, so] },
+      ...doi.slice(0, 500).map((d): Lenh => ({ sql: 'INSERT INTO nhat_ky_doi_tuong (bam, so, ma, loai, kieu, truoc, sau, nguoi) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)', thamSo: [bam, so, d.ma, d.loai, d.kieu, cat(d.truoc), cat(d.sau), nguoi] })),
+    ],
+  };
+};
+/** Phạm vi khu vực của người dùng (đa giác hệ cảnh) hoặc null = toàn xã. */
+const phamViCua = async (db: CsdlGhi, email: string): Promise<Array<[number, number]> | null> => {
+  const [r] = await db.tatCa<{ vong: string }>('SELECT vong FROM studio_pham_vi WHERE email = ?1', email);
+  if (!r) return null;
+  try { const v = JSON.parse(r.vong); return laVongPhamVi(v) ? v : null; } catch { return null; }
+};
+/** Chặn thay đổi ngoài phạm vi (người không phải quản trị, có phạm vi). Trả Response 403 hoặc null. */
+const kiemPhamVi = async (db: CsdlGhi, email: string, laQuanTri: boolean, noiDung: string): Promise<Response | null> => {
+  if (laQuanTri) return null;
+  const vong = await phamViCua(db, email);
+  if (!vong) return null;
+  const [dang] = await db.tatCa<{ noiDung: string }>('SELECT noi_dung AS noiDung FROM goi_the_gioi WHERE moi_nhat = 1 LIMIT 1');
+  const ngoai = ngoaiPhamVi(dsThaoTac(dang ? JSON.parse(dang.noiDung) as WorldPatch : null), dsThaoTac(JSON.parse(noiDung) as WorldPatch), vong);
+  return ngoai.length ? loi(403, `Có ${ngoai.length} thay đổi NGOÀI khu vực bạn được giao (${ngoai.slice(0, 5).join(', ')}${ngoai.length > 5 ? '...' : ''}) - bỏ chúng khỏi bản nháp hoặc nhờ quản trị.`) : null;
+};
 
 export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio, layKhoa?: LayKhoa, bayGio = Date.now()): Promise<Response | null> => {
   const url = new URL(req.url);
@@ -222,11 +260,17 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
   const m = req.method;
   if (m !== 'GET' && (req.headers.get('x-studio') !== '1' || !(req.headers.get('content-type') ?? '').startsWith('application/json'))) return loi(403, 'Yêu cầu ghi không hợp lệ.');
   const can = (ds: readonly VaiTroStudio[]): Response | null => (giayChoPhep(vaiTro, ds) ? null : loi(403, 'Vai trò của bạn không làm được thao tác này.'));
+  // Đợt 9 Q18 (W7): giới hạn tần suất GHI - 120 lần / phút / người (bảng `gioi_han`, cron dọn).
+  if (m !== 'GET' && p0Ghi(url)) {
+    const phut = Math.floor(bayGio / 60_000);
+    const [r] = await db.tatCa<{ dem: number }>('INSERT INTO gioi_han (khoa, phut, dem) VALUES (?1, ?2, 1) ON CONFLICT (khoa, phut) DO UPDATE SET dem = dem + 1 RETURNING dem', `studio:${ai.email}`, phut);
+    if (r && r.dem > 120) return loi(429, 'Quá nhiều thao tác ghi trong một phút - đợi một chút rồi thử lại.');
+  }
   const than = async (): Promise<Record<string, unknown>> => { try { const v = await req.json(); return v && typeof v === 'object' ? v as Record<string, unknown> : {}; } catch { return {}; } };
   const p = url.pathname.slice('/api/studio/'.length).split('/').map(decodeURIComponent);
 
   try {
-    if (p[0] === 'toi' && m === 'GET') return ok({ email: ai.email, vaiTro, chuSoHuu: laChu });
+    if (p[0] === 'toi' && m === 'GET') return ok({ email: ai.email, vaiTro, chuSoHuu: laChu, phamVi: vaiTro.includes('quan-tri') ? null : await phamViCua(db, ai.email) });
 
     // ---- Địa danh
     if (p[0] === 'dia-danh') {
@@ -384,6 +428,7 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
         const noiDung = JSON.stringify(kq.patch);
         if (noiDung.length > 2_000_000) return loi(413, 'Bản nháp quá 2 MB.');
         const ghiChu = chu(b.ghiChu, 300, true, 'Ghi chú gửi duyệt')!;
+        const pv = await kiemPhamVi(db, ai.email, vaiTro.includes('quan-tri'), noiDung); if (pv) return pv;
         const goc = typeof b.goc === 'string' && /^[0-9a-f]{1,64}$/.test(b.goc) ? b.goc : null;
         // Mỗi người MỘT bản đang chờ: gửi lại thì bản cũ chuyển "rút".
         await db.chayLo([
@@ -404,19 +449,20 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
           return ok({ id });
         }
         const bam = (await sha256(g.noiDung)).slice(0, 32);
+        const xb = await lenhXuatBan(db, g.noiDung, bam, `${g.nguoi} (duyệt: ${ai.email})`, g.ghiChu);
         await db.chayLo([
-          { sql: 'UPDATE goi_the_gioi SET moi_nhat = 0 WHERE moi_nhat = 1', thamSo: [] },
-          { sql: 'INSERT INTO goi_the_gioi (bam, noi_dung, nguoi, ghi_chu, moi_nhat) VALUES (?1, ?2, ?3, ?4, 1) ON CONFLICT (bam) DO UPDATE SET moi_nhat = 1', thamSo: [bam, g.noiDung, `${g.nguoi} (duyệt: ${ai.email})`, g.ghiChu] },
+          ...xb.lenh,
           { sql: "UPDATE gui_duyet SET trang_thai = 'da-duyet', xu_ly_boi = ?2, xu_ly_luc = datetime('now') WHERE id = ?1", thamSo: [id, ai.email] },
-          ghiNhatKy(ai.email, 'duyet-xuat-ban', bam, { id, nguoi: g.nguoi }),
+          ghiNhatKy(ai.email, 'duyet-xuat-ban', bam, { id, nguoi: g.nguoi, so: xb.so, soDoi: xb.soDoi }),
         ]);
-        return ok({ bam });
+        return ok({ bam, so: xb.so });
       }
     }
 
     if (p[0] === 'the-gioi') {
-      const c = can(XUAT_BAN); if (c) return c;
-      if (m === 'GET' && p.length === 1) return ok(await db.tatCa('SELECT bam, xuat_ban_luc AS luc, nguoi, ghi_chu AS ghiChu, moi_nhat AS moiNhat, length(noi_dung) AS co FROM goi_the_gioi ORDER BY xuat_ban_luc DESC LIMIT 50'));
+      // Đợt 9 Q18: mọi vai trò XEM lịch sử phiên bản (so sánh); xuất bản / khôi phục mới cần quyền.
+      const c = m === 'GET' ? null : can(XUAT_BAN); if (c) return c;
+      if (m === 'GET' && p.length === 1) return ok(await db.tatCa('SELECT bam, so, xuat_ban_luc AS luc, nguoi, ghi_chu AS ghiChu, moi_nhat AS moiNhat, length(noi_dung) AS co FROM goi_the_gioi ORDER BY COALESCE(so, 0) DESC, xuat_ban_luc DESC LIMIT 50'));
       if (m === 'POST' && p.length === 1) {
         const b = await than();
         const kq = diTruPatch(b.patch);
@@ -431,12 +477,10 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
         if (dang && dang.bam !== goc && b.ghiDe !== true) {
           return new Response(JSON.stringify({ status: 'error', message: `${dang.nguoi} đã xuất bản lúc ${dang.luc} (UTC) sau khi bạn bắt đầu bản nháp - xuất bản bây giờ sẽ THAY bản đó. Tải bản đang phát hành vào nháp để gộp, hoặc xác nhận ghi đè.`, dangDung: dang }), { status: 409, headers: HDR });
         }
-        await db.chayLo([
-          { sql: 'UPDATE goi_the_gioi SET moi_nhat = 0 WHERE moi_nhat = 1', thamSo: [] },
-          { sql: 'INSERT INTO goi_the_gioi (bam, noi_dung, nguoi, ghi_chu, moi_nhat) VALUES (?1, ?2, ?3, ?4, 1) ON CONFLICT (bam) DO UPDATE SET moi_nhat = 1', thamSo: [bam, noiDung, ai.email, ghiChu] },
-          ghiNhatKy(ai.email, 'xuat-ban-the-gioi', bam, { co: noiDung.length, ghiChu }),
-        ]);
-        return ok({ bam }, 201);
+        const pv = await kiemPhamVi(db, ai.email, vaiTro.includes('quan-tri'), noiDung); if (pv) return pv;
+        const xb = await lenhXuatBan(db, noiDung, bam, ai.email, ghiChu);
+        await db.chayLo([...xb.lenh, ghiNhatKy(ai.email, 'xuat-ban-the-gioi', bam, { co: noiDung.length, ghiChu, so: xb.so, soDoi: xb.soDoi })]);
+        return ok({ bam, so: xb.so }, 201);
       }
       if (m === 'GET' && p.length === 2) {
         const [g] = await db.tatCa<{ bam: string; noiDung: string; moiNhat: number }>('SELECT bam, noi_dung AS noiDung, moi_nhat AS moiNhat FROM goi_the_gioi WHERE bam = ?1', p[1]);
@@ -444,6 +488,8 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
         return ok({ bam: g.bam, moiNhat: g.moiNhat === 1, patch: JSON.parse(g.noiDung) });
       }
       if (m === 'POST' && p.length === 3 && p[2] === 'moi-nhat') {
+        // Đợt 9 Q18 (RBAC): KHÔI PHỤC phiên bản cũ chỉ quản trị.
+        const cq = can(QUAN_TRI); if (cq) return cq;
         const [co] = await db.tatCa<{ bam: string }>('SELECT bam FROM goi_the_gioi WHERE bam = ?1', p[1]);
         if (!co) return loi(404, 'Không có gói này.');
         await db.chayLo([
@@ -522,9 +568,55 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
     }
 
     if (p[0] === 'nhat-ky' && m === 'GET' && p.length === 1) {
-      const c = can(GIAM_SAT); if (c) return c;
+      // Đợt 9 Q18 (RBAC): quản trị / giám sát xem TẤT CẢ; vai trò khác chỉ nhật ký CỦA MÌNH.
+      const tatCa = giayChoPhep(vaiTro, GIAM_SAT);
       const truoc = Number(url.searchParams.get('truoc'));
-      return ok(await db.tatCa('SELECT id, luc, nguoi, hanh_dong AS hanhDong, doi_tuong AS doiTuong, chi_tiet AS chiTiet FROM nhat_ky WHERE (?1 = 0 OR id < ?1) ORDER BY id DESC LIMIT 100', Number.isInteger(truoc) && truoc > 0 ? truoc : 0));
+      return ok(await db.tatCa('SELECT id, luc, nguoi, hanh_dong AS hanhDong, doi_tuong AS doiTuong, chi_tiet AS chiTiet FROM nhat_ky WHERE (?1 = 0 OR id < ?1) AND (?2 = 1 OR nguoi = ?3) ORDER BY id DESC LIMIT 100', Number.isInteger(truoc) && truoc > 0 ? truoc : 0, tatCa ? 1 : 0, ai.email));
+    }
+    // ---- Đợt 9 Q18 (W4.5): NHẬT KÝ TỪNG ĐỐI TƯỢNG (ai, khi nào, đối tượng nào, trước / sau) - lọc theo mã đối tượng / phiên bản.
+    if (p[0] === 'nhat-ky-doi-tuong' && m === 'GET' && p.length === 1) {
+      const tatCa = giayChoPhep(vaiTro, GIAM_SAT);
+      const ma = url.searchParams.get('ma') ?? ''; const bam = url.searchParams.get('bam') ?? '';
+      const truoc = Number(url.searchParams.get('truoc'));
+      return ok(await db.tatCa("SELECT id, bam, so, ma, loai, kieu, truoc, sau, nguoi, luc FROM nhat_ky_doi_tuong WHERE (?1 = '' OR ma = ?1) AND (?2 = '' OR bam = ?2) AND (?3 = 0 OR id < ?3) AND (?4 = 1 OR nguoi LIKE ?5) ORDER BY id DESC LIMIT 100", ma, bam, Number.isInteger(truoc) && truoc > 0 ? truoc : 0, tatCa ? 1 : 0, `${ai.email}%`));
+    }
+    // ---- Đợt 9 Q18 (RBAC theo khu vực): phạm vi của biên tập viên - đa giác hệ cảnh. Đọc: quản trị tất cả, người khác của mình.
+    if (p[0] === 'pham-vi') {
+      if (m === 'GET' && p.length === 1) {
+        const ds = await db.tatCa<{ email: string; vong: string; ghiChu: string | null }>('SELECT email, vong, ghi_chu AS ghiChu FROM studio_pham_vi ORDER BY email');
+        return ok(ds.filter((r) => vaiTro.includes('quan-tri') || r.email === ai.email).map((r) => ({ ...r, vong: JSON.parse(r.vong) })));
+      }
+      const c = can(QUAN_TRI); if (c) return c;
+      if (p.length === 2 && (m === 'PUT' || m === 'DELETE')) {
+        const email = p[1].toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+$/.test(email)) return loi(400, 'Email không hợp lệ.');
+        if (m === 'DELETE') { await db.chayLo([{ sql: 'DELETE FROM studio_pham_vi WHERE email = ?1', thamSo: [email] }, ghiNhatKy(ai.email, 'bo-pham-vi', email, undefined)]); return ok({ email }); }
+        const b = await than();
+        if (!laVongPhamVi(b.vong)) return loi(400, 'Phạm vi phải là đa giác 3-500 đỉnh.');
+        const ghiChu = chu(b.ghiChu, 200, false, 'Ghi chú');
+        await db.chayLo([{ sql: "INSERT INTO studio_pham_vi (email, vong, ghi_chu, them_boi) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (email) DO UPDATE SET vong = ?2, ghi_chu = ?3, them_boi = ?4, them_luc = datetime('now')", thamSo: [email, JSON.stringify(b.vong), ghiChu, ai.email] }, ghiNhatKy(ai.email, 'dat-pham-vi', email, { soDinh: (b.vong as unknown[]).length })]);
+        return ok({ email });
+      }
+    }
+    // ---- Đợt 9 Q18 (W4.5 đồng bộ): HIỆN DIỆN + KHÓA MỀM - mỗi phiên studio báo 15 giây / lần đối tượng đang chọn; hết hạn sau 45 giây.
+    if (p[0] === 'hien-dien' && m === 'POST' && p.length === 1) {
+      const b = await than();
+      const dangChon = typeof b.dangChon === 'string' && b.dangChon.length <= 200 ? b.dangChon : null;
+      const x = typeof b.x === 'number' && Number.isFinite(b.x) ? b.x : null; const z = typeof b.z === 'number' && Number.isFinite(b.z) ? b.z : null;
+      const giay = Math.floor(bayGio / 1000);
+      await db.chayLo([
+        { sql: 'DELETE FROM studio_hien_dien WHERE het_han < ?1', thamSo: [giay] },
+        { sql: 'INSERT INTO studio_hien_dien (email, dang_chon, x, z, het_han) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT (email) DO UPDATE SET dang_chon = ?2, x = ?3, z = ?4, het_han = ?5', thamSo: [ai.email, dangChon, x, z, giay + 45] },
+      ]);
+      return ok(await db.tatCa('SELECT email, dang_chon AS dangChon, x, z FROM studio_hien_dien WHERE email <> ?1 AND het_han >= ?2', ai.email, giay));
+    }
+    // ---- Đợt 9 Q18 (W7): SAO LƯU hằng ngày ở R2 (cron) - danh sách / tải / tạo ngay [quan-tri].
+    if (p[0] === 'sao-luu') {
+      const c = can(QUAN_TRI); if (c) return c;
+      if (!env.TEP?.list) return loi(503, 'Máy chủ chưa nối kho tệp (R2).');
+      if (m === 'GET' && p.length === 1) return ok((await env.TEP.list({ prefix: 'sao-luu/' })).objects.map((o) => ({ khoa: o.key, co: o.size })).sort((a, b) => b.khoa.localeCompare(a.khoa)));
+      if (m === 'GET' && p.length === 2 && /^\d{4}-\d{2}-\d{2}$/.test(p[1])) { const o = await env.TEP.get(`sao-luu/${p[1]}.json`); if (!o) return loi(404, 'Không có bản sao lưu ngày này.'); return new Response(o.body, { headers: { ...HDR, 'content-disposition': `attachment; filename="sao-luu-${p[1]}.json"` } }); }
+      if (m === 'POST' && p.length === 1) { const k = await saoLuu(db, env.TEP, bayGio); await db.chayLo([ghiNhatKy(ai.email, 'sao-luu', k, undefined)]); return ok({ khoa: k }, 201); }
     }
 
     if (p[0] === 'nguoi-dung') {

@@ -12,6 +12,7 @@ import { xuLyBaoSai } from './bao-sai';
 import { docCookie } from './danh-tinh';
 import { xuLyStudio, type MoiTruongStudio } from './studio';
 import { phucVuTep } from './tep';
+import { saoLuuHangNgay } from './sao-luu';
 
 interface Env extends MoiTruong, MoiTruongStudio { DB: D1Database }
 
@@ -47,5 +48,7 @@ export default {
   // trò chơi là project độc lập, dữ liệu sửa ở studio.
   async scheduled(_e: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(donGioiHan(boc(env.DB)).catch(() => {}));
+    // Đợt 9 Q18 (W7): sao lưu D1 -> R2 một lần mỗi ngày, giữ 30 bản.
+    ctx.waitUntil(saoLuuHangNgay(boc(env.DB), env.TEP).catch(() => null));
   },
 };

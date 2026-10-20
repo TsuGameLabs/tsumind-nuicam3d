@@ -98,7 +98,7 @@ describe.skipIf(!coPython())('tuyến studio trên SQLite thật (đủ migratio
   it('chủ sở hữu là quản trị; tuyến ghi thiếu x-studio bị chặn (CSRF)', async () => {
     const t = await goi('chu@xa.vn', 'toi');
     expect(t.s).toBe(200);
-    expect(t.b.data).toEqual({ email: 'chu@xa.vn', vaiTro: ['quan-tri'], chuSoHuu: true });
+    expect(t.b.data).toEqual({ email: 'chu@xa.vn', vaiTro: ['quan-tri'], chuSoHuu: true, phamVi: null }); // đợt 9 Q18: + phạm vi khu vực
     expect((await goi('chu@xa.vn', 'nhap', { method: 'POST', body: TEP, xStudio: false })).s).toBe(403);
   });
   it('cấp vai trò + nhật ký; biên tập không cấp vai trò được', async () => {
