@@ -24,7 +24,7 @@ export interface CsdlDoc {
 
 export const PHIEN_BAN_LUOC_DO = 2;
 
-export interface DiaDanhCongKhai { ma: string; ten: string; loai: string; viDo: number; kinhDo: number; moTa: string | null; lienKet: string | null }
+export interface DiaDanhCongKhai { ma: string; ten: string; loai: string; viDo: number; kinhDo: number; moTa: string | null; lienKet: string | null; anh?: string | null; nhan?: string[] }
 export interface NhanSuCongKhai { hoTen: string; chucVu: string | null; sdt: string | null }
 export interface DonViCongKhai {
   ma: string; ten: string; loai: string | null; kieu: string | null; diaChi: string | null; gioLamViec: string | null;
@@ -35,10 +35,11 @@ const HEADER_CHUNG = { 'content-type': 'application/json; charset=utf-8', 'x-con
 const json = (body: unknown, status = 200, them: Record<string, string> = {}): Response => new Response(JSON.stringify(body), { status, headers: { ...HEADER_CHUNG, ...them } });
 const loi = (status: number, message: string, them: Record<string, string> = {}): Response => json({ status: 'error', message }, status, them);
 
-export const docDiaDanh = (db: CsdlDoc): Promise<DiaDanhCongKhai[]> =>
-  db.tatCa<DiaDanhCongKhai>(
-    'SELECT ma, ten, loai, vi_do AS viDo, kinh_do AS kinhDo, mo_ta AS moTa, lien_ket AS lienKet FROM dia_danh WHERE hien_thi = 1 ORDER BY thu_tu, ten',
-  );
+export const docDiaDanh = async (db: CsdlDoc): Promise<DiaDanhCongKhai[]> =>
+  (await db.tatCa<Omit<DiaDanhCongKhai, 'nhan'> & { nhan: string | null }>(
+    // Đợt 9 Q17: "vị trí camera" chỉ dùng trong studio - không ra trò chơi; ảnh + nhãn đi kèm để hộp "Xem chi tiết" hiện.
+    "SELECT ma, ten, loai, vi_do AS viDo, kinh_do AS kinhDo, mo_ta AS moTa, lien_ket AS lienKet, anh, nhan FROM dia_danh WHERE hien_thi = 1 AND loai <> 'vi-tri-camera' ORDER BY thu_tu, ten",
+  )).map((r) => (r.nhan === undefined ? r as unknown as DiaDanhCongKhai : { ...r, nhan: (() => { try { const v = JSON.parse(r.nhan ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } })() }));
 
 export const docDonVi = async (db: CsdlDoc): Promise<DonViCongKhai[]> => {
   const dv = await db.tatCa<Omit<DonViCongKhai, 'nhanSu'>>(

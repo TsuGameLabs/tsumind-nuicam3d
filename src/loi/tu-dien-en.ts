@@ -38,7 +38,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Danh sách địa danh đang lấy tạm từ OpenStreetMap, chưa có nội dung giới thiệu.': 'The place list is provisional data from OpenStreetMap; descriptions are not available yet.',
   'Nghe giới thiệu': 'Listen (Vietnamese)', 'Dừng đọc': 'Stop reading',
   'độ cao khoảng': 'altitude about', 'Địa danh mới:': 'New place visited:',
-  'Điểm tham quan': 'Attraction', 'Cơ sở tín ngưỡng': 'Place of worship', 'Đỉnh núi': 'Peak', 'Điểm ngắm cảnh': 'Viewpoint', 'Di tích': 'Heritage site',
+  'Điểm tham quan': 'Attraction', 'Cơ sở tín ngưỡng': 'Place of worship', 'Đỉnh núi': 'Peak', 'Điểm ngắm cảnh': 'Viewpoint', 'Di tích': 'Heritage site', 'Mốc': 'Marker', 'Trạm kiểm soát': 'Checkpoint',
   'Cơ quan, đơn vị': 'Public office', 'Công an': 'Police', 'Cơ sở y tế': 'Health facility', 'Trường học': 'School', 'Chợ': 'Market',
   'Đổi thời tiết': 'Change weather', 'Đồ họa': 'Graphics', 'Thời gian và thời tiết': 'Time and weather', 'Âm thanh và ảnh chụp': 'Sound and photos',
   'Trợ giúp và dữ liệu': 'Help and data',
