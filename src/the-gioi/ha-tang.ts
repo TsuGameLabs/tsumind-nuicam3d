@@ -6,6 +6,7 @@ import { tuyenCotDoc, type CotDoc } from '../loi/bien-bao';
 import * as THREE from 'three';
 import { CAO_TRU, diemTrenCap, dungDiemTua, nhip, viTriCabin, datDoc, type DiemTua } from '../loi/cap-treo';
 import { chonDenGan, huongCanRaDuong, tamVungSang, thongSoDenDuong, type ThongSoDenDuong } from '../loi/den-duong';
+import { noiVao } from '../loi/mang';
 
 export const SO_CABIN = 18;
 
@@ -106,7 +107,7 @@ export const dungVenDuong = (
             const huong = huongCanRaDuong(p0.huong);
             den.push({ x: p0.x, z: p0.z, huong, ts, tam: tamVungSang(p0.x, p0.z, huong, ts.can), y: caoMat(p0.x, p0.z) });
           }
-        } else cot.push(...datDoc(t.diem, d.cotDoc.cach, d.rong / 2 + (d.viaHe ?? 0) + 0.6, t.soLe));
+        } else noiVao(cot, datDoc(t.diem, d.cotDoc.cach, d.rong / 2 + (d.viaHe ?? 0) + 0.6, t.soLe));
       }
       continue;
     }
@@ -118,7 +119,7 @@ export const dungVenDuong = (
       if (hopLe && !hopLe(p0.x, p0.z, tam0.x, tam0.z)) continue;
       den.push({ x: p0.x, z: p0.z, huong, ts, tam: tamVungSang(p0.x, p0.z, huong, ts.can), y: caoMat(p0.x, p0.z) });
     }
-    cot.push(...datDoc(d.diem, 45, d.rong / 2 + d.viaHe - 0.3));
+    noiVao(cot, datDoc(d.diem, 45, d.rong / 2 + d.viaHe - 0.3));
   }
   const thep = new THREE.MeshLambertMaterial({ color: '#8a9297' });
   const mt = new THREE.Matrix4();

@@ -4,6 +4,7 @@
  * HAI BÊN mép lòng đường - ngăn với làn xe máy song song / vỉa hè) + bề rộng. Trò chơi dựng thành lưới (màu theo đỉnh) chạy suốt tuyến,
  * đồng thời là vật cản (xe không băng qua).
  */
+import { noiVao } from './mang';
 export const KIEU_PHAN_CACH = ['bon-hoa', 'bon-cay-lon', 'cay-kieng', 'rao-sat', 'rao-di-dong'] as const;
 export type KieuPhanCach = (typeof KIEU_PHAN_CACH)[number];
 export const NHAN_PHAN_CACH: Record<KieuPhanCach, string> = {
@@ -42,7 +43,7 @@ export const dungDaiPhanCach = (
   const ts = THONG_SO_PC[pc.kieu];
   const w = pc.rong ?? ts.rong;
   const vt: number[] = []; const mau: number[] = [];
-  const tg = (a: number[], b: number[], c: number[], m: number[]) => { vt.push(...a, ...b, ...c); for (let k = 0; k < 3; k += 1) mau.push(...m); };
+  const tg = (a: number[], b: number[], c: number[], m: number[]) => { vt.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); for (let k = 0; k < 3; k += 1) noiVao(mau, m); };
   const tu = (a: number[], b: number[], c: number[], d: number[], m: number[]) => { tg(a, b, c, m); tg(a, c, d, m); };
   let s0 = 0;
   for (const lech of lechDai(pc, rongDuong)) {

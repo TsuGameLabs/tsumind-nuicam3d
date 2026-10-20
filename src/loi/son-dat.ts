@@ -4,6 +4,7 @@
  * theo dốc": ô dốc hơn ~24 độ thành Đá, còn lại Cỏ (trộn theo độ dốc). Nét sau đè nét trước. THUẦN (không three.js).
  */
 import type { LopDat } from './the-gioi-patch';
+import { lonNhat, nhoNhat, noiVao } from './mang';
 
 export const NHAN_LOP_DAT: Record<LopDat, string> = { co: 'Cỏ', da: 'Đá', dat: 'Đất', nhua: 'Nhựa đường', cat: 'Cát', soi: 'Sỏi', 'la-kho': 'Lá khô', 'nuoc-nong': 'Nước nông / bùn' };
 export const MAU_LOP_DAT: Record<LopDat, readonly [number, number, number]> = {
@@ -25,8 +26,8 @@ export const dungSonDat = (ds: ReadonlyArray<{ lop: LopDat; diem: Array<[number,
   const o2 = new Map<string, { lop: LopDat; a: number; tuDong: boolean }>();
   for (const n of ds) {
     const xs = n.diem.map((p) => p[0]); const zs = n.diem.map((p) => p[1]);
-    for (let i = Math.floor((Math.min(...xs) - n.banKinh) / o); i <= Math.ceil((Math.max(...xs) + n.banKinh) / o); i += 1) {
-      for (let j = Math.floor((Math.min(...zs) - n.banKinh) / o); j <= Math.ceil((Math.max(...zs) + n.banKinh) / o); j += 1) {
+    for (let i = Math.floor((nhoNhat(xs) - n.banKinh) / o); i <= Math.ceil((lonNhat(xs) + n.banKinh) / o); i += 1) {
+      for (let j = Math.floor((nhoNhat(zs) - n.banKinh) / o); j <= Math.ceil((lonNhat(zs) + n.banKinh) / o); j += 1) {
         const [x, z] = [(i + 0.5) * o, (j + 0.5) * o];
         let kc = Infinity;
         if (n.diem.length === 1) kc = Math.hypot(x - n.diem[0][0], z - n.diem[0][1]);
@@ -52,7 +53,7 @@ export const dungSonDat = (ds: ReadonlyArray<{ lop: LopDat; diem: Array<[number,
     const s = 0.9 + 0.2 * bam(i, j);
     const r = [m[0] * s, m[1] * s, m[2] * s, c.a * 0.92];
     const P: Array<[number, number]> = [[x0, z0], [x1, z0], [x1, z1], [x0, z0], [x1, z1], [x0, z1]];
-    for (const [px, pz] of P) { vt.push(px, y(px, pz), pz); mau.push(...r); }
+    for (const [px, pz] of P) { vt.push(px, y(px, pz), pz); noiVao(mau, r); }
   }
   return { vt, mau, so: o2.size };
 };

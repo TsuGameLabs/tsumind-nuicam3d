@@ -4,6 +4,7 @@
  *  - Kiểm dữ liệu tài nguyên gửi lên Worker (tên, nhóm, thẻ, tỉ lệ).
  *  - Báo cáo nhập (tam giác trước / sau, dung lượng, cảnh báo) + đơn vị / trục cho bước CHUẨN HOÁ.
  */
+import { lonNhat } from './mang';
 export const NHOM_TN = ['nha', 'cong-trinh', 'thuc-vat', 'hang-rao', 'phuong-tien', 'nguoi', 'bien-bao', 'den', 'tien-ich', 'tuy-chinh'] as const;
 export type NhomTn = (typeof NHOM_TN)[number];
 export const NHAN_NHOM: Record<NhomTn, string> = {
@@ -52,8 +53,8 @@ export const canhBaoNhap = (b: Omit<BaoCaoNhap, 'canhBao'>, kich: [number, numbe
   const ra: string[] = [];
   if (b.tamGiacSau[0] > GIOI_HAN_NHAP.tamGiacCanhBao) ra.push(`Mức chi tiết cao nhất còn ${b.tamGiacSau[0].toLocaleString('vi-VN')} tam giác (> ${GIOI_HAN_NHAP.tamGiacCanhBao.toLocaleString('vi-VN')}) - nặng khi đặt nhiều bản.`);
   if (b.coSau > GIOI_HAN_NHAP.coTep) ra.push(`Tệp sau tối ưu ${(b.coSau / 1048576).toFixed(1)} MB > 8 MB - máy chủ sẽ từ chối.`);
-  if (Math.max(...kich) > 200) ra.push(`Mô hình rộng ${Math.max(...kich).toFixed(0)} m - kiểm lại đơn vị.`);
-  if (Math.max(...kich) < 0.05) ra.push('Mô hình nhỏ hơn 5 cm - kiểm lại đơn vị.');
+  if (lonNhat(kich) > 200) ra.push(`Mô hình rộng ${lonNhat(kich).toFixed(0)} m - kiểm lại đơn vị.`);
+  if (lonNhat(kich) < 0.05) ra.push('Mô hình nhỏ hơn 5 cm - kiểm lại đơn vị.');
   return ra;
 };
 /** Tỉ lệ tam giác của các mức LOD (mức 0 = gốc sau khi gộp đỉnh). */

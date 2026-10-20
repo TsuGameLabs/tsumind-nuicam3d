@@ -4,6 +4,7 @@
  * thửa có bờ ruộng rộng `BO` mét không cấy; một phần thửa bỏ trống (đất cày / nước). Tránh đường, nhà, công trình, mặt nước.
  * Tất định theo tọa độ - đi ra rồi quay lại vẫn đúng các thửa ấy.
  */
+import { lonNhat, nhoNhat } from './mang';
 export const O_THUA = 32;
 export const BO = 0.8;
 export const CAO_TOI_DA = 22;
@@ -30,7 +31,7 @@ export interface DauVaoRuong {
  * ruộng; lúa luôn cấy). Không cấp phát khi tra. THUẦN.
  */
 export const taoTrongVung = (ds: ReadonlyArray<ReadonlyArray<readonly [number, number]>>): ((x: number, z: number) => boolean) => {
-  const hop = ds.map((v) => [Math.min(...v.map((p) => p[0])), Math.min(...v.map((p) => p[1])), Math.max(...v.map((p) => p[0])), Math.max(...v.map((p) => p[1]))]);
+  const hop = ds.map((v) => [nhoNhat(v.map((p) => p[0])), nhoNhat(v.map((p) => p[1])), lonNhat(v.map((p) => p[0])), lonNhat(v.map((p) => p[1]))]);
   return (x, z) => {
     for (let k = 0; k < ds.length; k += 1) {
       const b = hop[k];

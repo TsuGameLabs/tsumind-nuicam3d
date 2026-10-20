@@ -27,7 +27,7 @@ export const dungCongTrinh = (
     const m = new THREE.Mesh(h, vl);
     // Sàn khuôn viên ngang bằng điểm CAO nhất dưới bốn góc + tâm: thà chìm móng ở phía thấp còn hơn để đất trồi lên giữa sân.
     const r = banKinh(c.mau) * 0.6;
-    const cao = Math.max(caoTai(c.x, c.z), ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => caoTai(c.x + a * r, c.z + b * r)));
+    const cao = Math.max(caoTai(c.x, c.z), caoTai(c.x + r, c.z + r), caoTai(c.x + r, c.z - r), caoTai(c.x - r, c.z + r), caoTai(c.x - r, c.z - r));
     m.position.set(c.x, cao + 0.05, c.z);
     m.rotation.y = c.huong;
     m.name = `${c.mau}:${c.ma}`;

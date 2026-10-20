@@ -11,6 +11,7 @@
  * liên tiếp là các hình thang, tô chẵn-lẻ) - đúng cho mọi đa giác đơn có lỗ. Cầu thang tự tính bậc theo công thức bước chân
  * 2h + b = 600-630 mm và TỰ khoét lỗ thông tầng ở sàn tầng trên. Trả hình (màu theo đỉnh) + phần vật cản + cảnh báo cho bảng "Vấn đề".
  */
+import { lonNhat, nhoNhat } from './mang';
 export type Diem2 = [number, number];
 export interface LoSan { tang: number; hinh: 'chu-nhat' | 'tron' | 'da-giac'; x: number; z: number; rong?: number; sau?: number; r?: number; diem?: Diem2[]; lanCan?: boolean }
 export interface Cua { canh: number; tang: number; u: number; rong: number; cao: number; bauCua?: number; kieu: 'cua-di' | 'cua-so' }
@@ -146,7 +147,7 @@ export const dungCauThang = (c: CauThang, H: number): { khoi: Array<{ x: number;
     vet.push(a0, a1, b1, b0);
   }
   const xs = vet.map((p) => p[0]); const zs = vet.map((p) => p[1]);
-  const hop: Diem2[] = [[Math.min(...xs), Math.min(...zs)], [Math.max(...xs), Math.min(...zs)], [Math.max(...xs), Math.max(...zs)], [Math.min(...xs), Math.max(...zs)]];
+  const hop: Diem2[] = [[nhoNhat(xs), nhoNhat(zs)], [lonNhat(xs), nhoNhat(zs)], [lonNhat(xs), lonNhat(zs)], [nhoNhat(xs), lonNhat(zs)]];
   return { khoi, doc, hop, bac };
 };
 
@@ -163,7 +164,7 @@ export const dungCongTrinhTs = (ct0: CongTrinhTs, denTang?: number): HinhCt => {
   const h: HinhCt = { vt: [], mau: [], vc: [], canhBao: [] };
   const mT = mauHex(ct.mau?.tuong, [0.86, 0.84, 0.78]); const mM = mauHex(ct.mau?.mai, [0.62, 0.27, 0.2]); const mS = mauHex(ct.mau?.san, [0.72, 0.7, 0.66]);
   const mToi: M3 = [0.35, 0.36, 0.38]; const mKinh: M3 = [0.45, 0.6, 0.7];
-  const tg = (a: D3, b: D3, c: D3, m: M3, vc = true) => { h.vt.push(...a, ...b, ...c); for (let i = 0; i < 3; i += 1) h.mau.push(m[0], m[1], m[2]); if (vc) h.vc.push(...a, ...b, ...c); };
+  const tg = (a: D3, b: D3, c: D3, m: M3, vc = true) => { h.vt.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); for (let i = 0; i < 3; i += 1) h.mau.push(m[0], m[1], m[2]); if (vc) h.vc.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); };
   /** Tam giác quay pháp tuyến về `huongY` (+1 lên, -1 xuống) nếu là mặt ngang. */
   const tgNgang = (a: D3, b: D3, c: D3, huongY: number, m: M3) => {
     const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
@@ -267,7 +268,7 @@ export const dungCongTrinhTs = (ct0: CongTrinhTs, denTang?: number): HinhCt => {
   // ---- MÁI (xem cắt tầng thì không có).
   if (cat) return h;
   const xs = vien.map((p) => p[0]); const zs = vien.map((p) => p[1]);
-  const [x0, x1, z0, z1] = [Math.min(...xs) - 0.4, Math.max(...xs) + 0.4, Math.min(...zs) - 0.4, Math.max(...zs) + 0.4];
+  const [x0, x1, z0, z1] = [nhoNhat(xs) - 0.4, lonNhat(xs) + 0.4, nhoNhat(zs) - 0.4, lonNhat(zs) + 0.4];
   const yM = yDinh - DAY_SAN;
   if (ct.mai.kieu === 'bang') {
     for (const [a, b, c] of tamGiacHoa(vien)) tgNgang([a[0], yM + DAY_SAN, a[1]], [b[0], yM + DAY_SAN, b[1]], [c[0], yM + DAY_SAN, c[1]], 1, mS);

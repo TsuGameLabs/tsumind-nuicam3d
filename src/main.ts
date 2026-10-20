@@ -78,6 +78,7 @@ import { boBongBong, datHinhBong, veBongBong, veCanvasBong } from './the-gioi/bo
 import { LichSuNv, NHAN_THE_NV, NHAN_VUNG_NV, THE_NV, VUNG_NV, cameraTheoThe, docOLuu, ghiOLuu, ngauNhienNv, type TheNv, type VungNv } from './loi/nhan-vat-modal';
 import { GIAY_LUOI } from './loi/nhan-vat-that';
 import { ganBoTriNut } from './giao-dien/chinh-nut';
+import { lonNhat, nhoNhat, noiVao } from './loi/mang';
 import { CAC_NUT, NHAN_VIEC, huongMan, nutNguCanh, type MaNut, type ViecNut } from './loi/bo-tri-nut';
 import { benConMo, boCuc, doiTruc, mucFps } from './loi/bo-cuc';
 import { chuanBiDuong, taoChiMucDuong, taoMatDi } from './loi/mat-duong';
@@ -112,6 +113,7 @@ import { docTayCam } from './loi/tay-cam';
 import { docLienKet, taoLienKet } from './loi/chia-se';
 import { KHOA_DA_GHE, KHOA_YEU_THICH, danhHieu, docTap, doiYeuThich, ghiGhe, locDiaDanh, xoaTatCa } from './loi/so-tay';
 import { apDungNgonNgu, boThamSoNgonNgu, docNgonNgu, luuNgonNgu, napTuDien, t, type NgonNgu } from './loi/ngon-ngu';
+import { CHU_LOI, chuoiKhoaLoi, nenThuAnToan, taoBaoLoi, taoBoChanBaoLoi, type GiaiDoan } from './loi/bao-loi';
 
 const hoi = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s) as T;
 declare const __KICH_THUOC__: Record<string, number>;
@@ -144,6 +146,33 @@ const coWebgl2 = (): boolean => {
 
 const kho = ((): Storage | null => { try { return window.localStorage; } catch { return null; } })();
 
+// ---- KHỞI ĐỘNG AN TOÀN + BÁO LỖI (20/10/2026, sau lỗi production "Maximum call stack size exceeded" do lưới dải bồn hoa của studio).
+// (1) Mỗi lớp dựng từ DỮ LIỆU STUDIO chạy trong `thuLop`: hỏng thì bỏ lớp đó, báo về máy chủ, trò chơi vẫn mở. (2) Khởi động vẫn
+// hỏng mà đang có gói thế giới -> tự nạp lại một lần ở CHẾ ĐỘ AN TOÀN (`?an-toan=1`: bỏ gói, thế giới gốc). (3) Mọi lỗi (khởi động,
+// lớp, chưa bắt) gửi `POST /api/bao-loi` - Worker riêng, không dịch vụ ngoài, không dữ liệu cá nhân (`loi/bao-loi.ts`).
+const anToan = new URLSearchParams(window.location.search).get('an-toan') === '1';
+const KHOA_DA_THU_AN_TOAN = 'ban-do-3d.da-thu-an-toan';
+let giaiDoan: GiaiDoan = 'tai-du-lieu';
+let coGoiTheGioi = false;
+const lopHong: string[] = [];
+(window as any).__khoiDong = () => ({ giaiDoan, anToan, coGoiTheGioi, lopHong: [...lopHong] });
+const BAN = new URL(import.meta.url).pathname.split('/').pop()?.replace(/\.(js|ts)$/, '') ?? 'khong-ro';
+const choBaoLoi = taoBoChanBaoLoi(6);
+const guiBaoLoi = (e: unknown, khongChan = false, gd: GiaiDoan = giaiDoan): void => {
+  try {
+    const b = taoBaoLoi(e, { giaiDoan: gd, ban: BAN, ua: navigator.userAgent, anToan, khongChan });
+    if (!choBaoLoi(chuoiKhoaLoi(b))) return;
+    (window as any).__baoLoi = [...((window as any).__baoLoi ?? []), b];
+    if (!import.meta.env.PROD) return; // máy dev không có Worker
+    void fetch('/api/bao-loi', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).catch(() => undefined);
+  } catch { /* báo lỗi không bao giờ được làm hỏng thêm */ }
+};
+window.addEventListener('error', (ev) => guiBaoLoi(ev.error ?? ev.message, true, 'chay'));
+window.addEventListener('unhandledrejection', (ev) => guiBaoLoi(ev.reason, true, 'chay'));
+/** Lớp TUỲ CHỌN (dữ liệu studio): hỏng thì ghi tên, báo về máy chủ, trả `macDinh` - không bao giờ chặn khởi động. */
+const baoLop = (ten: string, e: unknown): void => { lopHong.push(ten); guiBaoLoi(e, true, 'lop-studio'); };
+const thuLop = <T,>(ten: string, fn: () => T, macDinh: T): T => { try { return fn(); } catch (e) { baoLop(ten, e); return macDinh; } };
+
 const khoiDong = async (): Promise<void> => {
   const ngonNgu = docNgonNgu(kho, window.location.search);
   await napTuDien(ngonNgu).catch(() => {}); // tiếng Anh: nạp từ điển trước khi dịch trang
@@ -165,37 +194,39 @@ const khoiDong = async (): Promise<void> => {
     layJson<{ diem: Array<{ x: number; z: number; loai: string; ten: string | null }> }>('/data/cap-treo.json', { diem: [] }),
     // Gói thế giới (đợt 4 Phase D1): lớp sửa của studio đè lên dữ liệu sinh. Chưa xuất bản / hỏng -> null = thế giới sinh nguyên bản.
     // `?nhap=1` (nút "Chơi thử" của studio, Phase D2): dùng BẢN NHÁP studio lưu trên máy này thay cho gói đã xuất bản.
-    new URLSearchParams(window.location.search).get('nhap') === '1'
+    anToan ? Promise.resolve(null) : new URLSearchParams(window.location.search).get('nhap') === '1'
       ? Promise.resolve((() => { try { const t = kho?.getItem('ban-do-3d.studio-nhap'); return t ? { data: { bam: 'nhap', patch: JSON.parse(t) as unknown } } : null; } catch { return null; } })())
       : layJson<{ data?: { bam?: string; patch?: unknown } } | null>('/api/the-gioi', null),
   ]);
   // Module patch nạp TRỄ, chỉ khi có gói (gói khởi động đang sát trần 300 kB gzip).
+  giaiDoan = 'goi-the-gioi';
+  coGoiTheGioi = Boolean(dlTheGioi?.data?.patch);
   const tgMod = dlTheGioi?.data?.patch ? await import('./loi/the-gioi-patch').catch(() => null) : null;
-  const tgGoi = tgMod ? tgMod.diTruPatch(dlTheGioi!.data!.patch) : null;
-  const tg = tgMod && tgGoi ? tgMod.apPatch(tgGoi.patch, dlNhaGoc.nha, dlDuongGoc.duong) : null;
+  // Gói hỏng (lược đồ lạ, dữ liệu sai) -> thế giới gốc, không sập.
+  const tg = thuLop('goi-the-gioi', () => { const g = tgMod ? tgMod.diTruPatch(dlTheGioi!.data!.patch) : null; return tgMod && g ? tgMod.apPatch(g.patch, dlNhaGoc.nha, dlDuongGoc.duong) : null; }, null);
   const dlDuongTho = tg ? { duong: tg.duong } : dlDuongGoc;
   const dlNha = tg ? { nha: tg.nha } : dlNhaGoc;
   const d = taoDiaHinh(mt, new Int16Array(bin));
   // Bút địa hình của studio (đợt 4 Phase D3): áp TRƯỚC mọi thứ đọc độ cao (hồ, lưới đất, Rapier, đường, nhà, cây).
   // Đợt 9 Q14: + nét cọ, lưới nhập, san nền - đúng thứ tự gói.
-  if (tgMod && tg?.suaDat.length) tgMod.apSuaDat(d, tg.suaDat);
+  if (tgMod && tg?.suaDat.length) thuLop('sua-dat', () => tgMod.apSuaDat(d, tg.suaDat), undefined);
   // Đợt 9 Q11 (TER-09): mực nước hồ OSM studio sửa + vùng "mặt nước" + sông / kênh vẽ mới -> vào danh sách hồ TRƯỚC khi khoét lòng
   // (dùng lại cả lớp nước: mặt nước, bơi, dưới nước). Hồ >= 2 ha mặc định lấy bờ THẤP nhất - 0,2 m (lòng được khoét), nhỏ hơn lấy
   // bờ CAO nhất + 5 cm (lưới đất 30 m không hạ được lòng hẹp - mặt nước nổi).
-  const [htMod, htLop] = tg?.haTang.length ? await Promise.all([import('./loi/ha-tang-tuyen'), import('./the-gioi/ha-tang-tuyen')]).catch(() => [null, null]) : [null, null];
-  if (tg) {
+  const [htMod, htLop] = tg?.haTang.length ? await Promise.all([import('./loi/ha-tang-tuyen'), import('./the-gioi/ha-tang-tuyen')]).catch((e) => { baoLop('ha-tang-nap', e); return [null, null] as const; }) : [null, null] as const;
+  if (tg) thuLop('nuoc-studio', () => {
     dlNuoc.ho = dlNuoc.ho.map((h) => (tg.suaHo.has(`ho:${h.osm}`) ? { ...h, muc: tg.suaHo.get(`ho:${h.osm}`)! } : h));
     for (const v of tg.vung) if (v.kieu === 'mat-nuoc') {
       const cs = v.vong.map(([x, z]) => caoTai(d, x, z));
       let dt = 0; for (let i = 0, j = v.vong.length - 1; i < v.vong.length; j = i, i += 1) dt += (v.vong[j][0] + v.vong[i][0]) * (v.vong[j][1] - v.vong[i][1]);
       dt = Math.abs(dt) / 2;
       const tam: [number, number] = [v.vong.reduce((a, q) => a + q[0], 0) / v.vong.length, v.vong.reduce((a, q) => a + q[1], 0) / v.vong.length];
-      dlNuoc.ho.push({ osm: -1, ten: null, dienTich: dt, muc: v.muc ?? (dt >= 20000 ? Math.min(...cs) - 0.2 : Math.max(...cs) + 0.05), tam, vong: v.vong });
+      dlNuoc.ho.push({ osm: -1, ten: null, dienTich: dt, muc: v.muc ?? (dt >= 20000 ? nhoNhat(cs) - 0.2 : lonNhat(cs) + 0.05), tam, vong: v.vong });
     }
-    if (htMod) for (const t of tg.haTang) if (t.kieu === 'song') dlNuoc.ho.push(...htMod.songThanhHo(t.diem, t.rong ?? 20, (x, z) => caoTai(d, x, z), t.muc, t.id));
-  }
+    if (htMod) for (const t of tg.haTang) if (t.kieu === 'song') noiVao(dlNuoc.ho, htMod.songThanhHo(t.diem, t.rong ?? 20, (x, z) => caoTai(d, x, z), t.muc, t.id));
+  }, undefined);
   // Đợt 9 Q13: CÔNG TRÌNH THAM SỐ (nạp trễ) - dựng trước vật lý; mặt bằng dùng chung bộ lọc "không mọc đè" với ruộng.
-  const ctLop = tg?.congTrinhTs.length ? await import('./the-gioi/cong-trinh-ts').then((m) => m.dungLopCongTrinhTs(tg.congTrinhTs, (x, z) => caoTai(d, x, z))).catch(() => null) : null;
+  const ctLop = tg?.congTrinhTs.length ? await import('./the-gioi/cong-trinh-ts').then((m) => m.dungLopCongTrinhTs(tg.congTrinhTs, (x, z) => caoTai(d, x, z))).catch((e) => { baoLop('cong-trinh-ts', e); return null; }) : null;
   const trongCtts = taoTrongVung(ctLop?.vien ?? []);
   // Đợt 9 Q11 (Z10): vùng RUỘNG LÚA studio khoanh - cây / nhà mẫu không mọc trong ruộng, lúa luôn cấy.
   const trongRuong = taoTrongVung(tg ? tg.vung.filter((v) => v.kieu === 'ruong-lua').map((v) => v.vong) : []);
@@ -223,7 +254,7 @@ const khoiDong = async (): Promise<void> => {
   const nguonPoi = tuMay.length ? 'may-chu' : 'tep-tam';
 
   // ---- PHƯƠNG ÁN DỰ PHÒNG (mục 10.3): máy không có WebGL 2 thì KHÔNG để trang trắng - hiện bản đồ 2D + danh sách địa danh.
-  if (!coWebgl2()) {
+  const moDuPhong = (): void => {
     manTai.xong();
     hoi('#du-phong').hidden = false;
     taoBanDoNho(hoi<HTMLCanvasElement>('#du-phong-ban-do'), d, ranh, dlNuoc.ho, poi).ve(1e9, 1e9, 0);
@@ -234,6 +265,9 @@ const khoiDong = async (): Promise<void> => {
       dsDp.append(li);
     }
     (window as any).__do = { duPhong: true, soPoi: poi.length };
+  };
+  if (!coWebgl2()) {
+    moDuPhong();
     return;
   }
 
@@ -249,9 +283,22 @@ const khoiDong = async (): Promise<void> => {
   }), { diDong, soLoi: navigator.hardwareConcurrency, boNhoGb: (navigator as any).deviceMemory }));
   let muc: MucDoHoa = luaChon === 'tu-dong' ? boTuDong.muc() : luaChon;
 
+  giaiDoan = 'dung-canh';
   const khung = hoi<HTMLCanvasElement>('#canh');
   // Khử răng cưa chỉ chọn được lúc TẠO bộ dựng hình: bật trừ khi mức khởi đầu là "thấp".
-  const ve = new THREE.WebGLRenderer({ canvas: khung, antialias: muc !== 'thap', powerPreference: 'high-performance' });
+  // Tạo ngữ cảnh có thể hỏng dù `coWebgl2()` đúng (GPU bị chặn, hết ngữ cảnh, khử răng cưa không hỗ trợ): thử lại cấu hình nhẹ nhất,
+  // vẫn hỏng thì sang bản đồ 2D dự phòng thay vì báo lỗi.
+  const taoVe = (): THREE.WebGLRenderer | null => {
+    try { return new THREE.WebGLRenderer({ canvas: khung, antialias: muc !== 'thap', powerPreference: 'high-performance' }); } catch (e) { guiBaoLoi(e, true); }
+    try { return new THREE.WebGLRenderer({ canvas: khung, antialias: false, powerPreference: 'default' }); } catch (e) { guiBaoLoi(e, true); }
+    return null;
+  };
+  const ve0 = taoVe();
+  if (!ve0) { moDuPhong(); return; }
+  const ve = ve0;
+  // Mất ngữ cảnh đồ họa (GPU reset, máy hết bộ nhớ, tab nền lâu trên iOS): three.js tự giữ + khôi phục; báo người chơi + máy chủ.
+  khung.addEventListener('webglcontextlost', () => { guiBaoLoi(new Error('WebGL context lost'), true, 'chay'); hoi('#thong-bao').textContent = t('Mất kết nối đồ họa - đang khôi phục...'); hoi('#thong-bao').hidden = false; });
+  khung.addEventListener('webglcontextrestored', () => { hoi('#thong-bao').hidden = true; });
   const { canh, matTroi, moiTruong } = dungCanh();
   const bauTroi = taoBauTroi(canh, matTroi, moiTruong);
   const diaHinh = dungDiaHinh(d, anh);
@@ -296,17 +343,17 @@ const khoiDong = async (): Promise<void> => {
   if (dlDuong.duong.length) {
     const luoiDuong = dungDuong(dlDuong.duong, d);
     canh.add(luoiDuong);
-    vatLieuUot.push(...([luoiDuong.material].flat() as THREE.Material[]).map((m) => ({ m: m as THREE.MeshStandardMaterial, mau: (m as THREE.MeshStandardMaterial).color?.clone(), nham: (m as THREE.MeshStandardMaterial).roughness ?? 1, k: 0.68, nhamUot: 0.22 })));
+    noiVao(vatLieuUot, ([luoiDuong.material].flat() as THREE.Material[]).map((m) => ({ m: m as THREE.MeshStandardMaterial, mau: (m as THREE.MeshStandardMaterial).color?.clone(), nham: (m as THREE.MeshStandardMaterial).roughness ?? 1, k: 0.68, nhamUot: 0.22 })));
     danhDauBong(luoiDuong, false, true);
     hinhDuongVl = luoiDuong.geometry;
     // Đợt 9 Q10 (Z4 / Y20): DẢI PHÂN CÁCH studio đặt (bồn hoa, bồn cây lớn, cây kiểng, rào sắt, rào di động) - lưới riêng, cũng là vật cản.
     const coPc = dlDuong.duong.filter((x) => (x as { phanCach?: unknown }).phanCach);
-    if (coPc.length) {
+    if (coPc.length) thuLop('dai-phan-cach', () => {
       const vt: number[] = []; const mau: number[] = [];
       for (const x of coPc) {
         const pc = (x as unknown as { phanCach: import('./loi/dai-phan-cach').PhanCach }).phanCach;
         const r = dungDaiPhanCach(x.diem, pc, x.rong, (a, b) => caoTai(d, a, b));
-        vt.push(...r.vt); mau.push(...r.mau);
+        noiVao(vt, r.vt); noiVao(mau, r.mau);
       }
       if (vt.length) {
         const g = new THREE.BufferGeometry();
@@ -319,18 +366,18 @@ const khoiDong = async (): Promise<void> => {
         canh.add(m);
         hinhPcVl = g;
       }
-    }
+    }, undefined);
     matDi = taoMatDi((luoiDuong.geometry.attributes.position as THREE.BufferAttribute).array);
   }
   // ---- HẠ TẦNG THEO TUYẾN (đợt 9 Q11 - Z1): cầu, cống, bờ đất, đường ruộng, rãnh, mương, dây điện, mốc ranh giới (sông đã vào lớp
   // nước ở trên). Một lưới màu theo đỉnh + mặt nước mương + dây; phần đi được / vật cản thành lưới Rapier (`hinhHtVl`).
   let hinhHtVl: THREE.BufferGeometry | null = null;
-  if (htLop && tg) {
+  if (htLop && tg) thuLop('ha-tang', () => {
     const l = htLop.dungLopHaTang(tg.haTang, (x, z) => caoTai(d, x, z));
     danhDauBong(l.nhom, true, true);
     canh.add(l.nhom);
     hinhHtVl = l.vc;
-  }
+  }, undefined);
   if (ctLop) { danhDauBong(ctLop.nhom, true, true); canh.add(ctLop.nhom); }
   (window as any).__congTrinhTs = () => ({ so: tg?.congTrinhTs.length ?? 0, vatCan: ctLop?.vc ? ctLop.vc.attributes.position.count / 3 : 0 });
   (window as any).__haTang = () => ({ tuyen: tg?.haTang.length ?? 0, ho: dlNuoc.ho.length, vatCan: hinhHtVl ? hinhHtVl.attributes.position.count / 3 : 0 });
@@ -355,7 +402,7 @@ const khoiDong = async (): Promise<void> => {
       m.name = 'hu-hong';
       m.receiveShadow = true;
       canh.add(m);
-    }).catch(() => undefined);
+    }).catch((e) => baoLop('hu-hong', e));
   }
   (window as any).__huHong = () => ({ so: tg?.huHong.length ?? 0, lom: (x: number, z: number) => lomHH(x, z), heSo: (x: number, z: number) => heSoHH(x, z) });
   // CÔNG TRÌNH CÔNG CỘNG (Phase 6): trụ sở, công an, trạm y tế, trường, chợ, chùa, cổng chào dựng theo `kieu` của đơn vị / tên địa danh.
@@ -420,7 +467,7 @@ const khoiDong = async (): Promise<void> => {
         if (themVaCham) themVaCham(o); else choVaCham.push(o);
       }
       if (chay.length) capNhatChay = (tg0) => { for (const c of chay) { TV.viTriTheoTuyen(c.diem, c.dai, c.toc, tg0, vt); c.o.position.set(vt.x, caoMat(vt.x, vt.z), vt.z); c.o.rotation.y = vt.huong; } };
-    });
+    }).catch((e) => baoLop('mo-hinh-them', e));
   }
   // Hiệu ứng vùng (đợt 4 Phase D4) - module nạp trễ, chỉ khi gói có vùng.
   let soVatVung = 0;
@@ -429,11 +476,11 @@ const khoiDong = async (): Promise<void> => {
       const v = dungVung(tg.vung, { caoMat, trenDuong: (x, z, le) => matDuong.tren(x, z, le), nha: dlNha.nha });
       canh.add(v.nhom);
       return v.xong.then(() => { v.nhom.traverse(() => { soVatVung += 1; }); });
-    });
+    }).catch((e) => baoLop('vung', e));
   }
   // Đợt 9 Q14 (TER-06): lớp sơn mặt đất - module nạp trễ, chỉ khi gói có nét sơn.
   let soOSon = 0;
-  if (tg?.sonDat.length) void import('./the-gioi/son-dat').then(({ dungLopSonDat }) => { const m = dungLopSonDat(tg.sonDat, caoMat); soOSon = m.userData.soO as number; canh.add(m); }).catch(() => undefined);
+  if (tg?.sonDat.length) void import('./the-gioi/son-dat').then(({ dungLopSonDat }) => { const m = dungLopSonDat(tg.sonDat, caoMat); soOSon = m.userData.soO as number; canh.add(m); }).catch((e) => baoLop('son-dat', e));
   (window as any).__sonDat = () => soOSon;
   (window as any).__vung = () => ({ soVat: soVatVung, nhom: canh.getObjectByName('vung-studio')?.children.length ?? 0 });
   (window as any).__caoTai = (x: number, z: number) => caoTai(d, x, z);
@@ -490,7 +537,7 @@ const khoiDong = async (): Promise<void> => {
       const k = KICH_CONG_TRINH[c.mau];
       if (!k || c.mau === 'cong-chao') continue;
       const b = dungBacCong({ x: c.x, z: c.z, huong: c.huong, sau: k.sau, rong: k.rong, ySan: c.y + 0.2 }, (x, z) => caoTai(d, x, z));
-      vt.push(...b.vt); mauB.push(...b.mau);
+      noiVao(vt, b.vt); noiVao(mauB, b.mau);
     }
     if (vt.length) {
       datHuongLen(vt);
@@ -558,7 +605,7 @@ const khoiDong = async (): Promise<void> => {
       if (dsRai.some((r) => r.mau.some((m) => m.startsWith('tn-')))) { const dm = await layJson<{ data?: Array<{ ma: string; tep: string; tiLe?: number }> }>('/api/tai-nguyen', {}); Q.datNgoai(Array.isArray(dm.data) ? dm.data : []); }
       const l = await R.dungLopRai(dsRai, { caoMat, docTai: (x, z) => docTai(d, x, z), trenDuong: (x, z) => matDuong.tren(x, z, 1.5), ganNha: (x, z) => ganNha(x, z, 4) || trongCtts(x, z) }, (ma) => Q.lay(ma));
       danhDauBong(l.nhom, true, false); canh.add(l.nhom); soRai = l.so;
-    }).catch(() => undefined);
+    }).catch((e) => baoLop('rai', e));
   }
   (window as any).__rai = () => soRai;
   const amThanh = taoAmThanh();
@@ -865,6 +912,7 @@ const khoiDong = async (): Promise<void> => {
   const [bx, bz] = [diemVao.x, diemVao.z];
   const tuDaLuu = diemVao.nguon === 'da-luu' ? viTriLuu : null;
   manTai.chu([t('Đang khởi động...')]);
+  giaiDoan = 'vat-ly';
   const vl = await taoVatLy(d, { x: bx, z: bz, cao: caoTai(d, bx, bz) }, nuoc);
   // Vùng cấm đi vào của studio (đợt 4 Phase D3): tường vô hình dọc mép.
   if (tgMod && tg) for (const v of tg.vung) if (v.kieu === 'khu-cam') for (const t of tgMod.tuongVung(v.vong)) vl.themHop({ ...t, y: caoTai(d, t.x, t.z) + t.nuaY - 1 });
@@ -901,7 +949,7 @@ const khoiDong = async (): Promise<void> => {
     const lc = dungLanCan(h.vong, (x, z) => caoTai(d, x, z));
     canh.add(lc.nhom);
     const [cx, cz] = [h.vong.reduce((a, q) => a + q[0], 0) / h.vong.length, h.vong.reduce((a, q) => a + q[1], 0) / h.vong.length];
-    lanCan.push({ nhom: lc.nhom, x: cx, z: cz, r: Math.max(...h.vong.map((q) => Math.hypot(q[0] - cx, q[1] - cz))) });
+    lanCan.push({ nhom: lc.nhom, x: cx, z: cz, r: lonNhat(h.vong.map((q) => Math.hypot(q[0] - cx, q[1] - cz))) });
     if (coVaCham) vl.themLuoi(lc.vaCham, Uint32Array.from({ length: lc.vaCham.length / 3 }, (_, i) => i));
   }
   // ---- NHIỀU NGƯỜI CHƠI (Phase 16): phòng chơi Durable Objects (`workers/phong`); kiosk thì không nối. Câu mẫu: máy chủ CMS hoặc mặc định.
@@ -3730,12 +3778,18 @@ const khoiDong = async (): Promise<void> => {
     datThang: (x: number, z: number) => { trongLanCuoi = { x, z }; vl.dichChuyen(x, caoTai(d, x, z), z); } };
 
   // Chờ mô hình nhân vật của cả hai giới (người chơi + người qua lại) rồi mới mở cảnh: không còn cảnh hình khối đổi sang người thật.
+  giaiDoan = 'nhan-vat';
   if (boNv) await Promise.all([boNv.nap('nam'), boNv.nap('nu')]);
   // Mọi ô chọn đã có đủ lựa chọn: đổi sang ô chọn tự vẽ (quay theo vùng chơi trên điện thoại cầm dọc).
   nangCapMoiOChon(document, vung);
   batGiuManHinh();
   goiYManHinhChinh(kho, bao, t('Chơi toàn màn hình trên iPhone: bấm nút Chia sẻ rồi chọn "Thêm vào Màn hình chính".'));
+  // Chế độ an toàn / lớp studio hỏng: nói cho người chơi biết vì sao thiếu đồ vật (đã báo đội phát triển).
+  if (anToan) window.setTimeout(() => bao(t('Chế độ an toàn: tạm ẩn các thay đổi mới của bản đồ do gặp lỗi. Đội phát triển đã được báo.')), 1500);
+  else if (lopHong.length) window.setTimeout(() => bao(t('Một vài lớp bản đồ chưa hiển thị được và đã được báo cho đội phát triển.')), 1500);
   manTai.xong();
+  giaiDoan = 'chay';
+  try { sessionStorage.removeItem(KHOA_DA_THU_AN_TOAN); } catch { /* riêng tư */ }
   requestAnimationFrame(vong);
   // Lần đầu vào: hướng dẫn nhanh (bỏ qua được) rồi tới màn tạo nhân vật (mục 5.1, 7.3).
   const KHOA_HD = 'ban-do-3d.da-xem-huong-dan';
@@ -3750,5 +3804,22 @@ const khoiDong = async (): Promise<void> => {
 };
 
 khoiDong().catch((e) => {
-  manTai.loi(`${t('Không khởi động được bản đồ 3D:')} ${e?.message ?? e}. ${t('Trình duyệt cần hỗ trợ WebGL 2.')}`);
+  guiBaoLoi(e);
+  const b = taoBaoLoi(e, { giaiDoan, ban: BAN, ua: navigator.userAgent, anToan });
+  const daThu = (() => { try { return sessionStorage.getItem(KHOA_DA_THU_AN_TOAN) === '1'; } catch { return true; } })();
+  // Dữ liệu studio làm hỏng khởi động -> tự mở lại MỘT lần bỏ gói thế giới (người chơi vẫn vào được thế giới gốc).
+  if (nenThuAnToan({ coGoiTheGioi, anToan, daThu, loai: b.loai })) {
+    try { sessionStorage.setItem(KHOA_DA_THU_AN_TOAN, '1'); } catch { /* riêng tư */ }
+    const u = new URL(window.location.href); u.searchParams.set('an-toan', '1');
+    window.setTimeout(() => window.location.replace(u.toString()), 400); // chờ báo lỗi (keepalive) rời trang
+    manTai.chu([t('Đang mở lại ở chế độ an toàn...')]);
+    return;
+  }
+  manTai.loi(`${t('Không khởi động được bản đồ 3D.')} ${t(CHU_LOI[b.loai])} (${b.thongDiep.slice(0, 120)})`);
+  const hang = document.createElement('p'); hang.className = 'tai-nut';
+  const nut = (chu: string, lam: () => void) => { const n = document.createElement('button'); n.type = 'button'; n.textContent = chu; n.addEventListener('click', lam); hang.append(n); };
+  nut(t('Thử lại'), () => { try { sessionStorage.removeItem(KHOA_DA_THU_AN_TOAN); } catch { /* riêng tư */ } window.location.reload(); });
+  if (coGoiTheGioi && !anToan) nut(t('Chế độ an toàn'), () => { const u = new URL(window.location.href); u.searchParams.set('an-toan', '1'); window.location.assign(u.toString()); });
+  if (anToan) nut(t('Thoát chế độ an toàn'), () => { const u = new URL(window.location.href); u.searchParams.delete('an-toan'); window.location.assign(u.toString()); });
+  hoi('#tai .tai-khoi')?.append(hang);
 });

@@ -9,6 +9,7 @@
  * Mọi phép sửa áp TẠI CHỖ lên `LuoiCao` theo ĐÚNG thứ tự thao tác (sau cùng thắng), trước khi dựng lưới hiển thị / vật lý.
  */
 import type { LuoiCao } from './the-gioi-patch';
+import { chuoiNhiPhan, lonNhat, nhoNhat } from './mang';
 
 export type KieuCo = 'nang' | 'ha' | 'phang' | 'muot';
 export type Falloff = 'tuyen' | 'muot' | 'hang';
@@ -115,8 +116,8 @@ export const sanNen = (d: LuoiCao, vong: ReadonlyArray<readonly [number, number]
   const xs = vong.map((p) => p[0]); const zs = vong.map((p) => p[1]);
   const tam: [number, number] = [xs.reduce((a, b) => a + b, 0) / xs.length, zs.reduce((a, b) => a + b, 0) / zs.length];
   const m = muc ?? [...vong, tam].reduce((a, p) => a + caoLuoi(d, p[0], p[1]), 0) / (vong.length + 1);
-  const c0 = Math.max(0, Math.floor((Math.min(...xs) - le - d.x0) / d.buoc)); const c1 = Math.min(d.cot - 1, Math.ceil((Math.max(...xs) + le - d.x0) / d.buoc));
-  const h0 = Math.max(0, Math.floor((Math.min(...zs) - le - d.z0) / d.buoc)); const h1 = Math.min(d.hang - 1, Math.ceil((Math.max(...zs) + le - d.z0) / d.buoc));
+  const c0 = Math.max(0, Math.floor((nhoNhat(xs) - le - d.x0) / d.buoc)); const c1 = Math.min(d.cot - 1, Math.ceil((lonNhat(xs) + le - d.x0) / d.buoc));
+  const h0 = Math.max(0, Math.floor((nhoNhat(zs) - le - d.z0) / d.buoc)); const h1 = Math.min(d.hang - 1, Math.ceil((lonNhat(zs) + le - d.z0) / d.buoc));
   for (let h = h0; h <= h1; h += 1) for (let c = c0; c <= c1; c += 1) {
     const [x, z] = [d.x0 + c * d.buoc, d.z0 + h * d.buoc];
     const i = h * d.cot + c;
@@ -193,7 +194,7 @@ export const maHoaLuoi = (cao: Float32Array): { min: number; max: number; du: st
   const dv = new DataView(b.buffer);
   cao.forEach((v, i) => dv.setUint16(i * 2, Math.round(((v - min) / (max - min)) * 65535), true));
   let s = '';
-  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+  for (let i = 0; i < b.length; i += 0x8000) s += chuoiNhiPhan(b.subarray(i, i + 0x8000));
   return { min: Math.round(min * 100) / 100, max: Math.round(max * 100) / 100, du: btoa(s) };
 };
 export const giaiMaLuoi = (du: string, n: number, min: number, max: number): Float32Array | null => {
@@ -235,7 +236,7 @@ export const docDauPng = (b: Uint8Array): { rong: number; cao: number; doSau: nu
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
   let o = 8; let rong = 0; let cao = 0; let doSau = 0; let kieuMau = 0; const idat: Uint8Array[] = [];
   while (o + 8 <= b.length) {
-    const n = v.getUint32(o); const loai = String.fromCharCode(...b.subarray(o + 4, o + 8));
+    const n = v.getUint32(o); const loai = chuoiNhiPhan(b.subarray(o + 4, o + 8));
     if (loai === 'IHDR') { rong = v.getUint32(o + 8); cao = v.getUint32(o + 12); doSau = b[o + 16]; kieuMau = b[o + 17]; if (b[o + 20] !== 0) throw new Error('PNG xen kẽ (interlace) chưa hỗ trợ.'); }
     if (loai === 'IDAT') idat.push(b.subarray(o + 8, o + 8 + n));
     if (loai === 'IEND') break;

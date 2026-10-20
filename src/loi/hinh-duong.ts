@@ -175,7 +175,7 @@ export const dungHinhDuong = (ds: readonly DuongVao[], caoTai: (x: number, z: nu
   const vach: KhoHinh = { vt: [], mau: [] };
   const cong: KhoHinh = { vt: [], mau: [] };
   type D3 = [number, number, number];
-  const tg = (k: KhoHinh, a: D3, b: D3, c: D3, m: Mau) => { k.vt.push(...a, ...b, ...c); for (let i = 0; i < 3; i += 1) k.mau.push(m[0], m[1], m[2]); };
+  const tg = (k: KhoHinh, a: D3, b: D3, c: D3, m: Mau) => { k.vt.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); for (let i = 0; i < 3; i += 1) k.mau.push(m[0], m[1], m[2]); };
   const tu = (k: KhoHinh, a: D3, b: D3, c: D3, e: D3, m: Mau) => { tg(k, a, c, b, m); tg(k, b, c, e, m); };
   let soMatCat = 0;
   let soMatCatGoc = 0;

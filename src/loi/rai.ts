@@ -3,6 +3,7 @@
  * biến thể (mẫu), dốc tối đa, khoảng cách tối thiểu, tránh đường + nhà. TẤT ĐỊNH theo `hat` (gói thế giới chỉ lưu tham số, trò chơi
  * sinh lại đúng các vị trí). Trò chơi vẽ bằng InstancedMesh (một lượt vẽ mỗi lưới của mỗi mẫu). THUẦN.
  */
+import { lonNhat, nhoNhat } from './mang';
 export interface ThamSoRai {
   mau: string[]; vong?: Array<[number, number]>; diem?: Array<[number, number]>; banKinh?: number;
   matDo: number; hat: number; coMin: number; coMax: number; docToiDa: number; cachToiThieu: number; tranhDuong: boolean; tranhNha: boolean;
@@ -23,7 +24,7 @@ export const raiDiem = (t: ThamSoRai, ng: { docTai: (x: number, z: number) => nu
   if (!pts.length || !t.mau.length) return [];
   const r = t.vong ? 0 : t.banKinh ?? 10;
   const xs = pts.map((p) => p[0]); const zs = pts.map((p) => p[1]);
-  const [x0, x1, z0, z1] = [Math.min(...xs) - r, Math.max(...xs) + r, Math.min(...zs) - r, Math.max(...zs) + r];
+  const [x0, x1, z0, z1] = [nhoNhat(xs) - r, lonNhat(xs) + r, nhoNhat(zs) - r, lonNhat(zs) + r];
   let dienTich = 0;
   if (t.vong) { let s = 0; for (let i = 0, j = t.vong.length - 1; i < t.vong.length; j = i, i += 1) s += (t.vong[j][0] + t.vong[i][0]) * (t.vong[j][1] - t.vong[i][1]); dienTich = Math.abs(s) / 2; }
   else { let L = 0; for (let i = 1; i < pts.length; i += 1) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); dienTich = L * 2 * r + Math.PI * r * r; }

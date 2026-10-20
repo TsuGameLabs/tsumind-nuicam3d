@@ -86,14 +86,20 @@ export const taoManTai = (goc: HTMLElement, kt: KichThuoc, tong: number): ManTai
     const c = cau[luot % Math.max(1, cau.length)] ?? '';
     // Mỗi chữ cái một `span` lệch pha -> gợn sóng. Trình đọc màn hình đọc `aria-label`, không đọc từng chữ.
     oChu.setAttribute('aria-label', c);
+    // Câu báo lỗi: chữ thường, ngắt dòng ở dấu cách như mọi đoạn văn (bản cũ ngắt giữa từ: "si ze exceeded").
+    if (dung) { oChu.textContent = c; return; }
     const kyTu = [...c];
     const T = chuKySong(kyTu.length);
-    oChu.replaceChildren(...kyTu.map((k, i) => {
+    // Mỗi TỪ một khối không ngắt chứa các chữ cái; giữa các từ là dấu cách thường -> chỉ xuống dòng giữa hai từ (20/10/2026).
+    const tuNay: HTMLSpanElement[] = [];
+    let tu: HTMLSpanElement | null = null;
+    kyTu.forEach((k, i) => {
+      if (k === ' ') { tu = null; return; }
+      if (!tu) { tu = document.createElement('span'); tu.className = 'tu'; tu.setAttribute('aria-hidden', 'true'); tuNay.push(tu); }
       const s = document.createElement('span');
-      s.textContent = k === ' ' ? KHOANG_TRANG_KHONG_NGAT : k;
-      s.setAttribute('aria-hidden', 'true');
+      s.textContent = k;
       // Web Animations: mọi chữ cùng chu kỳ T, lệch `i * BUOC_SONG` -> một đợt sóng chạy qua cả câu, rồi cả câu đứng yên ~2 giây.
-      if (!giam && !dung && typeof s.animate === 'function') {
+      if (!giam && typeof s.animate === 'function') {
         s.animate([
           { transform: 'translateY(0)', opacity: 0.85, offset: 0 },
           { transform: 'translateY(-0.32em)', opacity: 1, offset: NHO_SONG / 2 / T },
@@ -101,8 +107,9 @@ export const taoManTai = (goc: HTMLElement, kt: KichThuoc, tong: number): ManTai
           { transform: 'translateY(0)', opacity: 0.85, offset: 1 },
         ], { duration: T, delay: i * BUOC_SONG, iterations: Infinity, easing: 'ease-in-out' });
       }
-      return s;
-    }));
+      tu.append(s);
+    });
+    oChu.replaceChildren(...tuNay.flatMap((x, i) => (i ? [document.createTextNode(' '), x] : [x])));
     // Đổi câu ở CUỐI lượt sóng (lúc cả câu đang đứng yên), không cắt ngang giữa đợt.
     window.clearTimeout(henCau);
     if (cau.length > 1 && !dung) henCau = window.setTimeout(() => { luot += 1; veChu(); }, T);

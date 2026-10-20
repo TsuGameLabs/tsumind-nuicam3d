@@ -15,7 +15,7 @@ const dongHo = { value: 0 };
 /** Một con cá dài 1 m (co giãn theo `dai`), đầu hướng -Z, bụng ở y = 0. */
 export const hinhCa = (): THREE.BufferGeometry => {
   const vt: number[] = [];
-  const tg = (a: number[], b: number[], c: number[]) => vt.push(...a, ...b, ...c);
+  const tg = (a: number[], b: number[], c: number[]) => vt.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
   // Thân: 8 mặt cắt hình e-lip dọc trục z, mỗi mặt 8 đỉnh.
   const muc = [[-0.5, 0], [-0.42, 0.06], [-0.25, 0.11], [-0.05, 0.12], [0.15, 0.1], [0.3, 0.065], [0.4, 0.035], [0.45, 0.02]];
   const vong = muc.map(([z, r]) => Array.from({ length: 8 }, (_, k) => {

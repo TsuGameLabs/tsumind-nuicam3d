@@ -6,6 +6,7 @@
  * Lưới địa hình 30 m / ô không khoét được rãnh 1-3 m, nên mọi thứ dựng NỔI trên mặt đất (bờ đắp hai bên + mặt nước giữa) - đúng
  * dáng mương ở đồng bằng. Hình trả về là tam giác liền (x, y, z) + màu sRGB theo đỉnh; `vc` = phần đi được / vật cản.
  */
+import { lonNhat, nhoNhat } from './mang';
 export const KIEU_HT = ['cau-be-tong', 'cau-sat', 'cong', 'bo-dat', 'duong-ruong', 'ranh', 'muong', 'song', 'day-dien', 'ranh-gioi', 'pin-mat-troi'] as const;
 export type KieuHt = (typeof KIEU_HT)[number];
 export const NHAN_HT: Record<KieuHt, string> = {
@@ -46,7 +47,7 @@ export const mauDoc = (diem: ReadonlyArray<[number, number]>, buoc: number): Arr
   return ra;
 };
 
-const tg = (vt: number[], mau: number[] | null, a: D3, b: D3, c: D3, m: M3) => { vt.push(...a, ...b, ...c); if (mau) for (let k = 0; k < 3; k += 1) mau.push(m[0], m[1], m[2]); };
+const tg = (vt: number[], mau: number[] | null, a: D3, b: D3, c: D3, m: M3) => { vt.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); if (mau) for (let k = 0; k < 3; k += 1) mau.push(m[0], m[1], m[2]); };
 /**
  * Tứ giác a-b-c-d thành hai tam giác (a, b, c) + (a, c, d); dải dọc tuyến a, b = lệch nhỏ -> lớn ở mặt cắt i, c, d ở i + 1 thì pháp
  * tuyến quay LÊN. Ghi cả vật cản khi `vc`.
@@ -224,7 +225,8 @@ export const dungHaTang = (t: { kieu: KieuHt; diem: ReadonlyArray<[number, numbe
       const [ya, yb] = [caoTai(a[0], a[1]) + caoCot - 0.55, caoTai(b[0], b[1]) + caoCot - 0.55];
       for (const o of [-0.8, 0, 0.8]) for (let k = 0; k < 8; k += 1) {
         const P = (u: number): D3 => [a[0] + (b[0] - a[0]) * u + nx * o, ya + (yb - ya) * u - 4 * 0.04 * L * u * (1 - u), a[1] + (b[1] - a[1]) * u + nz * o];
-        h.day.push(...P(k / 8), ...P((k + 1) / 8));
+        const p0 = P(k / 8); const p1 = P((k + 1) / 8);
+        h.day.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2]);
       }
     }
     return h;
@@ -270,7 +272,7 @@ export const songThanhHo = (diem: ReadonlyArray<[number, number]>, rong: number,
     const cao = doan.flatMap((m) => [caoTai(m.x, m.z), caoTai(m.x - m.nx * w, m.z - m.nz * w), caoTai(m.x + m.nx * w, m.z + m.nz * w)]);
     const L = doan[doan.length - 1].s - doan[0].s;
     const giua = doan[Math.floor(doan.length / 2)];
-    ra.push({ osm: -1, ten: `${ma}#${so}`, dienTich: L * rong, muc: muc ?? (rong >= 30 ? Math.min(...cao) - 0.3 : Math.max(...cao) + 0.04), tam: [giua.x, giua.z], vong });
+    ra.push({ osm: -1, ten: `${ma}#${so}`, dienTich: L * rong, muc: muc ?? (rong >= 30 ? nhoNhat(cao) - 0.3 : lonNhat(cao) + 0.04), tam: [giua.x, giua.z], vong });
     so += 1;
     i0 = i1;
   }
@@ -288,7 +290,7 @@ export const doDocTuyen = (diem: ReadonlyArray<[number, number]>, caoTai: (x: nu
     tongL += L; tongLen += Math.abs(dh);
   }
   const ys = diem.map(([x, z]) => caoTai(x, z));
-  return { doan, trungBinh: tongL > 0 ? (tongLen / tongL) * 100 : 0, lonNhat: Math.max(0, ...doan), chenh: Math.max(...ys) - Math.min(...ys) };
+  return { doan, trungBinh: tongL > 0 ? (tongLen / tongL) * 100 : 0, lonNhat: Math.max(0, lonNhat(doan)), chenh: lonNhat(ys) - nhoNhat(ys) };
 };
 
 /** Uốn cong tuyến bằng spline Catmull-Rom qua các đỉnh (W4.2 "đường cong spline"): `moi` điểm chèn giữa hai đỉnh. THUẦN. */

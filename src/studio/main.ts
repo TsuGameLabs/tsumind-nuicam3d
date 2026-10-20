@@ -52,6 +52,7 @@ import { taoKhuonVien, type KhuonVien } from './khuon-vien';
 import * as TS from './trinh-sua';
 import { hoi, nut, oChon, oChu, oSo, oTich, tao, taiVe } from './dom';
 import { doDaiDep, metMoiDiemAnh, taoKhungNhin } from './khung-nhin';
+import { chuoiNhiPhan, lonNhat, nhoNhat, noiVao } from '../loi/mang';
 
 const kho = ((): Storage | null => { try { return window.localStorage; } catch { return null; } })();
 
@@ -1749,7 +1750,7 @@ const khoiDong = async (): Promise<void> => {
         const td = diemDo.length >= 2 ? tietDien(khepDo ? [...diemDo, diemDo[0]] : diemDo, cao) : [];
         const svg = (() => {
           if (td.length < 2) return '';
-          const w = 280; const h = 90; const ys = td.map((q) => q[1]); const [a, b] = [Math.min(...ys), Math.max(...ys)]; const L = td[td.length - 1][0] || 1;
+          const w = 280; const h = 90; const ys = td.map((q) => q[1]); const [a, b] = [nhoNhat(ys), lonNhat(ys)]; const L = td[td.length - 1][0] || 1;
           const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); e.setAttribute('viewBox', `0 0 ${w} ${h}`); e.setAttribute('class', 'tiet-dien'); e.setAttribute('role', 'img'); e.setAttribute('aria-label', `Tiết diện: cao ${a.toFixed(1)}-${b.toFixed(1)} m trên ${dinhDai(L)}`);
           const pl = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
           pl.setAttribute('points', td.map(([x, y]) => `${(x / L) * (w - 10) + 5},${h - 8 - ((y - a) / ((b - a) || 1)) * (h - 20)}`).join(' '));
@@ -1781,7 +1782,7 @@ const khoiDong = async (): Promise<void> => {
         ra.push(tao('p', { lop: 'tam', textContent: o.kieu === 'cham' ? 'Lưới độ cao 30 m mỗi ô. Mỗi nét là một thao tác hoàn tác được.' : 'Kéo giữ chuột trên bản đồ để vẽ nét; thả ra = một thao tác (Ctrl+Z hoàn tác). Lưới độ cao 30 m mỗi ô.' }), khoiHeightmap());
       }
       if (cc === 'diem') ra.push(tao('p', { lop: 'tam', textContent: quyen.sua ? 'Địa danh lưu thẳng vào máy chủ trò chơi (không qua bản nháp). Chọn một ghim rồi kéo để dời.' : 'Cần vai trò Biên tập.' }));
-      if (cc === 'mo-hinh') ra.push(...thuVien.bang());
+      if (cc === 'mo-hinh') noiVao(ra, thuVien.bang());
       ghiBang(ra);
       return;
     }
@@ -1822,7 +1823,7 @@ const khoiDong = async (): Promise<void> => {
             const xem = tao('img', { alt: '', width: 120, hidden: !dd.anh, ...(dd.anh ? { src: `/api/tep/${dd.anh}` } : {}) });
             i.addEventListener('change', async () => {
               const f = i.files?.[0]; if (!f) return;
-              const b = new Uint8Array(await f.arrayBuffer()); let s2 = ''; for (let k = 0; k < b.length; k += 0x8000) s2 += String.fromCharCode(...b.subarray(k, k + 0x8000));
+              const b = new Uint8Array(await f.arrayBuffer()); let s2 = ''; for (let k = 0; k < b.length; k += 0x8000) s2 += chuoiNhiPhan(b.subarray(k, k + 0x8000));
               const r = await api<{ khoa: string }>('/api/studio/tep', 'POST', { loai: f.type, duLieu: btoa(s2) });
               if (!r.ok || !r.data) { loi.textContent = r.message ?? 'Không tải được ảnh.'; return; }
               dd.anh = r.data.khoa; xem.src = `/api/tep/${dd.anh}`; xem.hidden = false;
@@ -1959,7 +1960,7 @@ const khoiDong = async (): Promise<void> => {
         oTich('Chạy theo tuyến đường gần nhất (trong trò chơi)', Boolean(t.tuyen), (v) => {
           if (!v) { ghi({ tuyen: undefined, toc: undefined }); return; }
           let tot: DuongHien | null = null; let kc = Infinity;
-          for (const x of duongHien) for (let i = 1; i < x.d.diem.length; i += 1) { const l = Math.hypot(...([0, 1] as const).map((k) => chieuLenDoan([t.x, t.z], x.d.diem[i - 1], x.d.diem[i]).diem[k] - [t.x, t.z][k]) as [number, number]); if (l < kc) { kc = l; tot = x; } }
+          for (const x of duongHien) for (let i = 1; i < x.d.diem.length; i += 1) { const q = chieuLenDoan([t.x, t.z], x.d.diem[i - 1], x.d.diem[i]).diem; const l = Math.hypot(q[0] - t.x, q[1] - t.z); if (l < kc) { kc = l; tot = x; } }
           if (!tot || kc > 60) { bao('Không có đường nào trong 60 m quanh mô hình.'); veBangTrai(); return; }
           ghi({ tuyen: tot.d.diem.slice(0, 200).map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]), toc: t.toc ?? 30 });
           bao(`Mô hình sẽ chạy theo "${tot.d.ten ?? 'đường gần nhất'}" (${chieuDai(tot.d.diem).toFixed(0)} m).`);

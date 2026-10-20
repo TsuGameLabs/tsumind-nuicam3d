@@ -67,8 +67,8 @@ export const luoiHuHong = (h: HuHong, caoMat: (x: number, z: number) => number, 
       const [g0, g1] = [(s / SO) * Math.PI * 2, ((s + 1) / SO) * Math.PI * 2];
       const [a, b, c, d] = [P(g0, k0), P(g1, k0), P(g1, k1), P(g0, k1)];
       const [m0, m1] = [M(k0), M(k1)];
-      vt.push(...a, ...c, ...b, ...a, ...d, ...c);
-      mau.push(...m0, ...m1, ...m0, ...m0, ...m1, ...m1);
+      vt.push(a[0], a[1], a[2], c[0], c[1], c[2], b[0], b[1], b[2], a[0], a[1], a[2], d[0], d[1], d[2], c[0], c[1], c[2]);
+      mau.push(m0[0], m0[1], m0[2], m1[0], m1[1], m1[2], m0[0], m0[1], m0[2], m0[0], m0[1], m0[2], m1[0], m1[1], m1[2], m1[0], m1[1], m1[2]);
     }
   }
   return { vt, mau };

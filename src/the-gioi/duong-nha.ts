@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { KIEU_GACH, MAU_GACH } from '../loi/vach-gach';
 import { caoTai, type DiaHinh } from '../loi/dia-hinh';
 import { dungHinhDuong } from '../loi/hinh-duong';
+import { lonNhat, nhoNhat } from '../loi/mang';
 
 export interface Duong { cap: string; rong: number; ten: string | null; diem: Array<[number, number]>; viaHe?: number; nui?: boolean }
 export interface Nha { cao: number; loai: 'nha' | 'chua'; vong: Array<[number, number]> }
@@ -104,8 +105,8 @@ export const dungNha = (ds: Nha[], d: DiaHinh): THREE.Mesh => {
   const day = (x: number, y: number, z: number, m: THREE.Color) => { vt.push(x, y, z); mau.push(m.r, m.g, m.b); };
   for (const n of ds) {
     const v = n.vong;
-    const mong = Math.min(...v.map(([x, z]) => caoTai(d, x, z))) - 0.5;
-    const dinh = Math.max(...v.map(([x, z]) => caoTai(d, x, z))) + n.cao;
+    const mong = nhoNhat(v.map(([x, z]) => caoTai(d, x, z))) - 0.5;
+    const dinh = lonNhat(v.map(([x, z]) => caoTai(d, x, z))) + n.cao;
     const mt = tuong[n.loai];
     for (let i = 0; i < v.length; i += 1) {
       const [x0, z0] = v[i];

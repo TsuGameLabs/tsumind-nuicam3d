@@ -5,6 +5,7 @@
  * Quy ước xoay như `rotation.y` của three.js (x' = x cos a + z sin a, z' = -x sin a + z cos a) - khớp `xoay` / `huong` đã lưu.
  */
 import type { ThaoTac } from './the-gioi-patch';
+import { lonNhat, nhoNhat } from './mang';
 
 type D = [number, number];
 const dsDiem = (t: ThaoTac): D[] | null => {
@@ -79,8 +80,8 @@ export const canChinh = (ds: readonly ThaoTac[], ids: readonly string[], kieu: K
   const dich = new Map<string, D>();
   for (const q of p) {
     const [x, z] = q.v;
-    const muc: D = kieu === 'trai' ? [Math.min(...xs), z] : kieu === 'phai' ? [Math.max(...xs), z] : kieu === 'bac' ? [x, Math.min(...zs)] : kieu === 'nam' ? [x, Math.max(...zs)]
-      : kieu === 'giua-x' ? [(Math.min(...xs) + Math.max(...xs)) / 2, z] : [x, (Math.min(...zs) + Math.max(...zs)) / 2];
+    const muc: D = kieu === 'trai' ? [nhoNhat(xs), z] : kieu === 'phai' ? [lonNhat(xs), z] : kieu === 'bac' ? [x, nhoNhat(zs)] : kieu === 'nam' ? [x, lonNhat(zs)]
+      : kieu === 'giua-x' ? [(nhoNhat(xs) + lonNhat(xs)) / 2, z] : [x, (nhoNhat(zs) + lonNhat(zs)) / 2];
     dich.set(q.t.id, [muc[0] - x, muc[1] - z]);
   }
   return ds.map((t) => (dich.has(t.id) ? dichOp(t, ...dich.get(t.id)!) : t));

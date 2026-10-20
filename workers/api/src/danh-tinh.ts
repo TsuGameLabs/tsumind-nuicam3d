@@ -20,7 +20,8 @@ export interface MoiTruong { PHIEN_KHOA?: string; GOOGLE_CLIENT_ID?: string; GOO
 export const NGUON_DUOC = [/^https:\/\/3d\.xanuicam\.vn$/, /^https:\/\/([a-z0-9-]+\.)?ubnd-3d\.pages\.dev$/, /^http:\/\/localhost(:\d+)?$/];
 const GOC_TRO_CHOI = 'https://3d.xanuicam.vn';
 
-const b64url = (b: ArrayBuffer | Uint8Array): string => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+// Vòng lặp từng byte, không trải mảng vào đối số (tràn ngăn xếp với mảng lớn - tools/kiem-tra/mau-nguy-hiem.mjs).
+const b64url = (b: ArrayBuffer | Uint8Array): string => btoa(Array.from(new Uint8Array(b), (x) => String.fromCharCode(x)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const ngauNhien = (n: number): string => b64url(crypto.getRandomValues(new Uint8Array(n)));
 
 const hmac = async (khoa: string, du: string): Promise<string> => {

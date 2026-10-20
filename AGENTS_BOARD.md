@@ -1,6 +1,7 @@
 # Trạng thái SỐNG - quy trình: AGENTS_KICKOFF.md · lệnh: `./agents.sh help`
 
 ## LOCKS (chỉ tệp ĐANG sửa - xoá ngay khi xong)
+- agent-game · src/ + workers/api + tools/kiem-tra · sua tran ngan xep khoi dong
 
 ## Lưu ý đang hiệu lực (<= 8 dòng)
 - C3 STUDIO: tuyen /api/studio/* DONG khi thieu bien Access; C4 (go map-3d o ubnd) chi lam >= 7 ngay sau buoc Chuyen giao. find C3 STUDIO
