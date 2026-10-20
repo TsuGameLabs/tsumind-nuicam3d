@@ -165,7 +165,7 @@ export const taoThuVien = (ng: NguCanhThuVien) => {
     if (!ng.coMay() || !ng.sua()) { ng.bao(ng.coMay() ? 'Cần vai trò Biên tập để nhập mô hình.' : 'Chưa nối máy chủ studio - không tải lên được.'); return; }
     const hop = tao('dialog', { lop: 'hop', id: 'hop-nhap-mo-hinh' });
     const gt = { ten: goc?.ten ?? '', nhom: (goc?.nhom ?? 'tuy-chinh') as NhomTn, the: goc?.the.join(', ') ?? '', donVi: 'tu-dong' as 'tu-dong' | 'm' | 'cm' | 'mm' | 'inch' | 'ft', zLen: false };
-    const chonTep = tao('input', { type: 'file', multiple: true, accept: '.glb,.gltf,.bin,.obj,.mtl,.fbx,.dae,.png,.jpg,.jpeg,.webp' });
+    const chonTep = tao('input', { type: 'file', multiple: true, accept: '.glb,.gltf,.bin,.obj,.mtl,.fbx,.dae,.3dm,.png,.jpg,.jpeg,.webp' });
     const baoCao = tao('div', { lop: 'bao-cao-nhap', 'aria-live': 'polite' } as Partial<HTMLDivElement>);
     let kq: Awaited<ReturnType<typeof import('./nhap-mo-hinh').nhapMoHinh>> | null = null;
     const nutTai = nut(goc ? 'Tải phiên bản mới' : 'Tải lên thư viện', async () => {
@@ -204,13 +204,13 @@ export const taoThuVien = (ng: NguCanhThuVien) => {
     });
     hop.append(
       tao('h2', { textContent: goc ? `Phiên bản mới: ${goc.ten}` : 'Nhập mô hình vào thư viện' }),
-      tao('p', { lop: 'tam', textContent: 'GLB / glTF (kèm .bin, ảnh), OBJ (kèm .mtl, ảnh), FBX, DAE. Rhino / AutoCAD / SketchUp: xuất GLB, OBJ, FBX hoặc DAE rồi nhập ở đây. Mọi bước chạy trên máy này.' }),
+      tao('p', { lop: 'tam', textContent: 'GLB / glTF (kèm .bin, ảnh), OBJ (kèm .mtl, ảnh), FBX, DAE, Rhino .3dm. AutoCAD / SketchUp: xuất GLB, OBJ, FBX hoặc DAE rồi nhập ở đây (DWG / SKP cần phần mềm có bản quyền để chuyển). Mọi bước chạy trên máy này.' }),
       tao('label', {}, 'Tệp', chonTep),
       goc ? '' : oChu('Tên', gt.ten, (v) => { gt.ten = v; }, 120),
       goc ? '' : oChon('Nhóm', gt.nhom, NHAN_NHOM, (v) => { gt.nhom = v; }),
       goc ? '' : oChu('Thẻ (cách nhau dấu phẩy)', gt.the, (v) => { gt.the = v; }, 400),
       oChon('Đơn vị trong tệp', gt.donVi, { 'tu-dong': 'Tự đoán theo kích thước', m: 'Mét', cm: 'Xăng-ti-mét', mm: 'Mi-li-mét', inch: 'Inch', ft: 'Foot' }, (v) => { gt.donVi = v; }),
-      tao('label', { lop: 'tich' }, (() => { const i = tao('input', { type: 'checkbox' }); i.addEventListener('change', () => { gt.zLen = i.checked; }); return i; })(), 'Tệp dùng trục Z hướng lên (3ds Max, AutoCAD, Rhino, SketchUp xuất OBJ)'),
+      tao('label', { lop: 'tich' }, (() => { const i = tao('input', { type: 'checkbox' }); i.addEventListener('change', () => { gt.zLen = i.checked; }); return i; })(), 'Tệp dùng trục Z hướng lên (Rhino .3dm, 3ds Max, AutoCAD, SketchUp xuất OBJ)'),
       tao('div', { lop: 'hang' }, phanTich),
       baoCao,
       tao('div', { lop: 'hang' }, nutTai, nut('Đóng', () => { hop.close(); hop.remove(); })),

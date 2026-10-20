@@ -39,7 +39,7 @@ export default defineConfig({
   server: { port: 3010, strictPort: true },
   // Đợt 9 Q12: phụ thuộc chỉ nạp trễ khi NHẬP mô hình ở studio - tối ưu sẵn lúc khởi động máy dev, kẻo Vite phát hiện giữa chừng và
   // nạp lại trang (mất hộp nhập, bài thử treo).
-  optimizeDeps: { include: ['three/examples/jsm/exporters/GLTFExporter.js', 'meshoptimizer', '@gltf-transform/core', '@gltf-transform/extensions', '@gltf-transform/functions', 'three/examples/jsm/loaders/FBXLoader.js', 'three/examples/jsm/loaders/ColladaLoader.js', 'three/examples/jsm/loaders/OBJLoader.js', 'three/examples/jsm/loaders/MTLLoader.js', 'geotiff'] },
+  optimizeDeps: { include: ['three/examples/jsm/exporters/GLTFExporter.js', 'meshoptimizer', '@gltf-transform/core', '@gltf-transform/extensions', '@gltf-transform/functions', 'three/examples/jsm/loaders/FBXLoader.js', 'three/examples/jsm/loaders/ColladaLoader.js', 'three/examples/jsm/loaders/OBJLoader.js', 'three/examples/jsm/loaders/MTLLoader.js', 'geotiff', 'proj4', 'rhino3dm/rhino3dm.module.js'] },
   preview: { port: 3010 },
   build: {
     sourcemap: false,

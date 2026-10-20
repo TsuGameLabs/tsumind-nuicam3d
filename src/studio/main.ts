@@ -98,8 +98,19 @@ const khoiDong = async (): Promise<void> => {
   const kn = taoKhungNhin(khung, cao, { x: -1900, z: -1580 });
   const { ve, may, dk } = kn;
   await khoiTao(ve);
-  const { canh } = dungCanh();
+  const { canh, matTroi, moiTruong } = dungCanh();
   canh.fog = null;
+  let gioXem = 10;
+  const apGio = () => {
+    // Mặt trời đi từ đông (6 giờ) qua đỉnh (12 giờ) sang tây (18 giờ); sáng sớm / chiều tà ngả cam, đêm (< 5,5 / > 18,5) tối xanh.
+    const a = ((gioXem - 6) / 12) * Math.PI; const cao2 = Math.sin(a);
+    matTroi.position.set(Math.cos(a) * 4000, Math.max(200, cao2 * 5000), 1500);
+    const am = Math.max(0, Math.min(1, cao2 * 1.6));
+    matTroi.intensity = 0.25 + 1.4 * am; moiTruong.intensity = 0.35 + 0.8 * am;
+    matTroi.color.setHSL(0.09 + 0.04 * am, 0.9 - 0.5 * am, 0.6 + 0.2 * am);
+    const troi = new THREE.Color().setHSL(0.58, 0.55, 0.2 + 0.55 * am).lerp(new THREE.Color('#f59e0b'), (1 - am) * 0.25 * (cao2 > 0 ? 1 : 0));
+    canh.background = troi; if (canh.fog) canh.fog.color.copy(troi);
+  };
 
   // ================================================================ máy chủ: vai trò + bản đang phát hành
   const toi = await api<{ email: string; vaiTro: string[]; phamVi?: Array<[number, number]> | null }>('/api/studio/toi');
@@ -2033,10 +2044,24 @@ const khoiDong = async (): Promise<void> => {
   let cauHoi: CauHoi[] = (() => { try { return nhapCsvCauHoi(kho?.getItem(KHOA_CH) ?? '').cauHoi; } catch { return []; } })();
   veBangPhai = () => {
     if (!bangPhai) return;
-    const tieuDe: Record<string, string> = { 'phien-ban': 'Phiên bản đã xuất bản', 'luoc-do': 'Lược đồ thuộc tính điểm', cay: 'Cây đối tượng', 'goc-nhin': 'Góc nhìn đã lưu', nen: 'Nền bản đồ', 'du-lieu': 'Lớp dữ liệu', 'van-de': 'Vấn đề', 'thay-doi': 'Thay đổi', 'lich-su': 'Lịch sử thao tác', phim: 'Phím tắt', khac: 'Công cụ khác' };
+    const tieuDe: Record<string, string> = { 'nhap-xuat': 'Nhập / Xuất', 'phien-ban': 'Phiên bản đã xuất bản', 'luoc-do': 'Lược đồ thuộc tính điểm', cay: 'Cây đối tượng', 'goc-nhin': 'Góc nhìn đã lưu', nen: 'Nền bản đồ', 'du-lieu': 'Lớp dữ liệu', 'van-de': 'Vấn đề', 'thay-doi': 'Thay đổi', 'lich-su': 'Lịch sử thao tác', phim: 'Phím tắt', khac: 'Công cụ khác' };
     hoi('#phai-tieu-de').textContent = tieuDe[bangPhai] ?? '';
     const t = hoi('#phai-than');
-    if (bangPhai === 'phien-ban') {
+    if (bangPhai === 'nhap-xuat') {
+      // ---- Đợt 9 Q19: NHẬP GIS / XUẤT GeoJSON, DXF, GLB, PNG, PDF + đường bay camera (`nhap-xuat.ts`, nạp trễ).
+      t.replaceChildren(tao('p', { lop: 'tam', textContent: 'Đang nạp...' }));
+      void import('./nhap-xuat').then(({ taoNhapXuat }) => {
+        nhapXuat ??= taoNhapXuat({
+          ds: () => ds, apLenh, bao, sangCanh: (lon, lat) => sangCanh(lon, lat, gocUtm), sangLonLat: (x, z) => sangLonLat(x, z, gocUtm), gocUtm,
+          duongHien: () => duongHien, nhaHien: () => nhaHien.map((x) => ({ id: x.id, n: { vong: x.n.vong, cao: x.n.cao } })), diaDanh: () => diaDanh,
+          ve, may, canh, dk, metMoiDiemAnh: () => metMoiDiemAnh(may, dk.target, khung.clientHeight), phuongVi: () => kn.phuongVi(),
+          nhom: () => [{ ten: 'duong', o: luoiDuong }, { ten: 'nha', o: nhaLuoi }, { ten: 'cong-trinh-tham-so', o: nhomCtts }, { ten: 'ha-tang', o: nhomHt }, { ten: 'mo-hinh', o: nhomThem }, { ten: 'rai', o: nhomRai }],
+          MAU: { duong: '#4b5563', nha: '#b45309', vung: MAU_VUNG, haTang: '#0284c7' }, NHAN_VUNG, NHAN_CAP: NHAN_CAP_CHON,
+        });
+        const veLai = () => { if (bangPhai === 'nhap-xuat') t.replaceChildren(...nhapXuat!.bang(veLai, (an) => document.body.classList.toggle('an-giao-dien', an))); };
+        veLai();
+      });
+    } else if (bangPhai === 'phien-ban') {
       // ---- Đợt 9 Q18 (W4.5): PHIÊN BẢN đánh số - so sánh theo đối tượng (với nháp / với bản đang dùng), khôi phục (quản trị).
       t.replaceChildren(tao('p', { lop: 'tam', textContent: 'Đang tải...' }));
       void (async () => {
@@ -2119,6 +2144,9 @@ const khoiDong = async (): Promise<void> => {
       const sang = tao('input', { type: 'range', min: '0.4', max: '1.6', step: '0.05', value: String(doSang) });
       sang.addEventListener('input', () => { doSang = Number(sang.value); apDoSang(); });
       t.replaceChildren(chonNen('ve-tinh', 'Ảnh vệ tinh (đã vá mây)'), chonNen('dia-hinh', 'Địa hình tô màu theo độ cao'), chonNen('xam', 'Nền xám (dễ nhìn đối tượng vẽ)'), chonNen('ban-do', 'Bản đồ (vẽ từ đường, nhà, nước, ranh giới của xã)'), tao('label', {}, 'Độ sáng nền', sang),
+        // Đợt 9 Q19 (W4.4 P2): GIỜ TRONG NGÀY (hướng + màu nắng, màu trời) + SƯƠNG MÙ - chỉ để xem / chụp, không vào gói.
+        (() => { const r = tao('input', { type: 'range', min: '5', max: '19', step: '0.25', value: String(gioXem) }); r.addEventListener('input', () => { gioXem = Number(r.value); apGio(); }); return tao('label', {}, 'Giờ trong ngày (xem / chụp)', r); })(),
+        oTich('Sương mù', Boolean(canh.fog), (v) => { canh.fog = v ? new THREE.Fog(canh.background instanceof THREE.Color ? canh.background.clone() : new THREE.Color('#9fc7e8'), 300, 4000) : null; }),
         (() => { const r = tao('input', { type: 'range', min: '0.1', max: '1', step: '0.05', value: String(doDam) }); r.addEventListener('change', () => { doDam = Number(r.value); if (nen === 've-tinh') dungLaiDat(); }); return tao('label', {}, 'Độ đậm ảnh vệ tinh (trộn xám)', r); })(),
         tao('p', { lop: 'tam', textContent: 'Ảnh vệ tinh 10 m mỗi điểm ảnh: nhà nhỏ khó thấy - phóng sát, đối chiếu bằng "Nhìn mặt đất" trên mô hình 3D.' }));
     } else if (bangPhai === 'du-lieu') {
@@ -2362,6 +2390,7 @@ const khoiDong = async (): Promise<void> => {
     }
     if (ctrl && k === 'c') { saoChep(); return; }
     if (ctrl && k === 'v') { e.preventDefault(); dan(); return; }
+    if (k === 'escape' && document.body.classList.contains('an-giao-dien')) { document.body.classList.remove('an-giao-dien'); return; }
     if (k === 'escape') {
       if (diChuyen) { diChuyen = null; huy(nhomVe); capNhatGoiY(); return; }
       if (kv?.dangSua()) { if (kv.phanChon()) kv.chonPhan(null); else kv.thoatSua(); return; }
@@ -2526,6 +2555,7 @@ const khoiDong = async (): Promise<void> => {
   let truoc = performance.now(); let soKhung = 0;
   let demFps = 0; let mocFps = performance.now();
   ve.info.autoReset = true;
+  let nhapXuat: ReturnType<typeof import('./nhap-xuat').taoNhapXuat> | null = null;
   let mocGom = 0;
   ve.setAnimationLoop(() => {
     const now = performance.now();

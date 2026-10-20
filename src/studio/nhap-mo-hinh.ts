@@ -22,7 +22,7 @@ import { anhXemTruoc } from './anh-xem';
 export interface TuyChonNhap { donVi: keyof typeof DON_VI | 'tu-dong'; zLen: boolean }
 export interface KetQuaNhap { glb: Uint8Array; anh: Uint8Array | null; baoCao: BaoCaoNhap; kich: [number, number, number]; donVi: keyof typeof DON_VI; tenGoc: string; tamGiac: number }
 
-const DUOI = /\.(glb|gltf|obj|fbx|dae)$/i;
+const DUOI = /\.(glb|gltf|obj|fbx|dae|3dm)$/i;
 
 /** Đọc tệp chính + tệp phụ (bin, mtl, ảnh) - các đường dẫn bên trong tệp chính trỏ về tệp người dùng chọn cùng lúc (theo tên). */
 const docTep = async (tep: File[]): Promise<THREE.Object3D> => {
@@ -30,8 +30,8 @@ const docTep = async (tep: File[]): Promise<THREE.Object3D> => {
   for (const f of tep) url.set(f.name.toLowerCase(), URL.createObjectURL(f));
   const ql = new THREE.LoadingManager();
   ql.setURLModifier((u) => url.get(decodeURIComponent(u.split(/[\\/]/).pop() ?? '').toLowerCase()) ?? u);
-  const chinh = ['glb', 'gltf', 'fbx', 'dae', 'obj'].map((d) => tep.find((f) => f.name.toLowerCase().endsWith(`.${d}`))).find(Boolean);
-  if (!chinh) throw new Error('Chưa chọn tệp mô hình (.glb, .gltf, .obj, .fbx, .dae).');
+  const chinh = ['glb', 'gltf', 'fbx', 'dae', '3dm', 'obj'].map((d) => tep.find((f) => f.name.toLowerCase().endsWith(`.${d}`))).find(Boolean);
+  if (!chinh) throw new Error('Chưa chọn tệp mô hình (.glb, .gltf, .obj, .fbx, .dae, .3dm).');
   const u = url.get(chinh.name.toLowerCase())!;
   const ten = chinh.name.toLowerCase();
   const xong = new Promise<void>((r) => { ql.onLoad = () => r(); });
@@ -42,6 +42,25 @@ const docTep = async (tep: File[]): Promise<THREE.Object3D> => {
   } else if (ten.endsWith('.fbx')) {
     const { FBXLoader } = await import('three/examples/jsm/loaders/FBXLoader.js');
     goc = await new FBXLoader(ql).loadAsync(u);
+  } else if (ten.endsWith('.3dm')) {
+    // Đợt 9 Q19: Rhino .3dm qua rhino3dm (MIT, WASM cùng nguồn). Lưới có sẵn + lưới hiển thị đã lưu của Brep / Extrusion; NURBS chưa
+    // có lưới hiển thị trong tệp thì bỏ qua (mở Rhino, bật Shaded rồi lưu lại).
+    const [{ default: rhino3dm }, { default: wasm }] = await Promise.all([import('rhino3dm/rhino3dm.module.js'), import('rhino3dm/rhino3dm.wasm?url')]);
+    const rh = await rhino3dm({ locateFile: () => wasm });
+    const tepRh = rh.File3dm.fromByteArray(new Uint8Array(await chinh.arrayBuffer()));
+    if (!tepRh) throw new Error('Không đọc được tệp .3dm.');
+    goc = new THREE.Group();
+    const nap = new THREE.BufferGeometryLoader();
+    const bang = tepRh.objects();
+    for (let i = 0; i < bang.count; i += 1) {
+      const g = bang.get(i).geometry();
+      const luoi: unknown[] = [];
+      if (g instanceof rh.Mesh) luoi.push(g);
+      else if (g instanceof rh.Brep) { const f = g.faces(); for (let k = 0; k < f.count; k += 1) { const m = f.get(k).getMesh(rh.MeshType.Any); if (m) luoi.push(m); } }
+      else if (g instanceof rh.Extrusion) { const m = g.getMesh(rh.MeshType.Any); if (m) luoi.push(m); }
+      for (const m of luoi) { const geo = nap.parse((m as { toThreejsJSON: () => unknown }).toThreejsJSON() as never); (goc as THREE.Group).add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#c8c8c8' }))); }
+    }
+    if (!(goc as THREE.Group).children.length) throw new Error('Tệp .3dm không có lưới hiển thị (mở bằng Rhino, chế độ Shaded, lưu lại rồi nhập).');
   } else if (ten.endsWith('.dae')) {
     const { ColladaLoader } = await import('three/examples/jsm/loaders/ColladaLoader.js');
     const kq = await new ColladaLoader(ql).loadAsync(u);
