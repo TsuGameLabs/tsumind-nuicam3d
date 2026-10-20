@@ -2,9 +2,9 @@
  * Vai trò của STUDIO (đợt 4, Phase C3) phía giao diện - CÙNG bảng với Worker (`workers/api/src/studio.ts`). Giao diện chỉ ẩn / hiện
  * nút; quyền THẬT kiểm ở Worker, nên lệch ở đây chỉ làm nút hiện ra rồi bị máy chủ từ chối 403, không mở lỗ nào.
  */
-export type VaiTro = 'quan-tri' | 'bien-tap' | 'tham-dinh' | 'xuat-ban' | 'giam-sat' | 'agent';
+export type VaiTro = 'quan-tri' | 'bien-tap' | 'tham-dinh' | 'xuat-ban' | 'giam-sat' | 'agent' | 'nguoi-xem';
 export const nhanVaiTro: Record<VaiTro, string> = {
-  'quan-tri': 'Quản trị', 'bien-tap': 'Biên tập', 'tham-dinh': 'Thẩm định pháp lý', 'xuat-ban': 'Xuất bản', 'giam-sat': 'Giám sát', agent: 'Agent (chỉ xem)',
+  'quan-tri': 'Quản trị', 'bien-tap': 'Biên tập', 'tham-dinh': 'Thẩm định pháp lý', 'xuat-ban': 'Xuất bản', 'giam-sat': 'Giám sát', agent: 'Agent (chỉ xem)', 'nguoi-xem': 'Người xem (chỉ xem studio)',
 };
 export interface Quyen { sua: boolean; xuatBan: boolean; giamSat: boolean; quanTri: boolean }
 export const quyenCua = (ds: readonly VaiTro[]): Quyen => ({

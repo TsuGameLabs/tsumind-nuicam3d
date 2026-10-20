@@ -22,6 +22,8 @@ import { dungCanh, dungDiaHinh, napAnhVeTinh } from '../the-gioi/canh';
 import { dungDuong, dungNha, type Duong, type Nha } from '../the-gioi/duong-nha';
 import { banSaoMau, datNgoai, khoiTao, lay, tiLeNgoai } from '../tai-nguyen/quan-ly';
 import { taoThuVien } from './thu-vien';
+import { taoHangCho, taoTuLuu } from './luu-tu-dong';
+import { ngoaiPhamVi, soSanhPhienBan } from '../loi/phien-ban';
 import * as CN from '../loi/chon-nhieu';
 import { chuViCoLo, demVung, dienTichChong, dienTichCoLo, diemTuCat, NHAN_PHEP, phepVung, tachVung, type PhepVung } from '../loi/vung-hinh';
 import { dinhDai, dinhDienTich, doDiem, tietDien } from '../loi/do-dac';
@@ -100,7 +102,8 @@ const khoiDong = async (): Promise<void> => {
   canh.fog = null;
 
   // ================================================================ máy chủ: vai trò + bản đang phát hành
-  const toi = await api<{ email: string; vaiTro: string[] }>('/api/studio/toi');
+  const toi = await api<{ email: string; vaiTro: string[]; phamVi?: Array<[number, number]> | null }>('/api/studio/toi');
+  const phamVi = toi.data?.phamVi ?? null;
   const vaiTro = toi.data?.vaiTro ?? [];
   const quyen = { sua: vaiTro.includes('quan-tri') || vaiTro.includes('bien-tap'), xuatBan: vaiTro.includes('quan-tri') || vaiTro.includes('xuat-ban'), coMay: toi.ok };
   const phatHanh = await api<{ bam: string; patch: unknown }>('/api/the-gioi');
@@ -632,6 +635,8 @@ const khoiDong = async (): Promise<void> => {
       }
       // Đợt 9 Q13: cảnh báo của công trình tham số (bậc thang ngoài 600-630 mm, cửa không vừa, cầu thang / lỗ sàn lòi ra ngoài...).
       for (const t of ds) if (t.loai === 'cong-trinh-ts') for (const tb of dungCongTrinhTs(t.ts).canhBao) vanDe.push({ muc: 'canh-bao', ma: 'cong-trinh-ts', id: t.id, x: t.x, z: t.z, tb: `${t.ten ?? 'Công trình tham số'}: ${tb}` });
+      // Đợt 9 Q18: thay đổi NGOÀI phạm vi khu vực được giao (máy chủ sẽ chặn gửi duyệt / xuất bản).
+      if (phamVi && banPhat) for (const id of ngoaiPhamVi(banPhat.ds, ds, phamVi).slice(0, 50)) { const t = opCua(id) ?? banPhat.ds.find((x) => x.id === id); const v = t ? CN.viTriOp(t) : null; vanDe.push({ muc: 'loi', ma: 'ngoai-pham-vi', id, x: v?.[0] ?? 0, z: v?.[1] ?? 0, tb: `${t ? tenOp(t) : id}: ngoài khu vực bạn được giao - máy chủ sẽ từ chối.` }); }
       // Đợt 9 Q17 (W4.2): vùng TỰ CẮT + CHỒNG LẤN giữa các vùng (> 1 m2).
       const dsV = ds.filter((t): t is Extract<ThaoTac, { loai: 'vung' }> => t.loai === 'vung');
       for (const v of dsV) if (diemTuCat(v.vong).length) vanDe.push({ muc: 'loi', ma: 'vung-tu-cat', id: v.id, x: v.vong[0][0], z: v.vong[0][1], tb: `Vùng "${tenOp(v)}" tự cắt - sửa đỉnh để viền không vắt chéo.` });
@@ -704,11 +709,16 @@ const khoiDong = async (): Promise<void> => {
     const h = TS.hinhCua(t);
     return h ? tamDaGiac(h) : null;
   };
+  // Đợt 9 Q18: gán ở phần hiện diện (cuối khởi động) - trước đó là hàm rỗng.
+  let khoaMemCua: (id: string) => string | null = () => null;
+  let baoHienDien: () => Promise<void> = async () => undefined;
   const datChon = (c: Chon, bay = false, giuThem = false) => {
     if (kv?.dangSua() && !(c?.kieu === 'cong-trinh' && c.id === kv.dangSua())) kv.thoatSua();
     chon = c; dinhChon = -1;
     // Chọn MỘT đối tượng (bấm, Cây đối tượng, tìm) bỏ các đối tượng chọn thêm; Ctrl + bấm bỏ một thì giữ phần còn lại.
     if (!c || !giuThem) chonThem = [];
+    // Đợt 9 Q18: KHÓA MỀM - người khác đang chọn đối tượng này thì nhắc (vẫn cho sửa, tránh hai người ghi đè nhau).
+    if (c) { const ai2 = khoaMemCua(c.id); if (ai2) bao(`${ai2} đang sửa đối tượng này (khóa mềm) - phối hợp trước khi sửa.`); if (quyen.coMay) void baoHienDien(); }
     veChon(); veBangTrai();
     if (bay && c) { const p = viTriCua(c); if (p) kn.bayToi(p[0], p[1]); }
   };
@@ -1604,6 +1614,12 @@ const khoiDong = async (): Promise<void> => {
         nut('Mảng vòng (tâm ở phía bắc bán kính)', () => apLenh(CN.mangVong(ds, t.id, m.nv, v[0], v[1] - m.r))),
         nut('Nhân bản (Ctrl+D)', () => { const r = CN.nhanBan(ds, [t.id]); apLenh(r.ds); chonNhieu(r.moi); })) : '',
       tao('div', { lop: 'hang' },
+        quyen.coMay ? nut('Lịch sử đối tượng', async () => {
+          const r = await api<Array<{ so: number | null; kieu: string; nguoi: string; luc: string; truoc: string | null; sau: string | null }>>(`/api/studio/nhat-ky-doi-tuong?ma=${encodeURIComponent(t.id)}`);
+          const dsN = r.data ?? [];
+          const k2 = tao('details', { open: true }, tao('summary', { textContent: `Lịch sử xuất bản của ${t.id} (${dsN.length})` }), ...dsN.map((x) => tao('details', {}, tao('summary', { textContent: `#${x.so ?? '?'} · ${x.kieu} · ${x.nguoi} · ${x.luc}` }), tao('pre', { lop: 'truoc-sau', textContent: `TRƯỚC: ${x.truoc ?? '(chưa có)'}\nSAU: ${x.sau ?? '(đã xóa)'}` }))));
+          document.querySelector('#bang-trai .chung')?.append(k2);
+        }, 'nho') : '',
         nut('Chọn tất cả cùng loại', () => chonNhieu(ds.filter((x) => x.loai === t.loai && (t.loai !== 'them' || (x as { mo?: string }).mo === (t as { mo?: string }).mo)).map((x) => x.id))),
         nut('Ẩn', () => { anDT.add(t.id); luuBo(); datChon(null); apDs(ds); }), nut('Khóa', () => { khoaDT.add(t.id); luuBo(); datChon(null); bao('Đã khóa - mở khóa ở Cây đối tượng.'); }),
         t.loai === 'them' ? oTich('Bám mặt (mái, sàn, cầu) khi thả tay cầm', bamMat, (x) => { bamMat = x; try { kho?.setItem('ban-do-3d.studio-bam-mat', x ? '1' : '0'); } catch { /* riêng tư */ } }) : '',
@@ -1871,6 +1887,12 @@ const khoiDong = async (): Promise<void> => {
         tao('div', { lop: 'hang' }, oSo('Đệm (m, âm = co vào)', dem.d, (v) => { dem.d = v; }, { buoc: 1 }),
           nut('Đệm', () => { const r = demVung(g0, dem.d); if (!r.length) { bao('Co quá - vùng biến mất.'); return; } ghi({ vong: r[0].vong, lo: r[0].lo.length ? r[0].lo : undefined }); }, 'nho')),
         oChon('Loại vùng', t.kieu, NHAN_VUNG, (v) => ghi({ kieu: v })),
+        vaiTro.includes('quan-tri') && quyen.coMay ? (() => {
+          // Đợt 9 Q18 (RBAC theo khu vực): giao vùng này làm PHẠM VI cho một biên tập viên.
+          const o = { email: '' };
+          return tao('div', { lop: 'hang' }, oChu('Giao làm phạm vi cho (email)', '', (v) => { o.email = v.trim().toLowerCase(); }, 200),
+            nut('Giao phạm vi', async () => { if (!o.email) { bao('Nhập email biên tập viên.'); return; } const r = await api(`/api/studio/pham-vi/${encodeURIComponent(o.email)}`, 'PUT', { vong: t.vong, ghiChu: tenOp(t) }); bao(r.ok ? `${o.email} chỉ sửa được trong vùng này.` : r.message ?? 'Không lưu được.'); }, 'nho'));
+        })() : '',
         // Đợt 9 Q11 (Z10 / TER-09): ruộng có nước ruộng (sâu, m); mặt nước có mực tuyệt đối (0 = tự động theo đất cao nhất của bờ).
         t.kieu === 'ruong-lua' ? oSo('Nước ruộng sâu (m)', t.mucNuoc ?? 0.06, (v) => ghi({ mucNuoc: Math.max(0, Math.min(0.4, v)) }), { min: 0, max: 0.4, buoc: 0.01 }) : '',
         t.kieu === 'mat-nuoc' ? oSo('Mực nước (m, 0 = tự động)', t.muc ?? 0, (v) => ghi({ muc: v || undefined }), { buoc: 0.1 }) : '',
@@ -2011,10 +2033,33 @@ const khoiDong = async (): Promise<void> => {
   let cauHoi: CauHoi[] = (() => { try { return nhapCsvCauHoi(kho?.getItem(KHOA_CH) ?? '').cauHoi; } catch { return []; } })();
   veBangPhai = () => {
     if (!bangPhai) return;
-    const tieuDe: Record<string, string> = { 'luoc-do': 'Lược đồ thuộc tính điểm', cay: 'Cây đối tượng', 'goc-nhin': 'Góc nhìn đã lưu', nen: 'Nền bản đồ', 'du-lieu': 'Lớp dữ liệu', 'van-de': 'Vấn đề', 'thay-doi': 'Thay đổi', 'lich-su': 'Lịch sử thao tác', phim: 'Phím tắt', khac: 'Công cụ khác' };
+    const tieuDe: Record<string, string> = { 'phien-ban': 'Phiên bản đã xuất bản', 'luoc-do': 'Lược đồ thuộc tính điểm', cay: 'Cây đối tượng', 'goc-nhin': 'Góc nhìn đã lưu', nen: 'Nền bản đồ', 'du-lieu': 'Lớp dữ liệu', 'van-de': 'Vấn đề', 'thay-doi': 'Thay đổi', 'lich-su': 'Lịch sử thao tác', phim: 'Phím tắt', khac: 'Công cụ khác' };
     hoi('#phai-tieu-de').textContent = tieuDe[bangPhai] ?? '';
     const t = hoi('#phai-than');
-    if (bangPhai === 'luoc-do') {
+    if (bangPhai === 'phien-ban') {
+      // ---- Đợt 9 Q18 (W4.5): PHIÊN BẢN đánh số - so sánh theo đối tượng (với nháp / với bản đang dùng), khôi phục (quản trị).
+      t.replaceChildren(tao('p', { lop: 'tam', textContent: 'Đang tải...' }));
+      void (async () => {
+        const r = await api<Array<{ bam: string; so: number | null; luc: string; nguoi: string; ghiChu: string | null; moiNhat: number; co: number }>>('/api/studio/the-gioi');
+        if (!r.ok || !r.data) { t.replaceChildren(tao('p', { lop: 'loi', textContent: r.message ?? 'Không đọc được danh sách phiên bản.' })); return; }
+        const ketQua = tao('div', { lop: 'o' });
+        const soSanh = async (bam: string, voi: 'nhap' | 'dang-dung') => {
+          const g = await api<{ patch: unknown }>(`/api/studio/the-gioi/${bam}`);
+          const dsCu = Object.values(diTruPatch(g.data?.patch)?.patch.o ?? {}).flat();
+          const dsMoi = voi === 'nhap' ? ds : banPhat?.ds ?? [];
+          const doi = soSanhPhienBan(dsCu, dsMoi);
+          const nhan = { them: 'Thêm', xoa: 'Xóa', sua: 'Sửa' } as const;
+          ketQua.replaceChildren(tao('h3', { textContent: `So với ${voi === 'nhap' ? 'bản NHÁP' : 'bản ĐANG DÙNG'}: ${doi.length} đối tượng đổi` }),
+            tao('ul', { lop: 'ds-cay' }, ...doi.slice(0, 200).map((x) => { const li = tao('li', {}, tao('span', { lop: `nhan-doi ${x.kieu}`, textContent: nhan[x.kieu] }), tao('span', { lop: 'ten-cay', textContent: `${TS.NHAN_LOAI[x.loai as ThaoTac['loai']] ?? x.loai} ${x.ma}` })); li.addEventListener('click', () => { if (opCua(x.ma)) datChon({ kieu: 'tao', id: x.ma }, true); }); return li; })));
+        };
+        t.replaceChildren(
+          tao('table', { lop: 'bang' }, ...r.data.map((g) => tao('tr', {},
+            tao('td', { textContent: `#${g.so ?? '?'}` }), tao('td', { textContent: `${g.luc} · ${g.nguoi}${g.ghiChu ? ` · ${g.ghiChu}` : ''}${g.moiNhat ? ' · ĐANG DÙNG' : ''}` }),
+            tao('td', {}, nut('So với nháp', () => void soSanh(g.bam, 'nhap'), 'nho'), g.moiNhat ? '' : nut('So với bản đang dùng', () => void soSanh(g.bam, 'dang-dung'), 'nho'),
+              !g.moiNhat && vaiTro.includes('quan-tri') ? nut('Khôi phục', async () => { if (!window.confirm(`Đưa trò chơi về phiên bản #${g.so}? (Bản hiện tại vẫn giữ, khôi phục lại được.)`)) return; const k = await api(`/api/studio/the-gioi/${g.bam}/moi-nhat`, 'POST', {}); bao(k.ok ? `Đã khôi phục phiên bản #${g.so}.` : k.message ?? 'Không khôi phục được.'); veBangPhai(); }, 'nho nguy') : '')))),
+          ketQua);
+      })();
+    } else if (bangPhai === 'luoc-do') {
       // ---- Đợt 9 Q17: lược đồ thuộc tính tùy biến của điểm - quản trị định nghĩa (khóa, nhãn, kiểu).
       const ds2 = luocDo.map((x) => ({ ...x }));
       const ve2 = () => t.replaceChildren(
@@ -2213,7 +2258,9 @@ const khoiDong = async (): Promise<void> => {
     const loiP = hoi('#xb-loi');
     const ghiChu = hoi<HTMLTextAreaElement>('#xb-ghi-chu').value.trim();
     if (!ghiChu) { loiP.textContent = 'Nhập ghi chú cho người duyệt.'; return; }
-    const r = await api('/api/studio/gui-duyet', 'POST', { patch: TS.xuatPatch(ds).patch, ghiChu, goc: gocHt.bam });
+    const than = { patch: TS.xuatPatch(ds).patch, ghiChu, goc: gocHt.bam };
+    const r = await api('/api/studio/gui-duyet', 'POST', than);
+    if (!r.ok && r.status === 0) { await hangCho.them(than); hop.close(); bao('Đang NGOẠI TUYẾN - bản gửi duyệt đã xếp hàng, có mạng sẽ tự gửi.'); return; }
     if (!r.ok) { loiP.textContent = r.message ?? `Lỗi ${r.status}.`; return; }
     hoi<HTMLTextAreaElement>('#xb-ghi-chu').value = '';
     hop.close();
@@ -2439,6 +2486,43 @@ const khoiDong = async (): Promise<void> => {
     tay.addEventListener('pointerup', tha); tay.addEventListener('pointercancel', tha);
   }
   if (!quyen.coMay) bao('Chưa nối máy chủ studio - chỉ soạn nháp trên máy này.');
+  // ---- Đợt 9 Q18 (W4.5): TỰ LƯU IndexedDB 30 giây + khôi phục khi localStorage mất / đầy; NGOẠI TUYẾN; NGƯỜI XEM; PHẠM VI; HIỆN DIỆN.
+  const KHOA_LUC = 'ban-do-3d.studio-nhap-luc';
+  const tuLuu = taoTuLuu({ layPatch: () => ({ patch: TS.xuatPatch(ds).patch, so: ds.length }), khiLuu: (luc) => { try { kho?.setItem(KHOA_LUC, String(luc)); } catch { /* đầy */ } } });
+  void tuLuu.docBan().then((b) => {
+    if (!b) return;
+    const lucLs = (() => { try { return Number(kho?.getItem(KHOA_LUC)) || 0; } catch { return 0; } })();
+    const lsCo = (() => { try { return kho?.getItem(TS.KHOA_NHAP) != null; } catch { return false; } })();
+    if ((lsCo && b.luc <= lucLs + 1000) || b.so === 0) return;
+    const p0 = hoi('#canh-goc');
+    p0.hidden = false;
+    p0.replaceChildren(`Có bản tự lưu (IndexedDB, ${new Date(b.luc).toLocaleString('vi-VN')}, ${b.so} thao tác) mới hơn nháp hiện tại. `, nut('Khôi phục bản tự lưu', () => { const p2 = diTruPatch(b.patch); if (p2) { apLenh(Object.values(p2.patch.o).flat()); bao('Đã khôi phục bản tự lưu.'); } p0.hidden = true; }), ' ', nut('Bỏ qua', () => { p0.hidden = true; }));
+  });
+  const hangCho = taoHangCho(async (than) => (await api('/api/studio/gui-duyet', 'POST', than)).ok, bao);
+  const veMang = () => { const e = hoi('#chi-so'); e.classList.toggle('ngoai-tuyen', !navigator.onLine); if (!navigator.onLine) bao('NGOẠI TUYẾN - nháp vẫn lưu trên máy; gửi duyệt sẽ tự gửi khi có mạng.'); };
+  addEventListener('offline', veMang); addEventListener('online', () => { veMang(); bao('Đã có mạng lại.'); });
+  if (quyen.coMay && !quyen.sua) bao(`Chế độ XEM (${vaiTro.join(', ')}): soạn thử được trên máy này nhưng không gửi duyệt / xuất bản.`);
+  // Phạm vi khu vực của mình (biên tập theo xã / khu): viền tím đứt + cảnh báo khi nháp sửa ngoài phạm vi.
+  if (phamVi) { const l = net(phamVi, '#c084fc', true, 3); canh.add(l); }
+  // HIỆN DIỆN + KHÓA MỀM: 15 giây / lần báo đối tượng đang chọn; người khác đang chọn gì thì viền cam + tên.
+  let nguoiKhac: Array<{ email: string; dangChon: string | null; x: number | null; z: number | null }> = [];
+  const nhomKhac = new THREE.Group(); canh.add(nhomKhac);
+  baoHienDien = async () => {
+    if (!quyen.coMay || document.visibilityState === 'hidden') return;
+    const r = await api<typeof nguoiKhac>('/api/studio/hien-dien', 'POST', { dangChon: chon?.id ?? null, x: dk.target.x, z: dk.target.z });
+    if (!r.ok || !r.data) return;
+    nguoiKhac = r.data;
+    huy(nhomKhac);
+    for (const n of nguoiKhac) {
+      const t = n.dangChon ? opCua(n.dangChon) : undefined;
+      const h = t ? TS.hinhCua(t) ?? (CN.viTriOp(t) ? [CN.viTriOp(t)!] : null) : n.dangChon ? duongHien.find((x) => x.id === n.dangChon)?.d.diem ?? null : null;
+      if (h && h.length > 1) nhomKhac.add(net(h, '#fb923c', t?.loai !== 'them-duong', 3));
+    }
+    hoi('#chi-so').title = nguoiKhac.length ? `Đang mở studio: ${nguoiKhac.map((n) => n.email).join(', ')}` : 'Khung hình / giây · tam giác · lượt vẽ';
+  };
+  window.setInterval(() => { void baoHienDien(); }, 15000);
+  void baoHienDien();
+  khoaMemCua = (id: string) => nguoiKhac.find((n) => n.dangChon === id)?.email ?? null;
   let truoc = performance.now(); let soKhung = 0;
   let demFps = 0; let mocFps = performance.now();
   ve.info.autoReset = true;
