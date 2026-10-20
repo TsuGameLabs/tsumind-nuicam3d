@@ -62,7 +62,9 @@ await chay({
     kiem(await p.evaluate(([x, z]) => window.__rg.ban().ap.find((a) => a.ma === 'an-loi').hinh[0][0].some((q) => Math.abs(q[0] - x) < 0.05 && Math.abs(q[1] - z) < 0.05), dinh), 'Ctrl+Z trả đỉnh về chỗ cũ');
     // Đỉnh trên RANH XÃ (dữ liệu OSM: luôn trùng GÓC ranh xã) -> khóa: kéo không đổi gì, nhắc giữ Alt.
     const dinhXa = await dinhChung(true);
-    const k2 = await keoDinh(dinhXa, true);
+    // Máy không card đồ họa: cú nhấn đôi khi rơi vào khung hình cũ -> không bắt trúng đỉnh; thử lại một lần.
+    let k2 = await keoDinh(dinhXa, true);
+    if (!(await p.textContent('#goi-y')).includes('góc ranh xã')) k2 = await keoDinh(dinhXa, true);
     kiem(k2.them === 0 && k2.conCu && k2.loi.length === 0, 'đỉnh trùng góc ranh xã bị khóa (không mất đất)', JSON.stringify(k2));
     kiem((await p.textContent('#goi-y')).includes('góc ranh xã'), 'nhắc "trùng góc ranh xã - giữ Alt"');
     await p.evaluate(() => window.__rg.bayToi(...window.__rg.ban().ap[0].hinh[0][0][0], 900));

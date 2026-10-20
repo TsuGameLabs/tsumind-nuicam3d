@@ -4,6 +4,7 @@
  * (chọn / bay tới / tô màu / 2D / chụp ảnh / lớp), bấm nhãn -> sự kiện về trang chủ, con lăn không Ctrl cuộn TRANG CHỦ (cử chỉ hợp tác).
  *   npm run dev   rồi   CHROME=... node tools/thu/nhung.mjs
  */
+import { readFileSync } from 'node:fs';
 import { br, chay, GOC, kiem, ANH } from './chung.mjs';
 
 await chay({
@@ -67,6 +68,35 @@ await chay({
     kiem(await nhac, 'bản đồ nhắc "giữ Ctrl khi cuộn"');
     kiem(loiJs === 0, 'không lỗi JS');
     if (ANH) await p.screenshot({ path: `${ANH}/nhung-cuon.png` });
+    await ctx.close();
+  },
+  // 21/10/2026: sửa ở studio -> web nhúng cập nhật TẠI CHỖ (không tải lại trang, giữ màu số liệu bên nhúng đã gửi).
+  'cap-nhat': async () => {
+    const ctx = await br.newContext({ viewport: { width: 1100, height: 760 } });
+    let goi = { bam: 'g1', patch: { v: 1, o: { '0_0': [{ loai: 'them-duong', id: 'duong-moi', cap: 'residential', rong: 6, ten: 'Hẻm mới', diem: [[-1900, -1600], [-1700, -1600]] }] } } };
+    let ranh = null;
+    await ctx.route('**/api/the-gioi', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'success', data: goi }) }));
+    await ctx.route('**/api/ban-do/v1/ap/canh', (r) => (ranh ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'success', data: ranh }) }) : r.fulfill({ status: 404, body: '{}' })));
+    const p = await ctx.newPage();
+    let loiJs = 0;
+    p.on('pageerror', (e) => { loiJs += 1; console.log('  lỗi JS:', e.message); });
+    await p.goto(`${GOC}/tools/thu/nhung/chu.html`);
+    await p.waitForFunction(() => window.__chu?.su.some((x) => x.su === 'sanSang'), null, { timeout: 300000 });
+    const f = p.frames().find((x) => x.url().includes('/nhung.html'));
+    kiem(await f.getAttribute('#khung', 'data-the-gioi') === 'g1', 'nạp gói thế giới đã xuất bản (g1) lúc khởi động');
+    await p.evaluate(() => window.__chu.bd.toMau({ 'An Hòa': 5, 'An Lợi': 9 }, { tieuDe: 'Giữ màu' }));
+    // Studio xuất bản gói mới (nâng địa hình) + duyệt ranh ấp -> bản đồ tự hỏi lại (nhịp 3 phút; ở đây kích bằng visibilitychange).
+    goi = { bam: 'g2', patch: { v: 1, o: { '0_0': [{ loai: 'do-cao', id: 'c1', x: -1900, z: -1580, banKinh: 300, doi: 40 }] } } };
+    const banGoc = JSON.parse(readFileSync(new URL('../../public/data/ranh-ap.json', import.meta.url), 'utf8'));
+    ranh = { bam: 'r-duyet', ban: { ...banGoc, trangThai: 'DA_DUYET', ghiChu: 'Đã duyệt. Căn cứ: QĐ thử' } };
+    await f.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await f.waitForFunction(() => document.getElementById('khung').dataset.theGioi === 'g2', null, { timeout: 120000 }).catch(() => null);
+    kiem(await f.getAttribute('#khung', 'data-the-gioi') === 'g2', 'gói mới (g2, sửa địa hình) áp tại chỗ, không tải lại trang');
+    kiem(!(await f.isVisible('#dau-tam')), 'ranh đã duyệt -> dải TẠM biến mất');
+    kiem(await p.evaluate(() => window.__chu.su.some((x) => x.su === 'sanSang' && x.trangThaiRanh === 'DA_DUYET')), 'bên nhúng nhận sanSang mới (DA_DUYET)');
+    kiem(await f.isVisible('#chu-giai') && (await f.textContent('#chu-giai')).includes('Giữ màu'), 'màu số liệu bên nhúng đã gửi vẫn giữ');
+    kiem(loiJs === 0, 'không lỗi JS');
+    if (ANH) await p.screenshot({ path: `${ANH}/nhung-cap-nhat.png` });
     await ctx.close();
   },
 });

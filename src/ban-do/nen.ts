@@ -10,19 +10,82 @@ import { diemNhan, type BanRanhAp, type Diem, type MaAp } from '../loi/ranh-ap';
 import { giaoTiaDiaHinh } from '../loi/tia-dia-hinh';
 import type { NenPhu } from './lop-ap';
 
-export interface DuLieuNen { d: DiaHinh; cao: (x: number, z: number) => number; anh: THREE.Texture | null; nen: NenPhu; gocUtm: { e: number; n: number } }
+export interface TrangThaiTheGioi { bam: string | null; soSuaDat: number; boQua: number }
+export interface DuLieuNen {
+  d: DiaHinh; cao: (x: number, z: number) => number; anh: THREE.Texture | null; nen: NenPhu; gocUtm: { e: number; n: number };
+  /** Gói thế giới World Editor đang áp (null = chưa xuất bản / không đọc được - dữ liệu sinh nguyên bản). */
+  theGioi: TrangThaiTheGioi;
+  /**
+   * Hỏi lại `/api/the-gioi` (bỏ qua bộ đệm trình duyệt). Gói ĐỔI -> áp lại lên dữ liệu sinh + độ cao GỐC (`d.cao` đổi tại chỗ), trả
+   * nền mới + `doiDat` (có sửa địa hình - người gọi dựng lại lưới đất); không đổi / lỗi mạng -> null.
+   */
+  kiemTheGioi: () => Promise<{ nen: NenPhu; doiDat: boolean } | null>;
+};
+
+type DuongGoc = { cap: string; rong: number; ten: string | null; diem: Diem[] };
+type NhaGoc = { cao: number; loai: 'nha' | 'chua'; vong: Diem[] };
+const docGoi = async (): Promise<{ bam: string | null; patch: unknown } | null> => {
+  try {
+    const r = await fetch('/api/the-gioi', { cache: 'no-cache', headers: { accept: 'application/json' } });
+    if (r.status === 404) return { bam: null, patch: null };
+    if (!r.ok) return null;
+    const b = await r.json() as { data?: { bam?: string; patch?: unknown } };
+    return { bam: b.data?.bam ?? null, patch: b.data?.patch ?? null };
+  } catch { return null; }
+};
 
 export const napNen = async (): Promise<DuLieuNen> => {
-  const [mt, bin, anh, ranh, duong, nha] = await Promise.all([
+  const [mt, bin, anh, ranh, duong, nha, goi] = await Promise.all([
     fetch('/data/dia-hinh.json').then((r) => r.json() as Promise<MoTaDiaHinh>),
     fetch('/data/dia-hinh.bin').then((r) => r.arrayBuffer()),
     napAnhVeTinh('/data/ve-tinh.webp'),
     fetch('/data/ranh-gioi.json').then((r) => r.json() as Promise<{ vong: Diem[][] }>).catch(() => null),
-    fetch('/data/duong.json').then((r) => r.json() as Promise<{ duong: Array<{ diem: Diem[]; rong: number }> }>).catch(() => ({ duong: [] })),
-    fetch('/data/nha.json').then((r) => r.json() as Promise<{ nha: Array<{ vong: Diem[] }> }>).catch(() => ({ nha: [] })),
+    fetch('/data/duong.json').then((r) => r.json() as Promise<{ duong: DuongGoc[] }>).catch(() => ({ duong: [] as DuongGoc[] })),
+    fetch('/data/nha.json').then((r) => r.json() as Promise<{ nha: NhaGoc[] }>).catch(() => ({ nha: [] as NhaGoc[] })),
+    docGoi(),
   ]);
   const d = taoDiaHinh(mt, new Int16Array(bin));
-  return { d, cao: (x, z) => caoTai(d, x, z), anh, gocUtm: mt.gocUtm, nen: { ranhXa: ranh?.vong[0] ?? null, duong: duong.duong, nha: nha.nha } };
+  const caoGoc = d.cao.slice();
+  const ranhXa = ranh?.vong[0] ?? null;
+  const theGioi: TrangThaiTheGioi = { bam: null, soSuaDat: 0, boQua: 0 };
+  /** Áp gói `g` lên dữ liệu SINH (module patch nạp trễ, chỉ khi có gói - giữ gói nhúng nhẹ). Hỏng -> dữ liệu sinh. */
+  const ap = async (g: { bam: string | null; patch: unknown } | null): Promise<NenPhu> => {
+    d.cao.set(caoGoc);
+    theGioi.bam = g?.bam ?? null; theGioi.soSuaDat = 0; theGioi.boQua = 0;
+    if (g?.patch) {
+      try {
+        const { apGoiLenNen } = await import('../loi/nen-nhung');
+        const kq = apGoiLenNen(g.patch, nha.nha, duong.duong, d);
+        if (kq) {
+          theGioi.soSuaDat = kq.soSuaDat; theGioi.boQua = kq.boQua;
+          return { ranhXa, duong: kq.duong, nha: kq.nha, vung: kq.vung, tuyen: kq.tuyen, diem: kq.diem, khoi: kq.khoi };
+        }
+      } catch { d.cao.set(caoGoc); }
+    }
+    theGioi.bam = null;
+    return { ranhXa, duong: duong.duong, nha: nha.nha };
+  };
+  const nen = await ap(goi);
+  return {
+    d, cao: (x, z) => caoTai(d, x, z), anh, gocUtm: mt.gocUtm, nen, theGioi,
+    kiemTheGioi: async () => {
+      const g = await docGoi();
+      if (!g || g.bam === theGioi.bam) return null;
+      const datTruoc = theGioi.soSuaDat;
+      const moi = await ap(g);
+      return { nen: moi, doiDat: datTruoc > 0 || theGioi.soSuaDat > 0 };
+    },
+  };
+};
+
+/** Thay lưới đất (sau khi `d.cao` đổi) - giải phóng hình học cũ. */
+export const thayDiaHinh = (canh: THREE.Scene, cu: THREE.Group, d: DiaHinh, anh: THREE.Texture): THREE.Group => {
+  canh.remove(cu);
+  // Vật liệu riêng mỗi lần dựng - giải phóng; ảnh nền DÙNG CHUNG thì giữ.
+  cu.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose(); if (m.isMesh) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => x.dispose()); });
+  const moi = dungDiaHinh(d, anh);
+  canh.add(moi);
+  return moi;
 };
 
 export const dungCanhNen = (d: DiaHinh, anh: THREE.Texture): { canh: THREE.Scene; diaHinh: THREE.Group } => {

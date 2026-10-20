@@ -43,6 +43,8 @@ await chay({
       const f = p.frames().find((x) => x.url().includes('/nhung'));
       kiem(await f.getAttribute('#khung', 'data-chon') === 'vo-dau', 'lệnh SDK qua khác nguồn thật');
       kiem(await f.isVisible('#dau-tam'), 'dấu TẠM hiện');
+      const tg = await f.getAttribute('#khung', 'data-the-gioi');
+      kiem(tg !== null, 'khung đọc gói thế giới World Editor đã xuất bản', tg || '(chưa xuất bản gói nào)');
       if (ANH) await p.screenshot({ path: `${ANH}/nhung-that.png` });
     }
     await ctx.close();

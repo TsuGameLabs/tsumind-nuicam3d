@@ -8,7 +8,7 @@
  */
 import { taoKhungNhin } from '../ban-do/khung-nhin';
 import { taoLopAp } from '../ban-do/lop-ap';
-import { dungCanhNen, napNen, taoBoChiDat, taoNhanAp } from '../ban-do/nen';
+import { dungCanhNen, napNen, taoBoChiDat, taoNhanAp, thayDiaHinh } from '../ban-do/nen';
 import { apTai, diemNhan, docBanRanh, hopBao, thongKe, thongTinAp, type BanRanhAp, type MaAp } from '../loi/ranh-ap';
 import { docCauHinhUrl, docLenh, nguonHopLe, NGUON_NHUNG, phongBi, PHIEN_BAN_GIAO_THUC, toMauTheoAp, type SuKien, type TinLenh } from '../loi/nhung';
 
@@ -28,19 +28,23 @@ const gui = (s: SuKien) => {
   for (const o of ds) window.parent.postMessage(tin, o);
 };
 
-const docRanh = async (): Promise<BanRanhAp> => {
+/** Ranh ấp đang công bố + mã băm (để biết khi studio công bố bản mới). `hoiLai` = bỏ qua bộ đệm trình duyệt. */
+const docRanh = async (hoiLai = false): Promise<{ bam: string; ban: BanRanhAp }> => {
   try {
-    const r = await fetch('/api/ban-do/v1/ap/canh', { headers: { accept: 'application/json' } });
-    if (r.ok) { const b = docBanRanh(((await r.json()) as { data?: { ban?: unknown } }).data?.ban); if (b) return b; }
+    const r = await fetch('/api/ban-do/v1/ap/canh', { headers: { accept: 'application/json' }, ...(hoiLai ? { cache: 'no-cache' as RequestCache } : {}) });
+    if (r.ok) { const x = ((await r.json()) as { data?: { bam?: string; ban?: unknown } }).data; const b = docBanRanh(x?.ban); if (b) return { bam: x?.bam ?? '', ban: b }; }
   } catch { /* lùi về bản trong gói */ }
   const b = docBanRanh(await (await fetch('/data/ranh-ap.json')).json());
   if (!b) throw new Error('Không đọc được ranh giới ấp.');
-  return b;
+  return { bam: 'goi-osm', ban: b };
 };
+/** Nhịp hỏi lại gói thế giới + ranh ấp (chỉ khi khung đang hiện): sửa ở studio tới web nhúng trong vài phút, không cần tải lại trang. */
+const NHIP_CAP_NHAT_MS = 3 * 60_000;
 
 const khoiDong = async () => {
-  const [nenDl, ban] = await Promise.all([napNen(), docRanh()]);
+  const [nenDl, ranh0] = await Promise.all([napNen(), docRanh()]);
   const { d, cao, anh, nen } = nenDl;
+  let ban = ranh0.ban; let bamRanh = ranh0.bam;
   const khung = $<HTMLDivElement>('khung');
   const goiY = $<HTMLDivElement>('goi-y');
   let henGoiY = 0;
@@ -53,12 +57,13 @@ const khoiDong = async () => {
   thoi.addEventListener('click', (e) => { e.stopPropagation(); kn.datKichHoat(false); });
 
   const lop = taoLopAp(d, anh, nen, cao);
-  const { canh } = dungCanhNen(d, lop.anh);
+  const { canh, diaHinh: diaHinh0 } = dungCanhNen(d, lop.anh);
+  let diaHinh = diaHinh0;
   canh.add(lop.nhom);
   lop.datBan(ban);
   lop.datHien({ ranhAp: ch.lop['ranh-ap'], ranhXa: ch.lop['ranh-xa'], duong: ch.lop.duong, nha: ch.lop.nha });
 
-  const tk = thongKe(ban);
+  let tk = thongKe(ban);
   let giaTri: Partial<Record<MaAp, number>> = {};
   let donVi = '';
   const dinhDang = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
@@ -217,6 +222,32 @@ const khoiDong = async () => {
     }
   };
   requestAnimationFrame(vong);
+
+  // ---- Cập nhật theo studio (21/10/2026): ranh ấp công bố mới + gói thế giới World Editor xuất bản mới -> vẽ lại TẠI CHỖ (giữ khung
+  // nhìn, ấp đang chọn, màu số liệu bên nhúng đã gửi). Bên nhúng nhận `sanSang` mới (dsAp / trạng thái ranh có thể đổi).
+  let dangKiem = false;
+  const kiemCapNhat = async () => {
+    if (dangKiem || !thay || document.hidden) return;
+    dangKiem = true;
+    try {
+      const r = await docRanh(true);
+      if (r.bam !== bamRanh) {
+        bamRanh = r.bam; ban = r.ban; tk = thongKe(ban);
+        lop.datBan(ban); nhan.datBan(ban); nhan.datChon(chon);
+        $('dau-tam').hidden = ban.trangThai === 'DA_DUYET';
+        gui(sanSang());
+      }
+      const g = await nenDl.kiemTheGioi();
+      if (g) {
+        if (g.doiDat) diaHinh = thayDiaHinh(canh, diaHinh, d, lop.anh);
+        lop.datNen(g.nen); lop.datBan(ban); nhan.datBan(ban); nhan.datChon(chon);
+        khung.dataset.theGioi = nenDl.theGioi.bam ?? '';
+      }
+    } catch { /* mạng hỏng: thử lại nhịp sau */ } finally { dangKiem = false; }
+  };
+  window.setInterval(() => void kiemCapNhat(), NHIP_CAP_NHAT_MS);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) void kiemCapNhat(); });
+  khung.dataset.theGioi = nenDl.theGioi.bam ?? '';
   $('tai').hidden = true;
   khung.dataset.sanSang = '1';
   gui(sanSang());
