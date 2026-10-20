@@ -51,7 +51,7 @@ import { trongXa } from '../loi/ranh-gioi';
 import { taoKhuonVien, type KhuonVien } from './khuon-vien';
 import * as TS from './trinh-sua';
 import { hoi, nut, oChon, oChu, oSo, oTich, tao, taiVe } from './dom';
-import { doDaiDep, metMoiDiemAnh, taoKhungNhin } from './khung-nhin';
+import { doDaiDep, metMoiDiemAnh, taoKhungNhin } from '../ban-do/khung-nhin';
 import { chuoiNhiPhan, lonNhat, nhoNhat, noiVao } from '../loi/mang';
 
 const kho = ((): Storage | null => { try { return window.localStorage; } catch { return null; } })();

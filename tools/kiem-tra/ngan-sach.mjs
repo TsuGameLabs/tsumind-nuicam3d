@@ -40,6 +40,17 @@ kiem(!tep.some((f) => f.endsWith('.map')), 'không có tệp .map trong bản ph
 // 4. CSP không có unsafe-eval (bài học KTX2 16/10/2026).
 const csp = readFileSync('dist/_headers', 'utf8').split('\n').find((d) => d.trim().startsWith('Content-Security-Policy:')) ?? '';
 kiem(csp.includes("'wasm-unsafe-eval'") && !csp.includes("'unsafe-eval'"), "CSP: có 'wasm-unsafe-eval', KHÔNG có 'unsafe-eval'");
+// 4b. Kế hoạch M: trang nhúng /nhung - gói nhỏ (không Rapier / nhân vật), CHỈ nó được nhúng và chỉ từ nguồn đã liệt kê.
+const hd = readFileSync('dist/_headers', 'utf8');
+const khoiNhung = hd.split(/\n(?=\/)/).find((k) => k.startsWith('/nhung\n')) ?? '';
+const cspNhung = khoiNhung.split('\n').find((d) => d.trim().startsWith('Content-Security-Policy:')) ?? '';
+kiem(/! Content-Security-Policy/.test(khoiNhung) && /! X-Frame-Options/.test(khoiNhung), '/nhung tháo CSP + X-Frame-Options của /* trước khi đặt lại');
+kiem(/frame-ancestors https:\/\/trungtamdieuhanh\.xanuicam\.vn/.test(cspNhung) && !cspNhung.includes("frame-ancestors 'none'") && !cspNhung.includes('*') && !cspNhung.includes("'unsafe-eval'"), '/nhung: frame-ancestors đúng danh sách, không *, không unsafe-eval');
+kiem(csp.includes("frame-ancestors 'none'"), "mọi trang khác: frame-ancestors 'none'");
+for (const f of tep.filter((x) => /assets\/nhung-[A-Za-z0-9_-]+\.js$/.test(x))) {
+  const gz = gzipSync(readFileSync(f), { level: 9 }).length;
+  kiem(gz <= 250 * 1024, 'gói trang nhúng (gzip) <= 250 kB', `${(gz / 1024).toFixed(0)} kB`);
+}
 // 5. Không ảnh rời quá 2048 px (WebP / PNG trong dist): đọc kích thước từ đầu tệp.
 const canhAnh = (f) => { const b = readFileSync(f); if (b.slice(0, 4).toString() === 'RIFF' && b.slice(12, 16).toString() === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)]; if (b.readUInt32BE(0) === 0x89504e47) return [b.readUInt32BE(16), b.readUInt32BE(20)]; return null; };
 const anhTo = tep.filter((f) => /\.(webp|png)$/.test(f)).map((f) => [f, canhAnh(f)]).filter(([, k]) => k && Math.max(...k) > NGAN_SACH.anhToiDa && !f.includes('ve-tinh'));

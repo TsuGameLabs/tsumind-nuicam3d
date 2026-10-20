@@ -264,7 +264,7 @@ const veTheGioi = async (khung: HTMLElement) => {
   khung.append(
     tao('h2', { textContent: 'Gói thế giới (World Editor)' }),
     tao('p', { lop: 'tam', textContent: 'Soạn ở World Editor rồi bấm "Xuất bản" ở đó. Trò chơi đọc gói đang "Đang dùng" (bộ đệm tối đa 5 phút). Quay lại bản cũ = đánh dấu lại, không xóa gì.' }),
-    tao('p', {}, tao('a', { lop: 'nut', href: '/studio.html', textContent: 'Mở World Editor' })),
+    tao('p', {}, tao('a', { lop: 'nut', href: '/studio.html', textContent: 'Mở World Editor' }), ' ', tao('a', { lop: 'nut', href: '/ranh-gioi.html', textContent: 'Ranh giới 7 ấp + Chia sẻ bản đồ' })),
     bang(['#', 'Xuất bản lúc (UTC)', 'Người', 'Ghi chú', 'Cỡ', ''], ds.map((g) => [
       g.so ? String(g.so) : '', g.luc, g.nguoi, g.ghiChu ?? '', `${Math.round(g.co / 1024)} kB`,
       g.moiNhat ? tao('span', { lop: 'nhan xanh', textContent: 'Đang dùng' }) : nut('Dùng lại bản này', () => xacNhan(`Đưa trò chơi về gói xuất bản lúc ${g.luc}?`, async () => { await api(`the-gioi/${g.bam}/moi-nhat`, 'POST', {}); await veLai(); })),

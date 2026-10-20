@@ -14,6 +14,7 @@ import { docCookie } from './danh-tinh';
 import { xuLyStudio, type MoiTruongStudio } from './studio';
 import { phucVuTep } from './tep';
 import { saoLuuHangNgay } from './sao-luu';
+import { xuLyBanDoCongKhai } from './ranh-ap';
 
 interface Env extends MoiTruong, MoiTruongStudio { DB: D1Database }
 
@@ -34,11 +35,15 @@ export default {
         // Đợt 4 Phase C3: tuyến studio - chỉ Pages Function của studio gọi tới; danh tính = JWT Cloudflare Access (studio.ts).
         const st = await xuLyStudio(req, db, env);
         if (st) return st;
+        // Kế hoạch M (20/10/2026): API bản đồ công khai, CHỈ ĐỌC (ranh 7 ấp, ranh xã) - cho trang nhúng và web khác cùng hệ thống.
+        const bd = await xuLyBanDoCongKhai(req, db);
+        if (bd) return bd;
         // Giới hạn tần suất các tuyến GHI (đợt 4 Phase G2) - trước mọi xử lý.
         if (env.PHIEN_KHOA) { const chan = await kiemGioiHan(req, db, env.PHIEN_KHOA, await docCookie(req.headers.get('cookie'), env.PHIEN_KHOA)); if (chan) return chan; }
         const r = (await xuLyDanhTinh(req, db, env)) ?? (await xuLyDiem(req, db, env)) ?? (await xuLyToCao(req, db, env)) ?? (await xuLyBaoSai(req, db, env)) ?? (await xuLyBaoLoi(req, db));
         if (r) return r;
       }
+      if (!env.DB) { const bd = await xuLyBanDoCongKhai(req, null); if (bd) return bd; }
       return await xuLy(req, env.DB ? boc(env.DB) : null);
     } catch {
       // Lỗi CSDL: 503 rõ ràng - trò chơi lùi về danh sách tạm trong gói của nó (`poi.json`), không phụ thuộc máy chủ nào khác.

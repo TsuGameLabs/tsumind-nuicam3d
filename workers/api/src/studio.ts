@@ -21,6 +21,7 @@
  *   GET    /api/studio/to-cao, GET /api/studio/khang-nghi, PUT /api/studio/khang-nghi/:id, PUT /api/studio/thiet-bi/:id/khoa [quan-tri, giam-sat]
  *   GET    /api/studio/nhat-ky?truoc=<id>       -> 100 dòng                             [quan-tri, giam-sat]
  *   GET    /api/studio/bao-loi, PUT /api/studio/bao-loi/:khoa {trangThai}  (lỗi người chơi gặp)  [quan-tri, giam-sat]
+ *   /api/studio/ranh-ap...                     -> ranh giới 7 ấp: lưu / gửi duyệt / duyệt / công bố TẠM (xem `ranh-ap.ts`)
  *   GET    /api/studio/nguoi-dung, PUT /api/studio/nguoi-dung/:email {vaiTro[]}           [quan-tri]
  *
  * Mọi thao tác GHI thêm một dòng `nhat_ky` (chỉ-thêm, trigger chặn sửa / xóa) TRONG CÙNG lô với thay đổi.
@@ -37,6 +38,7 @@ import { saoLuu } from './sao-luu';
 import { docTaiNguyenVao, laMaTn } from '../../../src/loi/thu-vien';
 import { dsThaoTac, laVongPhamVi, ngoaiPhamVi, soSanhPhienBan } from '../../../src/loi/phien-ban';
 import type { WorldPatch } from '../../../src/loi/the-gioi-patch';
+import { xuLyRanhApStudio } from './ranh-ap';
 
 export interface MoiTruongStudio extends CauHinhAccess { STUDIO_CHU?: string; TEP?: KhoTep }
 
@@ -293,6 +295,10 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
         return ok({ ma: p[1] });
       }
     }
+
+    // ---- Ranh giới 7 ấp (kế hoạch M, 20/10/2026) - `ranh-ap.ts`.
+    const ra = await xuLyRanhApStudio(p, m, { db, email: ai.email, sua: giayChoPhep(vaiTro, SUA), xuatBan: giayChoPhep(vaiTro, XUAT_BAN), ok, loi, ghiNhatKy, than });
+    if (ra) return ra;
 
     // ---- Lược đồ thuộc tính tùy biến của điểm (đợt 9 Q17): đọc [mọi vai trò], ghi [quan-tri].
     if (p[0] === 'luoc-do-diem' && p.length === 1) {

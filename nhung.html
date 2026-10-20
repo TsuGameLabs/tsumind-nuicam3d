@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Bản đồ địa hình xã Núi Cấm - bản nhúng</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/nhung/nhung.css" />
+  </head>
+  <!-- Ke hoach M (20/10/2026): trang NHUNG - chay trong iframe cua web cung he thong (trungtamdieuhanh.xanuicam.vn). Giao thuc
+       postMessage v1: src/loi/nhung.ts; SDK ben nhung: sdk/ban-do-xa.ts. frame-ancestors: public/_headers (muc /nhung). -->
+  <body>
+    <div id="khung" class="khung" tabindex="0" role="application" aria-label="Bản đồ địa hình 3D xã Núi Cấm theo 7 ấp. Kéo để di chuyển, cuộn để phóng, mũi tên để dời, phím + / - để phóng.">
+      <div id="nhan" class="lop-nhan" aria-hidden="false"></div>
+      <div id="dau-tam" class="dau-tam" hidden>
+        <strong>Ranh giới TẠM</strong> - chưa được UBND xã duyệt, chỉ để tham khảo, không có giá trị pháp lý.
+      </div>
+      <div id="nut" class="nut-nhom" role="toolbar" aria-label="Điều khiển bản đồ">
+        <button type="button" data-lenh="phong-to" title="Phóng to (+)" aria-label="Phóng to">+</button>
+        <button type="button" data-lenh="thu-nho" title="Thu nhỏ (-)" aria-label="Thu nhỏ">&minus;</button>
+        <button type="button" data-lenh="che-do" title="Đổi 2D / 3D" aria-label="Đổi chế độ 2D / 3D" id="nut-che-do">2D</button>
+        <button type="button" data-lenh="bac" title="Quay về hướng Bắc" aria-label="Quay về hướng Bắc">B</button>
+        <button type="button" data-lenh="toan-xa" title="Xem toàn xã" aria-label="Xem toàn xã"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
+        <button type="button" data-lenh="toan-man" title="Toàn màn hình" aria-label="Toàn màn hình"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      </div>
+      <button type="button" id="thoi" class="nut-thoi" hidden title="Thôi điều khiển bản đồ, trả lại cuộn trang">&#x2715; Thôi điều khiển</button>
+      <div id="chu-giai" class="chu-giai" hidden></div>
+      <div id="goi-y" class="goi-y" role="status" aria-live="polite" hidden></div>
+      <div id="o-thong-tin" class="o-thong-tin" role="tooltip" hidden></div>
+      <div id="tai" class="tai" role="status">Đang tải bản đồ...</div>
+      <div class="ghi-cong">Địa hình: Copernicus DEM · Ảnh: Copernicus Sentinel-2 · Ranh giới: © OpenStreetMap (ODbL)</div>
+    </div>
+    <script type="module" src="/src/nhung/main.ts"></script>
+  </body>
+</html>

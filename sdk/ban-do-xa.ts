@@ -1,0 +1,134 @@
+/**
+ * SDK BẢN ĐỒ XÃ NÚI CẤM - giao thức nhúng v1 (kế hoạch M, 20/10/2026). TỆP ĐỘC LẬP, không phụ thuộc gì: bên nhúng (vd repo ubnd,
+ * trang `trungtamdieuhanh.xanuicam.vn/bang/dat-dai`) CHÉP NGUYÊN tệp này vào mã của mình - KHÔNG tải script từ 3d.xanuicam.vn (khỏi
+ * nới `script-src`). Nguồn gốc: repo `xanuicam/ban-do-3d`, `sdk/ban-do-xa.ts`; đổi phá vỡ = giao thức v2 + tệp mới.
+ *
+ *   const bd = taoBanDoXa(iframe);                 // iframe.src = 'https://3d.xanuicam.vn/nhung?che-do=3d'
+ *   const tt = await bd.sanSang;                   // { dsAp, trangThaiRanh: 'TAM' | 'DA_DUYET', ... }
+ *   bd.toMau({ 'Ấp An Hòa': 120, 'An Thạnh': 80 }, { mau: ['#fde7e1', '#b9381c'], tieuDe: 'Đã làm sạch', donVi: 'thửa' });
+ *   bd.bayToiAp('an-hoa'); bd.chonAp('an-hoa');
+ *   const bo = bd.on('chonAp', (e) => locBang(e.ma));   // bo() để gỡ
+ *   bd.huy();                                      // khi gỡ thành phần
+ *
+ * Tên ấp: nhận MỌI cách viết ("Ấp An Hòa", "AN HOÀ", "an hoa", số thứ tự 1..7) - khung bản đồ tự chuẩn hóa về mã `an-hoa`...
+ * Chỉ nhận tin từ `goc` (mặc định https://3d.xanuicam.vn) và đúng cửa sổ của iframe.
+ */
+export type MaAp = 'an-hoa' | 'an-thanh' | 'an-loi' | 'thien-tue' | 'vo-dau' | 'tan-thanh' | 'tan-dinh';
+export const DANH_MUC_AP: ReadonlyArray<{ ma: MaAp; ten: string; so: number }> = [
+  { ma: 'an-hoa', ten: 'An Hòa', so: 1 }, { ma: 'an-thanh', ten: 'An Thạnh', so: 2 }, { ma: 'an-loi', ten: 'An Lợi', so: 3 },
+  { ma: 'thien-tue', ten: 'Thiên Tuế', so: 4 }, { ma: 'vo-dau', ten: 'Vồ Đầu', so: 5 }, { ma: 'tan-thanh', ten: 'Tân Thành', so: 6 },
+  { ma: 'tan-dinh', ten: 'Tân Định', so: 7 },
+];
+const boDau = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+/** Cùng luật với khung bản đồ: tên / số / mã ấp -> mã chuẩn, không nhận ra (vd "Toàn xã") -> null. */
+export const maAp = (x: unknown): MaAp | null => {
+  if (typeof x === 'number') return DANH_MUC_AP.find((a) => a.so === x)?.ma ?? null;
+  if (typeof x !== 'string') return null;
+  const s = boDau(x).replace(/^ap\s+/, '').replace(/[-_]/g, ' ').trim();
+  if (/^\d+$/.test(s)) return DANH_MUC_AP.find((a) => a.so === Number(s))?.ma ?? null;
+  return DANH_MUC_AP.find((a) => boDau(a.ten) === s)?.ma ?? null;
+};
+
+export type CheDo = '2d' | '3d';
+export type LopNhung = 'ranh-ap' | 'nhan-ap' | 'ranh-xa' | 'duong' | 'nha';
+export interface ThangMau { mau: string[]; tu?: number; den?: number; donVi?: string; tieuDe?: string }
+export interface TrangThaiSanSang { phienBanGiaoThuc: number; trangThaiRanh: 'TAM' | 'DA_DUYET' | string; ngayRanh: string; dsAp: Array<{ ma: MaAp; ten: string; so: number; dienTichHa: number }> }
+export interface SuKienBanDo {
+  sanSang: TrangThaiSanSang;
+  chonAp: { ma: MaAp | null; ten: string | null };
+  reChuot: { ma: MaAp | null };
+  cheDo: { cheDo: CheDo };
+  loi: { ma: string; chu: string };
+}
+
+export const KENH = 'ban-do-xa';
+export const PHIEN_BAN = 1;
+export const GOC_MAC_DINH = 'https://3d.xanuicam.vn';
+
+/** URL trang nhúng với cấu hình ban đầu (giống tham số trang `/nhung`). */
+export const urlNhung = (c: { goc?: string; cheDo?: CheDo; ap?: string; lop?: LopNhung[]; nen?: 'sang' | 'toi'; nut?: boolean; cuonTuDo?: boolean } = {}): string => {
+  const q = new URLSearchParams();
+  if (c.cheDo === '2d') q.set('che-do', '2d');
+  const ma = c.ap ? maAp(c.ap) : null; if (ma) q.set('ap', ma);
+  if (c.lop) q.set('lop', c.lop.join(','));
+  if (c.nen === 'toi') q.set('nen', 'toi');
+  if (c.nut === false) q.set('nut', '0');
+  if (c.cuonTuDo) q.set('cuon', 'tu-do');
+  const s = q.toString();
+  return `${c.goc ?? GOC_MAC_DINH}/nhung${s ? `?${s}` : ''}`;
+};
+
+export interface BanDoXa {
+  sanSang: Promise<TrangThaiSanSang>;
+  datCheDo: (cd: CheDo) => Promise<void>;
+  bayToiAp: (ap: string | number | null) => Promise<void>;
+  chonAp: (ap: string | number | null) => Promise<void>;
+  /** `giaTri`: khóa là tên / mã ấp bất kỳ; dòng không phải ấp (Toàn xã) tự bị bỏ. */
+  toMau: (giaTri: Record<string, number>, thang?: Partial<ThangMau>) => Promise<void>;
+  xoaMau: () => Promise<void>;
+  datLop: (lop: Partial<Record<LopNhung, boolean>>) => Promise<void>;
+  xemToanXa: () => Promise<void>;
+  /** Ảnh PNG (data URL) của khung nhìn hiện tại - để in / đính vào báo cáo. */
+  chupAnh: () => Promise<string>;
+  on: <K extends keyof SuKienBanDo>(su: K, f: (e: SuKienBanDo[K]) => void) => () => void;
+  huy: () => void;
+}
+
+export const taoBanDoXa = (iframe: HTMLIFrameElement, goc = GOC_MAC_DINH, hetGioMs = 15000): BanDoXa => {
+  let id = 0;
+  const cho = new Map<number, { xong: (v: unknown) => void; hong: (e: Error) => void; hen: number }>();
+  const ngheTheo = new Map<string, Set<(e: never) => void>>();
+  let daSan: TrangThaiSanSang | null = null;
+  let mo: (t: TrangThaiSanSang) => void = () => {};
+  const sanSang = new Promise<TrangThaiSanSang>((x) => { mo = x; });
+
+  const gui = (lenh: string, them: Record<string, unknown> = {}): Promise<unknown> => sanSang.then(() => new Promise((xong, hong) => {
+    id += 1;
+    const so = id;
+    const hen = window.setTimeout(() => { cho.delete(so); hong(new Error(`Bản đồ không trả lời lệnh ${lenh}.`)); }, hetGioMs);
+    cho.set(so, { xong, hong, hen });
+    iframe.contentWindow?.postMessage({ kenh: KENH, v: PHIEN_BAN, id: so, lenh, ...them }, goc);
+  }));
+  const nghe = (e: MessageEvent) => {
+    if (e.origin !== goc || e.source !== iframe.contentWindow) return;
+    const d = e.data as { kenh?: string; v?: number; su?: string; id?: number; ok?: boolean; duLieu?: string; loi?: string } & Record<string, unknown>;
+    if (!d || d.kenh !== KENH || d.v !== PHIEN_BAN || typeof d.su !== 'string') return;
+    if (d.su === 'traLoi' && typeof d.id === 'number') {
+      const c = cho.get(d.id); if (!c) return;
+      cho.delete(d.id); clearTimeout(c.hen);
+      if (d.ok) c.xong(d.duLieu); else c.hong(new Error(d.loi ?? 'Lỗi bản đồ.'));
+      return;
+    }
+    const { kenh: _k, v: _v, su, ...thanTin } = d;
+    if (su === 'sanSang') {
+      // Khung trả `sanSang` cho mỗi lần `chao` còn trên đường bay - chỉ báo lại khi nội dung đổi (khung nạp lại, ranh mới công bố).
+      if (daSan && JSON.stringify(daSan) === JSON.stringify(thanTin)) return;
+      daSan = thanTin as unknown as TrangThaiSanSang; mo(daSan);
+    }
+    for (const f of ngheTheo.get(su) ?? []) f(thanTin as never);
+  };
+  window.addEventListener('message', nghe);
+  // Khung có thể đã sẵn sàng TRƯỚC khi SDK nghe -> hỏi lại khi iframe nạp xong (và ngay bây giờ).
+  const chao = () => { if (!daSan) iframe.contentWindow?.postMessage({ kenh: KENH, v: PHIEN_BAN, lenh: 'chao' }, goc); };
+  iframe.addEventListener('load', chao);
+  const henChao = window.setInterval(() => { if (daSan) clearInterval(henChao); else chao(); }, 1500);
+
+  const chuanAp = (ap: string | number | null) => (ap === null ? null : maAp(ap));
+  return {
+    sanSang,
+    datCheDo: async (cheDo) => { await gui('datCheDo', { cheDo }); },
+    bayToiAp: async (ap) => { await gui('bayToiAp', { ma: chuanAp(ap) }); },
+    chonAp: async (ap) => { await gui('chonAp', { ma: chuanAp(ap) }); },
+    toMau: async (giaTri, thang = {}) => { await gui('toMau', { giaTri, thang: { mau: ['#fde7e1', '#b9381c'], ...thang } }); },
+    xoaMau: async () => { await gui('xoaMau'); },
+    datLop: async (lop) => { await gui('datLop', { lop }); },
+    xemToanXa: async () => { await gui('xemToanXa'); },
+    chupAnh: async () => String(await gui('chupAnh')),
+    on: (su, f) => { const s = ngheTheo.get(su) ?? new Set(); s.add(f as never); ngheTheo.set(su, s); if (su === 'sanSang' && daSan) (f as (e: TrangThaiSanSang) => void)(daSan); return () => { s.delete(f as never); }; },
+    huy: () => {
+      window.removeEventListener('message', nghe); iframe.removeEventListener('load', chao); clearInterval(henChao);
+      for (const c of cho.values()) { clearTimeout(c.hen); c.hong(new Error('Đã gỡ bản đồ.')); }
+      cho.clear(); ngheTheo.clear();
+    },
+  };
+};
