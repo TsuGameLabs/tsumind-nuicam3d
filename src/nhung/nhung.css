@@ -1,0 +1,45 @@
+/* Trang nhung /nhung (ke hoach M) - mot khung ban do chiem tron iframe. Chu / nut co do tuong phan >= 4.5:1 tren nen anh ve tinh. */
+:root {
+  --nen: #0f172a; --chu: #f8fafc; --chu-mo: #cbd5e1; --the: rgba(15, 23, 42, 0.86); --vien: rgba(148, 163, 184, 0.45); --nhan: #fde68a;
+  color-scheme: dark;
+}
+:root[data-nen="sang"] { --the: rgba(255, 255, 255, 0.94); --chu: #0f172a; --chu-mo: #334155; --vien: rgba(15, 23, 42, 0.18); color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--nen); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.khung { position: relative; width: 100%; height: 100%; overflow: hidden; outline: none; }
+.khung:focus-visible { box-shadow: inset 0 0 0 3px #38bdf8; }
+.khung > canvas.ve { display: block; width: 100%; height: 100%; }
+.lop-nhan { position: absolute; inset: 0; pointer-events: none; }
+.nhan-ap {
+  position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; display: flex; flex-direction: column; align-items: center;
+  padding: 2px 8px; border: 0; border-radius: 6px; background: rgba(15, 23, 42, 0.62); color: #fff; font: 600 13px/1.25 inherit;
+  text-shadow: 0 1px 2px #000; white-space: nowrap; will-change: transform;
+}
+.nhan-ap[hidden] { display: none; }
+.nhan-ap:hover, .nhan-ap:focus-visible { background: rgba(15, 23, 42, 0.85); outline: 2px solid #38bdf8; }
+.nhan-ap.chon { background: #facc15; color: #111827; text-shadow: none; }
+.nhan-ap-phu { font-weight: 500; font-size: 12px; opacity: 0.92; }
+.dau-tam {
+  position: absolute; left: 50%; top: 10px; transform: translateX(-50%); max-width: calc(100% - 120px); padding: 6px 12px; border-radius: 8px;
+  background: rgba(146, 64, 14, 0.92); color: #fff7ed; font-size: 12.5px; text-align: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.nut-nhom { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.nut-nhom[hidden] { display: none; }
+.nut-nhom button, .nut-thoi {
+  min-width: 38px; height: 38px; padding: 0 8px; border: 1px solid var(--vien); border-radius: 8px; background: var(--the); color: var(--chu);
+  font: 600 15px/1 inherit; cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); display: grid; place-items: center;
+}
+.nut-nhom button:hover, .nut-thoi:hover { filter: brightness(1.15); }
+.nut-nhom button:focus-visible, .nut-thoi:focus-visible { outline: 2px solid #38bdf8; outline-offset: 1px; }
+.nut-thoi { position: absolute; left: 10px; top: 10px; font-size: 13px; }
+.chu-giai { position: absolute; left: 10px; bottom: 30px; width: min(260px, calc(100% - 20px)); padding: 8px 10px; border-radius: 8px; background: var(--the); color: var(--chu); border: 1px solid var(--vien); }
+.chu-giai-tieu-de { font-weight: 600; margin-bottom: 6px; }
+.chu-giai-thanh { height: 10px; border-radius: 4px; }
+.chu-giai-so { display: flex; justify-content: space-between; margin-top: 4px; font-size: 12px; color: var(--chu-mo); font-variant-numeric: tabular-nums; }
+.goi-y { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 8px 14px; border-radius: 8px; background: rgba(15, 23, 42, 0.9); color: #fff; text-align: center; pointer-events: none; }
+.o-thong-tin { position: absolute; left: 0; top: 0; padding: 4px 8px; border-radius: 6px; background: rgba(15, 23, 42, 0.92); color: #fff; font-size: 13px; pointer-events: none; white-space: nowrap; }
+.tai { position: absolute; inset: 0; display: grid; place-items: center; background: var(--nen); color: #e2e8f0; }
+.tai[hidden], .goi-y[hidden], .o-thong-tin[hidden], .chu-giai[hidden], .dau-tam[hidden], .nut-thoi[hidden] { display: none; }
+.ghi-cong { position: absolute; right: 4px; bottom: 2px; padding: 1px 6px; border-radius: 4px; background: rgba(15, 23, 42, 0.55); color: #e2e8f0; font-size: 10.5px; pointer-events: none; }
+@media (max-width: 480px) { .dau-tam { top: auto; bottom: 22px; max-width: calc(100% - 20px); } .chu-giai { bottom: 70px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

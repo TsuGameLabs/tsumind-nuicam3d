@@ -68,7 +68,7 @@ export const taoBaoLoi = (e: unknown, ctx: { giaiDoan: GiaiDoan; ban: string; ua
 };
 
 /**
- * Khóa gom: cùng thông điệp (bỏ số - toạ độ / chỉ số khác nhau vẫn là một lỗi) + dòng ngăn xếp đầu + bản + giai đoạn. Worker băm
+ * Khóa gom: cùng thông điệp (bỏ số - tọa độ / chỉ số khác nhau vẫn là một lỗi) + dòng ngăn xếp đầu + bản + giai đoạn. Worker băm
  * SHA-256 chuỗi này làm khóa chính; cùng khóa chỉ tăng bộ đếm.
  */
 export const chuoiKhoaLoi = (b: Pick<BaoLoi, 'thongDiep' | 'nganXep' | 'ban' | 'giaiDoan'>): string =>

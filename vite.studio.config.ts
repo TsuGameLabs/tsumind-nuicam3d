@@ -5,7 +5,7 @@ import goc from './vite.config';
 
 /**
  * BẢN BUILD CỦA STUDIO (đợt 4, Phase C3) -> `dist-studio/`, Pages project `ubnd-3d-studio` (đứng sau Cloudflare Access).
- * Ba trang: `quan-tri.html` (nội dung, chuyển giao, giám sát, người dùng - phục vụ ở `/`), `studio.html` (World Editor),
+ * Các trang: `ranh-gioi.html` (Ranh giới 7 ấp + chia sẻ bản đồ - kế hoạch M), `quan-tri.html` (nội dung, chuyển giao, giám sát, người dùng - phục vụ ở `/`), `studio.html` (World Editor),
  * `tham-quan.html` (trò chơi, để "Chơi thử" bản nháp cùng origin). Mã studio KHÔNG BAO GIỜ vào bản build của trò chơi (`dist/`).
  *   npm run build:studio   rồi   cd studio-pages && npx wrangler pages deploy ../dist-studio --project-name ubnd-3d-studio --branch main
  */
@@ -31,6 +31,6 @@ export default defineConfig({
     outDir: ra,
     emptyOutDir: true,
     sourcemap: false,
-    rollupOptions: { input: { 'quan-tri': resolve(__dirname, 'quan-tri.html'), studio: resolve(__dirname, 'studio.html'), 'tham-quan': resolve(__dirname, 'tham-quan.html') } },
+    rollupOptions: { input: { 'quan-tri': resolve(__dirname, 'quan-tri.html'), studio: resolve(__dirname, 'studio.html'), 'ranh-gioi': resolve(__dirname, 'ranh-gioi.html'), 'tham-quan': resolve(__dirname, 'tham-quan.html') } },
   },
 });

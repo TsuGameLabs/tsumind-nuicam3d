@@ -44,7 +44,8 @@ describe('trình sửa', () => {
     expect(docNhap(kho)).toEqual([]);
   });
   it('studio KHÔNG vào bản phát hành của trò chơi (từ C3 build riêng bằng vite.studio.config.ts); game đọc nháp bằng đúng khóa', () => {
-    expect(readFileSync('vite.config.ts', 'utf8')).toMatch(/input: \{ index: resolve\(__dirname, 'index\.html'\), 'tham-quan': resolve\(__dirname, 'tham-quan\.html'\) \}/);
+    // Kế hoạch M (20/10/2026) thêm lối vào `nhung` (trang nhúng công khai) - vẫn KHÔNG có studio / quan-tri / ranh-gioi.
+    expect(readFileSync('vite.config.ts', 'utf8')).toMatch(/input: \{ index: resolve\(__dirname, 'index\.html'\), 'tham-quan': resolve\(__dirname, 'tham-quan\.html'\), nhung: resolve\(__dirname, 'nhung\.html'\) \}/);
     expect(readFileSync('src/main.ts', 'utf8')).toContain(`getItem('${KHOA_NHAP}')`);
   });
 });

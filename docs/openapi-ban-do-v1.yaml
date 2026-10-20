@@ -1,0 +1,87 @@
+openapi: 3.0.3
+info:
+  title: API bản đồ xã Núi Cấm - v1 (công khai, chỉ đọc)
+  version: 1.0.0
+  description: |
+    Kế hoạch M (20/10/2026). Dữ liệu ranh giới 7 ấp + ranh xã cho các web CÙNG HỆ THỐNG của UBND xã (hiện: trungtamdieuhanh.xanuicam.vn).
+    Phục vụ qua Pages Function của 3d.xanuicam.vn -> Worker `ban-do-3d-api` (D1). Chỉ GET / OPTIONS.
+
+    - `trangThai` LUÔN đi kèm (FeatureCollection.properties và từng Feature): `TAM` = chưa được UBND xã duyệt (bên dùng PHẢI ghi rõ
+      "ranh giới tạm, chỉ để tham khảo"), `DA_DUYET` = đã duyệt (kèm căn cứ trong `ghiChu`).
+    - Chưa công bố bản nào ở studio -> trả bản TẠM dựng từ OpenStreetMap (ODbL) trong gói (`x-nguon: goi`); có -> `x-nguon: d1`.
+    - CORS chỉ cho nguồn trong `NGUON_NHUNG` (`src/loi/nhung.ts`); nguồn khác vẫn đọc được bằng máy chủ (dữ liệu không bí mật), trình
+      duyệt thì không.
+    - ETag = mã băm bản đang phục vụ + hệ tọa độ; gửi `If-None-Match` để nhận 304. Bộ đệm: `max-age=60, s-maxage=120`.
+    - Đổi phá vỡ (bỏ / đổi tên thuộc tính, đổi đơn vị) = `/api/ban-do/v2`, v1 giữ nguyên.
+servers:
+  - url: https://3d.xanuicam.vn
+paths:
+  /api/ban-do/v1/ap:
+    get:
+      summary: Ranh giới 7 ấp (GeoJSON RFC 7946)
+      parameters:
+        - name: crs
+          in: query
+          required: false
+          schema: { type: string, enum: [vn2000] }
+          description: Bỏ trống = WGS84 (kinh độ, vĩ độ; 7 chữ số thập phân). `vn2000` = VN-2000 / An Giang 104°45', TM-3, k0 0,9999 (mét, 2 chữ số).
+      responses:
+        '200':
+          description: FeatureCollection
+          headers:
+            ETag: { schema: { type: string } }
+            x-nguon: { schema: { type: string, enum: [d1, goi] } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FeatureCollectionAp' }
+        '304': { description: Không đổi (If-None-Match khớp) }
+  /api/ban-do/v1/ap/canh:
+    get:
+      summary: Ranh giới 7 ấp ở tọa độ CẢNH (mét, X đông, Z nam, gốc UTM 48N của lưới địa hình) - cho trang nhúng / studio
+      responses:
+        '200':
+          description: '{ status, data: { bam, ban: BanRanhAp } } - lược đồ `BanRanhAp` ở src/loi/ranh-ap.ts'
+  /api/ban-do/v1/xa:
+    get:
+      summary: Ranh giới xã (TẠM - OpenStreetMap relation 14719015), GeoJSON WGS84
+      responses:
+        '200': { description: FeatureCollection một Feature }
+components:
+  schemas:
+    FeatureCollectionAp:
+      type: object
+      required: [type, properties, features]
+      properties:
+        type: { type: string, enum: [FeatureCollection] }
+        properties:
+          type: object
+          properties:
+            trangThai: { type: string, enum: [TAM, DA_DUYET] }
+            ghiChu: { type: string }
+            nguon: { type: string }
+            giayPhep: { type: string }
+            ngay: { type: string, description: 'YYYY-MM-DD' }
+            phienBan: { type: string, description: 'Mã băm (16 ký tự) hoặc "goi-osm"' }
+            crs: { type: object }
+        features:
+          type: array
+          items:
+            type: object
+            properties:
+              type: { type: string, enum: [Feature] }
+              id: { $ref: '#/components/schemas/MaAp' }
+              properties:
+                type: object
+                properties:
+                  ma: { $ref: '#/components/schemas/MaAp' }
+                  ten: { type: string, example: 'An Hòa' }
+                  tenDayDu: { type: string, example: 'Ấp An Hòa' }
+                  so: { type: integer, minimum: 1, maximum: 7, description: 'Thứ tự - khớp ap_so_lieu.thu_tu của ubnd' }
+                  dienTichHa: { type: number }
+                  trangThai: { type: string, enum: [TAM, DA_DUYET] }
+              geometry:
+                type: object
+                description: Polygon hoặc MultiPolygon; vòng ngoài ngược chiều kim đồng hồ, vòng khép kín.
+    MaAp:
+      type: string
+      enum: [an-hoa, an-thanh, an-loi, thien-tue, vo-dau, tan-thanh, tan-dinh]

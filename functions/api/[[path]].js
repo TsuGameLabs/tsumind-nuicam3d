@@ -13,6 +13,7 @@
  * Đợt 4 D1 thêm ĐÚNG MỘT tuyến nữa: GET /api/the-gioi (gói thế giới, chỉ từ Worker riêng).
  * Đợt 9 Q8 thêm GET /api/tep/logo/<sha256>.<png|jpg|webp> (logo cơ quan, R2 qua Worker).
  * Đợt 9 Q12 thêm GET /api/tep/mo-hinh/<sha256>.glb, /api/tep/anh/<sha256>.<png|webp>, /api/tai-nguyen (thư viện tài nguyên).
+ * 20/10/2026 (kế hoạch M) thêm GET /api/ban-do/v1/ap, /api/ban-do/v1/ap/canh, /api/ban-do/v1/xa (bản đồ chia sẻ, chỉ đọc).
  * 20/10/2026 thêm POST /api/bao-loi (báo lỗi trò chơi, không dữ liệu cá nhân) vào nhóm danh tính bên dưới.
  * Đợt 4 E1 thêm nhóm tuyến danh tính (`TUYEN_DANH_TINH`) - chỉ tới Worker riêng của trò chơi, không bao giờ tới máy chủ UBND.
  *
@@ -21,6 +22,8 @@
  */
 const JSON_CT = { 'content-type': 'application/json; charset=utf-8' };
 // E2 thêm điểm / cửa hàng / gói nội dung - cùng cách chuyển (cookie thiết bị).
+// Kế hoạch M: API bản đồ công khai v1 (ranh 7 ấp, ranh xã) - đọc, cho trang nhúng /nhung và web khác trong NGUON_NHUNG.
+const TUYEN_BAN_DO = new Set(['ban-do/v1/ap', 'ban-do/v1/ap/canh', 'ban-do/v1/xa']);
 const TUYEN_DANH_TINH = new Set(['toi', 'thiet-bi', 'dang-nhap/google', 'dang-nhap/google/ve', 'dang-xuat', 'su-kien', 'diem', 'xep-hang', 'cua-hang', 'mua', 'noi-dung', 'tin-hieu', 've-phong', 'to-cao', 'khang-nghi', 'bao-sai', 'bao-loi']);
 
 /** Worker trả `x-nguon: d1` mới coi là có dữ liệu; báo trống / lỗi / chưa có binding -> null (503 cho trang). */
@@ -64,6 +67,18 @@ export async function onRequest({ request, params, env }) {
     } catch {
       return new Response(JSON.stringify({ message: 'Chưa có gói thế giới.' }), { status: 404, headers: JSON_CT });
     }
+  }
+  // Kế hoạch M (20/10/2026): API bản đồ công khai v1 - ĐÚNG ba đường, chỉ GET / OPTIONS; tham số duy nhất `crs=vn2000`. Chuyển Origin
+  // (Worker trả CORS chỉ cho nguồn trong danh sách) + If-None-Match (304); trả lại đúng các header CORS / ETag của Worker.
+  if ((request.method === 'GET' || request.method === 'OPTIONS') && TUYEN_BAN_DO.has(duong)) {
+    if (!env?.API) return new Response(JSON.stringify({ message: 'Máy chủ bản đồ chưa sẵn sàng.' }), { status: 503, headers: JSON_CT });
+    const h = new Headers({ accept: 'application/json' });
+    for (const k of ['origin', 'if-none-match']) { const v = request.headers.get(k); if (v) h.set(k, v); }
+    const crs = duong === 'ban-do/v1/ap' && new URL(request.url).searchParams.get('crs') === 'vn2000' ? '?crs=vn2000' : '';
+    const tl = await env.API.fetch(new Request(`https://api.noi-bo/api/${duong}${crs}`, { method: request.method, headers: h }));
+    const ra = new Headers({ 'x-content-type-options': 'nosniff' });
+    for (const k of ['content-type', 'cache-control', 'etag', 'vary', 'x-nguon', 'access-control-allow-origin', 'access-control-allow-methods', 'access-control-max-age']) { const v = tl.headers.get(k); if (v) ra.set(k, v); }
+    return new Response(tl.body, { status: tl.status, headers: ra });
   }
   // Đợt 9 Q12: danh mục tài nguyên người dùng nhập (chỉ GET, không tham số).
   if (request.method === 'GET' && duong === 'tai-nguyen') {

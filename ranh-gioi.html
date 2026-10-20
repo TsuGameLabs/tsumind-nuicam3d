@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Ranh giới ấp - Studio Núi Cấm 3D</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/studio/studio.css" />
+    <link rel="stylesheet" href="/src/studio/ranh-gioi.css" />
+  </head>
+  <!-- Ke hoach M (20/10/2026): trang RANH GIOI 7 AP cua studio - ve / sua tren 2D va 3D, kiem ho / chong, luu ban, gui duyet, duyet,
+       cong bo TAM, nhap / xuat GeoJSON (WGS84, VN-2000), va CHIA SE ban do (ma nhung + xem truoc). Ma: src/studio/ranh-gioi.ts. -->
+  <body>
+    <header class="tren">
+      <div class="tren-trai">
+        <a class="nut ve-quan-tri" href="/" title="Về trang quản trị">&larr; Quản trị</a>
+        <a class="nut" href="/studio.html" title="Mở World Editor">World Editor</a>
+        <strong class="ten-app">Ranh giới ấp</strong>
+      </div>
+      <div class="cong-cu" role="toolbar" aria-label="Công cụ ranh giới" id="cong-cu">
+        <button type="button" data-cc="chon" title="Chọn ấp (V)">Chọn</button>
+        <button type="button" data-cc="dinh" title="Sửa đỉnh: kéo đỉnh (đỉnh chung dời ở mọi ấp), bấm đúp cạnh để thêm đỉnh, Delete để xóa (E)">Sửa đỉnh</button>
+        <button type="button" data-cc="gan" title="Gán vùng: vẽ đa giác, phần đất bên trong chuyển sang ấp đang chọn (A)">Gán vùng</button>
+      </div>
+      <div class="tren-phai">
+        <button type="button" id="hoan-tac" title="Hoàn tác (Ctrl+Z)">Hoàn tác</button>
+        <button type="button" id="lam-lai" title="Làm lại (Ctrl+Shift+Z)">Làm lại</button>
+        <button type="button" id="nut-chia-se" title="Chia sẻ bản đồ cho web khác (mã nhúng, API)">Chia sẻ</button>
+        <button type="button" id="nut-luu" class="chinh" title="Lưu thành bản mới trên máy chủ (Ctrl+S)">Lưu bản</button>
+      </div>
+    </header>
+    <div class="than">
+      <aside id="trai" aria-label="Bảng ranh giới">
+        <section id="o-cong-bo" class="o" aria-live="polite"></section>
+        <h2>7 ấp</h2>
+        <ul id="ds-ap" class="ds ds-ap" aria-label="Danh sách ấp"></ul>
+        <h3>Vấn đề <span id="dem-van-de" class="dem"></span></h3>
+        <ul id="ds-van-de" class="ds ds-van-de" aria-live="polite"></ul>
+        <h3>Phiên bản trên máy chủ</h3>
+        <div id="ds-phien-ban"></div>
+        <h3>Nhập / Xuất</h3>
+        <div class="o">
+          <label>Hệ tọa độ tệp nhập
+            <select id="crs-nhap">
+              <option value="tu-dong">Tự nhận (WGS84 hoặc theo tệp)</option>
+              <option value="wgs84">WGS84 (kinh / vĩ độ)</option>
+              <option value="vn2000">VN-2000 An Giang 104°45'</option>
+              <option value="utm48">UTM 48N (WGS84)</option>
+            </select>
+          </label>
+          <div class="hang">
+            <label class="nut">Nhập GeoJSON<input id="tep-nhap" type="file" accept=".geojson,.json,application/geo+json,application/json" hidden /></label>
+          </div>
+          <div class="hang">
+            <button type="button" id="xuat-wgs">GeoJSON WGS84</button>
+            <button type="button" id="xuat-vn">GeoJSON VN-2000</button>
+            <button type="button" id="xuat-noi-bo">Bản nội bộ (.json)</button>
+          </div>
+          <p id="bao-nhap" class="tam" role="status"></p>
+        </div>
+      </aside>
+      <main id="khung" aria-label="Bản đồ ranh giới ấp">
+        <div id="nhan" class="lop-nhan"></div>
+        <div id="goi-y" class="goi-y" hidden></div>
+        <div class="dai-nut" role="toolbar" aria-label="Điều khiển bản đồ">
+          <button type="button" id="phong-to" title="Phóng to (+)">+</button>
+          <button type="button" id="thu-nho" title="Thu nhỏ (-)">&minus;</button>
+          <button type="button" id="la-ban" title="Xoay về hướng Bắc (N)">B</button>
+          <button type="button" id="che-do-nhin" title="Đổi 2D / 3D (D)">2D</button>
+          <button type="button" id="nen-xam" title="Nền xám / ảnh vệ tinh">Nền xám</button>
+          <button type="button" id="toan-xa" title="Xem toàn xã (Home)">Toàn xã</button>
+        </div>
+        <div class="day-duoi">
+          <span id="toa-do"></span>
+          <span id="trang-thai" role="status"></span>
+        </div>
+      </main>
+      <aside id="phai" aria-label="Chia sẻ bản đồ" hidden>
+        <div class="phai-dau"><h2>Chia sẻ bản đồ</h2><button type="button" id="phai-dong" title="Đóng (Esc)">&times;</button></div>
+        <div id="phai-than"></div>
+      </aside>
+    </div>
+    <dialog id="hop-nhap-chu">
+      <form method="dialog" id="form-nhap-chu">
+        <h2 id="hnc-tieu-de"></h2>
+        <p id="hnc-mo-ta" class="tam"></p>
+        <label><span id="hnc-nhan"></span> <textarea id="hnc-o" rows="3" maxlength="300"></textarea></label>
+        <p id="hnc-loi" class="loi" role="alert"></p>
+        <div class="hang cuoi">
+          <button type="button" id="hnc-huy">Hủy</button>
+          <button type="submit" class="chinh" id="hnc-dong-y">Đồng ý</button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="/src/studio/ranh-gioi.ts"></script>
+  </body>
+</html>

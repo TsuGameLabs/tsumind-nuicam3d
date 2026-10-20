@@ -45,6 +45,7 @@ export default defineConfig({
     sourcemap: false,
     // Studio KHÔNG vào bản phát hành của trò chơi: nó có cấu hình build riêng `vite.studio.config.ts` -> `dist-studio/` (Pages project
     // `ubnd-3d-studio` sau Cloudflare Access - đợt 4 C3). Máy dev vẫn mở được http://localhost:3010/studio.html và /quan-tri.html.
-    rollupOptions: { input: { index: resolve(__dirname, 'index.html'), 'tham-quan': resolve(__dirname, 'tham-quan.html') } },
+    // Kế hoạch M (20/10/2026): trang NHÚNG `/nhung` - bản đồ địa hình theo 7 ấp cho web cùng hệ thống (iframe).
+    rollupOptions: { input: { index: resolve(__dirname, 'index.html'), 'tham-quan': resolve(__dirname, 'tham-quan.html'), nhung: resolve(__dirname, 'nhung.html') } },
   },
 });

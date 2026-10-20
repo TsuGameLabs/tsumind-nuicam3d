@@ -4,6 +4,11 @@
  *   kéo trái = dời · kéo phải (hoặc Ctrl + kéo trái) = xoay / nghiêng · cuộn = phóng THEO CON TRỎ · hai ngón = dời + phóng.
  * Ba chế độ: 2D (nhìn thẳng xuống như ảnh vệ tinh), 3D (nghiêng), Mặt đất (đứng ở độ cao mắt người, kéo để nhìn quanh, W/A/S/D đi -
  * thay cho ảnh đường phố kiểu Mapillary trong video tham khảo: xã chưa có ảnh 360 độ, nhưng có chính mô hình 3D).
+ *
+ * Kế hoạch M (20/10/2026): chuyển từ `src/studio/` sang `src/ban-do/` - DÙNG CHUNG cho World Editor, trang Ranh giới ấp và trang NHÚNG
+ * (`/nhung`), để kéo / chạm ở web nhúng giống hệt studio. Thêm "cử chỉ hợp tác" (`hopTac`) cho bản nhúng: trang chủ cuộn được qua bản
+ * đồ - con lăn chỉ phóng khi giữ Ctrl / ⌘ hoặc sau khi bấm vào bản đồ (tới khi chuột rời khung); trên màn cảm ứng chạm một lần để bật
+ * điều khiển (rồi một ngón dời, hai ngón phóng / xoay như studio), `datKichHoat(false)` trả lại cuộn trang.
  */
 import * as THREE from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
@@ -26,11 +31,22 @@ export interface KhungNhin {
   coGian: () => void;
   /** Gọi mỗi khung: hoạt ảnh bay + đi bộ chế độ mặt đất. */
   buoc: (dt: number) => void;
+  /** Cử chỉ hợp tác: đang nhận con lăn / chạm chưa. Không bật `hopTac` thì luôn true. */
+  kichHoat: () => boolean;
+  datKichHoat: (b: boolean) => void;
+}
+
+export interface TuyChonKhungNhin {
+  hopTac?: boolean;
+  /** Lời nhắc khi cử chỉ bị nhường cho trang chủ (cuộn không Ctrl, chạm khi chưa bật). */
+  nhac?: (chu: string) => void;
+  /** Báo khi trạng thái kích hoạt đổi (hiện / ẩn nút "thôi điều khiển"). */
+  doiKichHoat?: (b: boolean) => void;
 }
 
 const ELM_MAT = 1.7;
 
-export const taoKhungNhin = (khung: HTMLElement, cao: (x: number, z: number) => number, batDau: { x: number; z: number }): KhungNhin => {
+export const taoKhungNhin = (khung: HTMLElement, cao: (x: number, z: number) => number, batDau: { x: number; z: number }, tc: TuyChonKhungNhin = {}): KhungNhin => {
   const ve = new THREE.WebGLRenderer({ antialias: true });
   ve.setPixelRatio(Math.min(2, devicePixelRatio));
   ve.domElement.className = 've';
@@ -168,8 +184,44 @@ export const taoKhungNhin = (khung: HTMLElement, cao: (x: number, z: number) => 
     }
   };
 
+  // ---- Cử chỉ hợp tác (bản nhúng). Nghe ở pha BẮT trên khung cha: chặn trước khi tới canvas của MapControls; KHÔNG preventDefault
+  // nên trình duyệt cuộn trang chủ như thường.
+  let kich = !tc.hopTac;
+  const datKichHoat = (b: boolean) => {
+    if (!tc.hopTac || b === kich) return;
+    kich = b;
+    ve.domElement.style.touchAction = b ? 'none' : 'pan-x pan-y';
+    tc.doiKichHoat?.(b);
+  };
+  if (tc.hopTac) {
+    ve.domElement.style.touchAction = 'pan-x pan-y';
+    khung.addEventListener('wheel', (e) => {
+      if (kich || e.ctrlKey || e.metaKey) return;
+      e.stopPropagation();
+      tc.nhac?.('Giữ Ctrl (⌘ trên Mac) khi cuộn, hoặc bấm vào bản đồ trước, để phóng to / thu nhỏ.');
+    }, { capture: true });
+    let cham: { x: number; y: number; t: number } | null = null;
+    khung.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse') { datKichHoat(true); return; }
+      if (kich) return;
+      e.stopPropagation();
+      cham = { x: e.clientX, y: e.clientY, t: performance.now() };
+    }, { capture: true });
+    khung.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'mouse' || kich || !cham) return;
+      const go = Math.hypot(e.clientX - cham.x, e.clientY - cham.y) < 12 && performance.now() - cham.t < 500;
+      cham = null;
+      if (go) datKichHoat(true); else tc.nhac?.('Chạm một lần vào bản đồ để bật điều khiển (một ngón dời, hai ngón phóng / xoay).');
+    }, { capture: true });
+    khung.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' && !kich) e.stopPropagation(); }, { capture: true });
+    khung.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') datKichHoat(false); });
+    // Rời khung theo cách khác: bấm ra trang chủ (cửa sổ khung mất tiêu điểm) hoặc chuột ra khỏi tài liệu.
+    addEventListener('blur', () => datKichHoat(false));
+    document.addEventListener('mouseout', (e) => { if (!e.relatedTarget) datKichHoat(false); });
+  }
+
   apGioiHan();
-  return { ve, may, dk, cheDo: () => cheDo, datCheDo, bayToi, dich, phong, xoay, veBac, phuongVi: () => dk.getAzimuthalAngle(), coGian, buoc };
+  return { ve, may, dk, cheDo: () => cheDo, datCheDo, bayToi, dich, phong, xoay, veBac, phuongVi: () => dk.getAzimuthalAngle(), coGian, buoc, kichHoat: () => kich, datKichHoat };
 };
 
 /** Mét trên mỗi điểm ảnh ở tâm màn hình (cho thước tỉ lệ). */

@@ -1,0 +1,28 @@
+/* Trang Ranh gioi ap (ke hoach M) - bo sung cho studio.css. */
+.lop-nhan { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.nhan-ap {
+  position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; display: flex; flex-direction: column; align-items: center;
+  padding: 2px 8px; border: 0; border-radius: 6px; background: rgb(15 23 42 / 0.66); color: #fff; font: 600 13px/1.25 system-ui, sans-serif;
+  text-shadow: 0 1px 2px #000; white-space: nowrap; will-change: transform;
+}
+.nhan-ap[hidden], .nhan-ap-phu[hidden] { display: none; }
+.nhan-ap:hover, .nhan-ap:focus-visible { outline: 2px solid var(--nhan); }
+.nhan-ap.chon { background: #facc15; color: #111827; text-shadow: none; }
+.nhan-ap-phu { font-weight: 500; font-size: 12px; }
+#cong-cu button[aria-pressed="true"] { background: var(--nhan); border-color: var(--nhan); color: #fff; }
+.ds-ap .dong-ap { display: grid; grid-template-columns: 0.9rem 1fr auto; gap: 0.5rem; align-items: center; padding: 0.3rem 0.4rem; border-radius: 6px; cursor: pointer; }
+.ds-ap .dong-ap:hover, .ds-ap .dong-ap:focus-visible { background: var(--nen-3); outline: none; }
+.ds-ap .dong-ap.chon { background: rgb(250 204 21 / 0.18); box-shadow: inset 3px 0 0 #facc15; }
+.o-mau { width: 0.9rem; height: 0.9rem; border-radius: 3px; }
+.so-ap { color: var(--chu-phu); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.ds-van-de li { padding: 0.25rem 0.4rem; border-radius: 6px; font-size: 0.82rem; cursor: pointer; }
+.ds-van-de li:hover { background: var(--nen-3); }
+.van-de-loi { color: var(--do); } .van-de-canh-bao { color: var(--vang); }
+.ds-ban-ranh .dong-ban { padding: 0.4rem 0; border-bottom: 1px solid var(--vien); }
+#phai { width: 30rem; max-width: 92vw; }
+.khoi-ma pre { max-height: 14rem; overflow: auto; padding: 0.5rem; border-radius: 6px; background: var(--nen-2); font: 12px/1.45 ui-monospace, monospace; white-space: pre-wrap; word-break: break-all; }
+.khoi-ma .hang { justify-content: space-between; }
+.xem-truoc { width: 100%; height: 300px; border: 0; border-radius: 8px; background: #000; margin: 0.5rem 0; }
+.tich { display: inline-flex; align-items: center; gap: 0.2rem; font-size: 0.85rem; }
+/* Thắng `label input:not(...)...` của studio.css (độ ưu tiên 0,3,2). */
+label.nut > input[type="file"][hidden] { display: none; }
