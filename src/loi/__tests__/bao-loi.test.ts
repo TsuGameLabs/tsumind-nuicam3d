@@ -46,7 +46,7 @@ describe('dựng / kiểm báo cáo', () => {
     expect(taoBaoLoi(vong, { giaiDoan: 'chay', ban: 'b', ua: '', anToan: true }).thongDiep).toBe('[object Object]');
     expect(taoBaoLoi(null, { giaiDoan: 'chay', ban: 'b', ua: '', anToan: true }).thongDiep).toBe('null');
   });
-  it('kiểm thân: thiếu thông điệp / rác -> lỗi; trường lạ bị chuẩn hoá', () => {
+  it('kiểm thân: thiếu thông điệp / rác -> lỗi; trường lạ bị chuẩn hóa', () => {
     expect(docBaoLoi(null)).toBeTypeOf('string');
     expect(docBaoLoi({ thongDiep: '  ' })).toBeTypeOf('string');
     const b = docBaoLoi({ thongDiep: 'x'.repeat(900), giaiDoan: 'la', loai: 'la', ban: 'a/b<c>', anToan: 'co' }) as Exclude<ReturnType<typeof docBaoLoi>, string>;
