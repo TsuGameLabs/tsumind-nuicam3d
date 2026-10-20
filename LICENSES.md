@@ -32,6 +32,10 @@ Mọi thứ trong bản đồ 3D đều là dữ liệu MỞ hoặc do dự án 
 | gltf-transform (`tools/tai-nguyen` + bản STUDIO: nhập mô hình vào thư viện tài nguyên - đợt 9 Q12; không vào gói trò chơi) | MIT |
 | meshoptimizer - bộ mã hoá + rút gọn lưới (bản STUDIO, nhập mô hình - đợt 9 Q12) | MIT (c) Arseny Kapoulkine |
 | fflate (qua bộ nạp FBX của three.js, bản STUDIO) | MIT |
+| polygon-clipping (phép hợp / giao / trừ / đệm vùng, bản STUDIO - đợt 9 Q17) | MIT |
+| proj4 (đổi hệ tọa độ VN-2000 / UTM khi nhập GIS, bản STUDIO - đợt 9 Q19) | MIT |
+| rhino3dm (đọc tệp Rhino .3dm, WASM, bản STUDIO - đợt 9 Q19) | MIT (c) Robert McNeel & Associates |
+| geotiff (nhập heightmap GeoTIFF, bản STUDIO - đợt 9 Q14) | MIT |
 
 Bản phát hành bỏ chú thích giấy phép trong mã đã nén (đợt 4 Phase G1, `legalComments: 'none'`) - toàn văn ghi công nằm ở CHÍNH tệp này, được phát hành kèm tại `/LICENSES.md`.
 | Vite, TypeScript, Vitest (chỉ lúc dựng) | MIT / Apache-2.0 |

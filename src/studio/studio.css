@@ -170,3 +170,4 @@ svg.tiet-dien { width: 100%; height: auto; background: var(--nen-2); border-radi
 .nhan-doi.them { background: #14532d; } .nhan-doi.xoa { background: #7f1d1d; } .nhan-doi.sua { background: #1e3a8a; }
 pre.truoc-sau { white-space: pre-wrap; word-break: break-all; font-size: 0.72rem; max-height: 12rem; overflow: auto; background: var(--nen-2); padding: 0.4rem; border-radius: 6px; }
 .chi-so.ngoai-tuyen::after { content: ' · NGOẠI TUYẾN'; color: var(--vang); font-weight: 700; }
+body.an-giao-dien #trai, body.an-giao-dien #phai, body.an-giao-dien header.tren, body.an-giao-dien .day-duoi, body.an-giao-dien #ban-do-nho, body.an-giao-dien .dai-nut, body.an-giao-dien .goi-y { display: none !important; }
