@@ -24,7 +24,8 @@ const MAT: Partial<Record<Vung['kieu'], { mau: string; lech: number; nuoc?: bool
 /** Mặt phủ bám đất: các ô vuông nhỏ đặt theo độ cao từng góc (đất lưới 30 m - mặt lớn một tấm sẽ chìm / nổi). */
 const matPhu = (v: Vung, ng: NguCanhVung, mau: string, lech: number, nuoc = false): THREE.Mesh => {
   const buoc = Math.max(3, Math.sqrt(dienTich(v.vong) / 6000));
-  const diem = diemTrongVung(v.vong, buoc, v.id, 0, 6000);
+  // Đợt 9 Q17: bỏ các ô nằm trong LỖ của vùng.
+  const diem = diemTrongVung(v.vong, buoc, v.id, 0, 6000).filter(([x, z]) => !v.lo?.some((l) => trongDaGiac(x, z, l)));
   const vt = new Float32Array(diem.length * 18);
   const mauDinh = new Float32Array(diem.length * 18);
   const goc = new THREE.Color(mau);
@@ -76,7 +77,7 @@ const datMoHinh = async (nhom: THREE.Group, v: Vung, ng: NguCanhVung, ds: string
   let n = 0;
   for (const [x, z] of diemTrongVung(v.vong, buoc, v.id, 0.3, toiDa * 3)) {
     if (n >= toiDa) break;
-    if (tranh(x, z)) continue;
+    if (tranh(x, z) || v.lo?.some((l) => trongDaGiac(x, z, l))) continue;
     const g = await lay(ds[Math.floor(r() * ds.length)]);
     if (!g) continue;
     const o = g.scene.clone(true);

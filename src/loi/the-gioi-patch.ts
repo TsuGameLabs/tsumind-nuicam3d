@@ -13,6 +13,7 @@ import { laPhanCach, type PhanCach } from './dai-phan-cach';
 import { laDoanGach, laKieuGach, laVachKe, type DoanGach, type KieuGach, type VachKe } from './vach-gach';
 import { docCongTrinhTs, type CongTrinhTs } from './dung-cong-trinh';
 import { apLuoiNhap, apNetCo, giaiMaLuoi, sanNen, type Falloff, type KieuCo } from './co-dia-hinh';
+import type { ThamSoRai } from './rai';
 import { laKieuHt, THONG_SO_HT, type KieuHt } from './ha-tang-tuyen';
 import { laKieuHh, MAC_DINH_HH, type KieuHh } from './hu-hong';
 import { laCotDoc, laKieuBien as laKieuBienBao, type CotDoc, type KieuBien as KieuBienBao } from './bien-bao';
@@ -54,7 +55,9 @@ export type ThaoTac =
   | { loai: 'them'; id: string; mo: string; x: number; z: number; y?: number; xoay: number; co: number; tuyen?: Array<[number, number]>; toc?: number }
   | { loai: 'do-cao'; id: string; x: number; z: number; banKinh: number; doi: number }
   // Đợt 9 Q11 (Z10, TER-09): `mucNuoc` = nước ruộng sâu (m, 0-0,4) của ruộng lúa; `muc` = mực nước tuyệt đối của vùng mặt nước.
-  | { loai: 'vung'; id: string; kieu: KieuVung; vong: Array<[number, number]>; mucNuoc?: number; muc?: number }
+  | { loai: 'vung'; id: string; kieu: KieuVung; vong: Array<[number, number]>; mucNuoc?: number; muc?: number; lo?: Array<Array<[number, number]>> }
+  // Đợt 9 Q17 (W4.3 scatter): rải mô hình theo vùng / nét cọ - chỉ lưu THAM SỐ + hạt, trò chơi sinh lại tất định (`loi/rai.ts`).
+  | ({ loai: 'rai'; id: string } & ThamSoRai)
   // Đợt 9 Q11 (Z1, TER-09, W4.2): hạ tầng theo tuyến (`loi/ha-tang-tuyen.ts`) + hư hỏng mặt đường (`loi/hu-hong.ts`) + mực nước hồ OSM.
   | { loai: 'ha-tang'; id: string; kieu: KieuHt; diem: Array<[number, number]>; rong?: number; cao?: number; muc?: number; ten?: string | null }
   | { loai: 'hu-hong'; id: string; kieu: KieuHh; x: number; z: number; r: number; sau: number }
@@ -203,7 +206,16 @@ const docThaoTacLoai = (t: Record<string, unknown>): ThaoTac | null => {
         vong.push([x, z]);
       }
       const mucNuoc = so(t.mucNuoc, 0, 0.4); const muc = so(t.muc, -100, 2000);
-      return { loai: 'vung', id, kieu: t.kieu as KieuVung, vong, ...(mucNuoc !== null ? { mucNuoc } : {}), ...(muc !== null ? { muc } : {}) };
+      const lo = Array.isArray(t.lo) ? (t.lo as unknown[]).slice(0, 20).map((l) => docVong(l, 3, 500)).filter((l): l is Array<[number, number]> => Boolean(l)) : [];
+      return { loai: 'vung', id, kieu: t.kieu as KieuVung, vong, ...(mucNuoc !== null ? { mucNuoc } : {}), ...(muc !== null ? { muc } : {}), ...(lo.length ? { lo } : {}) };
+    }
+    case 'rai': {
+      const mau = Array.isArray(t.mau) ? (t.mau as unknown[]).map(ma).filter((x): x is string => Boolean(x)).slice(0, 8) : [];
+      const vong = t.vong === undefined ? null : docVong(t.vong, 3, 500); const diem = t.diem === undefined ? null : docVong(t.diem, 1, 500);
+      const matDo = so(t.matDo, 1, 2000); const hat = so(t.hat, 0, 2 ** 31); const coMin = so(t.coMin ?? 0.8, 0.1, 10); const coMax = so(t.coMax ?? 1.2, 0.1, 10);
+      const docToiDa = so(t.docToiDa ?? 30, 0, 90); const cachToiThieu = so(t.cachToiThieu ?? 3, 0, 100); const banKinh = so(t.banKinh ?? 10, 1, 300);
+      if (!mau.length || (!vong && !diem) || matDo === null || hat === null || coMin === null || coMax === null || docToiDa === null || cachToiThieu === null || banKinh === null) return null;
+      return { loai: 'rai', id, mau, ...(vong ? { vong } : { diem: diem!, banKinh }), matDo, hat: Math.round(hat), coMin: Math.min(coMin, coMax), coMax: Math.max(coMin, coMax), docToiDa, cachToiThieu, tranhDuong: t.tranhDuong !== false, tranhNha: t.tranhNha !== false };
     }
     case 'ha-tang': {
       const diem = docVong(t.diem, 2, 500);
@@ -325,7 +337,7 @@ export const diTruPatch = (tho: unknown): { patch: WorldPatch; hong: number } | 
   for (const [k0, t] of ds) {
     const tt = docThaoTac(t as Record<string, unknown>);
     if (!tt) { hong += 1; continue; }
-    const k = k0 && /^-?\d+_-?\d+$/.test(k0) ? k0 : tt.loai === 'them' || tt.loai === 'do-cao' || tt.loai === 'bien-bao' || tt.loai === 'hu-hong' || tt.loai === 'cong-trinh-ts' ? khoaO(tt.x, tt.z) : tt.loai === 'ha-tang' || tt.loai === 'net-co' || tt.loai === 'son-dat' ? oCua(tt.diem) : tt.loai === 'san-nen' ? oCua(tt.vong) : tt.loai === 'luoi-cao' ? khoaO(tt.x0, tt.z0) : tt.loai === 'vung' || tt.loai === 'them-nha' ? oCua(tt.vong) : tt.loai === 'them-duong' ? oCua(tt.diem) : tt.loai === 'chen-dinh' ? khoaO(tt.diem[0], tt.diem[1]) : '0_0';
+    const k = k0 && /^-?\d+_-?\d+$/.test(k0) ? k0 : tt.loai === 'them' || tt.loai === 'do-cao' || tt.loai === 'bien-bao' || tt.loai === 'hu-hong' || tt.loai === 'cong-trinh-ts' ? khoaO(tt.x, tt.z) : tt.loai === 'ha-tang' || tt.loai === 'net-co' || tt.loai === 'son-dat' ? oCua(tt.diem) : tt.loai === 'rai' ? oCua(tt.vong ?? tt.diem!) : tt.loai === 'san-nen' ? oCua(tt.vong) : tt.loai === 'luoi-cao' ? khoaO(tt.x0, tt.z0) : tt.loai === 'vung' || tt.loai === 'them-nha' ? oCua(tt.vong) : tt.loai === 'them-duong' ? oCua(tt.diem) : tt.loai === 'chen-dinh' ? khoaO(tt.diem[0], tt.diem[1]) : '0_0';
     (patch.o[k] ??= []).push(tt);
   }
   return { patch, hong };
@@ -346,6 +358,7 @@ export interface KetQuaAp {
   /** Đợt 9 Q14: mọi phép sửa địa hình THEO THỨ TỰ gói (nét bút cũ, nét cọ, lưới nhập, san nền) + lớp sơn mặt đất. */
   suaDat: SuaDat[];
   sonDat: Array<Extract<ThaoTac, { loai: 'son-dat' }>>;
+  rai: Array<Extract<ThaoTac, { loai: 'rai' }>>;
   them: Array<Extract<ThaoTac, { loai: 'them' }>>;
   doCao: Array<Extract<ThaoTac, { loai: 'do-cao' }>>;
   vung: Array<Extract<ThaoTac, { loai: 'vung' }>>;
@@ -358,7 +371,7 @@ export const apPatch = (p: WorldPatch, nha: Nha[], duong: Duong[]): KetQuaAp => 
   const an = new Set<string>();
   const suaNha = new Map<string, SuaNha>();
   const suaDuong = new Map<string, SuaDuong>();
-  const kq: KetQuaAp = { nha: [], duong: [], them: [], doCao: [], vung: [], boQua: [], congTrinh: new Map(), bienBao: [], haTang: [], huHong: [], suaHo: new Map(), congTrinhTs: [], suaDat: [], sonDat: [] };
+  const kq: KetQuaAp = { nha: [], duong: [], them: [], doCao: [], vung: [], boQua: [], congTrinh: new Map(), bienBao: [], haTang: [], huHong: [], suaHo: new Map(), congTrinhTs: [], suaDat: [], sonDat: [], rai: [] };
   const chen = new Map<string, Array<[number, number]>>();
   const duongMoi = new Map<string, Extract<ThaoTac, { loai: 'them-duong' }>>();
   const nhaMoi = new Map<string, Extract<ThaoTac, { loai: 'them-nha' }>>();
@@ -371,6 +384,7 @@ export const apPatch = (p: WorldPatch, nha: Nha[], duong: Duong[]): KetQuaAp => 
     else if (t.loai === 'do-cao') { kq.doCao.push(t); kq.suaDat.push(t); }
     else if (t.loai === 'net-co' || t.loai === 'san-nen' || t.loai === 'luoi-cao') kq.suaDat.push(t);
     else if (t.loai === 'son-dat') kq.sonDat.push(t);
+    else if (t.loai === 'rai') { if (!an.has(t.id)) kq.rai.push(t); }
     else if (t.loai === 'them-duong') duongMoi.set(t.id, t); // cùng mã vẽ lại nhiều lần -> bản sau cùng thắng (sửa hình = thay thao tác)
     else if (t.loai === 'them-nha') nhaMoi.set(t.id, t);
     else if (t.loai === 'chen-dinh') { (chen.get(t.duong) ?? chen.set(t.duong, []).get(t.duong)!).push(t.diem); tro.add(t.duong); }

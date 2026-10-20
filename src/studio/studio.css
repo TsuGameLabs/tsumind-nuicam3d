@@ -162,3 +162,6 @@ tr.bam-duoc:hover td { color: var(--nhan); }
 #trai.thu-gon { width: 1.8rem !important; min-width: 1.8rem; overflow: hidden; }
 #trai.thu-gon > :not(.nut-thu-gon) { display: none; }
 .nhan-lop { min-width: 9rem; font-size: 0.85rem; }
+/* Đợt 9 Q17: tiết diện đo đạc. */
+svg.tiet-dien { width: 100%; height: auto; background: var(--nen-2); border-radius: 6px; margin: 0.3rem 0; }
+.ket-qua-do td:first-child { color: var(--chu-phu); }

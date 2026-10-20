@@ -533,6 +533,17 @@ const khoiDong = async (): Promise<void> => {
     cam: (x, z) => matDuong.tren(x, z, 2) || trongCongTrinh(x, z, 2) || ganNha(x, z, 7) || trongRuong(x, z) || trongCtts(x, z),
   }, hinhCay) : null;
   if (cay) { canh.add(cay.nhom); danhDauBong(cay.nhom, true, false); }
+  // Đợt 9 Q17 (W4.3): RẢI CÂY / ĐÁ từ studio - nạp trễ, InstancedMesh.
+  let soRai = 0;
+  if (tg?.rai.length) {
+    const dsRai = tg.rai;
+    void Promise.all([import('./the-gioi/rai'), import('./tai-nguyen/quan-ly')]).then(async ([R, Q]) => {
+      if (dsRai.some((r) => r.mau.some((m) => m.startsWith('tn-')))) { const dm = await layJson<{ data?: Array<{ ma: string; tep: string; tiLe?: number }> }>('/api/tai-nguyen', {}); Q.datNgoai(Array.isArray(dm.data) ? dm.data : []); }
+      const l = await R.dungLopRai(dsRai, { caoMat, docTai: (x, z) => docTai(d, x, z), trenDuong: (x, z) => matDuong.tren(x, z, 1.5), ganNha: (x, z) => ganNha(x, z, 4) || trongCtts(x, z) }, (ma) => Q.lay(ma));
+      danhDauBong(l.nhom, true, false); canh.add(l.nhom); soRai = l.so;
+    }).catch(() => undefined);
+  }
+  (window as any).__rai = () => soRai;
   const amThanh = taoAmThanh();
   // Thời tiết (đợt 4 Phase A7): mưa chạm đúng bề mặt; vũng nước ở chỗ trũng + lề đường trong vùng chơi.
   const doBeMat = (x: number, z: number): { y: number; loai: BeMat } => {
@@ -1215,6 +1226,8 @@ const khoiDong = async (): Promise<void> => {
   const bangMoTa = hoi('#dia-danh-mo-ta');
   const bangLienKet = hoi<HTMLAnchorElement>('#dia-danh-lien-ket');
   const bangDonVi = hoi('#dia-danh-don-vi');
+  const bangAnh = hoi<HTMLImageElement>('#dia-danh-anh');
+  const bangNhan = hoi('#dia-danh-nhan');
   /** Cơ quan, đơn vị tại điểm: địa chỉ, giờ làm việc, liên lạc ĐƯỢC PHÉP (máy chủ đã lọc). Mọi chữ qua `textContent`. */
   const veDonVi = (p: Poi) => {
     const dong = thongTinDonVi(p, t);
@@ -3414,6 +3427,9 @@ const khoiDong = async (): Promise<void> => {
         bangLoai.textContent = `${t(NHAN_LOAI[gan.loai])} · ${t('độ cao khoảng')} ${Math.round(gan.doCao ?? gan.cao)} m`;
         veDonVi(gan);
         // Chữ trơn qua `textContent` - nội dung do cán bộ nhập không bao giờ được dựng thành HTML.
+        // Đợt 9 Q17: ảnh + nhãn của địa danh (studio đặt).
+        bangAnh.hidden = !gan.anh; if (gan.anh) bangAnh.src = `/api/tep/${gan.anh}`;
+        bangNhan.textContent = gan.nhan?.length ? gan.nhan.map((x) => `#${x}`).join(' ') : ''; bangNhan.hidden = !gan.nhan?.length;
         bangMoTa.textContent = gan.moTa ?? '';
         bangMoTa.hidden = !gan.moTa;
         bangLienKet.hidden = !gan.lienKet;

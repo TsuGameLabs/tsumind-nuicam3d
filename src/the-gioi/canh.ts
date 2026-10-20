@@ -205,7 +205,10 @@ export const napAnhVeTinh = (duong: string): Promise<THREE.Texture | null> =>
   new Promise((xong) => {
     new THREE.TextureLoader().load(duong, (t) => {
       t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = 4;
+      // Đợt 9 Q14-Q17 (TER-10): lọc dị hướng tối đa (three.js tự kẹp theo GPU) + mipmap - ảnh vệ tinh hết nhòe ở tầm trung khi nhìn xiên.
+      t.anisotropy = 16;
+      t.minFilter = THREE.LinearMipmapLinearFilter;
+      t.generateMipmaps = true;
       xong(t);
     }, undefined, () => xong(null));
   });

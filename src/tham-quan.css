@@ -123,6 +123,9 @@ a { color: var(--lien-ket); }
 #dia-danh p { margin: 0; }
 #dia-danh-loai { color: var(--chu-phu); }
 #dia-danh-mo-ta { margin-top: 0.4rem !important; white-space: pre-line; max-height: 9rem; overflow-y: auto; user-select: text; -webkit-user-select: text; }
+#dia-danh-anh { display: block; width: 100%; max-height: 11rem; object-fit: cover; border-radius: 8px; margin-top: 0.4rem; }
+#dia-danh-anh[hidden] { display: none; }
+#dia-danh-nhan { margin: 0.3rem 0 0 !important; font-size: 0.85rem; opacity: 0.8; }
 #dia-danh-don-vi { margin: 0.4rem 0 0; padding: 0; list-style: none; max-height: 11rem; overflow-y: auto; font-size: 0.9rem; user-select: text; -webkit-user-select: text; }
 #dia-danh-don-vi li { margin: 0.15rem 0; }
 #dia-danh-don-vi .don-vi { margin-top: 0.45rem; font-weight: 600; }

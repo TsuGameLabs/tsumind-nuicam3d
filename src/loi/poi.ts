@@ -1,5 +1,5 @@
 /** ĐIỂM THAM QUAN (Giai đoạn 1) - phần THUẦN. Dữ liệu hiện là danh sách TẠM từ OpenStreetMap (`tools/geo/dung-osm.mjs`). */
-export type LoaiPoi = 'tham-quan' | 'tin-nguong' | 'dinh-nui' | 'diem-ngam' | 'di-tich' | 'co-quan' | 'cong-an' | 'y-te' | 'truong-hoc' | 'cho';
+export type LoaiPoi = 'tham-quan' | 'tin-nguong' | 'dinh-nui' | 'diem-ngam' | 'di-tich' | 'moc' | 'tram-kiem-soat' | 'co-quan' | 'cong-an' | 'y-te' | 'truong-hoc' | 'cho';
 
 /** Kiểu công trình của một cơ quan, đơn vị (máy chủ: `cms.don_vi_3d.kieu_cong_trinh`, migration 224 của repo `ubnd`). */
 export type KieuCongTrinh = 'tru-so' | 'cong-an' | 'y-te' | 'truong-hoc' | 'cho' | 'chua-khmer' | 'chua' | 'khac';
@@ -21,6 +21,9 @@ export interface Poi {
   /** Đoạn giới thiệu (chữ trơn) và liên kết bài viết - chỉ có ở danh sách chính thức từ máy chủ. */
   moTa?: string | null;
   lienKet?: string | null;
+  /** Đợt 9 Q17: ảnh (khóa R2 qua /api/tep/) + nhãn do studio đặt. */
+  anh?: string | null;
+  nhan?: string[];
   /** Chỉ có ở điểm là CƠ QUAN, ĐƠN VỊ: kiểu công trình, địa chỉ và các đơn vị làm việc tại điểm này (cùng tòa nhà gộp một điểm). */
   kieu?: KieuCongTrinh;
   diaChi?: string | null;
@@ -30,7 +33,7 @@ export interface Poi {
 }
 
 export const NHAN_LOAI: Record<LoaiPoi, string> = {
-  'tham-quan': 'Điểm tham quan', 'tin-nguong': 'Cơ sở tín ngưỡng', 'dinh-nui': 'Đỉnh núi', 'diem-ngam': 'Điểm ngắm cảnh', 'di-tich': 'Di tích',
+  'tham-quan': 'Điểm tham quan', 'tin-nguong': 'Cơ sở tín ngưỡng', 'dinh-nui': 'Đỉnh núi', 'diem-ngam': 'Điểm ngắm cảnh', 'di-tich': 'Di tích', moc: 'Mốc', 'tram-kiem-soat': 'Trạm kiểm soát',
   'co-quan': 'Cơ quan, đơn vị', 'cong-an': 'Công an', 'y-te': 'Cơ sở y tế', 'truong-hoc': 'Trường học', cho: 'Chợ',
 };
 
@@ -40,7 +43,7 @@ export const LOAI_THEO_KIEU: Record<KieuCongTrinh, LoaiPoi> = {
 };
 
 export const MAU_LOAI: Record<LoaiPoi, string> = {
-  'tham-quan': '#f59e0b', 'tin-nguong': '#e11d48', 'dinh-nui': '#7c3aed', 'diem-ngam': '#0ea5e9', 'di-tich': '#b45309',
+  'tham-quan': '#f59e0b', 'tin-nguong': '#e11d48', 'dinh-nui': '#7c3aed', 'diem-ngam': '#0ea5e9', 'di-tich': '#b45309', moc: '#64748b', 'tram-kiem-soat': '#be123c',
   'co-quan': '#2563eb', 'cong-an': '#15803d', 'y-te': '#dc2626', 'truong-hoc': '#0d9488', cho: '#ea580c',
 };
 

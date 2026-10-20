@@ -139,6 +139,8 @@ const diaDanhTuMayChu = (ds: unknown[], nc: NguCanh): Poi[] => {
       ma: typeof d.ma === 'string' ? d.ma.slice(0, 60) : `mc-${ra.length}`, ten, loai,
       x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, cao: Math.round(nc.caoTai(x, z) * 10) / 10, doCao: null,
       moTa: moTa || null, lienKet: lienKetAnToan(d.lienKet),
+      ...(typeof (d as { anh?: unknown }).anh === 'string' && /^(logo|anh)\/[0-9a-f]{64}\.(png|jpg|webp)$/.test((d as { anh: string }).anh) ? { anh: (d as { anh: string }).anh } : {}),
+      ...(Array.isArray((d as { nhan?: unknown }).nhan) ? { nhan: ((d as { nhan: unknown[] }).nhan).filter((x): x is string => typeof x === 'string').slice(0, 12).map((x) => x.slice(0, 40)) } : {}),
     });
   }
   return ra;
