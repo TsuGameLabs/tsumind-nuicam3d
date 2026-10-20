@@ -1,0 +1,87 @@
+openapi: 3.0.3
+info:
+  title: Máy chủ trò chơi 3D xã Núi Cấm (Worker ban-do-3d-api)
+  version: "dot-9"
+  description: |
+    Tuyến CÔNG KHAI (qua Pages Function 3d.xanuicam.vn) và tuyến STUDIO (qua Pages studio3d.xanuicam.vn, sau Cloudflare Access).
+    Mọi phản hồi JSON dạng { status: "success" | "error", data?, message? }. Tuyến studio đòi header `cf-access-jwt-assertion`
+    (Access gắn sẵn); tuyến GHI đòi thêm `x-studio: 1` + `content-type: application/json` (chống CSRF); 120 lần ghi / phút / người.
+    Vai trò: quan-tri, bien-tap, tham-dinh, xuat-ban, giam-sat, agent, nguoi-xem. Chi tiết kiểm dữ liệu: workers/api/src/studio.ts.
+servers:
+  - url: https://3d.xanuicam.vn
+  - url: https://studio3d.xanuicam.vn
+components:
+  schemas:
+    KetQua: { type: object, properties: { status: { type: string }, data: {}, message: { type: string } } }
+    WorldPatch: { type: object, properties: { v: { type: integer, enum: [1] }, o: { type: object, additionalProperties: { type: array, items: { type: object } } } } }
+paths:
+  /api/ban-do-3d/public:
+    get: { summary: "Địa danh công khai (kem=don-vi: + đơn vị, câu CSKV, câu mẫu)", parameters: [{ name: kem, in: query, schema: { type: string, enum: [don-vi] } }], responses: { "200": { description: OK }, "503": { description: Chưa có dữ liệu } } }
+  /api/the-gioi:
+    get: { summary: Gói thế giới đang dùng, responses: { "200": { description: "{ bam, patch: WorldPatch }" }, "404": { description: Chưa xuất bản } } }
+  /api/tai-nguyen:
+    get: { summary: Danh mục mô hình thư viện (đang hiện), responses: { "200": { description: OK } } }
+  /api/tep/{khoa}:
+    get: { summary: "Tệp R2 bất biến: logo/<sha>.<png|jpg|webp>, mo-hinh/<sha>.glb, anh/<sha>.<png|webp>", parameters: [{ name: khoa, in: path, required: true, schema: { type: string } }], responses: { "200": { description: Tệp }, "404": { description: Không có } } }
+  /api/studio/toi:
+    get: { summary: "Người đang đăng nhập: email, vaiTro[], chuSoHuu, phamVi", responses: { "200": { description: OK }, "401": { description: Chưa đăng nhập Access }, "403": { description: Chưa có vai trò } } }
+  /api/studio/dia-danh:
+    get: { summary: Mọi địa danh (cả đang ẩn), responses: { "200": { description: OK } } }
+    post: { summary: "Thêm địa danh [quan-tri, bien-tap]: ten, loai, viDo, kinhDo, moTa, lienKet, hienThi, anh, nhan[], thuocTinh{}", responses: { "201": { description: "{ ma }" } } }
+  /api/studio/dia-danh/{ma}:
+    put: { summary: Sửa địa danh, parameters: [{ name: ma, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK } } }
+    delete: { summary: Xóa địa danh, parameters: [{ name: ma, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK } } }
+  /api/studio/luoc-do-diem:
+    get: { summary: Lược đồ thuộc tính tùy biến của điểm, responses: { "200": { description: "[{ khoa, nhan, kieu }]" } } }
+    put: { summary: "Đặt lược đồ [quan-tri]: { truong: [...] }", responses: { "200": { description: OK } } }
+  /api/studio/don-vi:
+    get: { summary: Đơn vị + nhân sự, responses: { "200": { description: OK } } }
+    post: { summary: Thêm đơn vị, responses: { "201": { description: OK } } }
+  /api/studio/tep:
+    post: { summary: "Tải ảnh (logo / ảnh địa danh) base64 <= 300 kB -> { khoa }", responses: { "201": { description: OK }, "400": { description: Sai loại / quá cỡ } } }
+  /api/studio/tai-nguyen:
+    get: { summary: Thư viện tài nguyên (cả bản ẩn), responses: { "200": { description: OK } } }
+    post: { summary: "Thêm mô hình [quan-tri, bien-tap]: ten, nhom, the[], tiLe, tep (GLB base64 <= 8 MB), anh?, tamGiac, nguon", responses: { "201": { description: "{ ma, tep, anh }" } } }
+  /api/studio/tai-nguyen/{ma}:
+    put: { summary: Sửa tên / nhóm / thẻ / tỉ lệ, parameters: [{ name: ma, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK } } }
+    delete: { summary: Ẩn khỏi thư viện, parameters: [{ name: ma, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK } } }
+  /api/studio/tai-nguyen/{ma}/phien-ban:
+    post: { summary: Phiên bản mới của tệp mô hình, parameters: [{ name: ma, in: path, required: true, schema: { type: string } }], responses: { "200": { description: "{ phienBan }" } } }
+  /api/studio/gui-duyet:
+    get: { summary: 50 lượt gửi duyệt mới nhất (bản chờ kèm nội dung), responses: { "200": { description: OK } } }
+    post: { summary: "Gửi duyệt [quan-tri, bien-tap, xuat-ban]: { patch, ghiChu, goc } - chặn thay đổi ngoài phạm vi (403)", responses: { "201": { description: OK }, "403": { description: Ngoài phạm vi / thiếu quyền } } }
+  /api/studio/gui-duyet/{id}/duyet:
+    post: { summary: "Duyệt -> gói thế giới mới (số phiên bản + nhật ký đối tượng) [quan-tri, xuat-ban]", parameters: [{ name: id, in: path, required: true, schema: { type: integer } }], responses: { "200": { description: "{ bam, so }" } } }
+  /api/studio/gui-duyet/{id}/tra-lai:
+    post: { summary: "Trả lại: { lyDo }", parameters: [{ name: id, in: path, required: true, schema: { type: integer } }], responses: { "200": { description: OK } } }
+  /api/studio/the-gioi:
+    get: { summary: 50 phiên bản gần nhất (so, luc, nguoi, ghiChu, moiNhat, co) - mọi vai trò, responses: { "200": { description: OK } } }
+    post: { summary: "Xuất bản [quan-tri, xuat-ban]: { patch, ghiChu, goc, ghiDe? } - 409 nếu có người vừa xuất bản", responses: { "201": { description: "{ bam, so }" }, "409": { description: Xung đột } } }
+  /api/studio/the-gioi/{bam}:
+    get: { summary: Một phiên bản (patch), parameters: [{ name: bam, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK } } }
+  /api/studio/the-gioi/{bam}/moi-nhat:
+    post: { summary: "Khôi phục phiên bản [quan-tri]", parameters: [{ name: bam, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK } } }
+  /api/studio/nhat-ky:
+    get: { summary: "Nhật ký hoạt động (quản trị / giám sát: tất cả; khác: của mình) - truoc=<id>", responses: { "200": { description: OK } } }
+  /api/studio/nhat-ky-doi-tuong:
+    get: { summary: "Nhật ký từng đối tượng lúc xuất bản - ma=, bam=, truoc=", responses: { "200": { description: "[{ so, ma, loai, kieu, truoc, sau, nguoi, luc }]" } } }
+  /api/studio/pham-vi:
+    get: { summary: "Phạm vi khu vực (quản trị: tất cả; khác: của mình)", responses: { "200": { description: OK } } }
+  /api/studio/pham-vi/{email}:
+    put: { summary: "Giao phạm vi [quan-tri]: { vong: [[x, z], ...], ghiChu }", parameters: [{ name: email, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK } } }
+    delete: { summary: Bỏ phạm vi, parameters: [{ name: email, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK } } }
+  /api/studio/hien-dien:
+    post: { summary: "Báo đối tượng đang chọn { dangChon, x, z } -> người khác đang mở studio (khóa mềm)", responses: { "200": { description: OK } } }
+  /api/studio/sao-luu:
+    get: { summary: "Danh sách sao lưu hằng ngày [quan-tri]", responses: { "200": { description: OK } } }
+    post: { summary: Sao lưu ngay, responses: { "201": { description: "{ khoa }" } } }
+  /api/studio/sao-luu/{ngay}:
+    get: { summary: "Tải bản sao lưu YYYY-MM-DD", parameters: [{ name: ngay, in: path, required: true, schema: { type: string } }], responses: { "200": { description: JSON } } }
+  /api/studio/xuat:
+    get: { summary: "Xuất nội dung (địa danh, đơn vị, câu nói) [quan-tri]", responses: { "200": { description: OK } } }
+  /api/studio/nhap:
+    post: { summary: "Khôi phục nội dung từ tệp xuất [quan-tri]", responses: { "200": { description: OK } } }
+  /api/studio/nguoi-dung:
+    get: { summary: "Người dùng + vai trò [quan-tri]", responses: { "200": { description: OK } } }
+  /api/studio/nguoi-dung/{email}:
+    put: { summary: "Đặt vai trò { vaiTro: [...] } [quan-tri]", parameters: [{ name: email, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK } } }

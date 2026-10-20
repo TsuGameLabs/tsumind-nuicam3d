@@ -388,7 +388,24 @@ const khoiDong = async (): Promise<void> => {
         const dm = await layJson<{ data?: Array<{ ma: string; tep: string; tiLe?: number }> }>('/api/tai-nguyen', {});
         datNgoai(Array.isArray(dm.data) ? dm.data : []);
       }
+      // Đợt 9 Q15 (W6): mẫu có >= 40 bản -> InstancedMesh (một lượt vẽ mỗi lưới), không vật cản riêng từng bản (thường là cây / đồ nhỏ).
+      const demMo = new Map<string, number>(); for (const t of tg.them) demMo.set(t.mo, (demMo.get(t.mo) ?? 0) + 1);
+      const M = new THREE.Matrix4(); const Q = new THREE.Quaternion(); const Yt = new THREE.Vector3(0, 1, 0); const P = new THREE.Vector3(); const S = new THREE.Vector3();
+      for (const [mo, n] of demMo) {
+        if (n < 40) continue;
+        const g = await lay(mo); if (!g) continue;
+        const ts = tg.them.filter((t) => t.mo === mo && !t.tuyen);
+        const goc = banSaoMau(g); const g0 = goc.getObjectByName('lod0') ?? goc; goc.updateMatrixWorld(true);
+        g0.traverse((x) => {
+          const m = x as THREE.Mesh; if (!m.isMesh || m.userData.khongVaCham) return;
+          const im = new THREE.InstancedMesh(m.geometry, m.material, ts.length);
+          ts.forEach((t, i) => { const k = t.co * tiLeNgoai(mo); im.setMatrixAt(i, M.compose(P.set(t.x, t.y ?? caoMat(t.x, t.z), t.z), Q.setFromAxisAngle(Yt, t.xoay), S.set(k, k, k)).multiply(m.matrixWorld)); });
+          im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; im.name = `them-inst:${mo}`;
+          canh.add(im);
+        });
+      }
       for (const t of tg.them) {
+        if ((demMo.get(t.mo) ?? 0) >= 40 && !t.tuyen) continue;
         const g = await lay(t.mo);
         if (!g) continue;
         const o = banSaoMau(g);

@@ -34,3 +34,20 @@ Gzip trần 300 kB (cuối đợt 4: 284 kB). Module mới nặng (DoF, phim, �
 ## PHONG MA - kết nối cũ của cùng thiết bị
 Máy chủ đóng kết nối cũ bằng `close(4001)`: với WebSocket hibernation, đóng PHÍA MÁY CHỦ không gọi `webSocketClose`, nên tin
 `ra` không được phát - người khác (và chính mình qua danh sách `chao-mung`) giữ một "người chơi ma". Đợt 5 P4 sửa.
+
+## ĐỢT 9 (Q10-Q19) - bẫy mới
+- **`git add -A` gom tài liệu / video người dùng** thả ở gốc repo (90 MB video, bản đặc tả). Luôn stage đường dẫn rõ ràng; tệp người
+  dùng mới thì thêm vào `.gitignore`.
+- **Bài thử chính tả Z31** (`dot-9-q1.test.ts`) chỉ quét tệp ĐÃ THEO DÕI: nhánh chưa commit thì xanh, gộp vào `main` mới đỏ. Chạy bộ
+  sửa kiểu bỏ dấu (uỷ -> ủy, hoá -> hóa...) cho tệp mới TRƯỚC khi gộp.
+- **Vite tối ưu phụ thuộc giữa chừng** khi `import()` lần đầu một thư viện chưa gặp (gltf-transform, meshoptimizer, proj4, rhino3dm):
+  nạp lại cả trang -> hộp thoại biến mất, bài thử treo. Thêm vào `optimizeDeps.include` của `vite.config.ts`.
+- **`typeof x` với `const` chưa tới dòng khai báo (TDZ) vẫn ném lỗi** - hàm gọi sớm phải dùng biến `let` khai báo trước, gán sau.
+- **`visibilitychange` bắn ở `document`** (sự kiện tự tạo không `bubbles` thì `window` không nhận) - nghe ở `document` + `pagehide`.
+- **`page.route` của Playwright vẫn trả lời khi `context.setOffline(true)`** - giả lập mất mạng bằng `route.abort('internetdisconnected')`.
+- **polygon-clipping lỗi "Unable to find segment"** khi hợp nhiều mảnh chạm nhau (đệm vùng): làm tròn tọa độ 1e-4, xoay lệch đa giác
+  đỉnh, hợp dần có bắt lỗi.
+- **Lưới tam giác dải dọc** (`tamGiacHoa`): bỏ tam giác suy biến - không thì mặt có hướng ngược làm sai kiểm pháp tuyến / vật cản.
+- **Viền trạng thái mỗi thao tác một `Line`**: 10.000 đối tượng nháp = 10.000 lượt vẽ. Gom theo màu thành một `LineSegments`.
+- **Cloudflare tự chèn script nội tuyến** (JavaScript detections của Bot Fight Mode) vào trang giới thiệu -> CSP chặn, Lighthouse báo
+  lỗi console. Không nới CSP; tắt "JavaScript detections" trong bảng Cloudflare nếu muốn sạch.
