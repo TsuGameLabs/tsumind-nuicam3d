@@ -13,6 +13,7 @@
  * Đợt 4 D1 thêm ĐÚNG MỘT tuyến nữa: GET /api/the-gioi (gói thế giới, chỉ từ Worker riêng).
  * Đợt 9 Q8 thêm GET /api/tep/logo/<sha256>.<png|jpg|webp> (logo cơ quan, R2 qua Worker).
  * Đợt 9 Q12 thêm GET /api/tep/mo-hinh/<sha256>.glb, /api/tep/anh/<sha256>.<png|webp>, /api/tai-nguyen (thư viện tài nguyên).
+ * 20/10/2026 thêm POST /api/bao-loi (báo lỗi trò chơi, không dữ liệu cá nhân) vào nhóm danh tính bên dưới.
  * Đợt 4 E1 thêm nhóm tuyến danh tính (`TUYEN_DANH_TINH`) - chỉ tới Worker riêng của trò chơi, không bao giờ tới máy chủ UBND.
  *
  * ⛔ KHÔNG mở rộng thành proxy chung cho `/api/*`: trang này công khai và không có đăng nhập - mọi tuyến khác của máy chủ
@@ -20,7 +21,7 @@
  */
 const JSON_CT = { 'content-type': 'application/json; charset=utf-8' };
 // E2 thêm điểm / cửa hàng / gói nội dung - cùng cách chuyển (cookie thiết bị).
-const TUYEN_DANH_TINH = new Set(['toi', 'thiet-bi', 'dang-nhap/google', 'dang-nhap/google/ve', 'dang-xuat', 'su-kien', 'diem', 'xep-hang', 'cua-hang', 'mua', 'noi-dung', 'tin-hieu', 've-phong', 'to-cao', 'khang-nghi', 'bao-sai']);
+const TUYEN_DANH_TINH = new Set(['toi', 'thiet-bi', 'dang-nhap/google', 'dang-nhap/google/ve', 'dang-xuat', 'su-kien', 'diem', 'xep-hang', 'cua-hang', 'mua', 'noi-dung', 'tin-hieu', 've-phong', 'to-cao', 'khang-nghi', 'bao-sai', 'bao-loi']);
 
 /** Worker trả `x-nguon: d1` mới coi là có dữ liệu; báo trống / lỗi / chưa có binding -> null (503 cho trang). */
 const quaWorker = async (env, kem) => {

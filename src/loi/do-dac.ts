@@ -2,6 +2,7 @@
  * CÔNG CỤ ĐO (đợt 9 Q17 - W4.2): khoảng cách từng đoạn + tổng, diện tích + chu vi khi khép (>= 3 điểm), GÓC tại mỗi đỉnh, cao độ, TIẾT
  * DIỆN địa hình dọc tuyến; đơn vị m / km / m2 / ha. THUẦN.
  */
+import { lonNhat, nhoNhat } from './mang';
 type D = [number, number];
 export const dinhDai = (m: number): string => (m >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${m.toFixed(m < 10 ? 2 : 1)} m`);
 export const dinhDienTich = (m2: number): string => (m2 >= 10000 ? `${(m2 / 10000).toFixed(2)} ha` : `${m2.toFixed(1)} m²`);
@@ -22,7 +23,7 @@ export const doDiem = (p: readonly D[], caoTai: (x: number, z: number) => number
     return (Math.acos(Math.max(-1, Math.min(1, (ux * vx + uz * vz) / ((Math.hypot(ux, uz) * Math.hypot(vx, vz)) || 1)))) * 180) / Math.PI;
   });
   const cao = p.map(([x, z]) => caoTai(x, z));
-  return { doan, tong, dienTich, chuVi, goc, cao, chenh: cao.length ? Math.max(...cao) - Math.min(...cao) : 0 };
+  return { doan, tong, dienTich, chuVi, goc, cao, chenh: cao.length ? lonNhat(cao) - nhoNhat(cao) : 0 };
 };
 /** Tiết diện: `n` mẫu cách đều dọc tuyến -> [quãng s, cao y]. THUẦN. */
 export const tietDien = (p: readonly D[], caoTai: (x: number, z: number) => number, n = 120): Array<[number, number]> => {

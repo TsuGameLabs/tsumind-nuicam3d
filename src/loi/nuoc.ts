@@ -9,6 +9,7 @@
  * Người dùng chốt 12/10/2026: nước sâu thì BƠI ĐƯỢC (mục 7.2). Ngưỡng bơi: sâu hơn `SAU_BOI`.
  */
 import type { DiaHinh } from './dia-hinh';
+import { lonNhat, nhoNhat } from './mang';
 
 export interface Ho {
   osm: number;
@@ -59,7 +60,7 @@ export interface LopNuoc {
 export const taoLopNuoc = (ho: Ho[]): LopNuoc => {
   const ds: HoCoHop[] = ho.map((h) => ({
     ...h,
-    hop: [Math.min(...h.vong.map((p) => p[0])), Math.min(...h.vong.map((p) => p[1])), Math.max(...h.vong.map((p) => p[0])), Math.max(...h.vong.map((p) => p[1]))],
+    hop: [nhoNhat(h.vong.map((p) => p[0])), nhoNhat(h.vong.map((p) => p[1])), lonNhat(h.vong.map((p) => p[0])), lonNhat(h.vong.map((p) => p[1]))],
   }));
   return {
     ho,
@@ -80,10 +81,10 @@ export const khoetLongHo = (d: DiaHinh, ho: Ho[]): number => {
     if (h.dienTich < DIEN_TICH_KHOET) continue;
     const xs = h.vong.map((p) => p[0]);
     const zs = h.vong.map((p) => p[1]);
-    const c0 = Math.max(0, Math.floor((Math.min(...xs) - d.x0) / d.buoc));
-    const c1 = Math.min(d.cot - 1, Math.ceil((Math.max(...xs) - d.x0) / d.buoc));
-    const r0 = Math.max(0, Math.floor((Math.min(...zs) - d.z0) / d.buoc));
-    const r1 = Math.min(d.hang - 1, Math.ceil((Math.max(...zs) - d.z0) / d.buoc));
+    const c0 = Math.max(0, Math.floor((nhoNhat(xs) - d.x0) / d.buoc));
+    const c1 = Math.min(d.cot - 1, Math.ceil((lonNhat(xs) - d.x0) / d.buoc));
+    const r0 = Math.max(0, Math.floor((nhoNhat(zs) - d.z0) / d.buoc));
+    const r1 = Math.min(d.hang - 1, Math.ceil((lonNhat(zs) - d.z0) / d.buoc));
     for (let r = r0; r <= r1; r += 1) {
       for (let c = c0; c <= c1; c += 1) {
         const x = d.x0 + c * d.buoc;

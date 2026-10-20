@@ -6,7 +6,8 @@
  *  - Mã tố cáo: phòng phát cho NGƯỜI KHÁC một mã AES-GCM chứa mã thiết bị (IV ngẫu nhiên mỗi lần - người chơi không đọc được, không
  *    so khớp được giữa hai lần); người tố cáo gửi mã đó về API, API giải ra thiết bị bị tố cáo. Sống 1 giờ.
  */
-const b64 = (b: Uint8Array): string => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+// Vòng lặp từng byte, không trải mảng vào đối số (tools/kiem-tra/mau-nguy-hiem.mjs).
+const b64 = (b: Uint8Array): string => btoa(Array.from(b, (x) => String.fromCharCode(x)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const tuB64 = (s: string): Uint8Array => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
 const khoa = async (bi: string): Promise<CryptoKey> => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`phong:${bi}`)), 'AES-GCM', false, ['encrypt', 'decrypt']);

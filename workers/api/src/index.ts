@@ -9,6 +9,7 @@ import { xuLyDiem } from './diem';
 import { donGioiHan, kiemGioiHan } from './gioi-han';
 import { xuLyToCao } from './to-cao';
 import { xuLyBaoSai } from './bao-sai';
+import { donBaoLoi, xuLyBaoLoi } from './bao-loi';
 import { docCookie } from './danh-tinh';
 import { xuLyStudio, type MoiTruongStudio } from './studio';
 import { phucVuTep } from './tep';
@@ -35,7 +36,7 @@ export default {
         if (st) return st;
         // Giới hạn tần suất các tuyến GHI (đợt 4 Phase G2) - trước mọi xử lý.
         if (env.PHIEN_KHOA) { const chan = await kiemGioiHan(req, db, env.PHIEN_KHOA, await docCookie(req.headers.get('cookie'), env.PHIEN_KHOA)); if (chan) return chan; }
-        const r = (await xuLyDanhTinh(req, db, env)) ?? (await xuLyDiem(req, db, env)) ?? (await xuLyToCao(req, db, env)) ?? (await xuLyBaoSai(req, db, env));
+        const r = (await xuLyDanhTinh(req, db, env)) ?? (await xuLyDiem(req, db, env)) ?? (await xuLyToCao(req, db, env)) ?? (await xuLyBaoSai(req, db, env)) ?? (await xuLyBaoLoi(req, db));
         if (r) return r;
       }
       return await xuLy(req, env.DB ? boc(env.DB) : null);
@@ -48,6 +49,8 @@ export default {
   // trò chơi là project độc lập, dữ liệu sửa ở studio.
   async scheduled(_e: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(donGioiHan(boc(env.DB)).catch(() => {}));
+    // 20/10/2026: báo lỗi trò chơi không lặp lại quá 30 ngày.
+    ctx.waitUntil(donBaoLoi(boc(env.DB)).catch(() => {}));
     // Đợt 9 Q18 (W7): sao lưu D1 -> R2 một lần mỗi ngày, giữ 30 bản.
     ctx.waitUntil(saoLuuHangNgay(boc(env.DB), env.TEP).catch(() => null));
   },

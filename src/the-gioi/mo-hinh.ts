@@ -13,6 +13,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { hinhTheGioi, lay } from '../tai-nguyen/quan-ly';
 import { KENH_MAT, type BieuCam, type HoaVan, type HoSoV2 } from '../loi/nhan-vat-v2';
 import { GIAY_LUOI } from '../loi/nhan-vat-that';
+import { noiVao } from '../loi/mang';
 
 /**
  * THẦN THÁI (đợt 4 Phase B2): biểu cảm không chỉ ở mặt - tư thế đầu đi kèm. [ngẩng (+) / cúi (-), nghiêng sang trái (+)] rad.
@@ -250,7 +251,7 @@ export const napBoNhanVat = (): BoNhanVat => {
             const ra: THREE.Vector3[] = [];
             for (const [ten, ds] of theoTen) {
               if (!ten.startsWith('toc-') || (chiChon && !hien.bat.has(ten))) continue;
-              for (const m of ds) { const q = (m as THREE.SkinnedMesh).isSkinnedMesh ? maTranNghi(m as THREE.SkinnedMesh, xDau!, canh) : null; if (q) ra.push(...dinhNghi(m, q)); }
+              for (const m of ds) { const q = (m as THREE.SkinnedMesh).isSkinnedMesh ? maTranNghi(m as THREE.SkinnedMesh, xDau!, canh) : null; if (q) noiVao(ra, dinhNghi(m, q)); }
             }
             return ra;
           };

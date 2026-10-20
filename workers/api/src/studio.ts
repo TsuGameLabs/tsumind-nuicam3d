@@ -20,6 +20,7 @@
  *          POST /api/studio/gui-duyet/:id/duyet (-> gói thế giới mới), POST /:id/tra-lai {lyDo}        [quan-tri, xuat-ban]
  *   GET    /api/studio/to-cao, GET /api/studio/khang-nghi, PUT /api/studio/khang-nghi/:id, PUT /api/studio/thiet-bi/:id/khoa [quan-tri, giam-sat]
  *   GET    /api/studio/nhat-ky?truoc=<id>       -> 100 dòng                             [quan-tri, giam-sat]
+ *   GET    /api/studio/bao-loi, PUT /api/studio/bao-loi/:khoa {trangThai}  (lỗi người chơi gặp)  [quan-tri, giam-sat]
  *   GET    /api/studio/nguoi-dung, PUT /api/studio/nguoi-dung/:email {vaiTro[]}           [quan-tri]
  *
  * Mọi thao tác GHI thêm một dòng `nhat_ky` (chỉ-thêm, trigger chặn sửa / xóa) TRONG CÙNG lô với thay đổi.
@@ -524,6 +525,27 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
           ghiNhatKy(ai.email, 'xu-ly-bao-sai', String(id), { trangThai: tt, ghiChu }),
         ]);
         return ok({ id, trangThai: tt });
+      }
+    }
+
+    // ---- Báo lỗi trò chơi (20/10/2026): quản trị / giám sát xem lỗi người chơi gặp, đánh dấu đã sửa / bỏ qua.
+    if (p[0] === 'bao-loi') {
+      const c = can(GIAM_SAT); if (c) return c;
+      if (m === 'GET' && p.length === 1) {
+        return ok(await db.tatCa(`SELECT khoa, loai, thong_diep AS thongDiep, ngan_xep AS nganXep, giai_doan AS giaiDoan, ban, trinh_duyet AS trinhDuyet,
+            an_toan AS anToan, khong_chan AS khongChan, so_lan AS soLan, lan_dau AS lanDau, lan_cuoi AS lanCuoi, trang_thai AS trangThai
+          FROM bao_loi ORDER BY (trang_thai = 'moi') DESC, lan_cuoi DESC LIMIT 200`));
+      }
+      if (m === 'PUT' && p.length === 2 && /^[0-9a-f]{32}$/.test(p[1])) {
+        const b = await than();
+        const tt = trongDs(b.trangThai, ['moi', 'da-sua', 'bo-qua'] as const, 'Trạng thái');
+        const [co] = await db.tatCa<{ khoa: string }>('SELECT khoa FROM bao_loi WHERE khoa = ?1', p[1]);
+        if (!co) return loi(404, 'Không có lỗi này.');
+        await db.chayLo([
+          { sql: 'UPDATE bao_loi SET trang_thai = ?2 WHERE khoa = ?1', thamSo: [p[1], tt] },
+          ghiNhatKy(ai.email, 'xu-ly-bao-loi', p[1], { trangThai: tt }),
+        ]);
+        return ok({ khoa: p[1], trangThai: tt });
       }
     }
 

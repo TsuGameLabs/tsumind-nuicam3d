@@ -51,3 +51,16 @@ Máy chủ đóng kết nối cũ bằng `close(4001)`: với WebSocket hibernat
 - **Viền trạng thái mỗi thao tác một `Line`**: 10.000 đối tượng nháp = 10.000 lượt vẽ. Gom theo màu thành một `LineSegments`.
 - **Cloudflare tự chèn script nội tuyến** (JavaScript detections của Bot Fight Mode) vào trang giới thiệu -> CSP chặn, Lighthouse báo
   lỗi console. Không nới CSP; tắt "JavaScript detections" trong bảng Cloudflare nếu muốn sạch.
+
+## 20/10/2026 - production không mở được ("Maximum call stack size exceeded")
+- **Trải mảng vào đối số = tràn ngăn xếp**: `vt.push(...r.vt)` với lưới dải bồn hoa hai bên tuyến 520 m (~156.000 số) làm cả trò chơi
+  không mở được; thông báo cũ lại đổ cho WebGL 2. V8 sập quanh 100.000 - 120.000 đối số, Safari iOS sớm hơn. Cấm `push(...a)`,
+  `Math.min/max/hypot(...a)`, `fromCharCode(...a)`, `.apply(` - dùng `src/loi/mang.ts`; cổng `tools/kiem-tra/mau-nguy-hiem.mjs`
+  (trong `kiem-tra-phat-hanh`) chặn. Bộ ba tọa độ viết rõ `a[0], a[1], a[2]`.
+- **Dữ liệu studio không được làm sập khởi động**: mỗi lớp dựng từ gói thế giới chạy trong `thuLop` / `.catch(baoLop)` của `main.ts`;
+  lỗi ngoài các lớp đó mà có gói -> tự nạp lại `?an-toan=1` (bỏ gói) một lần mỗi phiên. Lỗi gửi `POST /api/bao-loi` (D1 `bao_loi`,
+  trang quản trị "Lỗi trò chơi") - đọc ở đó trước khi đoán. Thử: `tools/thu/khoi-dong-an-toan.mjs`.
+- **Debugger CDP KHÔNG dừng ở lỗi tràn ngăn xếp** (`setPauseOnExceptions` bỏ qua RangeError này): tái hiện bằng máy dev + chuyển
+  `/api/*` sang production (`page.route`) rồi đọc `e.stack`.
+- **Chữ màn tải mỗi chữ cái một inline-block** + khoảng trắng không ngắt -> xuống dòng giữa từ ("si ze"). Nay gom theo từ; câu lỗi là
+  chữ thường.

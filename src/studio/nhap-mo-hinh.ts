@@ -18,6 +18,7 @@ import { dedup, meshopt, prune } from '@gltf-transform/functions';
 import { canhBaoNhap, doanDonVi, DON_VI, TI_LE_LOD, type BaoCaoNhap } from '../loi/thu-vien';
 import { hinhTheGioi } from '../tai-nguyen/quan-ly';
 import { anhXemTruoc } from './anh-xem';
+import { chuoiNhiPhan } from '../loi/mang';
 
 export interface TuyChonNhap { donVi: keyof typeof DON_VI | 'tu-dong'; zLen: boolean }
 export interface KetQuaNhap { glb: Uint8Array; anh: Uint8Array | null; baoCao: BaoCaoNhap; kich: [number, number, number]; donVi: keyof typeof DON_VI; tenGoc: string; tamGiac: number }
@@ -196,7 +197,7 @@ export const nhapMoHinh = async (tep: File[], tc: TuyChonNhap): Promise<KetQuaNh
   // LOD + xuất GLB.
   await MeshoptSimplifier.ready;
   const goc2 = new THREE.Group(); goc2.name = 'mau';
-  const muc = TI_LE_LOD.map((tl, i) => { const g = new THREE.Group(); g.name = `lod${i}`; for (const m of rutGon(ds, tl, Math.hypot(...kich))) g.add(m); goc2.add(g); return g; });
+  const muc = TI_LE_LOD.map((tl, i) => { const g = new THREE.Group(); g.name = `lod${i}`; for (const m of rutGon(ds, tl, Math.hypot(kich[0], kich[1], kich[2]))) g.add(m); goc2.add(g); return g; });
   const tamGiacSau = muc.map((g) => Math.round(soTamGiac(g.children as THREE.Mesh[])));
   const tho = await new GLTFExporter().parseAsync(goc2, { binary: true, onlyVisible: false }) as ArrayBuffer;
   await MeshoptEncoder.ready;
@@ -216,6 +217,6 @@ export const nhapMoHinh = async (tep: File[], tc: TuyChonNhap): Promise<KetQuaNh
 /** Base64 của mảng byte (gửi qua JSON tới Worker), từng khúc 32 kB cho khỏi tràn ngăn xếp. */
 export const sangBase64 = (b: Uint8Array): string => {
   let s = '';
-  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+  for (let i = 0; i < b.length; i += 0x8000) s += chuoiNhiPhan(b.subarray(i, i + 0x8000));
   return btoa(s);
 };

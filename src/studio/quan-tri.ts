@@ -4,6 +4,7 @@
  * `innerHTML` - nội dung là do người nhập.
  */
 import { docNhanSu, nhanVaiTro, quyenCua, vietNhanSu, type NhanSu, type Quyen, type VaiTro } from '../loi/studio-quyen';
+import { noiVao } from '../loi/mang';
 
 const hoi = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
 const tao = <K extends keyof HTMLElementTagNameMap>(the: K, o: Partial<HTMLElementTagNameMap[K]> & { lop?: string } = {}, ...con: Array<Node | string | null>): HTMLElementTagNameMap[K] => {
@@ -326,6 +327,24 @@ const veBaoSai = async (khung: HTMLElement) => {
   );
 };
 
+// ---------------------------------------------------------------- Lỗi trò chơi (20/10/2026)
+const NHAN_TT_BL: Record<string, string> = { moi: 'Mới', 'da-sua': 'Đã sửa', 'bo-qua': 'Bỏ qua' };
+const NHAN_LOAI_BL: Record<string, string> = { webgl: 'WebGL', mang: 'Mạng', 'bo-nho': 'Bộ nhớ', 'du-lieu': 'Dữ liệu / mã', khac: 'Khác' };
+const veBaoLoi = async (khung: HTMLElement) => {
+  const ds = await api<Array<{ khoa: string; loai: string; thongDiep: string; nganXep: string; giaiDoan: string; ban: string; trinhDuyet: string; anToan: number; khongChan: number; soLan: number; lanDau: string; lanCuoi: string; trangThai: string }>>('bao-loi');
+  const doi = (x: (typeof ds)[number], tt: string) => async () => { await api(`bao-loi/${x.khoa}`, 'PUT', { trangThai: tt }); await veLai(); };
+  khung.append(
+    tao('h2', { textContent: 'Lỗi người chơi gặp' }),
+    tao('p', { lop: 'tam', textContent: 'Trò chơi tự gửi về đây khi không khởi động được, khi một lớp dữ liệu studio hỏng (trò chơi vẫn chạy, bỏ lớp đó) hoặc khi có lỗi chưa bắt. Cùng lỗi gom một dòng. Không có dữ liệu cá nhân (không IP, không thiết bị). "An toàn" = lỗi xảy ra cả khi đã bỏ gói thế giới. Lỗi đã sửa mà lặp lại sẽ tự về "Mới".' }),
+    bang(['Lần cuối (UTC)', 'Số lần', 'Loại', 'Giai đoạn', 'Thông điệp', 'Bản / trình duyệt', 'Trạng thái', ''], ds.map((x) => [
+      x.lanCuoi, String(x.soLan), `${NHAN_LOAI_BL[x.loai] ?? x.loai}${x.khongChan ? ' (không chặn)' : ''}${x.anToan ? ' (an toàn)' : ''}`, x.giaiDoan,
+      tao('details', {}, tao('summary', { textContent: x.thongDiep }), tao('pre', { textContent: x.nganXep || '(không có ngăn xếp)' })),
+      `${x.ban} · ${x.trinhDuyet}`, NHAN_TT_BL[x.trangThai] ?? x.trangThai,
+      x.trangThai === 'moi' ? tao('div', { lop: 'hang' }, nut('Đã sửa', doi(x, 'da-sua')), nut('Bỏ qua', doi(x, 'bo-qua'), 'nguy')) : nut('Mở lại', doi(x, 'moi')),
+    ])),
+  );
+};
+
 // ---------------------------------------------------------------- Nhật ký
 const veNhatKy = async (khung: HTMLElement) => {
   const ds: Array<{ id: number; luc: string; nguoi: string; hanhDong: string; doiTuong: string | null; chiTiet: string | null }> = [];
@@ -333,7 +352,7 @@ const veNhatKy = async (khung: HTMLElement) => {
   const them = tao('p');
   const nap = async () => {
     const moi = await api<typeof ds>(`nhat-ky${ds.length ? `?truoc=${ds[ds.length - 1].id}` : ''}`);
-    ds.push(...moi);
+    noiVao(ds, moi);
     vung0.replaceChildren(bang(['Lúc (UTC)', 'Người', 'Hành động', 'Đối tượng', 'Chi tiết'], ds.map((x) => [x.luc, x.nguoi, x.hanhDong, x.doiTuong ?? '', tao('pre', { textContent: x.chiTiet ?? '' })])));
     them.replaceChildren(moi.length === 100 ? nut('Xem cũ hơn', () => { void nap(); }) : tao('span', { lop: 'tam', textContent: 'Hết nhật ký.' }));
   };
@@ -374,6 +393,7 @@ const MUC: Array<{ ma: string; nhan: string; ve: (k: HTMLElement) => Promise<voi
   { ma: 'sao-luu', nhan: 'Sao lưu', ve: veSaoLuu, duoc: () => quyen.quanTri },
   { ma: 'the-gioi', nhan: 'Thế giới', ve: veTheGioi, duoc: () => quyen.xuatBan },
   { ma: 'bao-sai', nhan: 'Báo sai', ve: veBaoSai, duoc: () => quyen.sua || quyen.giamSat },
+  { ma: 'bao-loi', nhan: 'Lỗi trò chơi', ve: veBaoLoi, duoc: () => quyen.giamSat },
   { ma: 'giam-sat', nhan: 'Giám sát', ve: veGiamSat, duoc: () => quyen.giamSat },
   { ma: 'nhat-ky', nhan: 'Nhật ký', ve: veNhatKy, duoc: () => quyen.giamSat },
   { ma: 'nguoi-dung', nhan: 'Người dùng', ve: veNguoiDung, duoc: () => quyen.quanTri },

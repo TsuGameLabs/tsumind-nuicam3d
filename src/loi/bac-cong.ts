@@ -6,6 +6,7 @@
  *  - DỐC cho xe rộng 2,6 m ở bên phải cổng, độ dốc ~ 1:6 (9,5 độ).
  * Trả tam giác (x, y, z liền nhau) + màu theo đỉnh; mặt trên ngửa lên (dùng làm vật cản FIX_INTERNAL_EDGES được).
  */
+import { noiVao } from './mang';
 export const CHENH_TOI_THIEU = 0.15;
 export const CAO_BAC = 0.15;
 export const SAU_BAC = 0.32;
@@ -31,7 +32,7 @@ export const dungBacCong = (c: DauVaoBac, caoTai: (x: number, z: number) => numb
   const [fx, fz] = [-Math.sin(c.huong), -Math.cos(c.huong)];
   const [rx, rz] = [Math.cos(c.huong), -Math.sin(c.huong)];
   const diem = (t: number, p: number, y: number): [number, number, number] => [c.x + fx * (c.sau / 2 + t) + rx * p, y, c.z + fz * (c.sau / 2 + t) + rz * p];
-  const tg = (a: number[], b: number[], d: number[], m: number[]) => { vt.push(...a, ...b, ...d); for (let k = 0; k < 3; k += 1) mau.push(...m); };
+  const tg = (a: number[], b: number[], d: number[], m: number[]) => { vt.push(a[0], a[1], a[2], b[0], b[1], b[2], d[0], d[1], d[2]); for (let k = 0; k < 3; k += 1) noiVao(mau, m); };
   // Mặt ngang ngửa lên: thứ tự (a, b, d) với a -> b đi ra ngoài, a -> d sang phải cho pháp tuyến +y.
   const ngang = (t0: number, t1: number, p0: number, p1: number, y: number, m: number[]) => {
     const [a, b, d, e] = [diem(t0, p0, y), diem(t1, p0, y), diem(t0, p1, y), diem(t1, p1, y)];
