@@ -212,7 +212,20 @@ const veSaoLuu = async (khung: HTMLElement) => {
       const ngay = (k: string) => k.replace(/^sao-luu\/|\.json$/g, '');
       return tao('div', { lop: 'o' }, tao('h3', { textContent: `Sao lưu tự động hằng ngày (${ds.length} bản, giữ 30)` }),
         ds.length ? bang(['Ngày', 'Cỡ', ''], ds.map((x) => [ngay(x.khoa), `${Math.round(x.co / 1024)} kB`, tao('a', { lop: 'nut', href: `/api/studio/sao-luu/${ngay(x.khoa)}`, textContent: 'Tải về', download: `sao-luu-${ngay(x.khoa)}.json` })])) : tao('p', { lop: 'tam', textContent: 'Chưa có bản nào (cron chạy mỗi 15 phút, tạo một bản mỗi ngày).' }),
-        nut('Sao lưu ngay', async () => { await api('sao-luu', 'POST', {}); await veLai(); }));
+        nut('Sao lưu ngay', async () => { await api('sao-luu', 'POST', {}); await veLai(); }),
+        // Khôi phục GÓI THẾ GIỚI từ tệp sao lưu (khi D1 mất - bình thường dùng "Dùng lại bản này" ở mục Thế giới).
+        (() => {
+          const i = tao('input', { type: 'file', accept: 'application/json,.json' });
+          i.setAttribute('aria-label', 'Tệp sao lưu hằng ngày');
+          i.addEventListener('change', async () => {
+            const f = i.files?.[0]; if (!f) return;
+            let tho: { theGioi?: { patch?: unknown; so?: number; luc?: string } | null };
+            try { tho = JSON.parse(await f.text()); } catch { window.alert('Tệp không phải JSON hợp lệ.'); return; }
+            if (!tho.theGioi?.patch) { window.alert('Tệp không có gói thế giới (trường theGioi).'); return; }
+            xacNhan(`Xuất bản lại gói thế giới #${tho.theGioi.so ?? '?'} (${tho.theGioi.luc ?? ''}) từ "${f.name}"?`, async () => { await api('the-gioi', 'POST', { patch: tho.theGioi!.patch, ghiChu: `Khôi phục từ sao lưu ${f.name}`, ghiDe: true }); await veLai(); }, 'Xuất bản lại');
+          });
+          return tao('label', {}, 'Xuất bản lại gói thế giới từ tệp sao lưu', i);
+        })());
     })(),
     tao('p', { lop: 'tam', textContent: 'Studio là nơi DUY NHẤT sửa địa danh, đơn vị và câu nói của trò chơi (đã tách hẳn khỏi hệ thống điều hành ngày 17/10/2026). Nên tải một bản sao lưu trước mỗi đợt sửa lớn.' }),
     tao('div', { lop: 'o' },

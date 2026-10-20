@@ -389,15 +389,23 @@ const khoiDong = async (): Promise<void> => {
   const veTrangThai = () => {
     huy(nhomTrangThai);
     const tt = phanTrangThai(ds, banPhat?.ds ?? [], choCuaToi);
+    const gom = new Map<keyof typeof KIEU_TRANG_THAI, number[]>();
     for (const t of ds) {
       const s = tt.get(t.id);
       if (!s || s === 'da-xuat-ban' || t.loai === 'an') continue;
       const k = KIEU_TRANG_THAI[s];
       const v = TS.hinhCua(t) ?? (t.loai === 'them' || t.loai === 'do-cao' || t.loai === 'bien-bao' || t.loai === 'hu-hong' || t.loai === 'cong-trinh-ts' ? Array.from({ length: 20 }, (_, i): Diem => [t.x + Math.cos((i / 20) * Math.PI * 2) * 3, t.z + Math.sin((i / 20) * Math.PI * 2) * 3]) : t.loai === 'sua-duong' ? duongHien.find((q) => q.id === t.id)?.d.diem ?? null : null);
       if (!v) continue;
-      const l = net(v, k.mau, t.loai !== 'them-duong' && t.loai !== 'sua-duong' && t.loai !== 'ha-tang', 4);
-      (l.material as THREE.LineBasicMaterial).opacity = k.mo;
-      nhomTrangThai.add(l);
+      // Đợt 9 Q15 (W6): gom mọi viền CÙNG trạng thái thành một LineSegments (10.000 đối tượng nháp = 2 lượt vẽ thay vì 10.000).
+      const khep = t.loai !== 'them-duong' && t.loai !== 'sua-duong' && t.loai !== 'ha-tang';
+      const g = gom.get(s) ?? gom.set(s, []).get(s)!;
+      for (let i = 0; i + 1 < v.length + (khep ? 1 : 0); i += 1) { const [a0, b0] = [v[i], v[(i + 1) % v.length]]; g.push(a0[0], cao(a0[0], a0[1]) + 4, a0[1], b0[0], cao(b0[0], b0[1]) + 4, b0[1]); }
+    }
+    for (const [s2, vt] of gom) {
+      const k = KIEU_TRANG_THAI[s2];
+      const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(vt, 3));
+      const l = new THREE.LineSegments(gg, new THREE.LineBasicMaterial({ color: k.mau, depthTest: false, transparent: true, opacity: k.mo }));
+      l.renderOrder = 10; nhomTrangThai.add(l);
     }
     const d = demTrangThai(tt);
     hoi('#chu-giai-tt').replaceChildren(...(['nhap', 'cho-duyet', 'da-xuat-ban'] as const).map((x) => tao('span', { lop: `tt-${x}`, title: KIEU_TRANG_THAI[x].nhan, textContent: `${KIEU_TRANG_THAI[x].nhan}: ${d[x]}` })));
@@ -442,10 +450,42 @@ const khoiDong = async (): Promise<void> => {
   apBatLuoi();
   const doiBatLuoi = () => { batLuoi = !batLuoi; apBatLuoi(); try { kho?.setItem('ban-do-3d.studio-bat-luoi', batLuoi ? '1' : '0'); } catch { /* riêng tư */ } };
   datGizmo('translate');
+  // Đợt 9 Q15 (W6 hiệu năng): mẫu có >= 40 bản đặt -> InstancedMesh (một lượt vẽ mỗi lưới của mẫu); bản đang CHỌN vẫn là vật thể
+  // thật (tay cầm kéo được), bản đó bị bỏ khỏi instancing.
+  const NGUONG_INST = 40;
+  const instTheo = new Map<string, { khoa: string; luoi: THREE.InstancedMesh[] }>();
   const veThem = async () => {
     const con = new Set<string>();
+    const theoMo = new Map<string, Array<Extract<ThaoTac, { loai: 'them' }>>>();
+    for (const t of ds) if (t.loai === 'them') (theoMo.get(t.mo) ?? theoMo.set(t.mo, []).get(t.mo)!).push(t);
+    const inst = new Set<string>();
+    for (const [mo, ts] of theoMo) {
+      if (ts.length < NGUONG_INST) continue;
+      const dung = ts.filter((t) => t.id !== chon?.id);
+      for (const t of dung) inst.add(t.id);
+      const khoa = JSON.stringify(dung.map((t) => [t.id, t.x, t.z, t.y, t.xoay, t.co]));
+      if (instTheo.get(mo)?.khoa === khoa) continue;
+      for (const m of instTheo.get(mo)?.luoi ?? []) { nhomThem.remove(m); m.dispose(); }
+      const g = await lay(mo);
+      const luoi: THREE.InstancedMesh[] = [];
+      if (g) {
+        const goc = banSaoMau(g); const g0 = goc.getObjectByName('lod0') ?? goc;
+        goc.updateMatrixWorld(true);
+        const M = new THREE.Matrix4(); const Q = new THREE.Quaternion(); const Y = new THREE.Vector3(0, 1, 0); const P = new THREE.Vector3(); const S = new THREE.Vector3();
+        g0.traverse((o) => {
+          const m = o as THREE.Mesh; if (!m.isMesh || m.userData.khongVaCham) return;
+          const im = new THREE.InstancedMesh(m.geometry, m.material, dung.length);
+          dung.forEach((t, i) => { const k = t.co * tiLeNgoai(mo); im.setMatrixAt(i, M.compose(P.set(t.x, t.y ?? cao(t.x, t.z), t.z), Q.setFromAxisAngle(Y, t.xoay), S.set(k, k, k)).multiply(m.matrixWorld)); });
+          im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere();
+          im.userData.idsInst = dung.map((t) => t.id);
+          nhomThem.add(im); luoi.push(im);
+        });
+      }
+      instTheo.set(mo, { khoa, luoi });
+    }
+    for (const [mo, x] of instTheo) if ((theoMo.get(mo)?.length ?? 0) < NGUONG_INST) { for (const m of x.luoi) { nhomThem.remove(m); m.dispose(); } instTheo.delete(mo); }
     for (const t of ds) {
-      if (t.loai !== 'them') continue;
+      if (t.loai !== 'them' || inst.has(t.id)) continue;
       con.add(t.id);
       let o = vatThe.get(t.id);
       // Đợt 9 Q12: "Đổi mẫu" -> dựng lại vật thể của bản đặt đó.
@@ -728,6 +768,8 @@ const khoiDong = async (): Promise<void> => {
     chon = c; dinhChon = -1;
     // Chọn MỘT đối tượng (bấm, Cây đối tượng, tìm) bỏ các đối tượng chọn thêm; Ctrl + bấm bỏ một thì giữ phần còn lại.
     if (!c || !giuThem) chonThem = [];
+    // Đợt 9 Q15: bản đang chọn của mẫu dùng instancing phải tách ra vật thể thật.
+    if ((c?.kieu === 'tao' && opCua(c.id)?.loai === 'them') || instTheo.size) void veThem().then(() => { if (!c) return; const o = vatThe.get(c.id); if (o && chon?.id === c.id) gizmo.attach(o); });
     // Đợt 9 Q18: KHÓA MỀM - người khác đang chọn đối tượng này thì nhắc (vẫn cho sửa, tránh hai người ghi đè nhau).
     if (c) { const ai2 = khoaMemCua(c.id); if (ai2) bao(`${ai2} đang sửa đối tượng này (khóa mềm) - phối hợp trước khi sửa.`); if (quyen.coMay) void baoHienDien(); }
     veChon(); veBangTrai();
@@ -778,7 +820,7 @@ const khoiDong = async (): Promise<void> => {
     const g = trungGhim(cx, cy);
     if (g) return { kieu: g.startsWith('dd:') ? 'dia-danh' : 'don-vi', id: g.slice(3) };
     tia.setFromCamera(ndc(cx, cy), may);
-    if (lop.moHinh) { const m = tia.intersectObjects(nhomThem.children, true)[0]; if (m) return { kieu: 'tao', id: m.object.userData.idThem as string }; }
+    if (lop.moHinh) { const m = tia.intersectObjects(nhomThem.children, true)[0]; if (m) { const ids = m.object.userData.idsInst as string[] | undefined; const id = ids && m.instanceId !== undefined ? ids[m.instanceId] : m.object.userData.idThem as string; if (id) return { kieu: 'tao', id }; } }
     if (!p) return null;
     let duongTot: DuongHien | null = null;
     if (lop.duong) {
@@ -2570,10 +2612,10 @@ const khoiDong = async (): Promise<void> => {
     if ((soKhung += 1) % 6 === 0) { veThuoc(); veBdn(); }
     // Đợt 9 Q9 (P8): chỉ số hiệu năng mỗi giây.
     demFps += 1;
-    if (now - mocFps > 1000) { const r = ve.info.render; hoi('#chi-so').textContent = `${Math.round((demFps * 1000) / (now - mocFps))} FPS · ${(r.triangles / 1000).toFixed(0)}k tam giác · ${r.calls} lượt vẽ`; demFps = 0; mocFps = now; }
+    if (now - mocFps > 1000) { const r = ve.info.render; const mem = ve.info.memory; const heap = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory; hoi('#chi-so').textContent = `${Math.round((demFps * 1000) / (now - mocFps))} FPS · ${(r.triangles / 1000).toFixed(0)}k tam giác · ${r.calls} lượt vẽ · ${mem.geometries} hình / ${mem.textures} ảnh${heap ? ` · ${Math.round(heap.usedJSHeapSize / 1048576)} MB` : ''}`; demFps = 0; mocFps = now; }
   });
   (window as unknown as Record<string, unknown>).__studio = {
-    ds: () => ds, chon: () => chon?.id ?? null, may, quyDao: dk, canh, caoTai: (x: number, z: number) => cao(x, z),
+    ds: () => ds, apLenh: (x: ThaoTac[]) => apLenh(x), ve, chon: () => chon?.id ?? null, may, quyDao: dk, canh, caoTai: (x: number, z: number) => cao(x, z),
     duongChon: () => (chon?.kieu === 'duong-sinh' ? chon.id : null), kn, datCongCu, datChon, vanDe: () => vanDe, thayDoi: () => TS.soSanhGoi(gocHt.ds, ds), trungDinh, raManHinh, kv: () => kv, duongHien: () => duongHien,
   };
 };
