@@ -203,3 +203,14 @@ Bố cục như World Editor (thanh công cụ trên, bảng trái, khung nhìn,
 | M6 | `nhung.html` + `src/nhung/*` (12 kB gzip riêng), `sdk/ban-do-xa.ts`; Chia sẻ ở trang Ranh giới; bài thử `tools/thu/nhung.mjs` (khác nguồn, mọi lệnh SDK, cuộn trang chủ) |
 | M7 | Cổng `ngan-sach.mjs` thêm: `/nhung` tháo + đặt lại CSP / XFO, frame-ancestors đúng danh sách, mọi trang khác `'none'`, gói nhúng <= 250 kB |
 | M8 | Phiếu cho agent ubnd: `~/projects/ubnd/20261020-tich-hop-ban-do-3d-dat-dai.md` |
+
+## 12. Sửa ở studio -> web nhúng cập nhật theo (người dùng chốt 21/10/2026)
+- Trước: bản đồ nhúng chỉ vẽ dữ liệu SINH trong gói phát hành; chỉ ranh ấp (khi công bố) tới web nhúng, sửa ở World Editor thì không.
+- Nay `src/ban-do/nen.ts` đọc CÙNG gói thế giới đã xuất bản mà trò chơi đọc (`GET /api/the-gioi`) và áp bằng chính `apPatch` + `apSuaDat`
+  (`src/loi/nen-nhung.ts`): đường (ẩn / sửa / vẽ mới / chèn đỉnh), nhà (sửa / vẽ mới), vùng (ruộng, vườn, khu dân cư, bãi đỗ, khu cấm,
+  mặt nước...), hạ tầng tuyến (sông, mương, cầu, dây điện...), mô hình đặt thêm (chấm), công trình tham số (khối mặt bằng), địa hình
+  (bút, san nền, lưới nhập - lưới đất dựng lại). Không nạp mô hình `.glb` (bản đồ nhẹ).
+- Trang nhúng hỏi lại ranh ấp + gói thế giới mỗi 3 phút khi đang hiện và khi tab hiện lại; đổi thì vẽ lại TẠI CHỖ (giữ khung nhìn, ấp
+  chọn, màu số liệu bên nhúng đã gửi) và gửi `sanSang` mới. Độ trễ thực tế: <= 3 phút + bộ đệm API (60 s).
+- Trang studio `/ranh-gioi` cũng vẽ gói thế giới (người sửa ranh thấy đường / kênh vừa vẽ ở World Editor để bắt theo).
+- Kiểm: `nen-nhung.test.ts`; `tools/thu/nhung.mjs cap-nhat` (gói g1 -> g2 có sửa địa hình + ranh DA_DUYET, không tải lại trang).

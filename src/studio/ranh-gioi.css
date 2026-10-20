@@ -7,6 +7,7 @@
 }
 .nhan-ap[hidden], .nhan-ap-phu[hidden] { display: none; }
 .nhan-ap:hover, .nhan-ap:focus-visible { outline: 2px solid var(--nhan); }
+.dang-sua .nhan-ap { pointer-events: none; opacity: 0.75; }
 .nhan-ap.chon { background: #facc15; color: #111827; text-shadow: none; }
 .nhan-ap-phu { font-weight: 500; font-size: 12px; }
 #cong-cu button[aria-pressed="true"] { background: var(--nhan); border-color: var(--nhan); color: #fff; }

@@ -140,6 +140,8 @@ const khoiDong = async () => {
     cc = m; veVung = []; dinhChon = null;
     for (const x of document.querySelectorAll<HTMLButtonElement>('#cong-cu button')) x.setAttribute('aria-pressed', String(x.dataset.cc === m));
     khung.classList.toggle('dang-ve', m === 'gan');
+    // Đang sửa đỉnh / vẽ: nhãn ấp (nút DOM) không được chặn chuột trên tay nắm đỉnh nằm dưới nó.
+    khung.classList.toggle('dang-sua', m !== 'chon');
     if (m === 'dinh' && !apChon) nhac('Chọn một ấp (bấm vào ấp hoặc danh sách bên trái) để hiện các đỉnh.');
     if (m === 'gan') nhac(apChon ? `Bấm từng điểm bao phần đất cần chuyển sang ấp ${thongTinAp(apChon).ten}; bấm đúp hoặc Enter để xong, Esc để hủy.` : 'Chọn ấp nhận đất trước, rồi vẽ.', 0);
     else goiY.hidden = true;
@@ -196,7 +198,7 @@ const khoiDong = async () => {
     if (p) { const [lon, lat] = sangLonLat(p.x, p.z, gocUtm); hoi('#toa-do').textContent = `${lat.toFixed(6)}° B, ${lon.toFixed(6)}° Đ · x ${p.x.toFixed(1)} z ${p.z.toFixed(1)}${apTai(b, p.x, p.z) ? ` · Ấp ${thongTinAp(apTai(b, p.x, p.z)!).ten}` : ''}`; }
     if (!keo || !p) return;
     // Trùng GÓC ranh xã (hai cạnh) -> khóa; giữa một cạnh -> trượt trên cạnh đó; không trên ranh xã -> tự do + bắt dính.
-    if (keo.canhXa.length > 1 && !e.altKey) { if (!goiY.textContent?.startsWith('Đỉnh này')) nhac('Đỉnh này trùng góc ranh xã - giữ nguyên để không mất đất. Giữ Alt nếu thật sự cần dời.'); return; }
+    if (keo.canhXa.length > 1 && !e.altKey) { if (goiY.hidden || !goiY.textContent?.startsWith('Đỉnh này')) nhac('Đỉnh này trùng góc ranh xã - giữ nguyên để không mất đất. Giữ Alt nếu thật sự cần dời.'); return; }
     const moi = keo.canhXa.length && !e.altKey ? (chieuLenCanh(keo.canhXa, p.x, p.z) ?? [p.x, p.z]) : batDinh(p.x, p.z, keo.goc, e.altKey);
     cancelAnimationFrame(henKeo);
     henKeo = requestAnimationFrame(() => {
