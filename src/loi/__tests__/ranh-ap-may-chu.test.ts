@@ -118,3 +118,11 @@ describe.skipIf(!coPython())('tuyến /api/studio/ranh-ap trên SQLite thật', 
     expect((await goi('ranh-ap/goi')).b.data.ban.trangThai).toBe('TAM');
   });
 });
+
+describe('lối vào trang Ranh giới ấp (lỗi 20/10: trang có lên nhưng chỉ có nút trong tab "Thế giới")', () => {
+  it('đầu trang quản trị + World Editor có nút; studio build có lối vào ranh-gioi', () => {
+    expect(readFileSync('quan-tri.html', 'utf8')).toContain('href="/ranh-gioi.html"');
+    expect(readFileSync('studio.html', 'utf8')).toContain('href="/ranh-gioi.html"');
+    expect(readFileSync('vite.studio.config.ts', 'utf8')).toContain("'ranh-gioi': resolve(__dirname, 'ranh-gioi.html')");
+  });
+});
