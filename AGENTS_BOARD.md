@@ -3,6 +3,7 @@
 ## LOCKS (chỉ tệp ĐANG sửa - xoá ngay khi xong)
 
 ## Lưu ý đang hiệu lực (<= 8 dòng)
+- NHUNG: /nhung la trang DUY NHAT duoc iframe (frame-ancestors = NGUON_NHUNG src/loi/nhung.ts); them nguon = sua CA HAI roi phat hanh. find NHUNG FRAME-ANCESTORS
 - TRAI MANG VAO DOI SO CAM: push(...a) / Math.max(...a) tran ngan xep (production khong mo duoc 20/10). Dung src/loi/mang.ts; cong mau-nguy-hiem.mjs. Loi nguoi choi: quan tri > Loi tro choi. find TRAI MANG
 - C3 STUDIO: tuyen /api/studio/* DONG khi thieu bien Access; C4 (go map-3d o ubnd) chi lam >= 7 ngay sau buoc Chuyen giao. find C3 STUDIO
 - PUSH KHONG DEPLOY: Pages ubnd-3d tai thang - phai `wrangler pages deploy dist --project-name ubnd-3d --branch main`. find KHONG DEPLOY

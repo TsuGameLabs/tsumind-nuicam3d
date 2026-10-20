@@ -64,3 +64,14 @@ Máy chủ đóng kết nối cũ bằng `close(4001)`: với WebSocket hibernat
   `/api/*` sang production (`page.route`) rồi đọc `e.stack`.
 - **Chữ màn tải mỗi chữ cái một inline-block** + khoảng trắng không ngắt -> xuống dòng giữa từ ("si ze"). Nay gom theo từ; câu lỗi là
   chữ thường.
+
+## NHUNG FRAME-ANCESTORS - trang duy nhất được nhúng (kế hoạch M, 20/10/2026)
+`/nhung` là trang DUY NHẤT được đặt trong iframe, chỉ từ nguồn trong `frame-ancestors` (khớp `NGUON_NHUNG` ở `src/loi/nhung.ts`).
+Pages GỘP tiêu đề của mọi luật `_headers` khớp đường: luật `/nhung` phải THÁO (`! Content-Security-Policy`, `! X-Frame-Options`) rồi đặt
+lại, không thì `frame-ancestors 'none'` + `DENY` của `/*` vẫn thắng. Cổng `ngan-sach.mjs` kiểm điều này; thử thật bằng
+`NHUNG=https://<id>.ubnd-3d.pages.dev node tools/thu/nhung-that.mjs` (giả nguồn trungtamdieuhanh. bằng Playwright route).
+
+## LAM TRON RANH AP - 0,1 mm, không 0,1 m
+Gán vùng / thêm đỉnh trên cạnh dài (ranh xã 1 km): điểm cắt bị làm tròn 0,1 m lệch khỏi cạnh vài cm -> dải mỏng hàng chục m², kiểm
+báo hở / tràn ngoài xã / tự cắt (14/40 phép thử ngẫu nhiên). Làm tròn 1e-4 m (`tron` trong `src/loi/ranh-ap.ts`). Đỉnh ấp trên ranh xã
+đều là GÓC ranh xã (cùng nút OSM) -> trang Ranh giới KHÓA khi kéo (Alt mở).
