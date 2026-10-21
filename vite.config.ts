@@ -49,6 +49,14 @@ export default defineConfig({
     // Studio KHÔNG vào bản phát hành của trò chơi: nó có cấu hình build riêng `vite.studio.config.ts` -> `dist-studio/` (Pages project
     // `ubnd-3d-studio` sau Cloudflare Access - đợt 4 C3). Máy dev vẫn mở được http://localhost:3010/studio.html và /quan-tri.html.
     // Kế hoạch M (20/10/2026): trang NHÚNG `/nhung` - bản đồ địa hình theo 7 ấp cho web cùng hệ thống (iframe).
-    rollupOptions: { input: { index: resolve(__dirname, 'index.html'), 'tham-quan': resolve(__dirname, 'tham-quan.html'), nhung: resolve(__dirname, 'nhung.html') } },
+    // Kế hoạch P2 (22/10/2026): mô-đun nhân vật dùng chung giữa trò chơi (nạp tĩnh) và `mo-hinh` (nạp trễ, cả bản đồ nhúng dùng) -> chunk
+    // RIÊNG. Không thì Rollup gom chúng vào chunk ĐIỂM VÀO `tham-quan`, và trang nhúng nạp `mo-hinh` = chạy cả main.ts của trò chơi (hỏng,
+    // mô hình không hiện). Cổng `ngan-sach.mjs` cấm chunk nào khác phụ thuộc chunk điểm vào.
+    rollupOptions: {
+      input: { index: resolve(__dirname, 'index.html'), 'tham-quan': resolve(__dirname, 'tham-quan.html'), nhung: resolve(__dirname, 'nhung.html') },
+      output: {
+        manualChunks: (id: string) => (/\/src\/(loi\/(chi-tay|nhan-vat|nhan-vat-v2|nhan-vat-that|ik)|the-gioi\/vua-mu)\.ts$/.test(id) ? 'nhan-vat-chung' : undefined),
+      },
+    },
   },
 });
