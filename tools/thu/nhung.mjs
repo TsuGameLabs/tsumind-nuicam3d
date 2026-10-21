@@ -1,6 +1,6 @@
 /**
  * THỬ TRANG NHÚNG /nhung (kế hoạch M, 20/10/2026) qua trang chủ giả `tools/thu/nhung/chu.html` - KHÁC NGUỒN (chủ localhost:3010,
- * khung 127.0.0.1:3010) giống trungtamdieuhanh.xanuicam.vn nhúng 3d.xanuicam.vn. Thử: sẵn sàng + dấu TẠM, 7 nhãn ấp, lệnh SDK
+ * khung 127.0.0.1:3010) giống trungtamdieuhanh.xanuicam.vn nhúng 3d.xanuicam.vn. Thử: sẵn sàng + khung sạch (N1), 7 nhãn ấp, lệnh SDK
  * (chọn / bay tới / tô màu / 2D / chụp ảnh / lớp), bấm nhãn -> sự kiện về trang chủ, con lăn không Ctrl cuộn TRANG CHỦ (cử chỉ hợp tác).
  *   npm run dev   rồi   CHROME=... node tools/thu/nhung.mjs
  */
@@ -20,7 +20,8 @@ await chay({
     kiem(ss.trangThaiRanh === 'TAM', 'trạng thái ranh = TAM (chưa duyệt)');
     const f = p.frames().find((x) => x.url().includes('/nhung.html'));
     kiem(!!f && new URL(f.url()).origin !== new URL(p.url()).origin, 'khung khác nguồn với trang chủ', f?.url());
-    kiem(await f.isVisible('#dau-tam'), 'hiện dấu "Ranh giới TẠM - chưa được UBND xã duyệt"');
+    kiem((await f.locator('#dau-tam, .ghi-cong').count()) === 0, 'khung sạch: không dải ranh TẠM, không dòng ghi nguồn (N1)');
+    kiem(!/Copernicus|OpenStreetMap|TẠM/.test(await f.textContent('#khung')), 'không chữ nguồn dữ liệu / TẠM trong khung');
     kiem((await f.locator('.nhan-ap').count()) === 7, '7 nhãn tên ấp');
 
     await p.evaluate(() => window.__chu.bd.chonAp('Ấp An Lợi'));
@@ -92,7 +93,6 @@ await chay({
     await f.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await f.waitForFunction(() => document.getElementById('khung').dataset.theGioi === 'g2', null, { timeout: 120000 }).catch(() => null);
     kiem(await f.getAttribute('#khung', 'data-the-gioi') === 'g2', 'gói mới (g2, sửa địa hình) áp tại chỗ, không tải lại trang');
-    kiem(!(await f.isVisible('#dau-tam')), 'ranh đã duyệt -> dải TẠM biến mất');
     kiem(await p.evaluate(() => window.__chu.su.some((x) => x.su === 'sanSang' && x.trangThaiRanh === 'DA_DUYET')), 'bên nhúng nhận sanSang mới (DA_DUYET)');
     kiem(await f.isVisible('#chu-giai') && (await f.textContent('#chu-giai')).includes('Giữ màu'), 'màu số liệu bên nhúng đã gửi vẫn giữ');
     kiem(loiJs === 0, 'không lỗi JS');

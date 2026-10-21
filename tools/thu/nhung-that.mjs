@@ -42,7 +42,7 @@ await chay({
       await p.evaluate(() => window.__chu.bd.chonAp('Ấp Vồ Đầu'));
       const f = p.frames().find((x) => x.url().includes('/nhung'));
       kiem(await f.getAttribute('#khung', 'data-chon') === 'vo-dau', 'lệnh SDK qua khác nguồn thật');
-      kiem(await f.isVisible('#dau-tam'), 'dấu TẠM hiện');
+      kiem((await f.locator('#dau-tam, .ghi-cong').count()) === 0, 'khung sạch (không dải TẠM / ghi nguồn)');
       const tg = await f.getAttribute('#khung', 'data-the-gioi');
       kiem(tg !== null, 'khung đọc gói thế giới World Editor đã xuất bản', tg || '(chưa xuất bản gói nào)');
       if (ANH) await p.screenshot({ path: `${ANH}/nhung-that.png` });
