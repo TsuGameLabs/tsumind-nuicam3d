@@ -102,7 +102,7 @@ describe('vật cản tĩnh + va chạm xe người chơi (Y1, Y6)', () => {
     expect(a.song).toBeLessThan(0);
   });
   it('main.ts: cột đèn / cột điện / thùng rác vào lưới + bể trụ; va chạm sinh mảnh vỡ (nạp trễ)', () => {
-    const m = readFileSync('src/main.ts', 'utf8');
+    const m = (readFileSync('src/main.ts', 'utf8') + readFileSync('src/the-gioi/dung-the-gioi.ts', 'utf8')) /* P2: thế giới tĩnh tách sang dung-the-gioi.ts */;
     expect(m).toContain('const luoiVatCan = taoLuoiVatCan([...venDuong.vatCan(), ...thungRac.map(');
     expect(m).toContain('luoiVatCan.quanh(p.x, p.z, 40, 16)');
     expect(m).toContain("void import('./the-gioi/manh-vo')");
@@ -123,7 +123,7 @@ describe('camera (Y1, Y4)', () => {
     const mh = readFileSync('src/the-gioi/mo-hinh.ts', 'utf8');
     expect(mh).toContain('if (uChiTay > 0.5 && vLaTay < 0.5) discard;');
     expect(mh).toContain('customProgramCacheKey = () => `${khoaCu.call(vl)}|chi-tay`');
-    const m = readFileSync('src/main.ts', 'utf8');
+    const m = (readFileSync('src/main.ts', 'utf8') + readFileSync('src/the-gioi/dung-the-gioi.ts', 'utf8')) /* P2: thế giới tĩnh tách sang dung-the-gioi.ts */;
     expect(m).toContain("chiTayDang = anDauNay && ptDung !== 'di-bo' && Boolean(ngoi);");
     expect(m).toContain('if (nvThat) nvThat.doMo(');
     expect(m).toContain('m.y = Math.min(m.y, tran - 0.14);');

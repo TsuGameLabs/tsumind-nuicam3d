@@ -116,7 +116,7 @@ describe('tuyến Worker POST /api/bao-loi', () => {
 });
 
 describe('trò chơi: khởi động an toàn', () => {
-  const m = readFileSync('src/main.ts', 'utf8');
+  const m = (readFileSync('src/main.ts', 'utf8') + readFileSync('src/the-gioi/dung-the-gioi.ts', 'utf8')) /* P2: thế giới tĩnh tách sang dung-the-gioi.ts */;
   it('lớp dữ liệu studio cô lập, gói hỏng -> thế giới gốc, chế độ an toàn bỏ gói', () => {
     for (const ten of ['goi-the-gioi', 'sua-dat', 'nuoc-studio', 'dai-phan-cach', 'ha-tang', 'cong-trinh-ts', 'hu-hong', 'mo-hinh-them', 'vung', 'son-dat', 'rai']) expect(m).toContain(`'${ten}'`);
     expect(m).toContain('anToan ? Promise.resolve(null)');

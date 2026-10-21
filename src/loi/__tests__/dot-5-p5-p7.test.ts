@@ -46,7 +46,7 @@ describe('Đợt 5 P5 - không lấn đường', () => {
     expect(diemMatBang(r.x, r.z, 0, 20, 20).every(([x, z]) => lan(x, z) === null)).toBe(true);
   });
   it('main: quét lấn đường + dời công trình + lọc khối OSM đè làn xe', () => {
-    const m = readFileSync('src/main.ts', 'utf8');
+    const m = (readFileSync('src/main.ts', 'utf8') + readFileSync('src/the-gioi/dung-the-gioi.ts', 'utf8')) /* P2: thế giới tĩnh tách sang dung-the-gioi.ts */;
     expect(m).toContain('(window as any).__quetLanDuong = () => {');
     // Đợt 7: đặt + dời công trình tách thành `datCongTrinh` (dùng chung với studio) - main gọi nó, nó gọi luiKhoiDuong.
     expect(m).toContain('datCongTrinh(poi, dlDuong.duong, (x, z) => trongXa(ranh, x, z), lanDuong)');
@@ -56,7 +56,7 @@ describe('Đợt 5 P5 - không lấn đường', () => {
 });
 
 describe('Đợt 5 P6 - giao diện', () => {
-  const m = readFileSync('src/main.ts', 'utf8');
+  const m = (readFileSync('src/main.ts', 'utf8') + readFileSync('src/the-gioi/dung-the-gioi.ts', 'utf8')) /* P2: thế giới tĩnh tách sang dung-the-gioi.ts */;
   const css = readFileSync('src/tham-quan.css', 'utf8');
   it('bảng tên địa danh cố định hướng ra đường', () => {
     expect(m).toContain('bangTenDd.capNhat(nv.position, poiBang, caoMat, huongBangTen);');
@@ -77,7 +77,7 @@ describe('Đợt 5 P6 - giao diện', () => {
 });
 
 describe('Đợt 5 P7 - checkin + album', () => {
-  const m = readFileSync('src/main.ts', 'utf8');
+  const m = (readFileSync('src/main.ts', 'utf8') + readFileSync('src/the-gioi/dung-the-gioi.ts', 'utf8')) /* P2: thế giới tĩnh tách sang dung-the-gioi.ts */;
   const html = readFileSync('tham-quan.html', 'utf8');
   it('chớp đèn trước, ảnh góc thứ nhất', () => {
     expect(m).toContain('flashCon = 0.16; loeManHinh();');
