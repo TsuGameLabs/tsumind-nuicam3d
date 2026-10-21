@@ -81,7 +81,7 @@ kiem(csp.includes("frame-ancestors 'none'"), "mọi trang khác: frame-ancestors
   kiem(/! Content-Security-Policy/.test(khoi) && /! X-Frame-Options/.test(khoi), '/nhung-choi tháo CSP + X-Frame-Options của /* trước khi đặt lại');
   kiem(fa(c) === `'self' ${fa(cspNhung)}` && !c.includes('wss:') && !c.includes("'unsafe-eval'") && c.includes("'wasm-unsafe-eval'"), "/nhung-choi: frame-ancestors = 'self' + nguồn của /nhung, không wss, có wasm", fa(c));
   const rd = existsSync('dist/_redirects') ? readFileSync('dist/_redirects', 'utf8') : '';
-  kiem(/^\/nhung-choi \/tham-quan\.html 200$/m.test(rd), '_redirects: /nhung-choi -> /tham-quan.html (200)');
+  kiem(/^\/nhung-choi \/tham-quan 200$/m.test(rd), '_redirects: /nhung-choi -> /tham-quan (200 - viết lại, KHÔNG .html: Pages chuẩn hóa .html thành 308 chuyển hướng)');
 }
 for (const f of tep.filter((x) => /assets\/nhung-[A-Za-z0-9_-]+\.js$/.test(x))) {
   const gz = gzipSync(readFileSync(f), { level: 9 }).length;
