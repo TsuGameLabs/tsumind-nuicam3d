@@ -1,0 +1,29 @@
+{
+ "cot": 884,
+ "hang": 619,
+ "buoc": 30,
+ "donVi": "decimet",
+ "x0": -13245,
+ "z0": -9270,
+ "gocUtm": {
+  "e": 504348,
+  "n": 1157813,
+  "epsg": 32648
+ },
+ "loi": {
+  "c0": 147,
+  "r0": 147,
+  "cot": 590,
+  "hang": 325
+ },
+ "caoMin": -0.9,
+ "caoMax": 703.2,
+ "nguon": "Copernicus DEM GLO-30 (c) DLR e.V. 2010-2014 va (c) Airbus Defence and Space GmbH 2014-2018, cung cap theo chuong trinh COPERNICUS boi Lien minh chau Au va ESA",
+ "anh": {
+  "rong": 1325,
+  "cao": 927,
+  "phanGiaiMet": 20,
+  "tyLeVaMay": 0.155,
+  "nguon": "Chứa dữ liệu Copernicus Sentinel đã chỉnh sửa (2025-2026), Sentinel-2 L2A, cùng cách ghép không mây với ảnh lõi, qua kho mở AWS sentinel-cogs (Element 84)"
+ }
+}

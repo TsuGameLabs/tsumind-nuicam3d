@@ -102,21 +102,30 @@ export const datHeSoLod = (nhom: THREE.Group, heSo: number): void => {
   }
 };
 
-export const dungDiaHinh = (d: DiaHinh, anh: THREE.Texture | null): THREE.Group => {
+export interface TuyChonDiaHinh {
+  /** Chỉ dựng các vùng [c0, r0, c1, r1] (chỉ số đỉnh) - lớp vành đai khoét lõi (kế hoạch R3). Không nêu = cả lưới. */
+  vung?: Array<[number, number, number, number]>;
+  /** Bước lấy mẫu nhỏ nhất (máy yếu: 2 = lưới thưa gấp đôi). */
+  buocMin?: number;
+  /** Tên nhóm (mặc định `dia-hinh`). */
+  ten?: string;
+}
+export const dungDiaHinh = (d: DiaHinh, anh: THREE.Texture | null, tc: TuyChonDiaHinh = {}): THREE.Group => {
   const nhom = new THREE.Group();
-  nhom.name = 'dia-hinh';
+  nhom.name = tc.ten ?? 'dia-hinh';
+  const muc = MUC.filter(([b]) => b >= (tc.buocMin ?? 1));
   const vl = anh
     ? new THREE.MeshLambertMaterial({ map: anh })
     : new THREE.MeshLambertMaterial({ vertexColors: true });
   if (anh) themChiTietGan(vl);
   // Váy nhìn từ dưới lên phải thấy được.
   vl.side = THREE.DoubleSide;
-  for (let r0 = 0; r0 < d.hang - 1; r0 += CANH_O) {
-    for (let c0 = 0; c0 < d.cot - 1; c0 += CANH_O) {
-      const c1 = Math.min(d.cot - 1, c0 + CANH_O);
-      const r1 = Math.min(d.hang - 1, r0 + CANH_O);
+  for (const [vc0, vr0, vc1, vr1] of tc.vung ?? [[0, 0, d.cot - 1, d.hang - 1]]) for (let r0 = vr0; r0 < vr1; r0 += CANH_O) {
+    for (let c0 = vc0; c0 < vc1; c0 += CANH_O) {
+      const c1 = Math.min(vc1, c0 + CANH_O);
+      const r1 = Math.min(vr1, r0 + CANH_O);
       const lod = new THREE.LOD();
-      for (const [buoc, xa] of MUC) lod.addLevel(new THREE.Mesh(hinhO(d, c0, r0, c1, r1, buoc, !anh), vl), xa);
+      for (const [buoc, xa] of muc) lod.addLevel(new THREE.Mesh(hinhO(d, c0, r0, c1, r1, buoc, !anh), vl), xa);
       // LOD đo khoảng cách tới GỐC của nó: đặt gốc ở tâm ô, đẩy ngược các lưới con về tọa độ cảnh.
       const tx = d.x0 + ((c0 + c1) / 2) * d.buoc;
       const tz = d.z0 + ((r0 + r1) / 2) * d.buoc;

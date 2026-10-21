@@ -15,6 +15,7 @@ import urlWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { diemNhan, DANH_MUC_AP, sangGeoJson, type BanRanhAp, type Diem, type MaAp } from '../loi/ranh-ap';
 import { taoBoPhanLoaiLan } from '../loi/lan-chuot';
 import { sangLonLat } from '../loi/toa-do';
+import { docLanCan, doanRanh } from '../loi/vanh-dai';
 import type { LopNhung } from '../loi/nhung';
 import type { BanDoCheDo, ThamSoCheDo } from './che-do';
 
@@ -236,6 +237,39 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
   bd.addLayer({ id: 'ap-chon', type: 'line', source: 'ap', paint: { 'line-color': ['case', bat('chon'), '#facc15', '#fde68a'], 'line-width': ['case', bat('chon'), 3.5, 2.5], 'line-opacity': ['case', bat('chon'), 1, bat('re'), 0.95, 0] } });
   apTrangThai(); apHien(); veNhan();
 
+  // ---- Xã giáp ranh (R3): ranh nét xám đậm đứt (nền 2D sáng - 3D trên ảnh vệ tinh mới dùng trắng) dưới ranh xã đỏ (đoạn chung bị ranh đỏ che) + tên DOM chữ trắng viền tối, hiện từ mức phóng 10.
+  const nhanLc: Marker[] = [];
+  const hienLc = () => {
+    const b = hien['lan-can'] !== false;
+    if (bd.getLayer('lan-can-vien')) bd.setLayoutProperty('lan-can-vien', 'visibility', b ? 'visible' : 'none');
+    const du = bd.getZoom() >= 10;
+    for (const m of nhanLc) m.getElement().hidden = !b || !du;
+  };
+  void (async () => {
+    try {
+      const lc = docLanCan(await (await fetch('/data/lan-can.json')).json());
+      if (!lc) return;
+      // Bỏ cạnh trên mép hộp vành (sinh ra do cắt) - hộp vành = hộp bao của chính các vòng đã cắt.
+      const vo = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity };
+      for (const xa of lc.xa) for (const da of xa.vong) for (const v of da) for (const [x, z] of v) { vo.x0 = Math.min(vo.x0, x); vo.x1 = Math.max(vo.x1, x); vo.z0 = Math.min(vo.z0, z); vo.z1 = Math.max(vo.z1, z); }
+      const coordinates: Diem[][] = [];
+      for (const xa of lc.xa) for (const da of xa.vong) for (const v of da) {
+        const d = doanRanh(v, vo, 1e9);
+        for (let i = 0; i < d.length; i += 4) coordinates.push([doi(d[i], d[i + 1]), doi(d[i + 2], d[i + 3])]);
+      }
+      bd.addSource('lan-can', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates } } });
+      bd.addLayer({ id: 'lan-can-vien', type: 'line', source: 'lan-can', paint: { 'line-color': '#334155', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1, 14, 2], 'line-opacity': 0.7, 'line-dasharray': [3, 2] } }, 'xa-vien');
+      for (const xa of lc.xa) {
+        const el = document.createElement('div');
+        el.className = 'nhan-lan-can'; el.textContent = xa.ten; el.dataset.osm = String(xa.osm);
+        nhanLc.push(new Marker({ element: el, anchor: 'center' }).setLngLat(doi(xa.nhan[0], xa.nhan[1])).addTo(bd));
+      }
+      bd.on('zoom', hienLc);
+      hienLc();
+      o.khungChinh.dataset.lanCan2d = String(nhanLc.length);
+    } catch { /* thiếu dữ liệu xã lân cận: bản đồ vẫn chạy */ }
+  })();
+
   // ---- Rê (chỉ chuột) / bấm.
   bd.on('mousemove', (e) => {
     const ma = (bd.queryRenderedFeatures(e.point, { layers: ['ap-cham'] })[0]?.properties?.ma as MaAp | undefined) ?? null;
@@ -260,7 +294,7 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
     datMau: (m) => { mau = m && Object.keys(m).length ? m : null; apTrangThai(); },
     datPhu: (f) => { phu = f; for (const n of nhan) { const s = f(n.ma); n.phu.textContent = s ?? ''; n.phu.hidden = !s; } },
     datHien: (h) => {
-      Object.assign(hien, h); apHien();
+      Object.assign(hien, h); apHien(); hienLc();
       if (h['nhan-ap'] !== undefined) { hienNhan = h['nhan-ap']; for (const n of nhan) n.el.hidden = !hienNhan; }
     },
     xemAp: (ma) => { const b = baoAp(ma); if (b) bd.fitBounds(b, { padding: { ...LE, top: 48, bottom: 48, left: 48 }, maxZoom: 16, duration: 700 }); },

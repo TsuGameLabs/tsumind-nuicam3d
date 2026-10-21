@@ -53,6 +53,17 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--nen); 
 .cong-tac input:checked { background: #2563eb; }
 .cong-tac input:checked::after { transform: translateX(14px); }
 .cong-tac input:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+/* Tên xã giáp ranh (R3): chữ TRẮNG, viền tối 2 px (8 hướng bóng - đọc được trên mọi trình duyệt, không cần paint-order) + bóng đổ;
+   không bấm được (không che thao tác kéo bản đồ). */
+.nhan-lan-can {
+  position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; white-space: nowrap; will-change: transform;
+  color: #fff; font: 700 14.5px/1.2 inherit; letter-spacing: 0.02em;
+  text-shadow: -2px 0 0 rgba(15, 23, 42, 0.9), 2px 0 0 rgba(15, 23, 42, 0.9), 0 -2px 0 rgba(15, 23, 42, 0.9), 0 2px 0 rgba(15, 23, 42, 0.9),
+    -1.5px -1.5px 0 rgba(15, 23, 42, 0.9), 1.5px -1.5px 0 rgba(15, 23, 42, 0.9), -1.5px 1.5px 0 rgba(15, 23, 42, 0.9), 1.5px 1.5px 0 rgba(15, 23, 42, 0.9),
+    0 3px 8px rgba(0, 0, 0, 0.65);
+}
+.nhan-lan-can[hidden] { display: none; }
+@media (max-width: 480px) { .nhan-lan-can { font-size: 12.5px; } }
 /* La bàn (R1): góc dưới phải - kim chỉ Bắc quay theo hướng nhìn; kéo được (ngang xoay, dọc nghiêng). */
 .la-ban-nhom { position: absolute; z-index: 3; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; }
 .la-ban-nhom[hidden] { display: none; }

@@ -41,6 +41,13 @@ for (const f of jsChinh) {
 }
 // 3. Không lộ sourcemap.
 kiem(!tep.some((f) => f.endsWith('.map')), 'không có tệp .map trong bản phát hành');
+// Kế hoạch R2: vành đai 5 km (tải TRỄ, chỉ khi xem bản đồ 3D) - trần cả ba tệp đã nén.
+{
+  const ds = ['vanh-dai.bin', 'vanh-dai.json', 'vanh-dai.webp', 'lan-can.json'].map((t) => join('dist/data', t));
+  const co = ds.every((f) => existsSync(f));
+  const gz = co ? ds.reduce((a, f) => a + (f.endsWith('.webp') ? statSync(f).size : gzipSync(readFileSync(f), { level: 9 }).length), 0) : 0;
+  kiem(co && gz <= 1.5 * 1048576, 'vành đai + xã lân cận (nén) <= 1,5 MB', `${(gz / 1048576).toFixed(2)} MB`);
+}
 // 4. CSP không có unsafe-eval (bài học KTX2 16/10/2026).
 const csp = readFileSync('dist/_headers', 'utf8').split('\n').find((d) => d.trim().startsWith('Content-Security-Policy:')) ?? '';
 kiem(csp.includes("'wasm-unsafe-eval'") && !csp.includes("'unsafe-eval'"), "CSP: có 'wasm-unsafe-eval', KHÔNG có 'unsafe-eval'");
