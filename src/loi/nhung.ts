@@ -21,7 +21,11 @@ export type CheDo = '2d' | '3d';
 export type LopNhung = 'ranh-ap' | 'nhan-ap' | 'ranh-xa' | 'duong' | 'nha';
 export const MOI_LOP: readonly LopNhung[] = ['ranh-ap', 'nhan-ap', 'ranh-xa', 'duong', 'nha'];
 
-export interface ThangMau { mau: string[]; tu?: number; den?: number; donVi?: string; tieuDe?: string }
+/**
+ * `kieu` (kế hoạch N2, 21/10/2026 - THÊM trường, không phá v1): `lop` (mặc định) = chia 5 lớp màu rời như bản đồ chuyên đề (chú giải
+ * từng khoảng giá trị); `lien-tuc` = nội suy liên tục như bản v1 cũ (chú giải dải màu).
+ */
+export interface ThangMau { mau: string[]; tu?: number; den?: number; donVi?: string; tieuDe?: string; kieu?: 'lop' | 'lien-tuc' }
 export type Lenh =
   | { lenh: 'datCheDo'; cheDo: CheDo }
   | { lenh: 'bayToiAp'; ma: MaAp | null }
@@ -65,7 +69,7 @@ export const docLenh = (x: unknown): TinLenh | null => {
       const mau = Array.isArray(t.mau) ? t.mau.filter((m): m is string => typeof m === 'string' && MAU.test(m)).slice(0, 9) : [];
       return {
         lenh: 'toMau', giaTri, ...id,
-        thang: { mau: mau.length >= 2 ? mau : ['#fde7e1', '#b9381c'], tu: laSo(t.tu) ? t.tu : undefined, den: laSo(t.den) ? t.den : undefined, donVi: chuoiNgan(t.donVi, 20), tieuDe: chuoiNgan(t.tieuDe, 80) },
+        thang: { mau: mau.length >= 2 ? mau : ['#fde7e1', '#b9381c'], tu: laSo(t.tu) ? t.tu : undefined, den: laSo(t.den) ? t.den : undefined, donVi: chuoiNgan(t.donVi, 20), tieuDe: chuoiNgan(t.tieuDe, 80), ...(t.kieu === 'lop' || t.kieu === 'lien-tuc' ? { kieu: t.kieu } : {}) },
       };
     }
     case 'datLop': {
@@ -91,24 +95,91 @@ export const noiSuyMau = (mau: readonly string[], t: number): string => {
   const f = k - i;
   return sangHex([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]);
 };
-export interface KetQuaToMau { mau: Partial<Record<MaAp, string>>; tu: number; den: number; chuGiai: Array<{ mau: string; giaTri: number }> }
+/**
+ * Ngắt tự nhiên (Jenks / Fisher - tối ưu chính xác bằng quy hoạch động: tổng bình phương lệch trong lớp nhỏ nhất). Trả mốc trên của
+ * từng lớp (tăng dần, phần tử cuối = max). Số lớp = min(k, số giá trị KHÁC nhau); rỗng -> []. n nhỏ (7 ấp) nên O(k n^2) là thừa đủ.
+ */
+export const ngatTuNhien = (giaTri: readonly number[], k = 5): number[] => {
+  const x = [...giaTri].filter(laSo).sort((a, b) => a - b);
+  const khac = x.filter((v, i) => i === 0 || v !== x[i - 1]);
+  const soLop = Math.min(k, khac.length);
+  if (soLop === 0) return [];
+  if (soLop === khac.length) return khac;
+  const n = x.length;
+  const s1 = [0]; const s2 = [0];
+  for (const v of x) { s1.push(s1[s1.length - 1] + v); s2.push(s2[s2.length - 1] + v * v); }
+  const lech = (i: number, j: number) => { const m = j - i + 1; const t = s1[j + 1] - s1[i]; return s2[j + 1] - s2[i] - (t * t) / m; };
+  // dp[c][j]: chia x[0..j] thành c + 1 lớp; tu[c][j]: chỉ số đầu lớp cuối.
+  const dp: number[][] = [x.map((_, j) => lech(0, j))];
+  const tu: number[][] = [x.map(() => 0)];
+  for (let c = 1; c < soLop; c += 1) {
+    dp.push(new Array<number>(n).fill(Infinity)); tu.push(new Array<number>(n).fill(0));
+    for (let j = c; j < n; j += 1) {
+      for (let i = c; i <= j; i += 1) {
+        // Không cắt giữa hai giá trị bằng nhau (một giá trị chỉ thuộc một lớp).
+        if (x[i] === x[i - 1]) continue;
+        const v = dp[c - 1][i - 1] + lech(i, j);
+        if (v < dp[c][j]) { dp[c][j] = v; tu[c][j] = i; }
+      }
+    }
+  }
+  const moc: number[] = [];
+  let j = n - 1;
+  for (let c = soLop - 1; c >= 0; c -= 1) { moc.unshift(x[j]); j = tu[c][j] - 1; }
+  return moc;
+};
+
+export interface LopMau { mau: string; tu: number; den: number }
+export interface KetQuaToMau {
+  mau: Partial<Record<MaAp, string>>; tu: number; den: number;
+  /** Dải màu liên tục (kiểu `lien-tuc`). */
+  chuGiai: Array<{ mau: string; giaTri: number }>;
+  /** Các lớp màu rời (kiểu `lop`); null ở kiểu liên tục. */
+  lop: LopMau[] | null;
+}
+export const SO_LOP = 5;
 export const toMauTheoAp = (giaTri: Partial<Record<MaAp, number>>, thang: ThangMau): KetQuaToMau => {
   const v = DANH_MUC_AP.map((a) => giaTri[a.ma]).filter(laSo);
   const tu = thang.tu ?? (v.length ? nhoNhat(v) : 0);
   const den = thang.den ?? (v.length ? lonNhat(v) : 1);
   const mau: Partial<Record<MaAp, string>> = {};
-  for (const a of DANH_MUC_AP) { const g = giaTri[a.ma]; if (laSo(g)) mau[a.ma] = noiSuyMau(thang.mau, den > tu ? (g - tu) / (den - tu) : 1); }
   const chuGiai = [0, 0.25, 0.5, 0.75, 1].map((t) => ({ mau: noiSuyMau(thang.mau, t), giaTri: tu + (den - tu) * t }));
-  return { mau, tu, den, chuGiai };
+  if (thang.kieu === 'lien-tuc') {
+    for (const a of DANH_MUC_AP) { const g = giaTri[a.ma]; if (laSo(g)) mau[a.ma] = noiSuyMau(thang.mau, den > tu ? (g - tu) / (den - tu) : 1); }
+    return { mau, tu, den, chuGiai, lop: null };
+  }
+  // Có `tu` + `den` tường minh -> khoảng đều trong [tu, den]; không -> ngắt tự nhiên trên chính số liệu.
+  const moc = thang.tu !== undefined && thang.den !== undefined && den > tu
+    ? Array.from({ length: SO_LOP }, (_, i) => tu + ((den - tu) * (i + 1)) / SO_LOP)
+    : ngatTuNhien(v, SO_LOP);
+  const lop: LopMau[] = moc.map((m, i) => ({ mau: noiSuyMau(thang.mau, moc.length > 1 ? i / (moc.length - 1) : 1), tu: i === 0 ? Math.min(tu, m) : moc[i - 1], den: m }));
+  for (const a of DANH_MUC_AP) {
+    const g = giaTri[a.ma];
+    if (!laSo(g) || !lop.length) continue;
+    mau[a.ma] = (lop.find((l) => g <= l.den) ?? lop[lop.length - 1]).mau;
+  }
+  return { mau, tu, den, chuGiai, lop };
 };
 
-// ---- Tham số URL của trang nhúng: /nhung?che-do=2d&ap=an-hoa&lop=ranh-ap,nhan-ap&nen=toi&nut=0
+// ---- Quy đổi tầm nhìn 2D (MapLibre: tâm kinh / vĩ độ + mức phóng, ô 512 px) <-> 3D (three.js: khoảng cách camera tới tâm), để nút
+// 2D / 3D giữ đúng chỗ đang xem. Chiều cao khung nhìn (mét) bằng nhau ở hai bên; camera 3D nhìn theo góc mở dọc `fovDo`.
+const CHU_VI_XICH_DAO = 40075016.686;
+export const metMoiDiemAnhMercator = (zoom: number, viDo: number): number => (CHU_VI_XICH_DAO * Math.cos((viDo * Math.PI) / 180)) / (512 * 2 ** zoom);
+export const zoomSangKhoangCach = (zoom: number, viDo: number, caoPx: number, fovDo = 50): number =>
+  (metMoiDiemAnhMercator(zoom, viDo) * Math.max(1, caoPx)) / (2 * Math.tan((fovDo * Math.PI) / 360));
+export const khoangCachSangZoom = (kc: number, viDo: number, caoPx: number, fovDo = 50): number => {
+  const cao = 2 * Math.max(1, kc) * Math.tan((fovDo * Math.PI) / 360);
+  return Math.log2((CHU_VI_XICH_DAO * Math.cos((viDo * Math.PI) / 180) * Math.max(1, caoPx)) / (512 * cao));
+};
+
+// ---- Tham số URL của trang nhúng: /nhung?che-do=3d&ap=an-hoa&lop=ranh-ap,nhan-ap&nen=toi&nut=0
+// Kế hoạch N2 (21/10/2026): mặc định 2D (MapLibre) - người dùng chốt "mọi nơi mở 2D"; `che-do=3d` để mở thẳng 3D.
 export interface CauHinhNhung { cheDo: CheDo; ap: MaAp | null; lop: Record<LopNhung, boolean>; nen: 'sang' | 'toi'; nut: boolean; cuChiHopTac: boolean }
 export const docCauHinhUrl = (q: URLSearchParams): CauHinhNhung => {
   const dsLop = q.get('lop')?.split(',').filter((l): l is LopNhung => (MOI_LOP as readonly string[]).includes(l));
   const lop = Object.fromEntries(MOI_LOP.map((l) => [l, dsLop ? dsLop.includes(l) : l !== 'nha'])) as Record<LopNhung, boolean>;
   return {
-    cheDo: q.get('che-do') === '2d' ? '2d' : '3d',
+    cheDo: q.get('che-do') === '3d' ? '3d' : '2d',
     ap: maAp(q.get('ap') ?? ''),
     lop,
     nen: q.get('nen') === 'toi' ? 'toi' : 'sang',
@@ -118,7 +189,7 @@ export const docCauHinhUrl = (q: URLSearchParams): CauHinhNhung => {
 };
 export const vietCauHinhUrl = (c: Partial<CauHinhNhung>): string => {
   const q = new URLSearchParams();
-  if (c.cheDo === '2d') q.set('che-do', '2d');
+  if (c.cheDo === '3d') q.set('che-do', '3d');
   if (c.ap) q.set('ap', c.ap);
   if (c.lop) q.set('lop', MOI_LOP.filter((l) => c.lop![l]).join(','));
   if (c.nen === 'toi') q.set('nen', 'toi');

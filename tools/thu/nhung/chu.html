@@ -19,9 +19,10 @@
     <div class="the">(nội dung dài để thử cuộn trang qua bản đồ)</div>
     <script type="module">
       import { taoBanDoXa, urlNhung } from '/sdk/ban-do-xa.ts';
-      const GOC = new URLSearchParams(location.search).get('goc') ?? 'http://127.0.0.1:3010';
+      const q = new URLSearchParams(location.search);
+      const GOC = q.get('goc') ?? 'http://127.0.0.1:3010';
       const f = document.getElementById('bd');
-      f.src = urlNhung({ goc: GOC, cheDo: '3d' }).replace('/nhung', '/nhung.html');
+      f.src = urlNhung({ goc: GOC, cheDo: q.get('che-do') === '3d' ? '3d' : '2d' }).replace('/nhung', '/nhung.html');
       const bd = taoBanDoXa(f, GOC, 120000);
       const ghi = (s) => { document.getElementById('nhat-ky').textContent += s + '\n'; };
       window.__chu = { bd, su: [] };

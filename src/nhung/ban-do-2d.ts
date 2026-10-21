@@ -1,0 +1,202 @@
+/**
+ * CHẾ ĐỘ 2D của trang nhúng (kế hoạch N2, 21/10/2026 - MẶC ĐỊNH): MapLibre GL JS (BSD-3, đóng gói vào bản build - không CDN) + nền
+ * vector OpenFreeMap `positron` (miễn phí, không khóa, không hạn mức) phủ TOÀN THẾ GIỚI; kéo / phóng tự do từ cả thế giới (mức 1) tới
+ * từng nhà (mức 19). Lớp riêng: 7 ấp tô màu (mặc định màu nhận diện nhạt; có số liệu bên nhúng -> màu lớp), viền ấp trắng, ranh xã đỏ,
+ * viền vàng ấp đang chọn; nhãn ấp là phần tử DOM (`Marker`) - sắc chữ, bấm được, đọc được bằng trình đọc màn hình.
+ *
+ * Nguồn nền hỏng (OpenFreeMap không SLA): dùng kiểu nền tối giản tự vẽ (nền + ấp + ranh xã) - không phụ thuộc mạng ngoài.
+ * Người dùng chốt 21/10: KHÔNG hiện ghi nguồn trong khung (`attributionControl: false`).
+ * Worker MapLibre: Vite đóng gói (`?worker&url`) thành tệp CÙNG NGUỒN -> CSP `worker-src 'self'`, không eval.
+ */
+import { LngLatBounds, Map as BanDoMl, Marker, setWorkerUrl, type ExpressionSpecification, type StyleSpecification } from 'maplibre-gl';
+import type { FeatureCollection } from 'geojson';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import urlWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import { diemNhan, DANH_MUC_AP, sangGeoJson, type BanRanhAp, type Diem, type MaAp } from '../loi/ranh-ap';
+import { sangLonLat } from '../loi/toa-do';
+import type { LopNhung } from '../loi/nhung';
+import type { BanDoCheDo, ThamSoCheDo } from './che-do';
+
+setWorkerUrl(urlWorker);
+
+const KIEU_NEN = 'https://tiles.openfreemap.org/styles/positron';
+const KIEU_DU_PHONG: StyleSpecification = { version: 8, sources: {}, layers: [{ id: 'nen', type: 'background', paint: { 'background-color': '#eef1f4' } }] };
+
+/** Kiểu nền OpenFreeMap; nhãn địa danh ưu tiên tên tiếng Việt. Hỏng / chậm quá 8 giây -> null (dùng kiểu dự phòng). */
+const napKieuNen = async (): Promise<StyleSpecification | null> => {
+  try {
+    const r = await fetch(KIEU_NEN, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return null;
+    const k = (await r.json()) as StyleSpecification;
+    for (const l of k.layers) {
+      if (l.type !== 'symbol' || !l.layout?.['text-field']) continue;
+      const t = JSON.stringify(l.layout['text-field']);
+      if (t.includes('name') && !/housenumber|"ref"|\{ref\}/.test(t)) l.layout['text-field'] = ['coalesce', ['get', 'name:vi'], ['get', 'name']];
+    }
+    return k;
+  } catch { return null; }
+};
+
+/** Lớp nền liên quan tới cờ `duong` (lớp `nha` chỉ áp cho 3D - nền 2D luôn có nhà như mọi bản đồ web). */
+const laLopDuong = (sourceLayer: unknown) => sourceLayer === 'transportation' || sourceLayer === 'transportation_name';
+
+export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
+  const { khung } = o;
+  const doi = (x: number, z: number): Diem => sangLonLat(x, z, o.gocUtm);
+  const [kieu, ranhXa] = await Promise.all([
+    napKieuNen(),
+    fetch('/data/ranh-gioi.json').then((r) => r.json() as Promise<{ vong: Diem[][] }>).catch(() => null),
+  ]);
+  let ban: BanRanhAp = o.ban;
+  const geoAp = () => {
+    const fc = sangGeoJson(ban, doi, 7) as FeatureCollection;
+    for (const f of fc.features) f.properties!.mauGoc = DANH_MUC_AP.find((a) => a.ma === f.properties!.ma)!.mau;
+    return fc;
+  };
+  const vongXa = ranhXa?.vong[0]?.map(([x, z]) => doi(x, z)) ?? [];
+  const geoXa: FeatureCollection = { type: 'FeatureCollection', features: vongXa.length ? [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[...vongXa, vongXa[0]]] } }] : [] };
+  const baoCua = (ds: Diem[]) => ds.reduce((b, p) => b.extend(p), new LngLatBounds(ds[0], ds[0]));
+  /** Chừa cột nút bên phải (40 px + lề) khi căn khung. */
+  const LE = { top: 20, bottom: 20, left: 20, right: 64 };
+  const baoXa = () => baoCua(vongXa.length ? vongXa : ban.ap.flatMap((a) => a.hinh.flatMap((dg) => dg[0].map(([x, z]) => doi(x, z)))));
+
+  const bd = new BanDoMl({
+    container: khung,
+    style: kieu ?? KIEU_DU_PHONG,
+    bounds: baoXa(),
+    fitBoundsOptions: { padding: LE },
+    minZoom: 1, maxZoom: 19, maxPitch: 0,
+    attributionControl: false, maplibreLogo: false,
+    // Phím do vỏ `main.ts` xử lý (một chỗ cho cả hai chế độ); xoay bằng chuột phải vẫn có, nút "B" đưa về hướng Bắc.
+    keyboard: false, pitchWithRotate: false, touchPitch: false,
+    validateStyle: false, fadeDuration: 150,
+    locale: { 'NavigationControl.ZoomIn': 'Phóng to', 'NavigationControl.ZoomOut': 'Thu nhỏ' },
+  });
+  bd.touchZoomRotate.disableRotation();
+  if (import.meta.env.DEV) (window as unknown as { __bd2: BanDoMl }).__bd2 = bd; // bài thử / gỡ lỗi trên máy dev
+
+  // ---- Cử chỉ hợp tác (giống 3D - `khung-nhin.ts`): con lăn chỉ phóng khi giữ Ctrl / ⌘ hoặc sau khi bấm vào bản đồ; cảm ứng chạm một
+  // lần để bật (trước đó một ngón cuộn TRANG CHỦ). Chặn ở pha capture trên khung riêng - MapLibre nghe ở phần tử con nên không thấy.
+  let kich = !o.hopTac;
+  const apKich = () => {
+    if (kich) { bd.dragPan.enable(); bd.touchZoomRotate.enable(); bd.touchZoomRotate.disableRotation(); } else { bd.dragPan.disable(); bd.touchZoomRotate.disable(); }
+  };
+  const datKichHoat = (b: boolean) => {
+    if (!o.hopTac || b === kich) return;
+    kich = b; apKich(); o.doiKichHoat(b);
+  };
+  if (o.hopTac) {
+    apKich();
+    khung.addEventListener('wheel', (e) => {
+      if (kich || e.ctrlKey || e.metaKey) return;
+      e.stopPropagation();
+      o.nhac('Ctrl + cuộn để phóng bản đồ');
+    }, { capture: true });
+    let cham: { x: number; y: number; t: number } | null = null;
+    khung.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse') { datKichHoat(true); return; }
+      if (!kich) cham = { x: e.clientX, y: e.clientY, t: performance.now() };
+    }, { capture: true });
+    khung.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'mouse' || kich || !cham) return;
+      const go = Math.hypot(e.clientX - cham.x, e.clientY - cham.y) < 12 && performance.now() - cham.t < 500;
+      cham = null;
+      if (go) datKichHoat(true); else o.nhac('Chạm để điều khiển bản đồ');
+    }, { capture: true });
+    khung.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') datKichHoat(false); });
+    addEventListener('blur', () => datKichHoat(false));
+    document.addEventListener('mouseout', (e) => { if (!e.relatedTarget) datKichHoat(false); });
+  }
+
+  // ---- Nhãn ấp (DOM).
+  let phu: (ma: MaAp) => string | null = () => null;
+  let hienNhan = o.lop['nhan-ap'];
+  let chon: MaAp | null = null;
+  let nhan: Array<{ ma: MaAp; mk: Marker; el: HTMLButtonElement; phu: HTMLSpanElement }> = [];
+  const veNhan = () => {
+    for (const n of nhan) n.mk.remove();
+    nhan = ban.ap.map((a) => {
+      const el = document.createElement('button');
+      el.type = 'button'; el.className = 'nhan-ap'; el.dataset.ma = a.ma;
+      const ten = document.createElement('span'); ten.textContent = `Ấp ${a.ten}`;
+      const p = document.createElement('span'); p.className = 'nhan-ap-phu';
+      const s = phu(a.ma); p.textContent = s ?? ''; p.hidden = !s;
+      el.append(ten, p);
+      el.hidden = !hienNhan;
+      el.classList.toggle('chon', a.ma === chon);
+      el.addEventListener('click', (e) => { e.stopPropagation(); o.chonAp(a.ma); });
+      const [x, z] = diemNhan(a.hinh);
+      return { ma: a.ma, el, phu: p, mk: new Marker({ element: el, anchor: 'center' }).setLngLat(doi(x, z)).addTo(bd) };
+    });
+  };
+
+  // ---- Lớp ấp / xã (dưới nhãn địa danh của nền).
+  let mau: Partial<Record<MaAp, string>> | null = null;
+  let re: MaAp | null = null;
+  const hien: Partial<Record<LopNhung, boolean>> = { ...o.lop };
+  const apTrangThai = () => {
+    if (!bd.getSource('ap')) return;
+    for (const a of DANH_MUC_AP) bd.setFeatureState({ source: 'ap', id: a.ma }, { mau: mau?.[a.ma] ?? null, coSo: !!mau?.[a.ma], xam: !!mau && !mau[a.ma], chon: a.ma === chon, re: a.ma === re });
+  };
+  const apHien = () => {
+    const vis = (b: boolean | undefined) => (b === false ? 'none' : 'visible');
+    for (const id of ['ap-to', 'ap-vien', 'ap-chon']) if (bd.getLayer(id)) bd.setLayoutProperty(id, 'visibility', vis(hien['ranh-ap']));
+    if (bd.getLayer('xa-vien')) bd.setLayoutProperty('xa-vien', 'visibility', vis(hien['ranh-xa']));
+    for (const l of bd.getStyle()?.layers ?? []) if ('source-layer' in l && laLopDuong(l['source-layer'])) bd.setLayoutProperty(l.id, 'visibility', vis(hien.duong));
+  };
+  await new Promise<void>((xong) => { if (bd.loaded()) xong(); else bd.once('load', () => xong()); });
+  const truocNhan = bd.getStyle().layers.find((l) => l.type === 'symbol')?.id;
+  bd.addSource('ap', { type: 'geojson', data: geoAp(), promoteId: 'ma' });
+  bd.addSource('xa', { type: 'geojson', data: geoXa });
+  const bat = (k: string): ExpressionSpecification => ['boolean', ['feature-state', k], false];
+  bd.addLayer({ id: 'ap-to', type: 'fill', source: 'ap', paint: {
+    // Có số liệu: ấp có số tô màu lớp, ấp KHÔNG có số xám trung tính (khỏi lẫn với lớp màu); chưa có số liệu: màu nhận diện nhạt.
+    'fill-color': ['case', bat('coSo'), ['to-color', ['feature-state', 'mau']], bat('xam'), '#cbd5e1', ['get', 'mauGoc']],
+    'fill-opacity': ['case', bat('re'), 0.88, bat('coSo'), 0.76, bat('xam'), 0.45, 0.3],
+  } }, truocNhan);
+  bd.addLayer({ id: 'ap-vien', type: 'line', source: 'ap', paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 15, 2.2], 'line-opacity': 0.95 } }, truocNhan);
+  bd.addLayer({ id: 'xa-vien', type: 'line', source: 'xa', paint: { 'line-color': '#dc2626', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1.8, 15, 3] } }, truocNhan);
+  bd.addLayer({ id: 'ap-chon', type: 'line', source: 'ap', paint: { 'line-color': '#facc15', 'line-width': 3.5, 'line-opacity': ['case', bat('chon'), 1, 0] } });
+  apTrangThai(); apHien(); veNhan();
+
+  // ---- Rê (chỉ chuột) / bấm.
+  bd.on('mousemove', (e) => {
+    const ma = (bd.queryRenderedFeatures(e.point, { layers: ['ap-to'] })[0]?.properties?.ma as MaAp | undefined) ?? null;
+    if (ma !== re) { re = ma; apTrangThai(); bd.getCanvas().style.cursor = ma ? 'pointer' : ''; }
+    o.reAp(ma, e.originalEvent.clientX, e.originalEvent.clientY);
+  });
+  bd.getCanvas().addEventListener('mouseleave', () => { if (re) { re = null; apTrangThai(); } o.reAp(null, 0, 0); });
+  bd.on('click', (e) => {
+    if (!kich) return;
+    o.chonAp((bd.queryRenderedFeatures(e.point, { layers: ['ap-to'] })[0]?.properties?.ma as MaAp | undefined) ?? null);
+  });
+
+  const baoAp = (ma: MaAp) => { const a = ban.ap.find((x) => x.ma === ma); return a ? baoCua(a.hinh.flatMap((dg) => dg[0].map(([x, z]) => doi(x, z)))) : null; };
+  return {
+    datBan: (b) => {
+      ban = b;
+      (bd.getSource('ap') as { setData?: (d: FeatureCollection) => void } | undefined)?.setData?.(geoAp());
+      apTrangThai(); veNhan();
+    },
+    datChon: (ma) => { chon = ma; apTrangThai(); for (const n of nhan) n.el.classList.toggle('chon', n.ma === ma); },
+    datMau: (m) => { mau = m && Object.keys(m).length ? m : null; apTrangThai(); },
+    datPhu: (f) => { phu = f; for (const n of nhan) { const s = f(n.ma); n.phu.textContent = s ?? ''; n.phu.hidden = !s; } },
+    datHien: (h) => {
+      Object.assign(hien, h); apHien();
+      if (h['nhan-ap'] !== undefined) { hienNhan = h['nhan-ap']; for (const n of nhan) n.el.hidden = !hienNhan; }
+    },
+    xemAp: (ma) => { const b = baoAp(ma); if (b) bd.fitBounds(b, { padding: { ...LE, top: 48, bottom: 48, left: 48 }, maxZoom: 16, duration: 700 }); },
+    xemToanXa: () => bd.fitBounds(baoXa(), { padding: LE, duration: 700 }),
+    phong: (vao) => (vao ? bd.zoomIn() : bd.zoomOut()),
+    dich: (phai, toi) => bd.panBy([phai * 120, -toi * 120]),
+    veBac: () => bd.easeTo({ bearing: 0, pitch: 0 }),
+    layTamNhin: () => { const c = bd.getCenter(); return { kinhDo: c.lng, viDo: c.lat, zoom: bd.getZoom() }; },
+    datTamNhin: (t) => bd.jumpTo({ center: [t.kinhDo, t.viDo], zoom: t.zoom }),
+    // Đọc ngay trong sự kiện `render` (cùng tác vụ với lượt vẽ) - không cần preserveDrawingBuffer.
+    chupAnh: () => new Promise((xong) => { bd.once('render', () => xong(bd.getCanvas().toDataURL('image/png'))); bd.triggerRepaint(); }),
+    coGian: () => bd.resize(),
+    hien: (b) => { khung.hidden = !b; if (b) bd.resize(); else { datKichHoat(false); if (re) { re = null; apTrangThai(); } } },
+    kichHoat: () => kich,
+    datKichHoat,
+  };
+};

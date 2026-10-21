@@ -1,0 +1,53 @@
+/**
+ * HAI CHẾ ĐỘ của trang nhúng (kế hoạch N2, 21/10/2026): 2D = MapLibre + nền OpenFreeMap (`ban-do-2d.ts`, MẶC ĐỊNH), 3D = three.js
+ * địa hình + ảnh vệ tinh (`ban-do-3d.ts`). Cả hai nạp TRỄ (`import()`); vỏ `main.ts` giữ giao thức postMessage, nút, chú giải, ô
+ * thông tin và chuyển tầm nhìn qua lại (tâm kinh / vĩ độ + mức phóng kiểu web map).
+ */
+import type { BanRanhAp, MaAp } from '../loi/ranh-ap';
+import type { LopNhung } from '../loi/nhung';
+
+export interface TamNhin { kinhDo: number; viDo: number; zoom: number }
+
+export interface ThamSoCheDo {
+  /** Phần tử riêng của chế độ (chiếm trọn khung). */
+  khung: HTMLElement;
+  /** Khung ngoài cùng (#khung) - nơi ghi `data-*` cho bài thử. */
+  khungChinh: HTMLElement;
+  ban: BanRanhAp;
+  gocUtm: { e: number; n: number };
+  lop: Record<LopNhung, boolean>;
+  hopTac: boolean;
+  nhac: (chu: string) => void;
+  doiKichHoat: (b: boolean) => void;
+  /** Người dùng bấm vào ấp (hoặc ra ngoài - null). */
+  chonAp: (ma: MaAp | null) => void;
+  /** Chuột rê trên ấp `ma` tại tọa độ client; null = rời. */
+  reAp: (ma: MaAp | null, x: number, y: number) => void;
+  /** Khung có đang trong tầm nhìn của trang chủ không (không thì khỏi vẽ). */
+  dangThay: () => boolean;
+}
+
+export interface BanDoCheDo {
+  datBan: (b: BanRanhAp) => void;
+  datChon: (ma: MaAp | null) => void;
+  datMau: (mau: Partial<Record<MaAp, string>> | null) => void;
+  datPhu: (f: (ma: MaAp) => string | null) => void;
+  datHien: (h: Partial<Record<LopNhung, boolean>>) => void;
+  xemAp: (ma: MaAp) => void;
+  xemToanXa: () => void;
+  /** `vao` = phóng to. */
+  phong: (vao: boolean) => void;
+  /** Dời theo phím mũi tên: phải / tới (-1..1). */
+  dich: (phai: number, toi: number) => void;
+  veBac: () => void;
+  layTamNhin: () => TamNhin;
+  datTamNhin: (t: TamNhin) => void;
+  chupAnh: () => Promise<string>;
+  coGian: () => void;
+  /** Hiện / ẩn (ẩn thì ngừng vẽ). */
+  hien: (b: boolean) => void;
+  kichHoat: () => boolean;
+  datKichHoat: (b: boolean) => void;
+  /** Nhịp cập nhật theo studio (gói thế giới) - chỉ 3D có. */
+  kiemCapNhat?: () => Promise<void>;
+}

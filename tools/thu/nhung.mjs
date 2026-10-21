@@ -1,7 +1,8 @@
 /**
  * THỬ TRANG NHÚNG /nhung (kế hoạch M, 20/10/2026) qua trang chủ giả `tools/thu/nhung/chu.html` - KHÁC NGUỒN (chủ localhost:3010,
- * khung 127.0.0.1:3010) giống trungtamdieuhanh.xanuicam.vn nhúng 3d.xanuicam.vn. Thử: sẵn sàng + khung sạch (N1), 7 nhãn ấp, lệnh SDK
- * (chọn / bay tới / tô màu / 2D / chụp ảnh / lớp), bấm nhãn -> sự kiện về trang chủ, con lăn không Ctrl cuộn TRANG CHỦ (cử chỉ hợp tác).
+ * khung 127.0.0.1:3010) giống trungtamdieuhanh.xanuicam.vn nhúng 3d.xanuicam.vn. Thử: sẵn sàng + khung sạch (N1), mặc định 2D MapLibre +
+ * nền OpenFreeMap (N2), 7 nhãn ấp, lệnh SDK (chọn / bay tới / tô màu chia lớp / 2D <-> 3D / chụp ảnh / lớp), rê chuột, bấm nhãn -> sự
+ * kiện về trang chủ, con lăn không Ctrl cuộn TRANG CHỦ (cử chỉ hợp tác); nhóm `cap-nhat` (3D): sửa ở studio áp tại chỗ.
  *   npm run dev   rồi   CHROME=... node tools/thu/nhung.mjs
  */
 import { readFileSync } from 'node:fs';
@@ -22,22 +23,55 @@ await chay({
     kiem(!!f && new URL(f.url()).origin !== new URL(p.url()).origin, 'khung khác nguồn với trang chủ', f?.url());
     kiem((await f.locator('#dau-tam, .ghi-cong').count()) === 0, 'khung sạch: không dải ranh TẠM, không dòng ghi nguồn (N1)');
     kiem(!/Copernicus|OpenStreetMap|TẠM/.test(await f.textContent('#khung')), 'không chữ nguồn dữ liệu / TẠM trong khung');
-    kiem((await f.locator('.nhan-ap').count()) === 7, '7 nhãn tên ấp');
+    kiem(await f.getAttribute('#khung', 'data-che-do') === '2d' && (await f.locator('#lop-2d .maplibregl-canvas').count()) === 1, 'mặc định mở 2D (MapLibre)');
+    kiem((await f.locator('#lop-2d .nhan-ap').count()) === 7, '7 nhãn tên ấp');
+    kiem((await f.locator('.maplibregl-ctrl-attrib, .maplibregl-ctrl-logo').count()) === 0, '2D: không dòng ghi nguồn / logo MapLibre');
+    await f.waitForFunction(() => performance.getEntriesByType('resource').some((e) => e.name.includes('tiles.openfreemap.org') && e.name.includes('.pbf')), null, { timeout: 120000 }).catch(() => null);
+    kiem(await f.evaluate(() => performance.getEntriesByType('resource').some((e) => e.name.includes('tiles.openfreemap.org') && e.name.includes('.pbf'))), 'nền thế giới OpenFreeMap tải ô vector');
 
     await p.evaluate(() => window.__chu.bd.chonAp('Ấp An Lợi'));
     kiem(await f.getAttribute('#khung', 'data-chon') === 'an-loi', 'lệnh chonAp("Ấp An Lợi") -> chọn an-loi');
+    kiem(await f.evaluate(() => document.querySelector('#lop-2d .nhan-ap[data-ma="an-loi"]').classList.contains('chon')), '2D: nhãn ấp đang chọn sáng vàng');
     await p.evaluate(() => window.__chu.bd.bayToiAp('vo dau'));
     await p.evaluate(() => window.__chu.bd.toMau({ 'Ấp An Hòa': 120, 'An Thạnh': 80, 'AN LỢI': 30, 'Toàn xã': 999 }, { tieuDe: 'Đã làm sạch', donVi: 'thửa' }));
     kiem(await f.isVisible('#chu-giai'), 'tô màu: hiện chú giải');
-    kiem((await f.textContent('#chu-giai')).includes('120 thửa'), 'chú giải bỏ dòng "Toàn xã" (giá trị lớn nhất 120)', await f.textContent('#chu-giai'));
-    kiem((await f.textContent('.nhan-ap[data-ma="an-hoa"]')).includes('120'), 'nhãn ấp kèm số liệu');
-    await p.evaluate(() => window.__chu.bd.datCheDo('2d'));
-    kiem((await f.textContent('#nut-che-do')) === '3D', 'datCheDo("2d") -> nút đổi thành 3D');
-    const anh = await p.evaluate(() => window.__chu.bd.chupAnh());
-    kiem(anh.startsWith('data:image/png;base64,') && anh.length > 5000, 'chupAnh trả PNG', `${anh.length} ký tự`);
+    kiem((await f.textContent('#chu-giai')).includes('120 thửa') && !(await f.textContent('#chu-giai')).includes('999'), 'chú giải bỏ dòng "Toàn xã" (giá trị lớn nhất 120)', await f.textContent('#chu-giai'));
+    kiem((await f.locator('#chu-giai .chu-giai-lop li').count()) === 3, '3 giá trị -> 3 lớp màu');
+    await p.evaluate(() => window.__chu.bd.toMau({ 1: 120, 2: 80, 3: 30, 4: 31, 5: 5, 6: 79, 7: 200 }, { tieuDe: 'Đã làm sạch', donVi: 'thửa' }));
+    kiem((await f.locator('#chu-giai .chu-giai-lop li').count()) === 5, '7 giá trị -> chú giải 5 lớp (như video tham khảo)', (await f.textContent('#chu-giai')));
+    await p.evaluate(() => window.__chu.bd.toMau({ 1: 120, 2: 80 }, { tieuDe: 'Liên tục', kieu: 'lien-tuc' }));
+    kiem(await f.isVisible('#chu-giai .chu-giai-thanh'), 'thang.kieu = lien-tuc -> dải màu liên tục');
+    await p.evaluate(() => window.__chu.bd.toMau({ 'Ấp An Hòa': 120, 'An Thạnh': 80, 'AN LỢI': 30 }, { tieuDe: 'Đã làm sạch', donVi: 'thửa' }));
+    kiem((await f.textContent('#lop-2d .nhan-ap[data-ma="an-hoa"]')).includes('120'), 'nhãn ấp kèm số liệu');
+    const anh2 = await p.evaluate(() => window.__chu.bd.chupAnh());
+    kiem(anh2.startsWith('data:image/png;base64,') && anh2.length > 5000, '2D: chupAnh trả PNG', `${anh2.length} ký tự`);
     await p.evaluate(() => window.__chu.bd.datLop({ 'nhan-ap': false }));
-    kiem(!(await f.isVisible('.nhan-ap[data-ma="an-hoa"]')), 'datLop nhan-ap=false ẩn nhãn');
+    kiem(!(await f.isVisible('#lop-2d .nhan-ap[data-ma="an-hoa"]')), 'datLop nhan-ap=false ẩn nhãn');
     await p.evaluate(() => window.__chu.bd.datLop({ 'nhan-ap': true }));
+
+    // Rê chuột trên một ấp: ô thông tin + sự kiện reChuot (dò quanh nhãn - nhãn che bản đồ ngay tại tâm).
+    const hopF = await p.locator('#bd').boundingBox();
+    await p.evaluate(() => window.__chu.bd.xemToanXa());
+    await f.waitForTimeout(1500);
+    const nh = await f.evaluate(() => { const q = document.querySelector('#lop-2d .nhan-ap[data-ma="an-thanh"]').getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
+    for (const [dx, dy] of [[0, 40], [0, -40], [40, 0], [-40, 0], [0, 70]]) {
+      await p.mouse.move(hopF.x + nh.x + dx, hopF.y + nh.y + dy, { steps: 3 });
+      if (await f.waitForFunction(() => !document.getElementById('o-thong-tin').hidden, null, { timeout: 8000 }).then(() => true, () => false)) break;
+    }
+    kiem(await f.isVisible('#o-thong-tin') && (await f.textContent('#o-thong-tin')).includes('ha'), '2D: rê chuột hiện ô thông tin (tên, diện tích, số liệu)', await f.textContent('#o-thong-tin'));
+    kiem(await p.evaluate(() => window.__chu.su.some((x) => x.su === 'reChuot' && x.ma)), '2D: trang chủ nhận reChuot');
+
+    // 2D <-> 3D: nạp trễ, giữ tâm.
+    await p.evaluate(() => window.__chu.bd.datCheDo('3d'));
+    kiem((await f.textContent('#nut-che-do')) === '2D' && await f.getAttribute('#khung', 'data-che-do') === '3d', 'datCheDo("3d") -> 3D nạp trễ, nút đổi thành 2D');
+    kiem(await f.isVisible('#lop-3d canvas.ve') && !(await f.isVisible('#lop-2d')), '3D hiện, 2D ẩn');
+    kiem((await f.locator('#lop-3d .nhan-ap').count()) === 7 && (await f.textContent('#lop-3d .nhan-ap[data-ma="an-hoa"]')).includes('120'), '3D nhận đủ trạng thái (nhãn + số liệu đã gửi khi còn 2D)');
+    const anh = await p.evaluate(() => window.__chu.bd.chupAnh());
+    kiem(anh.startsWith('data:image/png;base64,') && anh.length > 5000, '3D: chupAnh trả PNG', `${anh.length} ký tự`);
+    await f.click('#nut-che-do');
+    await f.waitForFunction(() => document.getElementById('khung').dataset.cheDo === '2d', null, { timeout: 60000 }).catch(() => null);
+    kiem(await f.isVisible('#lop-2d') && !(await f.isVisible('#lop-3d')), 'nút 2D/3D về lại 2D (giữ bản đã nạp)');
+    kiem(await p.evaluate(() => window.__chu.su.filter((x) => x.su === 'cheDo').map((x) => x.cheDo).join(',')) === '2d', 'bấm nút -> trang chủ nhận sự kiện cheDo (lệnh datCheDo thì không)');
     await p.evaluate(() => window.__chu.bd.xemToanXa());
     if (ANH) await p.screenshot({ path: `${ANH}/nhung-chu.png` });
 
@@ -45,11 +79,11 @@ await chay({
     // Nhãn đi theo camera: chờ hoạt ảnh "xem toàn xã" dừng (vị trí nhãn đứng yên qua hai lần đo) rồi mới bấm.
     for (let i = 0, truoc = ''; i < 60; i += 1) {
       await p.waitForTimeout(600);
-      const r = await f.evaluate(() => { const q = document.querySelector('.nhan-ap[data-ma="tan-dinh"]').getBoundingClientRect(); return `${Math.round(q.x)},${Math.round(q.y)}`; });
+      const r = await f.evaluate(() => { const q = document.querySelector('#lop-2d .nhan-ap[data-ma="tan-dinh"]').getBoundingClientRect(); return `${Math.round(q.x)},${Math.round(q.y)}`; });
       if (r === truoc) break;
       truoc = r;
     }
-    await f.click('.nhan-ap[data-ma="tan-dinh"]', { force: true });
+    await f.click('#lop-2d .nhan-ap[data-ma="tan-dinh"]', { force: true });
     await p.waitForFunction(() => window.__chu.su.some((x) => x.su === 'chonAp' && x.ma === 'tan-dinh'), null, { timeout: 60000 }).catch(() => null);
     kiem(await p.evaluate(() => window.__chu.su.some((x) => x.su === 'chonAp' && x.ma === 'tan-dinh')), 'bấm nhãn "Ấp Tân Định" -> trang chủ nhận chonAp');
 
@@ -81,9 +115,10 @@ await chay({
     const p = await ctx.newPage();
     let loiJs = 0;
     p.on('pageerror', (e) => { loiJs += 1; console.log('  lỗi JS:', e.message); });
-    await p.goto(`${GOC}/tools/thu/nhung/chu.html`);
+    await p.goto(`${GOC}/tools/thu/nhung/chu.html?che-do=3d`);
     await p.waitForFunction(() => window.__chu?.su.some((x) => x.su === 'sanSang'), null, { timeout: 300000 });
     const f = p.frames().find((x) => x.url().includes('/nhung.html'));
+    kiem(await f.getAttribute('#khung', 'data-che-do') === '3d', '?che-do=3d mở thẳng 3D');
     kiem(await f.getAttribute('#khung', 'data-the-gioi') === 'g1', 'nạp gói thế giới đã xuất bản (g1) lúc khởi động');
     await p.evaluate(() => window.__chu.bd.toMau({ 'An Hòa': 5, 'An Lợi': 9 }, { tieuDe: 'Giữ màu' }));
     // Studio xuất bản gói mới (nâng địa hình) + duyệt ranh ấp -> bản đồ tự hỏi lại (nhịp 3 phút; ở đây kích bằng visibilitychange).

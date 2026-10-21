@@ -4,20 +4,22 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>Bản đồ địa hình xã Núi Cấm - bản nhúng</title>
+    <title>Bản đồ xã Núi Cấm - bản nhúng</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/nhung/nhung.css" />
   </head>
   <!-- Ke hoach M (20/10/2026): trang NHUNG - chay trong iframe cua web cung he thong (trungtamdieuhanh.xanuicam.vn). Giao thuc
        postMessage v1: src/loi/nhung.ts; SDK ben nhung: sdk/ban-do-xa.ts. frame-ancestors: public/_headers (muc /nhung).
+       Ke hoach N2: hai che do nap tre - #lop-2d (MapLibre, mac dinh) / #lop-3d (three.js).
        Ke hoach N1 (21/10/2026): khung SACH - khong dai "Ranh gioi TAM", khong dong ghi nguon, man tai chi la vong xoay (nguoi dung chot). -->
   <body>
-    <div id="khung" class="khung" tabindex="0" role="application" aria-label="Bản đồ địa hình 3D xã Núi Cấm theo 7 ấp. Kéo để di chuyển, cuộn để phóng, mũi tên để dời, phím + / - để phóng.">
-      <div id="nhan" class="lop-nhan" aria-hidden="false"></div>
+    <div id="khung" class="khung" tabindex="0" role="application" aria-label="Bản đồ xã Núi Cấm theo 7 ấp. Kéo để di chuyển, cuộn để phóng, mũi tên để dời, phím + / - để phóng.">
+      <div id="lop-2d" class="lop-che-do" hidden></div>
+      <div id="lop-3d" class="lop-che-do" hidden></div>
       <div id="nut" class="nut-nhom" role="toolbar" aria-label="Điều khiển bản đồ">
         <button type="button" data-lenh="phong-to" title="Phóng to (+)" aria-label="Phóng to">+</button>
         <button type="button" data-lenh="thu-nho" title="Thu nhỏ (-)" aria-label="Thu nhỏ">&minus;</button>
-        <button type="button" data-lenh="che-do" title="Đổi 2D / 3D" aria-label="Đổi chế độ 2D / 3D" id="nut-che-do">2D</button>
+        <button type="button" data-lenh="che-do" title="Đổi 2D / 3D" aria-label="Đổi chế độ 2D / 3D" id="nut-che-do">3D</button>
         <button type="button" data-lenh="bac" title="Quay về hướng Bắc" aria-label="Quay về hướng Bắc">B</button>
         <button type="button" data-lenh="toan-xa" title="Xem toàn xã" aria-label="Xem toàn xã"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
         <button type="button" data-lenh="toan-man" title="Toàn màn hình" aria-label="Toàn màn hình"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>

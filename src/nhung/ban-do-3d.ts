@@ -1,0 +1,132 @@
+/**
+ * CHẾ ĐỘ 3D của trang nhúng (kế hoạch M 20/10, tách khỏi `main.ts` ở kế hoạch N2 21/10/2026 - hành vi giữ nguyên): địa hình + ảnh vệ
+ * tinh + ranh ấp three.js, điều khiển GIỐNG STUDIO (cùng `src/ban-do/khung-nhin.ts`): kéo trái dời, kéo phải / Ctrl + kéo xoay, cuộn
+ * phóng theo con trỏ, hai ngón dời + phóng; cử chỉ hợp tác để trang chủ vẫn cuộn được. Nạp trễ khi người dùng bấm 3D.
+ */
+import { taoKhungNhin } from '../ban-do/khung-nhin';
+import { taoLopAp } from '../ban-do/lop-ap';
+import { dungCanhNen, napNen, taoBoChiDat, taoNhanAp, thayDiaHinh } from '../ban-do/nen';
+import { khoangCachSangZoom, zoomSangKhoangCach } from '../loi/nhung';
+import { apTai, diemNhan, hopBao, type BanRanhAp, type MaAp } from '../loi/ranh-ap';
+import { sangCanh, sangLonLat } from '../loi/toa-do';
+import type { BanDoCheDo, ThamSoCheDo } from './che-do';
+
+export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
+  const nenDl = await napNen();
+  const { d, cao, anh, nen } = nenDl;
+  const { khung } = o;
+  let ban: BanRanhAp = o.ban;
+  let bao = hopBao(ban.ap.flatMap((a) => a.hinh));
+  let tam = { x: (bao[0] + bao[2]) / 2, z: (bao[1] + bao[3]) / 2 };
+  const kn = taoKhungNhin(khung, cao, tam, { hopTac: o.hopTac, nhac: o.nhac, doiKichHoat: o.doiKichHoat });
+  kn.ve.setPixelRatio(Math.min(1.5, devicePixelRatio));
+
+  const lop = taoLopAp(d, anh, nen, cao);
+  const { canh, diaHinh: diaHinh0 } = dungCanhNen(d, lop.anh);
+  let diaHinh = diaHinh0;
+  canh.add(lop.nhom);
+  lop.datBan(ban);
+  lop.datHien({ ranhAp: o.lop['ranh-ap'], ranhXa: o.lop['ranh-xa'], duong: o.lop.duong, nha: o.lop.nha });
+  kn.datCheDo('3d'); lop.datCheDo('3d');
+
+  const lopNhan = document.createElement('div');
+  lopNhan.className = 'lop-nhan';
+  khung.append(lopNhan);
+  let chon: MaAp | null = null;
+  const nhan = taoNhanAp(lopNhan, kn.may, kn.ve.domElement, cao, (ma) => o.chonAp(ma));
+  nhan.datBan(ban);
+  nhan.datHien(o.lop['nhan-ap']);
+
+  const xemToanXa = () => kn.bayToi(tam.x, tam.z, Math.hypot(bao[2] - bao[0], bao[3] - bao[1]) * 0.85);
+
+  // ---- Rê / bấm.
+  const chiDat = taoBoChiDat(kn.may, kn.ve.domElement, cao);
+  let henRe = 0;
+  kn.ve.domElement.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || e.buttons) return;
+    cancelAnimationFrame(henRe);
+    henRe = requestAnimationFrame(() => {
+      const p = chiDat(e.clientX, e.clientY);
+      const ma = p ? apTai(ban, p.x, p.z) : null;
+      lop.datRe(ma);
+      kn.ve.domElement.style.cursor = ma ? 'pointer' : '';
+      o.reAp(ma, e.clientX, e.clientY);
+    });
+  });
+  kn.ve.domElement.addEventListener('pointerleave', () => { lop.datRe(null); o.reAp(null, 0, 0); });
+  // Bấm (không kéo) = chọn ấp.
+  let xuong: { x: number; y: number } | null = null;
+  kn.ve.domElement.addEventListener('pointerdown', (e) => { xuong = { x: e.clientX, y: e.clientY }; });
+  kn.ve.domElement.addEventListener('pointerup', (e) => {
+    if (!xuong || Math.hypot(e.clientX - xuong.x, e.clientY - xuong.y) > 5 || e.button !== 0) return;
+    xuong = null;
+    if (!kn.kichHoat()) return;
+    const p = chiDat(e.clientX, e.clientY);
+    o.chonAp(p ? apTai(ban, p.x, p.z) : null);
+  });
+
+  // ---- Vòng vẽ: chỉ khi chế độ đang hiện và khung trong tầm nhìn.
+  let hien = true;
+  let chupCho: ((s: string) => void) | null = null;
+  let truoc = performance.now();
+  const vong = (t: number) => {
+    requestAnimationFrame(vong);
+    const dt = Math.min(0.1, (t - truoc) / 1000); truoc = t;
+    if (!hien || (!o.dangThay() && !chupCho)) return;
+    kn.buoc(dt);
+    kn.ve.render(canh, kn.may);
+    nhan.capNhat();
+    // Đọc ngay sau khi vẽ, cùng tác vụ (không cần preserveDrawingBuffer).
+    if (chupCho) { const xong = chupCho; chupCho = null; xong(kn.ve.domElement.toDataURL('image/png')); }
+  };
+  requestAnimationFrame(vong);
+  new ResizeObserver(() => kn.coGian()).observe(khung);
+  kn.coGian();
+  o.khungChinh.dataset.theGioi = nenDl.theGioi.bam ?? '';
+
+  const caoPx = () => Math.max(1, kn.ve.domElement.clientHeight || khung.clientHeight);
+  return {
+    datBan: (b) => {
+      ban = b; bao = hopBao(ban.ap.flatMap((a) => a.hinh)); tam = { x: (bao[0] + bao[2]) / 2, z: (bao[1] + bao[3]) / 2 };
+      lop.datBan(ban); nhan.datBan(ban); nhan.datChon(chon);
+    },
+    datChon: (ma) => { chon = ma; lop.datChon(ma); nhan.datChon(ma); },
+    datMau: (m) => lop.datMau(m),
+    datPhu: (f) => nhan.datPhu(f),
+    datHien: (h) => {
+      lop.datHien({ ...(h['ranh-ap'] !== undefined && { ranhAp: h['ranh-ap'] }), ...(h['ranh-xa'] !== undefined && { ranhXa: h['ranh-xa'] }), ...(h.duong !== undefined && { duong: h.duong }), ...(h.nha !== undefined && { nha: h.nha }) });
+      if (h['nhan-ap'] !== undefined) nhan.datHien(h['nhan-ap']);
+    },
+    xemAp: (ma) => {
+      const a = ban.ap.find((x) => x.ma === ma); if (!a) return;
+      const [x0, z0, x1, z1] = hopBao(a.hinh); const [x, z] = diemNhan(a.hinh);
+      kn.bayToi(x, z, Math.max(1500, Math.hypot(x1 - x0, z1 - z0) * 1.3));
+    },
+    xemToanXa,
+    phong: (vao) => kn.phong(vao ? 0.7 : 1.4),
+    dich: (phai, toi) => kn.dich(phai, toi),
+    veBac: () => kn.veBac(),
+    layTamNhin: () => {
+      const t = kn.dk.target;
+      const [kinhDo, viDo] = sangLonLat(t.x, t.z, nenDl.gocUtm);
+      return { kinhDo, viDo, zoom: khoangCachSangZoom(kn.may.position.distanceTo(t), viDo, caoPx()) };
+    },
+    datTamNhin: (v) => {
+      const [x, z] = sangCanh(v.kinhDo, v.viDo, nenDl.gocUtm);
+      kn.bayToi(x, z, Math.min(16000, zoomSangKhoangCach(v.zoom, v.viDo, caoPx())));
+    },
+    chupAnh: () => new Promise((xong) => { chupCho = xong; }),
+    coGian: () => kn.coGian(),
+    hien: (b) => { hien = b; khung.hidden = !b; if (b) kn.coGian(); else { lop.datRe(null); kn.datKichHoat(false); } },
+    kichHoat: () => kn.kichHoat(),
+    datKichHoat: (b) => kn.datKichHoat(b),
+    // Gói thế giới World Editor xuất bản mới -> vẽ lại TẠI CHỖ (giữ khung nhìn, ấp đang chọn, màu số liệu).
+    kiemCapNhat: async () => {
+      const g = await nenDl.kiemTheGioi();
+      if (!g) return;
+      if (g.doiDat) diaHinh = thayDiaHinh(canh, diaHinh, d, lop.anh);
+      lop.datNen(g.nen); lop.datBan(ban); nhan.datBan(ban); nhan.datChon(chon);
+      o.khungChinh.dataset.theGioi = nenDl.theGioi.bam ?? '';
+    },
+  };
+};

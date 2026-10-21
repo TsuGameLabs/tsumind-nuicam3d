@@ -6,7 +6,7 @@ import {
   sangGeoJson, themDinh, thongKe, trongHinh, tuCat, xoaDinh, type BanRanhAp, type Diem,
 } from '../ranh-ap';
 import { PROJ4_VN2000_AN_GIANG, sangVn2000AnGiang } from '../vn2000';
-import { docCauHinhUrl, docLenh, noiSuyMau, toMauTheoAp, vietCauHinhUrl } from '../nhung';
+import { docCauHinhUrl, docLenh, khoangCachSangZoom, metMoiDiemAnhMercator, ngatTuNhien, zoomSangKhoangCach, noiSuyMau, toMauTheoAp, vietCauHinhUrl } from '../nhung';
 import { sangLonLat } from '../toa-do';
 
 const banThat = docBanRanh(JSON.parse(readFileSync('public/data/ranh-ap.json', 'utf8')))!;
@@ -220,14 +220,55 @@ describe('giao thức nhúng v1', () => {
   });
   it('thang màu nội suy và chú giải', () => {
     expect(noiSuyMau(['#000000', '#ffffff'], 0.5)).toBe('#808080');
-    const k = toMauTheoAp({ 'an-hoa': 0, 'an-thanh': 10, 'an-loi': 5 }, { mau: ['#000000', '#ffffff'] });
+    const k = toMauTheoAp({ 'an-hoa': 0, 'an-thanh': 10, 'an-loi': 5 }, { mau: ['#000000', '#ffffff'], kieu: 'lien-tuc' });
     expect(k.mau).toEqual({ 'an-hoa': '#000000', 'an-thanh': '#ffffff', 'an-loi': '#808080' });
     expect(k.chuGiai).toHaveLength(5);
-    expect(toMauTheoAp({ 'an-hoa': 3 }, { mau: ['#000000', '#ffffff'] }).mau['an-hoa']).toBe('#ffffff');
+    expect(k.lop).toBeNull();
+    expect(toMauTheoAp({ 'an-hoa': 3 }, { mau: ['#000000', '#ffffff'], kieu: 'lien-tuc' }).mau['an-hoa']).toBe('#ffffff');
+  });
+  it('ngắt tự nhiên (Jenks) tách đúng cụm, không quá số giá trị khác nhau', () => {
+    expect(ngatTuNhien([1, 2, 3, 50, 51, 52, 100], 3)).toEqual([3, 52, 100]);
+    expect(ngatTuNhien([5, 5, 5])).toEqual([5]);
+    expect(ngatTuNhien([4, 1, 9])).toEqual([1, 4, 9]);
+    expect(ngatTuNhien([])).toEqual([]);
+    const m = ngatTuNhien([10, 12, 30, 31, 70, 72, 200], 5);
+    expect(m).toHaveLength(5);
+    expect(m[m.length - 1]).toBe(200);
+    expect([...m].sort((a, b) => a - b)).toEqual(m);
+    // Giá trị bằng nhau không bị cắt sang hai lớp.
+    expect(ngatTuNhien([1, 1, 1, 2, 9, 9, 9], 2)).toEqual([2, 9]);
+  });
+  it('tô màu chia lớp (mặc định): 5 lớp rời, mỗi ấp đúng màu lớp của nó', () => {
+    const g = { 'an-hoa': 120, 'an-thanh': 80, 'an-loi': 30, 'thien-tue': 31, 'vo-dau': 5, 'tan-thanh': 79, 'tan-dinh': 200 } as const;
+    const k = toMauTheoAp(g, { mau: ['#000000', '#ffffff'] });
+    expect(k.lop).toHaveLength(5);
+    expect(k.lop![0]).toMatchObject({ mau: '#000000', tu: 5 });
+    expect(k.lop![4]).toMatchObject({ mau: '#ffffff', den: 200 });
+    for (let i = 1; i < 5; i += 1) expect(k.lop![i].tu).toBe(k.lop![i - 1].den);
+    expect(k.mau['tan-dinh']).toBe('#ffffff');
+    expect(k.mau['vo-dau']).toBe('#000000');
+    expect(k.mau['an-loi']).toBe(k.mau['thien-tue']);
+    expect(k.mau['an-thanh']).toBe(k.mau['tan-thanh']);
+    // tu / den tường minh -> khoảng đều.
+    const d = toMauTheoAp({ 'an-hoa': 0, 'an-thanh': 100 }, { mau: ['#000000', '#ffffff'], tu: 0, den: 100 });
+    expect(d.lop!.map((l) => l.den)).toEqual([20, 40, 60, 80, 100]);
+    expect(d.mau['an-hoa']).toBe('#000000');
+    expect(toMauTheoAp({}, { mau: ['#000000', '#ffffff'] }).lop).toEqual([]);
+    expect(docLenh({ kenh: 'ban-do-xa', v: 1, lenh: 'toMau', giaTri: {}, thang: { kieu: 'lien-tuc' } })).toMatchObject({ thang: { kieu: 'lien-tuc' } });
+    expect((docLenh({ kenh: 'ban-do-xa', v: 1, lenh: 'toMau', giaTri: {}, thang: { kieu: 'la' } }) as { thang: object }).thang).not.toHaveProperty('kieu');
+  });
+  it('quy đổi tầm nhìn 2D (zoom) <-> 3D (khoảng cách camera) đi - về', () => {
+    expect(metMoiDiemAnhMercator(0, 0)).toBeCloseTo(78271.5, 0);
+    for (const z of [3, 12, 15.5, 19]) expect(khoangCachSangZoom(zoomSangKhoangCach(z, 10.47, 600), 10.47, 600)).toBeCloseTo(z, 6);
+    // Phóng thêm một mức = khoảng cách chia đôi.
+    expect(zoomSangKhoangCach(14, 10.47, 600) / zoomSangKhoangCach(15, 10.47, 600)).toBeCloseTo(2, 6);
   });
   it('cấu hình URL đi - về', () => {
-    const c = docCauHinhUrl(new URLSearchParams(vietCauHinhUrl({ cheDo: '2d', ap: 'vo-dau', nen: 'toi', nut: false, lop: { 'ranh-ap': true, 'nhan-ap': false, 'ranh-xa': true, duong: false, nha: false } })));
-    expect(c).toMatchObject({ cheDo: '2d', ap: 'vo-dau', nen: 'toi', nut: false, cuChiHopTac: true, lop: { 'ranh-ap': true, 'nhan-ap': false, 'ranh-xa': true, duong: false } });
+    expect(docCauHinhUrl(new URLSearchParams('')).cheDo).toBe('2d');
+    expect(docCauHinhUrl(new URLSearchParams('che-do=3d')).cheDo).toBe('3d');
+    expect(vietCauHinhUrl({ cheDo: '2d' })).toBe('');
+    const c = docCauHinhUrl(new URLSearchParams(vietCauHinhUrl({ cheDo: '3d', ap: 'vo-dau', nen: 'toi', nut: false, lop: { 'ranh-ap': true, 'nhan-ap': false, 'ranh-xa': true, duong: false, nha: false } })));
+    expect(c).toMatchObject({ cheDo: '3d', ap: 'vo-dau', nen: 'toi', nut: false, cuChiHopTac: true, lop: { 'ranh-ap': true, 'nhan-ap': false, 'ranh-xa': true, duong: false } });
     expect(docCauHinhUrl(new URLSearchParams('')).lop).toMatchObject({ 'ranh-ap': true, duong: true, nha: false });
   });
 });
@@ -242,7 +283,10 @@ describe('SDK bên nhúng (sdk/ban-do-xa.ts) khớp lõi', async () => {
   });
   it('urlNhung', () => {
     expect(sdk.urlNhung()).toBe('https://3d.xanuicam.vn/nhung');
-    expect(sdk.urlNhung({ cheDo: '2d', ap: 'Ấp An Lợi', lop: ['ranh-ap', 'nhan-ap'], nut: false })).toBe('https://3d.xanuicam.vn/nhung?che-do=2d&ap=an-loi&lop=ranh-ap%2Cnhan-ap&nut=0');
+    expect(sdk.urlNhung({ cheDo: '2d' })).toBe('https://3d.xanuicam.vn/nhung');
+    expect(sdk.urlNhung({ cheDo: '3d', ap: 'Ấp An Lợi', lop: ['ranh-ap', 'nhan-ap'], nut: false })).toBe('https://3d.xanuicam.vn/nhung?che-do=3d&ap=an-loi&lop=ranh-ap%2Cnhan-ap&nut=0');
+    // Cùng luật với khung: URL SDK dựng ra khung đọc lại đúng chế độ.
+    for (const c of ['2d', '3d'] as const) expect(docCauHinhUrl(new URL(sdk.urlNhung({ cheDo: c })).searchParams).cheDo).toBe(c);
   });
   it('tia chạm địa hình: mặt phẳng + đồi', () => {
     const ra = { x: 0, y: 0, z: 0 };
