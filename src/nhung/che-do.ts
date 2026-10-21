@@ -4,7 +4,7 @@
  * thông tin và chuyển tầm nhìn qua lại (tâm kinh / vĩ độ + mức phóng kiểu web map).
  */
 import type { BanRanhAp, MaAp } from '../loi/ranh-ap';
-import type { LopNhung } from '../loi/nhung';
+import type { CuChi, LopNhung } from '../loi/nhung';
 
 export interface TamNhin { kinhDo: number; viDo: number; zoom: number }
 
@@ -16,13 +16,13 @@ export interface ThamSoCheDo {
   ban: BanRanhAp;
   gocUtm: { e: number; n: number };
   lop: Record<LopNhung, boolean>;
-  hopTac: boolean;
+  cuChi: CuChi;
   nhac: (chu: string) => void;
   doiKichHoat: (b: boolean) => void;
-  /** Người dùng bấm vào ấp (hoặc ra ngoài - null). */
+  /** Người dùng bấm vào ấp (hoặc ra ngoài - null). Chỉ 2D gọi (P1.1: 3D không mở hồ sơ ấp). */
   chonAp: (ma: MaAp | null) => void;
-  /** Chuột rê trên ấp `ma` tại tọa độ client; null = rời. */
-  reAp: (ma: MaAp | null, x: number, y: number) => void;
+  /** Chuột rê trên ấp `ma` tại tọa độ client; null = rời. `chiTen` = ô chỉ ghi tên ấp (3D, không số liệu chi tiết). */
+  reAp: (ma: MaAp | null, x: number, y: number, chiTen?: boolean) => void;
   /** Khung có đang trong tầm nhìn của trang chủ không (không thì khỏi vẽ). */
   dangThay: () => boolean;
 }

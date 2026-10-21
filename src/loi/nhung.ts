@@ -18,8 +18,40 @@ export const NGUON_NHUNG: readonly string[] = ['https://trungtamdieuhanh.xanuica
 export const nguonHopLe = (o: string): boolean => NGUON_NHUNG.includes(o) || /^http:\/\/localhost:\d+$/.test(o);
 
 export type CheDo = '2d' | '3d';
-export type LopNhung = 'ranh-ap' | 'nhan-ap' | 'ranh-xa' | 'duong' | 'nha';
-export const MOI_LOP: readonly LopNhung[] = ['ranh-ap', 'nhan-ap', 'ranh-xa', 'duong', 'nha'];
+/**
+ * Kế hoạch P1.2 (21/10/2026): `ranh-ap` tách thành `vien-ap` (viền ranh giới giữa các ấp) + `nen-ap` (màu nền từng ấp). `ranh-ap` cũ
+ * vẫn nhận = cả hai (v1 giữ). Ranh xã (`ranh-xa`) LUÔN hiện - không còn trong công tắc người dùng, lệnh cũ vẫn nhận.
+ */
+export type LopNhung = 'ranh-ap' | 'vien-ap' | 'nen-ap' | 'nhan-ap' | 'ranh-xa' | 'duong' | 'nha';
+export const MOI_LOP: readonly LopNhung[] = ['ranh-ap', 'vien-ap', 'nen-ap', 'nhan-ap', 'ranh-xa', 'duong', 'nha'];
+/**
+ * Cờ lớp sau khi chuẩn hóa: `ranh-ap` (nếu có) đổ vào `vien-ap` / `nen-ap` chưa nêu rồi bị bỏ. Có `cu` (trạng thái hiện tại) thì ghi
+ * lại `ranh-ap` = viền HOẶC nền; không có `cu` (đọc lệnh) thì KHÔNG suy ra - kẻo lần chuẩn hóa sau coi nó là bí danh "cả hai".
+ */
+export const chuanLop = (h: Partial<Record<LopNhung, boolean>>, cu?: Partial<Record<LopNhung, boolean>>): Partial<Record<LopNhung, boolean>> => {
+  const r = { ...h };
+  if (r['ranh-ap'] !== undefined) { r['vien-ap'] ??= r['ranh-ap']; r['nen-ap'] ??= r['ranh-ap']; }
+  delete r['ranh-ap'];
+  if (cu && (r['vien-ap'] !== undefined || r['nen-ap'] !== undefined)) r['ranh-ap'] = !!(r['vien-ap'] ?? cu?.['vien-ap']) || !!(r['nen-ap'] ?? cu?.['nen-ap']);
+  return r;
+};
+/** Lựa chọn viền / nền ấp người dùng đã bật / tắt ở nút Lớp (lưu `localStorage` dạng JSON) - chuỗi hỏng -> {}. */
+export const docLopLuu = (s: string | null): { 'vien-ap'?: boolean; 'nen-ap'?: boolean } => {
+  try {
+    const o = JSON.parse(s ?? '') as Record<string, unknown>;
+    if (!o || typeof o !== 'object') return {};
+    return { ...(typeof o.vienAp === 'boolean' && { 'vien-ap': o.vienAp }), ...(typeof o.nenAp === 'boolean' && { 'nen-ap': o.nenAp }) };
+  } catch { return {}; }
+};
+export const vietLopLuu = (l: Partial<Record<LopNhung, boolean>>): string => JSON.stringify({ vienAp: l['vien-ap'] !== false, nenAp: l['nen-ap'] !== false });
+/**
+ * Cử chỉ chuột / chạm (kế hoạch P1.0, người dùng chốt 21/10/2026):
+ * - `nhung` (MẶC ĐỊNH): con lăn LUÔN phóng bản đồ (không cần Ctrl; Ctrl + lăn / chụm bàn di chuột cũng phóng BẢN ĐỒ, không phóng
+ *   trình duyệt), hai ngón phóng / dời ngay; MỘT ngón chưa chạm kích hoạt thì nhường cuộn trang chủ.
+ * - `hop-tac` (`?hop-tac=1`, kiểu cũ): con lăn chỉ phóng khi giữ Ctrl / ⌘ hoặc sau khi bấm vào bản đồ.
+ * - `tu-do` (`?cuon=tu-do`): bản đồ nhận mọi cử chỉ, trang chủ không cuộn qua bản đồ.
+ */
+export type CuChi = 'nhung' | 'hop-tac' | 'tu-do';
 
 /**
  * `kieu` (kế hoạch N2, 21/10/2026 - THÊM trường, không phá v1): `lop` (mặc định) = chia 5 lớp màu rời như bản đồ chuyên đề (chú giải
@@ -32,6 +64,7 @@ export type Lenh =
   | { lenh: 'chonAp'; ma: MaAp | null }
   | { lenh: 'toMau'; giaTri: Partial<Record<MaAp, number>>; thang: ThangMau }
   | { lenh: 'xoaMau' }
+  /** `lop` (v1) và / hoặc `vienAp` / `nenAp` (P1.2) - đọc ra luôn ở dạng `lop` đã chuẩn hóa (`chuanLop`). */
   | { lenh: 'datLop'; lop: Partial<Record<LopNhung, boolean>> }
   | { lenh: 'xemToanXa' }
   | { lenh: 'chupAnh' }
@@ -40,10 +73,12 @@ export type Lenh =
 export type TinLenh = Lenh & { id?: number };
 
 export type SuKien =
-  | { su: 'sanSang'; phienBanGiaoThuc: number; trangThaiRanh: string; ngayRanh: string; dsAp: Array<{ ma: MaAp; ten: string; so: number; dienTichHa: number }> }
+  | { su: 'sanSang'; phienBanGiaoThuc: number; trangThaiRanh: string; ngayRanh: string; dsAp: Array<{ ma: MaAp; ten: string; so: number; dienTichHa: number }>; lop?: { vienAp: boolean; nenAp: boolean } }
   | { su: 'chonAp'; ma: MaAp | null; ten: string | null }
   | { su: 'reChuot'; ma: MaAp | null }
   | { su: 'cheDo'; cheDo: CheDo }
+  /** Người dùng bật / tắt viền / nền ấp ở nút Lớp (P1.2). */
+  | { su: 'lop'; vienAp: boolean; nenAp: boolean }
   | { su: 'traLoi'; id: number; ok: boolean; duLieu?: string; loi?: string }
   | { su: 'loi'; ma: string; chu: string };
 
@@ -73,10 +108,13 @@ export const docLenh = (x: unknown): TinLenh | null => {
       };
     }
     case 'datLop': {
-      if (!o.lop || typeof o.lop !== 'object') return null;
+      const coLop = !!o.lop && typeof o.lop === 'object';
+      if (!coLop && typeof o.vienAp !== 'boolean' && typeof o.nenAp !== 'boolean') return null;
       const lop: Partial<Record<LopNhung, boolean>> = {};
-      for (const k of MOI_LOP) { const v = (o.lop as Record<string, unknown>)[k]; if (typeof v === 'boolean') lop[k] = v; }
-      return { lenh: 'datLop', lop, ...id };
+      if (coLop) for (const k of MOI_LOP) { const v = (o.lop as Record<string, unknown>)[k]; if (typeof v === 'boolean') lop[k] = v; }
+      if (typeof o.vienAp === 'boolean') lop['vien-ap'] = o.vienAp;
+      if (typeof o.nenAp === 'boolean') lop['nen-ap'] = o.nenAp;
+      return { lenh: 'datLop', lop: chuanLop(lop), ...id };
     }
     case 'xoaMau': case 'xemToanXa': case 'chupAnh': case 'chao': return { lenh: o.lenh, ...id };
     default: return null;
@@ -172,30 +210,42 @@ export const khoangCachSangZoom = (kc: number, viDo: number, caoPx: number, fovD
   return Math.log2((CHU_VI_XICH_DAO * Math.cos((viDo * Math.PI) / 180) * Math.max(1, caoPx)) / (512 * cao));
 };
 
-// ---- Tham số URL của trang nhúng: /nhung?che-do=3d&ap=an-hoa&lop=ranh-ap,nhan-ap&nen=toi&nut=0
+// ---- Tham số URL của trang nhúng: /nhung?che-do=3d&ap=an-hoa&lop=ranh-ap,nhan-ap&nen=toi&nut=0&vien-ap=0&nen-ap=0&hop-tac=1
 // Kế hoạch N2 (21/10/2026): mặc định 2D (MapLibre) - người dùng chốt "mọi nơi mở 2D"; `che-do=3d` để mở thẳng 3D.
-export interface CauHinhNhung { cheDo: CheDo; ap: MaAp | null; lop: Record<LopNhung, boolean>; nen: 'sang' | 'toi'; nut: boolean; cuChiHopTac: boolean }
+export interface CauHinhNhung { cheDo: CheDo; ap: MaAp | null; lop: Record<LopNhung, boolean>; nen: 'sang' | 'toi'; nut: boolean; cuChi: CuChi }
+const coKhong = (v: string | null): boolean | undefined => (v === '0' ? false : v === '1' ? true : undefined);
 export const docCauHinhUrl = (q: URLSearchParams): CauHinhNhung => {
   const dsLop = q.get('lop')?.split(',').filter((l): l is LopNhung => (MOI_LOP as readonly string[]).includes(l));
   // Kế hoạch N3: mặc định BẬT cả lớp `nha` (3D hiện nhà / công trình / cây của studio - người dùng chốt 21/10).
-  const lop = Object.fromEntries(MOI_LOP.map((l) => [l, dsLop ? dsLop.includes(l) : true])) as Record<LopNhung, boolean>;
+  const coTrongDs = (l: LopNhung) => (dsLop ? dsLop.includes(l) || ((l === 'vien-ap' || l === 'nen-ap') && dsLop.includes('ranh-ap')) : true);
+  const lop = Object.fromEntries(MOI_LOP.map((l) => [l, coTrongDs(l)])) as Record<LopNhung, boolean>;
+  lop['vien-ap'] = coKhong(q.get('vien-ap')) ?? lop['vien-ap'];
+  lop['nen-ap'] = coKhong(q.get('nen-ap')) ?? lop['nen-ap'];
+  lop['ranh-ap'] = lop['vien-ap'] || lop['nen-ap'];
+  const cuon = q.get('cuon');
   return {
     cheDo: q.get('che-do') === '3d' ? '3d' : '2d',
     ap: maAp(q.get('ap') ?? ''),
     lop,
     nen: q.get('nen') === 'toi' ? 'toi' : 'sang',
     nut: q.get('nut') !== '0',
-    cuChiHopTac: q.get('cuon') !== 'tu-do',
+    cuChi: cuon === 'tu-do' ? 'tu-do' : q.get('hop-tac') === '1' || cuon === 'hop-tac' ? 'hop-tac' : 'nhung',
   };
 };
 export const vietCauHinhUrl = (c: Partial<CauHinhNhung>): string => {
   const q = new URLSearchParams();
   if (c.cheDo === '3d') q.set('che-do', '3d');
   if (c.ap) q.set('ap', c.ap);
-  if (c.lop) q.set('lop', MOI_LOP.filter((l) => c.lop![l]).join(','));
+  if (c.lop) {
+    // Viền + nền cùng bật -> `ranh-ap` (khung cũ trong bộ nhớ đệm cũng hiểu); lệch nhau -> ghi riêng từng cờ.
+    const l = c.lop;
+    const ca = l['vien-ap'] && l['nen-ap'];
+    q.set('lop', MOI_LOP.filter((k) => (k === 'ranh-ap' ? ca : k === 'vien-ap' || k === 'nen-ap' ? !ca && l[k] : l[k])).join(','));
+  }
   if (c.nen === 'toi') q.set('nen', 'toi');
   if (c.nut === false) q.set('nut', '0');
-  if (c.cuChiHopTac === false) q.set('cuon', 'tu-do');
+  if (c.cuChi === 'tu-do') q.set('cuon', 'tu-do');
+  else if (c.cuChi === 'hop-tac') q.set('hop-tac', '1');
   const s = q.toString();
   return s ? `?${s}` : '';
 };

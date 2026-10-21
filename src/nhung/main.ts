@@ -11,13 +11,28 @@
  * Khung SẠCH (kế hoạch N1, người dùng chốt 21/10/2026): không dải "ranh TẠM", không dòng ghi nguồn, màn tải chỉ vòng xoay. Trạng thái
  * ranh vẫn gửi qua `sanSang.trangThaiRanh` để bên nhúng tự quyết hiện hay không.
  */
-import { docCauHinhUrl, docLenh, nguonHopLe, NGUON_NHUNG, phongBi, PHIEN_BAN_GIAO_THUC, toMauTheoAp, type CheDo, type KetQuaToMau, type SuKien, type TinLenh } from '../loi/nhung';
+import { chuanLop, docCauHinhUrl, docLenh, docLopLuu, nguonHopLe, NGUON_NHUNG, phongBi, PHIEN_BAN_GIAO_THUC, toMauTheoAp, vietLopLuu, type CheDo, type KetQuaToMau, type LopNhung, type SuKien, type TinLenh } from '../loi/nhung';
 import { docBanRanh, thongKe, thongTinAp, type BanRanhAp, type MaAp } from '../loi/ranh-ap';
 import type { BanDoCheDo, ThamSoCheDo } from './che-do';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const ch = docCauHinhUrl(new URLSearchParams(location.search));
 document.documentElement.dataset.nen = ch.nen;
+
+// Kế hoạch P1.0: trình duyệt KHÔNG phóng / cuộn trang chủ theo cử chỉ trên bản đồ (chế độ `nhung` mặc định). Sự kiện chạm / lăn trong
+// iframe đi vào tài liệu của iframe nên chặn ở đây là đủ; một ngón chưa kích hoạt vẫn cuộn trang chủ (touch-action pan-y của bản đồ).
+if (ch.cuChi === 'nhung') {
+  const chanNhieuNgon = (e: TouchEvent) => { if (e.touches.length >= 2 && e.cancelable) e.preventDefault(); };
+  document.addEventListener('touchstart', chanNhieuNgon, { passive: false });
+  document.addEventListener('touchmove', chanNhieuNgon, { passive: false });
+  // Safari iOS: chụm sinh `gesture*` riêng.
+  for (const g of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(g, (e) => e.preventDefault(), { passive: false });
+  // Con lăn trên chú giải / nút (ngoài bản đồ): không cuộn trang chủ, Ctrl + lăn không phóng trình duyệt.
+  document.addEventListener('wheel', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+}
+const KHOA_LOP = 'nhung-lop-ap';
+const docLuu = () => { try { return docLopLuu(localStorage.getItem(KHOA_LOP)); } catch { return {}; } };
+const ghiLuu = (l: Partial<Record<LopNhung, boolean>>) => { try { localStorage.setItem(KHOA_LOP, vietLopLuu(l)); } catch { /* khung bị chặn lưu trữ: chỉ nhớ trong phiên */ } };
 
 /** Nguồn bên nhúng đã nói chuyện với mình; trước đó gửi `sanSang` tới mọi nguồn được phép (sai nguồn thì trình duyệt tự bỏ). */
 let nguonChu: string | null = null;
@@ -62,18 +77,20 @@ const khoiDong = async () => {
   let mauHienTai: KetQuaToMau | null = null;
   const dinhDang = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
   const phu = (ma: MaAp) => (giaTri[ma] !== undefined ? `${dinhDang(giaTri[ma]!)}${donVi ? ` ${donVi}` : ''}` : null);
+  // Lựa chọn viền / nền ấp người dùng đã lưu thắng cấu hình URL của trang chủ; lệnh `datLop` lúc chạy thắng cả hai.
   const hienLop = { ...ch.lop };
+  Object.assign(hienLop, chuanLop(docLuu(), hienLop));
 
   // ---- Chọn / rê (chung hai chế độ).
   let chon: MaAp | null = null;
   const oTt = $<HTMLDivElement>('o-thong-tin');
   let re: MaAp | null = null;
-  const reAp = (ma: MaAp | null, x: number, y: number) => {
+  const reAp = (ma: MaAp | null, x: number, y: number, chiTen = false) => {
     if (ma !== re) { re = ma; gui({ su: 'reChuot', ma }); }
     if (!ma) { oTt.hidden = true; return; }
     const t = tk.find((v) => v.ma === ma)!;
     const g = phu(ma);
-    oTt.textContent = `Ấp ${t.ten} · ${dinhDang(t.dienTichHa)} ha${g ? ` · ${g}` : ''}`;
+    oTt.textContent = chiTen ? `Ấp ${t.ten}` : `Ấp ${t.ten} · ${dinhDang(t.dienTichHa)} ha${g ? ` · ${g}` : ''}`;
     const r = khung.getBoundingClientRect();
     oTt.style.transform = `translate(${x - r.left + 14}px, ${y - r.top + 14}px)`;
     oTt.hidden = false;
@@ -85,7 +102,7 @@ const khoiDong = async () => {
   let cd: CheDo = ch.cheDo;
   const hienTai = () => da[cd]!;
   const thamSo = (vung: HTMLElement): ThamSoCheDo => ({
-    khung: vung, khungChinh: khung, ban, gocUtm: moTa.gocUtm, lop: hienLop, hopTac: ch.cuChiHopTac, nhac,
+    khung: vung, khungChinh: khung, ban, gocUtm: moTa.gocUtm, lop: hienLop, cuChi: ch.cuChi, nhac,
     doiKichHoat: (b) => { khung.dataset.kichHoat = b ? '1' : ''; thoi.hidden = !b || !matchMedia('(pointer: coarse)').matches; },
     chonAp: (ma) => chonAp(ma, true), reAp, dangThay: () => thay,
   });
@@ -136,6 +153,32 @@ const khoiDong = async () => {
     return dangDoi;
   };
 
+  // ---- Nút Lớp (P1.2): hai công tắc viền / nền ấp, áp cả 2D + 3D, nhớ trên máy.
+  const nutLop = $<HTMLButtonElement>('nut-lop');
+  const bangLop = $<HTMLDivElement>('bang-lop');
+  const oVien = $<HTMLInputElement>('lop-vien-ap');
+  const oNen = $<HTMLInputElement>('lop-nen-ap');
+  const veBangLop = () => { oVien.checked = hienLop['vien-ap']; oNen.checked = hienLop['nen-ap']; khung.dataset.vienAp = hienLop['vien-ap'] ? '1' : '0'; khung.dataset.nenAp = hienLop['nen-ap'] ? '1' : '0'; };
+  const moBangLop = (b: boolean) => { bangLop.hidden = !b; nutLop.setAttribute('aria-expanded', String(b)); };
+  /** Đặt cờ lớp (đã / chưa chuẩn hóa) cho mọi chế độ; chú giải số liệu ẩn theo nền ấp. */
+  const apLop = (h: Partial<Record<LopNhung, boolean>>) => {
+    const c = chuanLop(h, hienLop);
+    Object.assign(hienLop, c);
+    moiCheDo((b) => b.datHien(c));
+    veBangLop(); hienChuGiai();
+  };
+  const doiLopNguoiDung = () => {
+    apLop({ 'vien-ap': oVien.checked, 'nen-ap': oNen.checked });
+    ghiLuu(hienLop);
+    gui({ su: 'lop', vienAp: hienLop['vien-ap'], nenAp: hienLop['nen-ap'] });
+  };
+  oVien.addEventListener('change', doiLopNguoiDung);
+  oNen.addEventListener('change', doiLopNguoiDung);
+  nutLop.addEventListener('click', (e) => { e.stopPropagation(); moBangLop(bangLop.hidden); });
+  document.addEventListener('pointerdown', (e) => { if (!bangLop.hidden && !bangLop.contains(e.target as Node) && e.target !== nutLop && !nutLop.contains(e.target as Node)) moBangLop(false); });
+  bangLop.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { moBangLop(false); nutLop.focus(); } });
+  veBangLop();
+
   // ---- Nút, phím.
   thoi.addEventListener('click', (e) => { e.stopPropagation(); hienTai().datKichHoat(false); });
   $('nut').hidden = !ch.nut;
@@ -159,13 +202,17 @@ const khoiDong = async () => {
 
   // ---- Chú giải tô màu: chia lớp (mặc định, như bản đồ chuyên đề) hoặc dải liên tục.
   const chuGiai = $<HTMLDivElement>('chu-giai');
+  let coChuGiai = false;
+  // Tắt màu nền ấp thì bảng chú giải số liệu ẩn theo (màu không còn trên bản đồ).
+  function hienChuGiai() { chuGiai.hidden = !coChuGiai || !hienLop['nen-ap']; }
   const veChuGiai = (tieuDe: string | undefined, kq: KetQuaToMau | null) => {
     chuGiai.replaceChildren();
-    if (!kq) { chuGiai.hidden = true; return; }
+    coChuGiai = false;
+    if (!kq) { hienChuGiai(); return; }
     if (tieuDe) { const t = document.createElement('div'); t.className = 'chu-giai-tieu-de'; t.textContent = tieuDe; chuGiai.append(t); }
     const dv = donVi ? ` ${donVi}` : '';
     if (kq.lop) {
-      if (!kq.lop.length) { chuGiai.hidden = !tieuDe; return; }
+      if (!kq.lop.length) { coChuGiai = !!tieuDe; hienChuGiai(); return; }
       const ds = document.createElement('ul'); ds.className = 'chu-giai-lop';
       for (const l of [...kq.lop].reverse()) {
         const d = document.createElement('li');
@@ -173,7 +220,7 @@ const khoiDong = async () => {
         const c = document.createElement('span'); c.textContent = l.tu === l.den ? `${dinhDang(l.den)}${dv}` : `${dinhDang(l.tu)} - ${dinhDang(l.den)}${dv}`;
         d.append(o, c); ds.append(d);
       }
-      chuGiai.append(ds); chuGiai.hidden = false;
+      chuGiai.append(ds); coChuGiai = true; hienChuGiai();
       return;
     }
     const ds = kq.chuGiai;
@@ -183,12 +230,12 @@ const khoiDong = async () => {
     const a = document.createElement('span'); a.textContent = dinhDang(ds[0].giaTri);
     const b = document.createElement('span'); b.textContent = `${dinhDang(ds[ds.length - 1].giaTri)}${dv}`;
     so.append(a, b);
-    chuGiai.append(thanh, so); chuGiai.hidden = false;
+    chuGiai.append(thanh, so); coChuGiai = true; hienChuGiai();
   };
 
   // ---- Lệnh từ bên nhúng.
   const traLoi = (nguon: string, id: number | undefined, ok: boolean, them: { duLieu?: string; loi?: string } = {}) => { if (id !== undefined) window.parent.postMessage(phongBi({ su: 'traLoi', id, ok, ...them }), nguon); };
-  const sanSang = (): SuKien => ({ su: 'sanSang', phienBanGiaoThuc: PHIEN_BAN_GIAO_THUC, trangThaiRanh: ban.trangThai, ngayRanh: ban.ngay, dsAp: tk.map((t) => ({ ma: t.ma, ten: t.ten, so: t.so, dienTichHa: t.dienTichHa })) });
+  const sanSang = (): SuKien => ({ su: 'sanSang', phienBanGiaoThuc: PHIEN_BAN_GIAO_THUC, trangThaiRanh: ban.trangThai, ngayRanh: ban.ngay, dsAp: tk.map((t) => ({ ma: t.ma, ten: t.ten, so: t.so, dienTichHa: t.dienTichHa })), lop: { vienAp: hienLop['vien-ap'], nenAp: hienLop['nen-ap'] } });
   const moiCheDo = (f: (b: BanDoCheDo) => void) => { for (const b of Object.values(da)) f(b); };
   const xuLyLenh = async (l: TinLenh, nguon: string) => {
     switch (l.lenh) {
@@ -204,7 +251,7 @@ const khoiDong = async () => {
         break;
       }
       case 'xoaMau': giaTri = {}; donVi = ''; mauHienTai = null; moiCheDo((b) => { b.datMau(null); b.datPhu(phu); }); veChuGiai(undefined, null); break;
-      case 'datLop': Object.assign(hienLop, l.lop); moiCheDo((b) => b.datHien(l.lop)); break;
+      case 'datLop': apLop(l.lop); break;
       case 'xemToanXa': hienTai().xemToanXa(); break;
       case 'chupAnh':
         try { traLoi(nguon, l.id, true, { duLieu: await hienTai().chupAnh() }); } catch { traLoi(nguon, l.id, false, { loi: 'Không chụp được ảnh.' }); }

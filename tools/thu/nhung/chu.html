@@ -2,6 +2,7 @@
 <html lang="vi">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Trang chủ giả - thử nhúng bản đồ</title>
     <style>
       body { font: 14px system-ui; margin: 0; padding: 16px; background: #f1f5f9; }
@@ -22,11 +23,11 @@
       const q = new URLSearchParams(location.search);
       const GOC = q.get('goc') ?? 'http://127.0.0.1:3010';
       const f = document.getElementById('bd');
-      f.src = urlNhung({ goc: GOC, cheDo: q.get('che-do') === '3d' ? '3d' : '2d' }).replace('/nhung', '/nhung.html');
+      f.src = urlNhung({ goc: GOC, cheDo: q.get('che-do') === '3d' ? '3d' : '2d', hopTac: q.get('hop-tac') === '1' }).replace('/nhung', '/nhung.html');
       const bd = taoBanDoXa(f, GOC, 120000);
       const ghi = (s) => { document.getElementById('nhat-ky').textContent += s + '\n'; };
       window.__chu = { bd, su: [] };
-      for (const su of ['sanSang', 'chonAp', 'reChuot', 'cheDo', 'loi']) bd.on(su, (e) => { window.__chu.su.push({ su, ...e }); ghi(`${su} ${JSON.stringify(e)}`); });
+      for (const su of ['sanSang', 'chonAp', 'reChuot', 'cheDo', 'lop', 'loi']) bd.on(su, (e) => { window.__chu.su.push({ su, ...e }); ghi(`${su} ${JSON.stringify(e)}`); });
     </script>
   </body>
 </html>

@@ -70,22 +70,51 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
     // Phím do vỏ `main.ts` xử lý (một chỗ cho cả hai chế độ); xoay bằng chuột phải vẫn có, nút "B" đưa về hướng Bắc.
     keyboard: false, pitchWithRotate: false, touchPitch: false,
     validateStyle: false, fadeDuration: 150,
+    cooperativeGestures: o.cuChi === 'nhung',
     locale: { 'NavigationControl.ZoomIn': 'Phóng to', 'NavigationControl.ZoomOut': 'Thu nhỏ' },
   });
   bd.touchZoomRotate.disableRotation();
   if (import.meta.env.DEV) (window as unknown as { __bd2: BanDoMl }).__bd2 = bd; // bài thử / gỡ lỗi trên máy dev
 
-  // ---- Cử chỉ hợp tác (giống 3D - `khung-nhin.ts`): con lăn chỉ phóng khi giữ Ctrl / ⌘ hoặc sau khi bấm vào bản đồ; cảm ứng chạm một
-  // lần để bật (trước đó một ngón cuộn TRANG CHỦ). Chặn ở pha capture trên khung riêng - MapLibre nghe ở phần tử con nên không thấy.
-  let kich = !o.hopTac;
-  const apKich = () => {
-    if (kich) { bd.dragPan.enable(); bd.touchZoomRotate.enable(); bd.touchZoomRotate.disableRotation(); } else { bd.dragPan.disable(); bd.touchZoomRotate.disable(); }
-  };
+  // ---- Cử chỉ (kế hoạch P1.0, 21/10/2026). `nhung` (MẶC ĐỊNH): con lăn LUÔN phóng (Ctrl + lăn / chụm bàn di chuột cũng phóng BẢN ĐỒ -
+  // MapLibre preventDefault nên trình duyệt không phóng); cảm ứng dùng `cooperativeGestures` của MapLibre CHỈ cho chạm (một ngón nhường
+  // cuộn trang chủ, hai ngón phóng / dời ngay) - con lăn bỏ qua yêu cầu Ctrl; chạm một lần / xong cử chỉ hai ngón -> dời một ngón.
+  // `hop-tac` (`?hop-tac=1`, kiểu cũ): con lăn chỉ phóng khi giữ Ctrl / ⌘ hoặc sau khi bấm vào bản đồ.
+  let kich = o.cuChi === 'tu-do';
+  let loaiTro = 'mouse';
+  khung.addEventListener('pointerdown', (e) => { loaiTro = e.pointerType; }, { capture: true });
   const datKichHoat = (b: boolean) => {
-    if (!o.hopTac || b === kich) return;
+    if (o.cuChi === 'tu-do' || b === kich) return;
     kich = b; apKich(); o.doiKichHoat(b);
   };
-  if (o.hopTac) {
+  function apKich() {
+    if (o.cuChi === 'nhung') { if (kich) bd.cooperativeGestures.disable(); else bd.cooperativeGestures.enable(); return; }
+    if (kich) { bd.dragPan.enable(); bd.touchZoomRotate.enable(); bd.touchZoomRotate.disableRotation(); } else { bd.dragPan.disable(); bd.touchZoomRotate.disable(); }
+  }
+  if (o.cuChi === 'nhung') {
+    bd.cooperativeGestures.isBypassed = () => true;
+    apKich();
+    // Lời nhắc của MapLibre (lớp phủ tối) ẩn bằng CSS - dùng dòng nhắc chung của khung.
+    bd.on('cooperativegestureprevented', (e) => { if (e.gestureType === 'touch_pan') o.nhac('Dùng hai ngón để phóng / dời bản đồ'); });
+    let cham: { x: number; y: number; t: number; nhieu: boolean } | null = null;
+    let soNgon = 0;
+    khung.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch') return;
+      soNgon += 1;
+      if (soNgon === 1) cham = { x: e.clientX, y: e.clientY, t: performance.now(), nhieu: false }; else if (cham) cham.nhieu = true;
+    }, { capture: true });
+    const len = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return;
+      soNgon = Math.max(0, soNgon - 1);
+      if (soNgon || !cham) return;
+      const c = cham; cham = null;
+      if (kich || e.type !== 'pointerup') return;
+      if (c.nhieu || (Math.hypot(e.clientX - c.x, e.clientY - c.y) < 12 && performance.now() - c.t < 500)) datKichHoat(true);
+    };
+    khung.addEventListener('pointerup', len, { capture: true });
+    khung.addEventListener('pointercancel', len, { capture: true });
+    addEventListener('blur', () => datKichHoat(false));
+  } else if (o.cuChi === 'hop-tac') {
     apKich();
     khung.addEventListener('wheel', (e) => {
       if (kich || e.ctrlKey || e.metaKey) return;
@@ -140,7 +169,9 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
   };
   const apHien = () => {
     const vis = (b: boolean | undefined) => (b === false ? 'none' : 'visible');
-    for (const id of ['ap-to', 'ap-vien', 'ap-chon']) if (bd.getLayer(id)) bd.setLayoutProperty(id, 'visibility', vis(hien['ranh-ap']));
+    // P1.2: nền (tô) và viền ấp tách riêng; viền ấp đang chọn / rê + lớp bắt chuột `ap-cham` luôn có.
+    if (bd.getLayer('ap-to')) bd.setLayoutProperty('ap-to', 'visibility', vis(hien['nen-ap']));
+    if (bd.getLayer('ap-vien')) bd.setLayoutProperty('ap-vien', 'visibility', vis(hien['vien-ap']));
     if (bd.getLayer('xa-vien')) bd.setLayoutProperty('xa-vien', 'visibility', vis(hien['ranh-xa']));
     for (const l of bd.getStyle()?.layers ?? []) if ('source-layer' in l && laLopDuong(l['source-layer'])) bd.setLayoutProperty(l.id, 'visibility', vis(hien.duong));
   };
@@ -149,6 +180,8 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
   bd.addSource('ap', { type: 'geojson', data: geoAp(), promoteId: 'ma' });
   bd.addSource('xa', { type: 'geojson', data: geoXa });
   const bat = (k: string): ExpressionSpecification => ['boolean', ['feature-state', k], false];
+  // Lớp bắt chuột trong suốt: rê / bấm ấp vẫn được khi người dùng tắt màu nền.
+  bd.addLayer({ id: 'ap-cham', type: 'fill', source: 'ap', paint: { 'fill-color': '#000000', 'fill-opacity': 0 } }, truocNhan);
   bd.addLayer({ id: 'ap-to', type: 'fill', source: 'ap', paint: {
     // Có số liệu: ấp có số tô màu lớp, ấp KHÔNG có số xám trung tính (khỏi lẫn với lớp màu); chưa có số liệu: màu nhận diện nhạt.
     'fill-color': ['case', bat('coSo'), ['to-color', ['feature-state', 'mau']], bat('xam'), '#cbd5e1', ['get', 'mauGoc']],
@@ -156,19 +189,20 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
   } }, truocNhan);
   bd.addLayer({ id: 'ap-vien', type: 'line', source: 'ap', paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 15, 2.2], 'line-opacity': 0.95 } }, truocNhan);
   bd.addLayer({ id: 'xa-vien', type: 'line', source: 'xa', paint: { 'line-color': '#dc2626', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1.8, 15, 3] } }, truocNhan);
-  bd.addLayer({ id: 'ap-chon', type: 'line', source: 'ap', paint: { 'line-color': '#facc15', 'line-width': 3.5, 'line-opacity': ['case', bat('chon'), 1, 0] } });
+  bd.addLayer({ id: 'ap-chon', type: 'line', source: 'ap', paint: { 'line-color': ['case', bat('chon'), '#facc15', '#fde68a'], 'line-width': ['case', bat('chon'), 3.5, 2.5], 'line-opacity': ['case', bat('chon'), 1, bat('re'), 0.95, 0] } });
   apTrangThai(); apHien(); veNhan();
 
   // ---- Rê (chỉ chuột) / bấm.
   bd.on('mousemove', (e) => {
-    const ma = (bd.queryRenderedFeatures(e.point, { layers: ['ap-to'] })[0]?.properties?.ma as MaAp | undefined) ?? null;
+    const ma = (bd.queryRenderedFeatures(e.point, { layers: ['ap-cham'] })[0]?.properties?.ma as MaAp | undefined) ?? null;
     if (ma !== re) { re = ma; apTrangThai(); bd.getCanvas().style.cursor = ma ? 'pointer' : ''; }
     o.reAp(ma, e.originalEvent.clientX, e.originalEvent.clientY);
   });
   bd.getCanvas().addEventListener('mouseleave', () => { if (re) { re = null; apTrangThai(); } o.reAp(null, 0, 0); });
   bd.on('click', (e) => {
-    if (!kich) return;
-    o.chonAp((bd.queryRenderedFeatures(e.point, { layers: ['ap-to'] })[0]?.properties?.ma as MaAp | undefined) ?? null);
+    // Chuột bấm luôn chọn; chạm chỉ chọn khi đã kích hoạt (chạm đầu tiên chỉ để kích hoạt / nhường cuộn trang).
+    if (!kich && loaiTro !== 'mouse') return;
+    o.chonAp((bd.queryRenderedFeatures(e.point, { layers: ['ap-cham'] })[0]?.properties?.ma as MaAp | undefined) ?? null);
   });
 
   const baoAp = (ma: MaAp) => { const a = ban.ap.find((x) => x.ma === ma); return a ? baoCua(a.hinh.flatMap((dg) => dg[0].map(([x, z]) => doi(x, z)))) : null; };

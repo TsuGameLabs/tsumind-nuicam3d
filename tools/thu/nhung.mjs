@@ -2,7 +2,8 @@
  * THỬ TRANG NHÚNG /nhung (kế hoạch M, 20/10/2026) qua trang chủ giả `tools/thu/nhung/chu.html` - KHÁC NGUỒN (chủ localhost:3010,
  * khung 127.0.0.1:3010) giống trungtamdieuhanh.xanuicam.vn nhúng 3d.xanuicam.vn. Thử: sẵn sàng + khung sạch (N1), mặc định 2D MapLibre +
  * nền OpenFreeMap (N2), 7 nhãn ấp, lệnh SDK (chọn / bay tới / tô màu chia lớp / 2D <-> 3D / chụp ảnh / lớp), rê chuột, bấm nhãn -> sự
- * kiện về trang chủ, con lăn không Ctrl cuộn TRANG CHỦ (cử chỉ hợp tác); nhóm `cap-nhat` (3D): sửa ở studio áp tại chỗ.
+ * kiện về trang chủ; nhóm `cap-nhat` (3D): sửa ở studio áp tại chỗ. Kế hoạch P1: lăn / Ctrl + lăn / chụm hai ngón phóng BẢN ĐỒ, trang
+ * chủ không cuộn / phóng (`nhung`, `3d-cu-chi`, `cham`), 3D bấm ấp không gửi chonAp, nút Lớp viền / nền ấp (`lop`), `hop-tac=1` kiểu cũ.
  *   npm run dev   rồi   CHROME=... node tools/thu/nhung.mjs
  */
 import { readFileSync } from 'node:fs';
@@ -87,22 +88,173 @@ await chay({
     await p.waitForFunction(() => window.__chu.su.some((x) => x.su === 'chonAp' && x.ma === 'tan-dinh'), null, { timeout: 60000 }).catch(() => null);
     kiem(await p.evaluate(() => window.__chu.su.some((x) => x.su === 'chonAp' && x.ma === 'tan-dinh')), 'bấm nhãn "Ấp Tân Định" -> trang chủ nhận chonAp');
 
-    // Cử chỉ hợp tác: con lăn không Ctrl trên bản đồ -> trang chủ cuộn, bản đồ nhắc.
-    // Bấm nhãn ở trên đã KÍCH HOẠT bản đồ (con lăn phóng được tới khi chuột rời khung) -> bấm ra trang chủ rồi đưa chuột vào lại.
+    // P1.0: con lăn KHÔNG Ctrl trên bản đồ -> phóng bản đồ, trang chủ KHÔNG cuộn; Ctrl + lăn -> phóng bản đồ, trình duyệt không phóng.
     const hop = await p.locator('#bd').boundingBox();
     await p.mouse.click(5, 5);
-    await f.waitForFunction(() => !document.getElementById('khung').dataset.kichHoat, null, { timeout: 60000 }).catch(() => null);
     await p.mouse.move(hop.x + hop.width / 2, hop.y + hop.height / 2, { steps: 4 });
     const y0 = await p.evaluate(() => scrollY);
-    // Máy không card đồ họa: khung bận vẽ 1-3 khung/giây -> chờ theo điều kiện, không theo đồng hồ.
+    const z0 = await f.evaluate(() => window.__bd2.getZoom());
+    await p.mouse.wheel(0, -300);
+    await f.waitForFunction((z) => window.__bd2.getZoom() > z + 0.2, z0, { timeout: 60000 }).catch(() => null);
+    const z1 = await f.evaluate(() => window.__bd2.getZoom());
+    kiem(z1 > z0 + 0.2, '2D: lăn chuột KHÔNG Ctrl phóng bản đồ', `${z0.toFixed(2)} -> ${z1.toFixed(2)}`);
+    await p.mouse.wheel(0, 300);
+    await p.waitForTimeout(800);
+    kiem(await p.evaluate(() => scrollY) === y0, '2D: trang chủ KHÔNG cuộn khi con trỏ trên bản đồ', `scrollY ${y0}`);
+    const z2 = await f.evaluate(() => window.__bd2.getZoom());
+    await p.keyboard.down('Control');
+    await p.mouse.wheel(0, -120);
+    await p.keyboard.up('Control');
+    await f.waitForFunction((z) => Math.abs(window.__bd2.getZoom() - z) > 0.05, z2, { timeout: 60000 }).catch(() => null);
+    kiem(Math.abs(await f.evaluate(() => window.__bd2.getZoom()) - z2) > 0.05, '2D: Ctrl + lăn phóng BẢN ĐỒ');
+    kiem(await p.evaluate(() => visualViewport.scale) === 1, 'Ctrl + lăn: trang chủ không phóng (visualViewport.scale = 1)');
+    kiem(await f.isHidden('#goi-y') || !(await f.textContent('#goi-y')).includes('Ctrl'), 'không còn nhắc "Ctrl + cuộn"');
+    // Bấm vào VÙNG ấp ở 2D (không phải nhãn) vẫn gửi chonAp (P1.1 chỉ đổi 3D).
+    await p.evaluate(() => window.__chu.bd.xemToanXa());
+    await f.waitForTimeout(1500);
+    const truocBam = await p.evaluate(() => window.__chu.su.filter((x) => x.su === 'chonAp').length);
+    const nh2 = await f.evaluate(() => { const q = document.querySelector('#lop-2d .nhan-ap[data-ma="an-thanh"]').getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
+    for (const [dx, dy] of [[0, 40], [0, -40], [40, 0], [-40, 0]]) {
+      await p.mouse.click(hop.x + nh2.x + dx, hop.y + nh2.y + dy);
+      if (await p.waitForFunction((n) => window.__chu.su.filter((x) => x.su === 'chonAp' && x.ma).length > n, truocBam, { timeout: 8000 }).then(() => true, () => false)) break;
+    }
+    kiem(await p.evaluate((n) => window.__chu.su.filter((x) => x.su === 'chonAp' && x.ma).length > n, truocBam), '2D: bấm vùng ấp -> trang chủ nhận chonAp');
+    kiem(loiJs === 0, 'không lỗi JS');
+    if (ANH) await p.screenshot({ path: `${ANH}/nhung-cuon.png` });
+    await ctx.close();
+  },
+  // P1.0 + P1.1 ở 3D: lăn phóng (khoảng cách giảm), trang chủ không cuộn; bấm giữa ấp KHÔNG gửi chonAp; lệnh chonAp vẫn tô.
+  '3d-cu-chi': async () => {
+    const ctx = await br.newContext({ viewport: { width: 1100, height: 760 } });
+    const p = await ctx.newPage();
+    let loiJs = 0;
+    p.on('pageerror', (e) => { loiJs += 1; console.log('  lỗi JS:', e.message); });
+    await p.goto(`${GOC}/tools/thu/nhung/chu.html?che-do=3d`);
+    await p.waitForFunction(() => window.__chu?.su.some((x) => x.su === 'sanSang'), null, { timeout: 300000 });
+    const f = p.frames().find((x) => x.url().includes('/nhung.html'));
+    const hop = await p.locator('#bd').boundingBox();
+    const kc = () => f.evaluate(() => window.__kn3.may.position.distanceTo(window.__kn3.dk.target));
+    // Chờ "xem toàn xã" bay xong (khoảng cách đứng yên).
+    for (let i = 0, truoc = -1; i < 60; i += 1) { await p.waitForTimeout(500); const k = Math.round(await kc()); if (k === truoc) break; truoc = k; }
+    await p.mouse.move(hop.x + hop.width / 2, hop.y + hop.height / 2, { steps: 3 });
+    const y0 = await p.evaluate(() => scrollY);
+    const k0 = await kc();
+    await p.mouse.wheel(0, -300);
+    await f.waitForFunction((k) => window.__kn3.may.position.distanceTo(window.__kn3.dk.target) < k * 0.8, k0, { timeout: 60000 }).catch(() => null);
+    const k1 = await kc();
+    kiem(k1 < k0 * 0.8, '3D: lăn KHÔNG Ctrl phóng bản đồ (khoảng cách giảm)', `${Math.round(k0)} -> ${Math.round(k1)} m`);
+    kiem(await p.evaluate(() => scrollY) === y0, '3D: trang chủ KHÔNG cuộn');
+    await p.keyboard.down('Control');
+    await p.mouse.wheel(0, 200);
+    await p.keyboard.up('Control');
+    await f.waitForFunction((k) => window.__kn3.may.position.distanceTo(window.__kn3.dk.target) > k * 1.1, k1, { timeout: 60000 }).catch(() => null);
+    kiem(await kc() > k1 * 1.1, '3D: Ctrl + lăn thu bản đồ', `${Math.round(k1)} -> ${Math.round(await kc())} m`);
+    kiem(await p.evaluate(() => visualViewport.scale) === 1, '3D: trình duyệt không phóng');
+    // P1.1: bấm giữa khung (trên một ấp) -> KHÔNG có chonAp.
+    const truoc = await p.evaluate(() => window.__chu.su.filter((x) => x.su === 'chonAp').length);
+    for (const [dx, dy] of [[0, 0], [60, 40], [-80, -30]]) { await p.mouse.click(hop.x + hop.width / 2 + dx, hop.y + hop.height / 2 + dy); await p.waitForTimeout(700); }
+    await p.waitForTimeout(1500);
+    kiem(await p.evaluate((n) => window.__chu.su.filter((x) => x.su === 'chonAp').length === n, truoc), '3D: bấm vùng ấp KHÔNG gửi chonAp (không mở hồ sơ ấp)');
+    await f.click('#lop-3d .nhan-ap[data-ma="an-loi"]', { force: true });
+    await p.waitForTimeout(1500);
+    kiem(await p.evaluate((n) => window.__chu.su.filter((x) => x.su === 'chonAp').length === n, truoc), '3D: bấm nhãn ấp cũng KHÔNG gửi chonAp (chỉ bay tới)');
+    await p.evaluate(() => window.__chu.bd.chonAp('an-hoa'));
+    kiem(await f.getAttribute('#khung', 'data-chon') === 'an-hoa', '3D: lệnh chonAp từ trang chủ vẫn chọn (v1)');
+    kiem(loiJs === 0, 'không lỗi JS');
+    await ctx.close();
+  },
+  // P1.0 cảm ứng: chụm hai ngón (CDP) phóng BẢN ĐỒ, trang chủ không phóng; một ngón chưa kích hoạt không dời bản đồ.
+  'cham': async () => {
+    const ctx = await br.newContext({ viewport: { width: 420, height: 820 }, hasTouch: true, isMobile: true });
+    const p = await ctx.newPage();
+    let loiJs = 0;
+    p.on('pageerror', (e) => { loiJs += 1; console.log('  lỗi JS:', e.message); });
+    const cdp = await ctx.newCDPSession(p);
+    const chum = async (cx, cy, tu, den, buoc = 8) => {
+      const diem = (r) => [{ x: cx - r, y: cy, id: 1 }, { x: cx + r, y: cy, id: 2 }];
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: diem(tu) });
+      for (let i = 1; i <= buoc; i += 1) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: diem(tu + ((den - tu) * i) / buoc) }); await p.waitForTimeout(60); }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    for (const cd of ['2d', '3d']) {
+      await p.goto(`${GOC}/tools/thu/nhung/chu.html${cd === '3d' ? '?che-do=3d' : ''}`);
+      await p.waitForFunction(() => window.__chu?.su.some((x) => x.su === 'sanSang'), null, { timeout: 300000 });
+      const f = p.frames().find((x) => x.url().includes('/nhung.html'));
+      const hop = await p.locator('#bd').boundingBox();
+      const cx = hop.x + hop.width / 2; const cy = hop.y + hop.height / 2;
+      const tam = cd === '2d' ? () => f.evaluate(() => window.__bd2.getZoom()) : () => f.evaluate(() => -Math.log2(window.__kn3.may.position.distanceTo(window.__kn3.dk.target)));
+      await p.waitForTimeout(2500);
+      const t0 = await tam();
+      await chum(cx, cy, 40, 140);
+      await f.waitForFunction(cd === '2d' ? (t) => window.__bd2.getZoom() > t + 0.3 : (t) => -Math.log2(window.__kn3.may.position.distanceTo(window.__kn3.dk.target)) > t + 0.3, t0, { timeout: 60000 }).catch(() => null);
+      const t1 = await tam();
+      kiem(t1 > t0 + 0.3, `${cd}: chụm hai ngón phóng BẢN ĐỒ ngay (không cần chạm kích hoạt)`, `${t0.toFixed(2)} -> ${t1.toFixed(2)}`);
+      kiem(await p.evaluate(() => visualViewport.scale) === 1, `${cd}: trang chủ KHÔNG phóng theo (visualViewport.scale = 1)`);
+      kiem(await f.evaluate(() => document.querySelector('meta[name=viewport]').content.includes('user-scalable=no')), `${cd}: khung chặn phóng tài liệu (viewport)`);
+    }
+    kiem(loiJs === 0, 'không lỗi JS');
+    await ctx.close();
+  },
+  // P1.2: nút Lớp - công tắc viền / nền ấp, 2D + 3D, sự kiện lop, lệnh datLop vienAp / nenAp, nhớ trên máy, chú giải ẩn theo nền.
+  'lop': async () => {
+    const ctx = await br.newContext({ viewport: { width: 1100, height: 760 } });
+    const p = await ctx.newPage();
+    let loiJs = 0;
+    p.on('pageerror', (e) => { loiJs += 1; console.log('  lỗi JS:', e.message); });
+    await p.goto(`${GOC}/tools/thu/nhung/chu.html`);
+    await p.waitForFunction(() => window.__chu?.su.some((x) => x.su === 'sanSang'), null, { timeout: 300000 });
+    const f = p.frames().find((x) => x.url().includes('/nhung.html'));
+    const ss = await p.evaluate(() => window.__chu.su.find((x) => x.su === 'sanSang'));
+    kiem(ss.lop?.vienAp === true && ss.lop?.nenAp === true, 'sanSang báo trạng thái lớp (mặc định bật cả hai)', JSON.stringify(ss.lop));
+    const vis = (id) => f.evaluate((i) => window.__bd2.getLayoutProperty(i, 'visibility') ?? 'visible', id);
+    await p.evaluate(() => window.__chu.bd.toMau({ 'An Hòa': 5, 'An Lợi': 9 }, { tieuDe: 'Thử lớp' }));
+    await f.click('#nut-lop');
+    kiem(await f.isVisible('#bang-lop') && await f.isChecked('#lop-vien-ap') && await f.isChecked('#lop-nen-ap'), 'nút Lớp mở bảng hai công tắc (đều bật)');
+    await f.click('#lop-nen-ap');
+    kiem(await vis('ap-to') === 'none' && await vis('ap-vien') === 'visible' && await vis('xa-vien') === 'visible', '2D: tắt Màu nền ấp -> ẩn tô, giữ viền ấp + ranh xã');
+    kiem(!(await f.isVisible('#chu-giai')), 'tắt nền -> chú giải số liệu ẩn theo');
+    await p.waitForFunction(() => window.__chu.su.some((x) => x.su === 'lop' && x.vienAp && !x.nenAp), null, { timeout: 10000 }).catch(() => null);
+    kiem(await p.evaluate(() => window.__chu.su.some((x) => x.su === 'lop' && x.vienAp && !x.nenAp)), 'trang chủ nhận sự kiện lop { vienAp: true, nenAp: false }');
+    kiem(await f.evaluate(() => localStorage.getItem('nhung-lop-ap')) === '{"vienAp":true,"nenAp":false}', 'lựa chọn nhớ trên máy (localStorage)');
+    await p.evaluate(() => window.__chu.bd.datRanhAp({ vienAp: false }));
+    kiem(await vis('ap-vien') === 'none' && !(await f.isChecked('#lop-vien-ap')) && await vis('xa-vien') === 'visible', 'lệnh datLop { vienAp: false } -> ẩn viền ấp, công tắc theo, ranh xã vẫn hiện');
+    await p.evaluate(() => window.__chu.bd.datLop({ 'ranh-ap': true }));
+    kiem(await vis('ap-to') === 'visible' && await vis('ap-vien') === 'visible' && await f.isVisible('#chu-giai'), 'lệnh v1 datLop { ranh-ap: true } = bật cả hai, chú giải hiện lại');
+    await p.evaluate(() => window.__chu.bd.datRanhAp({ vienAp: false, nenAp: true }));
+    // 3D nhận cùng trạng thái (viền trắng ẩn).
+    await p.evaluate(() => window.__chu.bd.datCheDo('3d'));
+    const vien3 = () => f.evaluate(() => window.__lopAp3().nhom.children.filter((c) => c.isLineSegments && c.visible && c.material.color.getHex() === 0xffffff).length);
+    kiem(await vien3() === 0, '3D: viền ấp ẩn theo trạng thái đã đặt ở 2D');
+    if (await f.isHidden('#bang-lop')) await f.click('#nut-lop');
+    await f.click('#lop-vien-ap');
+    kiem(await vien3() === 1, '3D: bật Viền ranh ấp ở nút Lớp -> viền hiện');
+    // Tải lại: nhớ lựa chọn của người dùng (viền bật, nền bật vì lần cuối người dùng bấm là viền khi nền đang bật).
+    await f.click('#lop-nen-ap');
+    await p.reload();
+    await p.waitForFunction(() => window.__chu?.su.some((x) => x.su === 'sanSang'), null, { timeout: 300000 });
+    const f2 = p.frames().find((x) => x.url().includes('/nhung.html'));
+    await f2.click('#nut-lop');
+    kiem(await f2.isChecked('#lop-vien-ap') && !(await f2.isChecked('#lop-nen-ap')) && await f2.evaluate(() => window.__bd2.getLayoutProperty('ap-to', 'visibility')) === 'none', 'tải lại trang: nhớ viền bật / nền tắt');
+    await f2.evaluate(() => localStorage.removeItem('nhung-lop-ap'));
+    kiem(loiJs === 0, 'không lỗi JS');
+    if (ANH) await p.screenshot({ path: `${ANH}/nhung-lop.png` });
+    await ctx.close();
+  },
+  // Tham số cũ hop-tac=1: con lăn không Ctrl cuộn TRANG CHỦ, bản đồ nhắc "Ctrl + cuộn".
+  'hop-tac': async () => {
+    const ctx = await br.newContext({ viewport: { width: 1100, height: 760 } });
+    const p = await ctx.newPage();
+    await p.goto(`${GOC}/tools/thu/nhung/chu.html?hop-tac=1`);
+    await p.waitForFunction(() => window.__chu?.su.some((x) => x.su === 'sanSang'), null, { timeout: 300000 });
+    const f = p.frames().find((x) => x.url().includes('/nhung.html'));
+    const hop = await p.locator('#bd').boundingBox();
+    await p.mouse.move(hop.x + hop.width / 2, hop.y + hop.height / 2, { steps: 4 });
+    const y0 = await p.evaluate(() => scrollY);
     const nhac = f.waitForFunction(() => !document.getElementById('goi-y').hidden, null, { timeout: 60000, polling: 50 }).then(() => true, () => false);
     await p.mouse.wheel(0, 300);
     await p.waitForFunction((y) => scrollY > y, y0, { timeout: 60000 }).catch(() => null);
-    const y1 = await p.evaluate(() => scrollY);
-    kiem(y1 > y0, 'con lăn không Ctrl trên bản đồ cuộn TRANG CHỦ', `${y0} -> ${y1}`);
-    kiem(await nhac, 'bản đồ nhắc "giữ Ctrl khi cuộn"');
-    kiem(loiJs === 0, 'không lỗi JS');
-    if (ANH) await p.screenshot({ path: `${ANH}/nhung-cuon.png` });
+    kiem(await p.evaluate(() => scrollY) > y0, 'hop-tac=1: lăn không Ctrl cuộn TRANG CHỦ (kiểu cũ)');
+    kiem(await nhac, 'hop-tac=1: bản đồ nhắc giữ Ctrl');
     await ctx.close();
   },
   // 21/10/2026: sửa ở studio -> web nhúng cập nhật TẠI CHỖ (không tải lại trang, giữ màu số liệu bên nhúng đã gửi).
