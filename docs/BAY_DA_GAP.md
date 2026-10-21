@@ -84,3 +84,5 @@ luật `_headers` riêng cho tệp worker (`/assets/maplibre-gl-worker-*`, tháo
 thiết); cổng `ngan-sach.mjs` kiểm luật này. Worker `blob:` thì ngược lại - kế thừa CSP của trang tạo ra nó.
 Thêm: Vite `?worker&url` đóng gói worker (bỏ console, đặt mã băm); MapLibre 6 tự tìm worker cạnh `import.meta.url` - sau đóng gói
 không còn, phải `setWorkerUrl`. Shader MapLibre có chú thích `/**` trong chuỗi GLSL - plugin `bo-chu-thich-glsl` gỡ (không nới cổng).
+Ở tên miền thật `3d.xanuicam.vn` Cloudflare chèn script NỘI TUYẾN phát hiện bot (`window.__CF$cv$...`) vào mọi trang - CSP chặn
+(báo "Executing inline script violates..."), vô hại; `*.pages.dev` không có. Đừng thêm `unsafe-inline` / hash để "chữa".

@@ -90,6 +90,6 @@ iframe 3d.xanuicam.vn/nhung  (giao thức postMessage v1 GIỮ NGUYÊN - lệnh 
 | Phase | Trạng thái |
 |---|---|
 | N1 | XONG 21/10 - khung sạch (bỏ dải TẠM, ghi nguồn; tải = vòng xoay; nhắc cử chỉ một dòng); nhung.mjs + nhung-that (xem trước 0d24a3f7) xanh; production 885aafc5. ubnd KHÔNG phải sửa gì. |
-| N2 | Chưa làm |
+| N2 | XONG 21/10 - `/nhung` mở 2D MapLibre 6.13.0 + OpenFreeMap positron (nhãn tiếng Việt, không ghi nguồn), 3D nạp trễ (giữ tâm / tầm nhìn khi chuyển); `thang.kieu` lop (Jenks 5 lớp, mặc định) / lien-tuc; ấp không số liệu xám. BẪY: worker từ tệp riêng dùng CSP của tệp worker -> luật `_headers` riêng (`docs/BAY_DA_GAP.md` WORKER CSP). Chunk 2D 281 kB gzip, worker 143 kB. nhung.mjs + nhung-that (xem trước cd825082 + production) xanh; production 0fce79d1. |
 | N3 | Chưa làm |
 | N4 | Chưa làm |
