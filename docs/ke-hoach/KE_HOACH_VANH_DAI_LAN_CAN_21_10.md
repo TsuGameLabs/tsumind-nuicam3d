@@ -118,7 +118,7 @@ R1 (1) -> R2 (1) -> R3 (1) -> [kế hoạch P: P2 -> P3 -> P4 -> P5 -> P6] -> R4
 ## 7. Tiến độ
 | Phase | Trạng thái |
 |---|---|
-| R1 | CHƯA |
+| R1 | XONG 21/10/2026 - production `9d2f3a4f` (xem trước `9fbc0af7`: nhung-that đạt dưới CSP thật). `src/loi/gioi-han-nhin.ts` (vết nhìn qua 4 góc khung, mép trên `V_TREN` 0,85, cắt ở độ sâu sương `XA_SUONG` 3 x kc -> ở gần vẫn thấy chân trời; `xaToiDa` / `nghiengToiDa` / `kepTam` / cản 0,3) + `src/loi/y-dinh-cu-chi.ts` (ngưỡng 10 px / 6 độ, trội x 1,5, quá 40 px lấy cao nhất) + 11 test. `khung-nhin.ts` (`gioiHan`): nắm kéo / vuốt / quán tính có cản + lò xo 250 ms, lăn / chụm dừng ở xa nhất, xa thì bớt nghiêng (MapControls kẹp), bay tới / `datTamNhin` kẹp đích, về Bắc = bỏ nghiêng; hai ngón khóa ý định (vặn quanh TÂM nhìn). Vòm trời bám camera + sương theo tầm nhìn + dải đồng bằng xa màu sương khoét đúng hộp. La bàn (2D + 3D) thay nút B, hai nút xoay 15 độ giữ để xoay liên tục. Sửa: dt ÂM ở khung đầu (mốc rAF sớm hơn lúc tạo) làm bay ngoại suy. Hệ quả cần biết: ở "toàn xã" (hộp lõi 17,7 x 9,7 km) khung nhìn chạm giới hạn - không nghiêng / dời thêm được, xoay làm thu gần; R3 (vành 26,5 x 18,5 km) nới. Bài thử nhung.mjs: `gioi-han`, `la-ban`, `cham` (vặn / chụm / kéo dọc) - cả bộ xanh. |
 | R2 | CHƯA |
 | R3 | CHƯA |
 | R4 | CHƯA (sau P2) |
