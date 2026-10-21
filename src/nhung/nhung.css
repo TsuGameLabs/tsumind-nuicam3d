@@ -53,8 +53,18 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--nen); 
 .cong-tac input:checked { background: #2563eb; }
 .cong-tac input:checked::after { transform: translateX(14px); }
 .cong-tac input:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+/* La bàn (R1): góc dưới phải - kim chỉ Bắc quay theo hướng nhìn; kéo được (ngang xoay, dọc nghiêng). */
+.la-ban-nhom { position: absolute; z-index: 3; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.la-ban-nhom[hidden] { display: none; }
+.la-ban-nhom button { display: grid; place-items: center; border: 1px solid var(--vien); background: var(--the); color: var(--chu); cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); touch-action: none; }
+.la-ban-nhom button:hover { filter: brightness(1.15); }
+.la-ban-nhom button:focus-visible { outline: 2px solid #38bdf8; outline-offset: 1px; }
+.nut-xoay { width: 34px; height: 34px; padding: 0; border-radius: 50%; }
+.la-ban { width: 46px; height: 46px; padding: 0; border-radius: 50%; cursor: grab; }
+.la-ban:active { cursor: grabbing; }
+#kim { transition: none; will-change: transform; }
 /* P1.0: lớp phủ "dùng hai ngón" của MapLibre ẩn - khung dùng dòng nhắc chung (#goi-y). */
 .maplibregl-cooperative-gesture-screen { display: none !important; }
 .tai[hidden], .bang-lop[hidden], .goi-y[hidden], .o-thong-tin[hidden], .chu-giai[hidden], .nut-thoi[hidden] { display: none; }
-@media (max-width: 480px) { .chu-giai { bottom: 56px; } .nhan-ap { padding: 1px 5px; font-size: 11.5px; } .nhan-ap-phu { font-size: 11px; } }
+@media (max-width: 480px) { .chu-giai { bottom: 64px; } .nhan-ap { padding: 1px 5px; font-size: 11.5px; } .nhan-ap-phu { font-size: 11px; } .goi-y { bottom: 64px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .vong-xoay { animation-duration: 3s; } }

@@ -13,11 +13,18 @@
  * Kế hoạch P1.0 (21/10/2026, người dùng chốt): bản nhúng MẶC ĐỊNH `cuChi: 'nhung'` - con lăn LUÔN phóng mượt theo con trỏ (không cần
  * Ctrl; Ctrl + lăn / chụm bàn di chuột cũng phóng bản đồ, trình duyệt không phóng), hai ngón phóng / dời NGAY (không phải chạm kích hoạt
  * trước), chạm đúp phóng vào, chạm hai ngón thu ra; một ngón chưa kích hoạt vẫn cuộn trang chủ (`touch-action: pan-y`).
+ *
+ * Kế hoạch R1 (21/10/2026, người dùng chốt): bản nhúng có `gioiHan` (hộp vùng có địa hình) -> 3D không thu nhỏ tới mất bản đồ, không kéo
+ * bản đồ ra khỏi khung (`src/loi/gioi-han-nhin.ts`): kéo / phóng quá biên thì cản (x 0,3), buông tay lò xo kéo về; xa thì bớt nghiêng; bay
+ * tới / đổi 2D -> 3D kẹp đích. Hai ngón KHÓA THEO Ý ĐỊNH (`src/loi/y-dinh-cu-chi.ts`): vặn = chỉ xoay, chụm = chỉ phóng, kéo = chỉ dời,
+ * kéo dọc song song = nghiêng. Về Bắc (bấm la bàn) = quay về Bắc + bỏ nghiêng.
  */
 import * as THREE from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { taoBoPhanLoaiLan } from '../loi/lan-chuot';
 import { giaoTiaDiaHinh } from '../loi/tia-dia-hinh';
+import { doiCoCan, heSoLoXo, kcCoCan, kepTam, nghiengToiDa, xaToiDa, type Hop, type ThongSoMay } from '../loi/gioi-han-nhin';
+import { gocLech, nhanYDinh, type HaiNgon, type YDinh } from '../loi/y-dinh-cu-chi';
 
 export type CheDoNhin = '2d' | '3d' | 'mat-dat';
 
@@ -27,7 +34,8 @@ export interface KhungNhin {
   dk: MapControls;
   cheDo: () => CheDoNhin;
   datCheDo: (m: CheDoNhin) => void;
-  bayToi: (x: number, z: number, kc?: number) => void;
+  /** Bay tới (x, z); `kc` = khoảng cách camera, `phi` = độ nghiêng đích (rad, chỉ 3D). */
+  bayToi: (x: number, z: number, kc?: number, phi?: number) => void;
   dich: (phai: number, toi: number) => void;
   phong: (heSo: number) => void;
   xoay: (rad: number) => void;
@@ -51,7 +59,12 @@ export interface TuyChonKhungNhin {
   nhac?: (chu: string) => void;
   /** Báo khi trạng thái kích hoạt đổi (hiện / ẩn nút "thôi điều khiển"). */
   doiKichHoat?: (b: boolean) => void;
+  /** Kế hoạch R1: hộp vùng có địa hình (tọa độ cảnh) - 3D bản nhúng không nhìn / kéo ra ngoài (chỉ `cuChi: 'nhung'`). */
+  gioiHan?: Hop;
 }
+
+/** Nghiêng tối đa của 3D (như studio). */
+const NGHIENG_3D = Math.PI * 0.47;
 
 const ELM_MAT = 1.7;
 
@@ -82,7 +95,7 @@ export const taoKhungNhin = (khung: HTMLElement, cao: (x: number, z: number) => 
     dk.enableZoom = cheDo !== 'mat-dat';
     dk.enableRotate = true;
     if (cheDo === '2d') { dk.minPolarAngle = 0; dk.maxPolarAngle = 0.0001; }
-    else if (cheDo === '3d') { dk.minPolarAngle = 0; dk.maxPolarAngle = Math.PI * 0.47; }
+    else if (cheDo === '3d') { dk.minPolarAngle = 0; dk.maxPolarAngle = NGHIENG_3D; }
     else { dk.minPolarAngle = Math.PI * 0.15; dk.maxPolarAngle = Math.PI * 0.85; }
     dk.minDistance = cheDo === 'mat-dat' ? 0.5 : 8;
     dk.maxDistance = cheDo === 'mat-dat' ? 0.5 : 16000;
@@ -132,11 +145,15 @@ export const taoKhungNhin = (khung: HTMLElement, cao: (x: number, z: number) => 
 
   // ---- Bay tới (hoạt ảnh 0,6 giây, giữ hướng nhìn).
   let bay: { t: number; tg0: THREE.Vector3; tg1: THREE.Vector3; p0: THREE.Vector3; p1: THREE.Vector3 } | null = null;
-  const bayToi = (x: number, z: number, kc?: number) => {
+  /** Bản nhúng có giới hạn (R1): kẹp đích bay (tâm + độ lệch camera) vào vùng được phép. */
+  let kepDich: (tg: THREE.Vector3, lech: THREE.Vector3) => void = () => {};
+  const bayToi = (x: number, z: number, kc?: number, phi?: number) => {
     if (cheDo === 'mat-dat') datCheDo(truocMatDat?.cd ?? '3d');
     const lech = new THREE.Vector3().subVectors(may.position, dk.target);
     if (kc) lech.setLength(kc);
+    if (phi !== undefined && cheDo === '3d') { const c = new THREE.Spherical().setFromVector3(lech); c.phi = THREE.MathUtils.clamp(phi, 0.02, NGHIENG_3D); lech.setFromSpherical(c); }
     const tg1 = new THREE.Vector3(x, cao(x, z), z);
+    kepDich(tg1, lech);
     bay = { t: 0, tg0: dk.target.clone(), tg1, p0: may.position.clone(), p1: tg1.clone().add(lech) };
   };
 
@@ -158,17 +175,27 @@ export const taoKhungNhin = (khung: HTMLElement, cao: (x: number, z: number) => 
     dk.target.x += tx; dk.target.z += tz; dk.target.y = cao(dk.target.x, dk.target.z);
     may.position.x += tx; may.position.z += tz;
   };
+  /** Khoảng cách xa nhất lúc này (bản nhúng có giới hạn: theo vết nhìn; còn lại: `dk.maxDistance`). */
+  let xaNhat = () => dk.maxDistance;
   const phong = (heSo: number) => {
     if (cheDo === 'mat-dat') return;
     const lech = new THREE.Vector3().subVectors(may.position, dk.target);
-    const l = THREE.MathUtils.clamp(lech.length() * heSo, dk.minDistance, dk.maxDistance);
+    const l = THREE.MathUtils.clamp(lech.length() * heSo, dk.minDistance, Math.min(dk.maxDistance, xaNhat()));
     may.position.copy(dk.target).add(lech.setLength(l));
   };
   const xoay = (rad: number) => {
     const lech = new THREE.Vector3().subVectors(may.position, dk.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), rad);
     may.position.copy(dk.target).add(lech);
   };
-  const veBac = () => xoay(-dk.getAzimuthalAngle());
+  const veBac = () => {
+    // Bản nhúng 3D (R1): bấm la bàn = về Bắc + bỏ nghiêng, có hoạt ảnh.
+    if (cuChi === 'nhung' && cheDo === '3d') {
+      const kc = may.position.distanceTo(dk.target);
+      bay = { t: 0, tg0: dk.target.clone(), tg1: dk.target.clone(), p0: may.position.clone(), p1: dk.target.clone().add(new THREE.Vector3().setFromSphericalCoords(kc, 0.02, 0)) };
+      return;
+    }
+    xoay(-dk.getAzimuthalAngle());
+  };
 
   const coGian = () => {
     const w = khung.clientWidth; const h = khung.clientHeight;
@@ -201,7 +228,7 @@ export const taoKhungNhin = (khung: HTMLElement, cao: (x: number, z: number) => 
     if (Math.abs(phongCho - b) < 1e-3) b = phongCho;
     phongCho -= b;
     const kc = may.position.distanceTo(dk.target);
-    const f = THREE.MathUtils.clamp(kc * 2 ** b, dk.minDistance, dk.maxDistance) / Math.max(1e-6, kc);
+    const f = THREE.MathUtils.clamp(kc * 2 ** b, dk.minDistance, Math.min(dk.maxDistance, xaNhat())) / Math.max(1e-6, kc);
     dk.target.sub(diemPhong).multiplyScalar(f).add(diemPhong);
     may.position.sub(diemPhong).multiplyScalar(f).add(diemPhong);
     if (f === 1) phongCho = 0;
@@ -212,9 +239,14 @@ export const taoKhungNhin = (khung: HTMLElement, cao: (x: number, z: number) => 
   let buocThem: (dt: number) => void = () => {};
   let nghiengNhung: (rad: number) => void = () => {};
   let dangNam = () => false;
-  const buoc = (dt: number) => {
+  /** Bản nhúng có giới hạn (R1): lò xo kéo về vùng được phép + giới hạn nghiêng / xa cho MapControls. */
+  let buocGioiHan: (dt: number) => void = () => {};
+  const buoc = (dt0: number) => {
+    // Mốc rAF của khung đầu có thể SỚM hơn `performance.now()` lúc tạo (dựng nặng giữa chừng) -> dt âm làm bay / lò xo ngoại suy ra xa.
+    const dt = Math.max(0, dt0);
     buocPhong(dt);
     buocThem(dt);
+    buocGioiHan(dt);
     if (bay) {
       bay.t = Math.min(1, bay.t + dt / 0.6);
       const k = bay.t < 0.5 ? 2 * bay.t * bay.t : 1 - (-2 * bay.t + 2) ** 2 / 2;
@@ -286,16 +318,50 @@ export const taoKhungNhin = (khung: HTMLElement, cao: (x: number, z: number) => 
     const TRUC_Y = new THREE.Vector3(0, 1, 0);
     const lech = new THREE.Vector3(); const cau = new THREE.Spherical();
     const doiNgang = (dx: number, dz: number) => { dk.target.x += dx; dk.target.z += dz; may.position.x += dx; may.position.z += dz; };
+
+    // ==== GIỚI HẠN KHUNG NHÌN (R1). Trạng thái camera đọc thẳng từ vị trí (không đợi MapControls cập nhật số).
+    const hop = tc.gioiHan;
+    const ts: ThongSoMay = { fovDoc: 0, tiLe: 1 };
+    const docMay = () => { ts.fovDoc = THREE.MathUtils.degToRad(may.fov); ts.tiLe = may.aspect; lech.subVectors(may.position, dk.target); cau.setFromVector3(lech); };
+    // Khung ẩn / chưa có cỡ (tỉ lệ khung vô nghĩa -> giới hạn sai): tạm không áp.
+    const coGioiHan = () => !!hop && cheDo === '3d' && ve.domElement.clientWidth >= 16 && ve.domElement.clientHeight >= 16;
+    const bien0 = { x: 0, z: 0 }; const bien1 = { x: 0, z: 0 };
+    if (hop) {
+      xaNhat = () => { if (!coGioiHan()) return dk.maxDistance; docMay(); return xaToiDa(hop, ts, cau.theta); };
+      kepDich = (tg, l) => {
+        if (!coGioiHan()) return;
+        ts.fovDoc = THREE.MathUtils.degToRad(may.fov); ts.tiLe = may.aspect;
+        const c = new THREE.Spherical().setFromVector3(l);
+        // Đích giữ độ nghiêng, chỉ lùi khoảng cách cho vết nhìn lọt vùng; rồi kẹp tâm.
+        c.radius = THREE.MathUtils.clamp(c.radius, dk.minDistance, Math.min(dk.maxDistance, xaToiDa(hop, ts, c.theta, c.phi)));
+        l.setFromSpherical(c);
+        kepTam(hop, ts, c.radius, c.phi, c.theta, tg.x, tg.z, bien0);
+        tg.set(bien0.x, cao(bien0.x, bien0.z), bien0.z);
+      };
+    }
+    /** Dời ngang có CẢN khi đang kéo ra ngoài vùng; trả về phần dời thật (để điểm nắm trượt theo phần bị cản). */
+    const daDoi = { x: 0, z: 0 };
+    const doiCan = (dx: number, dz: number) => {
+      if (!hop || !coGioiHan()) { doiNgang(dx, dz); daDoi.x = dx; daDoi.z = dz; return daDoi; }
+      docMay();
+      const x = dk.target.x; const z = dk.target.z;
+      kepTam(hop, ts, cau.radius, cau.phi, cau.theta, x, z, bien0);
+      kepTam(hop, ts, cau.radius, cau.phi, cau.theta, x + dx, z + dz, bien1);
+      daDoi.x = doiCoCan(x, dx, bien0.x, bien1.x) - x; daDoi.z = doiCoCan(z, dz, bien0.z, bien1.z) - z;
+      doiNgang(daDoi.x, daDoi.z);
+      return daDoi;
+    };
     // Quán tính khi buông (đơn vị thế giới / giây), tắt dần.
     let vx = 0; let vz = 0; let tKeo = 0;
     const dungQuanTinh = () => { vx = 0; vz = 0; };
-    /** Kéo điểm nắm về đúng dưới (cx, cy). */
+    /** Kéo điểm nắm về đúng dưới (cx, cy). Quá biên: bản đồ chỉ đi một phần, điểm nắm trượt theo (lần kéo sau không bù lại phần bị cản). */
     const keoNamToi = (cx: number, cy: number) => {
       if (!quaMatPhang(cx, cy, nam.y)) return;
       const dx = nam.x - raMat.x; const dz = nam.z - raMat.z;
-      doiNgang(dx, dz);
+      const d = doiCan(dx, dz);
+      nam.x -= dx - d.x; nam.z -= dz - d.z;
       const t = performance.now(); const dt = Math.max(8, t - tKeo) / 1000; tKeo = t;
-      vx = vx * 0.4 + (dx / dt) * 0.6; vz = vz * 0.4 + (dz / dt) * 0.6;
+      vx = vx * 0.4 + (d.x / dt) * 0.6; vz = vz * 0.4 + (d.z / dt) * 0.6;
     };
     /** Buông tay: còn đang lướt (lần kéo cuối < 60 ms) thì giữ quán tính. */
     const buong = () => { if (performance.now() - tKeo > 60) dungQuanTinh(); };
@@ -312,7 +378,9 @@ export const taoKhungNhin = (khung: HTMLElement, cao: (x: number, z: number) => 
     /** Phóng tức thì quanh `p`: khoảng cách camera nhân `f` (giữ trong giới hạn). */
     const phongQuanh = (f: number, p: THREE.Vector3) => {
       const kc = may.position.distanceTo(dk.target);
-      const k = THREE.MathUtils.clamp(kc * f, dk.minDistance, dk.maxDistance) / Math.max(1e-6, kc);
+      // Có giới hạn: chụm thu quá xa nhất thì cản (buông tay lò xo kéo về).
+      const muon = hop && coGioiHan() ? kcCoCan(kc * f, xaNhat()) : kc * f;
+      const k = THREE.MathUtils.clamp(muon, dk.minDistance, dk.maxDistance) / Math.max(1e-6, kc);
       tamQuay.copy(p);
       dk.target.sub(tamQuay).multiplyScalar(k).add(tamQuay);
       may.position.sub(tamQuay).multiplyScalar(k).add(tamQuay);
@@ -326,14 +394,39 @@ export const taoKhungNhin = (khung: HTMLElement, cao: (x: number, z: number) => 
     buocThem = (dt: number) => {
       if (!vx && !vz) return;
       if (dangNam()) return;
-      doiNgang(vx * dt, vz * dt);
-      const k = Math.exp(-dt * 4); vx *= k; vz *= k;
+      const d = doiCan(vx * dt, vz * dt);
+      // Quán tính đâm vào biên: bị cản thì hãm mạnh (lò xo ở `buocGioiHan` kéo về).
+      const bi = Math.abs(d.x - vx * dt) + Math.abs(d.z - vz * dt) > 1e-6;
+      const k = Math.exp(-dt * (bi ? 14 : 4)); vx *= k; vz *= k;
       if (Math.hypot(vx, vz) < may.position.distanceTo(dk.target) * 0.01) dungQuanTinh();
     };
+    if (hop) {
+      buocGioiHan = (dt: number) => {
+        if (!coGioiHan()) return;
+        docMay();
+        const xa = xaToiDa(hop, ts, cau.theta);
+        // Xa thì bớt nghiêng: MapControls kẹp độ nghiêng ngay ở `dk.update()` (thu xa dần -> nghiêng giảm dần, mượt theo phóng); dolly
+        // chuột giữa được vượt một chút rồi lò xo kéo về.
+        dk.maxPolarAngle = Math.max(0.02, nghiengToiDa(hop, ts, Math.min(cau.radius, xa), cau.theta, NGHIENG_3D));
+        dk.maxDistance = xa * 1.3;
+        if (bay || dangNam()) return;
+        const k = heSoLoXo(dt);
+        if (cau.radius > xa * 1.0005) { cau.radius += (xa - cau.radius) * k; lech.setFromSpherical(cau); may.position.copy(dk.target).add(lech); }
+        kepTam(hop, ts, cau.radius, cau.phi, cau.theta, dk.target.x, dk.target.z, bien0);
+        const ex = bien0.x - dk.target.x; const ez = bien0.z - dk.target.z;
+        if (Math.abs(ex) > 0.05 || Math.abs(ez) > 0.05) {
+          // Lò xo chỉ kéo VỀ: quán tính còn đi ra ngoài thì bỏ phần đó.
+          if (ex * vx < 0) vx = 0; if (ez * vz < 0) vz = 0;
+          doiNgang(ex * k, ez * k);
+        }
+      };
+    }
 
     // ---- Lăn: con lăn chuột / chụm = phóng; vuốt hai ngón bàn di chuột = DỜI (Alt: xoay / nghiêng). Pha BẮT trên khung (cả trên nhãn).
     const phanLoai = taoBoPhanLoaiLan();
     let tVuot = -1e9; let vuotX = 0; let vuotY = 0;
+    // Chuỗi vuốt bàn di chuột đang diễn ra cũng là "đang nắm": lò xo giới hạn chờ tới khi vuốt dừng.
+    const dangVuot = () => performance.now() - tVuot < 200;
     khung.addEventListener('wheel', (e) => {
       e.preventDefault(); e.stopPropagation();
       dungQuanTinh();
@@ -346,7 +439,7 @@ export const taoKhungNhin = (khung: HTMLElement, cao: (x: number, z: number) => 
         if (e.timeStamp - tVuot > 180) { xaMc(); bay = null; diemDat(e.clientX, e.clientY, nam); vuotX = 0; vuotY = 0; }
         tVuot = e.timeStamp;
         vuotX += e.deltaX; vuotY += e.deltaY;
-        if (quaMatPhang(e.clientX - vuotX, e.clientY - vuotY, nam.y)) doiNgang(nam.x - raMat.x, nam.z - raMat.z);
+        if (quaMatPhang(e.clientX - vuotX, e.clientY - vuotY, nam.y)) { const dx = nam.x - raMat.x; const dz = nam.z - raMat.z; const d = doiCan(dx, dz); nam.x -= dx - d.x; nam.z -= dz - d.z; }
         return;
       }
       const px = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * khung.clientHeight : e.deltaY;
@@ -378,7 +471,7 @@ export const taoKhungNhin = (khung: HTMLElement, cao: (x: number, z: number) => 
     // ---- Chuột trái (không phím bổ trợ) trên mặt bản đồ = nắm kéo; nút / nhãn đi qua; nút phải / Ctrl + trái để MapControls xoay.
     let chuot: number | null = null;
     let soCham = 0;
-    dangNam = () => chuot !== null || soCham > 0;
+    dangNam = () => chuot !== null || soCham > 0 || dangVuot();
     khung.addEventListener('pointerdown', (e) => {
       if (e.pointerType !== 'mouse') return;
       dungQuanTinh();
@@ -433,12 +526,13 @@ export const taoKhungNhin = (khung: HTMLElement, cao: (x: number, z: number) => 
     khung.addEventListener('pointercancel', len, { capture: true });
 
     const timCham = (ds: TouchList, id: number): Touch | null => { for (let i = 0; i < ds.length; i += 1) if (ds[i].identifier === id) return ds[i]; return null; };
-    const gocLech = (a: number, b: number) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
     // Một ngón (đã kích hoạt).
     let motNgon = -1;
-    // Hai ngón: cặp ngón, khoảng cách / góc gốc, xoay chỉ bắt đầu khi vặn quá ~9 độ (chụm không vô tình xoay).
+    // Hai ngón (R1): cặp ngón, vị trí / khoảng cách / góc lúc đặt; ý định nhận trong vài điểm ảnh đầu rồi KHÓA tới khi đổi số ngón.
     let cap: [number, number] = [-1, -1];
-    let kcGoc = 1; let dGoc = 1; let gocDau = 0; let gocTruoc = 0; let dangXoay = false;
+    let kcGoc = 1; let dGoc = 1; let gocTruoc = 0; let yTruoc = 0;
+    let yDinh: YDinh = 'cho';
+    const dau: HaiNgon = { ax: 0, ay: 0, bx: 0, by: 0 }; const nay: HaiNgon = { ax: 0, ay: 0, bx: 0, by: 0 };
     let tHai = 0; let mHai0x = 0; let mHai0y = 0; let dHai0 = 0; let haiDi = false;
     // Ba ngón: nghiêng theo độ dời dọc trung bình.
     let yBa = 0;
@@ -449,8 +543,10 @@ export const taoKhungNhin = (khung: HTMLElement, cao: (x: number, z: number) => 
       batDauNam((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
       dGoc = Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
       kcGoc = may.position.distanceTo(dk.target);
-      gocDau = gocTruoc = Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX);
-      dangXoay = false;
+      gocTruoc = Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX);
+      yTruoc = (a.clientY + b.clientY) / 2;
+      dau.ax = a.clientX; dau.ay = a.clientY; dau.bx = b.clientX; dau.by = b.clientY;
+      yDinh = 'cho';
       yBa = tbY(ds);
     };
     const buocHai = (ds: TouchList) => {
@@ -459,15 +555,22 @@ export const taoKhungNhin = (khung: HTMLElement, cao: (x: number, z: number) => 
       const mx = (a.clientX + b.clientX) / 2; const my = (a.clientY + b.clientY) / 2;
       const d = Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
       if (Math.hypot(mx - mHai0x, my - mHai0y) > 12 || Math.abs(d - dHai0) > 12) haiDi = true;
-      // Chụm: khoảng cách camera theo tỉ lệ hai ngón, quanh điểm nắm.
-      phongQuanh((kcGoc * dGoc) / d / Math.max(1e-6, may.position.distanceTo(dk.target)), nam);
-      // Vặn: ngón quay theo chiều kim đồng hồ trên màn -> bản đồ quay theo.
       const goc = Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX);
-      // Qua ngưỡng thì áp CẢ phần đã vặn (từ góc đầu) - bản đồ bắt kịp ngón ngay, không tụt lại một ngưỡng.
-      if (!dangXoay && Math.abs(gocLech(goc, gocDau)) > 0.16) { dangXoay = true; gocTruoc = gocDau; haiDi = true; }
-      if (dangXoay) { xoayQuanh(gocLech(goc, gocTruoc), nam); gocTruoc = goc; }
+      if (yDinh === 'cho') {
+        nay.ax = a.clientX; nay.ay = a.clientY; nay.bx = b.clientX; nay.by = b.clientY;
+        yDinh = nhanYDinh(dau, nay);
+        if (yDinh === 'cho') return;
+        haiDi = true;
+        khung.dataset.yDinh = yDinh; // bài thử đọc
+      }
+      // Đã khóa: áp CẢ phần đã đi từ lúc đặt ngón (bản đồ bắt kịp ngón ngay, không tụt lại một ngưỡng).
+      if (yDinh === 'phong') phongQuanh((kcGoc * dGoc) / d / Math.max(1e-6, may.position.distanceTo(dk.target)), nam); // quanh điểm dưới trung điểm
+      // Vặn: ngón quay theo chiều kim đồng hồ trên màn -> bản đồ quay theo; quanh TÂM nhìn (tâm + tầm nhìn không đổi).
+      else if (yDinh === 'xoay') { xoayQuanh(gocLech(goc, gocTruoc), dk.target); gocTruoc = goc; }
+      // Hai ngón kéo dọc: lên = nghiêng thêm (nhìn về chân trời), xuống = nhìn thẳng xuống - cùng chiều kéo dọc camera trò chơi.
+      else if (yDinh === 'nghieng') { nghiengNhung((yTruoc - my) * 0.005); yTruoc = my; }
       // Kéo: điểm nắm trở lại đúng dưới trung điểm hai ngón.
-      keoNamToi(mx, my);
+      else keoNamToi(mx, my);
     };
     khung.addEventListener('touchstart', (e) => {
       soCham = e.touches.length;

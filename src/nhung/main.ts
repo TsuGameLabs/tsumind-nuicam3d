@@ -10,6 +10,10 @@
  *
  * Khung SẠCH (kế hoạch N1, người dùng chốt 21/10/2026): không dải "ranh TẠM", không dòng ghi nguồn, màn tải chỉ vòng xoay. Trạng thái
  * ranh vẫn gửi qua `sanSang.trangThaiRanh` để bên nhúng tự quyết hiện hay không.
+ *
+ * Kế hoạch R1 (21/10/2026): LA BÀN thay nút "B" (cả 2D + 3D) - kim chỉ Bắc quay theo hướng nhìn; bấm = về Bắc (3D: + bỏ nghiêng), kéo
+ * ngang = xoay, kéo dọc = nghiêng (3D) - cùng chiều kéo camera trò chơi (`tt.xoay -= dx * 0.005`, `ngang90 += dy * 0.004`); hai nút xoay
+ * 15 độ, giữ để xoay liên tục. Cho bàn di chuột không có cử chỉ vặn (Windows / Linux / Chrome Mac).
  */
 import { chuanLop, docCauHinhUrl, docLenh, docLopLuu, nguonHopLe, NGUON_NHUNG, phongBi, PHIEN_BAN_GIAO_THUC, toMauTheoAp, vietLopLuu, type CheDo, type KetQuaToMau, type LopNhung, type SuKien, type TinLenh } from '../loi/nhung';
 import { docBanRanh, thongKe, thongTinAp, type BanRanhAp, type MaAp } from '../loi/ranh-ap';
@@ -187,10 +191,75 @@ const khoiDong = async () => {
     if (l === 'phong-to') hienTai().phong(true);
     else if (l === 'thu-nho') hienTai().phong(false);
     else if (l === 'che-do') void datCheDo(cd === '2d' ? '3d' : '2d');
-    else if (l === 'bac') hienTai().veBac();
     else if (l === 'toan-xa') hienTai().xemToanXa();
     else if (l === 'toan-man') { if (document.fullscreenElement) void document.exitFullscreen(); else void khung.requestFullscreen?.().catch(() => nhac('Trang chủ chưa cho phép toàn màn hình.')); }
   });
+  // ---- La bàn + nút xoay (R1).
+  const nhomLaBan = $<HTMLDivElement>('la-ban-nhom');
+  nhomLaBan.hidden = !ch.nut;
+  const laBan = $<HTMLButtonElement>('la-ban');
+  const kim = document.getElementById('kim') as unknown as SVGElement;
+  let huongVe = NaN;
+  const veLaBan = () => {
+    requestAnimationFrame(veLaBan);
+    const b = da[cd]; if (!b) return;
+    const h = b.layHuong();
+    if (Math.abs(h.xoay - huongVe) < 0.1) return;
+    huongVe = h.xoay;
+    kim.style.transform = `rotate(${-h.xoay}deg)`;
+    khung.dataset.huong = h.xoay.toFixed(1);
+  };
+  requestAnimationFrame(veLaBan);
+  // Kéo la bàn: ngang -> xoay (kéo sang phải = cảnh quay như kéo cảnh sang phải trong trò chơi), dọc -> nghiêng (lên = nghiêng thêm).
+  let keoLb: { id: number; x: number; y: number; di: boolean } | null = null;
+  laBan.addEventListener('pointerdown', (e) => {
+    e.stopPropagation(); e.preventDefault();
+    keoLb = { id: e.pointerId, x: e.clientX, y: e.clientY, di: false };
+    laBan.setPointerCapture(e.pointerId);
+  });
+  laBan.addEventListener('pointermove', (e) => {
+    if (!keoLb || e.pointerId !== keoLb.id) return;
+    e.stopPropagation();
+    const dx = e.clientX - keoLb.x; const dy = e.clientY - keoLb.y;
+    if (!keoLb.di && Math.hypot(dx, dy) < 4) return;
+    keoLb.di = true; keoLb.x = e.clientX; keoLb.y = e.clientY;
+    const b = hienTai();
+    if (dx) b.xoay((dx * 0.005 * 180) / Math.PI, true);
+    if (dy) b.nghieng((-dy * 0.004 * 180) / Math.PI);
+  });
+  const thaLb = (e: PointerEvent) => {
+    if (!keoLb || e.pointerId !== keoLb.id) return;
+    e.stopPropagation();
+    const di = keoLb.di; keoLb = null;
+    if (e.type === 'pointerup' && !di) hienTai().veBac();
+  };
+  laBan.addEventListener('pointerup', thaLb);
+  laBan.addEventListener('pointercancel', thaLb);
+  // Bàn phím (Enter / Space): click không kèm con trỏ.
+  laBan.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail === 0) hienTai().veBac(); });
+  laBan.addEventListener('keydown', (e) => {
+    // Mũi tên trên la bàn: trái / phải xoay, lên / xuống nghiêng.
+    const b = hienTai(); const k = e.key;
+    if (k === 'ArrowLeft') b.xoay(-15); else if (k === 'ArrowRight') b.xoay(15); else if (k === 'ArrowUp') b.nghieng(5); else if (k === 'ArrowDown') b.nghieng(-5); else return;
+    e.preventDefault(); e.stopPropagation();
+  });
+  // Nút xoay: bấm = 15 độ; giữ quá 350 ms = xoay liên tục 60 độ / giây tới khi nhả.
+  for (const nut of Array.from(nhomLaBan.querySelectorAll<HTMLButtonElement>('.nut-xoay'))) {
+    const buocDo = Number(nut.dataset.xoay);
+    let giu = 0; let hen = 0; let tTruoc = 0;
+    const lien = (t: number) => { const dt = Math.min(0.1, (t - tTruoc) / 1000); tTruoc = t; hienTai().xoay(Math.sign(buocDo) * 60 * dt, true); giu = requestAnimationFrame(lien); };
+    const dung = () => { clearTimeout(hen); cancelAnimationFrame(giu); hen = 0; giu = 0; };
+    nut.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      if (e.button !== 0) return;
+      hienTai().xoay(buocDo);
+      dung();
+      hen = window.setTimeout(() => { tTruoc = performance.now(); giu = requestAnimationFrame(lien); }, 350);
+    });
+    for (const s of ['pointerup', 'pointerleave', 'pointercancel'] as const) nut.addEventListener(s, dung);
+    nut.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail === 0) hienTai().xoay(buocDo); });
+  }
+
   khung.addEventListener('keydown', (e) => {
     const k = e.key; const b = hienTai();
     // Shift + mũi tên: xoay (trái / phải) và nghiêng (lên / xuống, 3D) - cùng phím với MapLibre / Google Maps.

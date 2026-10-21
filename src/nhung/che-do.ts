@@ -40,8 +40,11 @@ export interface BanDoCheDo {
   /** Dời theo phím mũi tên: phải / tới (-1..1). */
   dich: (phai: number, toi: number) => void;
   veBac: () => void;
-  /** Xoay hướng nhìn thêm `doXoay` độ (dương = như tăng bearing của MapLibre) - phím Shift + trái / phải. */
-  xoay: (doXoay: number) => void;
+  /** Xoay hướng nhìn thêm `doXoay` độ (dương = như tăng bearing của MapLibre) - phím Shift + trái / phải, nút xoay, kéo la bàn
+   * (`tucThi` = không hoạt ảnh, cho kéo liên tục). */
+  xoay: (doXoay: number, tucThi?: boolean) => void;
+  /** Hướng hiện tại (độ): `xoay` như bearing của MapLibre (0 = Bắc lên trên), `nghieng` (0 = nhìn thẳng xuống) - cho la bàn. */
+  layHuong: () => { xoay: number; nghieng: number };
   /** Nghiêng thêm `doNghieng` độ (chỉ 3D) - phím Shift + lên / xuống. */
   nghieng: (doNghieng: number) => void;
   layTamNhin: () => TamNhin;
