@@ -17,7 +17,8 @@ export const laMaTn = (v: unknown): v is string => typeof v === 'string' && /^tn
 
 /** Nhóm của mô hình dựng sẵn theo tên tệp (manifest). Không đoán được thì Tiện ích. THUẦN. */
 export const nhomCuaMau = (ma: string): NhomTn => {
-  if (/^nha|^quan$|^nha-/.test(ma)) return 'nha';
+  // KHÔNG `^nha` trơn: khớp cả `nhan-vat-*` (người) - lọc "không người" của 3D nhúng (kế hoạch N3) bắt được lỗi này.
+  if (/^nha($|-)|^quan$/.test(ma)) return 'nha';
   if (/^(tru-so|van-phong-ap|cong-an|tram-y-te|truong-hoc|cho|chua|chua-khmer|cong-chao|ga-cap-treo)/.test(ma)) return 'cong-trinh';
   if (/^(thot-not|dua|xoai|tre|cay|co-|hoa|lua)/.test(ma)) return 'thuc-vat';
   if (/^(hang-rao|rao|coc)/.test(ma)) return 'hang-rao';

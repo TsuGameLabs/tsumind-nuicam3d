@@ -29,9 +29,13 @@ const gzModels = glb.reduce((a, f) => a + gzipSync(readFileSync(f), { level: 9 }
 kiem(gzModels <= NGAN_SACH.tongModelsGzip, `tổng mô hình (gzip) <= ${NGAN_SACH.tongModelsGzip / 1048576} MB`, `${(gzModels / 1048576).toFixed(2)} MB`);
 // 2. Gói JS khởi động: nhỏ, không chứa dữ liệu đồ họa nhúng.
 const jsChinh = tep.filter((f) => /assets\/tham-quan-[A-Za-z0-9_-]+\.js$/.test(f));
+// 21/10/2026 (N3): cộng cả các chunk dùng chung mà tệp vào import TĨNH (Rollup tách mã dùng chung với trang nhúng ra chunk riêng -
+// đo riêng tệp vào thì tụt 38 kB ảo dù trình duyệt vẫn tải lúc khởi động). Trừ chunk chứa lõi three.js (xưa nay không tính).
+const tinhCua = (f) => [...readFileSync(f, 'utf8').slice(0, 4000).matchAll(/from"\.\/([^"]+\.js)"/g)].map((m) => join('dist/assets', m[1]));
 for (const f of jsChinh) {
   const s = readFileSync(f, 'utf8');
-  const gz = gzipSync(Buffer.from(s), { level: 9 }).length;
+  const kem = tinhCua(f).filter((c) => !readFileSync(c, 'utf8').includes('WebGLRenderer'));
+  const gz = gzipSync(Buffer.from(s), { level: 9 }).length + kem.reduce((a, c) => a + gzipSync(readFileSync(c), { level: 9 }).length, 0);
   kiem(gz <= NGAN_SACH.jsKhoiDongGzip, `gói khởi động (gzip) <= ${NGAN_SACH.jsKhoiDongGzip / 1024} kB`, `${(gz / 1024).toFixed(0)} kB`);
   kiem(!/data:(image|model)\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/]{2000,}/.test(s), 'gói khởi động không nhúng ảnh / mô hình Base64');
 }

@@ -108,7 +108,13 @@ await chay({
   // 21/10/2026: sửa ở studio -> web nhúng cập nhật TẠI CHỖ (không tải lại trang, giữ màu số liệu bên nhúng đã gửi).
   'cap-nhat': async () => {
     const ctx = await br.newContext({ viewport: { width: 1100, height: 760 } });
-    let goi = { bam: 'g1', patch: { v: 1, o: { '0_0': [{ loai: 'them-duong', id: 'duong-moi', cap: 'residential', rong: 6, ten: 'Hẻm mới', diem: [[-1900, -1600], [-1700, -1600]] }] } } };
+    // N3: gói có 2 mô hình đặt thêm - trụ sở (vào 3D nhúng) + xe máy (phương tiện - KHÔNG vào) + một nhà vẽ cao 9 m.
+    let goi = { bam: 'g1', patch: { v: 1, o: { '0_0': [
+      { loai: 'them-duong', id: 'duong-moi', cap: 'residential', rong: 6, ten: 'Hẻm mới', diem: [[-1900, -1600], [-1700, -1600]] },
+      { loai: 'them', id: 'mo-1', mo: 'tru-so', x: -1850, z: -1650, xoay: 0, co: 1 },
+      { loai: 'them', id: 'mo-2', mo: 'xe-may', x: -1830, z: -1640, xoay: 0, co: 1 },
+      { loai: 'them-nha', id: 'nha-ve-1', cao: 9, kieuNha: 'nha', vong: [[-1800, -1700], [-1785, -1700], [-1785, -1688], [-1800, -1688]] },
+    ] } } };
     let ranh = null;
     await ctx.route('**/api/the-gioi', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'success', data: goi }) }));
     await ctx.route('**/api/ban-do/v1/ap/canh', (r) => (ranh ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'success', data: ranh }) }) : r.fulfill({ status: 404, body: '{}' })));
@@ -120,6 +126,10 @@ await chay({
     const f = p.frames().find((x) => x.url().includes('/nhung.html'));
     kiem(await f.getAttribute('#khung', 'data-che-do') === '3d', '?che-do=3d mở thẳng 3D');
     kiem(await f.getAttribute('#khung', 'data-the-gioi') === 'g1', 'nạp gói thế giới đã xuất bản (g1) lúc khởi động');
+    await f.waitForFunction(() => document.getElementById('khung').dataset.tinh, null, { timeout: 300000 }).catch(() => null);
+    const tinh1 = Object.fromEntries((await f.getAttribute('#khung', 'data-tinh') ?? '').split(',').map((x) => x.split('=')).map(([k, v]) => [k, Number(v)]));
+    kiem(tinh1['mo-hinh'] === 1, '3D: lớp thế giới tĩnh dựng mô hình đặt thêm, BỎ xe (1 trong 2)', JSON.stringify(tinh1));
+    kiem(tinh1['cong-trinh'] > 0 && tinh1.nha > 0, '3D: có công trình 9 mẫu + nhà (OSM + nhà vẽ)', JSON.stringify(tinh1));
     await p.evaluate(() => window.__chu.bd.toMau({ 'An Hòa': 5, 'An Lợi': 9 }, { tieuDe: 'Giữ màu' }));
     // Studio xuất bản gói mới (nâng địa hình) + duyệt ranh ấp -> bản đồ tự hỏi lại (nhịp 3 phút; ở đây kích bằng visibilitychange).
     goi = { bam: 'g2', patch: { v: 1, o: { '0_0': [{ loai: 'do-cao', id: 'c1', x: -1900, z: -1580, banKinh: 300, doi: 40 }] } } };
@@ -128,6 +138,8 @@ await chay({
     await f.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await f.waitForFunction(() => document.getElementById('khung').dataset.theGioi === 'g2', null, { timeout: 120000 }).catch(() => null);
     kiem(await f.getAttribute('#khung', 'data-the-gioi') === 'g2', 'gói mới (g2, sửa địa hình) áp tại chỗ, không tải lại trang');
+    await f.waitForFunction(() => /mo-hinh=0/.test(document.getElementById('khung').dataset.tinh ?? ''), null, { timeout: 300000 }).catch(() => null);
+    kiem(/mo-hinh=0/.test(await f.getAttribute('#khung', 'data-tinh')), 'gói mới không còn mô hình -> lớp tĩnh dựng lại theo gói', await f.getAttribute('#khung', 'data-tinh'));
     kiem(await p.evaluate(() => window.__chu.su.some((x) => x.su === 'sanSang' && x.trangThaiRanh === 'DA_DUYET')), 'bên nhúng nhận sanSang mới (DA_DUYET)');
     kiem(await f.isVisible('#chu-giai') && (await f.textContent('#chu-giai')).includes('Giữ màu'), 'màu số liệu bên nhúng đã gửi vẫn giữ');
     kiem(loiJs === 0, 'không lỗi JS');

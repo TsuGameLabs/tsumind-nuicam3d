@@ -2,11 +2,17 @@
  * CHẾ ĐỘ 3D của trang nhúng (kế hoạch M 20/10, tách khỏi `main.ts` ở kế hoạch N2 21/10/2026 - hành vi giữ nguyên): địa hình + ảnh vệ
  * tinh + ranh ấp three.js, điều khiển GIỐNG STUDIO (cùng `src/ban-do/khung-nhin.ts`): kéo trái dời, kéo phải / Ctrl + kéo xoay, cuộn
  * phóng theo con trỏ, hai ngón dời + phóng; cử chỉ hợp tác để trang chủ vẫn cuộn được. Nạp trễ khi người dùng bấm 3D.
+ *
+ * Kế hoạch N3: + LỚP THẾ GIỚI TĨNH (`src/ban-do/the-gioi-tinh.ts` - nhà, công trình, cây do biên tập viên đặt / sửa ở studio), nạp SAU
+ * khi địa hình đã hiện (không chặn `sanSang`), theo cờ lớp `nha`; gói thế giới đổi thì dựng lại. Máy yếu: tự hạ tỉ lệ điểm ảnh (bộ
+ * "Tự động" của trò chơi), xuống mức Thấp thì ẩn lớp rải + vùng (hàng nghìn bản thể).
  */
 import { taoKhungNhin } from '../ban-do/khung-nhin';
 import { taoLopAp } from '../ban-do/lop-ap';
 import { dungCanhNen, napNen, taoBoChiDat, taoNhanAp, thayDiaHinh } from '../ban-do/nen';
 import { khoangCachSangZoom, zoomSangKhoangCach } from '../loi/nhung';
+import { doanMuc, taoBoTuDong, THAM_SO } from '../loi/chat-luong';
+import type { TheGioiTinh } from '../ban-do/the-gioi-tinh';
 import { apTai, diemNhan, hopBao, type BanRanhAp, type MaAp } from '../loi/ranh-ap';
 import { sangCanh, sangLonLat } from '../loi/toa-do';
 import type { BanDoCheDo, ThamSoCheDo } from './che-do';
@@ -19,7 +25,15 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
   let bao = hopBao(ban.ap.flatMap((a) => a.hinh));
   let tam = { x: (bao[0] + bao[2]) / 2, z: (bao[1] + bao[3]) / 2 };
   const kn = taoKhungNhin(khung, cao, tam, { hopTac: o.hopTac, nhac: o.nhac, doiKichHoat: o.doiKichHoat });
-  kn.ve.setPixelRatio(Math.min(1.5, devicePixelRatio));
+  if (import.meta.env.DEV) Object.assign(window, { __kn3: kn, __tinh3: () => tinh }); // bài thử / gỡ lỗi trên máy dev
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const tuDong = taoBoTuDong(doanMuc({ soLoi: nav.hardwareConcurrency, boNhoGb: nav.deviceMemory, camUng: matchMedia('(pointer: coarse)').matches }));
+  const apMuc = () => {
+    kn.ve.setPixelRatio(Math.min(1.5, devicePixelRatio, THAM_SO[tuDong.muc()].tiLeDiemAnh));
+    const thap = tuDong.muc() === 'thap';
+    tinh?.nhom.traverse((x) => { if (x.name === 'rai' || x.name === 'vung-studio') x.visible = !thap; });
+    o.khungChinh.dataset.doHoa = tuDong.muc();
+  };
 
   const lop = taoLopAp(d, anh, nen, cao);
   const { canh, diaHinh: diaHinh0 } = dungCanhNen(d, lop.anh);
@@ -65,17 +79,42 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
     o.chonAp(p ? apTai(ban, p.x, p.z) : null);
   });
 
+  // ---- Lớp thế giới tĩnh (N3).
+  let tinh: TheGioiTinh | null = null;
+  let hienNha = o.lop.nha;
+  let luotTinh = 0;
+  const dungTinh = async () => {
+    const luot = ++luotTinh;
+    try {
+      const { dungTheGioiTinh } = await import('../ban-do/the-gioi-tinh');
+      const moi = await dungTheGioiTinh({ ve: kn.ve, d, gocUtm: nenDl.gocUtm, ranh: nenDl.goc.ranh, nhaGoc: nenDl.goc.nha, duongGoc: nenDl.goc.duong, patch: nenDl.theGioi.patch });
+      if (luot !== luotTinh) { moi.huy(); return; }
+      tinh?.huy();
+      tinh = moi;
+      tinh.nhom.visible = hienNha;
+      canh.add(tinh.nhom);
+      apMuc();
+      const k = tinh.dem;
+      o.khungChinh.dataset.tinh = `nha=${k.nha},cong-trinh=${k.congTrinh},cong-trinh-ts=${k.congTrinhTs},mo-hinh=${k.moHinh},rai=${k.rai},vung=${k.vung}`;
+    } catch { /* lớp tĩnh hỏng: bản đồ địa hình vẫn chạy */ }
+  };
+  apMuc();
+  void dungTinh();
+
   // ---- Vòng vẽ: chỉ khi chế độ đang hiện và khung trong tầm nhìn.
   let hien = true;
+  let demKhung = 0; let mocGiay = performance.now();
   let chupCho: ((s: string) => void) | null = null;
   let truoc = performance.now();
   const vong = (t: number) => {
     requestAnimationFrame(vong);
     const dt = Math.min(0.1, (t - truoc) / 1000); truoc = t;
-    if (!hien || (!o.dangThay() && !chupCho)) return;
+    if (!hien || (!o.dangThay() && !chupCho)) { demKhung = 0; mocGiay = t; return; }
     kn.buoc(dt);
     kn.ve.render(canh, kn.may);
     nhan.capNhat();
+    demKhung += 1;
+    if (t - mocGiay >= 1000) { if (tuDong.ghi((demKhung * 1000) / (t - mocGiay))) apMuc(); demKhung = 0; mocGiay = t; }
     // Đọc ngay sau khi vẽ, cùng tác vụ (không cần preserveDrawingBuffer).
     if (chupCho) { const xong = chupCho; chupCho = null; xong(kn.ve.domElement.toDataURL('image/png')); }
   };
@@ -96,6 +135,7 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
     datHien: (h) => {
       lop.datHien({ ...(h['ranh-ap'] !== undefined && { ranhAp: h['ranh-ap'] }), ...(h['ranh-xa'] !== undefined && { ranhXa: h['ranh-xa'] }), ...(h.duong !== undefined && { duong: h.duong }), ...(h.nha !== undefined && { nha: h.nha }) });
       if (h['nhan-ap'] !== undefined) nhan.datHien(h['nhan-ap']);
+      if (h.nha !== undefined) { hienNha = h.nha; if (tinh) tinh.nhom.visible = hienNha; }
     },
     xemAp: (ma) => {
       const a = ban.ap.find((x) => x.ma === ma); if (!a) return;
@@ -127,6 +167,7 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
       if (g.doiDat) diaHinh = thayDiaHinh(canh, diaHinh, d, lop.anh);
       lop.datNen(g.nen); lop.datBan(ban); nhan.datBan(ban); nhan.datChon(chon);
       o.khungChinh.dataset.theGioi = nenDl.theGioi.bam ?? '';
+      await dungTinh();
     },
   };
 };

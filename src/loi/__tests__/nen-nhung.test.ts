@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { apGoiLenNen } from '../nen-nhung';
+import { apGoiLenNen, laMoHinhTinh, VUNG_TINH } from '../nen-nhung';
 import { maDuong, type ThaoTac } from '../the-gioi-patch';
 import { caoTai, taoDiaHinh } from '../dia-hinh';
 import type { Duong, Nha } from '../../the-gioi/duong-nha';
@@ -45,5 +45,21 @@ describe('gói thế giới -> nền bản đồ nhúng (sửa ở World Editor 
     const kq = apGoiLenNen(goi([{ loai: 'an', id: 'duong:residential:khong-co' }]), nhaGoc, duongGoc, luoi())!;
     expect(kq.duong).toHaveLength(2);
     expect(kq.boQua).toBe(1);
+  });
+});
+
+describe('3D nhúng: lớp thế giới tĩnh (kế hoạch N3) - nhà + công trình + cây, không xe / người', () => {
+  it('bỏ phương tiện, người, mô hình chạy theo tuyến; giữ nhà, công trình, cây, tiện ích', () => {
+    for (const mo of ['tru-so', 'truong-hoc', 'nha-cap-4', 'xoai', 'thot-not', 'hang-rao-tre', 'ghe-da']) expect(laMoHinhTinh({ mo }), mo).toBe(true);
+    for (const mo of ['can-cau', 'may-cay', 'may-ui', 'may-xuc', 'xe-may', 'o-to', 'nhan-vat-nam']) expect(laMoHinhTinh({ mo }), mo).toBe(false);
+    expect(laMoHinhTinh({ mo: 'tru-so', tuyen: [[0, 0], [1, 1]] })).toBe(false);
+    // Mã thư viện tài nguyên: theo nhóm biên tập viên chọn khi nhập.
+    const ngoai = new Map([['tn-abc123', 'phuong-tien'], ['tn-def456', 'nha'], ['tn-ghi789', 'nguoi']]);
+    expect(laMoHinhTinh({ mo: 'tn-abc123' }, ngoai)).toBe(false);
+    expect(laMoHinhTinh({ mo: 'tn-def456' }, ngoai)).toBe(true);
+    expect(laMoHinhTinh({ mo: 'tn-ghi789' }, ngoai)).toBe(false);
+  });
+  it('vùng có vật thể đứng: khu dân cư, vườn cây, hàng rào', () => {
+    expect([...VUNG_TINH].sort()).toEqual(['hang-rao', 'khu-dan-cu', 'vuon-cay']);
   });
 });
