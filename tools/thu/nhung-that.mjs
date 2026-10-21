@@ -53,6 +53,10 @@ await chay({
       await p.evaluate(() => window.__chu.bd.datCheDo('3d'));
       await f.waitForFunction(() => document.getElementById('khung').dataset.theGioi !== undefined, null, { timeout: 300000 }).catch(() => null);
       kiem(await f.getAttribute('#khung', 'data-che-do') === '3d', 'chuyển 3D (nạp trễ) dưới CSP thật');
+      // N3: lớp thế giới tĩnh nạp .glb (Meshopt = WebAssembly, ảnh chất liệu qua blob:) dưới CSP thật.
+      await f.waitForFunction(() => document.getElementById('khung').dataset.tinh, null, { timeout: 400000 }).catch(() => null);
+      const tinh = await f.getAttribute('#khung', 'data-tinh');
+      kiem(/cong-trinh=[1-9]/.test(tinh ?? ''), '3D: nhà / công trình / cây của studio dựng được dưới CSP thật', tinh);
       const tg = await f.getAttribute('#khung', 'data-the-gioi');
       kiem(tg !== null, 'khung đọc gói thế giới World Editor đã xuất bản', tg || '(chưa xuất bản gói nào)');
       // Bỏ qua script NỘI TUYẾN do Cloudflare tự chèn ở tên miền thật (phát hiện bot `__CF$cv$`, không có ở *.pages.dev): trang của mình

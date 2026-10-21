@@ -10,6 +10,7 @@
  */
 import { apPatch, apSuaDat, diTruPatch, type KieuVung, type LuoiCao } from './the-gioi-patch';
 import type { KieuHt } from './ha-tang-tuyen';
+import { nhomCuaMau } from './thu-vien';
 import type { Duong, Nha } from '../the-gioi/duong-nha';
 
 type D = [number, number];
@@ -50,3 +51,16 @@ export const apGoiLenNen = (tho: unknown, nhaGoc: readonly Nha[], duongGoc: read
     boQua: kq.boQua.length,
   };
 };
+
+// ---- Kế hoạch N3 (21/10/2026): LỚP THẾ GIỚI TĨNH của 3D nhúng (`src/ban-do/the-gioi-tinh.ts`) - người dùng chốt "nhà + công trình +
+// cây do biên tập viên đặt / rải / sửa; KHÔNG xe, KHÔNG người, KHÔNG NPC".
+
+/** Vùng studio có VẬT THỂ đứng (nhà mẫu, cây, cọc rào) - vùng chỉ là mặt phủ (ruộng, bãi đỗ, mặt nước, khu cấm) đã vẽ vào ảnh nền. */
+export const VUNG_TINH: ReadonlySet<KieuVung> = new Set<KieuVung>(['khu-dan-cu', 'vuon-cay', 'hang-rao']);
+const NHOM_BO = new Set(['phuong-tien', 'nguoi']);
+/**
+ * Mô hình đặt thêm có vào 3D nhúng không: bỏ phương tiện / người (theo nhóm thư viện tài nguyên `nhomNgoai` cho mã `tn-...`, theo tên
+ * tệp cho mẫu dựng sẵn) và mọi mô hình CHẠY THEO TUYẾN (xe buýt, cáp treo... - vật động).
+ */
+export const laMoHinhTinh = (t: { mo: string; tuyen?: unknown }, nhomNgoai: ReadonlyMap<string, string> = new Map()): boolean =>
+  !t.tuyen && !NHOM_BO.has(nhomNgoai.get(t.mo) ?? nhomCuaMau(t.mo));

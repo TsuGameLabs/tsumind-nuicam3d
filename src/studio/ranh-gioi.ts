@@ -407,7 +407,7 @@ const khoiDong = async () => {
   hoi('#xuat-noi-bo').addEventListener('click', () => taiVe(`ranh-gioi-ap-noi-bo-${ngay}.json`, JSON.stringify(b), 'application/json'));
 
   // ---- Chia sẻ: dựng mã nhúng + xem trước.
-  const cauHinh: CauHinhNhung = { cheDo: '2d', ap: null, lop: { 'ranh-ap': true, 'nhan-ap': true, 'ranh-xa': true, duong: true, nha: false }, nen: 'sang', nut: true, cuChiHopTac: true };
+  const cauHinh: CauHinhNhung = { cheDo: '2d', ap: null, lop: { 'ranh-ap': true, 'nhan-ap': true, 'ranh-xa': true, duong: true, nha: true }, nen: 'sang', nut: true, cuChiHopTac: true };
   const NHAN_LOP: Record<LopNhung, string> = { 'ranh-ap': 'Ranh ấp', 'nhan-ap': 'Tên ấp', 'ranh-xa': 'Ranh xã', duong: 'Đường', nha: 'Nhà' };
   const veChiaSe = () => {
     const url = `${GOC_NHUNG}/nhung${vietCauHinhUrl(cauHinh)}`;

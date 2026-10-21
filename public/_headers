@@ -32,10 +32,12 @@
 # lai, neu khong frame-ancestors 'none' + DENY van thang. Khong can WASM / wss. Thu tren ban xem truoc (--branch) truoc khi len main.
 # Ke hoach N2 (21/10/2026): 2D = MapLibre + nen OpenFreeMap -> connect-src https://tiles.openfreemap.org (kieu, o vector, phong chu,
 # sprite). Worker MapLibre la tep CUNG NGUON do Vite dong goi (worker-src 'self'); KHONG can 'unsafe-eval'.
+# Ke hoach N3: 3D nap mo hinh .glb (nha, cong trinh, cay) nhu tro choi -> 'wasm-unsafe-eval' (giai nen Meshopt la WebAssembly - KHONG
+# phai 'unsafe-eval') + connect-src blob: (anh chat lieu nhung trong .glb doc bang fetch(blob:)).
 /nhung
   ! Content-Security-Policy
   ! X-Frame-Options
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://tiles.openfreemap.org; worker-src 'self' blob:; form-action 'none'; frame-ancestors https://trungtamdieuhanh.xanuicam.vn https://studio3d.xanuicam.vn http://localhost:3008; base-uri 'none'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: https://tiles.openfreemap.org; worker-src 'self' blob:; form-action 'none'; frame-ancestors https://trungtamdieuhanh.xanuicam.vn https://studio3d.xanuicam.vn http://localhost:3008; base-uri 'none'; object-src 'none'
 
 # Ke hoach N2 (21/10/2026): worker MapLibre chay tu TEP RIENG -> trinh duyet ap CSP cua CHINH tep do (luat /* o tren, khong co
 # OpenFreeMap) chu khong phai CSP cua /nhung: o vector bi chan trong worker, ban do 2D treo o vong xoay (chi thay tren Pages that).

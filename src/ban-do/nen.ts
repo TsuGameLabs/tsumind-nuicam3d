@@ -9,10 +9,17 @@ import { dungCanh, dungDiaHinh, napAnhVeTinh } from '../the-gioi/canh';
 import { diemNhan, type BanRanhAp, type Diem, type MaAp } from '../loi/ranh-ap';
 import { giaoTiaDiaHinh } from '../loi/tia-dia-hinh';
 import type { NenPhu } from './lop-ap';
+import type { RanhGioi } from '../loi/ranh-gioi';
 
-export interface TrangThaiTheGioi { bam: string | null; soSuaDat: number; boQua: number }
+export interface TrangThaiTheGioi {
+  bam: string | null; soSuaDat: number; boQua: number;
+  /** Gói thô đang áp (`data.patch` của `/api/the-gioi`) - lớp thế giới tĩnh 3D (kế hoạch N3) dựng từ đây. */
+  patch: unknown;
+}
 export interface DuLieuNen {
   d: DiaHinh; cao: (x: number, z: number) => number; anh: THREE.Texture | null; nen: NenPhu; gocUtm: { e: number; n: number };
+  /** Dữ liệu SINH (OSM trong gói phát hành) + ranh xã đầy đủ - cho lớp thế giới tĩnh 3D (kế hoạch N3). */
+  goc: { nha: NhaGoc[]; duong: DuongGoc[]; ranh: RanhGioi | null };
   /** Gói thế giới World Editor đang áp (null = chưa xuất bản / không đọc được - dữ liệu sinh nguyên bản). */
   theGioi: TrangThaiTheGioi;
   /**
@@ -22,8 +29,8 @@ export interface DuLieuNen {
   kiemTheGioi: () => Promise<{ nen: NenPhu; doiDat: boolean } | null>;
 };
 
-type DuongGoc = { cap: string; rong: number; ten: string | null; diem: Diem[] };
-type NhaGoc = { cao: number; loai: 'nha' | 'chua'; vong: Diem[] };
+export type DuongGoc = { cap: string; rong: number; ten: string | null; diem: Diem[] };
+export type NhaGoc = { cao: number; loai: 'nha' | 'chua'; vong: Diem[] };
 const docGoi = async (): Promise<{ bam: string | null; patch: unknown } | null> => {
   try {
     const r = await fetch('/api/the-gioi', { cache: 'no-cache', headers: { accept: 'application/json' } });
@@ -39,7 +46,7 @@ export const napNen = async (): Promise<DuLieuNen> => {
     fetch('/data/dia-hinh.json').then((r) => r.json() as Promise<MoTaDiaHinh>),
     fetch('/data/dia-hinh.bin').then((r) => r.arrayBuffer()),
     napAnhVeTinh('/data/ve-tinh.webp'),
-    fetch('/data/ranh-gioi.json').then((r) => r.json() as Promise<{ vong: Diem[][] }>).catch(() => null),
+    fetch('/data/ranh-gioi.json').then((r) => r.json() as Promise<RanhGioi>).catch(() => null),
     fetch('/data/duong.json').then((r) => r.json() as Promise<{ duong: DuongGoc[] }>).catch(() => ({ duong: [] as DuongGoc[] })),
     fetch('/data/nha.json').then((r) => r.json() as Promise<{ nha: NhaGoc[] }>).catch(() => ({ nha: [] as NhaGoc[] })),
     docGoi(),
@@ -47,17 +54,17 @@ export const napNen = async (): Promise<DuLieuNen> => {
   const d = taoDiaHinh(mt, new Int16Array(bin));
   const caoGoc = d.cao.slice();
   const ranhXa = ranh?.vong[0] ?? null;
-  const theGioi: TrangThaiTheGioi = { bam: null, soSuaDat: 0, boQua: 0 };
+  const theGioi: TrangThaiTheGioi = { bam: null, soSuaDat: 0, boQua: 0, patch: null };
   /** Áp gói `g` lên dữ liệu SINH (module patch nạp trễ, chỉ khi có gói - giữ gói nhúng nhẹ). Hỏng -> dữ liệu sinh. */
   const ap = async (g: { bam: string | null; patch: unknown } | null): Promise<NenPhu> => {
     d.cao.set(caoGoc);
-    theGioi.bam = g?.bam ?? null; theGioi.soSuaDat = 0; theGioi.boQua = 0;
+    theGioi.bam = g?.bam ?? null; theGioi.soSuaDat = 0; theGioi.boQua = 0; theGioi.patch = null;
     if (g?.patch) {
       try {
         const { apGoiLenNen } = await import('../loi/nen-nhung');
         const kq = apGoiLenNen(g.patch, nha.nha, duong.duong, d);
         if (kq) {
-          theGioi.soSuaDat = kq.soSuaDat; theGioi.boQua = kq.boQua;
+          theGioi.soSuaDat = kq.soSuaDat; theGioi.boQua = kq.boQua; theGioi.patch = g.patch;
           return { ranhXa, duong: kq.duong, nha: kq.nha, vung: kq.vung, tuyen: kq.tuyen, diem: kq.diem, khoi: kq.khoi };
         }
       } catch { d.cao.set(caoGoc); }
@@ -67,7 +74,7 @@ export const napNen = async (): Promise<DuLieuNen> => {
   };
   const nen = await ap(goi);
   return {
-    d, cao: (x, z) => caoTai(d, x, z), anh, gocUtm: mt.gocUtm, nen, theGioi,
+    d, cao: (x, z) => caoTai(d, x, z), anh, gocUtm: mt.gocUtm, nen, theGioi, goc: { nha: nha.nha, duong: duong.duong, ranh },
     kiemTheGioi: async () => {
       const g = await docGoi();
       if (!g || g.bam === theGioi.bam) return null;

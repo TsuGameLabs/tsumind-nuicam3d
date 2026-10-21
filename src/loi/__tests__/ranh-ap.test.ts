@@ -269,7 +269,7 @@ describe('giao thức nhúng v1', () => {
     expect(vietCauHinhUrl({ cheDo: '2d' })).toBe('');
     const c = docCauHinhUrl(new URLSearchParams(vietCauHinhUrl({ cheDo: '3d', ap: 'vo-dau', nen: 'toi', nut: false, lop: { 'ranh-ap': true, 'nhan-ap': false, 'ranh-xa': true, duong: false, nha: false } })));
     expect(c).toMatchObject({ cheDo: '3d', ap: 'vo-dau', nen: 'toi', nut: false, cuChiHopTac: true, lop: { 'ranh-ap': true, 'nhan-ap': false, 'ranh-xa': true, duong: false } });
-    expect(docCauHinhUrl(new URLSearchParams('')).lop).toMatchObject({ 'ranh-ap': true, duong: true, nha: false });
+    expect(docCauHinhUrl(new URLSearchParams('')).lop).toMatchObject({ 'ranh-ap': true, duong: true, nha: true });
   });
 });
 

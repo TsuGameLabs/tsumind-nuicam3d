@@ -177,7 +177,8 @@ export const khoangCachSangZoom = (kc: number, viDo: number, caoPx: number, fovD
 export interface CauHinhNhung { cheDo: CheDo; ap: MaAp | null; lop: Record<LopNhung, boolean>; nen: 'sang' | 'toi'; nut: boolean; cuChiHopTac: boolean }
 export const docCauHinhUrl = (q: URLSearchParams): CauHinhNhung => {
   const dsLop = q.get('lop')?.split(',').filter((l): l is LopNhung => (MOI_LOP as readonly string[]).includes(l));
-  const lop = Object.fromEntries(MOI_LOP.map((l) => [l, dsLop ? dsLop.includes(l) : l !== 'nha'])) as Record<LopNhung, boolean>;
+  // Kế hoạch N3: mặc định BẬT cả lớp `nha` (3D hiện nhà / công trình / cây của studio - người dùng chốt 21/10).
+  const lop = Object.fromEntries(MOI_LOP.map((l) => [l, dsLop ? dsLop.includes(l) : true])) as Record<LopNhung, boolean>;
   return {
     cheDo: q.get('che-do') === '3d' ? '3d' : '2d',
     ap: maAp(q.get('ap') ?? ''),
