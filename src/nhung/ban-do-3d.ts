@@ -25,6 +25,7 @@ import { dungCanhNen, napNen, taoBoChiDat, taoNhanAp, thayDiaHinh } from '../ban
 import { khoangCachSangZoom, zoomSangKhoangCach } from '../loi/nhung';
 import type { Hop } from '../loi/gioi-han-nhin';
 import { kcChuaTron, tronBao } from '../loi/tron-xa';
+import { taoNhanDiaDanh, type DiemNhanDd } from '../ban-do/nhan-dia-danh';
 import { doanMuc, taoBoTuDong, THAM_SO } from '../loi/chat-luong';
 import type { TheGioiTinh } from '../ban-do/the-gioi-tinh';
 import type { NhanLanCan, VanhDai } from '../ban-do/vanh-dai';
@@ -153,6 +154,8 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
       canh.add(tinh.nhom);
       // Lòng hồ được khoét (như trò chơi) -> lưới đất dựng lại theo độ cao mới.
       if (moi.doiDat) diaHinh = thayDiaHinh(canh, diaHinh, d, lop.anh);
+      // Nhãn sprite của trò chơi (cỡ theo mét) nhường cho nhãn DOM cỡ cố định của bản đồ (P3).
+      const sp = moi.nhom.getObjectByName('dia-danh'); if (sp) sp.visible = false;
       apMuc();
       ghiDemTinh();
     } catch { /* lớp tĩnh hỏng: bản đồ địa hình vẫn chạy */ }
@@ -218,6 +221,7 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
     kn.ve.render(canh, kn.may);
     nhan.capNhat();
     nhanLc?.capNhat();
+    nhanDd.capNhat(kn.ve.domElement.clientWidth, kn.ve.domElement.clientHeight);
     demKhung += 1;
     if (t - mocGiay >= 1000) {
       if (soRaf > 2 && demKhung >= soRaf - 1 && tuDong.ghi((demKhung * 1000) / (t - mocGiay))) apMuc();
@@ -232,6 +236,24 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
   kn.coGian();
   o.khungChinh.dataset.theGioi = nenDl.theGioi.bam ?? '';
 
+  // ---- Nhãn + cột sáng địa danh, dấu "?" NPC (P3) - DOM cỡ cố định, chiếu theo camera; NPC có thêm hình người đứng yên.
+  const lopDd = document.createElement('div'); lopDd.className = 'lop-dd'; khung.append(lopDd);
+  const vDd = new THREE.Vector3();
+  const nhanDd = taoNhanDiaDanh(lopDd, (x, z, ra) => {
+    vDd.set(x, caoTong(x, z), z).project(kn.may);
+    const c = kn.ve.domElement;
+    ra.x = ((vDd.x + 1) / 2) * c.clientWidth; ra.y = ((1 - vDd.y) / 2) * c.clientHeight; ra.hien = vDd.z < 1;
+  }, (ma) => o.bamDiaDanh(ma));
+  let nhomNpc: THREE.Group | null = null;
+  const datNpc = async (ds: readonly DiemNhanDd[]) => {
+    const npc = ds.filter((x) => x.npc);
+    if (nhomNpc) { canh.remove(nhomNpc); nhomNpc = null; }
+    if (!npc.length) return;
+    const [{ dungNhanVat }, { chuanHoa }] = await Promise.all([import('../the-gioi/nhan-vat'), import('../loi/nhan-vat')]);
+    const g = new THREE.Group(); g.name = 'npc-ban-do';
+    for (const n of npc) { const h = dungNhanVat(chuanHoa({ gioiTinh: 'nam', trangPhuc: 'du-khach' })).nhom; h.position.set(n.x, caoTong(n.x, n.z), n.z); g.add(h); }
+    nhomNpc = g; canh.add(g);
+  };
   const tamHuong = new THREE.Vector3(); // la bàn đọc mỗi khung - không cấp phát
   const diemTam = new THREE.Vector3();
   const tronXa = tronBao(nenDl.goc.ranh?.vong[0] ?? []);
@@ -258,6 +280,8 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
     // Dương = theo chiều kim đồng hồ trên màn hình (như bearing của 2D).
     xoay: (doXoay) => kn.xoay((-doXoay * Math.PI) / 180),
     phim: (e, xuong) => kn.nhanPhim(e, xuong),
+    datDiaDanh: (ds) => { nhanDd.datDs(ds); void datNpc(ds).catch(() => undefined); mTruoc.identity(); },
+    bayToiDiem: (x, z) => { kn.bayToi(x, z, Math.min(kn.may.position.distanceTo(kn.dk.target), 900)); nhanDd.nhay(x, z); },
     xoayTronXa: (doXoay) => {
       const rad = (-doXoay * Math.PI) / 180;
       const t = tronXa;

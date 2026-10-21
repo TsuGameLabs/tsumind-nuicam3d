@@ -5,6 +5,7 @@
  */
 import type { BanRanhAp, MaAp } from '../loi/ranh-ap';
 import type { CuChi, LopNhung } from '../loi/nhung';
+import type { DiemNhanDd } from '../ban-do/nhan-dia-danh';
 
 export interface TamNhin { kinhDo: number; viDo: number; zoom: number }
 
@@ -25,6 +26,8 @@ export interface ThamSoCheDo {
   reAp: (ma: MaAp | null, x: number, y: number, chiTen?: boolean) => void;
   /** Khung có đang trong tầm nhìn của trang chủ không (không thì khỏi vẽ). */
   dangThay: () => boolean;
+  /** P3: người dùng bấm nhãn địa danh / NPC `ma`. */
+  bamDiaDanh: (ma: string) => void;
 }
 
 export interface BanDoCheDo {
@@ -52,6 +55,10 @@ export interface BanDoCheDo {
    * thêm `doXoay` độ trong lúc bay - xoay góc nào ranh xã cũng không mất góc; đã chứa trọn thì chỉ xoay.
    */
   xoayTronXa: (doXoay: number) => void;
+  /** P3: nhãn + cột sáng địa danh / dấu "?" NPC (tọa độ cảnh). */
+  datDiaDanh: (ds: readonly DiemNhanDd[]) => void;
+  /** P3: bay tới một điểm (kết quả tìm kiếm / thẻ địa danh) + nháy dấu. */
+  bayToiDiem: (x: number, z: number) => void;
   /** Nghiêng thêm `doNghieng` độ (chỉ 3D) - phím Shift + lên / xuống. */
   nghieng: (doNghieng: number) => void;
   layTamNhin: () => TamNhin;

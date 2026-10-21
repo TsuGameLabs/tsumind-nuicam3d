@@ -73,7 +73,9 @@ export type Lenh =
   | { lenh: 'xemToanXa' }
   | { lenh: 'chupAnh' }
   /** Bên nhúng hỏi lại trạng thái (SDK nạp SAU khi khung đã sẵn sàng) -> trả `sanSang`. */
-  | { lenh: 'chao' };
+  | { lenh: 'chao' }
+  /** P3 (22/10/2026, chỉ THÊM): tìm địa danh / trụ sở / ấp / công trình / đường / tọa độ, bay tới kết quả đầu; `traLoi.duLieu` = JSON kết quả. */
+  | { lenh: 'timKiem'; q: string };
 export type TinLenh = Lenh & { id?: number };
 
 export type SuKien =
@@ -84,6 +86,8 @@ export type SuKien =
   /** Người dùng bật / tắt viền / nền ấp ở nút Lớp (P1.2). */
   | { su: 'lop'; vienAp: boolean; nenAp: boolean; lanCan?: boolean }
   | { su: 'traLoi'; id: number; ok: boolean; duLieu?: string; loi?: string }
+  /** P3: người dùng bấm nhãn địa danh / trụ sở (mở thẻ thông tin trong khung). */
+  | { su: 'chonDiaDanh'; ma: string; ten: string; loai: string }
   | { su: 'loi'; ma: string; chu: string };
 
 const MAU = /^#[0-9a-f]{6}$/i;
@@ -122,6 +126,7 @@ export const docLenh = (x: unknown): TinLenh | null => {
       return { lenh: 'datLop', lop: chuanLop(lop), ...id };
     }
     case 'xoaMau': case 'xemToanXa': case 'chupAnh': case 'chao': return { lenh: o.lenh, ...id };
+    case 'timKiem': return typeof o.q === 'string' && o.q.trim() && o.q.length <= 120 ? { lenh: 'timKiem', q: o.q.trim(), ...id } : null;
     default: return null;
   }
 };

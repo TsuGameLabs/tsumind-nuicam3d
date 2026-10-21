@@ -46,6 +46,8 @@ export interface SuKienBanDo {
   cheDo: { cheDo: CheDo };
   /** Người dùng bật / tắt viền / nền ấp ở nút Lớp trong khung (lựa chọn được nhớ trên máy). */
   lop: { vienAp: boolean; nenAp: boolean; lanCan?: boolean };
+  /** P3 (22/10/2026): người dùng bấm nhãn địa danh / trụ sở trong khung (khung tự mở thẻ thông tin). Khung cũ không gửi. */
+  chonDiaDanh: { ma: string; ten: string; loai: string };
   loi: { ma: string; chu: string };
 }
 
@@ -87,6 +89,8 @@ export interface BanDoXa {
   datRanhAp: (lop: { vienAp?: boolean; nenAp?: boolean }) => Promise<void>;
   /** Bật / tắt tên + ranh các xã giáp ranh (kế hoạch R3; khung cũ bỏ qua). */
   datLanCan: (b: boolean) => Promise<void>;
+  /** P3: tìm (địa danh, trụ sở, ấp, công trình, đường, tọa độ) rồi bay tới kết quả đầu; trả danh sách kết quả. Khung cũ: lỗi lệnh. */
+  timKiem: (q: string) => Promise<Array<{ ten: string; loai: string; ma: string }>>;
   xemToanXa: () => Promise<void>;
   /** Ảnh PNG (data URL) của khung nhìn hiện tại - để in / đính vào báo cáo. */
   chupAnh: () => Promise<string>;
@@ -144,6 +148,7 @@ export const taoBanDoXa = (iframe: HTMLIFrameElement, goc = GOC_MAC_DINH, hetGio
     datLop: async (lop) => { await gui('datLop', { lop }); },
     datRanhAp: async (l) => { await gui('datLop', { ...(l.vienAp !== undefined && { vienAp: l.vienAp }), ...(l.nenAp !== undefined && { nenAp: l.nenAp }) }); },
     datLanCan: async (b) => { await gui('datLop', { lanCan: b }); },
+    timKiem: async (q) => { const r = await gui('timKiem', { q }); try { return JSON.parse(String(r ?? '[]')); } catch { return []; } },
     xemToanXa: async () => { await gui('xemToanXa'); },
     chupAnh: async () => String(await gui('chupAnh')),
     on: (su, f) => { const s = ngheTheo.get(su) ?? new Set(); s.add(f as never); ngheTheo.set(su, s); if (su === 'sanSang' && daSan) (f as (e: TrangThaiSanSang) => void)(daSan); return () => { s.delete(f as never); }; },

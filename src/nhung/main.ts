@@ -18,6 +18,12 @@
 import { chuanLop, docCauHinhUrl, docLenh, docLopLuu, nguonHopLe, NGUON_NHUNG, phongBi, PHIEN_BAN_GIAO_THUC, toMauTheoAp, vietLopLuu, type CheDo, type KetQuaToMau, type LopNhung, type SuKien, type TinLenh } from '../loi/nhung';
 import { docBanRanh, thongKe, thongTinAp, type BanRanhAp, type MaAp } from '../loi/ranh-ap';
 import type { BanDoCheDo, ThamSoCheDo } from './che-do';
+import { diemNhan } from '../loi/ranh-ap';
+import { tuMayChu } from '../loi/dia-danh-may-chu';
+import { MAU_LOAI, NHAN_LOAI, type LoaiPoi, type Poi } from '../loi/poi';
+import { trongXa, type RanhGioi } from '../loi/ranh-gioi';
+import { NHAN_KET_QUA, taoChiMuc, type ChiMucTim, type MucTim } from '../loi/tim-kiem-ban-do';
+import type { DiemNhanDd } from '../ban-do/nhan-dia-danh';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const ch = docCauHinhUrl(new URLSearchParams(location.search));
@@ -100,6 +106,11 @@ const khoiDong = async () => {
     oTt.hidden = false;
   };
 
+  // ---- Địa danh + NPC (P3): nạp sau chế độ đầu; nhãn dùng chung 2D / 3D.
+  let dsDd: DiemNhanDd[] | null = null;
+  let dsPoi: Poi[] = [];
+  let dsNpc: Array<{ id: string; ten: string; x: number; z: number }> = [];
+
   // ---- Hai chế độ (nạp trễ, giữ lại khi đã nạp).
   const da: Partial<Record<CheDo, BanDoCheDo>> = {};
   const dangNap: Partial<Record<CheDo, Promise<BanDoCheDo>>> = {};
@@ -108,7 +119,7 @@ const khoiDong = async () => {
   const thamSo = (vung: HTMLElement): ThamSoCheDo => ({
     khung: vung, khungChinh: khung, ban, gocUtm: moTa.gocUtm, lop: hienLop, cuChi: ch.cuChi, nhac,
     doiKichHoat: (b) => { khung.dataset.kichHoat = b ? '1' : ''; thoi.hidden = !b || !matchMedia('(pointer: coarse)').matches; },
-    chonAp: (ma) => chonAp(ma, true), reAp, dangThay: () => thay,
+    chonAp: (ma) => chonAp(ma, true), reAp, dangThay: () => thay, bamDiaDanh: (ma) => moTheDd(ma),
   });
   const nap = (c: CheDo): Promise<BanDoCheDo> => {
     if (da[c]) return Promise.resolve(da[c]!);
@@ -119,6 +130,7 @@ const khoiDong = async () => {
       try { b = c === '2d' ? await (await import('./ban-do-2d')).taoBanDo2d(thamSo(vung)) : await (await import('./ban-do-3d')).taoBanDo3d(thamSo(vung)); } catch (x) { vung.hidden = true; throw x; }
       // Đồng bộ trạng thái vỏ đã có (lệnh bên nhúng tới trước khi chế độ này nạp xong).
       b.datBan(ban); b.datChon(chon); b.datHien(hienLop); b.datPhu(phu); b.datMau(mauHienTai?.mau ?? null);
+      if (dsDd) b.datDiaDanh(dsDd);
       da[c] = b;
       return b;
     })().finally(() => { delete dangNap[c]; });
@@ -302,6 +314,127 @@ const khoiDong = async () => {
     e.preventDefault();
   });
 
+  // ==== P3: địa danh (nhãn + thẻ thông tin) + ô tìm kiếm.
+  const UU_TIEN_LOAI: Record<LoaiPoi, number> = { 'co-quan': 6, 'tham-quan': 5, 'tin-nguong': 5, 'di-tich': 5, 'dinh-nui': 4, 'cong-an': 4, 'y-te': 4, 'truong-hoc': 4, cho: 4, 'diem-ngam': 3, 'tram-kiem-soat': 2, moc: 1 };
+  const layJson = <T,>(url: string): Promise<T | null> => fetch(url, { headers: { accept: 'application/json' } }).then((r) => (r.ok ? (r.json() as Promise<T>) : null)).catch(() => null);
+  const napDiaDanh = async () => {
+    const [mayChu, poiTam, rg, nd] = await Promise.all([
+      layJson<unknown>('/api/ban-do-3d/public?kem=don-vi'), layJson<{ diem: Poi[] }>('/data/poi.json'), layJson<RanhGioi>('/data/ranh-gioi.json'),
+      layJson<{ data?: { v?: number; npc?: Array<{ id: string; ten: string; x: number; z: number }> } }>('/api/noi-dung'),
+    ]);
+    const tu = tuMayChu(mayChu, { goc: moTa.gocUtm, caoTai: () => 0, trongXa: (x, z) => (rg ? trongXa(rg, x, z) : true) });
+    dsPoi = tu.length ? tu : poiTam?.diem ?? [];
+    dsNpc = (nd?.data?.v === 1 && Array.isArray(nd.data.npc) ? nd.data.npc : []).filter((n) => Number.isFinite(n.x) && Number.isFinite(n.z) && typeof n.ten === 'string');
+    dsDd = [
+      ...dsPoi.map((p): DiemNhanDd => ({ ma: p.ma, ten: p.ten, x: p.x, z: p.z, mau: MAU_LOAI[p.loai] ?? '#f2b84b', uuTien: UU_TIEN_LOAI[p.loai] ?? 1 })),
+      ...dsNpc.map((n): DiemNhanDd => ({ ma: `npc:${n.id}`, ten: n.ten, x: n.x, z: n.z, mau: '#facc15', uuTien: 0, npc: true })),
+    ];
+    moiCheDo((b) => b.datDiaDanh(dsDd!));
+    khung.dataset.diaDanh = String(dsPoi.length); khung.dataset.npc = String(dsNpc.length);
+  };
+
+  // ---- Thẻ thông tin địa danh: tên, loại, địa chỉ, mô tả, đơn vị tại điểm, bài viết; sự kiện `chonDiaDanh` lên trang chủ.
+  const theDd = $<HTMLElement>('the-dd');
+  const moTheDd = (ma: string) => {
+    const npc = ma.startsWith('npc:') ? dsNpc.find((n) => `npc:${n.id}` === ma) : null;
+    const p = npc ? null : dsPoi.find((x) => x.ma === ma);
+    if (!npc && !p) return;
+    const ten = npc ? npc.ten : p!.ten;
+    $('the-dd-ten').textContent = ten;
+    const loai = $<HTMLElement>('the-dd-loai');
+    loai.textContent = npc ? 'Nhân vật hỏi đáp' : NHAN_LOAI[p!.loai] ?? 'Địa danh';
+    loai.style.setProperty('--mau', npc ? '#a16207' : MAU_LOAI[p!.loai] ?? '#2563eb');
+    const dc = $<HTMLElement>('the-dd-dia-chi'); dc.textContent = p?.diaChi ?? ''; dc.hidden = !p?.diaChi;
+    const moTaTho = npc ? 'Thả nhân vật vào bản đồ để trò chuyện và trả lời câu hỏi.' : (p!.moTa ?? '');
+    const mt = $<HTMLElement>('the-dd-mo-ta'); mt.textContent = moTaTho.length > 360 ? `${moTaTho.slice(0, 357)}...` : moTaTho; mt.hidden = !moTaTho;
+    const dv = $<HTMLUListElement>('the-dd-don-vi'); dv.replaceChildren();
+    for (const x of p?.donVi ?? []) { const li = document.createElement('li'); li.textContent = x.ten; dv.append(li); }
+    dv.hidden = !dv.children.length;
+    const lk = $<HTMLAnchorElement>('the-dd-lien-ket');
+    const url = p?.lienKet && /^https:\/\//.test(p.lienKet) ? p.lienKet : null;
+    if (url) lk.href = url; lk.hidden = !url;
+    theDd.hidden = false; theDd.dataset.ma = ma;
+    if (!npc) gui({ su: 'chonDiaDanh', ma, ten, loai: p!.loai });
+    const x = npc ? npc.x : p!.x; const z = npc ? npc.z : p!.z;
+    hienTai().bayToiDiem(x, z);
+  };
+  $('dong-the-dd').addEventListener('click', () => { theDd.hidden = true; khung.focus(); });
+  theDd.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { theDd.hidden = true; khung.focus(); } });
+  theDd.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+  // ---- Ô tìm kiếm: chỉ mục dựng LẦN ĐẦU dùng (địa danh + trụ sở, 7 ấp, công trình / mô hình / tuyến có tên của studio, tên đường OSM).
+  const oTim = $<HTMLInputElement>('o-tim'); const dsKq = $<HTMLUListElement>('kq-tim');
+  $('tim').hidden = !ch.nut;
+  let hua: Promise<ChiMucTim> | null = null;
+  const chiMuc = (): Promise<ChiMucTim> => (hua ??= (async () => {
+    const muc: MucTim[] = [];
+    for (const p of dsPoi) muc.push({ ma: p.ma, ten: p.ten, loai: p.loai === 'co-quan' || p.loai === 'cong-an' ? 'tru-so' : 'dia-danh', phu: NHAN_LOAI[p.loai], x: p.x, z: p.z });
+    for (const a of ban.ap) { const [x, z] = diemNhan(a.hinh); muc.push({ ma: `ap:${a.ma}`, ten: `Ấp ${a.ten}`, loai: 'ap', x, z }); }
+    const giua = (d: Array<[number, number]>): [number, number] => d[Math.floor(d.length / 2)] ?? [0, 0];
+    const [duong, nha, goi] = await Promise.all([
+      layJson<{ duong: Array<{ ten: string | null; diem: Array<[number, number]> }> }>('/data/duong.json'), layJson<{ nha: unknown[] }>('/data/nha.json'),
+      layJson<{ data?: { patch?: unknown } }>('/api/the-gioi'),
+    ]);
+    const dsDuong = duong?.duong ?? [];
+    for (const d of dsDuong) if (d.ten) { const [x, z] = giua(d.diem); muc.push({ ma: `duong:${d.ten}`, ten: d.ten, loai: 'duong', x, z }); }
+    if (goi?.data?.patch) {
+      try {
+        const m = await import('../loi/the-gioi-patch');
+        const g = m.diTruPatch(goi.data.patch);
+        const tg = g ? m.apPatch(g.patch, (nha?.nha ?? []) as never, dsDuong as never) : null;
+        if (tg) {
+          for (const d of tg.duong) if (d.ten && !dsDuong.some((x) => x.ten === d.ten)) { const [x, z] = giua(d.diem as Array<[number, number]>); muc.push({ ma: `duong:${d.ten}`, ten: d.ten, loai: 'duong', x, z }); }
+          for (const c of tg.congTrinhTs) if (c.ten) muc.push({ ma: `ctts:${c.id}`, ten: c.ten, loai: 'cong-trinh', x: c.x, z: c.z });
+          for (const t of tg.them as Array<{ id: string; ten?: string | null; x: number; z: number }>) if (t.ten) muc.push({ ma: `them:${t.id}`, ten: t.ten, loai: 'cong-trinh', x: t.x, z: t.z });
+          for (const h of tg.haTang) if (h.ten) { const [x, z] = giua(h.diem); muc.push({ ma: `ht:${h.id}`, ten: h.ten, loai: 'cong-trinh', x, z }); }
+        }
+      } catch { /* gói hỏng: tìm trên dữ liệu gốc */ }
+    }
+    const cm = taoChiMuc(muc, moTa.gocUtm);
+    khung.dataset.chiMuc = String(cm.so);
+    return cm;
+  })());
+  let kqHien: MucTim[] = []; let chonKq = -1;
+  const veKq = () => {
+    dsKq.replaceChildren();
+    if (!oTim.value.trim()) { dsKq.hidden = true; oTim.setAttribute('aria-expanded', 'false'); return; }
+    if (!kqHien.length) { const li = document.createElement('li'); li.className = 'trong'; li.textContent = 'Không tìm thấy'; dsKq.append(li); }
+    kqHien.forEach((m, i) => {
+      const li = document.createElement('li'); li.role = 'option'; li.id = `kq-${i}`; li.setAttribute('aria-selected', String(i === chonKq));
+      const a = document.createElement('span'); a.textContent = m.ten;
+      const b = document.createElement('span'); b.className = 'loai'; b.textContent = m.phu && m.loai !== 'toa-do' ? m.phu : NHAN_KET_QUA[m.loai];
+      li.append(a, b);
+      li.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); chonKetQua(m); });
+      dsKq.append(li);
+    });
+    dsKq.hidden = false; oTim.setAttribute('aria-expanded', 'true');
+    if (chonKq >= 0) oTim.setAttribute('aria-activedescendant', `kq-${chonKq}`); else oTim.removeAttribute('aria-activedescendant');
+  };
+  function chonKetQua(m: MucTim) {
+    dsKq.hidden = true; oTim.setAttribute('aria-expanded', 'false');
+    oTim.value = m.ten;
+    if (m.loai === 'ap') { xemAp(m.ma.slice(3) as MaAp); return; }
+    if (dsPoi.some((p) => p.ma === m.ma)) { moTheDd(m.ma); return; }
+    hienTai().bayToiDiem(m.x, m.z);
+  }
+  let henTim = 0;
+  oTim.addEventListener('input', () => {
+    clearTimeout(henTim);
+    henTim = window.setTimeout(() => { void chiMuc().then((cm) => { kqHien = cm.tim(oTim.value, 8); chonKq = kqHien.length ? 0 : -1; veKq(); }); }, 120);
+  });
+  oTim.addEventListener('focus', () => { void chiMuc(); });
+  oTim.addEventListener('keydown', (e) => {
+    e.stopPropagation(); // phím trong ô tìm không điều khiển bản đồ
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (kqHien.length) { chonKq = (chonKq + (e.key === 'ArrowDown' ? 1 : -1) + kqHien.length) % kqHien.length; veKq(); } }
+    else if (e.key === 'Escape') { dsKq.hidden = true; oTim.setAttribute('aria-expanded', 'false'); oTim.blur(); khung.focus(); }
+  });
+  oTim.addEventListener('blur', () => window.setTimeout(() => { dsKq.hidden = true; oTim.setAttribute('aria-expanded', 'false'); }, 150));
+  $('tim').addEventListener('submit', (e) => {
+    e.preventDefault();
+    void chiMuc().then((cm) => { const kq = cm.tim(oTim.value, 8); const m = kq[Math.max(0, Math.min(chonKq, kq.length - 1))]; if (m) chonKetQua(m); else { kqHien = []; veKq(); } });
+  });
+  for (const t of ['pointerdown', 'wheel', 'touchstart'] as const) $('tim').addEventListener(t, (e) => e.stopPropagation(), { passive: true });
+
   // ---- Chú giải tô màu: chia lớp (mặc định, như bản đồ chuyên đề) hoặc dải liên tục.
   const chuGiai = $<HTMLDivElement>('chu-giai');
   let coChuGiai = false;
@@ -355,6 +488,12 @@ const khoiDong = async () => {
       case 'xoaMau': giaTri = {}; donVi = ''; mauHienTai = null; moiCheDo((b) => { b.datMau(null); b.datPhu(phu); }); veChuGiai(undefined, null); break;
       case 'datLop': apLop(l.lop); break;
       case 'xemToanXa': hienTai().xemToanXa(); break;
+      case 'timKiem': {
+        const kq = (await chiMuc()).tim(l.q, 8);
+        if (kq[0]) chonKetQua(kq[0]);
+        traLoi(nguon, l.id, true, { duLieu: JSON.stringify(kq.map((m) => ({ ten: m.ten, loai: m.loai, ma: m.ma }))) });
+        return;
+      }
       case 'chupAnh':
         try { traLoi(nguon, l.id, true, { duLieu: await hienTai().chupAnh() }); } catch { traLoi(nguon, l.id, false, { loi: 'Không chụp được ảnh.' }); }
         return;
@@ -365,6 +504,7 @@ const khoiDong = async () => {
 
   // ---- Chế độ đầu (2D hỏng - vd WebGL / nền lỗi - thì lùi sang 3D).
   try { await nap(cd); } catch (x) { if (cd === '3d') throw x; cd = '3d'; await nap(cd); }
+  void napDiaDanh();
   khung.dataset.cheDo = cd;
   nutCd.textContent = cd === '2d' ? '3D' : '2D';
   new ResizeObserver(() => hienTai().coGian()).observe(khung);

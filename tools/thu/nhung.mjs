@@ -438,6 +438,59 @@ await chay({
     if (ANH) await p.screenshot({ path: `${ANH}/nhung-lan-can.png` });
     await ctx.close();
   },
+  // P3: nhãn + cột sáng địa danh (2D + 3D), bấm nhãn -> thẻ thông tin + sự kiện chonDiaDanh, ô tìm kiếm (tên không dấu, tọa độ), lệnh timKiem.
+  'p3': async () => {
+    const ctx = await br.newContext({ viewport: { width: 1100, height: 760 } });
+    const p = await ctx.newPage();
+    let loiJs = 0;
+    p.on('pageerror', (e) => { loiJs += 1; console.log('  lỗi JS:', e.message); });
+    // Gói nội dung giả: một NPC hỏi đáp đứng gần trụ sở.
+    await ctx.route('**/api/noi-dung', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { v: 1, npc: [{ id: 'n1', ten: 'Cán bộ CSKV', vai: 'cskv', x: -1900, z: -1500, thoai: [], luatIds: [] }] } }) }));
+    for (const cd of ['2d', '3d']) {
+      await p.goto(`${GOC}/tools/thu/nhung/chu.html${cd === '3d' ? '?che-do=3d' : ''}`);
+      await p.waitForFunction(() => window.__chu?.su.some((x) => x.su === 'sanSang'), null, { timeout: 300000 });
+      const f = p.frames().find((x) => x.url().includes('/nhung.html'));
+      await f.waitForFunction(() => document.getElementById('khung').dataset.diaDanh, null, { timeout: 120000 });
+      kiem(await f.getAttribute('#khung', 'data-npc') === '1', `${cd}: nạp NPC từ gói nội dung`);
+      if (cd === '3d') {
+        await f.waitForFunction(() => window.__kn3 && document.querySelector('#lop-3d .nhan-npc'), null, { timeout: 60000 }).catch(() => null);
+        kiem((await f.locator('#lop-3d .nhan-npc').count()) === 1, '3d: NPC có dấu "?" trên bản đồ');
+      } else kiem((await f.locator('#lop-2d .nhan-npc').count()) === 0, '2d: không dấu NPC (chỉ 3D)');
+      await choYen(p, f, cd);
+      const lop = cd === '2d' ? '#lop-2d' : '#lop-3d';
+      const so = Number(await f.getAttribute('#khung', 'data-dia-danh'));
+      const hien = () => f.evaluate((l) => 0, lop).then(() => f.evaluate((l) => [...document.querySelectorAll(`${l} .nhan-dd:not(.nhan-npc)`)].filter((e) => e.style.visibility === 'visible').map((e) => e.dataset.ma), lop));
+      const h = await hien();
+      kiem(so > 10 && h.length >= 5, `${cd}: nhãn + cột sáng địa danh hiện (tránh đè)`, `${h.length} / ${so} hiện`);
+      // Không nhãn nào đè nhau.
+      const de = await f.evaluate((l) => { const r = [...document.querySelectorAll(`${l} .nhan-dd`)].filter((e) => e.style.visibility === 'visible').map((e) => (e.firstElementChild ?? e).getBoundingClientRect()); let n = 0; for (let i = 0; i < r.length; i += 1) for (let j = i + 1; j < r.length; j += 1) if (r[i].left < r[j].right && r[i].right > r[j].left && r[i].top < r[j].bottom && r[i].bottom > r[j].top) n += 1; return n; }, lop);
+      kiem(de === 0, `${cd}: nhãn không đè nhau`, `${de} cặp đè`);
+      await f.click(`${lop} .nhan-dd[data-ma="${h[0]}"] > span`);
+      await f.waitForTimeout(1500);
+      kiem(await f.isVisible('#the-dd') && (await f.textContent('#the-dd-ten')).length > 2, `${cd}: bấm nhãn -> thẻ thông tin`, await f.textContent('#the-dd-ten'));
+      kiem(await p.evaluate((ma) => window.__chu.su.some((x) => x.su === 'chonDiaDanh' && x.ma === ma), h[0]), `${cd}: sự kiện chonDiaDanh lên trang chủ`);
+      await f.click('#dong-the-dd');
+      // Ô tìm: gõ không dấu.
+      await f.fill('#o-tim', 'chua van linh');
+      await f.waitForFunction(() => document.querySelectorAll('#kq-tim li[role=option]').length > 0, null, { timeout: 60000 }).catch(() => null);
+      const kq = await f.locator('#kq-tim li[role=option]').allTextContents();
+      kiem(kq[0]?.startsWith('Chùa Vạn Linh'), `${cd}: tìm "chua van linh" (không dấu) -> Chùa Vạn Linh đầu tiên`, kq.slice(0, 3).join(' | '));
+      await f.press('#o-tim', 'Enter');
+      await f.waitForTimeout(1200);
+      kiem(await f.isVisible('#the-dd') && (await f.textContent('#the-dd-ten')) === 'Chùa Vạn Linh', `${cd}: Enter -> bay tới + mở thẻ`);
+      await f.click('#dong-the-dd');
+      // Tọa độ + tên ấp qua lệnh SDK timKiem.
+      const td = await p.evaluate(() => window.__chu.bd.timKiem('10.4700, 105.0300'));
+      kiem(td[0]?.loai === 'toa-do', `${cd}: lệnh timKiem tọa độ -> kết quả "Tọa độ"`, JSON.stringify(td[0]));
+      const ap = await p.evaluate(() => window.__chu.bd.timKiem('tan dinh'));
+      kiem(ap.some((x) => x.loai === 'ap' && x.ten === 'Ấp Tân Định'), `${cd}: timKiem "tan dinh" -> Ấp Tân Định`, ap.map((x) => x.ten).join(', '));
+      const duong = await p.evaluate(() => window.__chu.bd.timKiem('duong tinh 941'));
+      kiem(duong.some((x) => x.loai === 'duong'), `${cd}: timKiem tên đường OSM ("duong tinh 941")`, duong.map((x) => x.ten).join(', '));
+    }
+    kiem(loiJs === 0, 'không lỗi JS');
+    if (ANH) await p.screenshot({ path: `${ANH}/nhung-p3.png` });
+    await ctx.close();
+  },
   // T1: phím mũi tên giữ = trôi mượt; lăn một nấc = x1,2 đi qua nhiều khung; nút toàn màn hình đổi tên / biểu tượng.
   'muot': async () => {
     const ctx = await br.newContext({ viewport: { width: 1100, height: 760 } });
