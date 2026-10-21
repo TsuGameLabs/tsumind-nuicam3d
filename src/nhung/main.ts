@@ -249,8 +249,10 @@ const khoiDong = async () => {
   for (const nut of Array.from(nhomLaBan.querySelectorAll<HTMLButtonElement>('.nut-xoay'))) {
     const buocDo = Number(nut.dataset.xoay);
     let giu = 0; let hen = 0; let tTruoc = 0;
-    const lien = (t: number) => { const dt = Math.min(0.1, (t - tTruoc) / 1000); tTruoc = t; hienTai().xoay(Math.sign(buocDo) * 60 * dt, true); giu = requestAnimationFrame(lien); };
-    const dung = () => { clearTimeout(hen); cancelAnimationFrame(giu); hen = 0; giu = 0; };
+    // Theo ĐỒNG HỒ (không theo số khung): máy chậm vẫn xoay đủ góc; nhả tay thì bù phần thời gian từ khung cuối.
+    const quay = (t: number) => { const dt = Math.min(0.5, Math.max(0, (t - tTruoc) / 1000)); tTruoc = t; if (dt) hienTai().xoay(Math.sign(buocDo) * 60 * dt, true); };
+    const lien = (t: number) => { quay(t); giu = requestAnimationFrame(lien); };
+    const dung = () => { clearTimeout(hen); if (giu) quay(performance.now()); cancelAnimationFrame(giu); hen = 0; giu = 0; };
     nut.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       if (e.button !== 0) return;

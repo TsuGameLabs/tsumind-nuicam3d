@@ -73,6 +73,6 @@ describe('Đợt 9 Q8 - tệp logo (R2)', () => {
   it('migration mới + tuyến Pages chỉ đúng dạng khóa; bảng tên không khuôn viên cắm ở mép đường', () => {
     expect(readFileSync('workers/api/migrations/0010_cong_don_vi.sql', 'utf8')).toContain('ADD COLUMN logo TEXT');
     expect(readFileSync('functions/api/[[path]].js', 'utf8')).toContain('/^tep\\/logo\\/[0-9a-f]{64}\\.(png|jpg|webp)$/');
-    expect(readFileSync('src/main.ts', 'utf8')).toContain('const cach = g.ngoai / 2 + 0.9;');
+    expect((readFileSync('src/main.ts', 'utf8') + readFileSync('src/the-gioi/dung-the-gioi.ts', 'utf8')) /* P2: thế giới tĩnh tách sang dung-the-gioi.ts */).toContain('const cach = g.ngoai / 2 + 0.9;');
   });
 });

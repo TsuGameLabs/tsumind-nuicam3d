@@ -41,6 +41,20 @@ for (const f of jsChinh) {
 }
 // 3. Không lộ sourcemap.
 kiem(!tep.some((f) => f.endsWith('.map')), 'không có tệp .map trong bản phát hành');
+// Kế hoạch P2: mọi chunk một trang nạp được (tĩnh + `import()`, đệ quy) KHÔNG được chứa chunk ĐIỂM VÀO của trang KHÁC - nạp nó = chạy
+// cả trang kia (vd main.ts của trò chơi trong /nhung: 22/10/2026 mô hình công trình / nhà mẫu không hiện trên bản xem trước).
+{
+  const ten = (f) => f.split('/').pop();
+  const vao = Object.fromEntries(tep.filter((f) => /assets\/(tham-quan|nhung|index)-[A-Za-z0-9_-]+\.js$/.test(f)).map((f) => [ten(f).replace(/-[A-Za-z0-9_-]{8}\.js$/, ''), ten(f)]));
+  const con = (t) => { try { return [...readFileSync(join('dist/assets', t), 'utf8').matchAll(/["'(]\.\/([A-Za-z0-9_.-]+\.js)["')]/g)].map((m) => m[1]); } catch { return []; } };
+  const sai = [];
+  for (const [trang, goc] of Object.entries(vao)) {
+    const da = new Set([goc]); const hang = [goc];
+    while (hang.length) for (const c of con(hang.pop())) if (!da.has(c)) { da.add(c); hang.push(c); }
+    for (const [khac, t] of Object.entries(vao)) if (khac !== trang && da.has(t)) sai.push(`${trang} -> ${khac}`);
+  }
+  kiem(sai.length === 0, 'không trang nào nạp chunk điểm vào của trang khác', sai.join(', '));
+}
 // Kế hoạch R2: vành đai 5 km (tải TRỄ, chỉ khi xem bản đồ 3D) - trần cả ba tệp đã nén.
 {
   const ds = ['vanh-dai.bin', 'vanh-dai.json', 'vanh-dai.webp', 'lan-can.json'].map((t) => join('dist/data', t));
