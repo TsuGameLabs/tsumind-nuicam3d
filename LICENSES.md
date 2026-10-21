@@ -7,6 +7,8 @@ Mọi thứ trong bản đồ 3D đều là dữ liệu MỞ hoặc do dự án 
 |---|---|---|---|---|
 | Độ cao địa hình | Copernicus DEM GLO-30 (kho mở AWS) | Giấy phép Copernicus DEM, dùng tự do có ghi nguồn | © DLR e.V. 2010-2014 và © Airbus Defence and Space GmbH 2014-2018, cung cấp theo chương trình COPERNICUS bởi Liên minh châu Âu và ESA | `public/data/dia-hinh.bin`, `dia-hinh.json` |
 | Ảnh vệ tinh | Sentinel-2 L2A, 9 lượt bay 30/11/2025 - 14/04/2026 (kho mở AWS `sentinel-cogs`, Element 84) | Dữ liệu Copernicus Sentinel, dùng tự do có ghi nguồn | Chứa dữ liệu Copernicus Sentinel đã chỉnh sửa (2025-2026) | `public/data/ve-tinh.webp`, `ve-tinh.json` |
+| Vành đai địa hình + ảnh 5 km quanh xã (kế hoạch R2) | Copernicus DEM GLO-30 + Sentinel-2 L2A (như hai dòng trên, ảnh 20 m) | Như hai dòng trên | Như hai dòng trên | `public/data/vanh-dai.bin`, `vanh-dai.json`, `vanh-dai.webp` |
+| Ranh + tên 7 xã giáp ranh (TẠM, không phải ranh pháp lý) | OpenStreetMap qua Nominatim (`tools/geo/dung-vanh-dai.mjs`) | ODbL 1.0 | © những người đóng góp OpenStreetMap | `data/boundary/lan-can.geojson`, `public/data/lan-can.json` |
 | Ranh giới xã (TẠM, chưa duyệt) | OpenStreetMap | ODbL 1.0 | © những người đóng góp OpenStreetMap | `data/boundary/nui-cam.geojson`, `public/data/ranh-gioi.json` |
 | Tuyến cáp treo Núi Cấm (ga, trụ) | OpenStreetMap, way 1189688529 (`tools/geo/dung-cap-treo.mjs`) | ODbL 1.0 | © những người đóng góp OpenStreetMap | `public/data/cap-treo.json` |
 | Hồ nước, đường, công trình | OpenStreetMap | ODbL 1.0 | © những người đóng góp OpenStreetMap | `public/data/nuoc.json`, `duong.json`, `nha.json` |

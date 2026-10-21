@@ -13,6 +13,7 @@
     "geo": "node tools/geo/dung-dia-hinh.mjs",
     "anh": "node tools/geo/dung-anh-ve-tinh.mjs",
     "osm": "node tools/geo/dung-osm.mjs",
+    "vanh": "node tools/geo/dung-vanh-dai.mjs",
     "duong": "node tools/geo/dung-duong-nha.mjs",
     "cap-treo": "node tools/geo/dung-cap-treo.mjs",
     "mo-hinh": "B=${BLENDER:-$HOME/tools/blender/blender.sh}; for m in thot-not nha-pho cay nha xe cong-trinh; do $B -b --python tools/blender/$m.py -- tai-nguyen-goc/models || exit 1; done; for g in nu nam; do $B -b --python tools/blender/nhan-vat.py -- tai-nguyen-goc/models $g || exit 1; done; npm run tai-nguyen",
