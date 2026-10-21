@@ -89,7 +89,7 @@ iframe 3d.xanuicam.vn/nhung  (giao thức postMessage v1 GIỮ NGUYÊN - lệnh 
 ## 6. Tiến độ
 | Phase | Trạng thái |
 |---|---|
-| N1 | Chưa làm - phiếu bàn giao HG3D (xem `./agents.sh inbox agent-game`) |
+| N1 | XONG 21/10 - khung sạch (bỏ dải TẠM, ghi nguồn; tải = vòng xoay; nhắc cử chỉ một dòng); nhung.mjs + nhung-that (xem trước 0d24a3f7) xanh; production 885aafc5. ubnd KHÔNG phải sửa gì. |
 | N2 | Chưa làm |
 | N3 | Chưa làm |
 | N4 | Chưa làm |
