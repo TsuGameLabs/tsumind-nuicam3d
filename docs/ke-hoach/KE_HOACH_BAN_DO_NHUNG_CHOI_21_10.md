@@ -28,6 +28,9 @@
 | NPC ở chế độ xem bản đồ | **Hiện hình đứng yên + dấu "?"** trên đầu; hỏi đáp chỉ khi đang chơi. |
 | Cách thả | Nút "Thả nhân vật" ở **cả 2D và 3D** -> chạm / bấm một điểm (hình nhân vật xem trước); điểm không đứng được tự dời tới chỗ an toàn gần nhất; vào ở **góc nhìn thứ ba**, có nút đổi góc nhìn thứ nhất. |
 | Studio | Người dùng giao agent chọn: **đồng bộ + xem trước nhúng** (mục 4 P5), không thêm công cụ biên tập mới; ưu tiên tốc độ. |
+| Con lăn chuột (bổ sung 21/10) | Con trỏ ở TRONG vùng bản đồ (2D + 3D) -> lăn là phóng / thu bản đồ, **KHÔNG cần giữ Ctrl**; Ctrl + lăn và chụm bàn di chuột cũng phóng BẢN ĐỒ, không phóng trình duyệt. Chấp nhận: trang chủ không cuộn khi con trỏ nằm trên bản đồ. |
+| Chụm hai ngón (bổ sung 21/10) | Chụm hai ngón trên bản đồ = phóng / thu BẢN ĐỒ mượt, trình duyệt / trang chủ KHÔNG phóng theo (hiện đang phóng cả trang - thiếu chuyên nghiệp). |
+| Bấm ấp ở 3D (bổ sung 21/10) | 3D KHÔNG mở "HỒ SƠ ẤP": bấm vùng ấp không gửi `chonAp`; 3D ưu tiên xem ranh giới và bấm chọn công trình / trụ sở / địa danh (P3). 2D giữ như cũ. |
 
 ## 3. Kiến trúc đích
 ```
@@ -78,7 +81,36 @@ bản đồ DỪNG vẽ; máy yếu (mức Thấp / deviceMemory <= 4) thả lu�
 
 ## 4. Các phase (MỖI PHASE MỘT PHIÊN)
 
-### P1 - Lớp ranh ấp tách viền / nền + nút Lớp (nhỏ)
+### P1 - Cử chỉ phóng không cần Ctrl + chụm hai ngón + bỏ hồ sơ ấp ở 3D + lớp ranh ấp tách viền / nền
+
+#### P1.0 Cử chỉ (bổ sung 21/10 - làm TRƯỚC)
+- Bỏ mặc định "cử chỉ hợp tác" kiểu Ctrl + cuộn (`khung-nhin.ts` dòng ~189-200, `ban-do-2d.ts` ~80-95, `cuChiHopTac` ở `main.ts`):
+  - Con lăn: listener `wheel` KHÔNG thụ động trên khung bản đồ, luôn `preventDefault()` (kể cả `ctrlKey` - Chrome / Edge / Firefox coi
+    Ctrl + lăn và chụm bàn di chuột là `wheel` có `ctrlKey`, chặn được phóng trình duyệt khi ta preventDefault) rồi phóng bản đồ theo con
+    trỏ. Chuẩn hóa `deltaMode` (dòng / trang -> px) + gộp theo khung hình (rAF) để phóng mượt, chụm bàn di chuột (ctrlKey) dùng hệ số
+    nhạy riêng. 2D: MapLibre `scrollZoom` bật, `cooperativeGestures` tắt; 3D: `khung-nhin` phóng mượt có quán tính (lerp tầm nhìn).
+  - Chạm: HAI ngón = phóng / xoay / dời bản đồ NGAY (không phải chạm kích hoạt trước); chặn phóng trình duyệt bằng `touchstart` /
+    `touchmove` không thụ động `preventDefault()` khi `touches.length >= 2`, `gesturestart` / `gesturechange` / `gestureend` (Safari iOS)
+    `preventDefault()`, CSS `touch-action: pan-y` trên khung bản đồ (trình duyệt chỉ còn quyền cuộn dọc, KHÔNG phóng), `none` khi đã kích hoạt.
+    MỘT ngón chưa kích hoạt: cuộn trang chủ như cũ (không bẫy người dùng trong khung); chạm một lần / hai ngón -> kích hoạt dời một ngón.
+  - Chạm đúp một ngón: phóng vào (như Google Maps); chạm hai ngón: thu ra. `nhung.html` viewport thêm `maximum-scale=1, user-scalable=no`
+    (chỉ trong khung - không ảnh hưởng trang chủ) để Android không phóng tài liệu trong iframe.
+  - Lời nhắc: bỏ "Ctrl + cuộn để phóng bản đồ"; cảm ứng giữ một dòng "Dùng hai ngón để phóng / dời bản đồ" thoáng hiện khi kéo một ngón.
+  - Tham số cũ `hop-tac=1` vẫn nhận (bật lại Ctrl + cuộn cho trang nào cần) - chỉ đổi MẶC ĐỊNH.
+  - Lý do không làm phía ubnd: sự kiện chạm / lăn trong iframe đi vào tài liệu của iframe; chặn đúng ở đây là đủ. ubnd KHÔNG được đặt
+    `pointer-events: none` hay lớp phủ trên iframe (ghi vào phiếu P6).
+- Kiểm: `tools/thu/nhung.mjs` - `page.mouse.wheel` không Ctrl đổi tầm nhìn (2D zoom tăng / 3D khoảng cách giảm) và `window.scrollY` trang
+  cha KHÔNG đổi; Ctrl + wheel đổi tầm nhìn bản đồ, `visualViewport.scale` trang cha = 1; giả cảm ứng CDP `Input.dispatchTouchEvent` hai điểm
+  chụm -> tầm nhìn đổi, `visualViewport.scale` = 1. Thử tay trên điện thoại thật nhờ người dùng (Safari iOS + Chrome Android) sau phát hành.
+
+#### P1.1 Bấm ấp ở 3D không mở hồ sơ ấp (bổ sung 21/10)
+- `src/nhung/ban-do-3d.ts` (pointerup dòng ~83): 3D bấm vùng ấp KHÔNG gọi `o.chonAp` -> không gửi sự kiện `chonAp` -> trang chủ không mở
+  "HỒ SƠ ẤP". Rê chuột vẫn tô sáng viền ấp + ô tên ấp nhỏ (không số liệu chi tiết). Lệnh `chonAp` TỪ trang chủ vẫn tô viền vàng (giữ v1).
+- Bấm trong 3D dành cho công trình / trụ sở / địa danh / NPC (thẻ thông tin P3); tới P3 thì bấm chỗ trống không làm gì.
+- Phòng hờ phía ubnd (ghi vào P6): `BanDoXa` bỏ qua `chonAp` khi `cheDo === '3d'` (khung cũ trong bộ nhớ đệm vẫn gửi).
+- Kiểm: nhung.mjs - 3D bấm giữa ấp: KHÔNG có tin `chonAp` lên cha; 2D bấm ấp: vẫn có.
+
+#### P1.2 Lớp ranh ấp tách viền / nền + nút Lớp
 - `src/ban-do/lop-ap.ts`: tách `ranhAp` thành `vienAp` + `nenAp` (giữ `ranhAp` = cả hai); 2D `ban-do-2d.ts`: `ap-to` theo nền, `ap-vien` theo
   viền; `xa-vien` luôn hiện (bỏ khỏi công tắc người dùng; lệnh cũ `ranh-xa` vẫn nhận nhưng mặc định bật).
 - Nút **Lớp** (biểu tượng) trong khung: hai công tắc, nhớ `localStorage` (try/catch), áp cả 2D / 3D; lệnh `datLop` + sự kiện `lop`
@@ -120,12 +152,14 @@ bản đồ DỪNG vẽ; máy yếu (mức Thấp / deviceMemory <= 4) thả lu�
 
 ### P6 - Đồng bộ ubnd + kiểm production (ngắn)
 - PR ubnd (worktree riêng, không `git add -A`): SDK mới (lệnh / sự kiện mục 3.4), iframe `allow` (mục 3.3), nút / chú giải phản ứng sự kiện
-  `choi` nếu cần; phiếu cho agent ubnd; NGƯỜI DÙNG merge (auto mode chặn merge).
+  `choi` nếu cần, `BanDoXa` bỏ qua `chonAp` khi đang 3D (P1.1), không lớp phủ / `pointer-events: none` trên iframe (P1.0); phiếu cho agent
+  ubnd; NGƯỜI DÙNG merge (auto mode chặn merge).
+- Nếu P1 đã phát hành mà trang chủ vẫn phóng khi chụm: kiểm ubnd có lớp phủ trên iframe hoặc iframe quá nhỏ (ngón tay chạm ra ngoài khung).
 - Đo production từ ngoài (tệp chỉ có ở bản mới, CSP / frame-ancestors `/nhung-choi`, nhung-that production); nhờ người dùng xem phần sau SSO.
   Đóng kế hoạch P.
 
 ## 5. Ước lượng phiên
-P1 (1) · P2 (1-2) · P3 (1) · P4 (1-2) · P5 (1) · P6 (1) = 6-8 phiên.
+P1 (1; nếu dài thì P1.0 + P1.1 một phiên, P1.2 phiên sau) · P2 (1-2) · P3 (1) · P4 (1-2) · P5 (1) · P6 (1) = 6-8 phiên.
 
 ## 6. Rủi ro / bẫy biết trước
 - Tách dựng thế giới khỏi main.ts (P2) dễ hồi quy trò chơi: tách từng lớp, đo số trước / sau, phát hành tham-quan riêng trước khi nhúng dùng.
