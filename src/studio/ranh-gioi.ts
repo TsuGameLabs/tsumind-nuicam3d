@@ -407,7 +407,7 @@ const khoiDong = async () => {
   hoi('#xuat-noi-bo').addEventListener('click', () => taiVe(`ranh-gioi-ap-noi-bo-${ngay}.json`, JSON.stringify(b), 'application/json'));
 
   // ---- Chia sẻ: dựng mã nhúng + xem trước.
-  const cauHinh: CauHinhNhung = { cheDo: '2d', ap: null, lop: { 'ranh-ap': true, 'vien-ap': true, 'nen-ap': true, 'nhan-ap': true, 'ranh-xa': true, duong: true, nha: true }, nen: 'sang', nut: true, cuChi: 'nhung' };
+  const cauHinh: CauHinhNhung = { cheDo: '2d', ap: null, lop: { 'ranh-ap': true, 'vien-ap': true, 'nen-ap': true, 'nhan-ap': true, 'ranh-xa': true, duong: true, nha: true, 'lan-can': true }, nen: 'sang', nut: true, cuChi: 'nhung' };
   // `ranh-ap` = viền + nền (bí danh v1); ranh xã luôn hiện (kế hoạch P1.2) - không còn là công tắc.
   const NHAN_LOP: Partial<Record<LopNhung, string>> = { 'vien-ap': 'Viền ranh ấp', 'nen-ap': 'Màu nền ấp', 'nhan-ap': 'Tên ấp', duong: 'Đường', nha: 'Nhà' };
   const veChiaSe = () => {

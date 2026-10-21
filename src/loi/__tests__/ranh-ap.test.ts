@@ -267,7 +267,7 @@ describe('giao thức nhúng v1', () => {
     expect(docCauHinhUrl(new URLSearchParams('')).cheDo).toBe('2d');
     expect(docCauHinhUrl(new URLSearchParams('che-do=3d')).cheDo).toBe('3d');
     expect(vietCauHinhUrl({ cheDo: '2d' })).toBe('');
-    const c = docCauHinhUrl(new URLSearchParams(vietCauHinhUrl({ cheDo: '3d', ap: 'vo-dau', nen: 'toi', nut: false, cuChi: 'hop-tac', lop: { 'ranh-ap': true, 'vien-ap': true, 'nen-ap': true, 'nhan-ap': false, 'ranh-xa': true, duong: false, nha: false } })));
+    const c = docCauHinhUrl(new URLSearchParams(vietCauHinhUrl({ cheDo: '3d', ap: 'vo-dau', nen: 'toi', nut: false, cuChi: 'hop-tac', lop: { 'ranh-ap': true, 'vien-ap': true, 'nen-ap': true, 'nhan-ap': false, 'ranh-xa': true, duong: false, nha: false, 'lan-can': true } })));
     expect(c).toMatchObject({ cheDo: '3d', ap: 'vo-dau', nen: 'toi', nut: false, cuChi: 'hop-tac', lop: { 'ranh-ap': true, 'vien-ap': true, 'nen-ap': true, 'nhan-ap': false, 'ranh-xa': true, duong: false } });
     expect(docCauHinhUrl(new URLSearchParams('')).lop).toMatchObject({ 'ranh-ap': true, 'vien-ap': true, 'nen-ap': true, duong: true, nha: true });
   });
@@ -301,7 +301,7 @@ describe('giao thức nhúng v1', () => {
     expect(docLenh({ kenh: 'ban-do-xa', v: 1, lenh: 'datLop', lop: { 'nhan-ap': false, la: 1 } })).toEqual({ lenh: 'datLop', lop: { 'nhan-ap': false } });
     expect(docLenh({ kenh: 'ban-do-xa', v: 1, lenh: 'datLop' })).toBeNull();
     expect(docLenh({ kenh: 'ban-do-xa', v: 1, lenh: 'datLop', vienAp: 'co' })).toBeNull();
-    expect(docLopLuu(vietLopLuu({ 'vien-ap': false, 'nen-ap': true }))).toEqual({ 'vien-ap': false, 'nen-ap': true });
+    expect(docLopLuu(vietLopLuu({ 'vien-ap': false, 'nen-ap': true }))).toEqual({ 'vien-ap': false, 'nen-ap': true, 'lan-can': true }); // R3: kèm lan-can
     for (const x of [null, '', '{', 'null', '[1]', '{"vienAp":1}']) expect(docLopLuu(x)).toEqual({});
   });
 });

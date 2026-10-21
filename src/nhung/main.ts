@@ -162,7 +162,8 @@ const khoiDong = async () => {
   const bangLop = $<HTMLDivElement>('bang-lop');
   const oVien = $<HTMLInputElement>('lop-vien-ap');
   const oNen = $<HTMLInputElement>('lop-nen-ap');
-  const veBangLop = () => { oVien.checked = hienLop['vien-ap']; oNen.checked = hienLop['nen-ap']; khung.dataset.vienAp = hienLop['vien-ap'] ? '1' : '0'; khung.dataset.nenAp = hienLop['nen-ap'] ? '1' : '0'; };
+  const oLanCan = $<HTMLInputElement>('lop-lan-can');
+  const veBangLop = () => { oVien.checked = hienLop['vien-ap']; oNen.checked = hienLop['nen-ap']; oLanCan.checked = hienLop['lan-can']; khung.dataset.lanCan = hienLop['lan-can'] ? '1' : '0'; khung.dataset.vienAp = hienLop['vien-ap'] ? '1' : '0'; khung.dataset.nenAp = hienLop['nen-ap'] ? '1' : '0'; };
   const moBangLop = (b: boolean) => { bangLop.hidden = !b; nutLop.setAttribute('aria-expanded', String(b)); };
   /** Đặt cờ lớp (đã / chưa chuẩn hóa) cho mọi chế độ; chú giải số liệu ẩn theo nền ấp. */
   const apLop = (h: Partial<Record<LopNhung, boolean>>) => {
@@ -172,11 +173,12 @@ const khoiDong = async () => {
     veBangLop(); hienChuGiai();
   };
   const doiLopNguoiDung = () => {
-    apLop({ 'vien-ap': oVien.checked, 'nen-ap': oNen.checked });
+    apLop({ 'vien-ap': oVien.checked, 'nen-ap': oNen.checked, 'lan-can': oLanCan.checked });
     ghiLuu(hienLop);
-    gui({ su: 'lop', vienAp: hienLop['vien-ap'], nenAp: hienLop['nen-ap'] });
+    gui({ su: 'lop', vienAp: hienLop['vien-ap'], nenAp: hienLop['nen-ap'], lanCan: hienLop['lan-can'] });
   };
   oVien.addEventListener('change', doiLopNguoiDung);
+  oLanCan.addEventListener('change', doiLopNguoiDung);
   oNen.addEventListener('change', doiLopNguoiDung);
   nutLop.addEventListener('click', (e) => { e.stopPropagation(); moBangLop(bangLop.hidden); });
   document.addEventListener('pointerdown', (e) => { if (!bangLop.hidden && !bangLop.contains(e.target as Node) && e.target !== nutLop && !nutLop.contains(e.target as Node)) moBangLop(false); });
@@ -306,7 +308,7 @@ const khoiDong = async () => {
 
   // ---- Lệnh từ bên nhúng.
   const traLoi = (nguon: string, id: number | undefined, ok: boolean, them: { duLieu?: string; loi?: string } = {}) => { if (id !== undefined) window.parent.postMessage(phongBi({ su: 'traLoi', id, ok, ...them }), nguon); };
-  const sanSang = (): SuKien => ({ su: 'sanSang', phienBanGiaoThuc: PHIEN_BAN_GIAO_THUC, trangThaiRanh: ban.trangThai, ngayRanh: ban.ngay, dsAp: tk.map((t) => ({ ma: t.ma, ten: t.ten, so: t.so, dienTichHa: t.dienTichHa })), lop: { vienAp: hienLop['vien-ap'], nenAp: hienLop['nen-ap'] } });
+  const sanSang = (): SuKien => ({ su: 'sanSang', phienBanGiaoThuc: PHIEN_BAN_GIAO_THUC, trangThaiRanh: ban.trangThai, ngayRanh: ban.ngay, dsAp: tk.map((t) => ({ ma: t.ma, ten: t.ten, so: t.so, dienTichHa: t.dienTichHa })), lop: { vienAp: hienLop['vien-ap'], nenAp: hienLop['nen-ap'], lanCan: hienLop['lan-can'] } });
   const moiCheDo = (f: (b: BanDoCheDo) => void) => { for (const b of Object.values(da)) f(b); };
   const xuLyLenh = async (l: TinLenh, nguon: string) => {
     switch (l.lenh) {

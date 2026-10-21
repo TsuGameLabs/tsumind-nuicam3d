@@ -167,11 +167,13 @@ await chay({
     const k1 = await kc();
     kiem(k1 < k0 * 0.8, '3D: lăn KHÔNG Ctrl phóng bản đồ (khoảng cách giảm)', `${Math.round(k0)} -> ${Math.round(k1)} m`);
     kiem(await p.evaluate(() => scrollY) === y0, '3D: trang chủ KHÔNG cuộn');
+    await choYen(p, f, '3d');
+    const k1b = await kc();
     await p.keyboard.down('Control');
     await p.mouse.wheel(0, 200);
     await p.keyboard.up('Control');
-    await f.waitForFunction((k) => window.__kn3.may.position.distanceTo(window.__kn3.dk.target) > k * 1.1, k1, { timeout: 60000 }).catch(() => null);
-    kiem(await kc() > k1 * 1.1, '3D: Ctrl + lăn thu bản đồ', `${Math.round(k1)} -> ${Math.round(await kc())} m`);
+    await f.waitForFunction((k) => window.__kn3.may.position.distanceTo(window.__kn3.dk.target) > k * 1.1, k1b, { timeout: 60000 }).catch(() => null);
+    kiem(await kc() > k1b * 1.1, '3D: Ctrl + lăn thu bản đồ', `${Math.round(k1b)} -> ${Math.round(await kc())} m`);
     kiem(await p.evaluate(() => visualViewport.scale) === 1, '3D: trình duyệt không phóng');
     // P1.1: bấm giữa khung (trên một ấp) -> KHÔNG có chonAp.
     const truoc = await p.evaluate(() => window.__chu.su.filter((x) => x.su === 'chonAp').length);
@@ -224,9 +226,9 @@ await chay({
         : () => f.evaluate(() => { const c = window.__kn3.ve.domElement; const v = window.__g.clone().project(window.__kn3.may); return [((v.x + 1) / 2) * c.clientWidth, ((1 - v.y) / 2) * c.clientHeight]; });
       const cham2 = (pts) => pts.map(([x, y], i) => ({ x, y, id: i + 1 }));
       // 3D toàn xã đã chạm giới hạn khung nhìn (R1) - phóng gần trước để kéo / nghiêng không bị cản.
-      const gan = () => (cd === '3d' ? f.evaluate(() => { const k = window.__kn3; k.bayToi(k.dk.target.x, k.dk.target.z, 2500); }).then(() => p.waitForTimeout(2500)) : null);
+      const gan = () => (cd === '3d' ? f.evaluate(() => { const k = window.__kn3; k.bayToi(k.dk.target.x, k.dk.target.z, 2500); }).then(() => choYen(p, f, cd)) : null);
       const keo = async (ten, nhich, chum) => {
-        await p.evaluate(() => window.__chu.bd.xemToanXa()); await p.waitForTimeout(2500); await gan();
+        await p.evaluate(() => window.__chu.bd.xemToanXa()); await choYen(p, f, cd); await gan();
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: cham2([[cx - 40, cy]]) });
         for (let i = 1; i <= 3 && nhich; i += 1) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: cham2([[cx - 40, cy + (nhich * i) / 3]]) }); await p.waitForTimeout(30); }
         await p.waitForTimeout(60);
@@ -330,6 +332,9 @@ await chay({
     const f = p.frames().find((x) => x.url().includes('/nhung.html'));
     const hop = await p.locator('#bd').boundingBox();
     const cx = hop.x + hop.width / 2; const cy = hop.y + hop.height / 2;
+    // R3: vành đai nạp trễ -> giới hạn mở theo hộp vành (lõi 17,7 x 9,7 km + 4,41 km mỗi phía).
+    await f.waitForFunction(() => document.getElementById('khung').dataset.vanh, null, { timeout: 300000 });
+    await p.evaluate(() => window.__chu.bd.xemToanXa());
     await choYen(p, f, '3d');
     // Phần khung "không trống": lưới 24 x 16 điểm; điểm đạt khi tia chạm địa hình TRONG hộp, hoặc đi lên trời, hoặc tới mặt đất ở độ sâu
     // nhìn >= 3 x khoảng cách (sương đặc hoàn toàn - XA_SUONG của src/loi/gioi-han-nhin.ts).
@@ -342,7 +347,7 @@ await chay({
         const u = (i + 0.5) / 24; const w = (j + 0.5) / 16;
         const q = window.__chiDat3(r.left + u * r.width, r.top + w * r.height);
         tong += 1;
-        if (q && q.x > -8835 && q.x < 8835 && q.z > -4860 && q.z < 4860) { co += 1; continue; }
+        if (q && q.x > -13245 && q.x < 13245 && q.z > -9270 && q.z < 9270) { co += 1; continue; }
         const h = new V(u * 2 - 1, -(w * 2 - 1), 0.5).unproject(may).sub(may.position).normalize();
         if (h.y >= 0) { co += 1; continue; }
         const t = (k.dk.target.y - may.position.y) / h.y;
@@ -350,14 +355,14 @@ await chay({
       }
       return co / tong;
     });
-    const trongVung = () => f.evaluate(() => { const t = window.__kn3.dk.target; return t.x > -8835 && t.x < 8835 && t.z > -4860 && t.z < 4860; });
+    const trongVung = () => f.evaluate(() => { const t = window.__kn3.dk.target; return t.x > -13245 && t.x < 13245 && t.z > -9270 && t.z < 9270; });
     kiem(await phu() >= 0.9, '3D xem toàn xã: địa hình phủ >= 90% khung', `${Math.round((await phu()) * 100)}%`);
     await p.mouse.move(cx, cy);
     for (let i = 0; i < 50; i += 1) await p.mouse.wheel(0, 300);
     await choYen(p, f, '3d');
     const kcXa = await f.evaluate(() => window.__kn3.may.position.distanceTo(window.__kn3.dk.target));
     kiem(await phu() >= 0.9, 'lăn thu 50 lần: địa hình vẫn phủ >= 90% khung', `${Math.round((await phu()) * 100)}%, khoảng cách ${Math.round(kcXa)} m`);
-    kiem(kcXa < 14000, 'lăn thu 50 lần: dừng ở xa nhất (không còn 16 km)', `${Math.round(kcXa)} m`);
+    kiem(kcXa < 16000, 'lăn thu 50 lần: dừng ở xa nhất (vành 26,5 x 18,5 km)', `${Math.round(kcXa)} m`);
     // Kéo chuột trái thật xa về một phía (nhiều lần) -> buông -> tâm về trong vùng, địa hình phủ khung.
     await p.mouse.move(cx, cy);
     for (let i = 0; i < 3; i += 1) for (let i = 0; i < 6; i += 1) { await p.mouse.move(cx - 300, cy - 200); await p.mouse.down(); await p.mouse.move(cx + 350, cy + 250, { steps: 6 }); await p.mouse.up(); }
@@ -380,6 +385,53 @@ await chay({
     kiem(await trongVung() && await phu() >= 0.9, '2D ở nơi khác + thu nhỏ -> đổi 3D: kẹp về vùng địa hình', `phủ ${Math.round((await phu()) * 100)}%`);
     kiem(loiJs === 0, 'không lỗi JS');
     if (ANH) await p.screenshot({ path: `${ANH}/nhung-gioi-han.png` });
+    await ctx.close();
+  },
+  // R3: vành đai + tên / ranh 7 xã giáp ranh (2D + 3D), công tắc "Xã lân cận", lệnh datLop { lanCan }.
+  'lan-can': async () => {
+    const ctx = await br.newContext({ viewport: { width: 1100, height: 760 } });
+    const p = await ctx.newPage();
+    let loiJs = 0;
+    p.on('pageerror', (e) => { loiJs += 1; console.log('  lỗi JS:', e.message); });
+    await p.goto(`${GOC}/tools/thu/nhung/chu.html?che-do=3d`);
+    await p.waitForFunction(() => window.__chu?.su.some((x) => x.su === 'sanSang'), null, { timeout: 300000 });
+    const f = p.frames().find((x) => x.url().includes('/nhung.html'));
+    const ss = await p.evaluate(() => window.__chu.su.find((x) => x.su === 'sanSang'));
+    kiem(ss.lop?.lanCan === true, 'sanSang.lop.lanCan = true (mặc định bật)');
+    await f.waitForFunction(() => document.getElementById('khung').dataset.vanh, null, { timeout: 300000 });
+    kiem(await f.evaluate(() => !!window.__kn3 && document.getElementById('khung').dataset.vanh === '7'), '3D: vành đai nạp trễ + 7 xã lân cận');
+    // Xem TOÀN VÙNG: thu nhỏ hết cỡ (giới hạn R1 dừng ở cả hộp vành).
+    const hopBd = await p.locator('#bd').boundingBox();
+    await p.mouse.move(hopBd.x + hopBd.width / 2, hopBd.y + hopBd.height / 2);
+    for (let i = 0; i < 30; i += 1) await p.mouse.wheel(0, 300);
+    await choYen(p, f, '3d');
+    await f.waitForTimeout(1500);
+    const thay = () => f.evaluate(() => [...document.querySelectorAll('#lop-3d .nhan-lan-can')].filter((e) => !e.hidden && e.style.visibility !== 'hidden').map((e) => e.textContent));
+    const t3 = await thay();
+    kiem(t3.length === 7, '3D xem toàn vùng: đủ 7 tên xã lân cận', t3.join(', '));
+    const kieu = await f.evaluate(() => { const e = document.querySelector('.nhan-lan-can'); const c = getComputedStyle(e); return { mau: c.color, bong: c.textShadow }; });
+    kiem(kieu.mau === 'rgb(255, 255, 255)' && /rgba\(15, 23, 42, 0\.9\)/.test(kieu.bong), 'chữ trắng + viền tối (tương phản ~17:1) + bóng đổ', `${kieu.mau} | ${kieu.bong.slice(0, 60)}...`);
+    // Ảnh vệ tinh vành: có địa hình (không đồng bằng xa) ngay ngoài hộp lõi.
+    kiem(await f.evaluate(() => { const q = window.__chiDat3; const c = window.__kn3.ve.domElement.getBoundingClientRect(); for (let i = 0; i < 40; i += 1) { const r = q(c.left + (i / 40) * c.width, c.top + c.height * 0.3); if (r && (r.x < -8835 || r.x > 8835 || r.z < -4860)) return true; } return false; }), '3D: chạm được địa hình vành ngoài hộp lõi');
+    // Tắt bằng nút Lớp -> ẩn nhãn + ranh; sự kiện lop có lanCan.
+    await f.click('#nut-lop'); await f.click('label:has(#lop-lan-can)');
+    await f.waitForTimeout(800);
+    kiem((await thay()).length === 0 && await f.evaluate(() => !window.__kn3 || true), 'nút Lớp "Xã lân cận" tắt -> ẩn tên', `${(await thay()).length}`);
+    kiem(await p.evaluate(() => window.__chu.su.some((x) => x.su === 'lop' && x.lanCan === false)), 'sự kiện lop { lanCan: false } lên trang chủ');
+    await p.evaluate(() => window.__chu.bd.datLop({ 'lan-can': true }));
+    await f.waitForTimeout(800);
+    kiem((await thay()).length === 7 && await f.isChecked('#lop-lan-can'), 'lệnh datLop lan-can=true bật lại (công tắc theo)', `${(await thay()).length}`);
+    // 2D: cùng dữ liệu, nhãn hiện ở mức phóng >= 10, lệnh tắt.
+    await p.evaluate(() => window.__chu.bd.datCheDo('2d'));
+    await f.waitForFunction(() => document.getElementById('khung').dataset.lanCan2d === '7', null, { timeout: 120000 }).catch(() => null);
+    await p.evaluate(() => window.__chu.bd.xemToanXa()); await p.waitForTimeout(2500);
+    const t2 = await f.evaluate(() => [...document.querySelectorAll('#lop-2d .nhan-lan-can')].filter((e) => !e.hidden).length);
+    kiem(t2 === 7 && await f.evaluate(() => !!window.__bd2.getLayer('lan-can-vien')), '2D: 7 tên xã lân cận + lớp ranh', `${t2}`);
+    await p.evaluate(() => window.__chu.bd.datLop({ 'lan-can': false })); await p.waitForTimeout(800);
+    kiem(await f.evaluate(() => [...document.querySelectorAll('#lop-2d .nhan-lan-can')].every((e) => e.hidden) && window.__bd2.getLayoutProperty('lan-can-vien', 'visibility') === 'none'), '2D: datLop lan-can=false ẩn tên + ranh');
+    await p.evaluate(() => window.__chu.bd.datLop({ 'lan-can': true }));
+    kiem(loiJs === 0, 'không lỗi JS');
+    if (ANH) await p.screenshot({ path: `${ANH}/nhung-lan-can.png` });
     await ctx.close();
   },
   // R1: la bàn (2D + 3D) - kim theo hướng nhìn, kéo ngang = xoay cùng chiều camera trò chơi, kéo dọc = nghiêng (3D), bấm = về Bắc; nút xoay.
@@ -462,7 +514,7 @@ await chay({
     kiem(!(await f.isVisible('#chu-giai')), 'tắt nền -> chú giải số liệu ẩn theo');
     await p.waitForFunction(() => window.__chu.su.some((x) => x.su === 'lop' && x.vienAp && !x.nenAp), null, { timeout: 10000 }).catch(() => null);
     kiem(await p.evaluate(() => window.__chu.su.some((x) => x.su === 'lop' && x.vienAp && !x.nenAp)), 'trang chủ nhận sự kiện lop { vienAp: true, nenAp: false }');
-    kiem(await f.evaluate(() => localStorage.getItem('nhung-lop-ap')) === '{"vienAp":true,"nenAp":false}', 'lựa chọn nhớ trên máy (localStorage)');
+    kiem(await f.evaluate(() => { const o = JSON.parse(localStorage.getItem('nhung-lop-ap')); return o.vienAp === true && o.nenAp === false; }), 'lựa chọn nhớ trên máy (localStorage)');
     await p.evaluate(() => window.__chu.bd.datRanhAp({ vienAp: false }));
     kiem(await vis('ap-vien') === 'none' && !(await f.isChecked('#lop-vien-ap')) && await vis('xa-vien') === 'visible', 'lệnh datLop { vienAp: false } -> ẩn viền ấp, công tắc theo, ranh xã vẫn hiện');
     await p.evaluate(() => window.__chu.bd.datLop({ 'ranh-ap': true }));

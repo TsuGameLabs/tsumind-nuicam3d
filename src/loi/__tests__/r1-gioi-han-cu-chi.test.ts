@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { doiCoCan, kcCoCan, kepTam, nghiengToiDa, V_TREN, vetNhin, XA_SUONG, xaToiDa, type Hop, type VetNhin } from '../gioi-han-nhin';
 import { nhanYDinh, type HaiNgon } from '../y-dinh-cu-chi';
+import { docCauHinhUrl, docLenh, docLopLuu, vietCauHinhUrl, vietLopLuu } from '../nhung';
 
 // Hộp địa hình lõi thật (`public/data/dia-hinh.json`: 590 x 325 điểm, bước 30 m).
 const HOP: Hop = { x0: -8835, z0: -4860, x1: 8835, z1: 4860 };
@@ -107,5 +108,75 @@ describe('R1 - ý định cử chỉ hai ngón (khóa theo ý định)', () => {
     expect(nhanYDinh(DAU, { ax: c.ax + 11, ay: c.ay, bx: c.bx + 11, by: c.by })).toBe('cho');
     const c2 = chum(0.5); // 50 px mỗi ngón
     expect(nhanYDinh(DAU, { ax: c2.ax + 45, ay: c2.ay, bx: c2.bx + 45, by: c2.by })).toBe('phong');
+  });
+});
+
+describe('R3 - lớp xã lân cận trong giao thức nhúng (chỉ THÊM)', () => {
+  it('mặc định bật, kể cả URL cũ có lop=... không nêu; lan-can=0 tắt; ghi URL giữ đúng', () => {
+    expect(docCauHinhUrl(new URLSearchParams('')).lop['lan-can']).toBe(true);
+    expect(docCauHinhUrl(new URLSearchParams('lop=ranh-ap,nhan-ap')).lop['lan-can']).toBe(true);
+    const tat = docCauHinhUrl(new URLSearchParams('lan-can=0'));
+    expect(tat.lop['lan-can']).toBe(false);
+    expect(docCauHinhUrl(new URLSearchParams(vietCauHinhUrl({ lop: tat.lop }).slice(1))).lop['lan-can']).toBe(false);
+    expect(vietCauHinhUrl({ lop: docCauHinhUrl(new URLSearchParams('')).lop })).not.toContain('lan-can');
+  });
+  it('datLop { lanCan } + lưu trên máy', () => {
+    expect(docLenh({ kenh: 'ban-do-xa', v: 1, lenh: 'datLop', lanCan: false })).toEqual({ lenh: 'datLop', lop: { 'lan-can': false } });
+    expect(docLenh({ kenh: 'ban-do-xa', v: 1, lenh: 'datLop', lop: { 'lan-can': true } })).toEqual({ lenh: 'datLop', lop: { 'lan-can': true } });
+    expect(docLopLuu(vietLopLuu({ 'lan-can': false }))['lan-can']).toBe(false);
+    expect(docLopLuu('{"vienAp":true,"nenAp":true}')['lan-can']).toBeUndefined();
+  });
+});
+
+describe('R3 - vành đai 5 km + xã lân cận (lõi thuần)', async () => {
+  const { caoGhep, daiVanh, docLanCan, doanRanh, hopLuoi, vanhKhopLoi } = await import('../vanh-dai');
+  const { readFileSync } = await import('node:fs');
+  const doc = (t: string) => JSON.parse(readFileSync(new URL(`../../../public/data/${t}`, import.meta.url), 'utf8'));
+  const loi = doc('dia-hinh.json'); const vanh = doc('vanh-dai.json');
+  it('dữ liệu thật: vành cùng mạng lưới với lõi, phủ hộp xã + ~5 km', () => {
+    expect(vanhKhopLoi(vanh, loi)).toBe(true);
+    const h = hopLuoi(vanh); const l = hopLuoi(loi);
+    expect(l.x0 - h.x0).toBeGreaterThanOrEqual(4400); expect(h.z1 - l.z1).toBeGreaterThanOrEqual(4400);
+    expect(vanhKhopLoi({ ...vanh, x0: vanh.x0 + 10 }, loi)).toBe(false);
+  });
+  it('bốn dải khoét lõi: không ô nào trùng lõi, phủ đủ ô vành', () => {
+    const ds = daiVanh(vanh);
+    const { c0, r0, cot, hang } = vanh.loi;
+    let o = 0;
+    for (const [a, b, c, d] of ds) {
+      o += (c - a) * (d - b);
+      // Ô (cột i, hàng j) với i in [a, c), j in [b, d): không nằm trong lõi.
+      const chong = Math.max(0, Math.min(c, c0 + cot - 1) - Math.max(a, c0)) * Math.max(0, Math.min(d, r0 + hang - 1) - Math.max(b, r0));
+      expect(chong).toBe(0);
+    }
+    expect(o).toBe((vanh.cot - 1) * (vanh.hang - 1) - (cot - 1) * (hang - 1));
+  });
+  it('lan-can.json thật: 7 xã có tên, nhãn nằm trong vành và NGOÀI xã Núi Cấm', () => {
+    const lc = docLanCan(doc('lan-can.json'))!;
+    expect(lc.xa.length).toBe(7);
+    const h = hopLuoi(vanh);
+    const xa: Array<[number, number]> = doc('ranh-gioi.json').vong[0];
+    const trong = (x: number, z: number) => { let t = false; for (let i = 0, j = xa.length - 1; i < xa.length; j = i, i += 1) { const [xi, zi] = xa[i]; const [xj, zj] = xa[j]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) t = !t; } return t; };
+    for (const x of lc.xa) {
+      expect(x.ten.length).toBeGreaterThan(3);
+      const [nx, nz] = x.nhan;
+      expect(nx > h.x0 && nx < h.x1 && nz > h.z0 && nz < h.z1).toBe(true);
+      expect(trong(nx, nz)).toBe(false);
+    }
+    expect(docLanCan({ xa: [{ ten: '', nhan: [0, 0], vong: [] }] })).toBeNull();
+    expect(docLanCan('x')).toBeNull();
+  });
+  it('doanRanh bỏ cạnh trên mép hộp + đoạn trùng ranh xã; chia đoạn bám đất', () => {
+    const hop = { x0: 0, z0: 0, x1: 100, z1: 100 };
+    // Hình vuông cắt sát mép trái (x = 0) - cạnh x = 0 bị bỏ.
+    const v: Array<[number, number]> = [[0, 10], [50, 10], [50, 60], [0, 60], [0, 10]];
+    const d = doanRanh(v, hop, 10);
+    expect(d.length / 4).toBe(5 + 5 + 5);
+    for (let i = 0; i < d.length; i += 4) expect(d[i] === 0 && d[i + 2] === 0).toBe(false);
+    expect(doanRanh(v, hop, 10, (x) => x > 40).length / 4).toBe(4 + 4);
+  });
+  it('caoGhep: trong lõi lấy lõi, ngoài lấy vành', () => {
+    const f = caoGhep({ x0: 0, z0: 0, x1: 10, z1: 10 }, () => 1, () => 2);
+    expect(f(5, 5)).toBe(1); expect(f(-1, 5)).toBe(2); expect(f(5, 11)).toBe(2);
   });
 });

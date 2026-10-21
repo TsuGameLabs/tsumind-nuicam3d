@@ -31,13 +31,13 @@ export const maAp = (x: unknown): MaAp | null => {
 
 export type CheDo = '2d' | '3d';
 /** 21/10/2026 (kế hoạch P1.2): `vien-ap` / `nen-ap` tách từ `ranh-ap` (`ranh-ap` = cả hai, vẫn nhận). Ranh xã luôn hiện. */
-export type LopNhung = 'ranh-ap' | 'vien-ap' | 'nen-ap' | 'nhan-ap' | 'ranh-xa' | 'duong' | 'nha';
+export type LopNhung = 'ranh-ap' | 'vien-ap' | 'nen-ap' | 'nhan-ap' | 'ranh-xa' | 'duong' | 'nha' | 'lan-can';
 /**
  * `kieu` (thêm 21/10/2026, kế hoạch N2 - khung cũ bỏ qua trường này): `lop` (mặc định) = 5 lớp màu rời theo ngắt tự nhiên của số liệu
  * (hoặc 5 khoảng đều khi có cả `tu` + `den`), chú giải từng khoảng; `lien-tuc` = dải màu nội suy liên tục.
  */
 export interface ThangMau { mau: string[]; tu?: number; den?: number; donVi?: string; tieuDe?: string; kieu?: 'lop' | 'lien-tuc' }
-export interface TrangThaiSanSang { phienBanGiaoThuc: number; trangThaiRanh: 'TAM' | 'DA_DUYET' | string; ngayRanh: string; dsAp: Array<{ ma: MaAp; ten: string; so: number; dienTichHa: number }>; lop?: { vienAp: boolean; nenAp: boolean } }
+export interface TrangThaiSanSang { phienBanGiaoThuc: number; trangThaiRanh: 'TAM' | 'DA_DUYET' | string; ngayRanh: string; dsAp: Array<{ ma: MaAp; ten: string; so: number; dienTichHa: number }>; lop?: { vienAp: boolean; nenAp: boolean; lanCan?: boolean } }
 export interface SuKienBanDo {
   sanSang: TrangThaiSanSang;
   /** Chỉ bấm ấp ở 2D (từ 21/10/2026 bấm vùng ấp ở 3D không gửi - 3D không mở hồ sơ ấp). */
@@ -45,7 +45,7 @@ export interface SuKienBanDo {
   reChuot: { ma: MaAp | null };
   cheDo: { cheDo: CheDo };
   /** Người dùng bật / tắt viền / nền ấp ở nút Lớp trong khung (lựa chọn được nhớ trên máy). */
-  lop: { vienAp: boolean; nenAp: boolean };
+  lop: { vienAp: boolean; nenAp: boolean; lanCan?: boolean };
   loi: { ma: string; chu: string };
 }
 
@@ -57,8 +57,9 @@ export const GOC_MAC_DINH = 'https://3d.xanuicam.vn';
  * URL trang nhúng với cấu hình ban đầu (giống tham số trang `/nhung`). Mặc định 2D (bản đồ nền thế giới) từ 21/10/2026.
  * Cử chỉ mặc định (21/10/2026): lăn chuột / chụm hai ngón trên bản đồ phóng BẢN ĐỒ (không cần Ctrl, trình duyệt không phóng); một ngón
  * chưa chạm vẫn cuộn trang. `hopTac: true` = kiểu cũ (lăn chỉ phóng khi giữ Ctrl). `vienAp` / `nenAp: false` = tắt viền / nền ấp lúc mở.
+ * `lanCan: false` (22/10/2026, kế hoạch R3) = tắt tên + ranh các xã giáp ranh lúc mở.
  */
-export const urlNhung = (c: { goc?: string; cheDo?: CheDo; ap?: string; lop?: LopNhung[]; nen?: 'sang' | 'toi'; nut?: boolean; cuonTuDo?: boolean; hopTac?: boolean; vienAp?: boolean; nenAp?: boolean } = {}): string => {
+export const urlNhung = (c: { goc?: string; cheDo?: CheDo; ap?: string; lop?: LopNhung[]; nen?: 'sang' | 'toi'; nut?: boolean; cuonTuDo?: boolean; hopTac?: boolean; vienAp?: boolean; nenAp?: boolean; lanCan?: boolean } = {}): string => {
   const q = new URLSearchParams();
   if (c.cheDo === '3d') q.set('che-do', '3d');
   const ma = c.ap ? maAp(c.ap) : null; if (ma) q.set('ap', ma);
@@ -68,6 +69,7 @@ export const urlNhung = (c: { goc?: string; cheDo?: CheDo; ap?: string; lop?: Lo
   if (c.cuonTuDo) q.set('cuon', 'tu-do'); else if (c.hopTac) q.set('hop-tac', '1');
   if (c.vienAp === false) q.set('vien-ap', '0');
   if (c.nenAp === false) q.set('nen-ap', '0');
+  if (c.lanCan === false) q.set('lan-can', '0');
   const s = q.toString();
   return `${c.goc ?? GOC_MAC_DINH}/nhung${s ? `?${s}` : ''}`;
 };
@@ -83,6 +85,8 @@ export interface BanDoXa {
   datLop: (lop: Partial<Record<LopNhung, boolean>>) => Promise<void>;
   /** Bật / tắt viền ranh ấp và màu nền ấp (ranh xã luôn hiện). */
   datRanhAp: (lop: { vienAp?: boolean; nenAp?: boolean }) => Promise<void>;
+  /** Bật / tắt tên + ranh các xã giáp ranh (kế hoạch R3; khung cũ bỏ qua). */
+  datLanCan: (b: boolean) => Promise<void>;
   xemToanXa: () => Promise<void>;
   /** Ảnh PNG (data URL) của khung nhìn hiện tại - để in / đính vào báo cáo. */
   chupAnh: () => Promise<string>;
@@ -139,6 +143,7 @@ export const taoBanDoXa = (iframe: HTMLIFrameElement, goc = GOC_MAC_DINH, hetGio
     xoaMau: async () => { await gui('xoaMau'); },
     datLop: async (lop) => { await gui('datLop', { lop }); },
     datRanhAp: async (l) => { await gui('datLop', { ...(l.vienAp !== undefined && { vienAp: l.vienAp }), ...(l.nenAp !== undefined && { nenAp: l.nenAp }) }); },
+    datLanCan: async (b) => { await gui('datLop', { lanCan: b }); },
     xemToanXa: async () => { await gui('xemToanXa'); },
     chupAnh: async () => String(await gui('chupAnh')),
     on: (su, f) => { const s = ngheTheo.get(su) ?? new Set(); s.add(f as never); ngheTheo.set(su, s); if (su === 'sanSang' && daSan) (f as (e: TrangThaiSanSang) => void)(daSan); return () => { s.delete(f as never); }; },
