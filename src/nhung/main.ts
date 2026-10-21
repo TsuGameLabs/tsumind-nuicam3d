@@ -193,7 +193,9 @@ const khoiDong = async () => {
   });
   khung.addEventListener('keydown', (e) => {
     const k = e.key; const b = hienTai();
-    if (k === 'ArrowLeft') b.dich(-1, 0); else if (k === 'ArrowRight') b.dich(1, 0); else if (k === 'ArrowUp') b.dich(0, 1); else if (k === 'ArrowDown') b.dich(0, -1);
+    // Shift + mũi tên: xoay (trái / phải) và nghiêng (lên / xuống, 3D) - cùng phím với MapLibre / Google Maps.
+    if (e.shiftKey && k === 'ArrowLeft') b.xoay(-15); else if (e.shiftKey && k === 'ArrowRight') b.xoay(15); else if (e.shiftKey && k === 'ArrowUp') b.nghieng(5); else if (e.shiftKey && k === 'ArrowDown') b.nghieng(-5);
+    else if (k === 'ArrowLeft') b.dich(-1, 0); else if (k === 'ArrowRight') b.dich(1, 0); else if (k === 'ArrowUp') b.dich(0, 1); else if (k === 'ArrowDown') b.dich(0, -1);
     else if (k === '+' || k === '=') b.phong(true); else if (k === '-' || k === '_') b.phong(false);
     else if (k === 'Escape') chonAp(null, true);
     else return;

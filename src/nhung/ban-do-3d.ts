@@ -29,7 +29,7 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
   let bao = hopBao(ban.ap.flatMap((a) => a.hinh));
   let tam = { x: (bao[0] + bao[2]) / 2, z: (bao[1] + bao[3]) / 2 };
   const kn = taoKhungNhin(khung, cao, tam, { cuChi: o.cuChi, nhac: o.nhac, doiKichHoat: o.doiKichHoat });
-  if (import.meta.env.DEV) Object.assign(window, { __kn3: kn, __tinh3: () => tinh, __lopAp3: () => lop }); // bài thử / gỡ lỗi trên máy dev
+  if (import.meta.env.DEV) Object.assign(window, { __kn3: kn, __tinh3: () => tinh, __lopAp3: () => lop, __chiDat3: (x: number, y: number) => chiDat(x, y) }); // bài thử / gỡ lỗi trên máy dev
   const nav = navigator as Navigator & { deviceMemory?: number };
   const tuDong = taoBoTuDong(doanMuc({ soLoi: nav.hardwareConcurrency, boNhoGb: nav.deviceMemory, camUng: matchMedia('(pointer: coarse)').matches }));
   const apMuc = () => {
@@ -142,6 +142,9 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
     phong: (vao) => kn.phong(vao ? 0.7 : 1.4),
     dich: (phai, toi) => kn.dich(phai, toi),
     veBac: () => kn.veBac(),
+    // Dương = theo chiều kim đồng hồ trên màn hình (như bearing của 2D).
+    xoay: (doXoay) => kn.xoay((-doXoay * Math.PI) / 180),
+    nghieng: (doNghieng) => kn.nghieng((doNghieng * Math.PI) / 180),
     layTamNhin: () => {
       const t = kn.dk.target;
       const [kinhDo, viDo] = sangLonLat(t.x, t.z, nenDl.gocUtm);
