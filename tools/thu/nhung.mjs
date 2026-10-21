@@ -163,7 +163,7 @@ await chay({
     kiem(loiJs === 0, 'không lỗi JS');
     await ctx.close();
   },
-  // P1.0 cảm ứng: chụm hai ngón (CDP) phóng BẢN ĐỒ, trang chủ không phóng; một ngón chưa kích hoạt không dời bản đồ.
+  // P1.0 cảm ứng: chụm hai ngón (CDP) phóng BẢN ĐỒ, trang chủ không phóng; chụm rồi kéo hai ngón dời bản đồ đúng theo ngón.
   'cham': async () => {
     const ctx = await br.newContext({ viewport: { width: 420, height: 820 }, hasTouch: true, isMobile: true });
     const p = await ctx.newPage();
@@ -191,6 +191,38 @@ await chay({
       kiem(t1 > t0 + 0.3, `${cd}: chụm hai ngón phóng BẢN ĐỒ ngay (không cần chạm kích hoạt)`, `${t0.toFixed(2)} -> ${t1.toFixed(2)}`);
       kiem(await p.evaluate(() => visualViewport.scale) === 1, `${cd}: trang chủ KHÔNG phóng theo (visualViewport.scale = 1)`);
       kiem(await f.evaluate(() => document.querySelector('meta[name=viewport]').content.includes('user-scalable=no')), `${cd}: khung chặn phóng tài liệu (viewport)`);
+      // Bổ sung 21/10: chụm xong KÉO luôn (hai ngón chưa nhấc) -> bản đồ dời ĐÚNG theo ngón như kéo chuột trái: điểm đất dưới trung
+      // điểm hai ngón đi theo trung điểm (lệch <= 6 px); cả khi hai ngón chạm lệch nhịp và ngón đầu đã nhích 20 px.
+      const ghim = cd === '2d'
+        ? () => f.evaluate(() => { const c = document.getElementById('lop-2d'); window.__g = window.__bd2.unproject([c.clientWidth / 2, c.clientHeight / 2]); })
+        : () => f.evaluate(() => { window.__g = window.__kn3.dk.target.clone(); });
+      const viTri = cd === '2d'
+        ? () => f.evaluate(() => { const q = window.__bd2.project(window.__g); return [q.x, q.y]; })
+        : () => f.evaluate(() => { const c = window.__kn3.ve.domElement; const v = window.__g.clone().project(window.__kn3.may); return [((v.x + 1) / 2) * c.clientWidth, ((1 - v.y) / 2) * c.clientHeight]; });
+      const cham2 = (pts) => pts.map(([x, y], i) => ({ x, y, id: i + 1 }));
+      const keo = async (ten, nhich, chum) => {
+        await p.evaluate(() => window.__chu.bd.xemToanXa()); await p.waitForTimeout(2500);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: cham2([[cx - 40, cy]]) });
+        for (let i = 1; i <= 3 && nhich; i += 1) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: cham2([[cx - 40, cy + (nhich * i) / 3]]) }); await p.waitForTimeout(30); }
+        await p.waitForTimeout(60);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: cham2([[cx - 40, cy + nhich], [cx + 40, cy]]) });
+        let r = 40;
+        for (let i = 1; i <= 5 && chum; i += 1) { r = 40 + (30 * i) / 5; await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: cham2([[cx - r, cy + nhich], [cx + r, cy]]) }); await p.waitForTimeout(60); }
+        await p.waitForTimeout(1200);
+        await ghim();
+        const a = await viTri();
+        const dx = 80; const dy = 130;
+        for (let i = 1; i <= 12; i += 1) { const ox = (dx * i) / 12; const oy = (dy * i) / 12; await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: cham2([[cx - r + ox, cy + nhich + oy], [cx + r + ox, cy + oy]]) }); await p.waitForTimeout(60); }
+        await p.waitForTimeout(1500);
+        const b = await viTri();
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        const lech = Math.hypot(b[0] - a[0] - dx, b[1] - a[1] - dy);
+        kiem(lech <= 6, `${cd}: ${ten} -> bản đồ dời theo ngón (kéo ${dx}, ${dy} px)`, `dời ${Math.round(b[0] - a[0])}, ${Math.round(b[1] - a[1])} - lệch ${lech.toFixed(1)} px`);
+        await p.waitForTimeout(500);
+      };
+      await keo('chụm rồi kéo hai ngón không nhấc tay', 0, true);
+      await keo('hai ngón chạm lệch nhịp, ngón đầu nhích 20 px rồi kéo', 20, false);
+      kiem(await p.evaluate(() => scrollY) === 0 && await p.evaluate(() => visualViewport.scale) === 1, `${cd}: kéo hai ngón không cuộn / phóng trang chủ`);
     }
     kiem(loiJs === 0, 'không lỗi JS');
     await ctx.close();
