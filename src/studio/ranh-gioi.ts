@@ -407,7 +407,7 @@ const khoiDong = async () => {
   hoi('#xuat-noi-bo').addEventListener('click', () => taiVe(`ranh-gioi-ap-noi-bo-${ngay}.json`, JSON.stringify(b), 'application/json'));
 
   // ---- Chia sẻ: dựng mã nhúng + xem trước.
-  const cauHinh: CauHinhNhung = { cheDo: '3d', ap: null, lop: { 'ranh-ap': true, 'nhan-ap': true, 'ranh-xa': true, duong: true, nha: false }, nen: 'sang', nut: true, cuChiHopTac: true };
+  const cauHinh: CauHinhNhung = { cheDo: '2d', ap: null, lop: { 'ranh-ap': true, 'nhan-ap': true, 'ranh-xa': true, duong: true, nha: false }, nen: 'sang', nut: true, cuChiHopTac: true };
   const NHAN_LOP: Record<LopNhung, string> = { 'ranh-ap': 'Ranh ấp', 'nhan-ap': 'Tên ấp', 'ranh-xa': 'Ranh xã', duong: 'Đường', nha: 'Nhà' };
   const veChiaSe = () => {
     const url = `${GOC_NHUNG}/nhung${vietCauHinhUrl(cauHinh)}`;
@@ -429,7 +429,7 @@ const khoiDong = async () => {
     ].join('\n');
     const curl = `curl -s ${GOC_NHUNG}/api/ban-do/v1/ap            # GeoJSON WGS84 7 ấp (thuộc tính ma, ten, so, dienTichHa, trangThai)\ncurl -s '${GOC_NHUNG}/api/ban-do/v1/ap?crs=vn2000'  # VN-2000 An Giang (mét)\ncurl -s ${GOC_NHUNG}/api/ban-do/v1/xa            # ranh xã`;
     const khoiMa = (tieuDe: string, ma: string) => tao('div', { lop: 'khoi-ma' }, tao('div', { lop: 'hang' }, tao('strong', { textContent: tieuDe }), nut('Chép', () => { void navigator.clipboard?.writeText(ma).then(() => nhac('Đã chép.'), () => nhac('Trình duyệt chặn chép - bôi đen rồi Ctrl+C.')); })), tao('pre', { textContent: ma }));
-    const chonCd = tao('select', {}, tao('option', { value: '3d', textContent: '3D (nghiêng)', selected: cauHinh.cheDo === '3d' }), tao('option', { value: '2d', textContent: '2D (nhìn thẳng)', selected: cauHinh.cheDo === '2d' }));
+    const chonCd = tao('select', {}, tao('option', { value: '2d', textContent: '2D (bản đồ nền thế giới - mặc định)', selected: cauHinh.cheDo === '2d' }), tao('option', { value: '3d', textContent: '3D (địa hình, ảnh vệ tinh)', selected: cauHinh.cheDo === '3d' }));
     chonCd.addEventListener('change', () => { cauHinh.cheDo = chonCd.value as '2d' | '3d'; veChiaSe(); });
     const chonAp0 = tao('select', {}, tao('option', { value: '', textContent: 'Toàn xã', selected: !cauHinh.ap }), ...DANH_MUC_AP.map((a) => tao('option', { value: a.ma, textContent: `Ấp ${a.ten}`, selected: cauHinh.ap === a.ma })));
     chonAp0.addEventListener('change', () => { cauHinh.ap = (chonAp0.value || null) as MaAp | null; veChiaSe(); });

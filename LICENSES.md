@@ -36,6 +36,11 @@ Mọi thứ trong bản đồ 3D đều là dữ liệu MỞ hoặc do dự án 
 | proj4 (đổi hệ tọa độ VN-2000 / UTM khi nhập GIS, bản STUDIO - đợt 9 Q19) | MIT |
 | rhino3dm (đọc tệp Rhino .3dm, WASM, bản STUDIO - đợt 9 Q19) | MIT (c) Robert McNeel & Associates |
 | geotiff (nhập heightmap GeoTIFF, bản STUDIO - đợt 9 Q14) | MIT |
+| maplibre-gl 6.13.0 (bản đồ 2D của trang nhúng `/nhung`, nạp trễ - kế hoạch N2) | BSD-3-Clause (c) 2023 MapLibre contributors; (c) 2014-2020 Mapbox |
+| Phụ thuộc của maplibre-gl: @mapbox/vector-tile, pbf | BSD-3-Clause (c) Mapbox |
+| Phụ thuộc của maplibre-gl: @mapbox/tiny-sdf, @mapbox/unitbezier | BSD-2-Clause (c) Mapbox |
+| Phụ thuộc của maplibre-gl: @mapbox/point-geometry, @maplibre/geojson-vt, @maplibre/maplibre-gl-style-spec, earcut, kdbush, potpack, quickselect, tinyqueue | ISC |
+| Phụ thuộc của maplibre-gl: @maplibre/vt-pbf, @maplibre/mlt, gl-matrix, murmurhash-js, json-stringify-pretty-compact, @mapbox/jsonlint-lines-primitives | MIT (mlt: MIT hoặc Apache-2.0) |
 
 Bản phát hành bỏ chú thích giấy phép trong mã đã nén (đợt 4 Phase G1, `legalComments: 'none'`) - toàn văn ghi công nằm ở CHÍNH tệp này, được phát hành kèm tại `/LICENSES.md`.
 | Vite, TypeScript, Vitest (chỉ lúc dựng) | MIT / Apache-2.0 |

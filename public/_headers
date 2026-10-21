@@ -30,7 +30,9 @@
 # Ke hoach M (20/10/2026): trang NHUNG /nhung - DUY NHAT trang duoc dat trong iframe, va CHI tu cac nguon trong frame-ancestors (khop
 # NGUON_NHUNG cua src/loi/nhung.ts). Pages GOP tieu de cua moi luat khop -> phai THAO ("! Ten") CSP + X-Frame-Options cua /* roi dat
 # lai, neu khong frame-ancestors 'none' + DENY van thang. Khong can WASM / wss. Thu tren ban xem truoc (--branch) truoc khi len main.
+# Ke hoach N2 (21/10/2026): 2D = MapLibre + nen OpenFreeMap -> connect-src https://tiles.openfreemap.org (kieu, o vector, phong chu,
+# sprite). Worker MapLibre la tep CUNG NGUON do Vite dong goi (worker-src 'self'); KHONG can 'unsafe-eval'.
 /nhung
   ! Content-Security-Policy
   ! X-Frame-Options
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; form-action 'none'; frame-ancestors https://trungtamdieuhanh.xanuicam.vn https://studio3d.xanuicam.vn http://localhost:3008; base-uri 'none'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://tiles.openfreemap.org; worker-src 'self' blob:; form-action 'none'; frame-ancestors https://trungtamdieuhanh.xanuicam.vn https://studio3d.xanuicam.vn http://localhost:3008; base-uri 'none'; object-src 'none'

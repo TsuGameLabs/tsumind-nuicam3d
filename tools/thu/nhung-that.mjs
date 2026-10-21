@@ -25,14 +25,14 @@ const moTrang = async (nguon) => {
   const p = await ctx.newPage();
   await p.route(`${nguon}/**`, (r) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: chu(NHUNG) }));
   const loiCsp = [];
-  p.on('console', (m) => { if (/frame-ancestors|Refused to frame/i.test(m.text())) loiCsp.push(m.text()); });
+  p.on('console', (m) => { if (/Content Security Policy|frame-ancestors|Refused to/i.test(m.text())) loiCsp.push(m.text()); });
   await p.goto(`${nguon}/bang/dat-dai`);
   return { ctx, p, loiCsp };
 };
 
 await chay({
   'dung-nguon': async () => {
-    const { ctx, p } = await moTrang('https://trungtamdieuhanh.xanuicam.vn');
+    const { ctx, p, loiCsp } = await moTrang('https://trungtamdieuhanh.xanuicam.vn');
     const ok = await p.waitForFunction(() => window.__chu?.su.some((x) => x.su === 'sanSang'), null, { timeout: 300000 }).then(() => true, () => false);
     kiem(ok, `trungtamdieuhanh.xanuicam.vn nhúng được ${NHUNG}/nhung (sanSang)`);
     if (ok) {
@@ -43,8 +43,19 @@ await chay({
       const f = p.frames().find((x) => x.url().includes('/nhung'));
       kiem(await f.getAttribute('#khung', 'data-chon') === 'vo-dau', 'lệnh SDK qua khác nguồn thật');
       kiem((await f.locator('#dau-tam, .ghi-cong').count()) === 0, 'khung sạch (không dải TẠM / ghi nguồn)');
+      // N2: 2D MapLibre dưới CSP THẬT - worker cùng nguồn chạy (có ô vector đã giải mã -> nhãn nền), ô OpenFreeMap qua connect-src.
+      kiem(await f.getAttribute('#khung', 'data-che-do') === '2d' && (await f.locator('#lop-2d .maplibregl-canvas').count()) === 1, 'mở mặc định 2D (MapLibre)');
+      const o = await f.waitForFunction(() => performance.getEntriesByType('resource').filter((e) => e.name.includes('tiles.openfreemap.org')).length >= 3, null, { timeout: 120000 }).then(() => true, () => false);
+      kiem(o, 'tải kiểu + ô nền OpenFreeMap qua CSP thật');
+      kiem(await f.evaluate(() => performance.getEntriesByType('resource').some((e) => /maplibre-gl-worker-.*\.js/.test(e.name))), 'worker MapLibre (tệp cùng nguồn) được nạp');
+      const anh2 = await p.evaluate(() => window.__chu.bd.chupAnh());
+      kiem(anh2.startsWith('data:image/png;base64,') && anh2.length > 20000, '2D vẽ được + chụp ảnh (canvas không bị "bẩn" nguồn khác)', `${anh2.length} ký tự`);
+      await p.evaluate(() => window.__chu.bd.datCheDo('3d'));
+      await f.waitForFunction(() => document.getElementById('khung').dataset.theGioi !== undefined, null, { timeout: 300000 }).catch(() => null);
+      kiem(await f.getAttribute('#khung', 'data-che-do') === '3d', 'chuyển 3D (nạp trễ) dưới CSP thật');
       const tg = await f.getAttribute('#khung', 'data-the-gioi');
       kiem(tg !== null, 'khung đọc gói thế giới World Editor đã xuất bản', tg || '(chưa xuất bản gói nào)');
+      kiem(loiCsp.length === 0, 'không vi phạm CSP nào', loiCsp[0]?.slice(0, 160));
       if (ANH) await p.screenshot({ path: `${ANH}/nhung-that.png` });
     }
     await ctx.close();

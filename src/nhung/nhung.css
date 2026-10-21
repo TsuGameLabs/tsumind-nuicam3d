@@ -8,7 +8,12 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--nen); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .khung { position: relative; width: 100%; height: 100%; overflow: hidden; outline: none; }
 .khung:focus-visible { box-shadow: inset 0 0 0 3px #38bdf8; }
-.khung > canvas.ve { display: block; width: 100%; height: 100%; }
+/* id (không phải lớp): thắng `.maplibregl-map { position: relative }` của CSS MapLibre nạp trễ. */
+#lop-2d, #lop-3d { position: absolute; inset: 0; }
+.lop-che-do[hidden] { display: none; }
+.lop-che-do > canvas.ve { display: block; width: 100%; height: 100%; }
+#lop-2d { background: #eef1f4; }
+#lop-2d .nhan-ap { z-index: 1; }
 .lop-nhan { position: absolute; inset: 0; pointer-events: none; }
 .nhan-ap {
   position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; display: flex; flex-direction: column; align-items: center;
@@ -19,7 +24,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--nen); 
 .nhan-ap:hover, .nhan-ap:focus-visible { background: rgba(15, 23, 42, 0.85); outline: 2px solid #38bdf8; }
 .nhan-ap.chon { background: #facc15; color: #111827; text-shadow: none; }
 .nhan-ap-phu { font-weight: 500; font-size: 12px; opacity: 0.92; }
-.nut-nhom { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.nut-nhom { position: absolute; z-index: 3; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 6px; }
 .nut-nhom[hidden] { display: none; }
 .nut-nhom button, .nut-thoi {
   min-width: 38px; height: 38px; padding: 0 8px; border: 1px solid var(--vien); border-radius: 8px; background: var(--the); color: var(--chu);
@@ -27,14 +32,17 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--nen); 
 }
 .nut-nhom button:hover, .nut-thoi:hover { filter: brightness(1.15); }
 .nut-nhom button:focus-visible, .nut-thoi:focus-visible { outline: 2px solid #38bdf8; outline-offset: 1px; }
-.nut-thoi { position: absolute; left: 10px; top: 10px; font-size: 13px; }
-.chu-giai { position: absolute; left: 10px; bottom: 10px; width: min(260px, calc(100% - 20px)); padding: 8px 10px; border-radius: 8px; background: var(--the); color: var(--chu); border: 1px solid var(--vien); }
+.nut-thoi { position: absolute; z-index: 3; left: 10px; top: 10px; font-size: 13px; }
+.chu-giai { position: absolute; left: 10px; bottom: 10px; z-index: 3; width: max-content; min-width: 150px; max-width: min(260px, calc(100% - 20px)); padding: 8px 10px; border-radius: 8px; background: var(--the); color: var(--chu); border: 1px solid var(--vien); }
 .chu-giai-tieu-de { font-weight: 600; margin-bottom: 6px; }
 .chu-giai-thanh { height: 10px; border-radius: 4px; }
+.chu-giai-lop { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.chu-giai-lop li { display: flex; align-items: center; gap: 8px; }
+.chu-giai-o { flex: none; width: 22px; height: 14px; border-radius: 3px; border: 1px solid rgba(15, 23, 42, 0.25); }
 .chu-giai-so { display: flex; justify-content: space-between; margin-top: 4px; font-size: 12px; color: var(--chu-mo); font-variant-numeric: tabular-nums; }
-.goi-y { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 5px 12px; border-radius: 8px; background: rgba(15, 23, 42, 0.86); color: #fff; font-size: 13px; text-align: center; white-space: nowrap; pointer-events: none; }
-.o-thong-tin { position: absolute; left: 0; top: 0; padding: 4px 8px; border-radius: 6px; background: rgba(15, 23, 42, 0.92); color: #fff; font-size: 13px; pointer-events: none; white-space: nowrap; }
-.tai { position: absolute; inset: 0; display: grid; place-items: center; background: var(--nen); color: #e2e8f0; }
+.goi-y { position: absolute; z-index: 3; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 5px 12px; border-radius: 8px; background: rgba(15, 23, 42, 0.86); color: #fff; font-size: 13px; text-align: center; white-space: nowrap; pointer-events: none; }
+.o-thong-tin { position: absolute; z-index: 3; left: 0; top: 0; padding: 4px 8px; border-radius: 6px; background: rgba(15, 23, 42, 0.92); color: #fff; font-size: 13px; pointer-events: none; white-space: nowrap; }
+.tai { position: absolute; z-index: 4; inset: 0; display: grid; place-items: center; background: var(--nen); color: #e2e8f0; }
 .vong-xoay { width: 34px; height: 34px; border: 3px solid rgba(226, 232, 240, 0.25); border-top-color: #e2e8f0; border-radius: 50%; animation: xoay 0.9s linear infinite; }
 @keyframes xoay { to { transform: rotate(360deg); } }
 .tai[hidden], .goi-y[hidden], .o-thong-tin[hidden], .chu-giai[hidden], .nut-thoi[hidden] { display: none; }

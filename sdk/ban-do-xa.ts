@@ -3,9 +3,9 @@
  * trang `trungtamdieuhanh.xanuicam.vn/bang/dat-dai`) CHÉP NGUYÊN tệp này vào mã của mình - KHÔNG tải script từ 3d.xanuicam.vn (khỏi
  * nới `script-src`). Nguồn gốc: repo `xanuicam/ban-do-3d`, `sdk/ban-do-xa.ts`; đổi phá vỡ = giao thức v2 + tệp mới.
  *
- *   const bd = taoBanDoXa(iframe);                 // iframe.src = 'https://3d.xanuicam.vn/nhung?che-do=3d'
+ *   const bd = taoBanDoXa(iframe);                 // iframe.src = 'https://3d.xanuicam.vn/nhung' (mở 2D; ?che-do=3d để mở 3D)
  *   const tt = await bd.sanSang;                   // { dsAp, trangThaiRanh: 'TAM' | 'DA_DUYET', ... }
- *   bd.toMau({ 'Ấp An Hòa': 120, 'An Thạnh': 80 }, { mau: ['#fde7e1', '#b9381c'], tieuDe: 'Đã làm sạch', donVi: 'thửa' });
+ *   bd.toMau({ 'Ấp An Hòa': 120, 'An Thạnh': 80 }, { mau: ['#fde7e1', '#b9381c'], tieuDe: 'Đã làm sạch', donVi: 'thửa' }); // 5 lớp màu
  *   bd.bayToiAp('an-hoa'); bd.chonAp('an-hoa');
  *   const bo = bd.on('chonAp', (e) => locBang(e.ma));   // bo() để gỡ
  *   bd.huy();                                      // khi gỡ thành phần
@@ -31,7 +31,11 @@ export const maAp = (x: unknown): MaAp | null => {
 
 export type CheDo = '2d' | '3d';
 export type LopNhung = 'ranh-ap' | 'nhan-ap' | 'ranh-xa' | 'duong' | 'nha';
-export interface ThangMau { mau: string[]; tu?: number; den?: number; donVi?: string; tieuDe?: string }
+/**
+ * `kieu` (thêm 21/10/2026, kế hoạch N2 - khung cũ bỏ qua trường này): `lop` (mặc định) = 5 lớp màu rời theo ngắt tự nhiên của số liệu
+ * (hoặc 5 khoảng đều khi có cả `tu` + `den`), chú giải từng khoảng; `lien-tuc` = dải màu nội suy liên tục.
+ */
+export interface ThangMau { mau: string[]; tu?: number; den?: number; donVi?: string; tieuDe?: string; kieu?: 'lop' | 'lien-tuc' }
 export interface TrangThaiSanSang { phienBanGiaoThuc: number; trangThaiRanh: 'TAM' | 'DA_DUYET' | string; ngayRanh: string; dsAp: Array<{ ma: MaAp; ten: string; so: number; dienTichHa: number }> }
 export interface SuKienBanDo {
   sanSang: TrangThaiSanSang;
@@ -45,10 +49,10 @@ export const KENH = 'ban-do-xa';
 export const PHIEN_BAN = 1;
 export const GOC_MAC_DINH = 'https://3d.xanuicam.vn';
 
-/** URL trang nhúng với cấu hình ban đầu (giống tham số trang `/nhung`). */
+/** URL trang nhúng với cấu hình ban đầu (giống tham số trang `/nhung`). Mặc định 2D (bản đồ nền thế giới) từ 21/10/2026. */
 export const urlNhung = (c: { goc?: string; cheDo?: CheDo; ap?: string; lop?: LopNhung[]; nen?: 'sang' | 'toi'; nut?: boolean; cuonTuDo?: boolean } = {}): string => {
   const q = new URLSearchParams();
-  if (c.cheDo === '2d') q.set('che-do', '2d');
+  if (c.cheDo === '3d') q.set('che-do', '3d');
   const ma = c.ap ? maAp(c.ap) : null; if (ma) q.set('ap', ma);
   if (c.lop) q.set('lop', c.lop.join(','));
   if (c.nen === 'toi') q.set('nen', 'toi');

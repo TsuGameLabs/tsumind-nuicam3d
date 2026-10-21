@@ -33,13 +33,16 @@ export default defineConfig({
         writeFileSync(resolve(goc, 'offline-manifest.json'), JSON.stringify({ v: 1, ban, goi: [{ ma: 'loi', ten: 'Lõi trò chơi', moTa: 'Trang, mã, địa hình, đường, nhà, mô hình - đủ để chơi khi không có mạng.', tep: tep.sort((a, b) => a.u.localeCompare(b.u)) }] }));
       },
     },
+    // Kế hoạch N2: shader bầu khí quyển của MapLibre mang chú thích GLSL `/**...*/` TRONG chuỗi - gỡ (GLSL không cần chú thích) để cổng
+    // vệ sinh giữ luật "0 /** trong JS" mà không phải nới. Chỉ đụng đúng mẫu đó trong chunk bản đồ 2D.
+    { name: 'bo-chu-thich-glsl', apply: 'build', renderChunk: (code: string, chunk: { name: string }) => (chunk.name.startsWith('ban-do-2d') && code.includes('/**') ? { code: code.replace(/\/\*\*Shader use from[^*]*\*(?!\/)[^*]*\*\//g, ''), map: null } : null) },
     // Chú thích HTML là ghi chú nội bộ của người phát triển - không gửi ra trình duyệt người chơi.
     { name: 'bo-chu-thich-html', apply: 'build', transformIndexHtml: (html: string) => html.replace(/<!--(?!\[if)[\s\S]*?-->\s*/g, '') },
   ],
   server: { port: 3010, strictPort: true },
   // Đợt 9 Q12: phụ thuộc chỉ nạp trễ khi NHẬP mô hình ở studio - tối ưu sẵn lúc khởi động máy dev, kẻo Vite phát hiện giữa chừng và
   // nạp lại trang (mất hộp nhập, bài thử treo).
-  optimizeDeps: { include: ['three/examples/jsm/exporters/GLTFExporter.js', 'meshoptimizer', '@gltf-transform/core', '@gltf-transform/extensions', '@gltf-transform/functions', 'three/examples/jsm/loaders/FBXLoader.js', 'three/examples/jsm/loaders/ColladaLoader.js', 'three/examples/jsm/loaders/OBJLoader.js', 'three/examples/jsm/loaders/MTLLoader.js', 'geotiff', 'proj4', 'rhino3dm/rhino3dm.module.js'] },
+  optimizeDeps: { include: ['maplibre-gl', 'three/examples/jsm/exporters/GLTFExporter.js', 'meshoptimizer', '@gltf-transform/core', '@gltf-transform/extensions', '@gltf-transform/functions', 'three/examples/jsm/loaders/FBXLoader.js', 'three/examples/jsm/loaders/ColladaLoader.js', 'three/examples/jsm/loaders/OBJLoader.js', 'three/examples/jsm/loaders/MTLLoader.js', 'geotiff', 'proj4', 'rhino3dm/rhino3dm.module.js'] },
   preview: { port: 3010 },
   build: {
     sourcemap: false,
