@@ -198,7 +198,7 @@ export const taoKhungNhin = (khung: HTMLElement, cao: (x: number, z: number) => 
     khung.addEventListener('wheel', (e) => {
       if (kich || e.ctrlKey || e.metaKey) return;
       e.stopPropagation();
-      tc.nhac?.('Giữ Ctrl (⌘ trên Mac) khi cuộn, hoặc bấm vào bản đồ trước, để phóng to / thu nhỏ.');
+      tc.nhac?.('Ctrl + cuộn để phóng bản đồ');
     }, { capture: true });
     let cham: { x: number; y: number; t: number } | null = null;
     khung.addEventListener('pointerdown', (e) => {
@@ -211,7 +211,7 @@ export const taoKhungNhin = (khung: HTMLElement, cao: (x: number, z: number) => 
       if (e.pointerType === 'mouse' || kich || !cham) return;
       const go = Math.hypot(e.clientX - cham.x, e.clientY - cham.y) < 12 && performance.now() - cham.t < 500;
       cham = null;
-      if (go) datKichHoat(true); else tc.nhac?.('Chạm một lần vào bản đồ để bật điều khiển (một ngón dời, hai ngón phóng / xoay).');
+      if (go) datKichHoat(true); else tc.nhac?.('Chạm để điều khiển bản đồ');
     }, { capture: true });
     khung.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' && !kich) e.stopPropagation(); }, { capture: true });
     khung.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') datKichHoat(false); });

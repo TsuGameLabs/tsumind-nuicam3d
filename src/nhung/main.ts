@@ -5,6 +5,9 @@
  *
  * Nhận lệnh `postMessage` (giao thức v1, `src/loi/nhung.ts`) CHỈ từ nguồn trong `NGUON_NHUNG`, trả sự kiện về đúng nguồn đó.
  * Số liệu bên nhúng gửi (tô màu) chỉ để vẽ - không lưu, không gửi đi đâu.
+ *
+ * Khung SẠCH (kế hoạch N1, người dùng chốt 21/10/2026): không dải "ranh TẠM", không dòng ghi nguồn, màn tải chỉ vòng xoay. Trạng thái
+ * ranh vẫn gửi qua `sanSang.trangThaiRanh` để bên nhúng tự quyết hiện hay không.
  */
 import { taoKhungNhin } from '../ban-do/khung-nhin';
 import { taoLopAp } from '../ban-do/lop-ap';
@@ -131,7 +134,7 @@ const khoiDong = async () => {
     else if (l === 'che-do') datCheDo(kn.cheDo() === '2d' ? '3d' : '2d');
     else if (l === 'bac') kn.veBac();
     else if (l === 'toan-xa') xemToanXa();
-    else if (l === 'toan-man') { if (document.fullscreenElement) void document.exitFullscreen(); else void khung.requestFullscreen?.().catch(() => nhac('Trang chủ chưa cho phép toàn màn hình (thuộc tính allow="fullscreen" của iframe).')); }
+    else if (l === 'toan-man') { if (document.fullscreenElement) void document.exitFullscreen(); else void khung.requestFullscreen?.().catch(() => nhac('Trang chủ chưa cho phép toàn màn hình.')); }
   });
   khung.addEventListener('keydown', (e) => {
     const k = e.key;
@@ -156,9 +159,6 @@ const khoiDong = async () => {
     so.append(a, b);
     chuGiai.append(thanh, so); chuGiai.hidden = false;
   };
-
-  // ---- Dấu TẠM (người dùng chốt 20/10: hiện ranh TẠM kèm dấu "chưa duyệt").
-  $('dau-tam').hidden = ban.trangThai === 'DA_DUYET';
 
   // ---- Lệnh từ bên nhúng.
   const traLoi = (nguon: string, id: number | undefined, ok: boolean, them: { duLieu?: string; loi?: string } = {}) => { if (id !== undefined) window.parent.postMessage(phongBi({ su: 'traLoi', id, ok, ...them }), nguon); };
@@ -234,7 +234,6 @@ const khoiDong = async () => {
       if (r.bam !== bamRanh) {
         bamRanh = r.bam; ban = r.ban; tk = thongKe(ban);
         lop.datBan(ban); nhan.datBan(ban); nhan.datChon(chon);
-        $('dau-tam').hidden = ban.trangThai === 'DA_DUYET';
         gui(sanSang());
       }
       const g = await nenDl.kiemTheGioi();
@@ -254,6 +253,6 @@ const khoiDong = async () => {
 };
 
 khoiDong().catch(() => {
-  $('tai').textContent = 'Không tải được bản đồ. Tải lại trang để thử lại.';
+  $('tai').textContent = 'Không tải được bản đồ.';
   gui({ su: 'loi', ma: 'khoi-dong', chu: 'Không tải được bản đồ.' });
 });
