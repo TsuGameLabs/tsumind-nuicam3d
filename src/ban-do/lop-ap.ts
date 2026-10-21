@@ -125,10 +125,11 @@ export const taoLopAp = (d: DiaHinh, anhVt: THREE.Texture | null, nen0: NenPhu, 
 
   // ---- Hình học: viền bám địa hình + rèm. Cạnh chung dựng một lần (khóa = hai đầu làm tròn 0,1 m, không phân biệt chiều).
   const nhom = new THREE.Group(); nhom.name = 'lop-ap';
-  const vlVien = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+  // T1 (22/10/2026, người dùng): viền ẤP đỏ mờ NÉT ĐỨT (trắng khó thấy trên nền sáng); ranh XÃ đỏ ĐẶC, đậm - phân biệt hai cấp.
+  const vlVien = new THREE.LineDashedMaterial({ color: 0xdc2626, transparent: true, opacity: 0.6, dashSize: 25, gapSize: 15 });
   const vlChon = new THREE.LineBasicMaterial({ color: 0xfacc15 });
   const vlRe = new THREE.LineBasicMaterial({ color: 0xfde68a });
-  const vlXa = new THREE.LineDashedMaterial({ color: 0xef4444, dashSize: 40, gapSize: 24 });
+  const vlXa = new THREE.LineBasicMaterial({ color: 0xdc2626 });
   const vlRem = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   let vienRe: THREE.LineSegments | null = null;
   // Ranh xã: nét đứt đỏ bám địa hình (dựng lại khi địa hình đổi - `datNen`).
@@ -139,7 +140,7 @@ export const taoLopAp = (d: DiaHinh, anhVt: THREE.Texture | null, nen0: NenPhu, 
     const v = nen.ranhXa;
     const doan = chiaNhoSom(v.map((p, i) => [p, v[(i + 1) % v.length]] as [Diem, Diem]), 3);
     const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(doan, 3));
-    vienXa = new THREE.LineSegments(h, vlXa); vienXa.computeLineDistances(); vienXa.renderOrder = 3; vienXa.visible = hien.ranhXa; nhom.add(vienXa);
+    vienXa = new THREE.LineSegments(h, vlXa); vienXa.renderOrder = 4; vienXa.visible = hien.ranhXa; nhom.add(vienXa);
   };
   dungXa();
   let vien: THREE.LineSegments | null = null; let rem: THREE.Mesh | null = null; let vienChon: THREE.LineSegments | null = null; let remChon: THREE.Mesh | null = null;
@@ -191,8 +192,8 @@ export const taoLopAp = (d: DiaHinh, anhVt: THREE.Texture | null, nen0: NenPhu, 
     if (!ban) return;
     const doan = chiaNho(canhCua(null), 1.5);
     const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(doan, 3));
-    vien = new THREE.LineSegments(h, vlVien); vien.renderOrder = 3; nhom.add(vien);
-    rem = dungRem(doan, new THREE.Color('#ffffff'), DO_CAO_REM * 0.5, 0.32); nhom.add(rem);
+    vien = new THREE.LineSegments(h, vlVien); vien.computeLineDistances(); vien.renderOrder = 3; nhom.add(vien);
+    rem = dungRem(doan, new THREE.Color('#dc2626'), DO_CAO_REM * 0.5, 0.22); nhom.add(rem);
     dungChon();
   };
   const dungChon = () => {

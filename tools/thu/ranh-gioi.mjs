@@ -32,6 +32,8 @@ await chay({
       let a = null;
       for (let i = 0; i < 60; i += 1) {
         await p.waitForTimeout(700);
+        // Một khung có thể lâu hơn 1,4 giây trên máy không card - đợi chắc chắn đã qua hai khung, kẻo "đứng yên" giả (22/10/2026).
+        await p.evaluate(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); }));
         const m = await p.evaluate(([x, z]) => window.__rg.manHinh(x, z), dinh);
         if (a && Math.hypot(m.x - a.x, m.y - a.y) < 0.5) break;
         a = m;

@@ -45,6 +45,13 @@ export interface BanDoCheDo {
   xoay: (doXoay: number, tucThi?: boolean) => void;
   /** Hướng hiện tại (độ): `xoay` như bearing của MapLibre (0 = Bắc lên trên), `nghieng` (0 = nhìn thẳng xuống) - cho la bàn. */
   layHuong: () => { xoay: number; nghieng: number };
+  /** Phím mũi tên GIỮ = trôi mượt (T1, chỉ 3D; 2D dùng hoạt ảnh của MapLibre). `xuong` = keydown. Trả true nếu đã nhận. */
+  phim?: (e: KeyboardEvent, xuong: boolean) => boolean;
+  /**
+   * Nút xoay (T1): nếu khung chưa chứa trọn đường tròn ngoại tiếp ranh xã thì bay mượt về tâm xã, thu nhỏ cho đường tròn lọt khung, xoay
+   * thêm `doXoay` độ trong lúc bay - xoay góc nào ranh xã cũng không mất góc; đã chứa trọn thì chỉ xoay.
+   */
+  xoayTronXa: (doXoay: number) => void;
   /** Nghiêng thêm `doNghieng` độ (chỉ 3D) - phím Shift + lên / xuống. */
   nghieng: (doNghieng: number) => void;
   layTamNhin: () => TamNhin;

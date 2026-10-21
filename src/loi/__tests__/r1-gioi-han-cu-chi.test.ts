@@ -40,7 +40,8 @@ describe('R1 - giới hạn khung nhìn 3D', () => {
   it('nghiengToiDa: gần thì nghiêng tự do, xa dần thì bớt nghiêng, tới xaToiDa thì nhìn thẳng xuống', () => {
     const tran = Math.PI * 0.47;
     const xa = xaToiDa(HOP, TS, 0);
-    expect(nghiengToiDa(HOP, TS, 300, 0, tran)).toBe(tran);
+    // T1 (bỏ sương): ở gần vẫn nghiêng nhiều (> 60 độ) nhưng chân trời chỉ được lộ ở dải trên cùng.
+    expect(nghiengToiDa(HOP, TS, 300, 0, tran)).toBeGreaterThan(1.05);
     const g1 = nghiengToiDa(HOP, TS, xa * 0.4, 0, tran); const g2 = nghiengToiDa(HOP, TS, xa * 0.7, 0, tran);
     expect(g1).toBeGreaterThan(g2); expect(g2).toBeGreaterThan(0);
     expect(nghiengToiDa(HOP, TS, xa * 1.01, 0, tran)).toBe(0);

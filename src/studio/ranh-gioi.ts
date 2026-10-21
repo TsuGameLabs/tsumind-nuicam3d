@@ -252,6 +252,7 @@ const khoiDong = async () => {
   const quyenSua = () => { if (quyen.coMay && !quyen.sua) { nhac('Vai trò của bạn chỉ xem được.'); return false; } return true; };
 
   // ---- Phím.
+  addEventListener('keyup', (e) => kn.nhanPhim(e, false));
   addEventListener('keydown', (e) => {
     if ((e.target as HTMLElement).closest('input, textarea, select, dialog')) return;
     const k = e.key.toLowerCase();
@@ -266,7 +267,7 @@ const khoiDong = async () => {
     else if ((k === 'delete' || k === 'backspace') && cc === 'dinh') xoaDinhChon();
     else if (k === 'd') doiCheDo(); else if (k === 'n') kn.veBac(); else if (k === 'home') xemToanXa();
     else if (k === '+' || k === '=') kn.phong(0.8); else if (k === '-') kn.phong(1.25);
-    else if (k === 'arrowleft') kn.dich(-1, 0); else if (k === 'arrowright') kn.dich(1, 0); else if (k === 'arrowup') kn.dich(0, 1); else if (k === 'arrowdown') kn.dich(0, -1);
+    else if (k.startsWith('arrow')) kn.nhanPhim(e, true); // T1: giữ = trôi mượt
     else return;
     e.preventDefault();
   });

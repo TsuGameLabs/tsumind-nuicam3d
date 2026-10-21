@@ -194,8 +194,30 @@ const khoiDong = async () => {
     else if (l === 'thu-nho') hienTai().phong(false);
     else if (l === 'che-do') void datCheDo(cd === '2d' ? '3d' : '2d');
     else if (l === 'toan-xa') hienTai().xemToanXa();
-    else if (l === 'toan-man') { if (document.fullscreenElement) void document.exitFullscreen(); else void khung.requestFullscreen?.().catch(() => nhac('Trang chủ chưa cho phép toàn màn hình.')); }
+    else if (l === 'toan-man') {
+      const tl = document as Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => void };
+      const k = khung as HTMLElement & { webkitRequestFullscreen?: () => void };
+      if (document.fullscreenElement || tl.webkitFullscreenElement) { if (document.exitFullscreen) void document.exitFullscreen().catch(() => undefined); else tl.webkitExitFullscreen?.(); }
+      else if (k.requestFullscreen) void k.requestFullscreen().catch(() => nhac('Trang chủ chưa cho phép toàn màn hình.'));
+      else if (k.webkitRequestFullscreen) k.webkitRequestFullscreen();
+      else nhac('Trình duyệt không hỗ trợ toàn màn hình.');
+    }
   });
+  // ---- Nút toàn màn hình (T1): đổi TÊN + BIỂU TƯỢNG theo trạng thái thật (kể cả thoát bằng Esc / cử chỉ hệ thống).
+  const nutToanMan = $<HTMLButtonElement>('nut-toan-man');
+  const HINH_VAO = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  const HINH_RA = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+  const capNhatToanMan = () => {
+    const dang = Boolean(document.fullscreenElement ?? (document as Document & { webkitFullscreenElement?: Element | null }).webkitFullscreenElement);
+    const ten = dang ? 'Thu nhỏ màn hình' : 'Toàn màn hình';
+    nutToanMan.innerHTML = dang ? HINH_RA : HINH_VAO;
+    nutToanMan.title = ten; nutToanMan.setAttribute('aria-label', ten); nutToanMan.setAttribute('aria-pressed', String(dang));
+    khung.dataset.toanMan = dang ? '1' : '0';
+  };
+  document.addEventListener('fullscreenchange', capNhatToanMan);
+  document.addEventListener('webkitfullscreenchange', capNhatToanMan);
+  capNhatToanMan();
+
   // ---- La bàn + nút xoay (R1).
   const nhomLaBan = $<HTMLDivElement>('la-ban-nhom');
   nhomLaBan.hidden = !ch.nut;
@@ -245,7 +267,7 @@ const khoiDong = async () => {
     if (k === 'ArrowLeft') b.xoay(-15); else if (k === 'ArrowRight') b.xoay(15); else if (k === 'ArrowUp') b.nghieng(5); else if (k === 'ArrowDown') b.nghieng(-5); else return;
     e.preventDefault(); e.stopPropagation();
   });
-  // Nút xoay: bấm = 15 độ; giữ quá 350 ms = xoay liên tục 60 độ / giây tới khi nhả.
+  // Nút xoay: bấm = 15 độ (T1: kèm tự thu về toàn xã); giữ quá 600 ms = xoay liên tục 60 độ / giây tới khi nhả.
   for (const nut of Array.from(nhomLaBan.querySelectorAll<HTMLButtonElement>('.nut-xoay'))) {
     const buocDo = Number(nut.dataset.xoay);
     let giu = 0; let hen = 0; let tTruoc = 0;
@@ -256,16 +278,21 @@ const khoiDong = async () => {
     nut.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       if (e.button !== 0) return;
-      hienTai().xoay(buocDo);
+      // T1: bấm nút xoay -> tự thu về toàn xã (nếu chưa trọn trong khung) rồi xoay: ranh xã không mất góc ở mọi góc xoay.
+      hienTai().xoayTronXa(buocDo);
       dung();
-      hen = window.setTimeout(() => { tTruoc = performance.now(); giu = requestAnimationFrame(lien); }, 350);
+      // 600 ms: để hoạt ảnh thu về toàn xã (T1) chạy xong trước khi xoay liên tục.
+      hen = window.setTimeout(() => { tTruoc = performance.now(); giu = requestAnimationFrame(lien); }, 600);
     });
     for (const s of ['pointerup', 'pointerleave', 'pointercancel'] as const) nut.addEventListener(s, dung);
-    nut.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail === 0) hienTai().xoay(buocDo); });
+    nut.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail === 0) hienTai().xoayTronXa(buocDo); });
   }
 
+  // T1: 3D - mũi tên giữ = trôi mượt (Shift: xoay / nghiêng); nhả là hãm mềm.
+  khung.addEventListener('keyup', (e) => { if (hienTai().phim?.(e, false)) e.preventDefault(); });
   khung.addEventListener('keydown', (e) => {
     const k = e.key; const b = hienTai();
+    if (b.phim?.(e, true)) { e.preventDefault(); return; }
     // Shift + mũi tên: xoay (trái / phải) và nghiêng (lên / xuống, 3D) - cùng phím với MapLibre / Google Maps.
     if (e.shiftKey && k === 'ArrowLeft') b.xoay(-15); else if (e.shiftKey && k === 'ArrowRight') b.xoay(15); else if (e.shiftKey && k === 'ArrowUp') b.nghieng(5); else if (e.shiftKey && k === 'ArrowDown') b.nghieng(-5);
     else if (k === 'ArrowLeft') b.dich(-1, 0); else if (k === 'ArrowRight') b.dich(1, 0); else if (k === 'ArrowUp') b.dich(0, 1); else if (k === 'ArrowDown') b.dich(0, -1);

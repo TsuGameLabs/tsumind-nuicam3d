@@ -23,7 +23,8 @@ import { taoKhungNhin } from '../ban-do/khung-nhin';
 import { taoLopAp } from '../ban-do/lop-ap';
 import { dungCanhNen, napNen, taoBoChiDat, taoNhanAp, thayDiaHinh } from '../ban-do/nen';
 import { khoangCachSangZoom, zoomSangKhoangCach } from '../loi/nhung';
-import { XA_SUONG, type Hop } from '../loi/gioi-han-nhin';
+import type { Hop } from '../loi/gioi-han-nhin';
+import { kcChuaTron, tronBao } from '../loi/tron-xa';
 import { doanMuc, taoBoTuDong, THAM_SO } from '../loi/chat-luong';
 import type { TheGioiTinh } from '../ban-do/the-gioi-tinh';
 import type { NhanLanCan, VanhDai } from '../ban-do/vanh-dai';
@@ -44,7 +45,7 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
   let caoVanh: ((x: number, z: number) => number) | null = null;
   const caoTong = (x: number, z: number) => (caoVanh && (x < hopLoi.x0 || x > hopLoi.x1 || z < hopLoi.z0 || z > hopLoi.z1) ? caoVanh(x, z) : cao(x, z));
   const kn = taoKhungNhin(khung, caoTong, tam, { cuChi: o.cuChi, nhac: o.nhac, doiKichHoat: o.doiKichHoat, gioiHan: hopDat });
-  if (import.meta.env.DEV) Object.assign(window, { __kn3: kn, __tinh3: () => tinh, __lopAp3: () => lop, __chiDat3: (x: number, y: number) => chiDat(x, y) }); // bài thử / gỡ lỗi trên máy dev
+  if (import.meta.env.DEV) Object.assign(window, { __kn3: kn, __tinh3: () => tinh, __lopAp3: () => lop, __chiDat3: (x: number, y: number) => chiDat(x, y), __caoTong3: caoTong, __ranhXaCanh: () => nenDl.goc.ranh?.vong[0] ?? [] }); // bài thử / gỡ lỗi trên máy dev
   const nav = navigator as Navigator & { deviceMemory?: number };
   const tuDong = taoBoTuDong(doanMuc({ soLoi: nav.hardwareConcurrency, boNhoGb: nav.deviceMemory, camUng: matchMedia('(pointer: coarse)').matches }));
   const apMuc = () => {
@@ -62,9 +63,9 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
   let datDongBang = () => {};
   // ---- Sương + trời (R1): sương đặc dần theo độ sâu nhìn, màu = chân trời của vòm trời; quanh hộp địa hình là dải "đồng bằng xa"
   // cùng màu sương (khoét đúng hộp - không chồng lưới đất, không nhấp nháy độ sâu).
+  // T1 (22/10/2026, người dùng): BỎ sương mù - địa hình lõi + vành luôn nét; chân trời là màu nhạt của vòm trời.
   const MAU_SUONG = new THREE.Color('#c9dbe8');
-  const suong = new THREE.Fog(MAU_SUONG, 1e5, 2e5);
-  canh.fog = suong;
+  canh.fog = null;
   // Vòm trời bám camera (không phải nền theo màn hình): màu theo ĐỘ CAO của hướng nhìn - dưới / ngang chân trời là màu sương, lên cao
   // xanh dần -> chân trời luôn liền với sương dù nghiêng thế nào. Vẽ trước tiên, không ghi độ sâu.
   canh.background = MAU_SUONG;
@@ -84,7 +85,8 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
   })();
   {
     const L = 120000; const y = d.caoMin - 2;
-    const vl = new THREE.MeshBasicMaterial({ color: MAU_SUONG, fog: true });
+    // Đồng bằng xa ngoài vành: màu đất xa (xanh xám nhạt của đồng lúa nhìn từ xa), chỉ lộ ở dải trên cùng khung (giới hạn R1 / T1).
+    const vl = new THREE.MeshBasicMaterial({ color: new THREE.Color('#8fa286'), fog: false });
     const dai = (x0: number, z0: number, x1: number, z1: number) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), vl);
       m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.name = 'dong-bang-xa';
@@ -211,7 +213,6 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
     }
     mTruoc.copy(kn.may.matrixWorld); tVe = t;
     const kc = kn.may.position.distanceTo(kn.dk.target);
-    suong.near = kc * 1.3; suong.far = kc * XA_SUONG;
     vom.position.copy(kn.may.position);
     tinh?.capNhat(kn.may.position, kn.dk.target, kc, t / 1000);
     kn.ve.render(canh, kn.may);
@@ -232,6 +233,8 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
   o.khungChinh.dataset.theGioi = nenDl.theGioi.bam ?? '';
 
   const tamHuong = new THREE.Vector3(); // la bàn đọc mỗi khung - không cấp phát
+  const diemTam = new THREE.Vector3();
+  const tronXa = tronBao(nenDl.goc.ranh?.vong[0] ?? []);
   const caoPx = () => Math.max(1, kn.ve.domElement.clientHeight || khung.clientHeight);
   return {
     datBan: (b) => {
@@ -254,6 +257,25 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
     veBac: () => kn.veBac(),
     // Dương = theo chiều kim đồng hồ trên màn hình (như bearing của 2D).
     xoay: (doXoay) => kn.xoay((-doXoay * Math.PI) / 180),
+    phim: (e, xuong) => kn.nhanPhim(e, xuong),
+    xoayTronXa: (doXoay) => {
+      const rad = (-doXoay * Math.PI) / 180;
+      const t = tronXa;
+      if (!t) { kn.xoay(rad); return; }
+      // Đường tròn đã trong khung? (16 điểm trên mặt đất, chiếu lên màn - lề 6%)
+      kn.may.updateMatrixWorld();
+      let trong = true;
+      for (let i = 0; i < 16 && trong; i += 1) {
+        const g = (i / 16) * Math.PI * 2; const x = t.x + Math.cos(g) * t.r; const z = t.z + Math.sin(g) * t.r;
+        diemTam.set(x, caoTong(x, z), z).project(kn.may);
+        trong = diemTam.z < 1 && Math.abs(diemTam.x) <= 0.94 && Math.abs(diemTam.y) <= 0.94;
+      }
+      if (trong) { kn.xoay(rad); return; }
+      const ts = { fovDoc: THREE.MathUtils.degToRad(kn.may.fov), tiLe: kn.may.aspect };
+      const kc = kcChuaTron(t.r, ts, 0.02);
+      kn.moRongXa(kc);
+      kn.bayToi(t.x, t.z, kc, 0.02, rad);
+    },
     layHuong: () => {
       const o = tamHuong.subVectors(kn.may.position, kn.dk.target);
       return { xoay: (-Math.atan2(o.x, o.z) * 180) / Math.PI, nghieng: (Math.acos(Math.min(1, o.y / Math.max(1e-6, o.length()))) * 180) / Math.PI };
