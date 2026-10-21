@@ -29,7 +29,11 @@ const MAU_VUNG: Record<string, [string, number]> = {
   'hang-rao': ['#8d6e63', 0.2], 'khu-cam': ['#ef4444', 0.25], 'mat-nuoc': ['#3b82c4', 0.85],
 };
 const NUOC = new Set(['song', 'muong', 'ranh']);
-export interface HienLop { ranhAp: boolean; ranhXa: boolean; duong: boolean; nha: boolean }
+/**
+ * `vienAp` = viền ranh giới giữa các ấp (đường + rèm 3D), `nenAp` = màu nền từng ấp vẽ vào ảnh (kế hoạch P1.2, 21/10/2026). `ranhAp`
+ * (cũ) = cả hai. Viền ấp đang CHỌN / đang RÊ luôn hiện (là phản hồi thao tác, không phải lớp).
+ */
+export interface HienLop { ranhAp: boolean; vienAp: boolean; nenAp: boolean; ranhXa: boolean; duong: boolean; nha: boolean }
 
 export interface LopAp {
   /** Ảnh nền đã ghép - gán cho địa hình (`dungDiaHinh(d, lop.anh)`). */
@@ -65,7 +69,7 @@ export const taoLopAp = (d: DiaHinh, anhVt: THREE.Texture | null, nen0: NenPhu, 
   let ban: BanRanhAp | null = null;
   let mauSoLieu: Partial<Record<MaAp, string>> | null = null;
   let chon: MaAp | null = null; let re: MaAp | null = null;
-  const hien: HienLop = { ranhAp: true, ranhXa: true, duong: true, nha: false };
+  const hien: HienLop = { ranhAp: true, vienAp: true, nenAp: true, ranhXa: true, duong: true, nha: false };
   let tong: 'sang' | 'xam' = 'sang';
   let cheDo: '2d' | '3d' = '3d';
 
@@ -103,7 +107,7 @@ export const taoLopAp = (d: DiaHinh, anhVt: THREE.Texture | null, nen0: NenPhu, 
       g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,0.75)';
       for (const r of nen.duong) { if (r.diem.length < 2) continue; g.lineWidth = Math.max(1, r.rong * k); g.beginPath(); g.moveTo(sx(r.diem[0][0]), sz(r.diem[0][1])); for (let i = 1; i < r.diem.length; i += 1) g.lineTo(sx(r.diem[i][0]), sz(r.diem[i][1])); g.stroke(); }
     }
-    if (ban && hien.ranhAp) {
+    if (ban && hien.nenAp) {
       for (const a of ban.ap) {
         const so = mauSoLieu?.[a.ma];
         const mau = so ?? (mauSoLieu ? '#cbd5e1' : thongTinAp(a.ma).mau);
@@ -204,12 +208,13 @@ export const taoLopAp = (d: DiaHinh, anhVt: THREE.Texture | null, nen0: NenPhu, 
     huy(vienRe); vienRe = null;
     if (!ban || !re || re === chon) return;
     const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(chiaNho(canhCua(re), 2), 3));
-    vienRe = new THREE.LineSegments(h, vlRe); vienRe.renderOrder = 4; vienRe.visible = hien.ranhAp; nhom.add(vienRe);
+    vienRe = new THREE.LineSegments(h, vlRe); vienRe.renderOrder = 4; nhom.add(vienRe);
   };
   const apHien = () => {
     if (vienXa) vienXa.visible = hien.ranhXa;
-    for (const o of [vien, vienChon, vienRe]) if (o) o.visible = hien.ranhAp;
-    for (const o of [rem, remChon]) if (o) o.visible = hien.ranhAp && cheDo === '3d';
+    if (vien) vien.visible = hien.vienAp;
+    if (rem) rem.visible = hien.vienAp && cheDo === '3d';
+    if (remChon) remChon.visible = cheDo === '3d';
   };
 
   veLai();
@@ -219,7 +224,12 @@ export const taoLopAp = (d: DiaHinh, anhVt: THREE.Texture | null, nen0: NenPhu, 
     datMau: (m) => { mauSoLieu = m && Object.keys(m).length ? m : null; veLai(); dungChon(); },
     datChon: (ma) => { if (ma === chon) return; chon = ma; veLai(); dungChon(); dungRe(); },
     datRe: (ma) => { if (ma === re) return; re = ma; veLai(); dungRe(); },
-    datHien: (h) => { Object.assign(hien, h); veLai(); apHien(); },
+    datHien: (h) => {
+      const { ranhAp, ...r } = h;
+      if (ranhAp !== undefined) { r.vienAp ??= ranhAp; r.nenAp ??= ranhAp; }
+      Object.assign(hien, r); hien.ranhAp = hien.vienAp || hien.nenAp;
+      veLai(); apHien();
+    },
     datCheDo: (cd) => { cheDo = cd; apHien(); },
     datTong: (t) => { tong = t; veLai(); },
     datNen: (n) => { nen = n; dungXa(); dungHinh(); dungRe(); veLai(); },

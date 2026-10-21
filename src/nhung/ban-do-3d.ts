@@ -6,6 +6,10 @@
  * Kế hoạch N3: + LỚP THẾ GIỚI TĨNH (`src/ban-do/the-gioi-tinh.ts` - nhà, công trình, cây do biên tập viên đặt / sửa ở studio), nạp SAU
  * khi địa hình đã hiện (không chặn `sanSang`), theo cờ lớp `nha`; gói thế giới đổi thì dựng lại. Máy yếu: tự hạ tỉ lệ điểm ảnh (bộ
  * "Tự động" của trò chơi), xuống mức Thấp thì ẩn lớp rải + vùng (hàng nghìn bản thể).
+ *
+ * Kế hoạch P1.1 (21/10/2026, người dùng chốt): bấm vùng ấp / nhãn ấp ở 3D KHÔNG gửi `chonAp` (trang chủ không mở "HỒ SƠ ẤP"); rê chuột
+ * vẫn tô viền + ô tên ấp. Bấm nhãn ấp = bay tới ấp. Lệnh `chonAp` từ trang chủ vẫn tô viền vàng (v1). Bấm trong 3D dành cho công trình /
+ * trụ sở / địa danh (P3).
  */
 import { taoKhungNhin } from '../ban-do/khung-nhin';
 import { taoLopAp } from '../ban-do/lop-ap';
@@ -24,8 +28,8 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
   let ban: BanRanhAp = o.ban;
   let bao = hopBao(ban.ap.flatMap((a) => a.hinh));
   let tam = { x: (bao[0] + bao[2]) / 2, z: (bao[1] + bao[3]) / 2 };
-  const kn = taoKhungNhin(khung, cao, tam, { hopTac: o.hopTac, nhac: o.nhac, doiKichHoat: o.doiKichHoat });
-  if (import.meta.env.DEV) Object.assign(window, { __kn3: kn, __tinh3: () => tinh }); // bài thử / gỡ lỗi trên máy dev
+  const kn = taoKhungNhin(khung, cao, tam, { cuChi: o.cuChi, nhac: o.nhac, doiKichHoat: o.doiKichHoat });
+  if (import.meta.env.DEV) Object.assign(window, { __kn3: kn, __tinh3: () => tinh, __lopAp3: () => lop }); // bài thử / gỡ lỗi trên máy dev
   const nav = navigator as Navigator & { deviceMemory?: number };
   const tuDong = taoBoTuDong(doanMuc({ soLoi: nav.hardwareConcurrency, boNhoGb: nav.deviceMemory, camUng: matchMedia('(pointer: coarse)').matches }));
   const apMuc = () => {
@@ -40,18 +44,23 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
   let diaHinh = diaHinh0;
   canh.add(lop.nhom);
   lop.datBan(ban);
-  lop.datHien({ ranhAp: o.lop['ranh-ap'], ranhXa: o.lop['ranh-xa'], duong: o.lop.duong, nha: o.lop.nha });
+  lop.datHien({ vienAp: o.lop['vien-ap'], nenAp: o.lop['nen-ap'], ranhXa: o.lop['ranh-xa'], duong: o.lop.duong, nha: o.lop.nha });
   kn.datCheDo('3d'); lop.datCheDo('3d');
 
   const lopNhan = document.createElement('div');
   lopNhan.className = 'lop-nhan';
   khung.append(lopNhan);
   let chon: MaAp | null = null;
-  const nhan = taoNhanAp(lopNhan, kn.may, kn.ve.domElement, cao, (ma) => o.chonAp(ma));
+  const nhan = taoNhanAp(lopNhan, kn.may, kn.ve.domElement, cao, (ma) => xemAp(ma));
   nhan.datBan(ban);
   nhan.datHien(o.lop['nhan-ap']);
 
   const xemToanXa = () => kn.bayToi(tam.x, tam.z, Math.hypot(bao[2] - bao[0], bao[3] - bao[1]) * 0.85);
+  function xemAp(ma: MaAp) {
+    const a = ban.ap.find((x) => x.ma === ma); if (!a) return;
+    const [x0, z0, x1, z1] = hopBao(a.hinh); const [x, z] = diemNhan(a.hinh);
+    kn.bayToi(x, z, Math.max(1500, Math.hypot(x1 - x0, z1 - z0) * 1.3));
+  }
 
   // ---- Rê / bấm.
   const chiDat = taoBoChiDat(kn.may, kn.ve.domElement, cao);
@@ -64,20 +73,11 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
       const ma = p ? apTai(ban, p.x, p.z) : null;
       lop.datRe(ma);
       kn.ve.domElement.style.cursor = ma ? 'pointer' : '';
-      o.reAp(ma, e.clientX, e.clientY);
+      o.reAp(ma, e.clientX, e.clientY, true);
     });
   });
   kn.ve.domElement.addEventListener('pointerleave', () => { lop.datRe(null); o.reAp(null, 0, 0); });
-  // Bấm (không kéo) = chọn ấp.
-  let xuong: { x: number; y: number } | null = null;
-  kn.ve.domElement.addEventListener('pointerdown', (e) => { xuong = { x: e.clientX, y: e.clientY }; });
-  kn.ve.domElement.addEventListener('pointerup', (e) => {
-    if (!xuong || Math.hypot(e.clientX - xuong.x, e.clientY - xuong.y) > 5 || e.button !== 0) return;
-    xuong = null;
-    if (!kn.kichHoat()) return;
-    const p = chiDat(e.clientX, e.clientY);
-    o.chonAp(p ? apTai(ban, p.x, p.z) : null);
-  });
+  // Bấm vùng ấp: KHÔNG chọn ấp (P1.1) - không có trình nghe pointerup ở đây; P3 thêm bấm công trình / địa danh.
 
   // ---- Lớp thế giới tĩnh (N3).
   let tinh: TheGioiTinh | null = null;
@@ -133,15 +133,11 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
     datMau: (m) => lop.datMau(m),
     datPhu: (f) => nhan.datPhu(f),
     datHien: (h) => {
-      lop.datHien({ ...(h['ranh-ap'] !== undefined && { ranhAp: h['ranh-ap'] }), ...(h['ranh-xa'] !== undefined && { ranhXa: h['ranh-xa'] }), ...(h.duong !== undefined && { duong: h.duong }), ...(h.nha !== undefined && { nha: h.nha }) });
+      lop.datHien({ ...(h['vien-ap'] !== undefined && { vienAp: h['vien-ap'] }), ...(h['nen-ap'] !== undefined && { nenAp: h['nen-ap'] }), ...(h['ranh-ap'] !== undefined && h['vien-ap'] === undefined && h['nen-ap'] === undefined && { ranhAp: h['ranh-ap'] }), ...(h['ranh-xa'] !== undefined && { ranhXa: h['ranh-xa'] }), ...(h.duong !== undefined && { duong: h.duong }), ...(h.nha !== undefined && { nha: h.nha }) });
       if (h['nhan-ap'] !== undefined) nhan.datHien(h['nhan-ap']);
       if (h.nha !== undefined) { hienNha = h.nha; if (tinh) tinh.nhom.visible = hienNha; }
     },
-    xemAp: (ma) => {
-      const a = ban.ap.find((x) => x.ma === ma); if (!a) return;
-      const [x0, z0, x1, z1] = hopBao(a.hinh); const [x, z] = diemNhan(a.hinh);
-      kn.bayToi(x, z, Math.max(1500, Math.hypot(x1 - x0, z1 - z0) * 1.3));
-    },
+    xemAp,
     xemToanXa,
     phong: (vao) => kn.phong(vao ? 0.7 : 1.4),
     dich: (phai, toi) => kn.dich(phai, toi),

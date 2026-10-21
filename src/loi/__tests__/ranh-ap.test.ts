@@ -6,7 +6,7 @@ import {
   sangGeoJson, themDinh, thongKe, trongHinh, tuCat, xoaDinh, type BanRanhAp, type Diem,
 } from '../ranh-ap';
 import { PROJ4_VN2000_AN_GIANG, sangVn2000AnGiang } from '../vn2000';
-import { docCauHinhUrl, docLenh, khoangCachSangZoom, metMoiDiemAnhMercator, ngatTuNhien, zoomSangKhoangCach, noiSuyMau, toMauTheoAp, vietCauHinhUrl } from '../nhung';
+import { chuanLop, docCauHinhUrl, docLenh, docLopLuu, vietLopLuu, khoangCachSangZoom, metMoiDiemAnhMercator, ngatTuNhien, zoomSangKhoangCach, noiSuyMau, toMauTheoAp, vietCauHinhUrl } from '../nhung';
 import { sangLonLat } from '../toa-do';
 
 const banThat = docBanRanh(JSON.parse(readFileSync('public/data/ranh-ap.json', 'utf8')))!;
@@ -267,9 +267,42 @@ describe('giao thức nhúng v1', () => {
     expect(docCauHinhUrl(new URLSearchParams('')).cheDo).toBe('2d');
     expect(docCauHinhUrl(new URLSearchParams('che-do=3d')).cheDo).toBe('3d');
     expect(vietCauHinhUrl({ cheDo: '2d' })).toBe('');
-    const c = docCauHinhUrl(new URLSearchParams(vietCauHinhUrl({ cheDo: '3d', ap: 'vo-dau', nen: 'toi', nut: false, lop: { 'ranh-ap': true, 'nhan-ap': false, 'ranh-xa': true, duong: false, nha: false } })));
-    expect(c).toMatchObject({ cheDo: '3d', ap: 'vo-dau', nen: 'toi', nut: false, cuChiHopTac: true, lop: { 'ranh-ap': true, 'nhan-ap': false, 'ranh-xa': true, duong: false } });
-    expect(docCauHinhUrl(new URLSearchParams('')).lop).toMatchObject({ 'ranh-ap': true, duong: true, nha: true });
+    const c = docCauHinhUrl(new URLSearchParams(vietCauHinhUrl({ cheDo: '3d', ap: 'vo-dau', nen: 'toi', nut: false, cuChi: 'hop-tac', lop: { 'ranh-ap': true, 'vien-ap': true, 'nen-ap': true, 'nhan-ap': false, 'ranh-xa': true, duong: false, nha: false } })));
+    expect(c).toMatchObject({ cheDo: '3d', ap: 'vo-dau', nen: 'toi', nut: false, cuChi: 'hop-tac', lop: { 'ranh-ap': true, 'vien-ap': true, 'nen-ap': true, 'nhan-ap': false, 'ranh-xa': true, duong: false } });
+    expect(docCauHinhUrl(new URLSearchParams('')).lop).toMatchObject({ 'ranh-ap': true, 'vien-ap': true, 'nen-ap': true, duong: true, nha: true });
+  });
+  it('P1.0: mặc định cử chỉ nhúng (lăn không cần Ctrl); hop-tac=1 / cuon=tu-do vẫn nhận', () => {
+    expect(docCauHinhUrl(new URLSearchParams('')).cuChi).toBe('nhung');
+    expect(docCauHinhUrl(new URLSearchParams('hop-tac=1')).cuChi).toBe('hop-tac');
+    expect(docCauHinhUrl(new URLSearchParams('cuon=tu-do')).cuChi).toBe('tu-do');
+    expect(vietCauHinhUrl({ cuChi: 'nhung' })).toBe('');
+    for (const c of ['nhung', 'hop-tac', 'tu-do'] as const) expect(docCauHinhUrl(new URLSearchParams(vietCauHinhUrl({ cuChi: c }))).cuChi).toBe(c);
+  });
+  it('P1.2: viền / nền ấp tách, ranh-ap cũ = cả hai', () => {
+    expect(docCauHinhUrl(new URLSearchParams('lop=ranh-ap,nhan-ap')).lop).toMatchObject({ 'vien-ap': true, 'nen-ap': true, 'ranh-ap': true, 'nhan-ap': true, duong: false });
+    expect(docCauHinhUrl(new URLSearchParams('lop=nhan-ap')).lop).toMatchObject({ 'vien-ap': false, 'nen-ap': false, 'ranh-ap': false });
+    expect(docCauHinhUrl(new URLSearchParams('nen-ap=0')).lop).toMatchObject({ 'vien-ap': true, 'nen-ap': false, 'ranh-ap': true });
+    expect(docCauHinhUrl(new URLSearchParams('vien-ap=0&nen-ap=0')).lop['ranh-ap']).toBe(false);
+    // Đi - về: viền bật / nền tắt ghi riêng, cả hai bật ghi `ranh-ap` (khung cũ hiểu).
+    const l = { ...docCauHinhUrl(new URLSearchParams('')).lop, 'nen-ap': false };
+    expect(vietCauHinhUrl({ lop: l })).toContain('vien-ap');
+    expect(docCauHinhUrl(new URLSearchParams(vietCauHinhUrl({ lop: l }))).lop).toMatchObject({ 'vien-ap': true, 'nen-ap': false });
+    expect(vietCauHinhUrl({ lop: docCauHinhUrl(new URLSearchParams('')).lop })).toBe('?lop=ranh-ap%2Cnhan-ap%2Cranh-xa%2Cduong%2Cnha');
+    expect(chuanLop({ 'ranh-ap': false })).toEqual({ 'vien-ap': false, 'nen-ap': false });
+    expect(chuanLop({ 'ranh-ap': true, 'nen-ap': false }, {})).toEqual({ 'vien-ap': true, 'nen-ap': false, 'ranh-ap': true });
+    // Chuẩn hóa hai lần (đọc lệnh rồi áp vào trạng thái) không đổi nghĩa.
+    expect(chuanLop(chuanLop({ 'vien-ap': false }), { 'vien-ap': true, 'nen-ap': true })).toEqual({ 'vien-ap': false, 'ranh-ap': true });
+    expect(chuanLop({ 'nen-ap': false }, { 'vien-ap': false })).toEqual({ 'nen-ap': false, 'ranh-ap': false });
+    expect(chuanLop({ duong: true })).toEqual({ duong: true });
+  });
+  it('P1.2: lệnh datLop nhận lop (v1) và vienAp / nenAp; lưu lựa chọn trên máy', () => {
+    expect(docLenh({ kenh: 'ban-do-xa', v: 1, lenh: 'datLop', vienAp: false })).toEqual({ lenh: 'datLop', lop: { 'vien-ap': false } });
+    expect(docLenh({ kenh: 'ban-do-xa', v: 1, lenh: 'datLop', lop: { 'ranh-ap': true }, nenAp: false, id: 3 })).toEqual({ lenh: 'datLop', id: 3, lop: { 'vien-ap': true, 'nen-ap': false } });
+    expect(docLenh({ kenh: 'ban-do-xa', v: 1, lenh: 'datLop', lop: { 'nhan-ap': false, la: 1 } })).toEqual({ lenh: 'datLop', lop: { 'nhan-ap': false } });
+    expect(docLenh({ kenh: 'ban-do-xa', v: 1, lenh: 'datLop' })).toBeNull();
+    expect(docLenh({ kenh: 'ban-do-xa', v: 1, lenh: 'datLop', vienAp: 'co' })).toBeNull();
+    expect(docLopLuu(vietLopLuu({ 'vien-ap': false, 'nen-ap': true }))).toEqual({ 'vien-ap': false, 'nen-ap': true });
+    for (const x of [null, '', '{', 'null', '[1]', '{"vienAp":1}']) expect(docLopLuu(x)).toEqual({});
   });
 });
 
@@ -287,6 +320,9 @@ describe('SDK bên nhúng (sdk/ban-do-xa.ts) khớp lõi', async () => {
     expect(sdk.urlNhung({ cheDo: '3d', ap: 'Ấp An Lợi', lop: ['ranh-ap', 'nhan-ap'], nut: false })).toBe('https://3d.xanuicam.vn/nhung?che-do=3d&ap=an-loi&lop=ranh-ap%2Cnhan-ap&nut=0');
     // Cùng luật với khung: URL SDK dựng ra khung đọc lại đúng chế độ.
     for (const c of ['2d', '3d'] as const) expect(docCauHinhUrl(new URL(sdk.urlNhung({ cheDo: c })).searchParams).cheDo).toBe(c);
+    const k = docCauHinhUrl(new URL(sdk.urlNhung({ hopTac: true, nenAp: false })).searchParams);
+    expect(k).toMatchObject({ cuChi: 'hop-tac', lop: { 'vien-ap': true, 'nen-ap': false } });
+    expect(docCauHinhUrl(new URL(sdk.urlNhung({ cuonTuDo: true, vienAp: false })).searchParams)).toMatchObject({ cuChi: 'tu-do', lop: { 'vien-ap': false, 'nen-ap': true } });
   });
   it('tia chạm địa hình: mặt phẳng + đồi', () => {
     const ra = { x: 0, y: 0, z: 0 };
