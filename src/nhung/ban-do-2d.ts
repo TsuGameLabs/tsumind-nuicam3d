@@ -14,7 +14,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import urlWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { diemNhan, DANH_MUC_AP, sangGeoJson, type BanRanhAp, type Diem, type MaAp } from '../loi/ranh-ap';
 import { taoBoPhanLoaiLan } from '../loi/lan-chuot';
-import { sangLonLat } from '../loi/toa-do';
+import { sangCanh, sangLonLat } from '../loi/toa-do';
 import { docLanCan, doanRanh } from '../loi/vanh-dai';
 import { tronBao, zoomChuaTron } from '../loi/tron-xa';
 import { taoNhanDiaDanh } from '../ban-do/nhan-dia-danh';
@@ -314,6 +314,7 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
     xoay: (doXoay, tucThi) => (tucThi ? bd.setBearing(bd.getBearing() + doXoay) : bd.easeTo({ bearing: bd.getBearing() + doXoay, duration: 200 })),
     layHuong: () => ({ xoay: bd.getBearing(), nghieng: bd.getPitch() }),
     datDiaDanh: (ds) => { nhanDd.datDs(ds.filter((x) => !x.npc)); bd.triggerRepaint(); },
+    diemTai: (cx, cy) => { const r = bd.getCanvas().getBoundingClientRect(); const ll = bd.unproject([cx - r.left, cy - r.top]); const [x, z] = sangCanh(ll.lng, ll.lat, o.gocUtm); return { x, z }; },
     bayToiDiem: (x, z) => { bd.flyTo({ center: doi(x, z), zoom: Math.max(bd.getZoom(), 15.5), duration: 900 }); nhanDd.nhay(x, z); },
     xoayTronXa: (doXoay) => {
       const t = tronBao(ranhXa?.vong[0] ?? []);

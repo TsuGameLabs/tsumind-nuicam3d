@@ -24,6 +24,8 @@ import { MAU_LOAI, NHAN_LOAI, type LoaiPoi, type Poi } from '../loi/poi';
 import { trongXa, type RanhGioi } from '../loi/ranh-gioi';
 import { NHAN_KET_QUA, taoChiMuc, type ChiMucTim, type MucTim } from '../loi/tim-kiem-ban-do';
 import type { DiemNhanDd } from '../ban-do/nhan-dia-danh';
+import { docSuKienChoi, DUONG_CHOI, goiChoi } from '../loi/choi-nhung';
+import { sangCanh } from '../loi/toa-do';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const ch = docCauHinhUrl(new URLSearchParams(location.search));
@@ -206,6 +208,7 @@ const khoiDong = async () => {
     else if (l === 'thu-nho') hienTai().phong(false);
     else if (l === 'che-do') void datCheDo(cd === '2d' ? '3d' : '2d');
     else if (l === 'toan-xa') hienTai().xemToanXa();
+    else if (l === 'tha') datChonDiem(!dangChon);
     else if (l === 'toan-man') {
       const tl = document as Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => void };
       const k = khung as HTMLElement & { webkitRequestFullscreen?: () => void };
@@ -353,6 +356,9 @@ const khoiDong = async () => {
     const lk = $<HTMLAnchorElement>('the-dd-lien-ket');
     const url = p?.lienKet && /^https:\/\//.test(p.lienKet) ? p.lienKet : null;
     if (url) lk.href = url; lk.hidden = !url;
+    const nutTha = $<HTMLButtonElement>('the-dd-tha');
+    nutTha.hidden = ch.choi === false;
+    nutTha.onclick = () => { theDd.hidden = true; thaTai(npc ? npc.x : p!.x, npc ? npc.z : p!.z); };
     theDd.hidden = false; theDd.dataset.ma = ma;
     if (!npc) gui({ su: 'chonDiaDanh', ma, ten, loai: p!.loai });
     const x = npc ? npc.x : p!.x; const z = npc ? npc.z : p!.z;
@@ -435,6 +441,103 @@ const khoiDong = async () => {
   });
   for (const t of ['pointerdown', 'wheel', 'touchstart'] as const) $('tim').addEventListener(t, (e) => e.stopPropagation(), { passive: true });
 
+  // ==== P4: THẢ NHÂN VẬT -> chơi trong khung (iframe CON cùng nguồn `/nhung-choi` = chính trò chơi). Bấm nút: khung con khởi động SẴN
+  // (ẩn) trong lúc người dùng chọn điểm; chạm / bấm một điểm (không kéo) -> gửi điểm, phủ khung con, DỪNG vẽ bản đồ; "Về bản đồ" -> gỡ khung
+  // con (trả bộ nhớ đồ họa), bản đồ giữ nguyên khung nhìn. Màn cảm ứng: toàn màn hình + thử xoay ngang (lỗi thì thôi).
+  const nutThaBd = $<HTMLButtonElement>('nut-tha');
+  nutThaBd.hidden = ch.choi === false;
+  const bongNv = $<HTMLDivElement>('bong-nv');
+  const taiChoi = $<HTMLDivElement>('tai-choi');
+  let dangChon = false;
+  let khungChoi: HTMLIFrameElement | null = null;
+  let conSan = false;
+  let choGui: object | null = null;
+  let vaoToanMan = false;
+  const camUng = () => matchMedia('(pointer: coarse)').matches;
+  const moKhungChoi = () => {
+    if (khungChoi) return khungChoi;
+    const f = document.createElement('iframe');
+    f.className = 'khung-choi'; f.title = 'Chế độ chơi - nhân vật trên bản đồ xã Núi Cấm';
+    f.allow = 'fullscreen; gamepad; autoplay; gyroscope; accelerometer';
+    f.src = DUONG_CHOI; f.hidden = true; conSan = false;
+    khung.append(f);
+    khungChoi = f;
+    return f;
+  };
+  /** `giu` = vẫn giữ khung con đang khởi động (vừa chọn điểm); hủy chọn thì gỡ (không để trò chơi chạy ngầm). */
+  function datChonDiem(b: boolean, giu = false) {
+    if (!b && dangChon && !giu && khungChoi && khungChoi.hidden) { khungChoi.remove(); khungChoi = null; conSan = false; choGui = null; }
+    dangChon = b;
+    khung.classList.toggle('dang-chon', b);
+    nutThaBd.setAttribute('aria-pressed', String(b));
+    bongNv.hidden = true;
+    if (b) { moKhungChoi(); nhac(camUng() ? 'Chạm một điểm trên bản đồ để thả nhân vật' : 'Bấm một điểm trên bản đồ để thả nhân vật · Esc để hủy'); }
+  }
+  const guiCon = (o: object) => {
+    if (!khungChoi) return;
+    if (!conSan) { choGui = o; return; }
+    khungChoi.contentWindow?.postMessage(goiChoi(o), window.location.origin);
+  };
+  function thaTai(x: number, z: number) {
+    datChonDiem(false, true);
+    const f = moKhungChoi();
+    // Hướng nhân vật = hướng camera bản đồ đang nhìn (bearing độ -> phương vị camera rad; nhân vật quay lưng về camera).
+    const huong = (-hienTai().layHuong().xoay * Math.PI) / 180 + Math.PI;
+    guiCon({ lenh: 'vaoDiem', x, z, huong, vienAp: hienLop['vien-ap'], nenAp: hienLop['nen-ap'] });
+    taiChoi.hidden = false;
+    khung.classList.add('dang-choi');
+    f.hidden = false;
+    hienTai().hien(false);
+    if (camUng() && !document.fullscreenElement) {
+      vaoToanMan = true;
+      void khung.requestFullscreen?.().then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape')).catch(() => undefined);
+    }
+    khung.dataset.choi = '1';
+    gui({ su: 'choi', dang: true });
+  }
+  function veBanDo() {
+    if (!khungChoi) return;
+    khungChoi.remove(); khungChoi = null; conSan = false; choGui = null;
+    taiChoi.hidden = true;
+    khung.classList.remove('dang-choi');
+    hienTai().hien(true);
+    if (vaoToanMan && document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    vaoToanMan = false;
+    khung.dataset.choi = '';
+    gui({ su: 'choi', dang: false });
+    khung.focus();
+  }
+  window.addEventListener('message', (e) => {
+    if (!khungChoi || e.source !== khungChoi.contentWindow || e.origin !== window.location.origin) return;
+    const sk = docSuKienChoi(e.data);
+    if (!sk) return;
+    if (sk.su === 'sanSang') { conSan = true; if (choGui) { const o = choGui; choGui = null; guiCon(o); } }
+    else if (sk.su === 'daVao') { taiChoi.hidden = true; khungChoi.focus(); }
+    else if (sk.su === 'veBanDo') veBanDo();
+  });
+  // Chọn điểm: một cú CHẠM / BẤM (không kéo) trên bản đồ; kéo / chụm vẫn điều khiển bản đồ như thường.
+  let nhanXuong: { x: number; y: number; t: number; id: number } | null = null;
+  khung.addEventListener('pointerdown', (e) => { if (dangChon && (e.target as HTMLElement).closest('.lop-che-do')) nhanXuong = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId }; }, { capture: true });
+  khung.addEventListener('pointermove', (e) => {
+    if (!dangChon || e.pointerType !== 'mouse') return;
+    const r = khung.getBoundingClientRect();
+    bongNv.hidden = false; bongNv.style.transform = `translate(${e.clientX - r.left}px, ${e.clientY - r.top}px) translate(-50%, -100%)`;
+  });
+  khung.addEventListener('pointerup', (e) => {
+    const n = nhanXuong; nhanXuong = null;
+    if (!dangChon || !n || n.id !== e.pointerId) return;
+    if (Math.hypot(e.clientX - n.x, e.clientY - n.y) > 8 || performance.now() - n.t > 600) return;
+    const q = hienTai().diemTai(e.clientX, e.clientY);
+    if (!q) { nhac('Điểm này ngoài bản đồ - chọn lại.'); return; }
+    e.stopPropagation();
+    vuaTha = performance.now();
+    thaTai(q.x, q.z);
+  }, { capture: true });
+  // Cú bấm chọn điểm không được tính là bấm ấp / nhãn (MapLibre phát `click` riêng).
+  let vuaTha = -1e9;
+  khung.addEventListener('click', (e) => { if (performance.now() - vuaTha < 400) e.stopPropagation(); }, { capture: true });
+  khung.addEventListener('keydown', (e) => { if (dangChon && e.key === 'Escape') { e.stopPropagation(); datChonDiem(false); } }, { capture: true });
+
   // ---- Chú giải tô màu: chia lớp (mặc định, như bản đồ chuyên đề) hoặc dải liên tục.
   const chuGiai = $<HTMLDivElement>('chu-giai');
   let coChuGiai = false;
@@ -488,6 +591,8 @@ const khoiDong = async () => {
       case 'xoaMau': giaTri = {}; donVi = ''; mauHienTai = null; moiCheDo((b) => { b.datMau(null); b.datPhu(phu); }); veChuGiai(undefined, null); break;
       case 'datLop': apLop(l.lop); break;
       case 'xemToanXa': hienTai().xemToanXa(); break;
+      case 'thaNhanVat': { const [x, z] = sangCanh(l.kinhDo, l.viDo, moTa.gocUtm); thaTai(x, z); break; }
+      case 'veBanDo': veBanDo(); break;
       case 'timKiem': {
         const kq = (await chiMuc()).tim(l.q, 8);
         if (kq[0]) chonKetQua(kq[0]);

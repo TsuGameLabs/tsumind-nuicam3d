@@ -18,6 +18,11 @@ export default defineConfig({
   // `/LICENSES.md` (plugin bên dưới), không xoá khỏi phân phối. Không sourcemap. Kiểm bằng `tools/kiem-tra/ve-sinh.mjs`.
   esbuild: process.env.NODE_ENV === 'production' || process.argv.includes('build') ? { drop: ['console', 'debugger'], legalComments: 'none' } : {},
   plugins: [
+    // Kế hoạch P4 (22/10/2026): `/nhung-choi` = CHÍNH trang trò chơi (main.ts tự nhận chế độ theo đường dẫn). Pages: `_redirects` viết lại
+    // (200) sang /tham-quan.html, `_headers` đặt CSP riêng theo đường; máy dev: viết lại ở đây.
+    { name: 'nhung-choi', configureServer: (sv: { middlewares: { use: (f: (req: { url?: string }, res: unknown, next: () => void) => void) => void } }) => {
+      sv.middlewares.use((req, _res, next) => { if (req.url && /^\/nhung-choi(\.html)?(\?|$)/.test(req.url)) req.url = req.url.replace(/^\/nhung-choi(\.html)?/, '/tham-quan.html'); next(); });
+    } },
     { name: 'giay-phep', apply: 'build', generateBundle() { this.emitFile({ type: 'asset', fileName: 'LICENSES.md', source: readFileSync(resolve(__dirname, 'LICENSES.md'), 'utf8') }); } },
     // Đợt 4 Phase E3: danh mục gói offline - MỌI tệp phát hành (trừ bộ giải mã Basis đang tắt, sw.js, tệp cấu hình Pages) kèm cỡ +
     // mã băm; trang HTML kèm cả đường dẫn "đẹp" (/tham-quan) vì Pages phục vụ trang ở đó và Cache API so khớp theo URL.

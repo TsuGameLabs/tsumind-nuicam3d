@@ -48,6 +48,8 @@ export interface SuKienBanDo {
   lop: { vienAp: boolean; nenAp: boolean; lanCan?: boolean };
   /** P3 (22/10/2026): người dùng bấm nhãn địa danh / trụ sở trong khung (khung tự mở thẻ thông tin). Khung cũ không gửi. */
   chonDiaDanh: { ma: string; ten: string; loai: string };
+  /** P4: khung bắt đầu / thôi chế độ chơi (thả nhân vật) - trang chủ có thể tạm ẩn chú giải. */
+  choi: { dang: boolean };
   loi: { ma: string; chu: string };
 }
 
@@ -59,9 +61,9 @@ export const GOC_MAC_DINH = 'https://3d.xanuicam.vn';
  * URL trang nhúng với cấu hình ban đầu (giống tham số trang `/nhung`). Mặc định 2D (bản đồ nền thế giới) từ 21/10/2026.
  * Cử chỉ mặc định (21/10/2026): lăn chuột / chụm hai ngón trên bản đồ phóng BẢN ĐỒ (không cần Ctrl, trình duyệt không phóng); một ngón
  * chưa chạm vẫn cuộn trang. `hopTac: true` = kiểu cũ (lăn chỉ phóng khi giữ Ctrl). `vienAp` / `nenAp: false` = tắt viền / nền ấp lúc mở.
- * `lanCan: false` (22/10/2026, kế hoạch R3) = tắt tên + ranh các xã giáp ranh lúc mở.
+ * `lanCan: false` (22/10/2026, kế hoạch R3) = tắt tên + ranh các xã giáp ranh lúc mở. `choi: false` (P4) = ẩn nút "Thả nhân vật".
  */
-export const urlNhung = (c: { goc?: string; cheDo?: CheDo; ap?: string; lop?: LopNhung[]; nen?: 'sang' | 'toi'; nut?: boolean; cuonTuDo?: boolean; hopTac?: boolean; vienAp?: boolean; nenAp?: boolean; lanCan?: boolean } = {}): string => {
+export const urlNhung = (c: { goc?: string; cheDo?: CheDo; ap?: string; lop?: LopNhung[]; nen?: 'sang' | 'toi'; nut?: boolean; cuonTuDo?: boolean; hopTac?: boolean; vienAp?: boolean; nenAp?: boolean; lanCan?: boolean; choi?: boolean } = {}): string => {
   const q = new URLSearchParams();
   if (c.cheDo === '3d') q.set('che-do', '3d');
   const ma = c.ap ? maAp(c.ap) : null; if (ma) q.set('ap', ma);
@@ -72,6 +74,7 @@ export const urlNhung = (c: { goc?: string; cheDo?: CheDo; ap?: string; lop?: Lo
   if (c.vienAp === false) q.set('vien-ap', '0');
   if (c.nenAp === false) q.set('nen-ap', '0');
   if (c.lanCan === false) q.set('lan-can', '0');
+  if (c.choi === false) q.set('choi', '0');
   const s = q.toString();
   return `${c.goc ?? GOC_MAC_DINH}/nhung${s ? `?${s}` : ''}`;
 };
@@ -91,6 +94,9 @@ export interface BanDoXa {
   datLanCan: (b: boolean) => Promise<void>;
   /** P3: tìm (địa danh, trụ sở, ấp, công trình, đường, tọa độ) rồi bay tới kết quả đầu; trả danh sách kết quả. Khung cũ: lỗi lệnh. */
   timKiem: (q: string) => Promise<Array<{ ten: string; loai: string; ma: string }>>;
+  /** P4: thả nhân vật tại kinh / vĩ độ (vào chế độ chơi trong khung); `veBanDo` = thoát chơi. Khung cũ: lỗi lệnh. */
+  thaNhanVat: (kinhDo: number, viDo: number) => Promise<void>;
+  veBanDo: () => Promise<void>;
   xemToanXa: () => Promise<void>;
   /** Ảnh PNG (data URL) của khung nhìn hiện tại - để in / đính vào báo cáo. */
   chupAnh: () => Promise<string>;
@@ -148,6 +154,8 @@ export const taoBanDoXa = (iframe: HTMLIFrameElement, goc = GOC_MAC_DINH, hetGio
     datLop: async (lop) => { await gui('datLop', { lop }); },
     datRanhAp: async (l) => { await gui('datLop', { ...(l.vienAp !== undefined && { vienAp: l.vienAp }), ...(l.nenAp !== undefined && { nenAp: l.nenAp }) }); },
     datLanCan: async (b) => { await gui('datLop', { lanCan: b }); },
+    thaNhanVat: async (kinhDo, viDo) => { await gui('thaNhanVat', { kinhDo, viDo }); },
+    veBanDo: async () => { await gui('veBanDo'); },
     timKiem: async (q) => { const r = await gui('timKiem', { q }); try { return JSON.parse(String(r ?? '[]')); } catch { return []; } },
     xemToanXa: async () => { await gui('xemToanXa'); },
     chupAnh: async () => String(await gui('chupAnh')),

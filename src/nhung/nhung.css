@@ -26,6 +26,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--nen); 
 .nhan-ap-phu { font-weight: 500; font-size: 12px; opacity: 0.92; }
 .nut-nhom { position: absolute; z-index: 3; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 6px; }
 .nut-nhom[hidden] { display: none; }
+.nut-nhom button[hidden], .the-dd-nut [hidden] { display: none; }
 .nut-nhom button, .nut-thoi {
   min-width: 38px; height: 38px; padding: 0 8px; border: 1px solid var(--vien); border-radius: 8px; background: var(--the); color: var(--chu);
   font: 600 15px/1 inherit; cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); display: grid; place-items: center;
@@ -102,6 +103,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--nen); 
 .dong-the { position: absolute; right: 8px; top: 8px; width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; color: var(--chu); cursor: pointer; }
 .dong-the:hover { background: rgba(148, 163, 184, 0.25); }
 .nut-thoi { top: 56px; }
+/* Thả nhân vật (P4): chế độ chọn điểm (con trỏ chữ thập + bóng nhân vật theo con trỏ), khung chơi con phủ trọn khung bản đồ. */
+.khung.dang-chon .lop-che-do { cursor: crosshair; }
+.bong-nv { position: absolute; z-index: 6; left: 0; top: 0; pointer-events: none; transform: translate(-50%, -100%); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); }
+.bong-nv[hidden], .tai-choi[hidden] { display: none; }
+.khung-choi { position: absolute; inset: 0; z-index: 20; width: 100%; height: 100%; border: 0; background: #0f172a; }
+.tai-choi { z-index: 21; display: grid; grid-auto-flow: row; gap: 10px; justify-items: center; align-content: center; }
+.khung.dang-choi :is(#nut, #la-ban-nhom, #tim, #the-dd, #chu-giai, #bang-lop, .goi-y) { visibility: hidden; }
+#nut-tha[aria-pressed="true"] { background: #2563eb; color: #fff; }
 /* La bàn (R1): góc dưới phải - kim chỉ Bắc quay theo hướng nhìn; kéo được (ngang xoay, dọc nghiêng). */
 .la-ban-nhom { position: absolute; z-index: 3; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; }
 .la-ban-nhom[hidden] { display: none; }
