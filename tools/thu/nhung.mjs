@@ -25,8 +25,12 @@ const tamNhin = (f, cd) => (cd === '2d'
 const lechGoc = (a, b) => { let d = a - b; while (d > 180) d -= 360; while (d < -180) d += 360; return d; };
 /** Chờ khung nhìn đứng yên (bay / quán tính xong): ba lần đo cách 700 ms giống nhau. */
 const choYen = async (p, f, cd) => {
+  // P2: 3D dựng thế giới đầy đủ (nặng trên máy không card) - đợi xong mới đo / thao tác.
+  if (cd === '3d') await f.waitForFunction(() => document.getElementById('khung').dataset.tinh, null, { timeout: 900000 }).catch(() => null);
   for (let i = 0, truoc = '', giong = 0; i < 60 && giong < 2; i += 1) {
     await p.waitForTimeout(700);
+    // Máy không card + thế giới đầy đủ: một khung có thể lâu hơn 1,4 giây - đợi chắc chắn đã qua hai khung, kẻo "đứng yên" giả.
+    await f.evaluate(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); }));
     const t = JSON.stringify(await tamNhin(f, cd), (k, v) => (typeof v === 'number' ? Math.round(v * 100) : v));
     giong = t === truoc ? giong + 1 : 0; truoc = t;
   }

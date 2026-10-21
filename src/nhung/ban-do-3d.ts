@@ -142,16 +142,23 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
     const luot = ++luotTinh;
     try {
       const { dungTheGioiTinh } = await import('../ban-do/the-gioi-tinh');
-      const moi = await dungTheGioiTinh({ ve: kn.ve, d, gocUtm: nenDl.gocUtm, ranh: nenDl.goc.ranh, nhaGoc: nenDl.goc.nha, duongGoc: nenDl.goc.duong, patch: nenDl.theGioi.patch });
+      // P2: cùng mô-đun dựng thế giới với trò chơi; ảnh vệ tinh GỐC (cây / nhà mẫu đặt theo màu ảnh), mức đồ họa của bộ Tự động.
+      const moi = await dungTheGioiTinh({ ve: kn.ve, d, gocUtm: nenDl.gocUtm, ranh: nenDl.goc.ranh, nhaGoc: nenDl.goc.nha, duongGoc: nenDl.goc.duong, patch: nenDl.theGioi.patch, anh, muc: tuDong.muc() });
       if (luot !== luotTinh) { moi.huy(); return; }
       tinh?.huy();
       tinh = moi;
       tinh.nhom.visible = hienNha;
       canh.add(tinh.nhom);
+      // Lòng hồ được khoét (như trò chơi) -> lưới đất dựng lại theo độ cao mới.
+      if (moi.doiDat) diaHinh = thayDiaHinh(canh, diaHinh, d, lop.anh);
       apMuc();
-      const k = tinh.dem;
-      o.khungChinh.dataset.tinh = `nha=${k.nha},cong-trinh=${k.congTrinh},cong-trinh-ts=${k.congTrinhTs},mo-hinh=${k.moHinh},rai=${k.rai},vung=${k.vung}`;
+      ghiDemTinh();
     } catch { /* lớp tĩnh hỏng: bản đồ địa hình vẫn chạy */ }
+  };
+  const ghiDemTinh = () => {
+    if (!tinh) return;
+    const k = tinh.dem;
+    o.khungChinh.dataset.tinh = `nha=${k.nha},cong-trinh=${k.congTrinh},cong-trinh-ts=${k.congTrinhTs},mo-hinh=${k.moHinh},rai=${k.rai},vung=${k.vung},cay=${k.cay},nha-mau=${k.nhaMau},den=${k.den},ho=${k.ho},duong=${k.duong}`;
   };
   apMuc();
   void dungTinh();
@@ -186,19 +193,36 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
   let demKhung = 0; let mocGiay = performance.now();
   let chupCho: ((s: string) => void) | null = null;
   let truoc = performance.now();
+  // VẼ THEO YÊU CẦU (P2): camera đổi -> vẽ ngay; đứng yên -> chỉ nhịp hoạt ảnh (nước, cáp treo ~20 khung/giây; không lớp tĩnh 4
+  // khung/giây để kịp ảnh / lớp nạp trễ) -> máy đứng yên gần như không tốn GPU. Bộ Tự động chỉ đo khung hình khi đang vẽ liên tục.
+  const mTruoc = new THREE.Matrix4(); let tVe = 0; let soRaf = 0;
+  let demTinh = 0;
   const vong = (t: number) => {
     requestAnimationFrame(vong);
     const dt = Math.max(0, Math.min(0.1, (t - truoc) / 1000)); truoc = t;
-    if (!hien || (!o.dangThay() && !chupCho)) { demKhung = 0; mocGiay = t; return; }
+    if (!hien || (!o.dangThay() && !chupCho)) { demKhung = 0; soRaf = 0; mocGiay = t; return; }
     kn.buoc(dt);
+    soRaf += 1;
+    kn.may.updateMatrixWorld();
+    const doi = !mTruoc.equals(kn.may.matrixWorld);
+    if (!doi && !chupCho && t - tVe < (tinh ? 50 : 250)) {
+      if (t - mocGiay >= 1000) { demKhung = 0; soRaf = 0; mocGiay = t; }
+      return;
+    }
+    mTruoc.copy(kn.may.matrixWorld); tVe = t;
     const kc = kn.may.position.distanceTo(kn.dk.target);
     suong.near = kc * 1.3; suong.far = kc * XA_SUONG;
     vom.position.copy(kn.may.position);
+    tinh?.capNhat(kn.may.position, kn.dk.target, kc, t / 1000);
     kn.ve.render(canh, kn.may);
     nhan.capNhat();
     nhanLc?.capNhat();
     demKhung += 1;
-    if (t - mocGiay >= 1000) { if (tuDong.ghi((demKhung * 1000) / (t - mocGiay))) apMuc(); demKhung = 0; mocGiay = t; }
+    if (t - mocGiay >= 1000) {
+      if (soRaf > 2 && demKhung >= soRaf - 1 && tuDong.ghi((demKhung * 1000) / (t - mocGiay))) apMuc();
+      demKhung = 0; soRaf = 0; mocGiay = t;
+      if ((demTinh += 1) % 3 === 0) ghiDemTinh();
+    }
     // Đọc ngay sau khi vẽ, cùng tác vụ (không cần preserveDrawingBuffer).
     if (chupCho) { const xong = chupCho; chupCho = null; xong(kn.ve.domElement.toDataURL('image/png')); }
   };
