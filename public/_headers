@@ -36,3 +36,9 @@
   ! Content-Security-Policy
   ! X-Frame-Options
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://tiles.openfreemap.org; worker-src 'self' blob:; form-action 'none'; frame-ancestors https://trungtamdieuhanh.xanuicam.vn https://studio3d.xanuicam.vn http://localhost:3008; base-uri 'none'; object-src 'none'
+
+# Ke hoach N2 (21/10/2026): worker MapLibre chay tu TEP RIENG -> trinh duyet ap CSP cua CHINH tep do (luat /* o tren, khong co
+# OpenFreeMap) chu khong phai CSP cua /nhung: o vector bi chan trong worker, ban do 2D treo o vong xoay (chi thay tren Pages that).
+/assets/maplibre-gl-worker-*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self' https://tiles.openfreemap.org; img-src 'self' data: blob:

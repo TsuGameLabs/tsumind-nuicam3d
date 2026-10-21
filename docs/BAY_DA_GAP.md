@@ -75,3 +75,12 @@ lại, không thì `frame-ancestors 'none'` + `DENY` của `/*` vẫn thắng. C
 Gán vùng / thêm đỉnh trên cạnh dài (ranh xã 1 km): điểm cắt bị làm tròn 0,1 m lệch khỏi cạnh vài cm -> dải mỏng hàng chục m², kiểm
 báo hở / tràn ngoài xã / tự cắt (14/40 phép thử ngẫu nhiên). Làm tròn 1e-4 m (`tron` trong `src/loi/ranh-ap.ts`). Đỉnh ấp trên ranh xã
 đều là GÓC ranh xã (cùng nút OSM) -> trang Ranh giới KHÓA khi kéo (Alt mở).
+
+## WORKER CSP - worker từ tệp riêng dùng CSP của CHÍNH tệp đó (kế hoạch N2, 21/10/2026)
+Bản đồ 2D MapLibre trên bản xem trước Pages treo ở vòng xoay, máy dev + `vite preview` đều xanh. Gốc rễ: worker MapLibre nạp từ
+`/assets/maplibre-gl-worker-*.js` (cùng nguồn) -> trình duyệt áp CSP của PHẢN HỒI tệp worker (luật `/*`: `connect-src` không có
+`tiles.openfreemap.org`), KHÔNG phải CSP của trang `/nhung` -> worker không tải được ô vector, `load` không bao giờ tới. Cách đúng:
+luật `_headers` riêng cho tệp worker (`/assets/maplibre-gl-worker-*`, tháo `! Content-Security-Policy` rồi đặt `connect-src` cần
+thiết); cổng `ngan-sach.mjs` kiểm luật này. Worker `blob:` thì ngược lại - kế thừa CSP của trang tạo ra nó.
+Thêm: Vite `?worker&url` đóng gói worker (bỏ console, đặt mã băm); MapLibre 6 tự tìm worker cạnh `import.meta.url` - sau đóng gói
+không còn, phải `setWorkerUrl`. Shader MapLibre có chú thích `/**` trong chuỗi GLSL - plugin `bo-chu-thich-glsl` gỡ (không nới cổng).

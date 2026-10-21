@@ -56,13 +56,15 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
   const vongXa = ranhXa?.vong[0]?.map(([x, z]) => doi(x, z)) ?? [];
   const geoXa: FeatureCollection = { type: 'FeatureCollection', features: vongXa.length ? [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[...vongXa, vongXa[0]]] } }] : [] };
   const baoCua = (ds: Diem[]) => ds.reduce((b, p) => b.extend(p), new LngLatBounds(ds[0], ds[0]));
+  /** Chừa cột nút bên phải (40 px + lề) khi căn khung. */
+  const LE = { top: 20, bottom: 20, left: 20, right: 64 };
   const baoXa = () => baoCua(vongXa.length ? vongXa : ban.ap.flatMap((a) => a.hinh.flatMap((dg) => dg[0].map(([x, z]) => doi(x, z)))));
 
   const bd = new BanDoMl({
     container: khung,
     style: kieu ?? KIEU_DU_PHONG,
     bounds: baoXa(),
-    fitBoundsOptions: { padding: 24 },
+    fitBoundsOptions: { padding: LE },
     minZoom: 1, maxZoom: 19, maxPitch: 0,
     attributionControl: false, maplibreLogo: false,
     // Phím do vỏ `main.ts` xử lý (một chỗ cho cả hai chế độ); xoay bằng chuột phải vẫn có, nút "B" đưa về hướng Bắc.
@@ -183,8 +185,8 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
       Object.assign(hien, h); apHien();
       if (h['nhan-ap'] !== undefined) { hienNhan = h['nhan-ap']; for (const n of nhan) n.el.hidden = !hienNhan; }
     },
-    xemAp: (ma) => { const b = baoAp(ma); if (b) bd.fitBounds(b, { padding: 48, maxZoom: 16, duration: 700 }); },
-    xemToanXa: () => bd.fitBounds(baoXa(), { padding: 24, duration: 700 }),
+    xemAp: (ma) => { const b = baoAp(ma); if (b) bd.fitBounds(b, { padding: { ...LE, top: 48, bottom: 48, left: 48 }, maxZoom: 16, duration: 700 }); },
+    xemToanXa: () => bd.fitBounds(baoXa(), { padding: LE, duration: 700 }),
     phong: (vao) => (vao ? bd.zoomIn() : bd.zoomOut()),
     dich: (phai, toi) => bd.panBy([phai * 120, -toi * 120]),
     veBac: () => bd.easeTo({ bearing: 0, pitch: 0 }),

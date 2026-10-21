@@ -62,6 +62,8 @@ for (const f of tep.filter((x) => /assets\/maplibre-gl-worker-[A-Za-z0-9_-]+\.js
   const gz = gzipSync(readFileSync(f), { level: 9 }).length;
   kiem(gz <= 200 * 1024, 'worker MapLibre (gzip) <= 200 kB', `${(gz / 1024).toFixed(0)} kB`);
 }
+const khoiWorker = hd.split(/\n(?=\/)/).find((k) => k.startsWith('/assets/maplibre-gl-worker-*\n')) ?? '';
+kiem(/! Content-Security-Policy/.test(khoiWorker) && /connect-src [^;]*https:\/\/tiles\.openfreemap\.org/.test(khoiWorker) && !khoiWorker.includes("'unsafe-eval'"), 'worker MapLibre có CSP riêng cho phép ô OpenFreeMap (worker dùng CSP của tệp worker, không của /nhung)');
 kiem(/connect-src [^;]*https:\/\/tiles\.openfreemap\.org/.test(cspNhung) && !/connect-src [^;]*https:\/\/tiles\.openfreemap\.org/.test(csp), '/nhung: connect-src có OpenFreeMap (chỉ trang nhúng)');
 // 5. Không ảnh rời quá 2048 px (WebP / PNG trong dist): đọc kích thước từ đầu tệp.
 const canhAnh = (f) => { const b = readFileSync(f); if (b.slice(0, 4).toString() === 'RIFF' && b.slice(12, 16).toString() === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)]; if (b.readUInt32BE(0) === 0x89504e47) return [b.readUInt32BE(16), b.readUInt32BE(20)]; return null; };
