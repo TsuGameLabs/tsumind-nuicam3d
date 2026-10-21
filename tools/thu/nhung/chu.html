@@ -27,7 +27,7 @@
       const bd = taoBanDoXa(f, GOC, 120000);
       const ghi = (s) => { document.getElementById('nhat-ky').textContent += s + '\n'; };
       window.__chu = { bd, su: [] };
-      for (const su of ['sanSang', 'chonAp', 'reChuot', 'cheDo', 'lop', 'loi']) bd.on(su, (e) => { window.__chu.su.push({ su, ...e }); ghi(`${su} ${JSON.stringify(e)}`); });
+      for (const su of ['sanSang', 'chonAp', 'reChuot', 'cheDo', 'lop', 'loi', 'chonDiaDanh']) bd.on(su, (e) => { window.__chu.su.push({ su, ...e }); ghi(`${su} ${JSON.stringify(e)}`); });
     </script>
   </body>
 </html>

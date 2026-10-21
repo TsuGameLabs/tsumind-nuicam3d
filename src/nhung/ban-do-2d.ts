@@ -17,6 +17,7 @@ import { taoBoPhanLoaiLan } from '../loi/lan-chuot';
 import { sangLonLat } from '../loi/toa-do';
 import { docLanCan, doanRanh } from '../loi/vanh-dai';
 import { tronBao, zoomChuaTron } from '../loi/tron-xa';
+import { taoNhanDiaDanh } from '../ban-do/nhan-dia-danh';
 import type { LopNhung } from '../loi/nhung';
 import type { BanDoCheDo, ThamSoCheDo } from './che-do';
 
@@ -285,6 +286,12 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
     o.chonAp((bd.queryRenderedFeatures(e.point, { layers: ['ap-cham'] })[0]?.properties?.ma as MaAp | undefined) ?? null);
   });
 
+  // ---- Nhãn + cột sáng địa danh (P3) - cùng bộ nhãn DOM với 3D, chiếu bằng MapLibre; đặt lại sau mỗi lần bản đồ vẽ.
+  const lopDd = document.createElement('div'); lopDd.className = 'lop-dd'; khung.append(lopDd);
+  const nhanDd = taoNhanDiaDanh(lopDd, (x, z, ra) => { const q = bd.project(doi(x, z)); ra.x = q.x; ra.y = q.y; ra.hien = true; }, (ma) => o.bamDiaDanh(ma));
+  let henDd = 0;
+  bd.on('render', () => { if (henDd) return; henDd = requestAnimationFrame(() => { henDd = 0; const c = bd.getCanvas(); nhanDd.capNhat(c.clientWidth, c.clientHeight); }); });
+
   const baoAp = (ma: MaAp) => { const a = ban.ap.find((x) => x.ma === ma); return a ? baoCua(a.hinh.flatMap((dg) => dg[0].map(([x, z]) => doi(x, z)))) : null; };
   return {
     datBan: (b) => {
@@ -306,6 +313,8 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
     veBac: () => bd.easeTo({ bearing: 0, pitch: 0 }),
     xoay: (doXoay, tucThi) => (tucThi ? bd.setBearing(bd.getBearing() + doXoay) : bd.easeTo({ bearing: bd.getBearing() + doXoay, duration: 200 })),
     layHuong: () => ({ xoay: bd.getBearing(), nghieng: bd.getPitch() }),
+    datDiaDanh: (ds) => { nhanDd.datDs(ds.filter((x) => !x.npc)); bd.triggerRepaint(); },
+    bayToiDiem: (x, z) => { bd.flyTo({ center: doi(x, z), zoom: Math.max(bd.getZoom(), 15.5), duration: 900 }); nhanDd.nhay(x, z); },
     xoayTronXa: (doXoay) => {
       const t = tronBao(ranhXa?.vong[0] ?? []);
       if (!t) { bd.easeTo({ bearing: bd.getBearing() + doXoay, duration: 200 }); return; }

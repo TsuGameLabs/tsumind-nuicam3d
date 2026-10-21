@@ -64,6 +64,44 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--nen); 
 }
 .nhan-lan-can[hidden] { display: none; }
 @media (max-width: 480px) { .nhan-lan-can { font-size: 12.5px; } }
+/* Nhãn + cột sáng địa danh (P3): kiểu nhãn trò chơi - nền tối chuyển màu, viền vàng, hình thoi màu loại; cột sáng cắm xuống đúng điểm. */
+.lop-dd { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+.nhan-dd { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; color: #fff8e7; cursor: pointer; pointer-events: none; will-change: transform; font: 700 13px/1.2 inherit; }
+.nhan-dd[hidden] { display: none; }
+.nhan-dd > span { pointer-events: auto; display: flex; align-items: center; gap: 7px; padding: 4px 10px 4px 8px; border: 2px solid #f2b84b; border-radius: 8px; background: linear-gradient(180deg, rgba(30, 41, 59, 0.95), rgba(10, 16, 28, 0.95)); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(253, 230, 138, 0.35); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+.nhan-dd > span::before { content: ""; flex: none; width: 9px; height: 9px; transform: rotate(45deg); background: var(--mau, #f2b84b); border: 1.5px solid #fde68a; }
+.nhan-dd::after { content: ""; width: 3px; height: 44px; background: linear-gradient(180deg, #f2b84b, color-mix(in srgb, var(--mau, #f2b84b) 70%, transparent) 60%, transparent); box-shadow: 0 0 6px color-mix(in srgb, var(--mau, #f2b84b) 80%, transparent); border-radius: 2px; }
+.nhan-dd:hover > span, .nhan-dd:focus-visible > span { border-color: #fde68a; filter: brightness(1.15); outline: none; }
+.nhan-dd:focus-visible > span { box-shadow: 0 0 0 3px #38bdf8; }
+.nhan-npc { font-size: 15px; }
+.nhan-npc::before { content: "?"; }
+.nhan-npc { color: transparent; }
+.nhan-npc::before { pointer-events: auto; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #facc15; color: #111827; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); font-weight: 800; }
+.nhan-npc::after { height: 12px; background: #facc15; }
+.nhay-diem { position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #38bdf8; box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.35); animation: nhay 1s ease-out infinite; pointer-events: none; }
+@keyframes nhay { from { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7); } to { box-shadow: 0 0 0 22px rgba(56, 189, 248, 0); } }
+/* Ô tìm kiếm + thẻ địa danh (P3). */
+.tim { position: absolute; z-index: 4; left: 10px; top: 10px; width: min(320px, calc(100% - 72px)); display: flex; align-items: center; gap: 6px; padding: 0 10px; height: 38px; border-radius: 8px; background: var(--the); color: var(--chu); border: 1px solid var(--vien); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
+.tim:focus-within { outline: 2px solid #38bdf8; outline-offset: 1px; }
+.tim input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: inherit; font: 14px/1.2 inherit; outline: none; }
+.tim input::placeholder { color: var(--chu-mo); }
+.kq-tim { position: absolute; left: 0; right: 0; top: 42px; margin: 0; padding: 4px; list-style: none; max-height: min(320px, 60vh); overflow: auto; border-radius: 8px; background: var(--the); border: 1px solid var(--vien); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+.kq-tim[hidden], .the-dd[hidden], .the-dd [hidden] { display: none; }
+.kq-tim li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 8px; border-radius: 6px; cursor: pointer; }
+.kq-tim li[aria-selected="true"], .kq-tim li:hover { background: rgba(56, 189, 248, 0.22); }
+.kq-tim .loai { flex: none; font-size: 12px; color: var(--chu-mo); }
+.kq-tim .trong { color: var(--chu-mo); cursor: default; }
+.the-dd { position: absolute; z-index: 5; left: 10px; top: 56px; width: min(320px, calc(100% - 72px)); max-height: calc(100% - 120px); overflow: auto; padding: 12px 14px; border-radius: 10px; background: var(--the); color: var(--chu); border: 1px solid #f2b84b; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
+.the-dd h2 { margin: 2px 26px 6px 0; font-size: 16px; line-height: 1.3; }
+.the-dd p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.45; }
+.the-dd-loai { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; color: #fff; background: var(--mau, #2563eb); }
+.the-dd-phu { color: var(--chu-mo); }
+.the-dd-don-vi { margin: 0 0 8px; padding-left: 18px; font-size: 13px; }
+.the-dd-nut { display: flex; flex-wrap: wrap; gap: 8px; }
+.the-dd-nut a, .the-dd-nut button { padding: 6px 10px; border-radius: 6px; border: 1px solid var(--vien); background: rgba(37, 99, 235, 0.9); color: #fff; font: 600 13px/1.2 inherit; text-decoration: none; cursor: pointer; }
+.dong-the { position: absolute; right: 8px; top: 8px; width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; color: var(--chu); cursor: pointer; }
+.dong-the:hover { background: rgba(148, 163, 184, 0.25); }
+.nut-thoi { top: 56px; }
 /* La bàn (R1): góc dưới phải - kim chỉ Bắc quay theo hướng nhìn; kéo được (ngang xoay, dọc nghiêng). */
 .la-ban-nhom { position: absolute; z-index: 3; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; }
 .la-ban-nhom[hidden] { display: none; }

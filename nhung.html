@@ -37,6 +37,24 @@
         <label class="cong-tac"><input type="checkbox" id="lop-nen-ap" /> <span>Màu nền ấp</span></label>
         <label class="cong-tac"><input type="checkbox" id="lop-lan-can" /> <span>Xã lân cận</span></label>
       </div>
+      <!-- Ke hoach P3 (22/10/2026): o tim kiem (dia danh, tru so, ap, cong trinh, duong, toa do) + the thong tin dia danh. -->
+      <form id="tim" class="tim" role="search" autocomplete="off">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="o-tim" type="search" placeholder="Tìm địa danh, trụ sở, ấp, đường, tọa độ" aria-label="Tìm trên bản đồ: địa danh, trụ sở, ấp, công trình, tên đường hoặc tọa độ (vĩ độ, kinh độ hoặc VN-2000)" aria-autocomplete="list" aria-controls="kq-tim" aria-expanded="false" enterkeyhint="search" />
+        <ul id="kq-tim" class="kq-tim" role="listbox" aria-label="Kết quả tìm" hidden></ul>
+      </form>
+      <section id="the-dd" class="the-dd" role="dialog" aria-modal="false" aria-labelledby="the-dd-ten" hidden>
+        <button type="button" id="dong-the-dd" class="dong-the" aria-label="Đóng thẻ thông tin">&#x2715;</button>
+        <span id="the-dd-loai" class="the-dd-loai"></span>
+        <h2 id="the-dd-ten"></h2>
+        <p id="the-dd-dia-chi" class="the-dd-phu" hidden></p>
+        <p id="the-dd-mo-ta" hidden></p>
+        <ul id="the-dd-don-vi" class="the-dd-don-vi" hidden></ul>
+        <div class="the-dd-nut">
+          <a id="the-dd-lien-ket" href="#" target="_blank" rel="noopener noreferrer" hidden>Xem bài viết</a>
+          <button type="button" id="the-dd-tha" hidden>Thả nhân vật tại đây</button>
+        </div>
+      </section>
       <button type="button" id="thoi" class="nut-thoi" hidden title="Thôi điều khiển bản đồ, trả lại cuộn trang" aria-label="Thôi điều khiển bản đồ">&#x2715;</button>
       <div id="chu-giai" class="chu-giai" hidden></div>
       <div id="goi-y" class="goi-y" role="status" aria-live="polite" hidden></div>
