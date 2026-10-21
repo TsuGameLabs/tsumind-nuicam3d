@@ -2406,7 +2406,7 @@ const khoiDong = async (): Promise<void> => {
 
   // ================================================================ bàn phím
   const phimGiu = new Set<string>();
-  addEventListener('keyup', (e) => phimGiu.delete(e.key.toLowerCase()));
+  addEventListener('keyup', (e) => { phimGiu.delete(e.key.toLowerCase()); kn.nhanPhim(e, false); });
   addEventListener('blur', () => phimGiu.clear());
   // Đợt 9 Q16 (W4.4): ĐỔI PHÍM - phím gốc -> phím người dùng chọn (nhớ trên máy).
   const PHIM_DOI: Array<[string, string]> = [['v', 'Chọn'], ['1', 'Điểm'], ['2', 'Đường'], ['3', 'Vùng'], ['4', 'Nhà'], ['5', 'Mô hình'], ['6', 'Địa hình'], ['7', 'Hạ tầng'], ['8', 'Hư hỏng'], ['9', 'Công trình'], ['0', 'Rải cây'], ['u', 'Đo đạc'], ['m', 'Di chuyển'], ['q', 'Vuông góc'], ['f', 'Bay tới'], ['x', 'Bắt lưới'], ['d', '2D / 3D'], ['g', 'Nhìn mặt đất'], ['n', 'Về hướng Bắc'], ['o', 'Bảng Cây đối tượng'], ['k', 'Bảng Góc nhìn']];
@@ -2465,12 +2465,8 @@ const khoiDong = async (): Promise<void> => {
     if (k === 'g') { kn.datCheDo('mat-dat'); capNhatCheDo(); return; }
     if (k === '+' || k === '=') { kn.phong(0.7); return; }
     if (k === '-' || k === '_') { kn.phong(1.4); return; }
-    if (k.startsWith('arrow')) {
-      e.preventDefault();
-      if (e.shiftKey) { kn.xoay(k === 'arrowleft' ? 0.1 : k === 'arrowright' ? -0.1 : 0); return; }
-      kn.dich(k === 'arrowleft' ? -1 : k === 'arrowright' ? 1 : 0, k === 'arrowup' ? 1 : k === 'arrowdown' ? -1 : 0);
-      return;
-    }
+    // T1: mũi tên GIỮ = trôi mượt có tăng / hãm tốc (Shift: xoay / nghiêng) - thay bước nhảy 12% mỗi lần bấm.
+    if (k.startsWith('arrow')) { e.preventDefault(); kn.nhanPhim(e, true); return; }
     const bang: Record<string, string> = { b: 'nen', l: 'du-lieu', i: 'van-de', c: 'thay-doi', h: 'lich-su', '?': 'phim', o: 'cay', k: 'goc-nhin' };
     if (bang[k] && k !== '?') { moBangPhai(bang[k]); return; }
     if (bang[e.key]) moBangPhai(bang[e.key]);

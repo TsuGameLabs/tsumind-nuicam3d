@@ -340,8 +340,8 @@ await chay({
     await f.waitForFunction(() => document.getElementById('khung').dataset.vanh, null, { timeout: 300000 });
     await p.evaluate(() => window.__chu.bd.xemToanXa());
     await choYen(p, f, '3d');
-    // Phần khung "không trống": lưới 24 x 16 điểm; điểm đạt khi tia chạm địa hình TRONG hộp, hoặc đi lên trời, hoặc tới mặt đất ở độ sâu
-    // nhìn >= 3 x khoảng cách (sương đặc hoàn toàn - XA_SUONG của src/loi/gioi-han-nhin.ts).
+    // Phần khung "không trống": lưới 24 x 16 điểm; điểm đạt khi tia chạm địa hình TRONG hộp hoặc đi lên trời (T1: bỏ sương - đất ngoài
+    // vành không còn được tính là "đã khuất trong sương").
     const phu = () => f.evaluate(() => {
       const k = window.__kn3; const c = k.ve.domElement; const r = c.getBoundingClientRect();
       const V = k.dk.target.constructor; const may = k.may; may.updateMatrixWorld();
@@ -355,7 +355,7 @@ await chay({
         const h = new V(u * 2 - 1, -(w * 2 - 1), 0.5).unproject(may).sub(may.position).normalize();
         if (h.y >= 0) { co += 1; continue; }
         const t = (k.dk.target.y - may.position.y) / h.y;
-        if (t * h.dot(toi) >= kc * 3 * 0.98) co += 1;
+        void t; void toi; void kc;
       }
       return co / tong;
     });
@@ -438,6 +438,54 @@ await chay({
     if (ANH) await p.screenshot({ path: `${ANH}/nhung-lan-can.png` });
     await ctx.close();
   },
+  // T1: phím mũi tên giữ = trôi mượt; lăn một nấc = x1,2 đi qua nhiều khung; nút toàn màn hình đổi tên / biểu tượng.
+  'muot': async () => {
+    const ctx = await br.newContext({ viewport: { width: 1100, height: 760 } });
+    const p = await ctx.newPage();
+    let loiJs = 0;
+    p.on('pageerror', (e) => { loiJs += 1; console.log('  lỗi JS:', e.message); });
+    await p.goto(`${GOC}/tools/thu/nhung/chu.html?che-do=3d`);
+    await p.waitForFunction(() => window.__chu?.su.some((x) => x.su === 'sanSang'), null, { timeout: 300000 });
+    const f = p.frames().find((x) => x.url().includes('/nhung.html'));
+    await choYen(p, f, '3d');
+    await f.evaluate(() => { const k = window.__kn3; k.bayToi(k.dk.target.x, k.dk.target.z, 2500); }); await choYen(p, f, '3d');
+    // Ghi tâm nhìn MỖI KHUNG trong lúc giữ phím 1,5 giây.
+    await f.evaluate(() => { window.__vet = []; const ghi = () => { const t = window.__kn3.dk.target; window.__vet.push([t.x, t.z, window.__kn3.may.position.distanceTo(t)]); if (window.__vet.length < 4000) requestAnimationFrame(ghi); }; requestAnimationFrame(ghi); });
+    await f.focus('#khung');
+    await p.keyboard.down('ArrowRight'); await f.waitForTimeout(5000); await p.keyboard.up('ArrowRight');
+    await f.waitForTimeout(1500);
+    const vet = await f.evaluate(() => { const v = window.__vet; window.__vet = []; return v; });
+    const rong = 2 * 2500 * Math.tan((25 * Math.PI) / 180) * (1068 / 520);
+    let lonNhat = 0; let tong = 0;
+    for (let i = 1; i < vet.length; i += 1) { const d = Math.hypot(vet[i][0] - vet[i - 1][0], vet[i][1] - vet[i - 1][1]); lonNhat = Math.max(lonNhat, d); tong += d; }
+    const soBuoc = vet.slice(1).filter((x, i) => Math.hypot(x[0] - vet[i][0], x[1] - vet[i][1]) > 0.5).length;
+    kiem(tong > rong * 0.05 && soBuoc >= 2, '3D: giữ mũi tên phải -> bản đồ trôi liên tục qua nhiều khung', `${Math.round(tong)} m qua ${soBuoc} khung`);
+    // Mỗi khung bị chặn bởi VẬN TỐC (45% bề ngang / giây x khung dài nhất 0,1 giây) - không còn bước nhảy 12% tức thì.
+    // Trần mỗi khung: vận tốc giữ phím x khung dài nhất (0,1 s) + phần bước chạm (12% x khoảng cách) tiêu trong một khung 0,1 s (63%).
+    const tran = rong * 0.45 * 0.1 * 1.1 + 2500 * 0.12 * 0.65;
+    kiem(lonNhat <= tran, '3D: không bước nhảy (mỗi khung <= vận tốc x thời gian khung)', `bước lớn nhất ${Math.round(lonNhat)} m, trần ${Math.round(tran)} m`);
+    // Một nấc lăn: tầm nhìn x ~1,2 và đổi dần qua >= 3 khung.
+    const kc0 = await f.evaluate(() => window.__kn3.may.position.distanceTo(window.__kn3.dk.target));
+    const hop = await p.locator('#bd').boundingBox();
+    await p.mouse.move(hop.x + hop.width / 2, hop.y + hop.height / 2);
+    await p.mouse.wheel(0, 100);
+    await f.waitForTimeout(3000); await choYen(p, f, '3d');
+    const vet2 = await f.evaluate(() => window.__vet);
+    const kc1 = await f.evaluate(() => window.__kn3.may.position.distanceTo(window.__kn3.dk.target));
+    const doiKc = new Set(vet2.map((x) => Math.round(x[2]))).size;
+    kiem(Math.abs(kc1 / kc0 - 1.2) < 0.06, '3D: một nấc con lăn = x1,2 tầm nhìn (trước x1,41)', `x${(kc1 / kc0).toFixed(3)}`);
+    kiem(doiKc >= 3, '3D: một nấc lăn đổi tầm nhìn dần qua nhiều khung (không nhảy)', `${doiKc} giá trị khác nhau`);
+    // Toàn màn hình: tên + biểu tượng theo trạng thái.
+    kiem(await f.getAttribute('#nut-toan-man', 'aria-label') === 'Toàn màn hình', 'nút "Toàn màn hình" lúc đầu');
+    await f.click('#nut-toan-man');
+    await f.waitForFunction(() => document.getElementById('khung').dataset.toanMan === '1', null, { timeout: 10000 }).catch(() => null);
+    kiem(await f.getAttribute('#nut-toan-man', 'aria-label') === 'Thu nhỏ màn hình' && await f.getAttribute('#nut-toan-man', 'aria-pressed') === 'true' && (await f.innerHTML('#nut-toan-man')).includes('M9 4v5H4'), 'đang toàn màn hình -> nút đổi tên "Thu nhỏ màn hình" + biểu tượng thu vào');
+    await f.click('#nut-toan-man');
+    await f.waitForFunction(() => document.getElementById('khung').dataset.toanMan === '0', null, { timeout: 10000 }).catch(() => null);
+    kiem(await f.getAttribute('#nut-toan-man', 'aria-label') === 'Toàn màn hình', 'thoát -> lại "Toàn màn hình"');
+    kiem(loiJs === 0, 'không lỗi JS');
+    await ctx.close();
+  },
   // R1: la bàn (2D + 3D) - kim theo hướng nhìn, kéo ngang = xoay cùng chiều camera trò chơi, kéo dọc = nghiêng (3D), bấm = về Bắc; nút xoay.
   'la-ban': async () => {
     const ctx = await br.newContext({ viewport: { width: 1100, height: 760 } });
@@ -449,7 +497,7 @@ await chay({
       await p.waitForFunction(() => window.__chu?.su.some((x) => x.su === 'sanSang'), null, { timeout: 300000 });
       const f = p.frames().find((x) => x.url().includes('/nhung.html'));
       await choYen(p, f, cd);
-      kiem((await f.locator('[data-lenh="bac"]').count()) === 0 && await f.isVisible('#la-ban'), `${cd}: la bàn thay nút "B"`);
+      kiem((await f.locator('[data-lenh="bac"]').count()) === 0 && await f.isVisible('#la-ban') && (await f.locator('#kim text').count()) === 0, `${cd}: la bàn thay nút "B", không còn chữ trong la bàn (T1)`);
       const lb = await f.locator('#la-ban').boundingBox();
       const lx = lb.x + lb.width / 2; const ly = lb.y + lb.height / 2;
       // Kéo la bàn sang phải 60 px: như kéo cảnh sang phải trong trò chơi (tt.xoay -= dx * 0.005) -> phương vị camera GIẢM ~17 độ
@@ -473,7 +521,29 @@ await chay({
         const n1 = (await tamNhin(f, cd)).nghieng;
         kiem(n1 > n0 + 5, '3d: kéo la bàn lên = nghiêng thêm (như kéo dọc camera trò chơi)', `${n0.toFixed(1)} -> ${n1.toFixed(1)} độ`);
       }
-      // Nút xoay phải: bấm = +15 độ bearing.
+      // T1: phóng gần một góc xã rồi bấm nút xoay -> tự thu về toàn xã: đường tròn ngoại tiếp ranh xã trong khung ở 4 góc xoay.
+      if (cd === '2d') await f.evaluate(() => window.__bd2.jumpTo({ zoom: 15, center: window.__bd2.getCenter() }));
+      else { await f.evaluate(() => { const k = window.__kn3; k.bayToi(-6000, -2000, 1500); }); await choYen(p, f, cd); }
+      const ranhTrongKhung = () => f.evaluate(([cd]) => {
+        const vong = window.__ranhXaCanh?.() ?? [];
+        if (!vong.length) return null;
+        let ra = 0;
+        for (const [x, z] of vong) {
+          let sx; let sy; let w; let h;
+          if (cd === '2d') { const ll = window.__doiLonLat(x, z); const q = window.__bd2.project(ll); sx = q.x; sy = q.y; const c = window.__bd2.getCanvas(); w = c.clientWidth; h = c.clientHeight; }
+          else { const k = window.__kn3; const v = k.dk.target.clone().set(x, window.__caoTong3(x, z), z).project(k.may); w = 2; h = 2; sx = v.x + 1; sy = 1 - v.y; }
+          if (sx < 0 || sx > w || sy < 0 || sy > h) ra += 1;
+        }
+        return ra;
+      }, [cd]);
+      for (let i = 0; i < 4; i += 1) {
+        await f.click('.nut-xoay[data-xoay="15"]');
+        await choYen(p, f, cd);
+        if (i === 0) for (let j = 0; j < 2; j += 1) { await f.click('.nut-xoay[data-xoay="15"]'); await choYen(p, f, cd); }
+        const ngoai = await ranhTrongKhung();
+        kiem(ngoai === 0, `${cd}: nút xoay tự thu về toàn xã - ranh xã trọn trong khung (lần ${i + 1})`, `${ngoai} đỉnh ngoài khung, hướng ${(await tamNhin(f, cd)).huong.toFixed(0)}`);
+      }
+      // Nút xoay phải: bấm = +15 độ bearing (đã ở toàn xã - chỉ xoay).
       const b0 = await tamNhin(f, cd);
       await f.click('.nut-xoay[data-xoay="15"]');
       await p.waitForTimeout(1200);
@@ -526,7 +596,7 @@ await chay({
     await p.evaluate(() => window.__chu.bd.datRanhAp({ vienAp: false, nenAp: true }));
     // 3D nhận cùng trạng thái (viền trắng ẩn).
     await p.evaluate(() => window.__chu.bd.datCheDo('3d'));
-    const vien3 = () => f.evaluate(() => window.__lopAp3().nhom.children.filter((c) => c.isLineSegments && c.visible && c.material.color.getHex() === 0xffffff).length);
+    const vien3 = () => f.evaluate(() => window.__lopAp3().nhom.children.filter((c) => c.isLineSegments && c.visible && c.material.isLineDashedMaterial && c.material.color.getHex() === 0xdc2626 /* T1: viền ấp đỏ mờ đứt */).length);
     kiem(await vien3() === 0, '3D: viền ấp ẩn theo trạng thái đã đặt ở 2D');
     if (await f.isHidden('#bang-lop')) await f.click('#nut-lop');
     await f.click('#lop-vien-ap');

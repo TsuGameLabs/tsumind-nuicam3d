@@ -16,6 +16,7 @@ import { diemNhan, DANH_MUC_AP, sangGeoJson, type BanRanhAp, type Diem, type MaA
 import { taoBoPhanLoaiLan } from '../loi/lan-chuot';
 import { sangLonLat } from '../loi/toa-do';
 import { docLanCan, doanRanh } from '../loi/vanh-dai';
+import { tronBao, zoomChuaTron } from '../loi/tron-xa';
 import type { LopNhung } from '../loi/nhung';
 import type { BanDoCheDo, ThamSoCheDo } from './che-do';
 
@@ -89,7 +90,7 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
       return kq;
     };
   }
-  if (import.meta.env.DEV) (window as unknown as { __bd2: BanDoMl }).__bd2 = bd; // bài thử / gỡ lỗi trên máy dev
+  if (import.meta.env.DEV) Object.assign(window, { __bd2: bd, __doiLonLat: doi, __ranhXaCanh: () => ranhXa?.vong[0] ?? [] }); // bài thử / gỡ lỗi trên máy dev
 
   // ---- Cử chỉ (kế hoạch P1.0, 21/10/2026). `nhung` (MẶC ĐỊNH): con lăn LUÔN phóng (Ctrl + lăn / chụm bàn di chuột cũng phóng BẢN ĐỒ -
   // MapLibre preventDefault nên trình duyệt không phóng); cảm ứng dùng `cooperativeGestures` của MapLibre CHỈ cho chạm (một ngón nhường
@@ -232,8 +233,9 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
     'fill-color': ['case', bat('coSo'), ['to-color', ['feature-state', 'mau']], bat('xam'), '#cbd5e1', ['get', 'mauGoc']],
     'fill-opacity': ['case', bat('re'), 0.88, bat('coSo'), 0.76, bat('xam'), 0.45, 0.3],
   } }, truocNhan);
-  bd.addLayer({ id: 'ap-vien', type: 'line', source: 'ap', paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 15, 2.2], 'line-opacity': 0.95 } }, truocNhan);
-  bd.addLayer({ id: 'xa-vien', type: 'line', source: 'xa', paint: { 'line-color': '#dc2626', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1.8, 15, 3] } }, truocNhan);
+  // T1 (22/10/2026, người dùng): viền ấp đỏ mờ nét đứt (trắng khó thấy trên nền sáng); ranh xã đỏ đặc, đậm hơn.
+  bd.addLayer({ id: 'ap-vien', type: 'line', source: 'ap', paint: { 'line-color': '#dc2626', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.2, 15, 2.4], 'line-opacity': 0.6, 'line-dasharray': [2, 1.5] } }, truocNhan);
+  bd.addLayer({ id: 'xa-vien', type: 'line', source: 'xa', paint: { 'line-color': '#dc2626', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 2.2, 15, 3.6] } }, truocNhan);
   bd.addLayer({ id: 'ap-chon', type: 'line', source: 'ap', paint: { 'line-color': ['case', bat('chon'), '#facc15', '#fde68a'], 'line-width': ['case', bat('chon'), 3.5, 2.5], 'line-opacity': ['case', bat('chon'), 1, bat('re'), 0.95, 0] } });
   apTrangThai(); apHien(); veNhan();
 
@@ -304,6 +306,19 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
     veBac: () => bd.easeTo({ bearing: 0, pitch: 0 }),
     xoay: (doXoay, tucThi) => (tucThi ? bd.setBearing(bd.getBearing() + doXoay) : bd.easeTo({ bearing: bd.getBearing() + doXoay, duration: 200 })),
     layHuong: () => ({ xoay: bd.getBearing(), nghieng: bd.getPitch() }),
+    xoayTronXa: (doXoay) => {
+      const t = tronBao(ranhXa?.vong[0] ?? []);
+      if (!t) { bd.easeTo({ bearing: bd.getBearing() + doXoay, duration: 200 }); return; }
+      const tam = doi(t.x, t.z);
+      const c = bd.getCanvas(); const w = c.clientWidth; const h = c.clientHeight;
+      // Đường tròn đã trong khung (lề 6%)? Bán kính theo điểm ảnh ở mức phóng hiện tại.
+      const mpp = (40075016.686 * Math.cos((tam[1] * Math.PI) / 180)) / (512 * 2 ** bd.getZoom());
+      const p = bd.project(tam); const rPx = t.r / mpp;
+      const trong = p.x - rPx >= w * 0.06 && p.x + rPx <= w * 0.94 && p.y - rPx >= h * 0.06 && p.y + rPx <= h * 0.94;
+      if (trong) { bd.easeTo({ bearing: bd.getBearing() + doXoay, duration: 200 }); return; }
+      const z = Math.min(bd.getZoom(), zoomChuaTron(t.r, tam[1], w, h));
+      bd.easeTo({ center: tam, zoom: z, bearing: bd.getBearing() + doXoay, duration: 550 });
+    },
     nghieng: () => { /* 2D phẳng: không nghiêng */ },
     layTamNhin: () => { const c = bd.getCenter(); return { kinhDo: c.lng, viDo: c.lat, zoom: bd.getZoom() }; },
     datTamNhin: (t) => bd.jumpTo({ center: [t.kinhDo, t.viDo], zoom: t.zoom }),

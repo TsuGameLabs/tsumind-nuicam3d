@@ -10,9 +10,9 @@
  *   - `xaToiDa`     khoảng cách xa nhất (nhìn thẳng xuống) mà vết nhìn còn lọt hộp địa hình -> lăn / chụm dừng ở đây;
  *   - `nghiengToiDa` ở một khoảng cách: nghiêng thêm nữa thì vết nhìn tràn hộp (xa thì bớt nghiêng - khỏi thấy chân trời trống);
  *   - `kepTam`      tâm nhìn được phép (hộp co theo vết nhìn) -> kéo / quán tính / bay tới không đưa bản đồ ra khỏi khung.
- * Tia chạm đất ở độ sâu nhìn quá `XA_SUONG x kc` - hoặc không chạm đất (chân trời) - bị cắt ở đó: sương mù của cảnh (`THREE.Fog` tính
- * theo độ sâu nhìn) đặc hoàn toàn từ độ sâu này (`ban-do-3d.ts`), phần xa hơn chỉ còn màu sương hòa vào nền trời, không lộ "rìa cắt". Nhờ vậy ở gần vẫn nghiêng tới
- * thấy chân trời. Vết nhìn tỉ lệ thuận với `kc` (mọi khoảng cách cùng nhân), nên `xaToiDa` là một phép chia, không phải dò.
+ * Kế hoạch T1 (22/10/2026, người dùng: BỎ sương mù): không còn "cắt ở mép sương" - tia dưới mép `V_TREN` phải chạm đất TRONG hộp; tia
+ * không chạm đất (chân trời) tính như rất xa (`XA_SUONG` lớn) -> chỉ được thấy chân trời / vùng ngoài trong dải trên cùng của khung.
+ * Vết nhìn tỉ lệ thuận với `kc` (mọi khoảng cách cùng nhân), nên `xaToiDa` là một phép chia, không phải dò.
  */
 export interface Hop { x0: number; z0: number; x1: number; z1: number }
 export interface ThongSoMay {
@@ -28,8 +28,8 @@ export interface VetNhin { minX: number; maxX: number; minZ: number; maxZ: numbe
 export const V_TREN = 0.85;
 /** Hệ số "cản" khi kéo / phóng quá biên (như cuộn quá đầu danh sách trên điện thoại). */
 export const HE_SO_CAN = 0.3;
-/** Sương mù đặc hoàn toàn ở độ sâu nhìn `XA_SUONG x kc` - vết nhìn cắt ở đó. */
-export const XA_SUONG = 3;
+/** Độ sâu nhìn quy ước cho tia chạm đất rất xa / chân trời (x kc) - đủ lớn để không bao giờ lọt hộp (T1: bỏ sương, không cắt). */
+export const XA_SUONG = 1000;
 
 const goc: Array<[number, number]> = [[-1, -1], [1, -1], [-1, V_TREN], [1, V_TREN]];
 
