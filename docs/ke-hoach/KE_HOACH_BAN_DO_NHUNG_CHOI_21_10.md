@@ -1,0 +1,147 @@
+# Kế hoạch BẢN ĐỒ NHÚNG ĐẦY ĐỦ + THẢ NHÂN VẬT (mã P) - yêu cầu người dùng 21/10/2026
+
+> Trạng thái: ĐÃ CHỐT 21/10/2026 (ba lượt hỏi - mục 2). Làm theo PHASE, MỖI PHASE MỘT PHIÊN. Hết phase: tắt mọi Monitor / tác vụ nền
+> của phiên, nhả lock, cập nhật mục 7 Tiến độ, ghi nhật ký, commit, viết phiếu (`./agents.sh handoff agent-game agent-game ...`), đóng phiên.
+> Phiên sau: `./agents.sh brief` -> `./agents.sh inbox agent-game` -> đọc mục 2 + mục 3 + ĐÚNG mục phase của mình. KHÔNG hỏi lại điều đã chốt.
+> Kế hoạch trước: `KE_HOACH_BAN_DO_NANG_CAP_21_10.md` (mã N - khung sạch, 2D MapLibre, lớp thế giới tĩnh N3, ubnd PR #1086).
+
+## 1. Yêu cầu (nguyên ý)
+- P-A: 3D ở các trang tích hợp (trungtamdieuhanh.xanuicam.vn/*) hiện ĐẦY ĐỦ mô hình / công trình / hạ tầng biên tập viên sửa ở studio,
+  KHÔNG có nhân vật / phương tiện di chuyển; thêm nhãn tên + cột ánh sáng địa danh / trụ sở để người dùng hình dung, tìm mục tiêu.
+- P-B: tùy chọn bật / tắt VIỀN và MÀU NỀN ranh giới giữa các ấp (viền ranh xã LUÔN hiện).
+- P-C: THẢ NHÂN VẬT vào vị trí bất kỳ của bản đồ 3D -> góc nhìn thứ nhất / thứ ba, thao tác như `3d.xanuicam.vn/tham-quan`; chỉ nhân
+  vật người dùng + mọi mô hình + NPC câu hỏi biên tập viên đặt; KHÔNG nhân vật / xe tự động; màn cảm ứng có đủ nút như tham-quan.
+- Studio `studio3d.xanuicam.vn/studio` đồng bộ; tối ưu tốc độ, mượt nhất; 0 đồng; mỗi phase một phiên, có phiếu bàn giao.
+
+## 2. Người dùng chốt (21/10/2026)
+| Câu hỏi | Chốt |
+|---|---|
+| Kiến trúc thả nhân vật | **Nạp CHÍNH trò chơi trong khung** ở chế độ nhúng (không viết lại nhân vật trong bản đồ). Nút "Về bản đồ" trả đúng khung nhìn. |
+| 3D (xem bản đồ) hiện gì | **Như trò chơi, bỏ thứ di chuyển**: nhà, công trình, cây rừng tự sinh, mặt đường, đèn đường, cột điện, biển báo, ruộng lúa, sông nước, cáp treo, quán chợ... Bỏ người / xe chạy tự động. (Thay chốt N3 "chỉ nhà + công trình + cây".) |
+| Nhãn + cột sáng | Như trò chơi; bấm mở THẺ thông tin (tên, loại, mô tả, nút "Thả nhân vật tại đây") + sự kiện postMessage; **CÓ ô tìm kiếm**. |
+| Ô tìm kiếm tìm gì | **Tất cả**: địa danh + trụ sở + 7 ấp; công trình / mô hình / điểm có tên ở studio; tọa độ (vĩ độ / kinh độ, VN-2000); tên đường OSM. |
+| Ranh ấp | Nút **Lớp** trong khung, hai công tắc riêng "Viền ranh ấp" / "Màu nền ấp", áp dụng **2D + 3D + khi đang chơi**, nhớ trên máy; thêm lệnh postMessage (chỉ THÊM, v1 giữ). Ranh xã luôn hiện. |
+| Phương tiện khi chơi | **Có, giống hệt trò chơi** (gọi xe + tự lái, cáp treo). Chỉ bỏ xe / người do máy điều khiển và người chơi khác. |
+| Menu khi chơi nhúng | **Rút gọn** (mục 3.3). Người dùng cho phép bỏ thêm nút / tính năng nâng cao để ưu tiên trải nghiệm địa hình và tốc độ. |
+| Kích thước khi chơi | Điện thoại / máy tính bảng **tự toàn màn hình** (xoay ngang nếu được); máy tính chơi trong khung + nút toàn màn hình. |
+| Phạm vi | **Mọi nơi có bản đồ 3D** (trang chủ, /ban-do, /bang/dat-dai, studio Chia sẻ); trang nhúng tắt được bằng `?choi=0`. |
+| NPC ở chế độ xem bản đồ | **Hiện hình đứng yên + dấu "?"** trên đầu; hỏi đáp chỉ khi đang chơi. |
+| Cách thả | Nút "Thả nhân vật" ở **cả 2D và 3D** -> chạm / bấm một điểm (hình nhân vật xem trước); điểm không đứng được tự dời tới chỗ an toàn gần nhất; vào ở **góc nhìn thứ ba**, có nút đổi góc nhìn thứ nhất. |
+| Studio | Người dùng giao agent chọn: **đồng bộ + xem trước nhúng** (mục 4 P5), không thêm công cụ biên tập mới; ưu tiên tốc độ. |
+
+## 3. Kiến trúc đích
+```
+iframe 3d.xanuicam.vn/nhung   (giao thức postMessage v1 GIỮ NGUYÊN - chỉ THÊM lệnh / sự kiện)
+ ├─ 2D MapLibre (mặc định) ──┐
+ ├─ 3D xem bản đồ ───────────┤  + nút Lớp (viền ấp / nền ấp), ô Tìm kiếm, nút "Thả nhân vật"
+ │    địa hình + lớp ấp + THẾ GIỚI TĨNH ĐẦY ĐỦ (cùng mô-đun dựng với trò chơi) + nhãn / cột sáng + NPC đứng yên
+ └─ LỚP CHƠI (khi thả): iframe CON cùng nguồn `/nhung-choi?x&z&huong&lop=...` phủ lên khung
+      = CHÍNH src/main.ts ở chế độ `nhung` (tắt người / xe tự động, không phòng nhiều người, menu rút gọn)
+      khởi động SẴN (ẩn) ngay khi bấm "Thả nhân vật" -> người dùng chọn điểm xong chỉ còn gửi điểm qua postMessage cùng nguồn
+```
+Lý do chọn iframe con (không chuyển trang): trang bản đồ GIỮ NGUYÊN trạng thái + kênh postMessage với trang chủ (tô màu số liệu, ấp
+chọn) -> "Về bản đồ" tức thì, SDK ubnd không phải phát lại lệnh; trò chơi chạy đúng mã tham-quan (không lệch hành vi). Khi đang chơi, trang
+bản đồ DỪNG vẽ; máy yếu (mức Thấp / deviceMemory <= 4) thả luôn lớp thế giới tĩnh (dựng lại khi về) để không giữ hai bộ GPU.
+
+### 3.1 Dùng chung dựng thế giới (một nguồn sự thật)
+- Hiện `src/main.ts` dựng thế giới tĩnh NỘI TUYẾN (~dòng 300-900: mặt đường, ven đường đèn / cột / biển, cây rừng, ruộng, nước, rác, quán
+  chợ, cáp treo, khu dân cư, sơn đất, dù / chong chóng, địa danh), còn `src/ban-do/the-gioi-tinh.ts` (N3) chỉ ghép một phần.
+- P2 TÁCH thành `src/the-gioi/dung-the-gioi.ts`: `dungTheGioi(dauVao, { dong: false })` trả về các lớp (nhóm three.js + bộ cập nhật theo
+  vị trí neo + vật cản cho vật lý + số đo). Trò chơi gọi với neo = nhân vật; bản đồ gọi với neo = tâm camera. `the-gioi-tinh.ts` trở thành
+  lớp mỏng gọi mô-đun này. Tách KHÔNG đổi hành vi trò chơi: bài thử trò chơi hiện có + `__venDuong` / số đo `window.__tg` phải khớp trước / sau.
+- Người / xe tự động / người chơi khác / mảnh vỡ / phá hủy KHÔNG nằm trong mô-đun (vẫn ở main.ts).
+
+### 3.2 Tốc độ (0 đồng, không thư viện trả phí)
+- Vẽ THEO YÊU CẦU ở chế độ xem bản đồ: chỉ render khi camera / lớp / dữ liệu đổi hoặc có hoạt ảnh (nước, cột sáng nhấp nháy giới hạn
+  ~20 khung/giây) -> máy đứng yên gần 0% GPU, pin điện thoại không tụt.
+- Nạp theo ô quanh tâm camera (dùng `src/loi/quan-ly-o.ts`), xa thì LOD / bỏ chi tiết nhỏ (biển báo, thùng rác chỉ trong ~400 m),
+  `InstancedMesh` / `BatchedMesh` (three 0.170 có sẵn) cho mẫu lặp, frustum culling sẵn có, bộ hạ chất lượng tự động (`src/loi/chat-luong.ts`).
+- Dựng nặng (hợp nhất hình học, sinh cây rừng) chia nhỏ theo khung (`requestIdleCallback` / cắt lát) - không đứng hình khi bấm 3D.
+- Lớp chơi: `<link rel="modulepreload">` + khởi động ẩn khi bấm "Thả nhân vật"; dữ liệu địa hình / mô hình dùng chung bộ nhớ đệm HTTP +
+  `sw.js` (cùng nguồn) nên lần nạp thứ hai gần như tức thì; Rapier WASM tải song song khi người dùng còn đang chọn điểm.
+- Ngân sách: gói khởi động trò chơi <= 300 kB gzip (giữ); gói nhúng khởi động <= 250 kB; chunk dựng thế giới dùng chung đo trong cổng.
+
+### 3.3 Chế độ chơi nhúng (`/nhung-choi`, cờ `CHE_DO = 'nhung'` trong `src/loi/`)
+- GIỮ: đi / chạy / nhảy / tương tác, góc nhìn thứ ba <-> thứ nhất, gọi xe + tự lái, cáp treo, NPC hỏi đáp (KHÔNG tính điểm, KHÔNG đăng
+  nhập), bản đồ nhỏ, chất lượng đồ họa, âm thanh bật / tắt, toàn màn hình, nút cảm ứng như tham-quan, nút **"Về bản đồ"**, công tắc ranh ấp.
+- BỎ: người / xe tự động (`dong=0`), phòng nhiều người + `wss`, đăng nhập / tài khoản / điểm / khiếu nại, album, chế độ ảnh, quay phim,
+  tour, gói ngoại tuyến, tải ngầm (`taiNgam`), hộp thư đi, chọn thời tiết / giờ (cố định BAN NGÀY quang - ưu tiên nhìn địa hình), lưu vị trí.
+- Điểm vào: hàm THUẦN `diemThaAnToan(x, z, ...)` trong `src/loi/` (trên cạn, ngoài nhà / khuôn viên kín, độ dốc đứng được, trong xã) + test.
+- CSP `/nhung-choi`: như `/tham-quan` NHƯNG `frame-ancestors 'self'` + các nguồn của `/nhung` (frame-ancestors xét MỌI tổ tiên); không `wss`.
+- Toàn màn hình: trang `/nhung` gọi `requestFullscreen` trên khung chứa ngay trong cú bấm chọn điểm (cử chỉ người dùng) khi `pointer: coarse`;
+  thử `screen.orientation.lock('landscape')`, lỗi thì thôi. ubnd thêm `allow="fullscreen; gyroscope; accelerometer; autoplay; gamepad"`.
+
+### 3.4 Giao thức nhúng (chỉ THÊM - v1 giữ)
+- Lệnh: `datLop { vienAp?: boolean, nenAp?: boolean }`, `timKiem { q }` (tùy chọn), `thaNhanVat { kinhDo, viDo }` (tùy chọn), `veBanDo`.
+- Sự kiện: `lop { vienAp, nenAp }`, `chonDiaDanh { ma, ten, loai }`, `choi { dang: boolean }` (trang chủ biết để tạm ẩn chú giải nếu muốn).
+- Tham số URL: `choi=0` (tắt thả nhân vật), `vien-ap=0`, `nen-ap=0`. `ranh-ap` cũ = cả viền + nền (tương thích).
+
+## 4. Các phase (MỖI PHASE MỘT PHIÊN)
+
+### P1 - Lớp ranh ấp tách viền / nền + nút Lớp (nhỏ)
+- `src/ban-do/lop-ap.ts`: tách `ranhAp` thành `vienAp` + `nenAp` (giữ `ranhAp` = cả hai); 2D `ban-do-2d.ts`: `ap-to` theo nền, `ap-vien` theo
+  viền; `xa-vien` luôn hiện (bỏ khỏi công tắc người dùng; lệnh cũ `ranh-xa` vẫn nhận nhưng mặc định bật).
+- Nút **Lớp** (biểu tượng) trong khung: hai công tắc, nhớ `localStorage` (try/catch), áp cả 2D / 3D; lệnh `datLop` + sự kiện `lop`
+  (`src/loi/nhung.ts` + test); tham số `vien-ap` / `nen-ap`. Khi tắt nền mà có số liệu tô màu: chú giải ẩn theo.
+- Kiểm: vitest, `tools/thu/nhung.mjs` (bật / tắt cả hai chế độ), nhung-that xem trước Pages; phát hành.
+
+### P2 - Tách dựng thế giới dùng chung + 3D xem bản đồ đầy đủ (lớn; 1-2 phiên)
+- Tạo `src/the-gioi/dung-the-gioi.ts` (mục 3.1); `src/main.ts` chuyển sang gọi nó TỪNG LỚP một, chạy bài thử trò chơi sau mỗi lớp lớn.
+- `the-gioi-tinh.ts` gọi mô-đun mới với `dong: false`; thêm vẽ theo yêu cầu + nạp theo ô + chia khung (mục 3.2).
+- Kiểm: bài thử trò chơi cũ xanh (số đo `__tg` / `__venDuong` khớp trước / sau), nhúng 3D đếm từng lớp > 0 (`data-tinh`), đo khung hình
+  + thời gian tới hình đầu trên máy không card (ghi số trước / sau vào mục 7), ngân sách; xem trước Pages; phát hành.
+- Nếu 2 phiên: P2a = tách mô-đun + trò chơi dùng (phát hành, nhúng chưa đổi); P2b = nhúng dùng + tối ưu.
+
+### P3 - Nhãn + cột sáng, NPC đứng yên, ô tìm kiếm
+- Nhãn / cột sáng: dùng `src/the-gioi/dia-danh.ts` (cùng hình trò chơi), tầm hiện theo độ cao camera + chống chồng chữ (`gom-cum.ts`).
+- Bấm nhãn: thẻ thông tin (tên, loại, mô tả / địa chỉ từ `/api/ban-do-3d/public?kem=don-vi`), nút "Thả nhân vật tại đây" (chỗ trống
+  tới P4), sự kiện `chonDiaDanh`. Ở 2D: điểm + nhãn MapLibre cùng dữ liệu, bấm cũng mở thẻ.
+- NPC: hình đứng yên (`dungNhanVat` như trò chơi, dùng chung nhóm bản thể) + dấu "?" sprite; dữ liệu `/api/noi-dung` (không đáp án).
+- Tìm kiếm: chỉ mục THUẦN `src/loi/tim-kiem-ban-do.ts` (bỏ dấu, khớp tiền tố + mờ đơn giản, xếp hạng theo loại; nhận dạng tọa độ
+  vĩ / kinh độ và VN-2000 qua `vn2000.ts`) + test; nguồn: địa danh, trụ sở, 7 ấp, công trình / mô hình / điểm có tên trong gói thế giới,
+  tên đường OSM (đã có trong dữ liệu sinh). Ô tìm có gợi ý, phím mũi tên / Enter; kết quả -> bay tới (2D / 3D) + nháy dấu.
+- Kiểm: vitest, nhung.mjs (tìm "UBND", tọa độ, tên đường), xem trước; phát hành.
+
+### P4 - Chế độ chơi nhúng (1-2 phiên)
+- P4a: trang `nhung-choi.html` (vào `rollupOptions.input`) + cờ chế độ trong main.ts (mục 3.3), `diemThaAnToan` + test, khởi động ẩn chờ
+  lệnh `vaoDiem` cùng nguồn, nút "Về bản đồ" (postMessage lên cha), góc nhìn thứ ba mặc định, công tắc ranh ấp trong menu rút gọn; luật
+  `_headers` cho `/nhung-choi` + `/assets/*` worker nếu cần (bẫy WORKER CSP). Bài thử `tools/thu/nhung-choi.mjs` (vào, đi, gọi xe, NPC, về).
+- P4b: phía `/nhung`: nút "Thả nhân vật" (2D + 3D), chế độ chọn điểm có bóng nhân vật xem trước, thẻ địa danh nối nút; iframe con phủ,
+  dừng vẽ bản đồ khi chơi, thả lớp tĩnh trên máy yếu; toàn màn hình + xoay ngang trên cảm ứng; sự kiện `choi`; `?choi=0`.
+- Kiểm: thử trình duyệt giả cảm ứng (đủ nút như tham-quan), nhung-that trên xem trước Pages (CSP thật: iframe con, wasm, worker) với giả
+  nguồn trungtamdieuhanh; phát hành.
+
+### P5 - Studio đồng bộ + xem trước nhúng + tinh chỉnh tốc độ
+- World Editor: nút "Xem như bản đồ nhúng" (mở `/nhung?che-do=3d` của bản nháp đang sửa nếu được, không thì bản đã xuất bản) + công tắc
+  viền / nền ấp giống khung nhúng; trang Chia sẻ: thêm tùy chọn `choi`, `vien-ap`, `nen-ap` vào mã nhúng.
+- Bài thử đối chiếu TỪNG LOẠI đối tượng studio (nhà vẽ, sửa cao, công trình 9 mẫu + khuôn viên, tham số, mô hình đặt thêm, rải, vùng,
+  điểm, NPC) -> có trong nhúng 3D và trong chế độ chơi.
+- Tinh chỉnh theo số đo P2-P4 (Lighthouse trang nhúng, khung hình máy yếu, bộ nhớ khi chơi); phát hành Pages + studio.
+
+### P6 - Đồng bộ ubnd + kiểm production (ngắn)
+- PR ubnd (worktree riêng, không `git add -A`): SDK mới (lệnh / sự kiện mục 3.4), iframe `allow` (mục 3.3), nút / chú giải phản ứng sự kiện
+  `choi` nếu cần; phiếu cho agent ubnd; NGƯỜI DÙNG merge (auto mode chặn merge).
+- Đo production từ ngoài (tệp chỉ có ở bản mới, CSP / frame-ancestors `/nhung-choi`, nhung-that production); nhờ người dùng xem phần sau SSO.
+  Đóng kế hoạch P.
+
+## 5. Ước lượng phiên
+P1 (1) · P2 (1-2) · P3 (1) · P4 (1-2) · P5 (1) · P6 (1) = 6-8 phiên.
+
+## 6. Rủi ro / bẫy biết trước
+- Tách dựng thế giới khỏi main.ts (P2) dễ hồi quy trò chơi: tách từng lớp, đo số trước / sau, phát hành tham-quan riêng trước khi nhúng dùng.
+- Hai ngữ cảnh WebGL khi chơi trên điện thoại: dừng vẽ + thả lớp tĩnh bản đồ; đo bộ nhớ trên máy yếu.
+- frame-ancestors của iframe con xét MỌI tổ tiên; worker / wasm theo CSP của chính tệp (bẫy WORKER CSP, KTX2) -> BẮT BUỘC thử bản xem trước Pages.
+- Toàn màn hình / khóa xoay / con quay hồi chuyển trong iframe cần `allow` phía ubnd - thiếu thì vẫn chơi được trong khung (không lỗi).
+- Pointer lock (góc nhìn thứ nhất trên máy tính) trong iframe không sandbox: được phép mặc định; kiểm lại khi ubnd đổi thuộc tính iframe.
+- Gói khởi động trò chơi sát trần 300 kB: cờ chế độ nhúng không được kéo thêm mã; phần riêng nhúng nạp trễ.
+- Máy dùng chung với agent ubnd: KHÔNG `pkill` theo tên; không chạy build / trình duyệt khi ubnd báo đang chạy cổng.
+
+## 7. Tiến độ
+| Phase | Trạng thái |
+|---|---|
+| P1 | CHƯA |
+| P2 | CHƯA |
+| P3 | CHƯA |
+| P4 | CHƯA |
+| P5 | CHƯA |
+| P6 | CHƯA |
