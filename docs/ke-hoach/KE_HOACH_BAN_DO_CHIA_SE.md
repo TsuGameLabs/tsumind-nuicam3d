@@ -202,7 +202,7 @@ Bố cục như World Editor (thanh công cụ trên, bảng trái, khung nhìn,
 | M5 | `GET /api/ban-do/v1/ap[?crs=vn2000]`, `/ap/canh`, `/xa` qua Pages Function (đúng 3 đường); `docs/openapi-ban-do-v1.yaml` |
 | M6 | `nhung.html` + `src/nhung/*` (12 kB gzip riêng), `sdk/ban-do-xa.ts`; Chia sẻ ở trang Ranh giới; bài thử `tools/thu/nhung.mjs` (khác nguồn, mọi lệnh SDK, cuộn trang chủ) |
 | M7 | Cổng `ngan-sach.mjs` thêm: `/nhung` tháo + đặt lại CSP / XFO, frame-ancestors đúng danh sách, mọi trang khác `'none'`, gói nhúng <= 250 kB |
-| M8 | Phiếu cho agent ubnd: `~/projects/ubnd/20261020-tich-hop-ban-do-3d-dat-dai.md` |
+| M8 | XONG 21/10 07:10: phiếu `~/projects/ubnd/20261020-tich-hop-ban-do-3d-dat-dai.md` -> ubnd PR #1082 (trang chủ 2D dưới ra-đa, `/ban-do`, mọi trang tính có cột Ấp, hộp hồ sơ ấp SVG), Pages `bae705c0`; CSP + gói đo từ ngoài đạt, trong trang cần SSO - người dùng xem |
 
 ## 12. Sửa ở studio -> web nhúng cập nhật theo (người dùng chốt 21/10/2026)
 - Trước: bản đồ nhúng chỉ vẽ dữ liệu SINH trong gói phát hành; chỉ ranh ấp (khi công bố) tới web nhúng, sửa ở World Editor thì không.
