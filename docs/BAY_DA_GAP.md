@@ -93,3 +93,8 @@ nhân vật với trò chơi -> Rollup gom chúng vào chunk ĐIỂM VÀO `tham-
 `import()` hỏng, `.catch(() => null)` nuốt lỗi. Máy dev không đóng gói nên không thấy. Sửa: `manualChunks` -> `nhan-vat-chung` trong
 `vite.config.ts`; cổng `ngan-sach.mjs` dò đệ quy mọi chunk mỗi trang nạp được, cấm chứa chunk điểm vào của trang khác. Thêm mô-đun dùng
 chung giữa trò chơi và bản đồ nhúng -> xem cổng này trước khi phát hành.
+
+## VIET LAI PAGES - /nhung-choi thành 308 (kế hoạch P4, 22/10/2026)
+`_redirects` `/nhung-choi /tham-quan.html 200` trên Pages KHÔNG phục vụ tại chỗ: đích `.html` bị chuẩn hóa thành 308 sang `/tham-quan`
+-> trình duyệt đổi đường, nhận CSP `frame-ancestors 'none'` của trang trò chơi -> khung chơi trắng. Đích phải là đường SẠCH:
+`/nhung-choi /tham-quan 200` (giữ URL `/nhung-choi`, `_headers` khớp theo đường yêu cầu). Cổng `ngan-sach.mjs` kiểm dòng này.
