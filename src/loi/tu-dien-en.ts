@@ -26,6 +26,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Đi bộ': 'On foot', 'Xe đạp': 'Bicycle', 'Xe máy': 'Motorbike', 'Xe đạp điện': 'E-bike', 'Xe máy điện': 'Electric scooter',
   'Ô tô 7 chỗ': '7-seat car', 'Xe điện du lịch': 'Electric tour cart', 'Xe khách 16 chỗ': '16-seat minibus',
   'Góc nhìn thứ ba': 'Third person', 'Góc nhìn thứ nhất': 'First person', 'Bay tự do': 'Free flight',
+  'Về bản đồ': 'Back to map', 'Về bản đồ (thoát chế độ chơi)': 'Back to map (leave play mode)',
   'Ẩn giao diện': 'Hide interface', 'Hiện giao diện': 'Show interface',
   'Tham quan tự động': 'Guided tour', 'Dừng tham quan': 'Stop tour', 'Điểm': 'Stop',
   'Đang bơi': 'Swimming', 'Chạy': 'Run', 'Nhảy': 'Jump', 'Đang tải...': 'Loading...',

@@ -491,6 +491,113 @@ await chay({
     if (ANH) await p.screenshot({ path: `${ANH}/nhung-p3.png` });
     await ctx.close();
   },
+  // P5: TỪNG LOẠI đối tượng studio (công trình tham số, rải cây, vùng vườn cây, hạ tầng tuyến, mô hình đặt thêm, đường có tên) có mặt ở
+  // CẢ bản đồ nhúng 3D lẫn chế độ chơi trong khung (cùng mô-đun dựng thế giới - P2).
+  'studio': async () => {
+    const goi = { v: 1, o: { '0_0': [
+      { loai: 'cong-trinh-ts', id: 'ctts-1', x: 60, z: 60, huong: 0, ten: 'Nhà văn hóa thử', ts: { tang: [{ cao: 3.4 }, { cao: 3.4 }], vien: [[-3, -8], [3, -8], [3, 8], [-3, 8]], day: 0.2, mai: { kieu: 'doc-2', cao: 2 } } },
+      { loai: 'rai', id: 'rai-1', mau: ['xoai', 'dua'], vong: [[20, 20], [120, 20], [120, 120], [20, 120]], matDo: 200, hat: 3, coMin: 0.8, coMax: 1.2, docToiDa: 40, cachToiThieu: 3, tranhDuong: true, tranhNha: true },
+      { loai: 'vung', id: 'vung-1', kieu: 'vuon-cay', vong: [[-160, -60], [-120, -60], [-120, -20], [-160, -20]] },
+      { loai: 'ha-tang', id: 'ht-1', kieu: 'cau-be-tong', diem: [[10, 10], [40, 10]], ten: 'Cầu thử' },
+      { loai: 'ha-tang', id: 'ht-2', kieu: 'day-dien', diem: [[10, 60], [150, 60]] },
+      { loai: 'them', id: 'm-1', mo: 'tru-so', x: -60, z: 80, xoay: 0, co: 1 },
+    ] } };
+    const ctx = await br.newContext({ viewport: { width: 1100, height: 760 } });
+    await ctx.addInitScript((k) => { for (const [a, b] of Object.entries(k)) localStorage.setItem(a, b); }, { 'ban-do-3d.da-xem-huong-dan': '1', 'ban-do-3d.nhan-vat': '{"gioiTinh":"nu"}' });
+    await ctx.route('**/api/the-gioi', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'success', data: { bam: 'thu-p5', patch: goi } }) }));
+    const p = await ctx.newPage();
+    let loiJs = 0;
+    p.on('pageerror', (e) => { loiJs += 1; console.log('  lỗi JS:', e.message); });
+    await p.goto(`${GOC}/tools/thu/nhung/chu.html?che-do=3d`);
+    await p.waitForFunction(() => window.__chu?.su.some((x) => x.su === 'sanSang'), null, { timeout: 300000 });
+    const f = p.frames().find((x) => x.url().includes('/nhung.html'));
+    await f.waitForFunction(() => /rai=[1-9]/.test(document.getElementById('khung').dataset.tinh ?? ''), null, { timeout: 900000 }).catch(() => null);
+    const tinh = await f.getAttribute('#khung', 'data-tinh');
+    const ten = await f.evaluate(() => { const n = new Set(); window.__tinh3()?.nhom.traverse((o) => { if (o.name) n.add(o.name.split(':')[0]); }); return [...n]; });
+    kiem(/cong-trinh-ts=1/.test(tinh) && /rai=[1-9]/.test(tinh) && /vung=[1-9]/.test(tinh) && /mo-hinh=1/.test(tinh), 'nhúng 3D: công trình tham số + rải + vùng + mô hình đặt thêm', tinh);
+    kiem(ten.includes('ha-tang') || ten.some((x) => /ha-tang/.test(x)), 'nhúng 3D: hạ tầng tuyến (cầu, dây điện)', ten.filter((x) => /ha|cau|day/.test(x)).join(', '));
+    const tim = await p.evaluate(() => window.__chu.bd.timKiem('nha van hoa thu'));
+    kiem(tim[0]?.loai === 'cong-trinh', 'tìm được công trình có tên của studio', JSON.stringify(tim[0]));
+    // Chế độ chơi: cùng gói.
+    await f.click('#nut-tha');
+    const hop = await p.locator('#bd').boundingBox();
+    await p.mouse.click(hop.x + hop.width / 2, hop.y + hop.height / 2);
+    let con = null;
+    for (let i = 0; i < 120 && !con; i += 1) { con = f.childFrames().find((x) => x.url().includes('/nhung-choi')) ?? null; if (!con) await p.waitForTimeout(500); }
+    await con.waitForFunction(() => window.__daVao && window.__rai?.() > 0, null, { timeout: 900000 }).catch(() => null);
+    const choi = await con.evaluate(() => ({ ctts: window.__congTrinhTs().so, ht: window.__haTang().tuyen, rai: window.__rai(), vung: window.__vung().nhom, them: window.__theGioi().them }));
+    kiem(choi.ctts === 1 && choi.ht === 2 && choi.rai > 0 && choi.vung > 0 && choi.them === 1, 'chế độ chơi: đủ cùng các loại đối tượng studio', JSON.stringify(choi));
+    kiem(loiJs === 0, 'không lỗi JS');
+    await ctx.close();
+  },
+  // P4: nút "Thả nhân vật" -> chọn điểm (2D + 3D) -> trò chơi trong khung con (CÙNG NGUỒN) vào đúng chỗ an toàn gần nhất, bản đồ dừng vẽ;
+  // "Về bản đồ" -> gỡ khung con, khung nhìn bản đồ giữ nguyên; sự kiện choi; lệnh thaNhanVat; ?choi=0 ẩn nút.
+  'choi': async () => {
+    const ctx = await br.newContext({ viewport: { width: 1100, height: 760 } });
+    await ctx.addInitScript((k) => { for (const [a, b] of Object.entries(k)) localStorage.setItem(a, b); }, { 'ban-do-3d.da-xem-huong-dan': '1', 'ban-do-3d.nhan-vat': '{"gioiTinh":"nu"}' });
+    const p = await ctx.newPage();
+    let loiJs = 0;
+    p.on('pageerror', (e) => { loiJs += 1; console.log('  lỗi JS:', e.message); });
+    for (const cd of ['2d', '3d']) {
+      await p.goto(`${GOC}/tools/thu/nhung/chu.html${cd === '3d' ? '?che-do=3d' : ''}`);
+      await p.waitForFunction(() => window.__chu?.su.some((x) => x.su === 'sanSang'), null, { timeout: 300000 });
+      const f = p.frames().find((x) => x.url().includes('/nhung.html'));
+      await choYen(p, f, cd);
+      kiem(await f.isVisible('#nut-tha'), `${cd}: có nút "Thả nhân vật"`);
+      const truoc = await tamNhin(f, cd);
+      await f.click('#nut-tha');
+      kiem(await f.getAttribute('#nut-tha', 'aria-pressed') === 'true' && (await f.locator('iframe.khung-choi').count()) === 1, `${cd}: bấm nút -> chế độ chọn điểm + khung chơi khởi động sẵn (ẩn)`);
+      const hop = await p.locator('#bd').boundingBox();
+      await p.mouse.click(hop.x + hop.width * 0.45, hop.y + hop.height * 0.5);
+      await f.waitForFunction(() => document.getElementById('khung').dataset.choi === '1', null, { timeout: 30000 }).catch(() => null);
+      kiem(await f.getAttribute('#khung', 'data-choi') === '1' && await f.isVisible('iframe.khung-choi'), `${cd}: chạm một điểm -> khung chơi phủ bản đồ`);
+      kiem(await p.evaluate(() => window.__chu.su.some((x) => x.su === 'choi' && x.dang === true)), `${cd}: sự kiện choi { dang: true } lên trang chủ`);
+      let con = null;
+      for (let i = 0; i < 120 && !con; i += 1) { con = f.childFrames().find((x) => x.url().includes('/nhung-choi')) ?? null; if (!con) await p.waitForTimeout(500); }
+      await con.waitForFunction(() => window.__daVao, null, { timeout: 600000 }).catch(() => null);
+      const vao = await con.evaluate(() => window.__daVao ?? null);
+      kiem(!!vao && Math.hypot(vao.x - vao.yeuCau[0], vao.z - vao.yeuCau[1]) < 400, `${cd}: nhân vật vào gần đúng điểm đã chọn (an toàn gần nhất)`, JSON.stringify(vao));
+      kiem(await con.evaluate(() => document.documentElement.dataset.cheDo === 'nhung-choi' && !!document.getElementById('ve-ban-do') && getComputedStyle(document.getElementById('mo-album')).display === 'none'), `${cd}: trong khung là CHÍNH trò chơi, menu rút gọn, có "Về bản đồ"`);
+      await con.click('#ve-ban-do');
+      await f.waitForFunction(() => !document.querySelector('iframe.khung-choi'), null, { timeout: 30000 }).catch(() => null);
+      await choYen(p, f, cd);
+      const sau = await tamNhin(f, cd);
+      kiem((await f.locator('iframe.khung-choi').count()) === 0 && Math.abs(sau.z - truoc.z) < 0.05 && Math.abs(lechGoc(sau.huong, truoc.huong)) < 1, `${cd}: "Về bản đồ" -> gỡ khung chơi, bản đồ giữ nguyên khung nhìn`);
+      kiem(await p.evaluate(() => window.__chu.su.some((x) => x.su === 'choi' && x.dang === false)), `${cd}: sự kiện choi { dang: false }`);
+    }
+    await p.goto(`${GOC}/tools/thu/nhung/chu.html`);
+    await p.waitForFunction(() => window.__chu?.su.some((x) => x.su === 'sanSang'), null, { timeout: 300000 });
+    const f = p.frames().find((x) => x.url().includes('/nhung.html'));
+    // Lệnh thaNhanVat từ trang chủ (kinh / vĩ độ gần trụ sở).
+    await p.evaluate(() => document.querySelector('#bd').contentWindow.postMessage({ kenh: 'ban-do-xa', v: 1, lenh: 'thaNhanVat', kinhDo: 105.0235, viDo: 10.4872 }, '*'));
+    await f.waitForFunction(() => document.getElementById('khung').dataset.choi === '1', null, { timeout: 30000 }).catch(() => null);
+    kiem(await f.getAttribute('#khung', 'data-choi') === '1', 'lệnh thaNhanVat từ trang chủ -> vào chế độ chơi');
+    await p.evaluate(() => document.querySelector('#bd').contentWindow.postMessage({ kenh: 'ban-do-xa', v: 1, lenh: 'veBanDo' }, '*'));
+    await f.waitForFunction(() => !document.querySelector('iframe.khung-choi'), null, { timeout: 30000 }).catch(() => null);
+    kiem((await f.locator('iframe.khung-choi').count()) === 0, 'lệnh veBanDo -> về bản đồ');
+    // Màn cảm ứng: trong khung chơi có đủ nút cảm ứng như tham-quan (cần điều khiển + các nút), trừ các nút đã rút gọn.
+    {
+      const { moi } = await import('./chung.mjs');
+      const dem = async (duong) => {
+        const q = await moi(duong, { khung: { width: 844, height: 390 }, camUng: true });
+        await q.waitForFunction(() => window.__do && window.__do.fps !== undefined, null, { timeout: 400000 });
+        const r = await q.evaluate(() => ({ can: !!document.querySelector('[data-can]') && getComputedStyle(document.querySelector('[data-can]')).display !== 'none', nut: [...document.querySelectorAll('#lop-giao-dien button')].filter((b) => b.offsetParent).map((b) => b.id).filter(Boolean) }));
+        await q.context().close();
+        return r;
+      };
+      const a = await dem('/tham-quan.html?dong=0');
+      const b = await dem('/nhung-choi');
+      const RUT = ['mo-album', 'checkin', 'chup-anh', 'che-do-anh', 'tour', 'cau-mau', 'doi-thoi-tiet', 'xin-di'];
+      const thieu = a.nut.filter((x) => !b.nut.includes(x) && !RUT.includes(x));
+      kiem(b.can && thieu.length === 0, 'cảm ứng: khung chơi có cần điều khiển + đủ nút như tham-quan (trừ nút rút gọn)', `thiếu: ${thieu.join(', ') || 'không'}; có ${b.nut.length} nút`);
+    }
+    // ?choi=0 (trang chủ không muốn chơi).
+    await p.goto(`${GOC}/nhung.html?choi=0`);
+    await p.waitForFunction(() => document.getElementById('khung')?.dataset.sanSang === '1', null, { timeout: 300000 });
+    kiem(await p.isHidden('#nut-tha'), '?choi=0 ẩn nút "Thả nhân vật"');
+    kiem(loiJs === 0, 'không lỗi JS');
+    await ctx.close();
+  },
   // T1: phím mũi tên giữ = trôi mượt; lăn một nấc = x1,2 đi qua nhiều khung; nút toàn màn hình đổi tên / biểu tượng.
   'muot': async () => {
     const ctx = await br.newContext({ viewport: { width: 1100, height: 760 } });

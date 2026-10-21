@@ -75,7 +75,10 @@ export type Lenh =
   /** Bên nhúng hỏi lại trạng thái (SDK nạp SAU khi khung đã sẵn sàng) -> trả `sanSang`. */
   | { lenh: 'chao' }
   /** P3 (22/10/2026, chỉ THÊM): tìm địa danh / trụ sở / ấp / công trình / đường / tọa độ, bay tới kết quả đầu; `traLoi.duLieu` = JSON kết quả. */
-  | { lenh: 'timKiem'; q: string };
+  | { lenh: 'timKiem'; q: string }
+  /** P4 (chỉ THÊM): thả nhân vật tại kinh / vĩ độ (vào chế độ chơi trong khung) / thoát chơi về bản đồ. */
+  | { lenh: 'thaNhanVat'; kinhDo: number; viDo: number }
+  | { lenh: 'veBanDo' };
 export type TinLenh = Lenh & { id?: number };
 
 export type SuKien =
@@ -88,6 +91,8 @@ export type SuKien =
   | { su: 'traLoi'; id: number; ok: boolean; duLieu?: string; loi?: string }
   /** P3: người dùng bấm nhãn địa danh / trụ sở (mở thẻ thông tin trong khung). */
   | { su: 'chonDiaDanh'; ma: string; ten: string; loai: string }
+  /** P4: khung bắt đầu / thôi chế độ chơi (trang chủ có thể tạm ẩn chú giải). */
+  | { su: 'choi'; dang: boolean }
   | { su: 'loi'; ma: string; chu: string };
 
 const MAU = /^#[0-9a-f]{6}$/i;
@@ -126,6 +131,8 @@ export const docLenh = (x: unknown): TinLenh | null => {
       return { lenh: 'datLop', lop: chuanLop(lop), ...id };
     }
     case 'xoaMau': case 'xemToanXa': case 'chupAnh': case 'chao': return { lenh: o.lenh, ...id };
+    case 'thaNhanVat': return laSo(o.kinhDo) && laSo(o.viDo) && Math.abs(o.viDo) <= 90 && Math.abs(o.kinhDo) <= 180 ? { lenh: 'thaNhanVat', kinhDo: o.kinhDo, viDo: o.viDo, ...id } : null;
+    case 'veBanDo': return { lenh: 'veBanDo', ...id };
     case 'timKiem': return typeof o.q === 'string' && o.q.trim() && o.q.length <= 120 ? { lenh: 'timKiem', q: o.q.trim(), ...id } : null;
     default: return null;
   }
@@ -222,7 +229,7 @@ export const khoangCachSangZoom = (kc: number, viDo: number, caoPx: number, fovD
 
 // ---- Tham số URL của trang nhúng: /nhung?che-do=3d&ap=an-hoa&lop=ranh-ap,nhan-ap&nen=toi&nut=0&vien-ap=0&nen-ap=0&hop-tac=1
 // Kế hoạch N2 (21/10/2026): mặc định 2D (MapLibre) - người dùng chốt "mọi nơi mở 2D"; `che-do=3d` để mở thẳng 3D.
-export interface CauHinhNhung { cheDo: CheDo; ap: MaAp | null; lop: Record<LopNhung, boolean>; nen: 'sang' | 'toi'; nut: boolean; cuChi: CuChi }
+export interface CauHinhNhung { cheDo: CheDo; ap: MaAp | null; lop: Record<LopNhung, boolean>; nen: 'sang' | 'toi'; nut: boolean; cuChi: CuChi; /** P4: nút "Thả nhân vật" (`choi=0` tắt). */ choi?: boolean }
 const coKhong = (v: string | null): boolean | undefined => (v === '0' ? false : v === '1' ? true : undefined);
 export const docCauHinhUrl = (q: URLSearchParams): CauHinhNhung => {
   const dsLop = q.get('lop')?.split(',').filter((l): l is LopNhung => (MOI_LOP as readonly string[]).includes(l));
@@ -240,6 +247,7 @@ export const docCauHinhUrl = (q: URLSearchParams): CauHinhNhung => {
     lop,
     nen: q.get('nen') === 'toi' ? 'toi' : 'sang',
     nut: q.get('nut') !== '0',
+    choi: q.get('choi') !== '0',
     cuChi: cuon === 'tu-do' ? 'tu-do' : q.get('hop-tac') === '1' || cuon === 'hop-tac' ? 'hop-tac' : 'nhung',
   };
 };
@@ -256,6 +264,7 @@ export const vietCauHinhUrl = (c: Partial<CauHinhNhung>): string => {
   }
   if (c.nen === 'toi') q.set('nen', 'toi');
   if (c.nut === false) q.set('nut', '0');
+  if (c.choi === false) q.set('choi', '0');
   if (c.cuChi === 'tu-do') q.set('cuon', 'tu-do');
   else if (c.cuChi === 'hop-tac') q.set('hop-tac', '1');
   const s = q.toString();

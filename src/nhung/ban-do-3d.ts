@@ -281,6 +281,7 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
     xoay: (doXoay) => kn.xoay((-doXoay * Math.PI) / 180),
     phim: (e, xuong) => kn.nhanPhim(e, xuong),
     datDiaDanh: (ds) => { nhanDd.datDs(ds); void datNpc(ds).catch(() => undefined); mTruoc.identity(); },
+    diemTai: (cx, cy) => { const q = chiDat(cx, cy); return q ? { x: q.x, z: q.z } : null; },
     bayToiDiem: (x, z) => { kn.bayToi(x, z, Math.min(kn.may.position.distanceTo(kn.dk.target), 900)); nhanDd.nhay(x, z); },
     xoayTronXa: (doXoay) => {
       const rad = (-doXoay * Math.PI) / 180;

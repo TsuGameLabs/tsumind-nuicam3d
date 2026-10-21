@@ -2249,7 +2249,9 @@ const khoiDong = async (): Promise<void> => {
         tao('div', { lop: 'hang' }, nut('Tải JSON nháp', () => taiVe('the-gioi-nhap.json', JSON.stringify(TS.xuatPatch(ds).patch, null, 1))), tao('label', { lop: 'nut' }, 'Nạp JSON...', chonTep)),
         tao('div', { lop: 'hang' },
           nut('Nạp bản đang phát hành', () => napBanPhat(), '', 'Bỏ nháp, bắt đầu lại từ bản đang phát hành'),
-          nut('Chơi thử bản nháp', () => window.open(`/tham-quan.html?nhap=1&x=${Math.round(dk.target.x)}&z=${Math.round(dk.target.z)}`, '_blank', 'noopener'))),
+          nut('Chơi thử bản nháp', () => window.open(`/tham-quan.html?nhap=1&x=${Math.round(dk.target.x)}&z=${Math.round(dk.target.z)}`, '_blank', 'noopener')),
+          // Kế hoạch P5 (22/10/2026): xem đúng như trang tích hợp thấy - bản đồ nhúng 3D (bản ĐÃ XUẤT BẢN; nháp chỉ có trên máy này).
+          nut('Xem như bản đồ nhúng', () => { const goc = window.location.hostname.endsWith('xanuicam.vn') ? 'https://3d.xanuicam.vn/nhung' : '/nhung.html'; window.open(`${goc}?che-do=3d`, '_blank', 'noopener'); }, '', 'Mở bản đồ nhúng 3D (như trungtamdieuhanh.xanuicam.vn) với gói thế giới đã xuất bản')),
       );
     } else if (bangPhai === 'lich-su') {
       // Đợt 9 Q9 (P8): 200 bước gần nhất - bấm một bước để quay về đúng trạng thái đó (vẫn làm lại được tới bước mới nhất).

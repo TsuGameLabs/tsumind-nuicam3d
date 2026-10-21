@@ -72,6 +72,17 @@ const cspNhung = khoiNhung.split('\n').find((d) => d.trim().startsWith('Content-
 kiem(/! Content-Security-Policy/.test(khoiNhung) && /! X-Frame-Options/.test(khoiNhung), '/nhung tháo CSP + X-Frame-Options của /* trước khi đặt lại');
 kiem(/frame-ancestors https:\/\/trungtamdieuhanh\.xanuicam\.vn/.test(cspNhung) && !cspNhung.includes("frame-ancestors 'none'") && !cspNhung.includes('*') && !cspNhung.includes("'unsafe-eval'"), '/nhung: frame-ancestors đúng danh sách, không *, không unsafe-eval');
 kiem(csp.includes("frame-ancestors 'none'"), "mọi trang khác: frame-ancestors 'none'");
+// Kế hoạch P4: /nhung-choi (trò chơi trong khung con của /nhung) - tháo CSP / X-Frame-Options của /* rồi đặt lại; frame-ancestors xét MỌI
+// tổ tiên: 'self' (/nhung) + đúng nguồn của /nhung; không wss; Pages viết lại (200) sang /tham-quan.html.
+{
+  const khoi = hd.split(/\n(?=\/)/).find((k) => k.startsWith('/nhung-choi\n')) ?? '';
+  const c = khoi.split('\n').find((d) => d.trim().startsWith('Content-Security-Policy:')) ?? '';
+  const fa = (x) => (x.match(/frame-ancestors ([^;]+)/)?.[1] ?? '').trim();
+  kiem(/! Content-Security-Policy/.test(khoi) && /! X-Frame-Options/.test(khoi), '/nhung-choi tháo CSP + X-Frame-Options của /* trước khi đặt lại');
+  kiem(fa(c) === `'self' ${fa(cspNhung)}` && !c.includes('wss:') && !c.includes("'unsafe-eval'") && c.includes("'wasm-unsafe-eval'"), "/nhung-choi: frame-ancestors = 'self' + nguồn của /nhung, không wss, có wasm", fa(c));
+  const rd = existsSync('dist/_redirects') ? readFileSync('dist/_redirects', 'utf8') : '';
+  kiem(/^\/nhung-choi \/tham-quan\.html 200$/m.test(rd), '_redirects: /nhung-choi -> /tham-quan.html (200)');
+}
 for (const f of tep.filter((x) => /assets\/nhung-[A-Za-z0-9_-]+\.js$/.test(x))) {
   const gz = gzipSync(readFileSync(f), { level: 9 }).length;
   kiem(gz <= 250 * 1024, 'gói trang nhúng (gzip) <= 250 kB', `${(gz / 1024).toFixed(0)} kB`);

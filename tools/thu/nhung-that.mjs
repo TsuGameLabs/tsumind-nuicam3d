@@ -59,6 +59,18 @@ await chay({
       kiem(/cong-trinh=[1-9]/.test(tinh ?? ''), '3D: nhà / công trình / cây của studio dựng được dưới CSP thật', tinh);
       const tg = await f.getAttribute('#khung', 'data-the-gioi');
       kiem(tg !== null, 'khung đọc gói thế giới World Editor đã xuất bản', tg || '(chưa xuất bản gói nào)');
+      // P4: thả nhân vật -> khung chơi CON `/nhung-choi` lồng trong `/nhung` lồng trong trang chủ: frame-ancestors xét MỌI tổ tiên,
+      // Rapier (wasm) + Meshopt dưới CSP thật của /nhung-choi.
+      await f.click('#nut-tha');
+      const hopBd = await p.locator('#bd').boundingBox();
+      await p.mouse.click(hopBd.x + hopBd.width * 0.45, hopBd.y + hopBd.height * 0.55);
+      let con = null;
+      for (let i = 0; i < 120 && !con; i += 1) { con = f.childFrames().find((x) => x.url().includes('/nhung-choi')) ?? null; if (!con) await p.waitForTimeout(500); }
+      await con?.waitForFunction(() => window.__daVao, null, { timeout: 600000 }).catch(() => null);
+      const vao = con ? await con.evaluate(() => window.__daVao ?? null).catch(() => null) : null;
+      kiem(!!vao, 'P4: trò chơi trong khung con /nhung-choi chạy dưới CSP thật (3 tầng khung), nhân vật vào điểm đã chọn', JSON.stringify(vao));
+      if (con) { await con.click('#ve-ban-do').catch(() => null); await f.waitForFunction(() => !document.querySelector('iframe.khung-choi'), null, { timeout: 30000 }).catch(() => null); }
+      kiem((await f.locator('iframe.khung-choi').count()) === 0, 'P4: "Về bản đồ" gỡ khung chơi');
       // Bỏ qua script NỘI TUYẾN do Cloudflare tự chèn ở tên miền thật (phát hiện bot `__CF$cv$`, không có ở *.pages.dev): trang của mình
       // không có script nội tuyến nào, CSP chặn nó là đúng ý.
       const viPham = loiCsp.filter((m) => !/Executing inline script/.test(m) && !/frame-ancestors/.test(m));
