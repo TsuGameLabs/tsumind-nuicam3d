@@ -173,7 +173,7 @@ P1 (1; nếu dài thì P1.0 + P1.1 một phiên, P1.2 phiên sau) · P2 (1-2) ·
 ## 7. Tiến độ
 | Phase | Trạng thái |
 |---|---|
-| P1 | CHƯA |
+| P1 | XONG 21/10/2026 - production `2a0603b4` (xem trước `512a34ca`: nhung-that đạt dưới CSP thật), studio `3ad4ab2e`. Cử chỉ mặc định `cuChi: 'nhung'` (`src/loi/nhung.ts`): lăn / Ctrl + lăn / chụm bàn di chuột phóng BẢN ĐỒ (3D tự phóng mượt theo con trỏ, có quán tính - `khung-nhin.ts`; 2D MapLibre `cooperativeGestures` CHỈ cho chạm, bỏ yêu cầu Ctrl của con lăn), hai ngón phóng / dời ngay (3D: phát lại pointerdown ngón đầu cho MapControls, hai ngón = DOLLY_PAN), chạm đúp phóng vào, chạm hai ngón thu ra; tài liệu khung chặn touch >= 2 ngón / gesture* / wheel + viewport `user-scalable=no`; `?hop-tac=1` = kiểu cũ, `?cuon=tu-do` giữ. 3D bấm vùng / nhãn ấp KHÔNG gửi chonAp (nhãn = bay tới), ô rê chỉ tên ấp. `vien-ap` / `nen-ap` tách (`chuanLop`, `ranh-ap` = cả hai), nút Lớp (#nut-lop, hai công tắc, nhớ `localStorage` khóa `nhung-lop-ap`), lệnh `datLop { vienAp, nenAp }`, sự kiện `lop`, `sanSang.lop`; 2D lớp bắt chuột trong suốt `ap-cham` + viền rê; chú giải ẩn khi tắt nền. SDK: `datRanhAp`, `urlNhung({ hopTac, vienAp, nenAp })`, sự kiện `lop` (CHÉP sang ubnd ở P6). Bài thử `tools/thu/nhung.mjs` nhóm nhung / 3d-cu-chi / cham / lop / hop-tac / cap-nhat xanh. Chưa thử tay trên điện thoại thật - nhờ người dùng (Safari iOS + Chrome Android). |
 | P2 | CHƯA |
 | P3 | CHƯA |
 | P4 | CHƯA |
