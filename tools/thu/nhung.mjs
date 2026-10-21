@@ -9,6 +9,28 @@
 import { readFileSync } from 'node:fs';
 import { br, chay, GOC, kiem, ANH } from './chung.mjs';
 
+// Ghim điểm mặt đất dưới điểm (x, y) của khung rồi đọc lại vị trí màn hình của nó - đo "bản đồ đi đúng theo tay".
+const ghimTai = (f, cd, x, y) => (cd === '2d'
+  ? f.evaluate(([a, b]) => { window.__g = window.__bd2.unproject([a, b]); }, [x, y])
+  : f.evaluate(([a, b]) => { const q = window.__chiDat3(a, b); window.__g = window.__kn3.dk.target.clone().set(q.x, q.y, q.z); }, [x, y]));
+const viTriGhim = (f, cd) => (cd === '2d'
+  ? f.evaluate(() => { const q = window.__bd2.project(window.__g); return [q.x, q.y]; })
+  : f.evaluate(() => { const c = window.__kn3.ve.domElement; const v = window.__g.clone().project(window.__kn3.may); return [((v.x + 1) / 2) * c.clientWidth, ((1 - v.y) / 2) * c.clientHeight]; }));
+/** Mức phóng (2D: zoom; 3D: -log2 khoảng cách - cùng chiều), hướng (độ) và độ nghiêng (độ, chỉ 3D). */
+const tamNhin = (f, cd) => (cd === '2d'
+  ? f.evaluate(() => ({ z: window.__bd2.getZoom(), huong: window.__bd2.getBearing(), nghieng: 0 }))
+  // 3D tính thẳng từ vị trí camera / tâm (không đợi khung vẽ cập nhật số của MapControls - máy không card 1-3 khung/giây).
+  : f.evaluate(() => { const k = window.__kn3; const o = k.may.position.clone().sub(k.dk.target); const r = o.length(); return { z: -Math.log2(r), huong: (Math.atan2(o.x, o.z) * 180) / Math.PI, nghieng: (Math.acos(Math.min(1, o.y / r)) * 180) / Math.PI }; }));
+const lechGoc = (a, b) => { let d = a - b; while (d > 180) d -= 360; while (d < -180) d += 360; return d; };
+/** Chờ khung nhìn đứng yên (bay / quán tính xong): ba lần đo cách 700 ms giống nhau. */
+const choYen = async (p, f, cd) => {
+  for (let i = 0, truoc = '', giong = 0; i < 60 && giong < 2; i += 1) {
+    await p.waitForTimeout(700);
+    const t = JSON.stringify(await tamNhin(f, cd), (k, v) => (typeof v === 'number' ? Math.round(v * 100) : v));
+    giong = t === truoc ? giong + 1 : 0; truoc = t;
+  }
+};
+
 await chay({
   'nhung': async () => {
     const ctx = await br.newContext({ viewport: { width: 1100, height: 760 } });
@@ -135,7 +157,7 @@ await chay({
     const hop = await p.locator('#bd').boundingBox();
     const kc = () => f.evaluate(() => window.__kn3.may.position.distanceTo(window.__kn3.dk.target));
     // Chờ "xem toàn xã" bay xong (khoảng cách đứng yên).
-    for (let i = 0, truoc = -1; i < 60; i += 1) { await p.waitForTimeout(500); const k = Math.round(await kc()); if (k === truoc) break; truoc = k; }
+    await choYen(p, f, '3d');
     await p.mouse.move(hop.x + hop.width / 2, hop.y + hop.height / 2, { steps: 3 });
     const y0 = await p.evaluate(() => scrollY);
     const k0 = await kc();
@@ -223,6 +245,37 @@ await chay({
       await keo('chụm rồi kéo hai ngón không nhấc tay', 0, true);
       await keo('hai ngón chạm lệch nhịp, ngón đầu nhích 20 px rồi kéo', 20, false);
       kiem(await p.evaluate(() => scrollY) === 0 && await p.evaluate(() => visualViewport.scale) === 1, `${cd}: kéo hai ngón không cuộn / phóng trang chủ`);
+      // Vặn hai ngón 45 độ (như xoay trên máy tính bằng chuột phải): bản đồ xoay theo, điểm dưới ngón đầu đi theo ngón đầu.
+      await p.evaluate(() => window.__chu.bd.xemToanXa()); await p.waitForTimeout(2500);
+      const fx = hop.width / 2; const fy = hop.height / 2;
+      const R = 70;
+      const haiNgonGoc = (g) => cham2([[cx - R * Math.cos(g), cy - R * Math.sin(g)], [cx + R * Math.cos(g), cy + R * Math.sin(g)]]);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: haiNgonGoc(0) });
+      await p.waitForTimeout(300);
+      await ghimTai(f, cd, fx - R, fy);
+      const h0 = (await tamNhin(f, cd)).huong;
+      const G = Math.PI / 4;
+      for (let i = 1; i <= 12; i += 1) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: haiNgonGoc((G * i) / 12) }); await p.waitForTimeout(60); }
+      await p.waitForTimeout(1500);
+      const [vx, vy] = await viTriGhim(f, cd);
+      const h1 = (await tamNhin(f, cd)).huong;
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      const lv = Math.hypot(vx - (fx - R * Math.cos(G)), vy - (fy - R * Math.sin(G)));
+      kiem(Math.abs(Math.abs(lechGoc(h1, h0)) - 45) < 6, `${cd}: vặn hai ngón 45 độ -> bản đồ xoay ~45 độ`, `${lechGoc(h1, h0).toFixed(1)} độ`);
+      // 3D nhìn xiên: xoay MẶT ĐẤT quanh trục đứng thì điểm cách tâm 70 px co theo phối cảnh (~10 px) - đúng hình học, nới ngưỡng.
+      kiem(lv <= (cd === '2d' ? 4 : 16), `${cd}: vặn hai ngón - điểm dưới ngón đi theo ngón`, `lệch ${lv.toFixed(1)} px`);
+      if (cd === '3d') {
+        // Ba ngón vuốt lên = nghiêng thêm (thay cho chuột phải kéo dọc).
+        await p.waitForTimeout(800);
+        const n0 = (await tamNhin(f, cd)).nghieng;
+        const baNgon = (dy) => cham2([[cx - 60, cy + dy], [cx, cy + dy], [cx + 60, cy + dy]]);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: baNgon(0) });
+        for (let i = 1; i <= 8; i += 1) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: baNgon((-100 * i) / 8) }); await p.waitForTimeout(60); }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await p.waitForTimeout(1000);
+        const n1 = (await tamNhin(f, cd)).nghieng;
+        kiem(n1 > n0 + 10, '3d: ba ngón vuốt lên -> nghiêng thêm', `${n0.toFixed(1)} -> ${n1.toFixed(1)} độ`);
+      }
     }
     kiem(loiJs === 0, 'không lỗi JS');
     await ctx.close();
@@ -270,6 +323,94 @@ await chay({
     await f2.evaluate(() => localStorage.removeItem('nhung-lop-ap'));
     kiem(loiJs === 0, 'không lỗi JS');
     if (ANH) await p.screenshot({ path: `${ANH}/nhung-lop.png` });
+    await ctx.close();
+  },
+  // Bổ sung 21/10/2026 - thao tác THỐNG NHẤT trên máy tính: vuốt hai ngón trên bàn di chuột = DỜI bản đồ (như hai ngón trên điện thoại),
+  // con lăn chuột vẫn phóng, kéo chuột trái nắm đúng điểm, Alt + vuốt / Shift + mũi tên / cử chỉ Safari = xoay / nghiêng / phóng.
+  'ban-di': async () => {
+    const ctx = await br.newContext({ viewport: { width: 1100, height: 760 } });
+    const p = await ctx.newPage();
+    let loiJs = 0;
+    p.on('pageerror', (e) => { loiJs += 1; console.log('  lỗi JS:', e.message); });
+    for (const cd of ['2d', '3d']) {
+      await p.goto(`${GOC}/tools/thu/nhung/chu.html${cd === '3d' ? '?che-do=3d' : ''}`);
+      await p.waitForFunction(() => window.__chu?.su.some((x) => x.su === 'sanSang'), null, { timeout: 300000 });
+      const f = p.frames().find((x) => x.url().includes('/nhung.html'));
+      const hop = await p.locator('#bd').boundingBox();
+      const fx = hop.width / 2; const fy = hop.height / 2;
+      await choYen(p, f, cd);
+      // 1. Vuốt hai ngón trên bàn di chuột (dòng sự kiện lăn nhỏ, có deltaX) -> dời theo ngón, KHÔNG phóng.
+      await p.mouse.move(hop.x + fx, hop.y + fy);
+      await ghimTai(f, cd, fx, fy);
+      const t0 = await tamNhin(f, cd);
+      const cao0 = cd === '3d' ? await f.evaluate(() => window.__kn3.may.position.y) : 0;
+      // Bàn di chuột thật gửi ~60 sự kiện / giây; máy thử không card đồ họa làm Playwright giãn mỗi sự kiện vài giây (thành nhiều chuỗi
+      // rời) -> phát dòng 12 sự kiện liền nhau ngay trong khung (cùng một chuỗi vuốt, cùng một khung hình).
+      await f.evaluate(([id, x, y]) => {
+        const el = id === 'lop-3d' ? document.querySelector('#lop-3d canvas') : document.querySelector('#lop-2d canvas');
+        for (let i = 0; i < 12; i += 1) el.dispatchEvent(new WheelEvent('wheel', { deltaX: 5, deltaY: 8, deltaMode: 0, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+      }, [cd === '2d' ? 'lop-2d' : 'lop-3d', fx, fy]);
+      await p.waitForTimeout(1500);
+      const [gx, gy] = await viTriGhim(f, cd);
+      const t1 = await tamNhin(f, cd);
+      const lech = Math.hypot(gx - (fx - 60), gy - (fy - 96));
+      kiem(lech <= 6, `${cd}: vuốt hai ngón trên bàn di chuột -> bản đồ dời theo ngón (60, 96 px)`, `dời ${Math.round(gx - fx)}, ${Math.round(gy - fy)} - lệch ${lech.toFixed(1)} px`);
+      // 3D: độ cao camera (khoảng cách tới tâm xoay đổi khi tâm trượt dọc tia nhìn theo địa hình - hình không đổi).
+      const cao1 = cd === '3d' ? await f.evaluate(() => window.__kn3.may.position.y) : 0;
+      kiem(cd === '2d' ? Math.abs(t1.z - t0.z) < 0.03 : Math.abs(cao1 / cao0 - 1) < 0.01, `${cd}: vuốt bàn di chuột KHÔNG phóng`, cd === '2d' ? `${t0.z.toFixed(3)} -> ${t1.z.toFixed(3)}` : `cao camera ${Math.round(cao0)} -> ${Math.round(cao1)} m`);
+      kiem(await p.evaluate(() => scrollY) === 0, `${cd}: trang chủ không cuộn khi vuốt trên bản đồ`);
+      // 2. Con lăn chuột (nấc lớn, sau khoảng lặng) vẫn phóng.
+      await p.waitForTimeout(400);
+      await p.mouse.wheel(0, -300);
+      await p.waitForTimeout(1500);
+      const t2 = await tamNhin(f, cd);
+      kiem(t2.z > t1.z + 0.3, `${cd}: con lăn chuột vẫn phóng`, `${t1.z.toFixed(2)} -> ${t2.z.toFixed(2)}`);
+      await choYen(p, f, cd);
+      // 3. Kéo chuột trái: điểm dưới con trỏ đi đúng theo con trỏ (3D trước đây hụt ~25% ở góc nghiêng).
+      await ghimTai(f, cd, fx, fy);
+      await p.mouse.move(hop.x + fx, hop.y + fy);
+      await p.mouse.down();
+      await p.mouse.move(hop.x + fx + 120, hop.y + fy + 70, { steps: 8 });
+      await p.waitForTimeout(1200);
+      const [kx, ky] = await viTriGhim(f, cd);
+      await p.mouse.up();
+      const lk = Math.hypot(kx - fx - 120, ky - fy - 70);
+      kiem(lk <= 4, `${cd}: kéo chuột trái nắm đúng điểm (120, 70 px)`, `dời ${Math.round(kx - fx)}, ${Math.round(ky - fy)} - lệch ${lk.toFixed(1)} px`);
+      await choYen(p, f, cd);
+      // 4. Alt + vuốt ngang trên bàn di chuột = xoay.
+      const h0 = (await tamNhin(f, cd)).huong;
+      await p.keyboard.down('Alt');
+      for (let i = 0; i < 8; i += 1) { await p.mouse.wheel(10, 0); await p.waitForTimeout(16); }
+      await p.keyboard.up('Alt');
+      await p.waitForTimeout(1000);
+      const h1 = (await tamNhin(f, cd)).huong;
+      kiem(Math.abs(lechGoc(h1, h0)) > 5, `${cd}: Alt + vuốt bàn di chuột xoay bản đồ`, `${h0.toFixed(1)} -> ${h1.toFixed(1)} độ`);
+      // 5. Shift + mũi tên: xoay (trái / phải), nghiêng (lên / xuống, 3D).
+      await f.focus('#khung');
+      await p.keyboard.press('Shift+ArrowRight');
+      await p.waitForTimeout(1200);
+      const t5 = await tamNhin(f, cd);
+      kiem(Math.abs(lechGoc(t5.huong, h1)) > 5, `${cd}: Shift + mũi tên phải xoay`, `${h1.toFixed(1)} -> ${t5.huong.toFixed(1)} độ`);
+      if (cd === '3d') {
+        await p.keyboard.press('Shift+ArrowDown');
+        await p.waitForTimeout(800);
+        const t6 = await tamNhin(f, cd);
+        kiem(Math.abs(t6.nghieng - t5.nghieng) > 2, '3d: Shift + mũi tên xuống đổi độ nghiêng', `${t5.nghieng.toFixed(1)} -> ${t6.nghieng.toFixed(1)} độ`);
+      }
+      // 6. Safari macOS: chụm / vặn trên bàn di chuột là gesturestart / gesturechange (giả lập sự kiện) -> phóng x2 + xoay 20 độ.
+      await choYen(p, f, cd);
+      const t7 = await tamNhin(f, cd);
+      await f.evaluate(([id, x, y]) => {
+        const el = document.getElementById(id);
+        const phat = (loai, scale, rotation) => { const e = new Event(loai, { cancelable: true, bubbles: true }); Object.assign(e, { scale, rotation, clientX: x, clientY: y }); el.dispatchEvent(e); };
+        phat('gesturestart', 1, 0); phat('gesturechange', 1.5, 10); phat('gesturechange', 2, 20); phat('gestureend', 2, 20);
+      }, [cd === '2d' ? 'lop-2d' : 'lop-3d', fx, fy]);
+      await p.waitForTimeout(1200);
+      const t8 = await tamNhin(f, cd);
+      kiem(Math.abs(t8.z - t7.z - 1) < 0.1, `${cd}: cử chỉ Safari chụm x2 -> phóng đúng một mức`, `${t7.z.toFixed(2)} -> ${t8.z.toFixed(2)}`);
+      kiem(Math.abs(Math.abs(lechGoc(t8.huong, t7.huong)) - 20) < 2, `${cd}: cử chỉ Safari vặn 20 độ -> xoay 20 độ`, `${lechGoc(t8.huong, t7.huong).toFixed(1)} độ`);
+    }
+    kiem(loiJs === 0, 'không lỗi JS');
     await ctx.close();
   },
   // Tham số cũ hop-tac=1: con lăn không Ctrl cuộn TRANG CHỦ, bản đồ nhắc "Ctrl + cuộn".

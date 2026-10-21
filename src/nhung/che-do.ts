@@ -40,6 +40,10 @@ export interface BanDoCheDo {
   /** Dời theo phím mũi tên: phải / tới (-1..1). */
   dich: (phai: number, toi: number) => void;
   veBac: () => void;
+  /** Xoay hướng nhìn thêm `doXoay` độ (dương = như tăng bearing của MapLibre) - phím Shift + trái / phải. */
+  xoay: (doXoay: number) => void;
+  /** Nghiêng thêm `doNghieng` độ (chỉ 3D) - phím Shift + lên / xuống. */
+  nghieng: (doNghieng: number) => void;
   layTamNhin: () => TamNhin;
   datTamNhin: (t: TamNhin) => void;
   chupAnh: () => Promise<string>;

@@ -13,6 +13,7 @@ import type { FeatureCollection } from 'geojson';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import urlWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { diemNhan, DANH_MUC_AP, sangGeoJson, type BanRanhAp, type Diem, type MaAp } from '../loi/ranh-ap';
+import { taoBoPhanLoaiLan } from '../loi/lan-chuot';
 import { sangLonLat } from '../loi/toa-do';
 import type { LopNhung } from '../loi/nhung';
 import type { BanDoCheDo, ThamSoCheDo } from './che-do';
@@ -73,7 +74,20 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
     cooperativeGestures: o.cuChi === 'nhung',
     locale: { 'NavigationControl.ZoomIn': 'Phóng to', 'NavigationControl.ZoomOut': 'Thu nhỏ' },
   });
-  bd.touchZoomRotate.disableRotation();
+  // Bổ sung 21/10/2026: cảm ứng XOAY được bằng vặn hai ngón (như chuột phải / Ctrl + kéo trên máy tính); nút "B" đưa về hướng Bắc.
+  // MapLibre chỉ bắt đầu xoay khi vặn quá ngưỡng (~20 độ với hai ngón cách 14 cm) và BỎ luôn phần đó -> bản đồ tụt sau ngón. Bù một lần lúc
+  // bắt đầu xoay (góc tính từ lúc đặt ngón). Vá trên thể hiện của MapLibre 6.13; bản khác không đúng dạng thì để nguyên.
+  type Vec = { angleWith: (b: Vec) => number };
+  const xoayMl = (bd.touchZoomRotate as unknown as { _touchRotate?: { _move?: (...a: unknown[]) => { bearingDelta?: number } | void; _active?: boolean; _vector?: Vec; _startVector?: Vec } })._touchRotate;
+  if (xoayMl && typeof xoayMl._move === 'function') {
+    const goc = xoayMl._move.bind(xoayMl);
+    xoayMl._move = (...a: unknown[]) => {
+      const truoc = xoayMl._active;
+      const kq = goc(...a);
+      if (kq && !truoc && typeof kq.bearingDelta === 'number' && xoayMl._vector && xoayMl._startVector) kq.bearingDelta = (xoayMl._vector.angleWith(xoayMl._startVector) * 180) / Math.PI;
+      return kq;
+    };
+  }
   if (import.meta.env.DEV) (window as unknown as { __bd2: BanDoMl }).__bd2 = bd; // bài thử / gỡ lỗi trên máy dev
 
   // ---- Cử chỉ (kế hoạch P1.0, 21/10/2026). `nhung` (MẶC ĐỊNH): con lăn LUÔN phóng (Ctrl + lăn / chụm bàn di chuột cũng phóng BẢN ĐỒ -
@@ -89,10 +103,40 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
   };
   function apKich() {
     if (o.cuChi === 'nhung') { if (kich) bd.cooperativeGestures.disable(); else bd.cooperativeGestures.enable(); return; }
-    if (kich) { bd.dragPan.enable(); bd.touchZoomRotate.enable(); bd.touchZoomRotate.disableRotation(); } else { bd.dragPan.disable(); bd.touchZoomRotate.disable(); }
+    if (kich) { bd.dragPan.enable(); bd.touchZoomRotate.enable(); } else { bd.dragPan.disable(); bd.touchZoomRotate.disable(); }
   }
   if (o.cuChi === 'nhung') {
     bd.cooperativeGestures.isBypassed = () => true;
+    // Bàn di chuột (bổ sung 21/10/2026): vuốt hai ngón = DỜI bản đồ như hai ngón trên điện thoại (Alt + vuốt = xoay); con lăn chuột và
+    // chụm (Ctrl + lăn) để MapLibre phóng như cũ. Phân loại: `src/loi/lan-chuot.ts`. Pha BẮT: chặn trước bộ phóng của MapLibre.
+    const phanLoai = taoBoPhanLoaiLan();
+    khung.addEventListener('wheel', (e) => {
+      const loai = phanLoai({ deltaX: e.deltaX, deltaY: e.deltaY, deltaMode: e.deltaMode, ctrlKey: e.ctrlKey, wheelDeltaY: (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY, t: e.timeStamp });
+      if (loai !== 'ban-di') return;
+      e.preventDefault(); e.stopPropagation();
+      if (e.altKey) bd.setBearing(bd.getBearing() + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * 0.3);
+      else bd.panBy([e.deltaX, e.deltaY], { animate: false });
+    }, { capture: true, passive: false });
+    // Safari macOS: chụm / vặn hai ngón trên bàn di chuột là `gesture*` (MapLibre không nghe). iOS gửi kèm touch - MapLibre đã xử lý.
+    type CuChiSafari = Event & { scale: number; rotation: number; clientX: number; clientY: number };
+    let gs: { z: number; b: number; quanh: [number, number] } | null = null;
+    let dangCham = 0;
+    khung.addEventListener('touchstart', (e) => { dangCham = e.touches.length; }, { capture: true, passive: true });
+    khung.addEventListener('touchend', (e) => { dangCham = e.touches.length; }, { capture: true, passive: true });
+    khung.addEventListener('gesturestart', (e) => {
+      e.preventDefault();
+      if (dangCham) return;
+      const g = e as CuChiSafari; const r = khung.getBoundingClientRect();
+      const q = bd.unproject([g.clientX - r.left, g.clientY - r.top]);
+      gs = { z: bd.getZoom(), b: bd.getBearing(), quanh: [q.lng, q.lat] };
+    }, { passive: false });
+    khung.addEventListener('gesturechange', (e) => {
+      e.preventDefault();
+      const g = e as CuChiSafari;
+      if (!gs || dangCham || !g.scale) return;
+      bd.easeTo({ zoom: gs.z + Math.log2(g.scale), bearing: gs.b - g.rotation, around: gs.quanh, duration: 0 });
+    }, { passive: false });
+    khung.addEventListener('gestureend', (e) => { e.preventDefault(); gs = null; }, { passive: false });
     apKich();
     // Lời nhắc của MapLibre (lớp phủ tối) ẩn bằng CSS - dùng dòng nhắc chung của khung.
     bd.on('cooperativegestureprevented', (e) => { if (e.gestureType === 'touch_pan') o.nhac('Dùng hai ngón để phóng / dời bản đồ'); });
@@ -224,6 +268,8 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
     phong: (vao) => (vao ? bd.zoomIn() : bd.zoomOut()),
     dich: (phai, toi) => bd.panBy([phai * 120, -toi * 120]),
     veBac: () => bd.easeTo({ bearing: 0, pitch: 0 }),
+    xoay: (doXoay) => bd.easeTo({ bearing: bd.getBearing() + doXoay, duration: 200 }),
+    nghieng: () => { /* 2D phẳng: không nghiêng */ },
     layTamNhin: () => { const c = bd.getCenter(); return { kinhDo: c.lng, viDo: c.lat, zoom: bd.getZoom() }; },
     datTamNhin: (t) => bd.jumpTo({ center: [t.kinhDo, t.viDo], zoom: t.zoom }),
     // Đọc ngay trong sự kiện `render` (cùng tác vụ với lượt vẽ) - không cần preserveDrawingBuffer.
