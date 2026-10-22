@@ -65,6 +65,6 @@ cây `InstancedMesh` theo ô 480 m + ẩn ô xa (`src/the-gioi/cay.ts`); địa 
 ## 5. Tiến độ
 | Phase | Trạng thái | Ghi chú |
 |---|---|---|
-| V1 | ĐANG LÀM | |
+| V1 | XONG 22/10 | Khung nhúng từ nguồn lạ (trungtamdieuhanh.) chỉ 2D, `3d=0`, từ chối datCheDo 3d / thaNhanVat; bài `tools/thu/v1-thu-hoi.mjs` 8/8 + nhung.mjs nhóm nhung xanh. production 464577d5, studio 4531a5f1. Bỏ worktree ubnd-wt-p6 + nhánh feat/ban-do-xa-p6-u. |
 | O1-O8 | CHƯA | |
 | V2 | CHỜ phiếu ubnd | |
