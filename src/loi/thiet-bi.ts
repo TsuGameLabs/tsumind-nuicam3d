@@ -53,3 +53,48 @@ export const mucSauDoDau = (muc: MucDoHoa, fpsTb: number): MucDoHoa | null => {
   if (fpsTb < 22) return muc === 'cao' ? 'vua' : muc === 'vua' ? 'thap' : null;
   return null;
 };
+
+/**
+ * O2 (tài liệu 21/10 mục 2.8): PHÂN HẠNG MÁY lúc khởi động từ mọi tín hiệu có sẵn, không thư viện / bảng benchmark tải ngoài. Trả
+ * `muc` (mức bắt đầu) + `tran` (mức cao nhất bộ thích ứng được tự nâng tới) + lý do (ghi vào `__chatLuong` cho bài thử / gỡ lỗi).
+ *  - GPU + lõi + bộ nhớ + cảm ứng: `mucTheoGpu(doanMuc(...))` như đợt 9.
+ *  - Không WebGL2: Thấp (trò chơi vốn sang bản đồ 2D dự phòng - để hàm tự đủ).
+ *  - Điện thoại DPR >= 3 bộ nhớ < 6 GB: hạ một bậc - màn dày điểm ảnh trên máy tầm trung là điểm nghẽn tô điểm ảnh.
+ *  - Bật "Tiết kiệm dữ liệu" / mạng 2G: trần Vừa (người dùng đã chọn tiết kiệm; Cao vẽ xa hơn = nạp ô / mô hình xa hơn).
+ */
+export interface TinHieuMay { gpu?: string | null; soLoi?: number; boNhoGb?: number; diDong: boolean; dpr?: number; mang?: MangTin | null; webgl2?: boolean }
+const BAC: MucDoHoa[] = ['thap', 'vua', 'cao'];
+const thapHon = (a: MucDoHoa, b: MucDoHoa): MucDoHoa => (BAC.indexOf(a) <= BAC.indexOf(b) ? a : b);
+export const phanHang = (t: TinHieuMay, goc: MucDoHoa): { muc: MucDoHoa; tran: MucDoHoa; lyDo: string[] } => {
+  const lyDo: string[] = [];
+  if (t.webgl2 === false) return { muc: 'thap', tran: 'thap', lyDo: ['khong-webgl2'] };
+  let muc = mucTheoGpu(t.gpu, goc, { diDong: t.diDong, soLoi: t.soLoi, boNhoGb: t.boNhoGb });
+  lyDo.push(t.gpu ? `gpu:${muc}` : `may:${muc}`);
+  if (t.diDong && (t.dpr ?? 1) >= 3 && (t.boNhoGb ?? 4) < 6 && muc !== 'thap') { muc = BAC[BAC.indexOf(muc) - 1]; lyDo.push('dpr-cao'); }
+  let tran = muc;
+  if (t.mang?.saveData || t.mang?.effectiveType === '2g' || t.mang?.effectiveType === 'slow-2g') {
+    tran = thapHon(tran, 'vua'); muc = thapHon(muc, tran); lyDo.push('tiet-kiem-mang');
+  }
+  return { muc, tran, lyDo };
+};
+
+/**
+ * O2: TIẾT KIỆM PIN (Battery Status API - chỉ Chromium khai): đang KHÔNG sạc và pin <= 20 % -> khóa 30 khung/giây + trần Vừa. Không
+ * khai = không đổi gì. THUẦN.
+ */
+export const cheDoPin = (pin: { charging?: boolean; level?: number } | null | undefined): { khoaFps: number; tran: MucDoHoa } | null =>
+  pin && pin.charging === false && typeof pin.level === 'number' && pin.level <= 0.2 ? { khoaFps: 30, tran: 'vua' } : null;
+
+/** Khóa khung hình: bỏ khung `bayGio` nếu chưa đủ khoảng cách tới khung đã vẽ trước (chừa 1,5 ms lệch đồng bộ màn hình). THUẦN. */
+export const boKhung = (bayGio: number, khungTruoc: number, khoaFps: number): boolean =>
+  khoaFps > 0 && khungTruoc >= 0 && bayGio - khungTruoc < 1000 / khoaFps - 1.5;
+
+/** O2: "Giảm hiệu ứng" chưa từng chọn tay thì theo `prefers-reduced-motion` của hệ điều hành; đã chọn ('1' / '0') thì giữ. THUẦN. */
+export const giamHieuUngMacDinh = (daLuu: string | null | undefined, heThongGiam: boolean): boolean =>
+  daLuu === '1' ? true : daLuu === '0' ? false : heThongGiam;
+
+/**
+ * O2: mất ngữ cảnh WebGL - three.js tự dựng lại tài nguyên khi trình duyệt trả ngữ cảnh. Mời TẢI LẠI trang khi mất >= 3 lần trong phiên
+ * (máy không giữ nổi kể cả ở Thấp) hoặc quá 10 giây chưa được trả. THUẦN.
+ */
+export const nenTaiLaiSauMat = (soLan: number, giayCho: number): boolean => soLan >= 3 || giayCho > 10;

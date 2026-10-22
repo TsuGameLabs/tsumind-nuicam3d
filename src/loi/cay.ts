@@ -23,6 +23,17 @@ export const bam = (a: number, b: number, hat = 0): number => {
 };
 
 /**
+ * O2 (mật độ cây theo mức): xếp cây theo thứ tự băm TẤT ĐỊNH của vị trí - vẽ `n` cây đầu (`InstancedMesh.count`) là thưa ĐỀU khắp ô
+ * (thứ tự sinh theo hàng lưới thì cắt đuôi = mất nửa ô). Trả mảng mới. THUẦN.
+ */
+export const xepThua = <T extends { x: number; z: number }>(ds: readonly T[]): T[] =>
+  ds.map((c) => ({ c, k: bam(Math.round(c.x * 10), Math.round(c.z * 10), 7) })).sort((a, b) => a.k - b.k).map((t) => t.c);
+
+/** Số cây vẽ theo mật độ 0..1 (ô có cây thì vẫn còn ít nhất 1 khi mật độ > 0). THUẦN. */
+export const soCayTheoMatDo = (tong: number, matDo: number): number =>
+  matDo <= 0 || tong <= 0 ? 0 : Math.min(tong, Math.max(1, Math.round(tong * Math.min(1, matDo))));
+
+/**
  * "Độ rừng" 0..1 của một điểm ảnh vệ tinh (r, g, b trong 0..255): xanh lá trội + TỐI = tán rừng; xanh sáng = ruộng lúa (0);
  * xám/trắng/nâu = nhà, đường, đất trống, mây (0).
  */

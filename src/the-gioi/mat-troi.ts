@@ -97,7 +97,8 @@ export const taoBong = (ve: THREE.WebGLRenderer, matTroi: THREE.DirectionalLight
       mucCu = muc;
       const k = KHUNG_BONG[muc];
       ve.shadowMap.enabled = Boolean(k);
-      ve.shadowMap.type = THREE.PCFSoftShadowMap;
+      // O2 bảng 2.8: Vừa = bóng đơn giản (PCF), Cao = bóng mềm (PCFSoft).
+      ve.shadowMap.type = muc === 'cao' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
       matTroi.castShadow = Boolean(k);
       if (!k) return;
       const cam = matTroi.shadow.camera as THREE.OrthographicCamera;
