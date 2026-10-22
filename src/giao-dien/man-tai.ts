@@ -8,6 +8,8 @@
  * nhấp nhô liên tục); câu đổi sang câu kế ở cuối mỗi lượt. (2) Số phần trăm trên màn hình tăng TỪNG 1% đuổi theo số thật - không
  * nhảy cóc 12% -> 47% khi một tệp lớn về một lúc.
  */
+import { dinhDangMB } from '../loi/dinh-dang-mb';
+
 export type KichThuoc = Record<string, number>;
 
 /** Tổng số byte phải tải của các tệp `tinh(duong) === true`. THUẦN. */
@@ -54,6 +56,11 @@ export const taoManTai = (goc: HTMLElement, kt: KichThuoc, tong: number): ManTai
   const thanh = goc.querySelector<HTMLElement>('#tai-thanh') as HTMLElement;
   const ruot = goc.querySelector<HTMLElement>('#tai-ruot') as HTMLElement;
   const so = goc.querySelector<HTMLElement>('#tai-pt') as HTMLElement;
+  // G1: góc dưới phải dải tải - "12,4 MB / 21,7 MB" (trang nhúng không có ô này).
+  const oMb = goc.querySelector<HTMLElement>('#tai-mb');
+  let chuMb = '';
+  // Byte của tệp cùng nguồn NGOÀI danh sách dựng sẵn (API D1, gói thế giới...): theo `content-length`, cộng vào cả đã tải lẫn tổng.
+  let them = 0;
   // Hai lớp nền chồng nhau: lớp mới tải xong thì hiện lên, lớp cũ mờ đi.
   const lopNen = [0, 1].map(() => { const l = document.createElement('div'); l.className = 'tai-nen'; l.setAttribute('aria-hidden', 'true'); goc.prepend(l); return l; });
   let nenDang = nenDau(ANH_NEN.length, Date.now() / 60000);
@@ -124,6 +131,8 @@ export const taoManTai = (goc: HTMLElement, kt: KichThuoc, tong: number): ManTai
   const nhip = window.setInterval(() => {
     const moi = buocHien(hien, phanTram(dem, tong, daXong));
     if (moi !== hien) { hien = moi; veThanh(); }
+    const mb = dinhDangMB(dem + them, tong + them);
+    if (oMb && mb !== chuMb) { chuMb = mb; oMb.textContent = mb; }
   }, 12);
   veThanh();
   hienNen(nenDang);
@@ -135,6 +144,7 @@ export const taoManTai = (goc: HTMLElement, kt: KichThuoc, tong: number): ManTai
     try {
       const url = new URL(typeof vao === 'string' ? vao : vao instanceof URL ? vao.href : vao.url, window.location.href);
       const cho = url.origin === window.location.origin ? kt[url.pathname] : undefined;
+      if (!cho && r.ok && url.origin === window.location.origin) them += Number(r.headers.get('content-length')) || 0;
       if (!cho || !r.ok || !r.body || typeof TransformStream === 'undefined') return r;
       let rieng = 0;
       const dong = new TransformStream<Uint8Array, Uint8Array>({
@@ -157,6 +167,7 @@ export const taoManTai = (goc: HTMLElement, kt: KichThuoc, tong: number): ManTai
       veChu();
       thanh.hidden = true;
       so.hidden = true;
+      if (oMb) oMb.hidden = true;
     },
     xong() {
       daXong = true;

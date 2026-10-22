@@ -4,7 +4,7 @@
  */
 export const TU_DIEN_EN: Record<string, string> = {
   // --- Thanh trên, thanh dưới, nhãn nổi
-  'BẢN THỬ KỸ THUẬT': 'TECHNICAL PREVIEW',
+  'BẢN THỬ KỸ THUẬT': 'TECHNICAL PREVIEW', 'Đã chép số phiên bản.': 'Version copied.',
   'Đang tải tài nguyên...': 'Loading resources...', 'Đang khởi động...': 'Starting up...', 'Tiến độ tải': 'Loading progress', 'Núi Cấm 3D': 'Núi Cấm 3D',
   'Kéo để xem toàn cảnh nhân vật': 'Drag to see the whole character', 'Tự xoay ngang trên điện thoại': 'Auto-rotate to landscape on phones',
   'Điện thoại: cần điều khiển ở góc trái, nút Nhảy và Chạy ở góc phải, kéo một ngón để xoay góc nhìn. Giữ cần rồi vuốt lên quá vành để chạy tự động; chạm lại cần để dừng.': 'Phone: joystick bottom left, Jump and Run buttons bottom right, drag one finger to look around. Hold the joystick and swipe up past its rim to auto-run; touch the joystick again to stop.',
@@ -70,15 +70,11 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Nam': 'Male', 'Nữ': 'Female', 'Gầy': 'Slim', 'Ú': 'Chubby', 'Tóc ngắn': 'Short hair', 'Tóc dài': 'Long hair', 'Tóc búi': 'Bun', 'Đuôi ngựa': 'Ponytail',
   'Du khách hiện đại': 'Modern visitor', 'Trekking / leo núi': 'Trekking', 'Áo bà ba': 'Áo bà ba', 'Áo dài': 'Áo dài', 'Trang phục Khmer (minh họa)': 'Khmer attire (illustrative)',
   'Tông da': 'Skin tone', 'Màu áo': 'Colour',
-  'Đang bật bộ gõ tiếng Việt: trò chơi vẫn đọc đúng phím, nhưng chuyển sang kiểu gõ E (tiếng Anh) sẽ mượt nhất.':
-    'A Vietnamese input method is on: the game still reads your keys, but switching to English input is smoothest.',
   // --- Cài đặt dạng thẻ (đợt 4, Phase A1)
   'Âm thanh': 'Sound', 'Điều khiển': 'Controls', 'Nút cảm ứng': 'Touch buttons', 'Giao diện': 'Interface', 'Tài khoản': 'Account',
   'Dữ liệu và riêng tư': 'Data and privacy', 'Nhóm cài đặt': 'Settings groups',
   'Bàn phím: W A S D hoặc mũi tên để đi, Shift chạy, phím cách nhảy, C trườn, B bay / thả dù, X phương tiện (đổi nhanh), V góc nhìn, E xuống xe, Q còi, L đèn cos / pha, G động tác, T câu chào, M bản đồ, F ẩn giao diện, H hướng dẫn.':
     'Keyboard: W A S D or arrows to move, Shift run, space jump, C crawl, B fly / parachute, X vehicle (quick switch), V view, E get off, Q horn, L low / high beam, G gestures, T greetings, M map, F hide interface, H help.',
-  'Bật bộ gõ tiếng Việt (Telex, VNI) vẫn điều khiển được; chuyển sang kiểu gõ E (tiếng Anh) là mượt nhất.':
-    'Controls still work with a Vietnamese input method (Telex, VNI) on; English input is smoothest.',
   'Kéo đổi vị trí, đổi cỡ từng nút trên điện thoại và máy tính bảng sẽ có ở bản cập nhật kế tiếp.':
     'Dragging and resizing each button on phones and tablets is coming in the next update.',
   'Bạn đang chơi với tư cách khách. Đăng nhập bằng Google (tùy chọn, không bắt buộc) để lưu điểm theo tài khoản sẽ có ở bản cập nhật sau.':

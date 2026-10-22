@@ -89,7 +89,7 @@
         </div>
       </div>
       <button type="button" id="hien-lai" hidden>Hiện giao diện</button>
-      <p id="nhan-thu">BẢN THỬ KỸ THUẬT</p>
+      <p id="nhan-thu"><span>BẢN THỬ KỸ THUẬT</span><span id="nhan-ban"></span></p>
       <dialog id="hop-bao-sai" aria-labelledby="bs-td">
         <form id="bs-form" method="dialog">
           <h2 id="bs-td">Báo cảnh báo sai</h2>
@@ -187,7 +187,6 @@
           <label class="dong"><input type="checkbox" id="nhac-vi-pham" checked /> Nhắc nhở khi vi phạm giao thông (leo vỉa hè, quá tốc độ, ngược chiều) - chỉ nhắc, không phạt</label>
           <label class="dong"><input type="checkbox" id="gioi-han-toc" checked /> Lái xe: tự giới hạn theo biển tốc độ của đoạn đường (giữ ga là đứng ở mức tối đa, không bị nhắc vượt tốc độ)</label>
           <p class="tam">Bàn phím: W A S D hoặc mũi tên để đi, Shift chạy (lái xe: tăng tốc theo loại xe), phím cách nhảy (lái xe: phanh), C trườn (lái xe: giữ tốc độ, = / - đổi 5 km/h), B bay / thả dù, X phương tiện (đổi nhanh), V góc nhìn, E xuống xe, Q còi, L đèn tắt / cos / pha (giữ: nháy pha), G động tác, T câu chào, M bản đồ, F ẩn giao diện, H hướng dẫn.</p>
-          <p class="tam">Bật bộ gõ tiếng Việt (Telex, VNI) vẫn điều khiển được; chuyển sang kiểu gõ E (tiếng Anh) là mượt nhất.</p>
         </fieldset>
           <fieldset>
           <legend>Nút cảm ứng</legend>
@@ -451,7 +450,7 @@
           <p class="tai-ten">Núi Cấm 3D</p>
           <p id="tai-chu" role="status">Đang tải...</p>
           <div id="tai-thanh" role="progressbar" aria-label="Tiến độ tải" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="tai-ruot"></span></div>
-          <p id="tai-pt">0%</p>
+          <p class="tai-duoi"><span id="tai-pt">0%</span><span id="tai-mb" aria-hidden="true"></span></p>
         </div>
       </div>
     </div>

@@ -49,7 +49,7 @@ import { vatChan, type VatCan } from './loi/giao-thong';
 import { coMenuMo, taoMenu } from './giao-dien/menu';
 import { nangCapMoiOChon } from './giao-dien/o-chon';
 import { ganCuonKhiXoay } from './giao-dien/cuon-xoay';
-import { batGiuManHinh, goiYManHinhChinh } from './giao-dien/toan-man-hinh';
+import { batGiuManHinh } from './giao-dien/toan-man-hinh';
 import { KICH_XE } from './loi/phuong-tien';
 import { HE_SO_TANG_TOC, batGiuToc, doiGiuToc, kmh as sangKmh, thoiGiuToc, tranTheoBien } from './loi/toc-do';
 import { TOC_DO_MAC_DINH } from './loi/vi-pham';
@@ -115,10 +115,12 @@ import { docTayCam } from './loi/tay-cam';
 import { docLienKet, taoLienKet } from './loi/chia-se';
 import { KHOA_DA_GHE, KHOA_YEU_THICH, danhHieu, docTap, doiYeuThich, ghiGhe, locDiaDanh, xoaTatCa } from './loi/so-tay';
 import { apDungNgonNgu, boThamSoNgonNgu, docNgonNgu, luuNgonNgu, napTuDien, t, type NgonNgu } from './loi/ngon-ngu';
+import { maBanBaoLoi } from './loi/so-phien-ban';
 import { CHU_LOI, chuoiKhoaLoi, nenThuAnToan, taoBaoLoi, taoBoChanBaoLoi, type GiaiDoan } from './loi/bao-loi';
 
 const hoi = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s) as T;
 declare const __KICH_THUOC__: Record<string, number>;
+declare const __PHIEN_BAN__: string;
 // Màn tải: phần trăm theo byte thật của dữ liệu + mô hình (ảnh vệ tinh nạp bằng thẻ img nên không tính).
 const manTai = taoManTai(hoi('#tai'), __KICH_THUOC__, tongCanTai(__KICH_THUOC__, (d) => /\.(bin|glb)$/.test(d) || (d.endsWith('.json') && d !== '/data/ve-tinh.json')));
 const layJson = <T,>(duong: string, macDinh: T): Promise<T> =>
@@ -162,7 +164,8 @@ let giaiDoan: GiaiDoan = 'tai-du-lieu';
 let coGoiTheGioi = false;
 const lopHong: string[] = [];
 (window as any).__khoiDong = () => ({ giaiDoan, anToan, coGoiTheGioi, lopHong: [...lopHong] });
-const BAN = new URL(import.meta.url).pathname.split('/').pop()?.replace(/\.(js|ts)$/, '') ?? 'khong-ro';
+// Kế hoạch G1: báo lỗi mang số phiên bản (`v0.11.0-261022.411e2e6`); thiếu thì tên tệp JS chính như trước.
+const BAN = maBanBaoLoi(__PHIEN_BAN__, new URL(import.meta.url).pathname.split('/').pop()?.replace(/\.(js|ts)$/, '') ?? 'khong-ro');
 const choBaoLoi = taoBoChanBaoLoi(6);
 const guiBaoLoi = (e: unknown, khongChan = false, gd: GiaiDoan = giaiDoan): void => {
   try {
@@ -868,7 +871,7 @@ const khoiDong = async (): Promise<void> => {
   // hình (máy 1-3 khung/giây thì cả nhấn lẫn nhả lọt giữa hai khung).
   let khiNhaL = () => {};
   let khiBamL = () => {};
-  const dk = ganDieuKhien(vung, () => vung.classList.contains('xoay'), (ma, e) => { if (ma === 'KeyL') { giuDenTu = performance.now(); khiBamL(); } khiBamPhimTat(ma, e); }, () => nhacBoGo(), (ma) => { if (ma === 'KeyL') khiNhaL(); });
+  const dk = ganDieuKhien(vung, () => vung.classList.contains('xoay'), (ma, e) => { if (ma === 'KeyL') { giuDenTu = performance.now(); khiBamL(); } khiBamPhimTat(ma, e); }, undefined, (ma) => { if (ma === 'KeyL') khiNhaL(); });
   // Nhìn về phía TÂY (núi Cấm) lúc bắt đầu: camera đứng phía đông của nhân vật.
   dk.xoay = tuDaLuu ? tuDaLuu.xoay : Math.PI / 2;
   if (tuDaLuu) nv.rotation.y = tuDaLuu.huong;
@@ -996,7 +999,6 @@ const khoiDong = async (): Promise<void> => {
     window.clearTimeout(henThongBao);
     henThongBao = window.setTimeout(() => { thongBao.hidden = true; }, 3500);
   };
-  const nhacBoGo = () => bao(t('Đang bật bộ gõ tiếng Việt: trò chơi vẫn đọc đúng phím, nhưng chuyển sang kiểu gõ E (tiếng Anh) sẽ mượt nhất.'));
   const sanTai = (x: number, z: number) => Math.max(caoTai(d, x, z), nuoc.mucTai(x, z) ?? -Infinity);
   // ---- GÓC NHÌN (thứ ba / thứ nhất, phím V) và CHẾ ĐỘ (đi bộ / bay tự do, phím B) - hai trục riêng từ đợt 3 ngày 14/10/2026.
   // `viTriBay` = vị trí ĐẦU người đang bay: góc nhìn thứ nhất đặt camera ở đó, thứ ba đặt camera sau lưng. Thôi bay thì thả dù
@@ -1156,6 +1158,16 @@ const khoiDong = async (): Promise<void> => {
       .then(() => bao(t('Đã chép liên kết vị trí.')))
       .catch(() => window.prompt(t('Liên kết tới vị trí này:'), lk));
   };
+  // Kế hoạch G1: dòng 2 của nhãn bản thử = số phiên bản; giữ lâu (cảm ứng) hoặc bấm phải (chuột) = chép chuỗi phiên bản.
+  {
+    const nhan = hoi('#nhan-thu');
+    hoi('#nhan-ban').textContent = __PHIEN_BAN__;
+    const chep = () => { void navigator.clipboard?.writeText(__PHIEN_BAN__).then(() => bao(t('Đã chép số phiên bản.'))).catch(() => undefined); };
+    let henGiu = 0;
+    nhan.addEventListener('contextmenu', (e) => { e.preventDefault(); chep(); });
+    nhan.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') henGiu = window.setTimeout(chep, 600); });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave'] as const) nhan.addEventListener(ev, () => window.clearTimeout(henGiu));
+  }
   hoi('#chep-vi-tri').addEventListener('click', () => { const q = vl.viTri(); hopCaiDat.close(); chepLienKet(q.x, q.z); });
   // Bấm vào tọa độ dưới bản đồ nhỏ: chép "vĩ độ, kinh độ" (dán thẳng vào Google Maps / ô Đi tới tọa độ) kèm tọa độ cảnh.
   hoi('#toa-do').addEventListener('click', () => {
@@ -3447,7 +3459,7 @@ const khoiDong = async (): Promise<void> => {
   // Mọi ô chọn đã có đủ lựa chọn: đổi sang ô chọn tự vẽ (quay theo vùng chơi trên điện thoại cầm dọc).
   nangCapMoiOChon(document, vung);
   batGiuManHinh();
-  if (!nhungChoi) goiYManHinhChinh(kho, bao, t('Chơi toàn màn hình trên iPhone: bấm nút Chia sẻ rồi chọn "Thêm vào Màn hình chính".'));
+  // G1 (22/10/2026): IM LẶNG - bỏ lời nhắc "Thêm vào Màn hình chính" trong trò chơi; nút "Cài như ứng dụng" ở trang giới thiệu (G2).
   // Chế độ an toàn / lớp studio hỏng: nói cho người chơi biết vì sao thiếu đồ vật (đã báo đội phát triển).
   if (anToan) window.setTimeout(() => bao(t('Chế độ an toàn: tạm ẩn các thay đổi mới của bản đồ do gặp lỗi. Đội phát triển đã được báo.')), 1500);
   else if (lopHong.length) window.setTimeout(() => bao(t('Một vài lớp bản đồ chưa hiển thị được và đã được báo cho đội phát triển.')), 1500);
