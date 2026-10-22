@@ -12,6 +12,7 @@ const dsDiem = (t: ThaoTac): D[] | null => {
   switch (t.loai) {
     case 'them-duong': case 'ha-tang': case 'net-co': case 'son-dat': return t.diem;
     case 'them-nha': case 'vung': case 'san-nen': return t.vong;
+    case 'rai': return t.vong ?? t.diem ?? null;
     default: return null;
   }
 };
@@ -34,6 +35,8 @@ const bienDoi = (t: ThaoTac, f: (p: D) => D, them = 0): ThaoTac => {
     const v = (o as Record<string, unknown>)[k];
     if (Array.isArray(v) && v.length && Array.isArray(v[0])) (o as Record<string, unknown>)[k] = (v as D[]).map((p) => f(p).map(r2) as D);
   }
+  // E0: lỗ của vùng (mảng vòng) dời / xoay cùng viền.
+  if (o.loai === 'vung' && o.lo) o.lo = o.lo.map((v) => v.map((p) => f(p).map(r2) as D));
   if (them) {
     if (o.loai === 'them') o.xoay = Math.round((o.xoay + them) * 1000) / 1000;
     if (o.loai === 'bien-bao' || o.loai === 'cong-trinh-ts') o.huong = Math.round(Math.atan2(Math.sin(o.huong + them), Math.cos(o.huong + them)) * 1000) / 1000;

@@ -110,7 +110,7 @@ O3 -> O4 -> O5? -> O6 -> O7 -> M1 -> M2 -> O8 (nghiệm thu chung, thêm KPI B /
 | Phase | Trạng thái | Ghi chú |
 |---|---|---|
 | S0 | XONG 23/10 | Kế hoạch này; QUYET_DINH cập nhật dòng Chống sao chép + Giám sát (IP 90 ngày). |
-| E0 | CHƯA | |
+| E0 | XONG 23/10 (PR, chờ merge) | `danBanSao` chung mọi loại (qua `banSaoOp` + `dichOp` của `chon-nhieu.ts`; `chen-dinh` / `cong-trinh` báo lý do), `danNhieu` một bước hoàn tác, `sessionStorage` lược đồ v1, chép đường / nhà OSM, dán giữa khung nhìn khi con trỏ ngoài bản đồ. Tuyến: `tachTuyen` / `xoaDoan` / `xoaDinhTuyen` chung đường mới + hạ tầng; BẤM chấm giữa đoạn = chọn đoạn (kéo vẫn thêm đỉnh). Sửa kèm: `viTriOp` thiếu `rai`, `dichOp` / `xoayOp` không dời `lo` của vùng. vitest `dan-ban-sao` + `tach-tuyen`, `dot-e0.mjs` 17/17, `dot9-q16` hồi quy đạt. |
 | B1 | CHƯA | |
 | B2 | CHƯA | |
 | B3 | CHƯA | |

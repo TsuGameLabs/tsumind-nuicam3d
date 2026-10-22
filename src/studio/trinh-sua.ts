@@ -4,6 +4,7 @@
  * Xuất bản = `xuatPatch` (đi qua `diTruPatch` - cùng bộ kiểm với trò chơi, thao tác hỏng không lọt ra ngoài).
  */
 import { diTruPatch, RONG_MAC_DINH, type CapDuong, type KieuVung, type SuaDuong, type ThaoTac, type WorldPatch } from '../loi/the-gioi-patch';
+import { banSaoOp, dichOp, viTriOp } from '../loi/chon-nhieu';
 
 export const KHOA_NHAP = 'ban-do-3d.studio-nhap';
 
@@ -257,14 +258,109 @@ export const noiVaoDuong = (ds: readonly ThaoTac[], bat: ReadonlyArray<{ kieu: s
   return ra;
 };
 
-/** Dán một bản sao của đối tượng (đường mới / nhà mới / vùng) dời (dx, dz) - mã mới. */
+// ---- E0 (23/10): CHÉP / DÁN MỌI loại thao tác tạo, NHIỀU đối tượng một lần, bộ nhớ tạm sống qua tải lại.
+
+/** Loại KHÔNG chép được + lý do (gắn với một đối tượng sinh cố định, hoặc không phải đối tượng). */
+const KHONG_CHEP: Partial<Record<ThaoTac['loai'], string>> = {
+  an: 'thao tác ẩn không phải đối tượng', 'sua-nha': 'sửa nhà gắn với nhà gốc', 'sua-duong': 'sửa đường gắn với đường gốc',
+  'sua-ho': 'mực nước gắn với hồ gốc', 'cong-trinh': 'sửa khuôn viên gắn với công trình gốc', 'chen-dinh': 'điểm nối gắn với một đường sinh cố định',
+};
+/** Lý do không chép / dán được thao tác này; chép được -> null. THUẦN. */
+export const lyDoKhongChep = (t: ThaoTac): string | null => KHONG_CHEP[t.loai] ?? (viTriOp(t) ? null : 'không có vị trí');
+
+/** Bản sao dời (dx, dz), mã mới cùng tiền tố. Mô hình bỏ cao độ tuyệt đối `y` (chỗ mới bám mặt đất lại). */
+const banSaoDoi = (ds: readonly ThaoTac[], t: ThaoTac, dx: number, dz: number): ThaoTac => {
+  const b = dichOp(banSaoOp(ds, t), dx, dz);
+  if (b.loai === 'them' && (dx || dz)) delete b.y;
+  return b;
+};
+
+/** Dán một bản sao của MỌI thao tác tạo có vị trí, dời (dx, dz) - mã mới. Loại không chép được -> null. THUẦN. */
 export const danBanSao = (ds: readonly ThaoTac[], t: ThaoTac, dx: number, dz: number): { ds: ThaoTac[]; id: string } | null => {
-  const dich = (v: Array<[number, number]>) => v.map(([x, z]) => [Math.round((x + dx) * 100) / 100, Math.round((z + dz) * 100) / 100] as [number, number]);
-  if (t.loai === 'them-duong') { const r = themDuongMoi(ds, dich(t.diem), t.cap, t.ten); const { loai: _l, id: _i, diem: _d, ...gt } = t; return { id: r.id, ds: suaThuocTinh(r.ds, r.id, gt) }; }
-  if (t.loai === 'them-nha') return themNhaMoi(ds, dich(t.vong), t.cao, t.kieuNha);
-  if (t.loai === 'vung') { const moi = themVung(ds, t.kieu, dich(t.vong)); return { ds: moi, id: moi[moi.length - 1].id }; }
-  if (t.loai === 'them') { const r = themMoHinh(ds, t.mo, t.x + dx, t.z + dz); return { id: r.id, ds: doiMoHinh(r.ds, r.id, { xoay: t.xoay, co: t.co }) }; }
-  return null;
+  if (lyDoKhongChep(t)) return null;
+  const b = banSaoDoi(ds, t, dx, dz);
+  return { ds: [...ds, b], id: b.id };
+};
+
+/** Tâm nhóm (trung bình tâm từng thao tác có vị trí); không có -> null. THUẦN. */
+export const tamNhom = (mau: readonly ThaoTac[]): [number, number] | null => {
+  const v = mau.map(viTriOp).filter((p): p is [number, number] => Boolean(p));
+  return v.length ? [v.reduce((a, p) => a + p[0], 0) / v.length, v.reduce((a, p) => a + p[1], 0) / v.length] : null;
+};
+
+/**
+ * DÁN NHIỀU: đặt tâm nhóm của `mau` tại `tai`, giữ vị trí tương đối; mỗi bản mã mới (không đụng mã cũ). Cả nhóm = MỘT danh sách
+ * mới (một bước hoàn tác). `boQua` = nhãn + lý do các mục không dán được. THUẦN.
+ */
+export const danNhieu = (ds: readonly ThaoTac[], mau: readonly ThaoTac[], tai: readonly [number, number]): { ds: ThaoTac[]; moi: string[]; boQua: string[] } => {
+  const duoc = mau.filter((t) => !lyDoKhongChep(t));
+  const boQua = mau.filter((t) => lyDoKhongChep(t)).map((t) => `${NHAN_LOAI[t.loai]}: ${lyDoKhongChep(t)}`);
+  const c = tamNhom(duoc);
+  if (!c) return { ds: [...ds], moi: [], boQua };
+  const [dx, dz] = [tai[0] - c[0], tai[1] - c[1]];
+  const r = [...ds]; const moi: string[] = [];
+  for (const t of duoc) { const b = banSaoDoi(r, t, dx, dz); r.push(b); moi.push(b.id); }
+  return { ds: r, moi, boQua };
+};
+
+/** Mẫu chép từ ĐƯỜNG SINH (OSM): thao tác `them-duong` chưa vào danh sách (mã tạm, dán sẽ cấp mã mới). THUẦN. */
+export const mauDuongSinh = (goc: { cap: string; rong: number; ten: string | null; diem: Array<[number, number]>; mat?: SuaDuong['mat']; tocDo?: number; motChieu?: boolean }): ThaoTac => {
+  const cap = (goc.cap in RONG_MAC_DINH ? goc.cap : 'residential') as CapDuong;
+  return { loai: 'them-duong', id: 'duong-moi-0', cap, rong: goc.rong, ten: goc.ten, diem: tron(goc.diem), ...(goc.mat ? { mat: goc.mat } : {}), ...(goc.tocDo ? { tocDo: goc.tocDo } : {}), ...(goc.motChieu !== undefined ? { motChieu: goc.motChieu } : {}) };
+};
+/** Mẫu chép từ NHÀ SINH (OSM): `them-nha` (loại khác nhà / chùa -> nhà). THUẦN. */
+export const mauNhaSinh = (n: { cao: number; loai: string; vong: Array<[number, number]> }): ThaoTac =>
+  ({ loai: 'them-nha', id: 'nha-moi-0', kieuNha: n.loai === 'chua' ? 'chua' : 'nha', cao: n.cao, vong: tron(n.vong) });
+
+/** Bộ nhớ tạm chép / dán: `sessionStorage` (sống qua tải lại trong tab, không xin quyền clipboard hệ thống). */
+export const KHOA_BAN_SAO = 'ban-do-3d.studio-ban-sao';
+const LUOC_DO_BAN_SAO = 1;
+/** Ghi bộ nhớ tạm; đầy / riêng tư -> false (bản sao vẫn sống trong biến của phiên). */
+export const luuBanSao = (kho: Pick<Storage, 'setItem'> | null, mau: readonly ThaoTac[]): boolean => {
+  try { kho?.setItem(KHOA_BAN_SAO, JSON.stringify({ v: LUOC_DO_BAN_SAO, ds: mau })); return Boolean(kho); } catch { return false; }
+};
+/** Đọc bộ nhớ tạm: sai lược đồ / hỏng -> []; từng thao tác đi qua bộ kiểm `diTruPatch` (thao tác hỏng bị bỏ). */
+export const docBanSao = (kho: Pick<Storage, 'getItem'> | null): ThaoTac[] => {
+  try {
+    const v = JSON.parse(kho?.getItem(KHOA_BAN_SAO) ?? 'null') as { v?: unknown; ds?: unknown } | null;
+    if (!v || v.v !== LUOC_DO_BAN_SAO || !Array.isArray(v.ds)) return [];
+    const p = diTruPatch(v.ds);
+    return p ? Object.values(p.patch.o).flat() : [];
+  } catch { return []; }
+};
+
+// ---- E0: TÁCH TUYẾN (đường vẽ mới + hạ tầng theo tuyến, vd Hàng pin mặt trời).
+type Tuyen = Extract<ThaoTac, { loai: 'them-duong' | 'ha-tang' }>;
+const tuyenCua = (ds: readonly ThaoTac[], id: string): Tuyen | undefined => ds.find((t): t is Tuyen => (t.loai === 'them-duong' || t.loai === 'ha-tang') && t.id === id);
+/**
+ * Thay tuyến `id` bằng các phần `phan` (theo thứ tự): phần < 2 điểm bị bỏ; phần đầu GIỮ mã cũ (đứng đúng chỗ cũ trong danh sách),
+ * phần sau là bản sao mang mã mới + đủ thuộc tính. Không còn phần nào -> bỏ tuyến. Trả mã các tuyến còn lại.
+ */
+const thayBangPhan = (ds: readonly ThaoTac[], t: Tuyen, phan: Array<Array<[number, number]>>): { ds: ThaoTac[]; ids: string[] } => {
+  const con = phan.filter((p) => p.length >= 2);
+  if (!con.length) return { ds: ds.filter((x) => x.id !== t.id), ids: [] };
+  let r = ds.map((x) => (x === t ? { ...t, diem: tron(con[0]) } : x));
+  const ids = [t.id];
+  for (const p of con.slice(1)) { const b = { ...banSaoOp(r, t), diem: tron(p) } as Tuyen; r = [...r, b]; ids.push(b.id); }
+  return { ds: r, ids };
+};
+/** TÁCH tại đỉnh `i` (không phải đầu / cuối) -> hai tuyến chung đỉnh đó. Không hợp lệ -> null. THUẦN. */
+export const tachTuyen = (ds: readonly ThaoTac[], id: string, i: number): { ds: ThaoTac[]; ids: string[] } | null => {
+  const t = tuyenCua(ds, id);
+  if (!t || !Number.isInteger(i) || i <= 0 || i >= t.diem.length - 1) return null;
+  return thayBangPhan(ds, t, [t.diem.slice(0, i + 1), t.diem.slice(i)]);
+};
+/** XOÁ ĐOẠN `i` (giữa đỉnh i và i+1) -> tối đa hai tuyến; phần < 2 điểm bị bỏ. THUẦN. */
+export const xoaDoan = (ds: readonly ThaoTac[], id: string, i: number): { ds: ThaoTac[]; ids: string[] } | null => {
+  const t = tuyenCua(ds, id);
+  if (!t || !Number.isInteger(i) || i < 0 || i >= t.diem.length - 1) return null;
+  return thayBangPhan(ds, t, [t.diem.slice(0, i + 1), t.diem.slice(i + 1)]);
+};
+/** XOÁ ĐỈNH `i`, giữ MỘT tuyến (nối hai đỉnh kề); còn < 2 điểm -> bỏ tuyến. THUẦN. */
+export const xoaDinhTuyen = (ds: readonly ThaoTac[], id: string, i: number): { ds: ThaoTac[]; ids: string[] } | null => {
+  const t = tuyenCua(ds, id);
+  if (!t || !Number.isInteger(i) || i < 0 || i >= t.diem.length) return null;
+  return thayBangPhan(ds, t, [t.diem.filter((_, k) => k !== i)]);
 };
 
 // ---- Đợt 9 Q10 (Z5): GỘP HAI TUYẾN LIỀN KỀ.
