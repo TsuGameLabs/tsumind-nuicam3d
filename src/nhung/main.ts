@@ -15,7 +15,7 @@
  * ngang = xoay, kéo dọc = nghiêng (3D) - cùng chiều kéo camera trò chơi (`tt.xoay -= dx * 0.005`, `ngang90 += dy * 0.004`); hai nút xoay
  * 15 độ, giữ để xoay liên tục. Cho bàn di chuột không có cử chỉ vặn (Windows / Linux / Chrome Mac).
  */
-import { chuanLop, docCauHinhUrl, docLenh, docLopLuu, nguonHopLe, NGUON_NHUNG, phongBi, PHIEN_BAN_GIAO_THUC, toMauTheoAp, vietLopLuu, type CheDo, type KetQuaToMau, type LopNhung, type SuKien, type TinLenh } from '../loi/nhung';
+import { cho3dTheoNguon, chuanLop, docCauHinhUrl, docLenh, docLopLuu, nguonHopLe, NGUON_NHUNG, phongBi, PHIEN_BAN_GIAO_THUC, toMauTheoAp, vietLopLuu, type CheDo, type KetQuaToMau, type LopNhung, type SuKien, type TinLenh } from '../loi/nhung';
 import { docBanRanh, thongKe, thongTinAp, type BanRanhAp, type MaAp } from '../loi/ranh-ap';
 import type { BanDoCheDo, ThamSoCheDo } from './che-do';
 import { diemNhan } from '../loi/ranh-ap';
@@ -29,6 +29,10 @@ import { sangCanh } from '../loi/toa-do';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const ch = docCauHinhUrl(new URLSearchParams(location.search));
+// Kế hoạch V1: khung nhúng từ nguồn KHÔNG phải studio / localhost = chỉ 2D (thu hồi 3D khỏi bên nhúng - phiếu ubnd HG3D-1022-204449).
+if (!cho3dTheoNguon(window.parent !== window, (location as Location & { ancestorOrigins?: DOMStringList }).ancestorOrigins?.[0])) {
+  ch.ba = false; ch.choi = false; ch.cheDo = '2d';
+}
 document.documentElement.dataset.nen = ch.nen;
 
 // Kế hoạch P1.0: trình duyệt KHÔNG phóng / cuộn trang chủ theo cử chỉ trên bản đồ (chế độ `nhung` mặc định). Sự kiện chạm / lăn trong
@@ -149,9 +153,12 @@ const khoiDong = async () => {
   const xemAp = (ma: MaAp | null) => { if (ma) hienTai().xemAp(ma); else hienTai().xemToanXa(); };
 
   const nutCd = $<HTMLButtonElement>('nut-che-do');
+  nutCd.hidden = ch.ba === false;
   khung.dataset.cheDo = cd;
   let dangDoi: Promise<void> = Promise.resolve();
   const datCheDo = (moi: CheDo, bao = true): Promise<void> => {
+    // Kế hoạch V1: khung CHỈ 2D - không nạp 3D (không tải three.js / địa hình); lệnh đổi sang 3D bị từ chối.
+    if (moi === '3d' && ch.ba === false) return Promise.reject(new Error('Trang này chỉ có bản đồ 2D.'));
     dangDoi = dangDoi.then(async () => {
       if (moi === cd && da[moi]) return;
       const cu = da[cd];
@@ -206,7 +213,7 @@ const khoiDong = async () => {
     const l = (e.target as HTMLElement).closest('button')?.dataset.lenh;
     if (l === 'phong-to') hienTai().phong(true);
     else if (l === 'thu-nho') hienTai().phong(false);
-    else if (l === 'che-do') void datCheDo(cd === '2d' ? '3d' : '2d');
+    else if (l === 'che-do') void datCheDo(cd === '2d' ? '3d' : '2d').catch(() => undefined);
     else if (l === 'toan-xa') hienTai().xemToanXa();
     else if (l === 'tha') datChonDiem(!dangChon);
     else if (l === 'toan-man') {
@@ -578,7 +585,9 @@ const khoiDong = async () => {
   const xuLyLenh = async (l: TinLenh, nguon: string) => {
     switch (l.lenh) {
       case 'chao': gui(sanSang()); break;
-      case 'datCheDo': await datCheDo(l.cheDo, false); break;
+      case 'datCheDo':
+        try { await datCheDo(l.cheDo, false); } catch (x) { traLoi(nguon, l.id, false, { loi: (x as Error).message }); return; }
+        break;
       case 'bayToiAp': xemAp(l.ma); break;
       case 'chonAp': chonAp(l.ma, false); break;
       case 'toMau': {
@@ -591,7 +600,10 @@ const khoiDong = async () => {
       case 'xoaMau': giaTri = {}; donVi = ''; mauHienTai = null; moiCheDo((b) => { b.datMau(null); b.datPhu(phu); }); veChuGiai(undefined, null); break;
       case 'datLop': apLop(l.lop); break;
       case 'xemToanXa': hienTai().xemToanXa(); break;
-      case 'thaNhanVat': { const [x, z] = sangCanh(l.kinhDo, l.viDo, moTa.gocUtm); thaTai(x, z); break; }
+      case 'thaNhanVat': {
+        if (ch.choi === false) { traLoi(nguon, l.id, false, { loi: 'Trang này không có chế độ chơi.' }); return; }
+        const [x, z] = sangCanh(l.kinhDo, l.viDo, moTa.gocUtm); thaTai(x, z); break;
+      }
       case 'veBanDo': veBanDo(); break;
       case 'timKiem': {
         const kq = (await chiMuc()).tim(l.q, 8);
@@ -608,7 +620,7 @@ const khoiDong = async () => {
   };
 
   // ---- Chế độ đầu (2D hỏng - vd WebGL / nền lỗi - thì lùi sang 3D).
-  try { await nap(cd); } catch (x) { if (cd === '3d') throw x; cd = '3d'; await nap(cd); }
+  try { await nap(cd); } catch (x) { if (cd === '3d' || ch.ba === false) throw x; cd = '3d'; await nap(cd); }
   void napDiaDanh();
   khung.dataset.cheDo = cd;
   nutCd.textContent = cd === '2d' ? '3D' : '2D';

@@ -23,7 +23,7 @@ git log --oneline -10
 git status --short
 ```
 
-Rồi đọc: kế hoạch đợt đang chạy (đợt mới nhất trong `docs/ke-hoach/`, hiện là `KE_HOACH_DOT_9.md` mục 0-3 + đúng phase của mình), `QUYET_DINH.md`.
+Rồi đọc: kế hoạch đợt đang chạy (đợt mới nhất trong `docs/ke-hoach/`, hiện là `KE_HOACH_THU_HOI_TOI_UU_22_10.md` mục 0-4 + đúng phase của mình (mã V thu hồi nhúng, mã O tối ưu)), `QUYET_DINH.md`.
 ĐỪNG nạp các kế hoạch đợt cũ / `docs/tai-lieu-goc/` trừ khi phase yêu cầu - phần cần đã chép vào kế hoạch.
 
 ## 3. Luật phối hợp
