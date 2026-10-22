@@ -91,7 +91,8 @@ describe('Đợt 9 Q1 - bố cục', () => {
   });
   it('Z33 / Z34 / Z35: nút Dừng tham quan luôn hiện, nhãn bản thử giữa dưới, ≡ hai bên loại trừ nhau, bản đồ nhỏ sát góc', () => {
     expect(css).toContain('#vung.lam-gon.dang-tour:not(.mo-trai) #thanh-duoi > .o-tour:not(#gon-trai) { display: flex !important; }');
-    expect(css).toMatch(/#nhan-thu \{ right: auto; left: 50%; transform: translateX\(-50%\)/);
+    // G1 (22/10/2026): nhãn bản thử về lại góc dưới phải (hai dòng + số phiên bản) - xem so-phien-ban.test.ts.
+    expect(css).toMatch(/\n#nhan-thu \{ position: absolute; right: calc/);
     expect(benConMo('trai', { trai: false, phai: true })).toEqual({ trai: true, phai: false });
     expect(benConMo('phai', { trai: true, phai: true })).toEqual({ trai: false, phai: false });
     expect(css).toContain('#vung.lam-gon #hang-nut { padding-right: calc(var(--rong-bd) + 0.4rem); }');

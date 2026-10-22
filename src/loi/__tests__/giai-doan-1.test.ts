@@ -67,7 +67,7 @@ describe('địa danh', () => {
   it('danh sách TẠM từ OSM: đủ các điểm chính, mọi điểm nằm trong xã, ghi rõ trạng thái tạm', () => {
     const ten = poi.diem.map((p) => p.ten);
     expect(ten).toEqual(expect.arrayContaining(['Tượng Phật Di Lặc', 'Chùa Vạn Linh', 'Vồ Bồ Hong']));
-    expect(poi.trangThai).toMatch(/^TAM/);
+    expect(poi.trangThai).toMatch(/^(TAM|DU PHONG)/); // G1: bản chép D1 (dong-bo-poi.mjs)
     for (const p of poi.diem) expect(trongXa(ranh, p.x, p.z)).toBe(true);
   });
 

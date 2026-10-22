@@ -2,6 +2,8 @@ import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { execSync } from 'node:child_process';
+import { chuoiPhienBan } from './src/loi/so-phien-ban';
 
 // Kích thước (byte, chưa nén) của mọi tệp dữ liệu / mô hình - màn tải dùng để hiện phần trăm THẬT (`src/giao-dien/man-tai.ts`).
 const kichThuoc: Record<string, number> = {};
@@ -11,9 +13,13 @@ for (const thuMuc of ['data', 'models']) {
   }
 }
 
+// Kế hoạch G1: số phiên bản `v<SemVer package.json> · build YYMMDD.<commit>` gắn lúc dựng (`src/loi/phien-ban.ts`).
+const maCommit = (() => { try { return execSync('git rev-parse --short=7 HEAD', { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch { return ''; } })();
+const phienBan = chuoiPhienBan(JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8')).version, new Date(), maCommit);
+
 // Hai trang: trang giới thiệu TĨNH (index.html - chữ + JSON-LD cho máy tìm kiếm, mục 4.3) và trang tham quan 3D.
 export default defineConfig({
-  define: { __KICH_THUOC__: JSON.stringify(kichThuoc) },
+  define: { __KICH_THUOC__: JSON.stringify(kichThuoc), __PHIEN_BAN__: JSON.stringify(phienBan) },
   // Đợt 4 Phase G1 (vệ sinh bản build): bỏ console / debugger, bỏ chú thích giấy phép trong mã nén - ghi công đầy đủ phát hành kèm ở
   // `/LICENSES.md` (plugin bên dưới), không xoá khỏi phân phối. Không sourcemap. Kiểm bằng `tools/kiem-tra/ve-sinh.mjs`.
   esbuild: process.env.NODE_ENV === 'production' || process.argv.includes('build') ? { drop: ['console', 'debugger'], legalComments: 'none' } : {},

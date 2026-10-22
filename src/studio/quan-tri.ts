@@ -336,7 +336,7 @@ const veBaoLoi = async (khung: HTMLElement) => {
   khung.append(
     tao('h2', { textContent: 'Lỗi người chơi gặp' }),
     tao('p', { lop: 'tam', textContent: 'Trò chơi tự gửi về đây khi không khởi động được, khi một lớp dữ liệu studio hỏng (trò chơi vẫn chạy, bỏ lớp đó) hoặc khi có lỗi chưa bắt. Cùng lỗi gom một dòng. Không có dữ liệu cá nhân (không IP, không thiết bị). "An toàn" = lỗi xảy ra cả khi đã bỏ gói thế giới. Lỗi đã sửa mà lặp lại sẽ tự về "Mới".' }),
-    bang(['Lần cuối (UTC)', 'Số lần', 'Loại', 'Giai đoạn', 'Thông điệp', 'Bản / trình duyệt', 'Trạng thái', ''], ds.map((x) => [
+    bang(['Lần cuối (UTC)', 'Số lần', 'Loại', 'Giai đoạn', 'Thông điệp', 'Phiên bản / trình duyệt', 'Trạng thái', ''], ds.map((x) => [
       x.lanCuoi, String(x.soLan), `${NHAN_LOAI_BL[x.loai] ?? x.loai}${x.khongChan ? ' (không chặn)' : ''}${x.anToan ? ' (an toàn)' : ''}`, x.giaiDoan,
       tao('details', {}, tao('summary', { textContent: x.thongDiep }), tao('pre', { textContent: x.nganXep || '(không có ngăn xếp)' })),
       `${x.ban} · ${x.trinhDuyet}`, NHAN_TT_BL[x.trangThai] ?? x.trangThai,

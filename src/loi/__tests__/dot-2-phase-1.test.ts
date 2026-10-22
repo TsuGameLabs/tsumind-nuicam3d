@@ -64,7 +64,7 @@ describe('màn tải', () => {
     const html = readFileSync('tham-quan.html', 'utf8');
     const ma = readFileSync('src/main.ts', 'utf8');
     // Đợt 8 P1 (người dùng 18/10): nhãn rút gọn còn "BẢN THỬ KỸ THUẬT", góc dưới phải.
-    expect(html).toContain('<p id="nhan-thu">BẢN THỬ KỸ THUẬT</p>');
+    expect(html).toContain('<p id="nhan-thu"><span>BẢN THỬ KỸ THUẬT</span><span id="nhan-ban"></span></p>');
     expect(ma).toContain("t('Đang tải tài nguyên...'), t('Đang tải địa hình xã Núi Cấm...')");
     expect(ma).toContain("t('Đang khởi động...')");
     expect(ma).toContain("t('Vị trí địa lý đang được xây dựng và phát triển')");

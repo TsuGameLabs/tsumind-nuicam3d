@@ -53,7 +53,7 @@ describe('Đợt 8 P1 - bong bóng câu chào', () => {
 describe('Đợt 8 P1 - giao diện trò chơi', () => {
   it('nhãn BẢN THỬ KỸ THUẬT: xám mờ, không nền / viền (đợt 9 Q1 dời xuống GIỮA DƯỚI - xem dot-9-q1.test.ts)', () => {
     expect(html).not.toContain('(đang phát triển)');
-    expect(css).toMatch(/\n#nhan-thu \{[^}]*background: none !important;[^}]*border: 0;[^}]*color: rgb\(203 213 225 \/ 0\.42\)/);
+    expect(css).toMatch(/\n#nhan-thu \{[^}]*background: none !important;[^}]*border: 0;[^}]*color: rgb\(226 232 240\); opacity: 0\.45;/);
     expect(TU_DIEN_EN['BẢN THỬ KỸ THUẬT']).toBe('TECHNICAL PREVIEW');
   });
   it('tên địa danh giữa phía trên, nút "Xem chi tiết" mở hộp nổi có nút Đóng', () => {

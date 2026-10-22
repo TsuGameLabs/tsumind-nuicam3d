@@ -56,7 +56,11 @@ export const moi = async (duong, { kho = DA_QUA_MAN_DAU, mayChu = null, khung = 
   p.yeuCau = [];
   p.on('request', (r) => p.yeuCau.push(r.url()));
   p.on('pageerror', (e) => { hong += 1; console.log('  ❌ lỗi JS trên trang:', e.message); });
-  await p.route('**/api/ban-do-3d/public*', (r) => (mayChu ? r.fulfill({ path: mayChu, contentType: 'application/json' }) : r.fulfill({ status: 502, body: '{}' })));
+  // `mayChu: 'that'` (G1): chuyển tiếp sang Worker THẬT (`API_THAT`, mặc định production) - địa danh D1 + gói thế giới đang phục vụ.
+  if (mayChu === 'that') {
+    const API_THAT = process.env.API_THAT ?? 'https://3d.xanuicam.vn';
+    await p.route(/\/api\/(ban-do-3d\/public|the-gioi)(\?|$)/, async (r) => { const u = new URL(r.request().url()); await r.fulfill({ response: await r.fetch({ url: API_THAT + u.pathname + u.search }) }); });
+  } else await p.route('**/api/ban-do-3d/public*', (r) => (mayChu ? r.fulfill({ path: mayChu, contentType: 'application/json' }) : r.fulfill({ status: 502, body: '{}' })));
   await p.goto(GOC + duong);
   // `choGame: false` cho trang không phải trò chơi (studio - đợt 4 Phase D2).
   if (choGame) await sanSang(p);
