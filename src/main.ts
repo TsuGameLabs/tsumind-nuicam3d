@@ -3404,6 +3404,18 @@ const khoiDong = async (): Promise<void> => {
     hopHd.addEventListener('close', () => { if (!daLuu) moTaoNv(); }, { once: true });
     moHop(hopHd);
   } else if (!daLuu) moTaoNv();
+  // ---- VÀNH ĐAI 5 KM làm CẢNH XA (kế hoạch R4, 22/10/2026): chỉ hình (không vật lý - người chơi vẫn chơi trong xã), nạp trễ sau khi vào
+  // game, tắt ở mức Thấp; sửa địa hình của studio áp lên vành như lõi. Thay khoảng trống ngoài lưới địa hình của xã.
+  let soVanh = -1;
+  if (muc !== 'thap' && !anToan) window.setTimeout(() => {
+    void import('./ban-do/vanh-dai').then(async (m) => {
+      const v = await m.napVanhDai(d, false, tg?.suaDat ?? []);
+      if (!v) return;
+      canh.add(v.diaHinh);
+      soVanh = v.diaHinh.children.length;
+    }).catch((e) => baoLop('vanh-dai', e));
+  }, 3000);
+  (window as any).__vanh = () => soVanh;
   // ---- CHƠI NHÚNG (P4): nhận điểm thả từ khung bản đồ (CÙNG NGUỒN), nút "Về bản đồ" trả vị trí + hướng về khung cha.
   if (nhungChoi) {
     if (thoiTiet.dang() !== 'quang') thoiTiet.dat('quang' as ThoiTiet);

@@ -39,6 +39,23 @@ import { docTaiNguyenVao, laMaTn } from '../../../src/loi/thu-vien';
 import { dsThaoTac, laVongPhamVi, ngoaiPhamVi, soSanhPhienBan } from '../../../src/loi/phien-ban';
 import type { WorldPatch } from '../../../src/loi/the-gioi-patch';
 import { xuLyRanhApStudio } from './ranh-ap';
+import { chuLoiVung, kiemVungSua } from '../../../src/loi/vung-sua';
+import ranhXaVung from '../../../public/data/ranh-gioi.json';
+import vanhDai from '../../../public/data/vanh-dai.json';
+
+// Kế hoạch R4 (22/10/2026): ngoài xã (trong vành đai 5 km) chỉ sửa nhẹ - cùng luật với studio (`src/loi/vung-sua.ts`).
+const HOP_VANH = { x0: vanhDai.x0, z0: vanhDai.z0, x1: vanhDai.x0 + (vanhDai.cot - 1) * vanhDai.buoc, z1: vanhDai.z0 + (vanhDai.hang - 1) * vanhDai.buoc };
+const goiDangPhat = async (db: CsdlGhi): Promise<WorldPatch | null> => {
+  const [d] = await db.tatCa<{ noiDung: string }>('SELECT noi_dung AS noiDung FROM goi_the_gioi WHERE moi_nhat = 1 LIMIT 1');
+  try { return d ? JSON.parse(d.noiDung) as WorldPatch : null; } catch { return null; }
+};
+/** Chỉ thao tác MỚI / ĐỔI so với gói đang phát hành (`cu`). */
+const kiemVung = (p: WorldPatch, cu: WorldPatch | null): string | null => {
+  const truoc = new Map(dsThaoTac(cu).map((t) => [t.id, JSON.stringify(t)]));
+  const moi = dsThaoTac(p).filter((t) => truoc.get(t.id) !== JSON.stringify(t));
+  const l = kiemVungSua(moi, (ranhXaVung as unknown as { vong: Array<Array<[number, number]>> }).vong[0], HOP_VANH);
+  return l.length ? `${l.length} thao tác ngoài vùng được sửa (vd ${l[0].loai} ${l[0].id}): ${chuLoiVung(l[0])}` : null;
+};
 
 export interface MoiTruongStudio extends CauHinhAccess { STUDIO_CHU?: string; TEP?: KhoTep }
 
@@ -432,6 +449,7 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
         const kq = diTruPatch(b.patch);
         if (!kq) return loi(400, 'Bản nháp không hợp lệ.');
         if (kq.hong) return loi(400, `Bản nháp có ${kq.hong} thao tác hỏng - sửa rồi gửi lại.`);
+        const vg = kiemVung(kq.patch, await goiDangPhat(db)); if (vg) return loi(400, vg);
         const noiDung = JSON.stringify(kq.patch);
         if (noiDung.length > 2_000_000) return loi(413, 'Bản nháp quá 2 MB.');
         const ghiChu = chu(b.ghiChu, 300, true, 'Ghi chú gửi duyệt')!;
@@ -475,6 +493,7 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
         const kq = diTruPatch(b.patch);
         if (!kq) return loi(400, 'Gói thế giới không hợp lệ (phiên bản lạ hoặc sai hình dạng).');
         if (kq.hong) return loi(400, `Gói có ${kq.hong} thao tác hỏng - sửa trong studio rồi xuất bản lại.`);
+        const vg = kiemVung(kq.patch, await goiDangPhat(db)); if (vg) return loi(400, vg);
         const noiDung = JSON.stringify(kq.patch);
         if (noiDung.length > 2_000_000) return loi(413, 'Gói thế giới quá 2 MB.');
         const bam = (await sha256(noiDung)).slice(0, 32);

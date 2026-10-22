@@ -63,6 +63,14 @@ describe.skipIf(!coPython())('Đợt 9 Q18 - tuyến studio trên SQLite thật 
     const r = await xuLyStudio(new Request(`https://noi-bo/api/studio/${duong}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) }), db, ENV, layKhoa, BAY_GIO);
     return { s: r!.status, b: await r!.json() as { data?: any; message?: string } };
   };
+  it('R4 (22/10/2026): ngoài xã chỉ sửa nhẹ - mô hình ngoài xã bị chặn, sửa độ cao ngoài xã (trong vành) được (gửi duyệt - cùng luật xuất bản)', async () => {
+    const ngoai = await goi('chu@xa.vn', 'gui-duyet', 'POST', { patch: patch([T('m-ngoai', 11000, 1000)]), ghiChu: 'R4 ngoai' });
+    expect(ngoai.s).toBe(400);
+    expect(ngoai.b.message).toMatch(/Ngoài xã Núi Cấm/);
+    const dc = { loai: 'do-cao', id: 'dc-ngoai', x: 11000, z: 1000, banKinh: 80, doi: 4 } as unknown as ThaoTac;
+    expect((await goi('chu@xa.vn', 'gui-duyet', 'POST', { patch: patch([dc]), ghiChu: 'R4 do cao' })).s).toBeLessThan(300);
+    expect((await goi('chu@xa.vn', 'gui-duyet', 'POST', { patch: patch([dc, T('m-xa', 99000, 0)]), ghiChu: 'R4 ngoai vanh' })).s).toBe(400);
+  });
   it('xuất bản đánh số + nhật ký từng đối tượng; khôi phục chỉ quản trị; vai trò Người xem', async () => {
     const a = await goi('chu@xa.vn', 'the-gioi', 'POST', { patch: patch([T('them-1', 0, 0)]), ghiChu: 'Lần 1' });
     expect(a.s).toBe(201); expect(a.b.data.so).toBe(1);
