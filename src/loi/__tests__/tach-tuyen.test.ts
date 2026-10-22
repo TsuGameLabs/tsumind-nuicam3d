@@ -24,13 +24,13 @@ describe('E0 - tách tuyến hạ tầng', () => {
     for (const i of [0, 4, -1, 9, 1.5]) expect(TS.tachTuyen(DS, 'ht-1', i)).toBeNull();
     expect(TS.tachTuyen(DS, 'them-1', 1)).toBeNull();
   });
-  it('xoá ĐOẠN giữa -> hai tuyến rời (Hàng pin: xoá đoạn nút 2-3)', () => {
+  it('xóa ĐOẠN giữa -> hai tuyến rời (Hàng pin: xóa đoạn nút 2-3)', () => {
     const r = TS.xoaDoan(DS, 'ht-1', 1)!;
     expect(r.ids).toEqual(['ht-1', 'ht-2']);
     expect(lay(r.ds, 'ht-1').diem).toEqual([[0, 0], [10, 0]]);
     expect(lay(r.ds, 'ht-2').diem).toEqual([[20, 0], [30, 0], [40, 0]]);
   });
-  it('xoá đoạn đầu / cuối -> một tuyến (phần 1 điểm bị bỏ)', () => {
+  it('xóa đoạn đầu / cuối -> một tuyến (phần 1 điểm bị bỏ)', () => {
     const a = TS.xoaDoan(DS, 'ht-1', 0)!;
     expect(a.ids).toEqual(['ht-1']);
     expect(lay(a.ds, 'ht-1').diem).toEqual([[10, 0], [20, 0], [30, 0], [40, 0]]);
@@ -38,13 +38,13 @@ describe('E0 - tách tuyến hạ tầng', () => {
     expect(lay(b.ds, 'ht-1').diem).toEqual([[0, 0], [10, 0], [20, 0], [30, 0]]);
     expect(TS.xoaDoan(DS, 'ht-1', 4)).toBeNull();
   });
-  it('tuyến 2 điểm xoá đoạn -> bỏ hẳn tuyến', () => {
+  it('tuyến 2 điểm xóa đoạn -> bỏ hẳn tuyến', () => {
     const hai: Ht = { ...PIN, diem: [[0, 0], [5, 0]] };
     const r = TS.xoaDoan([hai, KHAC], 'ht-1', 0)!;
     expect(r.ids).toEqual([]);
     expect(r.ds).toEqual([KHAC]);
   });
-  it('xoá đỉnh giữa giữ MỘT tuyến; còn 1 điểm -> bỏ', () => {
+  it('xóa đỉnh giữa giữ MỘT tuyến; còn 1 điểm -> bỏ', () => {
     const r = TS.xoaDinhTuyen(DS, 'ht-1', 2)!;
     expect(r.ids).toEqual(['ht-1']);
     expect(lay(r.ds, 'ht-1').diem).toEqual([[0, 0], [10, 0], [30, 0], [40, 0]]);

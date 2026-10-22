@@ -351,6 +351,8 @@ export const TU_DIEN_EN: Record<string, string> = {
   "Chép gói ra thư mục...": "Copy packs to a folder...",
   "Chưa có danh mục gói (bản chạy thử trên máy dev).": "No pack list yet (development build).",
   "Dữ liệu offline": "Offline data",
+  "Máy chủ ghi gì:": "What the server records:",
+  "mã thiết bị ngẫu nhiên, tên bạn tự đặt, và với mỗi lần mở trò chơi một mã truy vết (in trên thủy vân) kèm địa chỉ IP, quốc gia, nhà mạng, trình duyệt - để chống sao chép và xử lý vi phạm. IP được giữ 90 ngày rồi xóa. Muốn xóa dữ liệu của bạn: liên hệ UBND xã Núi Cấm.": "a random device ID, the name you chose, and for each game session a trace code (printed on the watermark) with IP address, country, network and browser - to deter copying and handle abuse. IPs are kept for 90 days, then deleted. To have your data deleted, contact the Núi Cấm commune People's Committee.",
   "Nạp gói từ thư mục...": "Load packs from a folder...",
   "Tạm dừng": "Pause",
   "Tải chưa xong (mất mạng?) - bấm Tải để tải tiếp.": "Download incomplete (connection lost?) - press Download to resume.",

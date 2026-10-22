@@ -65,3 +65,7 @@ tr:hover td { background: rgb(255 255 255 / 0.025); }
 dialog { box-shadow: 0 20px 50px rgb(0 0 0 / 0.55); }
 dialog h2 { padding-bottom: 0.5rem; border-bottom: 1px solid var(--vien); }
 img[alt="Logo"] { border-radius: 6px; background: #fff; object-fit: contain; }
+/* Kế hoạch B1: thẻ Bảo mật - xem trước thủy vân co theo cột. */
+.bao-mat { align-items: start; }
+.bao-mat fieldset { border: 1px solid var(--vien, #cbd5e1); border-radius: 6px; margin: 0.5rem 0; }
+.xem-thuy-van { width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--vien, #cbd5e1); }

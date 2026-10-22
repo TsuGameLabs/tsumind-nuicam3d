@@ -35,6 +35,8 @@ export const khungCat = (w: number, h: number, tl: number | null): { x: number; 
 export interface PhuThuoc {
   ve: THREE.WebGLRenderer; canh: THREE.Scene; may: THREE.PerspectiveCamera; vung: HTMLElement; tam: () => THREE.Vector3;
   anTuDong: (an: boolean) => void; t: (s: string) => string; vaoAlbum: (b: Blob, ten: string) => void; bao: (s: string) => void; thoat: () => void;
+  /** Kế hoạch B1: in thủy vân (khi đang hiện) vào ảnh xuất. */
+  inThuyVan?: (g: CanvasRenderingContext2D, w: number, h: number) => void;
 }
 
 export const moCheDoAnh = (d: PhuThuoc) => {
@@ -159,6 +161,7 @@ export const moCheDoAnh = (d: PhuThuoc) => {
       r.font = `600 ${bo.coTen}px system-ui, sans-serif`; r.textAlign = 'left'; r.fillText(ten, bo.le, bo.yTen);
       r.font = `${bo.coPhu}px system-ui, sans-serif`; r.textAlign = bo.haiDong ? 'left' : 'right'; r.fillText(phu, bo.haiDong ? bo.le : c.w - bo.le, bo.yPhu);
     }
+    d.inThuyVan?.(r, c.w, c.h);
     if (k < heSo) d.bao(`${t('Máy này chỉ dựng được gấp')} ${k}`);
     return ra;
   };

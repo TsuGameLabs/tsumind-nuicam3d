@@ -5,7 +5,10 @@
  */
 import { docNhanSu, nhanVaiTro, quyenCua, vietNhanSu, type NhanSu, type Quyen, type VaiTro } from '../loi/studio-quyen';
 import { noiVao } from '../loi/mang';
+import { chuanHoaMa, docCauHinhBaoMat, dongThuyVan, NHAN_TRANG, TRANG_BAO_MAT, type CauHinhBaoMat, type TrangBaoMat } from '../loi/thuy-van';
+import { veThuyVan } from '../giao-dien/thuy-van';
 
+declare const __PHIEN_BAN__: string;
 const hoi = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
 const tao = <K extends keyof HTMLElementTagNameMap>(the: K, o: Partial<HTMLElementTagNameMap[K]> & { lop?: string } = {}, ...con: Array<Node | string | null>): HTMLElementTagNameMap[K] => {
   const { lop, ...thuocTinh } = o;
@@ -345,6 +348,85 @@ const veBaoLoi = async (khung: HTMLElement) => {
   );
 };
 
+// ---------------------------------------------------------------- Bảo mật (kế hoạch B1): thủy vân + tra mã truy vết
+const veBaoMat = async (khung: HTMLElement) => {
+  const ch = docCauHinhBaoMat(await api<unknown>('cau-hinh/bao-mat'));
+  const tv = { ...ch.thuyVan };
+  const sua = quyen.quanTri;
+  const xem = tao('canvas', { width: 640, height: 360, lop: 'xem-thuy-van' } as Partial<HTMLCanvasElement>);
+  xem.setAttribute('aria-label', 'Xem trước thủy vân');
+  const veXem = () => {
+    const g = xem.getContext('2d'); if (!g) return;
+    const nen = g.createLinearGradient(0, 0, 0, xem.height); nen.addColorStop(0, '#7fb2e5'); nen.addColorStop(0.55, '#cfe3c0'); nen.addColorStop(1, '#4d7a3a');
+    g.fillStyle = nen; g.fillRect(0, 0, xem.width, xem.height);
+    if (tv.cheDo === 'tat') { g.fillStyle = 'rgba(15,23,42,0.7)'; g.font = '600 18px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('Thủy vân đang TẮT', xem.width / 2, xem.height / 2); return; }
+    veThuyVan(g, xem.width, xem.height, tv, dongThuyVan(tv, __PHIEN_BAN__, 'K7Q2M9XA'), 0.6);
+  };
+  const doi = <K extends keyof typeof tv>(k: K, v: (typeof tv)[K]) => { tv[k] = v; veXem(); };
+  const chonO = (nhan: string, gt: string, ds: Record<string, string>, f: (v: string) => void) => {
+    const sl = tao('select', { disabled: !sua });
+    for (const [k, v] of Object.entries(ds)) sl.append(tao('option', { value: k, textContent: v, selected: k === gt }));
+    sl.addEventListener('change', () => f(sl.value));
+    return tao('label', {}, nhan, sl);
+  };
+  const truot = (nhan: string, min: number, max: number, gt: number, donVi: string, f: (v: number) => void) => {
+    const chu = tao('span', { textContent: `${nhan}: ${gt}${donVi}` });
+    const r = tao('input', { type: 'range', min: String(min), max: String(max), step: '1', value: String(gt), disabled: !sua });
+    r.addEventListener('input', () => { chu.textContent = `${nhan}: ${r.value}${donVi}`; f(Number(r.value)); });
+    return tao('label', {}, chu, r);
+  };
+  const dong1 = tao('input', { value: tv.dong1, maxLength: 60, disabled: !sua });
+  dong1.addEventListener('input', () => doi('dong1', dong1.value || 'BẢN THỬ KỸ THUẬT'));
+  const trang = tao('fieldset', {}, tao('legend', { textContent: 'Trang áp dụng' }), ...TRANG_BAO_MAT.map((k) => {
+    const c = tao('input', { type: 'checkbox', checked: tv.trang.includes(k), disabled: !sua });
+    c.addEventListener('change', () => doi('trang', TRANG_BAO_MAT.filter((x) => (x === k ? c.checked : tv.trang.includes(x))) as TrangBaoMat[]));
+    return tao('label', { lop: 'dong' }, c, NHAN_TRANG[k]);
+  }));
+  const bao = tao('p', { lop: 'tam' });
+  const luu = sua ? nut('Lưu cấu hình', async () => {
+    try { const moi = await api<CauHinhBaoMat>('cau-hinh/bao-mat', 'PUT', { giaTri: { ...ch, thuyVan: tv } }); Object.assign(tv, moi.thuyVan); bao.textContent = 'Đã lưu. Người chơi thấy thay đổi sau khi tải lại trang (bộ đệm tối đa 60 giây).'; veXem(); } catch (e) { bao.textContent = (e as Error).message; }
+  }, 'chinh') : tao('span', { lop: 'tam', textContent: 'Chỉ Quản trị sửa được cấu hình.' });
+  // Tra mã truy vết.
+  const oMa = tao('input', { placeholder: '#K7Q2-M9XA', maxLength: 14 });
+  oMa.setAttribute('aria-label', 'Mã thủy vân');
+  const kq = tao('div');
+  const tra = async () => {
+    const ma = chuanHoaMa(oMa.value);
+    if (!ma) { kq.replaceChildren(tao('p', { lop: 'loi', textContent: 'Mã gồm 8 ký tự chữ / số (vd #K7Q2-M9XA).' })); return; }
+    try {
+      const r = await api<Record<string, string | number | null>>(`truy-vet/${ma}`);
+      const dong = (n: string, v: unknown) => [n, v === null || v === undefined || v === '' ? '-' : String(v)];
+      kq.replaceChildren(bang(['Trường', 'Giá trị'], [
+        dong('Mã', `#${ma.slice(0, 4)}-${ma.slice(4)}`), dong('Lúc tạo (UTC)', r.taoLuc), dong('Trang', NHAN_TRANG[r.trang as TrangBaoMat] ?? r.trang),
+        dong('Thiết bị', r.thietBi ? `${r.tenThietBi ?? ''} (${r.thietBi})` : null), dong('Thiết bị: lần cuối / số phiên', r.thietBi ? `${r.lanCuoi ?? '-'} / ${r.soPhien}` : null),
+        dong('Đang bị khóa tới', r.khoaDen), dong('Tài khoản', r.taiKhoan ? `${r.tenTaiKhoan ?? ''} (${r.taiKhoan})` : null),
+        dong('IP', r.ip), dong('Quốc gia / nhà mạng', `${r.quocGia ?? '-'} / ${r.asn ?? '-'}`), dong('Trình duyệt / HĐH', `${r.trinhDuyet ?? '-'} / ${r.heDieuHanh ?? '-'}`), dong('User-Agent', r.ua),
+      ]));
+    } catch (e) { kq.replaceChildren(tao('p', { lop: 'loi', textContent: (e as Error).message })); }
+  };
+  oMa.addEventListener('keydown', (e) => { if (e.key === 'Enter') void tra(); });
+  khung.append(
+    tao('h2', { textContent: 'Thủy vân' }),
+    tao('p', { lop: 'tam', textContent: 'Thủy vân vẽ trên màn hình người chơi và IN vào ảnh / phim của chế độ Ảnh, Phim. Dòng 3 là MÃ TRUY VẾT của phiên chơi - nhìn thấy ảnh / video lan truyền thì tra mã ở dưới để biết thiết bị, IP, trình duyệt. Tự động: chỉ hiện cho thiết bị có tín hiệu công cụ nhà phát triển / phần mềm tự động 7 ngày qua.' }),
+    tao('div', { lop: 'luoi-2 bao-mat' },
+      tao('div', {},
+        chonO('Chế độ', tv.cheDo, { tat: 'Tắt', bat: 'Bật', 'tu-dong': 'Tự động' }, (v) => doi('cheDo', v as typeof tv.cheDo)),
+        chonO('Kiểu', tv.kieu, { lap: 'Lặp chéo toàn màn', giua: 'Một dòng lớn giữa màn' }, (v) => doi('kieu', v as typeof tv.kieu)),
+        truot('Độ mờ', 3, 30, tv.doMo, ' %', (v) => doi('doMo', v)),
+        truot('Góc nghiêng', -45, 45, tv.goc, '°', (v) => doi('goc', v)),
+        tao('label', {}, 'Dòng 1', dong1),
+        trang,
+        luu, bao,
+      ),
+      tao('div', {}, xem),
+    ),
+    tao('h2', { textContent: 'Tra mã thủy vân' }),
+    quyen.giamSat ? tao('div', { lop: 'hang' }, oMa, nut('Tra', () => { void tra(); })) : tao('p', { lop: 'tam', textContent: 'Chỉ Quản trị / Giám sát tra được mã.' }),
+    kq,
+  );
+  veXem();
+};
+
 // ---------------------------------------------------------------- Nhật ký
 const veNhatKy = async (khung: HTMLElement) => {
   const ds: Array<{ id: number; luc: string; nguoi: string; hanhDong: string; doiTuong: string | null; chiTiet: string | null }> = [];
@@ -395,6 +477,7 @@ const MUC: Array<{ ma: string; nhan: string; ve: (k: HTMLElement) => Promise<voi
   { ma: 'bao-sai', nhan: 'Báo sai', ve: veBaoSai, duoc: () => quyen.sua || quyen.giamSat },
   { ma: 'bao-loi', nhan: 'Lỗi trò chơi', ve: veBaoLoi, duoc: () => quyen.giamSat },
   { ma: 'giam-sat', nhan: 'Giám sát', ve: veGiamSat, duoc: () => quyen.giamSat },
+  { ma: 'bao-mat', nhan: 'Bảo mật', ve: veBaoMat, duoc: () => quyen.quanTri || quyen.giamSat },
   { ma: 'nhat-ky', nhan: 'Nhật ký', ve: veNhatKy, duoc: () => quyen.giamSat },
   { ma: 'nguoi-dung', nhan: 'Người dùng', ve: veNguoiDung, duoc: () => quyen.quanTri },
 ];
@@ -431,3 +514,5 @@ const khoiDong = async () => {
   await veLai();
 };
 void khoiDong();
+// Kế hoạch B1: thủy vân trên studio (khi quản trị chọn trang "Studio") - cùng cấu hình với trò chơi.
+setTimeout(() => { void import('../giao-dien/thuy-van').then((m) => m.ganThuyVan({ trang: 'studio', phienBan: __PHIEN_BAN__, nguon: m.nguonStudio() })).catch(() => undefined); }, 1500);

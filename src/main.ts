@@ -1958,6 +1958,7 @@ const khoiDong = async (): Promise<void> => {
 
   // ---- Chụp ảnh (mục 7.6): ẩn giao diện, dựng một khung hình rồi lưu NGAY trong cùng lượt (bộ đệm vẽ chưa bị xóa).
   let chupAnh = false;
+  let thuyVan: import('./giao-dien/thuy-van').LopThuyVan | null = null;
   hoi('#chup-anh').addEventListener('click', () => { chupAnh = true; });
   // ---- CHECKIN + ALBUM (Phase 12): nhân vật giơ máy ảnh, lóe trắng, ảnh nổi lên rồi bay vào nút Album; ảnh lưu IndexedDB.
   const album = taoAlbum();
@@ -2000,6 +2001,7 @@ const khoiDong = async (): Promise<void> => {
   hoi('#dong-album').addEventListener('click', () => hopAlbum.close());
   // ---- Chế độ chụp ảnh (đợt 4 Phase F1): module nạp trễ; khi mở thì vòng lặp chính đóng băng thế giới (xem đầu `vong`).
   let cheDoAnh: { khung: (dt: number) => void; veKhung: () => void; dong: () => void } | null = null;
+  (window as any).__thuyVan = () => thuyVan;
   const moCheDoAnh = () => {
     if (cheDoAnh || coHopMo()) return;
     void import('./giao-dien/che-do-anh').then((m) => {
@@ -2007,6 +2009,7 @@ const khoiDong = async (): Promise<void> => {
         ve, canh, may, vung, tam: () => nv.position.clone(), t, bao,
         anTuDong: (an) => { if (nguoi) nguoi.nhom.visible = !an; xeCo.nhom.visible = !an && muc !== 'thap'; },
         vaoAlbum: (b, ten) => { void album.them(b, ten); },
+        inThuyVan: (g, w, h) => thuyVan?.veLen(g, w, h),
         thoat: () => { cheDoAnh = null; },
       });
     });
@@ -2015,7 +2018,7 @@ const khoiDong = async (): Promise<void> => {
   addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey && !(e.target as HTMLElement).closest?.('input, textarea, select') && !coHopMo()) moCheDoAnh(); });
   (window as any).__cheDoAnh = () => cheDoAnh;
   // ---- Quay phim (đợt 4 Phase F2): module nạp trễ; thế giới VẪN chạy, camera phim áp ngay trước khi vẽ (xem `ve.render` trong `vong`).
-  let quayPhim: { ap: () => void; dong: () => void; dangGhi: () => boolean } | null = null;
+  let quayPhim: { ap: () => void; sauVe: () => void; dong: () => void; dangGhi: () => boolean } | null = null;
   const moQuayPhim = () => {
     if (quayPhim || coHopMo()) return;
     cheDoAnh?.dong();
@@ -2023,6 +2026,7 @@ const khoiDong = async (): Promise<void> => {
       quayPhim = m.moQuayPhim({
         ve, may, vung, t, bao, tam: () => nv.position.clone(), huong: () => dk.xoay, luongAm: () => amThanh.luongGhi(),
         tranGiay: muc === 'thap' ? 15 : 30, thoat: () => { quayPhim = null; },
+        thuyVan: () => (thuyVan?.dangHien() ? thuyVan : null),
       });
     });
   };
@@ -3178,6 +3182,7 @@ const khoiDong = async (): Promise<void> => {
 
     quayPhim?.ap(); // camera phim (F2) đè lên camera trò chơi khi đang ghi
     ve.render(canh, may);
+    quayPhim?.sauVe(); // B1: chép khung + thủy vân sang canvas ghi phim (cùng tác vụ với lượt vẽ - bộ đệm WebGL còn nguyên)
     daVeKhungDau = true;
     // Checkin: hết nửa đầu động tác giơ máy thì chụp; ảnh vào Album (không tải về).
     if (checkinCon > 0) {
@@ -3215,12 +3220,17 @@ const khoiDong = async (): Promise<void> => {
         ve.render(canh, may);
         nguon = fpv.canvas;
       }
-      const but = hoi<HTMLInputElement>('#khung-anh').checked ? document.createElement('canvas').getContext('2d') : null;
+      const coDaiChu = hoi<HTMLInputElement>('#khung-anh').checked;
+      // Kế hoạch B1: thủy vân đang hiện thì IN vào điểm ảnh (cả khi tắt dải chữ).
+      const but = coDaiChu || thuyVan?.dangHien() ? document.createElement('canvas').getContext('2d') : null;
       if (but) {
         const [w, h] = [nguon.width, nguon.height];
         but.canvas.width = w;
         but.canvas.height = h;
         but.drawImage(nguon, 0, 0);
+      }
+      if (but && coDaiChu) {
+        const [w, h] = [nguon.width, nguon.height];
         // Dải chữ ở đáy: tên bên trái, dòng "Vị trí địa lý..." bên phải. ĐO chữ trước khi vẽ - khung hẹp (điện thoại) thì hai dòng
         // xếp chồng, chữ co lại cho vừa (lỗi 14/10/2026: hai dòng đè lên nhau trên ảnh chụp ở điện thoại).
         const bo = datDaiChuAnh(w, h, (co, dam) => { but.font = `${dam ? 600 : 400} ${co}px system-ui, sans-serif`; return (s: string) => but.measureText(s).width; },
@@ -3235,8 +3245,8 @@ const khoiDong = async (): Promise<void> => {
         but.font = `${bo.coPhu}px system-ui, sans-serif`;
         but.textAlign = bo.haiDong ? 'left' : 'right';
         but.fillText(t('Vị trí địa lý đang được xây dựng và phát triển'), bo.haiDong ? bo.le : w - bo.le, bo.yPhu);
-        nguon = but.canvas;
       }
+      if (but) { thuyVan?.veLen(but, but.canvas.width, but.canvas.height); nguon = but.canvas; }
       const vaoAlbum = anhVaoAlbum;
       anhVaoAlbum = false;
       nguon.toBlob((tep) => {
@@ -3465,6 +3475,11 @@ const khoiDong = async (): Promise<void> => {
   else if (lopHong.length) window.setTimeout(() => bao(t('Một vài lớp bản đồ chưa hiển thị được và đã được báo cho đội phát triển.')), 1500);
   manTai.xong();
   giaiDoan = 'chay';
+  // ---- THỦY VÂN + MÃ TRUY VẾT (kế hoạch B1): nạp trễ sau khi vào cảnh; cấu hình ở studio thẻ Bảo mật.
+  window.setTimeout(() => {
+    void import('./giao-dien/thuy-van').then((m) => m.ganThuyVan({ trang: nhungChoi ? 'nhung' : 'tro-choi', phienBan: __PHIEN_BAN__, nguon: m.nguonCongKhai(nhungChoi ? 'nhung' : 'tro-choi') }))
+      .then((l) => { thuyVan = l; }).catch(() => undefined);
+  }, 1200);
   try { sessionStorage.removeItem(KHOA_DA_THU_AN_TOAN); } catch { /* riêng tư */ }
   requestAnimationFrame(vong);
   // Lần đầu vào: hướng dẫn nhanh (bỏ qua được) rồi tới màn tạo nhân vật (mục 5.1, 7.3).
