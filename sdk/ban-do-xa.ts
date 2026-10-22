@@ -62,8 +62,9 @@ export const GOC_MAC_DINH = 'https://3d.xanuicam.vn';
  * Cử chỉ mặc định (21/10/2026): lăn chuột / chụm hai ngón trên bản đồ phóng BẢN ĐỒ (không cần Ctrl, trình duyệt không phóng); một ngón
  * chưa chạm vẫn cuộn trang. `hopTac: true` = kiểu cũ (lăn chỉ phóng khi giữ Ctrl). `vienAp` / `nenAp: false` = tắt viền / nền ấp lúc mở.
  * `lanCan: false` (22/10/2026, kế hoạch R3) = tắt tên + ranh các xã giáp ranh lúc mở. `choi: false` (P4) = ẩn nút "Thả nhân vật".
+ * `ba: false` (kế hoạch U) = CHỈ bản đồ 2D: khung không tải gì của 3D, `datCheDo('3d')` bị từ chối, không thả nhân vật - mọi trang trừ /ban-do.
  */
-export const urlNhung = (c: { goc?: string; cheDo?: CheDo; ap?: string; lop?: LopNhung[]; nen?: 'sang' | 'toi'; nut?: boolean; cuonTuDo?: boolean; hopTac?: boolean; vienAp?: boolean; nenAp?: boolean; lanCan?: boolean; choi?: boolean } = {}): string => {
+export const urlNhung = (c: { goc?: string; cheDo?: CheDo; ap?: string; lop?: LopNhung[]; nen?: 'sang' | 'toi'; nut?: boolean; cuonTuDo?: boolean; hopTac?: boolean; vienAp?: boolean; nenAp?: boolean; lanCan?: boolean; choi?: boolean; ba?: boolean } = {}): string => {
   const q = new URLSearchParams();
   if (c.cheDo === '3d') q.set('che-do', '3d');
   const ma = c.ap ? maAp(c.ap) : null; if (ma) q.set('ap', ma);
@@ -75,6 +76,7 @@ export const urlNhung = (c: { goc?: string; cheDo?: CheDo; ap?: string; lop?: Lo
   if (c.nenAp === false) q.set('nen-ap', '0');
   if (c.lanCan === false) q.set('lan-can', '0');
   if (c.choi === false) q.set('choi', '0');
+  if (c.ba === false) q.set('3d', '0');
   const s = q.toString();
   return `${c.goc ?? GOC_MAC_DINH}/nhung${s ? `?${s}` : ''}`;
 };

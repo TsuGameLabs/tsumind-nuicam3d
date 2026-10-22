@@ -16,6 +16,14 @@ export const PHIEN_BAN_GIAO_THUC = 1;
 /** Nguồn được nhúng - PHẢI khớp `frame-ancestors` của `/nhung` trong `public/_headers`. */
 export const NGUON_NHUNG: readonly string[] = ['https://trungtamdieuhanh.xanuicam.vn', 'https://studio3d.xanuicam.vn'];
 export const nguonHopLe = (o: string): boolean => NGUON_NHUNG.includes(o) || /^http:\/\/localhost:\d+$/.test(o);
+/**
+ * Kế hoạch V1 (22/10/2026, phiếu ubnd HG3D-1022-204449): bản đồ 3D KHÔNG còn chia sẻ cho bên nhúng. Khung bị nhúng chỉ có 3D khi nguồn cha
+ * XÁC ĐỊNH được là studio / localhost (`location.ancestorOrigins`, Chrome / Safari); không xác định (ubnd đặt `referrerpolicy=no-referrer`
+ * -> "null", Firefox không có) = CHỈ 2D (đóng khi lỗi). Mở trực tiếp (không khung - studio "Xem như bản đồ nhúng") vẫn có 3D.
+ */
+const NGUON_3D: readonly string[] = ['https://studio3d.xanuicam.vn'];
+export const cho3dTheoNguon = (biNhung: boolean, nguonCha: string | undefined): boolean =>
+  !biNhung || (nguonCha !== undefined && (NGUON_3D.includes(nguonCha) || /^http:\/\/localhost:\d+$/.test(nguonCha)));
 
 export type CheDo = '2d' | '3d';
 /**
@@ -229,7 +237,8 @@ export const khoangCachSangZoom = (kc: number, viDo: number, caoPx: number, fovD
 
 // ---- Tham số URL của trang nhúng: /nhung?che-do=3d&ap=an-hoa&lop=ranh-ap,nhan-ap&nen=toi&nut=0&vien-ap=0&nen-ap=0&hop-tac=1
 // Kế hoạch N2 (21/10/2026): mặc định 2D (MapLibre) - người dùng chốt "mọi nơi mở 2D"; `che-do=3d` để mở thẳng 3D.
-export interface CauHinhNhung { cheDo: CheDo; ap: MaAp | null; lop: Record<LopNhung, boolean>; nen: 'sang' | 'toi'; nut: boolean; cuChi: CuChi; /** P4: nút "Thả nhân vật" (`choi=0` tắt). */ choi?: boolean }
+export interface CauHinhNhung { cheDo: CheDo; ap: MaAp | null; lop: Record<LopNhung, boolean>; nen: 'sang' | 'toi'; nut: boolean; cuChi: CuChi; /** P4: nút "Thả nhân vật" (`choi=0` tắt). */ choi?: boolean;
+  /** Kế hoạch V1 (22/10/2026): có bản đồ 3D không (`3d=0` = CHỈ 2D - không tải three.js / địa hình, không thả nhân vật). Mặc định có. */ ba?: boolean }
 const coKhong = (v: string | null): boolean | undefined => (v === '0' ? false : v === '1' ? true : undefined);
 export const docCauHinhUrl = (q: URLSearchParams): CauHinhNhung => {
   const dsLop = q.get('lop')?.split(',').filter((l): l is LopNhung => (MOI_LOP as readonly string[]).includes(l));
@@ -242,12 +251,13 @@ export const docCauHinhUrl = (q: URLSearchParams): CauHinhNhung => {
   lop['lan-can'] = coKhong(q.get('lan-can')) ?? true;
   const cuon = q.get('cuon');
   return {
-    cheDo: q.get('che-do') === '3d' ? '3d' : '2d',
+    cheDo: q.get('che-do') === '3d' && q.get('3d') !== '0' ? '3d' : '2d',
     ap: maAp(q.get('ap') ?? ''),
     lop,
     nen: q.get('nen') === 'toi' ? 'toi' : 'sang',
     nut: q.get('nut') !== '0',
-    choi: q.get('choi') !== '0',
+    choi: q.get('choi') !== '0' && q.get('3d') !== '0',
+    ba: q.get('3d') !== '0',
     cuChi: cuon === 'tu-do' ? 'tu-do' : q.get('hop-tac') === '1' || cuon === 'hop-tac' ? 'hop-tac' : 'nhung',
   };
 };
@@ -264,7 +274,8 @@ export const vietCauHinhUrl = (c: Partial<CauHinhNhung>): string => {
   }
   if (c.nen === 'toi') q.set('nen', 'toi');
   if (c.nut === false) q.set('nut', '0');
-  if (c.choi === false) q.set('choi', '0');
+  if (c.ba === false) q.set('3d', '0');
+  else if (c.choi === false) q.set('choi', '0');
   if (c.cuChi === 'tu-do') q.set('cuon', 'tu-do');
   else if (c.cuChi === 'hop-tac') q.set('hop-tac', '1');
   const s = q.toString();
