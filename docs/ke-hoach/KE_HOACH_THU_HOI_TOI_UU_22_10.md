@@ -66,5 +66,6 @@ cây `InstancedMesh` theo ô 480 m + ẩn ô xa (`src/the-gioi/cay.ts`); địa 
 | Phase | Trạng thái | Ghi chú |
 |---|---|---|
 | V1 | XONG 22/10 | Khung nhúng từ nguồn lạ (trungtamdieuhanh.) chỉ 2D, `3d=0`, từ chối datCheDo 3d / thaNhanVat; bài `tools/thu/v1-thu-hoi.mjs` 8/8 + nhung.mjs nhóm nhung xanh. production 464577d5, studio 4531a5f1. Bỏ worktree ubnd-wt-p6 + nhánh feat/ban-do-xa-p6-u. |
-| O1-O8 | CHƯA | |
+| O1 | XONG 22/10 | Baseline `docs/BAO_CAO_HIEU_NANG.md` (mã 30d9d37): Thấp 6,61 MB / 170 lượt vẽ / 236 k tam giác / GPU 76 MB; Vừa 7,91 / 291 / 499 k / 151; Cao 7,89 / 426 / 711 k / 163. VƯỢT: lượt vẽ cả 3 mức, tam giác Thấp + Vừa, tải đầu Thấp, mạng 4G cả 3. GPU đạt (O5 không cần). PHÁT HIỆN: Cloudflare KHÔNG nén `.glb` / `.bin` (5,1 MB đi thô). Công cụ: `src/loi/bo-nho-gpu.ts` + test, `tools/kiem-tra/kpi.mjs` (`npm run kpi`), `nen-cloudflare.mjs`, `do-hieu-nang.mjs` mở rộng, `window.__ve`. three.js: GIỮ 0.170 (khuyến nghị nâng 0.186 sau O8). |
+| O2-O8 | CHƯA | Bổ sung từ O1: O4 thêm LOD mặt ĐƯỜNG (108 k tam giác mọi mức) + gộp tĩnh cáp treo (60 lượt vẽ); O6 thêm nén sẵn `.glb` / `.bin` lúc dựng + `DecompressionStream` (ước Thấp 6,6 -> 3,7 MB) và tải dần sau mốc tương tác (hiện tải đầu = toàn cảnh). |
 | V2 | CHỜ phiếu ubnd | |

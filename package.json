@@ -19,6 +19,7 @@
     "mo-hinh": "B=${BLENDER:-$HOME/tools/blender/blender.sh}; for m in thot-not nha-pho cay nha xe cong-trinh; do $B -b --python tools/blender/$m.py -- tai-nguyen-goc/models || exit 1; done; for g in nu nam; do $B -b --python tools/blender/nhan-vat.py -- tai-nguyen-goc/models $g || exit 1; done; npm run tai-nguyen",
     "tai-nguyen": "node tools/tai-nguyen/dung.mjs",
     "kiem-tra-phat-hanh": "tsc --noEmit && node tools/kiem-tra/mau-nguy-hiem.mjs && vitest run && vite build && node tools/kiem-tra/ngan-sach.mjs && node tools/kiem-tra/ve-sinh.mjs && node tools/kiem-tra/dong-bo-agents-md.mjs",
+    "kpi": "node tools/kiem-tra/kpi.mjs",
     "build:studio": "tsc --noEmit && vite build --config vite.studio.config.ts"
   },
   "dependencies": {
