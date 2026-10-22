@@ -37,7 +37,7 @@ KPI: băng thông gói vị trí giảm >= 80 % so JSON; độ trễ đồng b�
 ## 2. Chốt
 | Câu hỏi | Chốt 22/10/2026 |
 |---|---|
-| Thứ tự | GIAO DIỆN TRƯỚC: G1 -> G2 -> G3 -> O3 -> O4 -> O5? -> O6 -> O7 -> M1 -> M2 -> O8 (nghiệm thu chung). V2 chen vào khi ubnd mở phiếu GIAI ĐOẠN 2. |
+| Thứ tự | ~~G1 -> G2 -> G3 -> O3...~~ 23/10: thứ tự CHUNG ở `KE_HOACH_BAO_MAT_GIAM_SAT_STUDIO_23_10.md` mục 3 (E0, B1-B3, Q1-Q2, T1 chen trước G2; E1-E5 sau G3). |
 | Bố cục màn tải | Modal thành DẢI kính mờ ở ĐÁY (mọi khung, kể cả điện thoại dọc); ảnh chụp đặt nhân vật + cảnh chính ở 2/3 TRÊN. |
 | Phiên bản | SemVer + mã bản dựng: dòng 1 `BẢN THỬ KỸ THUẬT`, dòng 2 `v0.11.0 · build 261022.411e2e6` (ngày YYMMDD + 7 ký tự commit, gắn lúc dựng). SemVer ở `package.json` (bắt đầu 0.11.0; tăng MINOR mỗi phase phát hành, PATCH cho sửa nóng). |
 | Nền tảng tải | Windows, macOS, Linux, Google Play, App Store, Steam, Microsoft Store: KHOÁ -> hộp "Chúng tôi đang nỗ lực ... <nền tảng>" + nút "Gửi thông báo sau khi phát hành" / "Đóng". THÊM nút THẬT "Cài như ứng dụng" (PWA: `beforeinstallprompt`; iOS: hướng dẫn Chia sẻ > Thêm vào MH chính; đã cài thì ẩn). |

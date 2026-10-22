@@ -61,12 +61,12 @@ Bảng đầy đủ (Q1-Q14), kiến trúc đích và 38 phase: `KE_HOACH_TONG_T
 |---|---|
 | Máy chủ trò chơi | Cloudflare Workers + D1 + R2 trong repo này; TÁCH khỏi backend ubnd (không dùng Supabase thứ hai). |
 | Studio (World Editor + nội dung + giám sát) | Tên miền con riêng (đề xuất `studio3d.xanuicam.vn`) sau Cloudflare Access + vai trò trong app. |
-| Chống sao chép | Mức cân bằng: vệ sinh bản build, chặn chuột phải/bôi đen trên vùng chơi, watermark; DevTools chỉ ghi nhận, không khoá. |
+| Chống sao chép | ~~Mức cân bằng (15/10)~~ -> 23/10: MẠNH CÓ CÔNG TẮC - chặn chuột phải / bôi đen / phím lưu-xem nguồn-in mọi trang, DevTools -> màn đen + ghi log, thuỷ vân + mã truy vết; quản trị bật/tắt từng lớp ở studio (`KE_HOACH_BAO_MAT_GIAM_SAT_STUDIO_23_10.md` mục 2). |
 | Engine (16/10) | GIỮ three.js; tái cấu trúc tài nguyên (Meshopt, KTX2, manifest có hash, AssetManager đếm tham chiếu) ở đợt R. Không đổi sang Babylon.js / PlayCanvas. |
 | Thứ tự | A lối chơi -> R tài nguyên -> B nhân vật v2 -> C tách máy chủ -> D editor/NPC/vi phạm -> E tài khoản/điểm/offline -> F chụp/quay -> G bảo mật/giám sát/đóng gói. |
 | Đăng nhập | Google trước; Zalo + Facebook khi có khoá. Khách luôn chơi được. |
 | Trích luật | Bắt buộc duyệt bởi vai trò "Thẩm định pháp lý" trước khi xuất bản. |
-| Giám sát | IP lưu 30 ngày rồi băm; mã thiết bị ngẫu nhiên + tên tự đặt; tự tạm khoá theo ngưỡng; có kháng nghị + Chính sách riêng tư. |
+| Giám sát | IP lưu ~~30~~ 90 ngày (23/10) rồi băm; mã thiết bị ngẫu nhiên + tên tự đặt; tự tạm khoá theo ngưỡng; có kháng nghị + Chính sách riêng tư. |
 | Dữ liệu cms/map-3d | Chép một lần sang D1 rồi cắt khỏi ubnd. |
 | Điểm thưởng | Chỉ vật phẩm trong game, không quà thật. |
 | Phát hành | PWA trước; APK + Tauri tải thẳng ở cuối; không lên cửa hàng ứng dụng. |
