@@ -3232,6 +3232,8 @@ const khoiDong = async (): Promise<void> => {
 
   // Đo hiệu năng theo lớp (tools/thu/do-lop.mjs): ẩn từng nhóm con của cảnh rồi xem tam giác giảm bao nhiêu.
   (window as any).__canh = canh;
+  // Kế hoạch O1: bài đo `do-hieu-nang.mjs` ước bộ nhớ GPU (khung vẽ, MSAA, bóng) từ renderer.
+  (window as any).__ve = ve;
   // Camera ra TRƯỚC MẶT nhân vật, gần (ảnh duyệt khuôn mặt / biểu cảm - đợt 4 Phase B2).
   (window as any).__chieuDau = () => { const d = nvThat?.soDo().dau; if (!d) return null; const v = d.clone().project(may); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; };
   function nhinMat(kc = 0.75): void {
