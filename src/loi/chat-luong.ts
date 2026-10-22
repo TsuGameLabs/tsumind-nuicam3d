@@ -18,12 +18,15 @@ export interface ThamSoDoHoa {
   tamNhan: number;
   /** Tầm vẽ cây (mét) - tính từ tâm ô địa hình. */
   tamCay: number;
+  /** O2 (bảng 2.8 tài liệu 21/10): phần cây rừng tự sinh được vẽ (0..1) - thưa đều, không thưa theo cụm. */
+  matDoCay: number;
 }
 
 export const THAM_SO: Record<MucDoHoa, ThamSoDoHoa> = {
-  thap: { tiLeDiemAnh: 1, heSoLod: 0.45, tamNhin: 5000, tamNhan: 1200, tamCay: 220 },
-  vua: { tiLeDiemAnh: 1.5, heSoLod: 1, tamNhin: 9000, tamNhan: 2500, tamCay: 520 },
-  cao: { tiLeDiemAnh: 2, heSoLod: 1.7, tamNhin: 14000, tamNhan: 4000, tamCay: 1200 },
+  // O2: tỉ lệ điểm ảnh theo bảng 2.8 (Thấp 0,75 - Vừa 1 - Cao min(DPR, 2)); độ phân giải động hạ thêm theo `BAC_PHAN_GIAI`.
+  thap: { tiLeDiemAnh: 0.75, heSoLod: 0.45, tamNhin: 5000, tamNhan: 1200, tamCay: 220, matDoCay: 0.35 },
+  vua: { tiLeDiemAnh: 1, heSoLod: 1, tamNhin: 9000, tamNhan: 2500, tamCay: 520, matDoCay: 0.7 },
+  cao: { tiLeDiemAnh: 2, heSoLod: 1.7, tamNhin: 14000, tamNhan: 4000, tamCay: 1200, matDoCay: 1 },
 };
 
 /**
@@ -77,6 +80,123 @@ export const taoBoTuDong = (banDau: MucDoHoa): BoTuDong => {
       if (tb >= NGUONG_FPS || i === 0) return null;
       muc = THU_TU[i - 1];
       return muc;
+    },
+  };
+};
+
+// ---- O2 (kế hoạch 22/10, tài liệu 21/10 mục 2.8): CHẤT LƯỢNG TỰ THÍCH ỨNG v2 - độ phân giải động + mức, hạ / NÂNG có trễ.
+
+/** Bậc độ phân giải động: hệ số nhân lên tỉ lệ điểm ảnh của mức. Hạ hết bậc mà vẫn chậm mới hạ MỨC (đổi tầm nhìn, cây, bóng). */
+export const BAC_PHAN_GIAI = [1, 0.85, 0.7] as const;
+/** Sàn tỉ lệ điểm ảnh tuyệt đối - dưới đây ảnh vỡ hạt, không đáng đổi lấy khung hình. */
+export const SAN_TI_LE = 0.5;
+
+/** Tỉ lệ điểm ảnh thật đưa vào `setPixelRatio`: min(DPR, trần mức) x hệ số bậc, không dưới sàn. THUẦN. */
+export const tiLeDiemAnhThat = (dpr: number, muc: MucDoHoa, heSo = 1): number => {
+  const goc = Math.min(Number.isFinite(dpr) && dpr > 0 ? dpr : 1, THAM_SO[muc].tiLeDiemAnh);
+  return Math.max(Math.min(SAN_TI_LE, goc), Math.round(goc * heSo * 100) / 100);
+};
+
+/** Ngưỡng khung/giây: dưới `ha` (trung bình 3 giây) thì hạ một bậc; trên `nang` liền nhiều giây thì nâng. KPI 30 / 45 / 60. */
+export const NGUONG_THICH_UNG: Record<MucDoHoa, { ha: number; nang: number }> = {
+  thap: { ha: 26, nang: 45 },
+  vua: { ha: 38, nang: 55 },
+  cao: { ha: 50, nang: 57 },
+};
+const CUA_SO_HA = 3;
+/** Giây nghỉ sau MỖI lần đổi (ảnh mới cần vài khung để ổn định + tránh đổi dồn). */
+const NGHI = 3;
+/** Giây dư liền để nâng một bậc phân giải / để nâng MỨC (lâu hơn - nâng mức đổi nhiều thứ). */
+const DU_NANG_BAC = 8;
+const DU_NANG_MUC = 20;
+/** Vừa nâng mức mà phải hạ lại trong ngần này giây = mức đó không giữ được: CẤM nâng lên lại trong phiên (chống dao động). */
+const CAM_SAU = 30;
+/** Hạ bậc ngay sau khi nâng bậc: thời gian chờ nâng bậc nhân đôi (tối đa `TRAN_CHO`). */
+const TRAN_CHO = 64;
+
+export interface TrangThaiThichUng { muc: MucDoHoa; heSo: number }
+export type LyDoDoi = 'ha-phan-giai' | 'ha-muc' | 'nang-phan-giai' | 'nang-muc' | 'mat-ngu-canh' | 'dat';
+export interface ThayDoi extends TrangThaiThichUng { lyDo: LyDoDoi }
+
+export interface BoThichUng {
+  /** Gọi mỗi giây với số khung/giây vừa đo (chỉ khi trang đang hiện). Trả thay đổi cần áp, không thì `null`. */
+  ghi: (fps: number) => ThayDoi | null;
+  trangThai: () => TrangThaiThichUng;
+  /** Mức cao nhất được phép tự nâng tới (hạng máy, trừ các mức đã bị cấm). */
+  tran: () => MucDoHoa;
+  /** Đặt mức từ ngoài (đo 3 giây đầu) - về bậc phân giải đầy đủ của mức đó. */
+  datMuc: (m: MucDoHoa) => ThayDoi;
+  /** Hạ trần (tiết kiệm pin, mất ngữ cảnh). Đang cao hơn trần thì hạ ngay. */
+  datTran: (m: MucDoHoa) => ThayDoi | null;
+  /** Trần khung/giây của màn hình / khóa tiết kiệm pin (mặc định 60): ngưỡng co theo, không đòi 50 khung khi bị khóa 30. */
+  datTranFps: (fps: number) => void;
+  /** Mất ngữ cảnh WebGL (thường do hết bộ nhớ GPU): về Thấp, trần Thấp cả phiên. */
+  matNguCanh: () => ThayDoi;
+}
+
+/**
+ * Bộ điều khiển thích ứng: CHẬM -> hạ bậc phân giải trước (rẻ, khó thấy), hết bậc mới hạ mức; DƯ lâu -> nâng bậc, đủ bậc rồi mới nâng
+ * mức (không quá `tran` - hạng máy lúc khởi động). Chống dao động: nghỉ sau mỗi lần đổi, ngưỡng hạ / nâng cách xa nhau (trễ), nâng mức
+ * rồi tụt lại ngay thì cấm mức đó, nâng bậc rồi tụt lại ngay thì chờ nâng lâu gấp đôi. THUẦN - đồng hồ là số lần `ghi`.
+ */
+export const taoBoThichUng = (banDau: MucDoHoa, tranBanDau: MucDoHoa = banDau): BoThichUng => {
+  const idx = (m: MucDoHoa) => THU_TU.indexOf(m);
+  let muc = banDau;
+  let bac = 0;
+  let tran = THU_TU[Math.max(idx(banDau), idx(tranBanDau))];
+  let tranFps = 60;
+  let giay = 0;
+  let nghiDen = 0;
+  let mau: number[] = [];
+  let du = 0;
+  let choNang = DU_NANG_BAC;
+  let lucNangBac = -1e9;
+  let lucNangMuc = -1e9;
+  const ra = (lyDo: LyDoDoi): ThayDoi => { nghiDen = giay + NGHI; mau = []; du = 0; return { muc, heSo: BAC_PHAN_GIAI[bac], lyDo }; };
+  const nguong = () => {
+    const n = NGUONG_THICH_UNG[muc];
+    return { ha: Math.min(n.ha, tranFps * 0.85), nang: n.nang <= tranFps * 0.95 ? n.nang : Infinity };
+  };
+  return {
+    trangThai: () => ({ muc, heSo: BAC_PHAN_GIAI[bac] }),
+    tran: () => tran,
+    datTranFps(f) { tranFps = Number.isFinite(f) && f > 0 ? f : 60; mau = []; du = 0; },
+    datMuc(m) { muc = idx(m) > idx(tran) ? tran : m; bac = 0; return ra('dat'); },
+    datTran(m) {
+      if (idx(m) < idx(tran)) tran = m;
+      if (idx(muc) <= idx(tran)) return null;
+      muc = tran; bac = 0;
+      return ra('ha-muc');
+    },
+    matNguCanh() { tran = 'thap'; muc = 'thap'; bac = 0; return ra('mat-ngu-canh'); },
+    ghi(fps) {
+      giay += 1;
+      if (!Number.isFinite(fps) || fps < 0 || giay <= nghiDen) return null;
+      const n = nguong();
+      mau.push(fps);
+      if (mau.length > CUA_SO_HA) mau.shift();
+      du = fps >= n.nang ? du + 1 : 0;
+      if (mau.length === CUA_SO_HA && mau.reduce((a, b) => a + b, 0) / CUA_SO_HA < n.ha) {
+        if (bac < BAC_PHAN_GIAI.length - 1) {
+          if (giay - lucNangBac <= choNang + NGHI + CUA_SO_HA) choNang = Math.min(TRAN_CHO, choNang * 2);
+          bac += 1;
+          return ra('ha-phan-giai');
+        }
+        if (muc === 'thap') { mau = []; return null; }
+        if (giay - lucNangMuc <= CAM_SAU) tran = THU_TU[idx(muc) - 1];
+        muc = THU_TU[idx(muc) - 1];
+        bac = 0;
+        return ra('ha-muc');
+      }
+      if (bac > 0 && du >= choNang) { bac -= 1; lucNangBac = giay; return ra('nang-phan-giai'); }
+      if (bac === 0 && idx(muc) < idx(tran) && du >= DU_NANG_MUC) {
+        muc = THU_TU[idx(muc) + 1];
+        // Lên mức mới ở bậc phân giải THẤP nhất rồi leo dần - vừa lên đã đầy đủ dễ tụt ngay.
+        bac = BAC_PHAN_GIAI.length - 1;
+        lucNangMuc = giay;
+        return ra('nang-muc');
+      }
+      return null;
     },
   };
 };

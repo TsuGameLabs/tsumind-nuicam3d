@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { hienCoTre } from '../loi/quan-ly-o';
 import { ganGio } from './gio-nuoc';
-import { CAC_LOAI, sinhCay, type Cay, type DauVaoCay, type LoaiCay } from '../loi/cay';
+import { CAC_LOAI, sinhCay, soCayTheoMatDo, xepThua, type Cay, type DauVaoCay, type LoaiCay } from '../loi/cay';
 
 /** Ô cây NHỎ hơn ô địa hình (16 ô lưới = 480 m): ẩn theo khoảng cách chỉ hiệu quả khi ô nhỏ so với tầm vẽ. */
 const CANH_O = 16;
@@ -68,6 +68,8 @@ export interface LopCay {
    */
   capNhat: (may: THREE.Vector3, tam: number, gan?: number, quanh?: THREE.Vector3) => void;
   dangVeThat: () => number;
+  /** O2: phần cây được vẽ (0..1, bảng 2.8: Thấp 35 % - Vừa 70 % - Cao 100 %). Gọi mỗi khung được - không đổi thì thoát ngay. */
+  datMatDo: (matDo: number) => void;
   /** Các cây trong bán kính `r` mét quanh (x, z), gần trước - cho bể trụ va chạm thân cây. */
   quanh: (x: number, z: number, r: number, toiDa: number) => Cay[];
 }
@@ -103,7 +105,7 @@ export const dungCay = (v: DauVaoCay, that: Partial<Record<LoaiCay, THREE.Buffer
       const g = new THREE.Group();
       const lo: Lo[] = [];
       for (const loai of CAC_LOAI) {
-        const ds: Cay[] = cay.filter((c) => c.loai === loai);
+        const ds: Cay[] = xepThua(cay.filter((c) => c.loai === loai));
         if (!ds.length) continue;
         const luoi = new THREE.InstancedMesh(hinh[loai], vl, ds.length);
         ds.forEach((c, i) => luoi.setMatrixAt(i, maTran(c)));
@@ -133,6 +135,7 @@ export const dungCay = (v: DauVaoCay, that: Partial<Record<LoaiCay, THREE.Buffer
   let tamX = Number.NaN;
   let tamZ = Number.NaN;
   let ganCu = -1;
+  let matDoCu = 1;
   const doiBe = (x: number, z: number, gan: number) => {
     for (const t of dangThay) { t.lo.luoi.setMatrixAt(t.i, maTran(t.lo.ds[t.i])); t.lo.luoi.instanceMatrix.needsUpdate = true; }
     dangThay = [];
@@ -144,7 +147,7 @@ export const dungCay = (v: DauVaoCay, that: Partial<Record<LoaiCay, THREE.Buffer
         const b = be.get(lo.loai);
         if (!b) continue;
         lo.ds.forEach((c, i) => {
-          if (b.count >= TOI_DA_GAN || Math.hypot(c.x - x, c.z - z) > gan) return;
+          if (i >= lo.luoi.count || b.count >= TOI_DA_GAN || Math.hypot(c.x - x, c.z - z) > gan) return;
           b.setMatrixAt(b.count, maTran(c));
           b.count += 1;
           lo.luoi.setMatrixAt(i, KHONG);
@@ -164,9 +167,16 @@ export const dungCay = (v: DauVaoCay, that: Partial<Record<LoaiCay, THREE.Buffer
       const ra: Array<{ c: Cay; kc: number }> = [];
       for (const x_ of o) {
         if (Math.hypot(x_.x - x, x_.z - z) > r + nuaO * 1.5) continue;
-        for (const lo of x_.lo) for (const c of lo.ds) { const kc = Math.hypot(c.x - x, c.z - z); if (kc <= r) ra.push({ c, kc }); }
+        // Cây đang bị thưa (ngoài `count`) không vẽ -> cũng không có thân va chạm.
+        for (const lo of x_.lo) for (let i = 0; i < lo.luoi.count; i += 1) { const c = lo.ds[i]; const kc = Math.hypot(c.x - x, c.z - z); if (kc <= r) ra.push({ c, kc }); }
       }
       return ra.sort((a, b) => a.kc - b.kc).slice(0, toiDa).map((t) => t.c);
+    },
+    datMatDo(m) {
+      if (m === matDoCu) return;
+      matDoCu = m;
+      for (const x_ of o) for (const lo of x_.lo) lo.luoi.count = soCayTheoMatDo(lo.ds.length, m);
+      ganCu = -1; // bể cây gần dựng lại theo số cây mới
     },
     capNhat(may, tam, gan = 0, quanh = may) {
       // Trễ chống nhấp nháy ở mép tầm (đợt 4 Phase R4).

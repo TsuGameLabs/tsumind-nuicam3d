@@ -17,11 +17,11 @@ import { chonDiemVao, diemMacDinh, docViTri, luuViTri, timTruSo } from './loi/vi
 import { taoVatLy } from './loi/vat-ly';
 import { HE_SO_TOC_MAT } from './loi/loai-mat';
 import { dungDaiPhanCach } from './loi/dai-phan-cach';
-import { mucSauDoDau, mucTheoGpu, nenTaiNgam, nenToanManHinh } from './loi/thiet-bi';
+import { boKhung, cheDoPin, giamHieuUngMacDinh, mucSauDoDau, nenTaiLaiSauMat, nenTaiNgam, nenToanManHinh, phanHang } from './loi/thiet-bi';
 import { nguoiDuocNhin } from './loi/npc-tat-dinh';
 import { heSoTocSauVa, kieuDo, loaiCuaMa } from './loi/pha-huy';
 import { CHO_TRA_LOI, aiChoXin, laXe, ptDiCung, viTriGhe, xuLyXin } from './loi/di-cung';
-import { KHOA_TEN_TREN_KHONG, NHAN_MUC, THAM_SO, doanMuc, hopLe, tamNhanTrenKhong, taoBoTuDong, type LuaChon, type MucDoHoa } from './loi/chat-luong';
+import { KHOA_TEN_TREN_KHONG, NHAN_MUC, THAM_SO, doanMuc, hopLe, tamNhanTrenKhong, taoBoThichUng, tiLeDiemAnhThat, type LuaChon, type MucDoHoa, type ThayDoi } from './loi/chat-luong';
 import { datHeSoLod, dungCanh, dungDiaHinh, dungMatNuoc, dungRanhGioi, napAnhVeTinh, taoBoLayMau } from './the-gioi/canh';
 import { dungCay } from './the-gioi/cay';
 import { dungDuong, dungNha, type Duong, type Nha } from './the-gioi/duong-nha';
@@ -243,12 +243,16 @@ const khoiDong = async (): Promise<void> => {
   // Đợt 9 Q4 (Z26): đoán thêm theo TÊN GPU (`WEBGL_debug_renderer_info`, đọc bằng một ngữ cảnh tạm rồi trả lại ngay).
   const diDong = window.matchMedia('(pointer: coarse)').matches;
   const tenGpu = luaChon === 'tu-dong' ? docTenGpu() : null;
-  const boTuDong = taoBoTuDong(mucTheoGpu(tenGpu, doanMuc({
-    soLoi: navigator.hardwareConcurrency,
-    boNhoGb: (navigator as any).deviceMemory,
-    camUng: diDong,
-  }), { diDong, soLoi: navigator.hardwareConcurrency, boNhoGb: (navigator as any).deviceMemory }));
-  let muc: MucDoHoa = luaChon === 'tu-dong' ? boTuDong.muc() : luaChon;
+  // O2: phân hạng thêm DPR + mạng + WebGL2; bộ THÍCH ỨNG v2 (độ phân giải động, hạ / nâng có trễ, trần = hạng máy).
+  const soLoi = navigator.hardwareConcurrency;
+  const boNhoGb = (navigator as any).deviceMemory;
+  const hang = phanHang({ gpu: tenGpu, soLoi, boNhoGb, diDong, dpr: window.devicePixelRatio, mang: (navigator as any).connection, webgl2: true },
+    doanMuc({ soLoi, boNhoGb, camUng: diDong }));
+  const boTuDong = taoBoThichUng(hang.muc, hang.tran);
+  let muc: MucDoHoa = luaChon === 'tu-dong' ? boTuDong.trangThai().muc : luaChon;
+  let heSoPhanGiai = 1;
+  let khoaFps = 0;
+  let soLanMatNguCanh = 0;
 
   giaiDoan = 'dung-canh';
   const khung = hoi<HTMLCanvasElement>('#canh');
@@ -264,8 +268,30 @@ const khoiDong = async (): Promise<void> => {
   if (!ve0) { moDuPhong(); return; }
   const ve = ve0;
   // Mất ngữ cảnh đồ họa (GPU reset, máy hết bộ nhớ, tab nền lâu trên iOS): three.js tự giữ + khôi phục; báo người chơi + máy chủ.
-  khung.addEventListener('webglcontextlost', () => { guiBaoLoi(new Error('WebGL context lost'), true, 'chay'); hoi('#thong-bao').textContent = t('Mất kết nối đồ họa - đang khôi phục...'); hoi('#thong-bao').hidden = false; });
-  khung.addEventListener('webglcontextrestored', () => { hoi('#thong-bao').hidden = true; });
+  // O2: trả ngữ cảnh thì về Thấp (thường là hết bộ nhớ GPU) - chọn tay cũng hạ trong phiên (không ghi đè lựa chọn đã lưu); mất nhiều lần
+  // hoặc chờ lâu thì mời tải lại.
+  let lucMatNguCanh = 0;
+  let henMat = 0;
+  const moiTaiLai = () => { hoi('#thong-bao').textContent = t('Đồ họa không khôi phục được - hãy tải lại trang.'); hoi('#thong-bao').hidden = false; };
+  khung.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    soLanMatNguCanh += 1;
+    lucMatNguCanh = performance.now();
+    guiBaoLoi(new Error('WebGL context lost'), true, 'chay');
+    hoi('#thong-bao').textContent = t('Mất kết nối đồ họa - đang khôi phục...');
+    hoi('#thong-bao').hidden = false;
+    clearTimeout(henMat);
+    if (nenTaiLaiSauMat(soLanMatNguCanh, 0)) moiTaiLai();
+    else henMat = window.setTimeout(moiTaiLai, 10500);
+  });
+  khung.addEventListener('webglcontextrestored', () => {
+    clearTimeout(henMat);
+    if (nenTaiLaiSauMat(soLanMatNguCanh, (performance.now() - lucMatNguCanh) / 1000)) return;
+    hoi('#thong-bao').hidden = true;
+    apThayDoi(boTuDong.matNguCanh());
+    luaChon = 'tu-dong';
+    chonMucUi?.();
+  });
   const { canh, matTroi, moiTruong } = dungCanh();
   const bauTroi = taoBauTroi(canh, matTroi, moiTruong);
   const diaHinh = dungDiaHinh(d, anh);
@@ -290,15 +316,36 @@ const khoiDong = async (): Promise<void> => {
   const vMatTroiThat = new THREE.Vector3();
   const doDau: number[] = [];
   let giayDaChay = 0;
-  const apMuc = (m: MucDoHoa) => {
+  /** Cài đặt cập nhật ô chọn mức + ghi chú (gán khi dựng hộp Cài đặt) - cho lúc mất ngữ cảnh chuyển sang Tự động. */
+  let chonMucUi: (() => void) | null = null;
+  const apMuc = (m: MucDoHoa, heSo = 1) => {
     muc = m;
+    heSoPhanGiai = heSo;
     bong.datMuc(m);
     const ts = THAM_SO[m];
-    ve.setPixelRatio(Math.min(window.devicePixelRatio, ts.tiLeDiemAnh));
+    ve.setPixelRatio(tiLeDiemAnhThat(window.devicePixelRatio, m, heSo));
     datHeSoLod(diaHinh, ts.heSoLod);
     if (canh.fog instanceof THREE.Fog) { canh.fog.far = ts.tamNhin; canh.fog.near = ts.tamNhin * 0.1; }
   };
+  const apThayDoi = (d: ThayDoi) => {
+    apMuc(d.muc, d.heSo);
+    (window as any).__chatLuong.doi.push(`${d.lyDo}:${d.muc}:${d.heSo}`);
+  };
+  (window as any).__chatLuong = { hang, doi: [] as string[], trangThai: () => ({ luaChon, muc, heSo: heSoPhanGiai, tiLe: ve.getPixelRatio(), tran: boTuDong.tran(), khoaFps, matNguCanh: soLanMatNguCanh }) };
   apMuc(muc);
+  // O2: TIẾT KIỆM PIN (chỉ Chromium khai) - pin <= 20 % không sạc: khóa 30 khung/giây + trần Vừa; cắm sạc thì mở khóa (trần giữ).
+  void (navigator as any).getBattery?.().then((pin: any) => {
+    const xet = () => {
+      const p = cheDoPin(pin);
+      khoaFps = p ? p.khoaFps : 0;
+      boTuDong.datTranFps(khoaFps || 60);
+      const d = p ? boTuDong.datTran(p.tran) : null;
+      if (d && luaChon === 'tu-dong') apThayDoi(d);
+    };
+    xet();
+    pin.addEventListener?.('chargingchange', xet);
+    pin.addEventListener?.('levelchange', xet);
+  }).catch(() => undefined);
   // MÔ HÌNH THẬT (.glb dựng bằng Blender, `tools/blender/`): bộ nạp khởi tạo TRƯỚC; nhân vật + xe của trò chơi nạp SONG SONG với các
   // lớp thế giới (cây, nhà mẫu, công trình - trong `dungTheGioi`). `?mau-moi=0` tắt hẳn (so sánh / gỡ lỗi).
   const mauMoi = new URLSearchParams(window.location.search).get('mau-moi') !== '0';
@@ -1051,10 +1098,11 @@ const khoiDong = async (): Promise<void> => {
   const capNhatGhiChu = () => { ghiChuMuc.textContent = luaChon === 'tu-dong' ? `${t('Đang dùng mức:')} ${t(NHAN_MUC[muc])}` : ''; };
   chonMuc.value = luaChon;
   capNhatGhiChu();
+  chonMucUi = () => { chonMuc.value = luaChon; capNhatGhiChu(); doiCo(); };
   chonMuc.addEventListener('change', () => {
     luaChon = hopLe(chonMuc.value) ? chonMuc.value : 'tu-dong';
     luuLuaChon(luaChon);
-    apMuc(luaChon === 'tu-dong' ? boTuDong.muc() : luaChon);
+    if (luaChon === 'tu-dong') { const tt = boTuDong.trangThai(); apMuc(tt.muc, tt.heSo); } else apMuc(luaChon);
     doiCo();
     capNhatGhiChu();
   });
@@ -1348,7 +1396,10 @@ const khoiDong = async (): Promise<void> => {
   {
     const o = hoi<HTMLInputElement>('#giam-hieu-ung');
     const KHOA_GIAM = 'ban-do-3d.giam-hieu-ung';
-    try { o.checked = kho?.getItem(KHOA_GIAM) === '1'; } catch { /* riêng tư */ }
+    // O2: chưa chọn tay thì theo `prefers-reduced-motion` của hệ điều hành.
+    let daLuu: string | null = null;
+    try { daLuu = kho?.getItem(KHOA_GIAM) ?? null; } catch { /* riêng tư */ }
+    o.checked = giamHieuUngMacDinh(daLuu, window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const ap = () => document.documentElement.classList.toggle('giam-hu', o.checked);
     ap();
     o.addEventListener('change', () => { ap(); try { kho?.setItem(KHOA_GIAM, o.checked ? '1' : '0'); } catch { /* riêng tư */ } });
@@ -2145,7 +2196,10 @@ const khoiDong = async (): Promise<void> => {
   let phaBuoc = 0;
   let bienDoBuoc = 0;
 
+  const htmlGoc = document.documentElement;
   const vong = (bayGio: number) => {
+    // O2: khóa 30 khung/giây khi pin yếu - bỏ khung TRƯỚC khi tính bước thời gian (khung sau nhận đủ dt).
+    if (boKhung(bayGio, truoc, khoaFps)) { requestAnimationFrame(vong); return; }
     const dt = truoc < 0 ? 0 : Math.min(0.1, Math.max(0, (bayGio - truoc) / 1000));
     truoc = bayGio;
     // Chế độ chụp ảnh (F1): THẾ GIỚI ĐÓNG BĂNG - chỉ camera của chế độ ảnh chạy, vẽ rồi sang khung sau.
@@ -2607,7 +2661,8 @@ const khoiDong = async (): Promise<void> => {
     const heCao = heSoGioCao(caoTrenDat, may.position.y);
     gioNay.manh *= heCao;
     heCaoCuoi = heCao;
-    datGio(tgNay, gioNay.manh, gioNay.rap);
+    // O2: "Giảm hiệu ứng" (mặc định theo prefers-reduced-motion) -> cây / cỏ chỉ rung khẽ.
+    datGio(tgNay, gioNay.manh * (htmlGoc.classList.contains('giam-hu') ? 0.3 : 1), gioNay.rap);
     vlNuoc.capNhat(tgNay);
     ruong.capNhat(nv.position, BAN_KINH_LUA[muc], caoMat);
     capNhatChay?.(tgNay);
@@ -2969,6 +3024,7 @@ const khoiDong = async (): Promise<void> => {
     }
     diaDanh.capNhat(may.position, tamNhanTrenKhong(tenTrenKhong, muc));
     // Cây mô hình thật quanh NGƯỜI CHƠI (không phải quanh camera - camera bay xa thì không cần): Thấp 0, Vừa 70 m, Cao 130 m.
+    cay?.datMatDo(THAM_SO[muc].matDoCay);
     cay?.capNhat(may.position, THAM_SO[muc].tamCay, CAY_GAN[muc], nv.position);
     khuDanCu?.capNhat(may.position, THAM_SO[muc].tamCay * 1.8);
     congTrinh.capNhat(may.position, Math.max(1500, THAM_SO[muc].tamCay * 3));
@@ -3207,9 +3263,10 @@ const khoiDong = async (): Promise<void> => {
       // Tự động: máy chậm thì hạ một bậc (chỉ khi trang đang hiện - thẻ nền bị trình duyệt bóp khung hình).
       if (luaChon === 'tu-dong' && document.visibilityState === 'visible') {
         // Đợt 9 Q4: 5 giây ĐẦU (sau màn tải) đo riêng - chậm hẳn thì hạ ngay, không chờ nhiều lượt 4 giây.
-        if (++giayDaChay > 2 && doDau.length < 5) { doDau.push(fps); if (doDau.length === 5) { const m = mucSauDoDau(muc, doDau.reduce((a, b) => a + b, 0) / 5); if (m) { boTuDong.datMuc(m); apMuc(m); doiCo(); capNhatGhiChu(); } } }
-        const ha = doDau.length < 5 ? null : boTuDong.ghi(fps);
-        if (ha) { apMuc(ha); doiCo(); capNhatGhiChu(); }
+        // O2: rút còn 3 giây; sau đó bộ thích ứng v2 (độ phân giải động + mức, hạ / nâng có trễ).
+        if (++giayDaChay > 2 && doDau.length < 3) { doDau.push(fps); if (doDau.length === 3) { const m = mucSauDoDau(muc, doDau.reduce((a, b) => a + b, 0) / 3); if (m) { apThayDoi(boTuDong.datMuc(m)); doiCo(); capNhatGhiChu(); } } }
+        const tdoi = doDau.length < 3 ? null : boTuDong.ghi(fps);
+        if (tdoi) { const doiMuc = tdoi.muc !== muc; apThayDoi(tdoi); if (doiMuc) { doiCo(); capNhatGhiChu(); } }
       }
       // Đợt 9 Q1 (Z16): HUD kiểu trò chơi - ô FPS có đèn màu theo độ mượt + ô độ cao; số tam giác chỉ còn ở chú thích (rê chuột).
       hudFps.textContent = String(fps);
