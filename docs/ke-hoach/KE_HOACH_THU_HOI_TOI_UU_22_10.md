@@ -1,5 +1,6 @@
 # Kế hoạch THU HỒI BẢN ĐỒ NHÚNG (mã V) + TỐI ƯU ĐỒ HOẠ TOÀN DIỆN (mã O) - yêu cầu người dùng 22/10/2026
 
+> THỨ TỰ MỚI 22/10/2026 khuya: kế hoạch `KE_HOACH_NANG_CAP_TOAN_DIEN_22_10.md` (G1-G3 giao diện TRƯỚC, rồi O3-O7, M1-M2 mạng, O8 chung).
 > Trạng thái: ĐÃ CHỐT 22/10/2026 tối (một lượt hỏi, mục 2). Người dùng UỶ QUYỀN agent tự làm hết tới 100% (commit / push / merge / wrangler
 > deploy), tự chọn giải pháp tối ưu (tiêu chí: tinh - gọn - nhẹ - mạnh, 0 ĐỒNG).
 > THAY kế hoạch U (`KE_HOACH_GON_BAN_DO_22_10.md`): phần U dành cho bên nhúng DỪNG theo phiếu ubnd HG3D-1022-204449. Nhánh `u1-gon-ban-do`
