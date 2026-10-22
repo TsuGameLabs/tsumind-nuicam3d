@@ -48,6 +48,7 @@ import { chenDinh } from '../loi/the-gioi-patch';
 import { matCatCua } from '../loi/mat-duong';
 import { tuMayChu } from '../loi/dia-danh-may-chu';
 import { trongXa } from '../loi/ranh-gioi';
+import { chuLoiVung, kiemVungSua } from '../loi/vung-sua';
 import { taoKhuonVien, type KhuonVien } from './khuon-vien';
 import * as TS from './trinh-sua';
 import { hoi, nut, oChon, oChu, oSo, oTich, tao, taiVe } from './dom';
@@ -93,7 +94,10 @@ const khoiDong = async (): Promise<void> => {
   // Đợt 9 Q11 (TER-09): hồ OSM - viền xanh, chọn được để chỉnh mực nước (thao tác `sua-ho`).
   const dlHo = await fetch('/data/nuoc.json').then((r) => r.json() as Promise<{ ho: Array<{ osm: number; ten: string | null; dienTich: number; muc: number; tam: [number, number]; vong: Array<[number, number]> }> }>).catch(() => ({ ho: [] }));
   const d = taoDiaHinh(mt, new Int16Array(bin));
-  const cao = (x: number, z: number) => caoTai(d, x, z);
+  // Kế hoạch R4: ngoài hộp lõi lấy độ cao VÀNH ĐAI (khi đã nạp) - đặt / sửa ngoài xã bám đúng mặt đất vành.
+  let caoVanh: ((x: number, z: number) => number) | null = null;
+  const xLoi1 = mt.x0 + (mt.cot - 1) * mt.buoc; const zLoi1 = mt.z0 + (mt.hang - 1) * mt.buoc;
+  const cao = (x: number, z: number) => (caoVanh && (x < mt.x0 || x > xLoi1 || z < mt.z0 || z > zLoi1) ? caoVanh(x, z) : caoTai(d, x, z));
   const gocUtm = mt.gocUtm;
   const khung = hoi('#khung');
   const kn = taoKhungNhin(khung, cao, { x: -1900, z: -1580 });
@@ -186,6 +190,25 @@ const khoiDong = async (): Promise<void> => {
     if (nen === 'xam') diaHinh.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshLambertMaterial | undefined; if (m) m.map = null; });
     canh.add(diaHinh); apDoSang();
   };
+  // ---- VÀNH ĐAI 5 KM + XÃ LÂN CẬN (kế hoạch R4): xem làm ngữ cảnh + sửa nhẹ (độ cao / vùng / rải / sơn đất); nạp trễ sau khi studio
+  // mở. Nhà / đường / công trình ngoài xã bị chặn ở `apLenh` (`src/loi/vung-sua.ts`).
+  let vanhStudio: import('../ban-do/vanh-dai').VanhDai | null = null;
+  let nhanLcStudio: import('../ban-do/vanh-dai').NhanLanCan | null = null;
+  window.setTimeout(() => {
+    void import('../ban-do/vanh-dai').then(async (m) => {
+      const dc = ds.filter((t): t is SuaDat => t.loai === 'do-cao' || t.loai === 'net-co' || t.loai === 'san-nen' || t.loai === 'luoi-cao');
+      const v = await m.napVanhDai(d, false, dc);
+      if (!v) return;
+      vanhStudio = v; caoVanh = v.cao;
+      canh.add(v.diaHinh);
+      if (v.lanCan) {
+        canh.add(m.dungRanhLanCan(v.lanCan, v.hop, cao, ranh?.vong[0] ?? null));
+        const lop = document.createElement('div'); lop.className = 'lop-nhan-lan-can'; khung.append(lop);
+        nhanLcStudio = m.taoNhanLanCan(lop, may, ve.domElement, cao, v.lanCan);
+      }
+      khung.dataset.vanh = String(v.lanCan?.xa.length ?? 0);
+    }).catch(() => undefined);
+  }, 1500);
   let khoaDat = '';
   let khoaDuong = '';
   const veDat = () => {
@@ -196,6 +219,7 @@ const khoiDong = async (): Promise<void> => {
     d.cao.set(caoGoc);
     apSuaDat(d, dc);
     dungLaiDat();
+    void vanhStudio?.apSua(dc);
     khoaDuong = ''; // đường bám địa hình - dựng lại
   };
 
@@ -729,7 +753,18 @@ const khoiDong = async (): Promise<void> => {
     if (bangPhai === 'thay-doi' || bangPhai === 'lich-su') veBangPhai();
     veBangTrai();
   };
-  const apLenh = (moi: ThaoTac[]) => { lichSu.them(moi); apDs(moi); };
+  // Kế hoạch R4 (22/10/2026): ngoài xã (trong vành đai 5 km) chỉ sửa độ cao / vùng / rải / sơn đất - chặn NGAY khi đặt (Worker chặn lại lần
+  // nữa lúc gửi duyệt / xuất bản). Chỉ xét thao tác vừa thêm / đổi.
+  // Hộp vành = lõi + 147 ô x 30 m (tools/geo/dung-vanh-dai.mjs, vanh-dai.json `loi`).
+  const hopVanhSua = { x0: mt.x0 - 4410, z0: mt.z0 - 4410, x1: mt.x0 + (mt.cot - 1) * mt.buoc + 4410, z1: mt.z0 + (mt.hang - 1) * mt.buoc + 4410 };
+  const apLenh = (moi: ThaoTac[]) => {
+    if (ranh) {
+      const cu = new Map(ds.map((t) => [t.id, JSON.stringify(t)]));
+      const loiVung = kiemVungSua(moi.filter((t) => cu.get(t.id) !== JSON.stringify(t)), ranh.vong[0], hopVanhSua);
+      if (loiVung.length) { bao(chuLoiVung(loiVung[0])); return; }
+    }
+    lichSu.them(moi); apDs(moi);
+  };
 
   const veCanhGoc = () => {
     const p = hoi('#canh-goc');
@@ -787,7 +822,7 @@ const khoiDong = async (): Promise<void> => {
   const tia = new THREE.Raycaster();
   const chuot = new THREE.Vector2();
   const ndc = (cx: number, cy: number) => { const r = ve.domElement.getBoundingClientRect(); chuot.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); return chuot; };
-  const diemDat = (cx: number, cy: number): THREE.Vector3 | null => { tia.setFromCamera(ndc(cx, cy), may); return tia.intersectObject(diaHinh, true)[0]?.point ?? null; };
+  const diemDat = (cx: number, cy: number): THREE.Vector3 | null => { tia.setFromCamera(ndc(cx, cy), may); return tia.intersectObjects(vanhStudio ? [diaHinh, vanhStudio.diaHinh] : [diaHinh], true)[0]?.point ?? null; };
   const raManHinh = (x: number, y: number, z: number): [number, number] | null => {
     const v = new THREE.Vector3(x, y, z).project(may);
     if (v.z > 1) return null;
@@ -2608,6 +2643,7 @@ const khoiDong = async (): Promise<void> => {
     }
     kn.buoc(dt);
     ve.render(canh, may);
+    nhanLcStudio?.capNhat();
     if ((soKhung += 1) % 6 === 0) { veThuoc(); veBdn(); }
     // Đợt 9 Q9 (P8): chỉ số hiệu năng mỗi giây.
     demFps += 1;

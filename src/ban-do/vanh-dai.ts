@@ -10,17 +10,24 @@ import { caoTai, taoDiaHinh, type DiaHinh } from '../loi/dia-hinh';
 import { giaoTiaDiaHinh } from '../loi/tia-dia-hinh';
 import { daiVanh, docLanCan, doanRanh, hopLuoi, vanhKhopLoi, type DuLieuLanCan, type MoTaVanh } from '../loi/vanh-dai';
 import { dungDiaHinh, napAnhVeTinh } from '../the-gioi/canh';
+import type { SuaDat } from '../loi/the-gioi-patch';
 
 export interface VanhDai {
   d: DiaHinh;
+  /** Kế hoạch R4: áp lại danh sách sửa địa hình của studio (độ cao GỐC + `ds`) rồi dựng lại lưới vành -> `diaHinh` mới (người gọi thay vào
+   * cảnh - nhóm cũ được gỡ + giải phóng, nhóm mới gắn vào CÙNG cha). */
+  apSua: (ds: readonly SuaDat[]) => Promise<void>;
   hop: { x0: number; z0: number; x1: number; z1: number };
   cao: (x: number, z: number) => number;
   diaHinh: THREE.Group;
   lanCan: DuLieuLanCan | null;
 }
 
-/** Nạp + dựng vành. Không khớp lõi / thiếu tệp -> null (bản đồ lõi vẫn chạy). */
-export const napVanhDai = async (loi: DiaHinh, thap: boolean): Promise<VanhDai | null> => {
+/**
+ * Nạp + dựng vành. Không khớp lõi / thiếu tệp -> null (bản đồ lõi vẫn chạy). `suaDat` (R4) = sửa địa hình của gói studio - áp lên lưới
+ * vành như lõi (`apSuaDat` nhận lưới bất kỳ): sửa ngoài xã hiện trên vành, mép chung lõi / vành vẫn khớp vì cùng thao tác.
+ */
+export const napVanhDai = async (loi: DiaHinh, thap: boolean, suaDat: readonly SuaDat[] = []): Promise<VanhDai | null> => {
   const [mt, bin, anh, lc] = await Promise.all([
     fetch('/data/vanh-dai.json').then((r) => (r.ok ? r.json() as Promise<MoTaVanh> : null)),
     fetch('/data/vanh-dai.bin').then((r) => (r.ok ? r.arrayBuffer() : null)),
@@ -29,8 +36,26 @@ export const napVanhDai = async (loi: DiaHinh, thap: boolean): Promise<VanhDai |
   ]);
   if (!mt || !bin || !vanhKhopLoi(mt, loi)) return null;
   const d = taoDiaHinh(mt, new Int16Array(bin));
-  const diaHinh = dungDiaHinh(d, anh, { vung: daiVanh(mt), buocMin: thap ? 2 : 1, ten: 'vanh-dai' });
-  return { d, hop: hopLuoi(mt), cao: (x, z) => caoTai(d, x, z), diaHinh, lanCan: docLanCan(lc) };
+  const goc = d.cao.slice();
+  const dung = () => dungDiaHinh(d, anh, { vung: daiVanh(mt), buocMin: thap ? 2 : 1, ten: 'vanh-dai' });
+  const ap = async (ds: readonly SuaDat[]): Promise<number> => {
+    d.cao.set(goc);
+    if (!ds.length) return 0;
+    const { apSuaDat } = await import('../loi/the-gioi-patch');
+    return apSuaDat(d, ds);
+  };
+  await ap(suaDat).catch(() => d.cao.set(goc));
+  const v: VanhDai = {
+    d, hop: hopLuoi(mt), cao: (x, z) => caoTai(d, x, z), diaHinh: dung(), lanCan: docLanCan(lc),
+    apSua: async () => undefined,
+  };
+  v.apSua = async (ds) => {
+    await ap(ds).catch(() => d.cao.set(goc));
+    const cu = v.diaHinh; const cha = cu.parent;
+    cu.removeFromParent(); cu.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose?.(); } });
+    v.diaHinh = dung(); cha?.add(v.diaHinh);
+  };
+  return v;
 };
 
 /** Khoảng cách từ (x, z) tới đường gấp khúc kín `v` (mét). */

@@ -173,10 +173,18 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
   let ranhLc: THREE.LineSegments | null = null;
   let nhanLc: NhanLanCan | null = null;
   let hienLanCan = o.lop['lan-can'] !== false;
+  // R4: sửa địa hình của gói studio (cả ngoài xã) áp lên lưới vành như lõi.
+  const suaDatGoi = async () => {
+    const pt = nenDl.theGioi.patch;
+    if (!pt) return [];
+    const m = await import('../loi/the-gioi-patch');
+    const g = m.diTruPatch(pt);
+    return g ? m.apPatch(g.patch, [], []).suaDat : [];
+  };
   const napVanh = async () => {
     try {
       const m = await import('../ban-do/vanh-dai');
-      const v = await m.napVanhDai(d, tuDong.muc() === 'thap');
+      const v = await m.napVanhDai(d, tuDong.muc() === 'thap', await suaDatGoi().catch(() => []));
       if (!v) return;
       vanh = v; caoVanh = v.cao;
       canh.add(v.diaHinh);
@@ -324,7 +332,7 @@ export const taoBanDo3d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
     kiemCapNhat: async () => {
       const g = await nenDl.kiemTheGioi();
       if (!g) return;
-      if (g.doiDat) diaHinh = thayDiaHinh(canh, diaHinh, d, lop.anh);
+      if (g.doiDat) { diaHinh = thayDiaHinh(canh, diaHinh, d, lop.anh); if (vanh) await vanh.apSua(await suaDatGoi().catch(() => [])); }
       lop.datNen(g.nen); lop.datBan(ban); nhan.datBan(ban); nhan.datChon(chon);
       o.khungChinh.dataset.theGioi = nenDl.theGioi.bam ?? '';
       await dungTinh();
