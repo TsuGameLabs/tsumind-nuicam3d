@@ -45,8 +45,8 @@ nhung-that xem trước; ubnd test BanDoXa + verify-local.
 | U2 ubnd (PR #1090) | ĐANG LÀM - SDK chép lại + `cho3d` (BanDoPage), test BanDoXa 8/8; đang verify-local |
 
 ## 6. Bàn giao phiên 22/10/2026 (agent-game đóng phiên giữa chừng - người dùng yêu cầu)
-Trạng thái mã: nhánh `u1-gon-ban-do` (ban-do-3d) CHƯA commit; worktree ubnd `~/projects/ubnd-wt-p6` nhánh `feat/ban-do-xa-p6-u` (từ
-`origin/feat/ban-do-xa-p6`, PR #1090) CHƯA commit. Tệp người dùng KHÔNG đụng: `*.mp4` ở gốc, `mo-hinh-3d/`.
+Trạng thái mã: nhánh `u1-gon-ban-do` (ban-do-3d) ĐÃ commit WIP 45a8f89 + push origin (chưa merge main, chưa deploy); worktree ubnd `~/projects/ubnd-wt-p6` nhánh `feat/ban-do-xa-p6-u` (từ
+`origin/feat/ban-do-xa-p6`, PR #1090) đã commit CỤC BỘ 41aeb0e00, CHƯA push (cần verify-local --push trước). Tệp người dùng KHÔNG đụng: `*.mp4` ở gốc, `mo-hinh-3d/`.
 
 Đã làm (U1, mã xong, tsc sạch, vitest 864/864):
 - `src/loi/khoang-cach-xa.ts` + `src/ban-do/suong-xa.ts` (sương theo khoảng cách tới ranh xã, tiêm shader) - áp ở `src/nhung/ban-do-3d.ts`.
