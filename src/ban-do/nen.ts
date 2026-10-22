@@ -118,7 +118,8 @@ export const taoBoChiDat = (may: THREE.PerspectiveCamera, ve: HTMLCanvasElement,
 
 export interface NhanAp { datBan: (b: BanRanhAp) => void; capNhat: () => void; datChon: (ma: MaAp | null) => void; datHien: (b: boolean) => void; datPhu: (f: (ma: MaAp) => string | null) => void }
 
-export const taoNhanAp = (lop: HTMLElement, may: THREE.PerspectiveCamera, ve: HTMLCanvasElement, cao: (x: number, z: number) => number, bam: (ma: MaAp) => void): NhanAp => {
+/** `tenHien` = chữ hiện trên nhãn (mặc định "Ấp <tên>"; bản đồ nhúng - kế hoạch U - dùng tên VIẾT HOA không chữ "Ấp"). */
+export const taoNhanAp = (lop: HTMLElement, may: THREE.PerspectiveCamera, ve: HTMLCanvasElement, cao: (x: number, z: number) => number, bam: (ma: MaAp) => void, tenHien: (ten: string) => string = (t) => `Ấp ${t}`): NhanAp => {
   let ds: Array<{ ma: MaAp; x: number; y: number; z: number; el: HTMLButtonElement; phu: HTMLSpanElement }> = [];
   const v = new THREE.Vector3();
   // Chỉ đặt lại vị trí khi camera / cỡ khung đổi - đứng yên thì không đụng DOM, không tạo chuỗi mới.
@@ -132,7 +133,8 @@ export const taoNhanAp = (lop: HTMLElement, may: THREE.PerspectiveCamera, ve: HT
         const [x, z] = diemNhan(a.hinh);
         const el = document.createElement('button');
         el.type = 'button'; el.className = 'nhan-ap'; el.dataset.ma = a.ma;
-        const ten = document.createElement('span'); ten.textContent = `Ấp ${a.ten}`;
+        const ten = document.createElement('span'); ten.textContent = tenHien(a.ten);
+        el.setAttribute('aria-label', `Ấp ${a.ten}`);
         const p = document.createElement('span'); p.className = 'nhan-ap-phu';
         el.append(ten, p);
         el.addEventListener('click', (e) => { e.stopPropagation(); bam(a.ma); });

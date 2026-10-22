@@ -102,7 +102,9 @@ const khoiDong = async () => {
     if (!ma) { oTt.hidden = true; return; }
     const t = tk.find((v) => v.ma === ma)!;
     const g = phu(ma);
-    oTt.textContent = chiTen ? `Ấp ${t.ten}` : `Ấp ${t.ten} · ${dinhDang(t.dienTichHa)} ha${g ? ` · ${g}` : ''}`;
+    // Kế hoạch U: tên ấp VIẾT HOA không chữ "Ấp" (như nhãn).
+    const tenAp = t.ten.toLocaleUpperCase('vi');
+    oTt.textContent = chiTen ? tenAp : `${tenAp} · ${dinhDang(t.dienTichHa)} ha${g ? ` · ${g}` : ''}`;
     const r = khung.getBoundingClientRect();
     oTt.style.transform = `translate(${x - r.left + 14}px, ${y - r.top + 14}px)`;
     oTt.hidden = false;
@@ -148,10 +150,11 @@ const khoiDong = async () => {
   }
   const xemAp = (ma: MaAp | null) => { if (ma) hienTai().xemAp(ma); else hienTai().xemToanXa(); };
 
-  const nutCd = $<HTMLButtonElement>('nut-che-do');
   khung.dataset.cheDo = cd;
   let dangDoi: Promise<void> = Promise.resolve();
   const datCheDo = (moi: CheDo, bao = true): Promise<void> => {
+    // Kế hoạch U: khung CHỈ 2D (`3d=0`) - không nạp 3D (không tải three.js / địa hình); lệnh đổi sang 3D bị từ chối.
+    if (moi === '3d' && !ch.ba) return Promise.reject(new Error('Trang này chỉ có bản đồ 2D.'));
     dangDoi = dangDoi.then(async () => {
       if (moi === cd && da[moi]) return;
       const cu = da[cd];
@@ -164,7 +167,6 @@ const khoiDong = async () => {
         if (tn) b.datTamNhin(tn);
         cd = moi;
         khung.dataset.cheDo = cd;
-        nutCd.textContent = cd === '2d' ? '3D' : '2D';
         if (bao) gui({ su: 'cheDo', cheDo: cd });
       } catch { nhac('Không mở được chế độ này.'); } finally { tai.hidden = true; }
     });
@@ -203,36 +205,10 @@ const khoiDong = async () => {
   thoi.addEventListener('click', (e) => { e.stopPropagation(); hienTai().datKichHoat(false); });
   $('nut').hidden = !ch.nut;
   $('nut').addEventListener('click', (e) => {
+    // Kế hoạch U: chỉ còn Thả nhân vật trong cột nút (Lớp có trình nghe riêng); phóng / dời / về toàn xã bằng cử chỉ + phím.
     const l = (e.target as HTMLElement).closest('button')?.dataset.lenh;
-    if (l === 'phong-to') hienTai().phong(true);
-    else if (l === 'thu-nho') hienTai().phong(false);
-    else if (l === 'che-do') void datCheDo(cd === '2d' ? '3d' : '2d');
-    else if (l === 'toan-xa') hienTai().xemToanXa();
-    else if (l === 'tha') datChonDiem(!dangChon);
-    else if (l === 'toan-man') {
-      const tl = document as Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => void };
-      const k = khung as HTMLElement & { webkitRequestFullscreen?: () => void };
-      if (document.fullscreenElement || tl.webkitFullscreenElement) { if (document.exitFullscreen) void document.exitFullscreen().catch(() => undefined); else tl.webkitExitFullscreen?.(); }
-      else if (k.requestFullscreen) void k.requestFullscreen().catch(() => nhac('Trang chủ chưa cho phép toàn màn hình.'));
-      else if (k.webkitRequestFullscreen) k.webkitRequestFullscreen();
-      else nhac('Trình duyệt không hỗ trợ toàn màn hình.');
-    }
+    if (l === 'tha') datChonDiem(!dangChon);
   });
-  // ---- Nút toàn màn hình (T1): đổi TÊN + BIỂU TƯỢNG theo trạng thái thật (kể cả thoát bằng Esc / cử chỉ hệ thống).
-  const nutToanMan = $<HTMLButtonElement>('nut-toan-man');
-  const HINH_VAO = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
-  const HINH_RA = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
-  const capNhatToanMan = () => {
-    const dang = Boolean(document.fullscreenElement ?? (document as Document & { webkitFullscreenElement?: Element | null }).webkitFullscreenElement);
-    const ten = dang ? 'Thu nhỏ màn hình' : 'Toàn màn hình';
-    nutToanMan.innerHTML = dang ? HINH_RA : HINH_VAO;
-    nutToanMan.title = ten; nutToanMan.setAttribute('aria-label', ten); nutToanMan.setAttribute('aria-pressed', String(dang));
-    khung.dataset.toanMan = dang ? '1' : '0';
-  };
-  document.addEventListener('fullscreenchange', capNhatToanMan);
-  document.addEventListener('webkitfullscreenchange', capNhatToanMan);
-  capNhatToanMan();
-
   // ---- La bàn + nút xoay (R1).
   const nhomLaBan = $<HTMLDivElement>('la-ban-nhom');
   nhomLaBan.hidden = !ch.nut;
@@ -282,27 +258,6 @@ const khoiDong = async () => {
     if (k === 'ArrowLeft') b.xoay(-15); else if (k === 'ArrowRight') b.xoay(15); else if (k === 'ArrowUp') b.nghieng(5); else if (k === 'ArrowDown') b.nghieng(-5); else return;
     e.preventDefault(); e.stopPropagation();
   });
-  // Nút xoay: bấm = 15 độ (T1: kèm tự thu về toàn xã); giữ quá 600 ms = xoay liên tục 60 độ / giây tới khi nhả.
-  for (const nut of Array.from(nhomLaBan.querySelectorAll<HTMLButtonElement>('.nut-xoay'))) {
-    const buocDo = Number(nut.dataset.xoay);
-    let giu = 0; let hen = 0; let tTruoc = 0;
-    // Theo ĐỒNG HỒ (không theo số khung): máy chậm vẫn xoay đủ góc; nhả tay thì bù phần thời gian từ khung cuối.
-    const quay = (t: number) => { const dt = Math.min(0.5, Math.max(0, (t - tTruoc) / 1000)); tTruoc = t; if (dt) hienTai().xoay(Math.sign(buocDo) * 60 * dt, true); };
-    const lien = (t: number) => { quay(t); giu = requestAnimationFrame(lien); };
-    const dung = () => { clearTimeout(hen); if (giu) quay(performance.now()); cancelAnimationFrame(giu); hen = 0; giu = 0; };
-    nut.addEventListener('pointerdown', (e) => {
-      e.stopPropagation();
-      if (e.button !== 0) return;
-      // T1: bấm nút xoay -> tự thu về toàn xã (nếu chưa trọn trong khung) rồi xoay: ranh xã không mất góc ở mọi góc xoay.
-      hienTai().xoayTronXa(buocDo);
-      dung();
-      // 600 ms: để hoạt ảnh thu về toàn xã (T1) chạy xong trước khi xoay liên tục.
-      hen = window.setTimeout(() => { tTruoc = performance.now(); giu = requestAnimationFrame(lien); }, 600);
-    });
-    for (const s of ['pointerup', 'pointerleave', 'pointercancel'] as const) nut.addEventListener(s, dung);
-    nut.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail === 0) hienTai().xoayTronXa(buocDo); });
-  }
-
   // T1: 3D - mũi tên giữ = trôi mượt (Shift: xoay / nghiêng); nhả là hãm mềm.
   khung.addEventListener('keyup', (e) => { if (hienTai().phim?.(e, false)) e.preventDefault(); });
   khung.addEventListener('keydown', (e) => {
@@ -328,10 +283,9 @@ const khoiDong = async () => {
     const tu = tuMayChu(mayChu, { goc: moTa.gocUtm, caoTai: () => 0, trongXa: (x, z) => (rg ? trongXa(rg, x, z) : true) });
     dsPoi = tu.length ? tu : poiTam?.diem ?? [];
     dsNpc = (nd?.data?.v === 1 && Array.isArray(nd.data.npc) ? nd.data.npc : []).filter((n) => Number.isFinite(n.x) && Number.isFinite(n.z) && typeof n.ten === 'string');
-    dsDd = [
-      ...dsPoi.map((p): DiemNhanDd => ({ ma: p.ma, ten: p.ten, x: p.x, z: p.z, mau: MAU_LOAI[p.loai] ?? '#f2b84b', uuTien: UU_TIEN_LOAI[p.loai] ?? 1 })),
-      ...dsNpc.map((n): DiemNhanDd => ({ ma: `npc:${n.id}`, ten: n.ten, x: n.x, z: n.z, mau: '#facc15', uuTien: 0, npc: true })),
-    ];
+    // Kế hoạch U (người dùng chốt): KHÔNG nhãn địa danh / trụ sở trên bản đồ (khung gọn) - vẫn tìm được + mở thẻ từ ô tìm. Chỉ còn dấu "?" NPC.
+    void UU_TIEN_LOAI;
+    dsDd = dsNpc.map((n): DiemNhanDd => ({ ma: `npc:${n.id}`, ten: n.ten, x: n.x, z: n.z, mau: '#facc15', uuTien: 0, npc: true }));
     moiCheDo((b) => b.datDiaDanh(dsDd!));
     khung.dataset.diaDanh = String(dsPoi.length); khung.dataset.npc = String(dsNpc.length);
   };
@@ -371,6 +325,13 @@ const khoiDong = async () => {
   // ---- Ô tìm kiếm: chỉ mục dựng LẦN ĐẦU dùng (địa danh + trụ sở, 7 ấp, công trình / mô hình / tuyến có tên của studio, tên đường OSM).
   const oTim = $<HTMLInputElement>('o-tim'); const dsKq = $<HTMLUListElement>('kq-tim');
   $('tim').hidden = !ch.nut;
+  // Kế hoạch U: ô tìm THU GỌN thành kính lúp; bấm mới mở (CSS chuyển động bề rộng), rời ô mà trống / Esc thì thu lại.
+  const formTim = $<HTMLFormElement>('tim'); const nutTim = $<HTMLButtonElement>('nut-tim');
+  const moTim = (b: boolean) => {
+    formTim.classList.toggle('thu-gon', !b); nutTim.setAttribute('aria-expanded', String(b));
+    if (b) { void chiMuc(); window.setTimeout(() => oTim.focus(), 60); } else { oTim.value = ''; kqHien = []; veKq(); }
+  };
+  nutTim.addEventListener('click', (e) => { e.stopPropagation(); moTim(formTim.classList.contains('thu-gon')); });
   let hua: Promise<ChiMucTim> | null = null;
   const chiMuc = (): Promise<ChiMucTim> => (hua ??= (async () => {
     const muc: MucTim[] = [];
@@ -432,9 +393,9 @@ const khoiDong = async () => {
   oTim.addEventListener('keydown', (e) => {
     e.stopPropagation(); // phím trong ô tìm không điều khiển bản đồ
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (kqHien.length) { chonKq = (chonKq + (e.key === 'ArrowDown' ? 1 : -1) + kqHien.length) % kqHien.length; veKq(); } }
-    else if (e.key === 'Escape') { dsKq.hidden = true; oTim.setAttribute('aria-expanded', 'false'); oTim.blur(); khung.focus(); }
+    else if (e.key === 'Escape') { dsKq.hidden = true; oTim.setAttribute('aria-expanded', 'false'); moTim(false); khung.focus(); }
   });
-  oTim.addEventListener('blur', () => window.setTimeout(() => { dsKq.hidden = true; oTim.setAttribute('aria-expanded', 'false'); }, 150));
+  oTim.addEventListener('blur', () => window.setTimeout(() => { dsKq.hidden = true; oTim.setAttribute('aria-expanded', 'false'); if (!oTim.value.trim() && document.activeElement !== nutTim) moTim(false); }, 150));
   $('tim').addEventListener('submit', (e) => {
     e.preventDefault();
     void chiMuc().then((cm) => { const kq = cm.tim(oTim.value, 8); const m = kq[Math.max(0, Math.min(chonKq, kq.length - 1))]; if (m) chonKetQua(m); else { kqHien = []; veKq(); } });
@@ -488,6 +449,7 @@ const khoiDong = async () => {
     khung.classList.add('dang-choi');
     f.hidden = false;
     hienTai().hien(false);
+    hienTai().tamNha?.(true);
     if (camUng() && !document.fullscreenElement) {
       vaoToanMan = true;
       void khung.requestFullscreen?.().then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape')).catch(() => undefined);
@@ -501,6 +463,7 @@ const khoiDong = async () => {
     taiChoi.hidden = true;
     khung.classList.remove('dang-choi');
     hienTai().hien(true);
+    hienTai().tamNha?.(false);
     if (vaoToanMan && document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
     vaoToanMan = false;
     khung.dataset.choi = '';
@@ -578,7 +541,9 @@ const khoiDong = async () => {
   const xuLyLenh = async (l: TinLenh, nguon: string) => {
     switch (l.lenh) {
       case 'chao': gui(sanSang()); break;
-      case 'datCheDo': await datCheDo(l.cheDo, false); break;
+      case 'datCheDo':
+        try { await datCheDo(l.cheDo, false); } catch (x) { traLoi(nguon, l.id, false, { loi: (x as Error).message }); return; }
+        break;
       case 'bayToiAp': xemAp(l.ma); break;
       case 'chonAp': chonAp(l.ma, false); break;
       case 'toMau': {
@@ -608,10 +573,9 @@ const khoiDong = async () => {
   };
 
   // ---- Chế độ đầu (2D hỏng - vd WebGL / nền lỗi - thì lùi sang 3D).
-  try { await nap(cd); } catch (x) { if (cd === '3d') throw x; cd = '3d'; await nap(cd); }
+  try { await nap(cd); } catch (x) { if (cd === '3d' || !ch.ba) throw x; cd = '3d'; await nap(cd); }
   void napDiaDanh();
   khung.dataset.cheDo = cd;
-  nutCd.textContent = cd === '2d' ? '3D' : '2D';
   new ResizeObserver(() => hienTai().coGian()).observe(khung);
   if (ch.ap) { chonAp(ch.ap, false); xemAp(ch.ap); } else if (cd === '3d') hienTai().xemToanXa();
   // Nghe lệnh SAU khi chế độ đầu sẵn sàng: `chao` sớm hơn thì bên nhúng tưởng đã sẵn sàng khi chưa có bản đồ (SDK hỏi lại mỗi 1,5 giây).

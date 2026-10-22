@@ -21,6 +21,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--nen); 
   text-shadow: 0 1px 2px #000; white-space: nowrap; will-change: transform;
 }
 .nhan-ap[hidden] { display: none; }
+/* Kế hoạch U: nhãn ấp 2D mờ dần / rõ dần theo mức phóng (độ mờ đặt bằng JS, chuyển tiếp ở đây). */
+#lop-2d .nhan-ap { transition: opacity 0.3s ease; }
+.nhan-ap > span:first-child { letter-spacing: 0.03em; }
 .nhan-ap:hover, .nhan-ap:focus-visible { background: rgba(15, 23, 42, 0.85); outline: 2px solid #38bdf8; }
 .nhan-ap.chon { background: #facc15; color: #111827; text-shadow: none; }
 .nhan-ap-phu { font-weight: 500; font-size: 12px; opacity: 0.92; }
@@ -82,9 +85,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--nen); 
 .nhay-diem { position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #38bdf8; box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.35); animation: nhay 1s ease-out infinite; pointer-events: none; }
 @keyframes nhay { from { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7); } to { box-shadow: 0 0 0 22px rgba(56, 189, 248, 0); } }
 /* Ô tìm kiếm + thẻ địa danh (P3). */
-.tim { position: absolute; z-index: 4; left: 10px; top: 10px; width: min(320px, calc(100% - 72px)); display: flex; align-items: center; gap: 6px; padding: 0 10px; height: 38px; border-radius: 8px; background: var(--the); color: var(--chu); border: 1px solid var(--vien); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
-.tim:focus-within { outline: 2px solid #38bdf8; outline-offset: 1px; }
-.tim input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: inherit; font: 14px/1.2 inherit; outline: none; }
+.tim { position: absolute; z-index: 4; left: 10px; top: 10px; width: min(320px, calc(100% - 72px)); display: flex; align-items: center; gap: 4px; padding: 0 8px 0 0; height: 38px; overflow: visible; transition: width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), border-radius 0.28s; border-radius: 8px; background: var(--the); color: var(--chu); border: 1px solid var(--vien); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
+.tim:not(.thu-gon):focus-within { outline: 2px solid #38bdf8; outline-offset: 1px; }
+.tim input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: inherit; font: 14px/1.2 inherit; outline: none; transition: opacity 0.2s 0.08s; }
+/* Kế hoạch U: thu gọn thành kính lúp - bấm mới mở, bề rộng chuyển động mượt. */
+.nut-tim { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer; }
+.nut-tim:focus-visible { outline: 2px solid #38bdf8; outline-offset: -2px; }
+.tim.thu-gon { width: 38px; padding: 0; border-radius: 50%; }
+.tim.thu-gon input { opacity: 0; pointer-events: none; transition: opacity 0.1s; }
+.tim.thu-gon .kq-tim { display: none; }
+@media (prefers-reduced-motion: reduce) { .tim, .tim input { transition: none; } }
 .tim input::placeholder { color: var(--chu-mo); }
 .kq-tim { position: absolute; left: 0; right: 0; top: 42px; margin: 0; padding: 4px; list-style: none; max-height: min(320px, 60vh); overflow: auto; border-radius: 8px; background: var(--the); border: 1px solid var(--vien); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
 .kq-tim[hidden], .the-dd[hidden], .the-dd [hidden] { display: none; }

@@ -229,7 +229,8 @@ export const khoangCachSangZoom = (kc: number, viDo: number, caoPx: number, fovD
 
 // ---- Tham số URL của trang nhúng: /nhung?che-do=3d&ap=an-hoa&lop=ranh-ap,nhan-ap&nen=toi&nut=0&vien-ap=0&nen-ap=0&hop-tac=1
 // Kế hoạch N2 (21/10/2026): mặc định 2D (MapLibre) - người dùng chốt "mọi nơi mở 2D"; `che-do=3d` để mở thẳng 3D.
-export interface CauHinhNhung { cheDo: CheDo; ap: MaAp | null; lop: Record<LopNhung, boolean>; nen: 'sang' | 'toi'; nut: boolean; cuChi: CuChi; /** P4: nút "Thả nhân vật" (`choi=0` tắt). */ choi?: boolean }
+export interface CauHinhNhung { cheDo: CheDo; ap: MaAp | null; lop: Record<LopNhung, boolean>; nen: 'sang' | 'toi'; nut: boolean; cuChi: CuChi; /** P4: nút "Thả nhân vật" (`choi=0` tắt). */ choi?: boolean;
+  /** Kế hoạch U (22/10/2026): có bản đồ 3D không (`3d=0` = CHỈ 2D - không tải three.js / địa hình, không thả nhân vật). Mặc định có. */ ba?: boolean }
 const coKhong = (v: string | null): boolean | undefined => (v === '0' ? false : v === '1' ? true : undefined);
 export const docCauHinhUrl = (q: URLSearchParams): CauHinhNhung => {
   const dsLop = q.get('lop')?.split(',').filter((l): l is LopNhung => (MOI_LOP as readonly string[]).includes(l));
@@ -242,12 +243,13 @@ export const docCauHinhUrl = (q: URLSearchParams): CauHinhNhung => {
   lop['lan-can'] = coKhong(q.get('lan-can')) ?? true;
   const cuon = q.get('cuon');
   return {
-    cheDo: q.get('che-do') === '3d' ? '3d' : '2d',
+    cheDo: q.get('che-do') === '3d' && q.get('3d') !== '0' ? '3d' : '2d',
     ap: maAp(q.get('ap') ?? ''),
     lop,
     nen: q.get('nen') === 'toi' ? 'toi' : 'sang',
     nut: q.get('nut') !== '0',
-    choi: q.get('choi') !== '0',
+    choi: q.get('choi') !== '0' && q.get('3d') !== '0',
+    ba: q.get('3d') !== '0',
     cuChi: cuon === 'tu-do' ? 'tu-do' : q.get('hop-tac') === '1' || cuon === 'hop-tac' ? 'hop-tac' : 'nhung',
   };
 };
@@ -264,7 +266,8 @@ export const vietCauHinhUrl = (c: Partial<CauHinhNhung>): string => {
   }
   if (c.nen === 'toi') q.set('nen', 'toi');
   if (c.nut === false) q.set('nut', '0');
-  if (c.choi === false) q.set('choi', '0');
+  if (c.ba === false) q.set('3d', '0');
+  else if (c.choi === false) q.set('choi', '0');
   if (c.cuChi === 'tu-do') q.set('cuon', 'tu-do');
   else if (c.cuChi === 'hop-tac') q.set('hop-tac', '1');
   const s = q.toString();

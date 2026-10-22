@@ -194,7 +194,9 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
     nhan = ban.ap.map((a) => {
       const el = document.createElement('button');
       el.type = 'button'; el.className = 'nhan-ap'; el.dataset.ma = a.ma;
-      const ten = document.createElement('span'); ten.textContent = `Ấp ${a.ten}`;
+      // Kế hoạch U: "AN HÒA" (viết hoa, không chữ "Ấp"); bấm NHÃN mới mở hồ sơ ấp (sự kiện chonAp), bấm vùng chỉ chọn tại chỗ.
+      const ten = document.createElement('span'); ten.textContent = a.ten.toLocaleUpperCase('vi');
+      el.setAttribute('aria-label', `Ấp ${a.ten} - xem hồ sơ ấp`);
       const p = document.createElement('span'); p.className = 'nhan-ap-phu';
       const s = phu(a.ma); p.textContent = s ?? ''; p.hidden = !s;
       el.append(ten, p);
@@ -204,7 +206,21 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
       const [x, z] = diemNhan(a.hinh);
       return { ma: a.ma, el, phu: p, mk: new Marker({ element: el, anchor: 'center' }).setLngLat(doi(x, z)).addTo(bd) };
     });
+    zTrong = -1; moTheoZoom();
   };
+  // Kế hoạch U: nhãn ấp MỜ DẦN khi thu nhỏ (rõ dần khi phóng vào) - độ mờ nội suy theo mức phóng, CSS chuyển tiếp cho mượt; mờ hẳn thì
+  // không nhận bấm.
+  let zTrong = -1;
+  function moTheoZoom() {
+    const z = bd.getZoom();
+    const a = Math.max(0, Math.min(1, (z - 10.2) / 1.1));
+    if (Math.abs(a - zTrong) < 0.02 && zTrong >= 0) return;
+    zTrong = a;
+    // Qua API của Marker (nó tự ghi `style.opacity` mỗi lần vẽ - ghi thẳng vào phần tử sẽ bị đè).
+    for (const n of nhan) { n.mk.setOpacity(a, a); n.el.style.pointerEvents = a < 0.15 ? 'none' : ''; }
+    o.khungChinh.dataset.nhanAp = a.toFixed(2);
+  }
+  bd.on('zoom', moTheoZoom);
 
   // ---- Lớp ấp / xã (dưới nhãn địa danh của nền).
   let mau: Partial<Record<MaAp, string>> | null = null;
@@ -262,14 +278,9 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
       }
       bd.addSource('lan-can', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates } } });
       bd.addLayer({ id: 'lan-can-vien', type: 'line', source: 'lan-can', paint: { 'line-color': '#334155', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1, 14, 2], 'line-opacity': 0.7, 'line-dasharray': [3, 2] } }, 'xa-vien');
-      for (const xa of lc.xa) {
-        const el = document.createElement('div');
-        el.className = 'nhan-lan-can'; el.textContent = xa.ten; el.dataset.osm = String(xa.osm);
-        nhanLc.push(new Marker({ element: el, anchor: 'center' }).setLngLat(doi(xa.nhan[0], xa.nhan[1])).addTo(bd));
-      }
-      bd.on('zoom', hienLc);
+      // Kế hoạch U: KHÔNG tên xã lân cận tự thêm - nền OpenFreeMap đã có tên; chỉ ranh nét đứt.
       hienLc();
-      o.khungChinh.dataset.lanCan2d = String(nhanLc.length);
+      o.khungChinh.dataset.lanCan2d = String(lc.xa.length);
     } catch { /* thiếu dữ liệu xã lân cận: bản đồ vẫn chạy */ }
   })();
 
@@ -283,7 +294,9 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
   bd.on('click', (e) => {
     // Chuột bấm luôn chọn; chạm chỉ chọn khi đã kích hoạt (chạm đầu tiên chỉ để kích hoạt / nhường cuộn trang).
     if (!kich && loaiTro !== 'mouse') return;
-    o.chonAp((bd.queryRenderedFeatures(e.point, { layers: ['ap-cham'] })[0]?.properties?.ma as MaAp | undefined) ?? null);
+    // Kế hoạch U (người dùng chốt): bấm VÙNG ấp = chọn TẠI CHỖ (viền vàng + làm mờ ngoài ấp), KHÔNG gửi chonAp -> trang chủ không mở
+    // "HỒ SƠ ẤP" (chỉ bấm nhãn tên ấp mới mở). Bấm ngoài các ấp = bỏ chọn.
+    datChonCucBo((bd.queryRenderedFeatures(e.point, { layers: ['ap-cham'] })[0]?.properties?.ma as MaAp | undefined) ?? null);
   });
 
   // ---- Nhãn + cột sáng địa danh (P3) - cùng bộ nhãn DOM với 3D, chiếu bằng MapLibre; đặt lại sau mỗi lần bản đồ vẽ.
@@ -292,6 +305,24 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
   let henDd = 0;
   bd.on('render', () => { if (henDd) return; henDd = requestAnimationFrame(() => { henDd = 0; const c = bd.getCanvas(); nhanDd.capNhat(c.clientWidth, c.clientHeight); }); });
 
+  // ---- Chọn ấp + MẶT NẠ mờ phần ngoài ấp đang chọn (kế hoạch U): đa giác cả thế giới khoét đúng hình ấp, tô sáng mờ, hiện / ẩn có chuyển tiếp.
+  const geoMatNa = (ma: MaAp | null): FeatureCollection => {
+    const a = ma ? ban.ap.find((x) => x.ma === ma) : null;
+    if (!a) return { type: 'FeatureCollection', features: [] };
+    const lo = a.hinh.flatMap((dg) => [dg[0].map(([x, z]) => doi(x, z))]).map((v) => [...v, v[0]]);
+    return { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]], ...lo] } }] };
+  };
+  bd.addSource('mat-na', { type: 'geojson', data: geoMatNa(null) });
+  bd.addLayer({ id: 'mat-na', type: 'fill', source: 'mat-na', paint: { 'fill-color': '#f8fafc', 'fill-opacity': 0.55, 'fill-opacity-transition': { duration: 300 } } }, 'ap-chon');
+  function datChonCucBo(ma: MaAp | null) {
+    chon = ma; apTrangThai();
+    for (const n of nhan) n.el.classList.toggle('chon', n.ma === ma);
+    const mn = geoMatNa(ma);
+    (bd.getSource('mat-na') as { setData?: (d: FeatureCollection) => void } | undefined)?.setData?.(mn);
+    o.khungChinh.dataset.matNa = String(mn.features.length);
+    o.khungChinh.dataset.chon2d = ma ?? '';
+  }
+
   const baoAp = (ma: MaAp) => { const a = ban.ap.find((x) => x.ma === ma); return a ? baoCua(a.hinh.flatMap((dg) => dg[0].map(([x, z]) => doi(x, z)))) : null; };
   return {
     datBan: (b) => {
@@ -299,7 +330,7 @@ export const taoBanDo2d = async (o: ThamSoCheDo): Promise<BanDoCheDo> => {
       (bd.getSource('ap') as { setData?: (d: FeatureCollection) => void } | undefined)?.setData?.(geoAp());
       apTrangThai(); veNhan();
     },
-    datChon: (ma) => { chon = ma; apTrangThai(); for (const n of nhan) n.el.classList.toggle('chon', n.ma === ma); },
+    datChon: (ma) => datChonCucBo(ma),
     datMau: (m) => { mau = m && Object.keys(m).length ? m : null; apTrangThai(); },
     datPhu: (f) => { phu = f; for (const n of nhan) { const s = f(n.ma); n.phu.textContent = s ?? ''; n.phu.hidden = !s; } },
     datHien: (h) => {

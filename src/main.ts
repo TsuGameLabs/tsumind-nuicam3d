@@ -3428,10 +3428,36 @@ const khoiDong = async (): Promise<void> => {
     /** Đứng được: trong xã, không phải mặt nước, không quá dốc, không trên mái / trong nhà (mặt trên cùng sát mặt đất). */
     const dungDuoc = (x: number, z: number) => trongVungChoi(ranh, x, z) && nuoc.mucTai(x, z) === null && docTai(d, x, z) < 0.55
       && vl.matDuoi(x, z, caoTai(d, x, z) + 80) < caoMat(x, z) + 0.8;
+    let vienAp: THREE.LineSegments | null = null; let dangNapVien = false;
+    const datVienAp = (b: boolean) => {
+      if (vienAp) { vienAp.visible = b; return; }
+      if (!b || dangNapVien) return;
+      dangNapVien = true;
+      void Promise.all([import('./loi/ranh-ap'), fetch('/api/ban-do/v1/ap/canh').then((r) => (r.ok ? r.json() : null)).catch(() => null)]).then(async ([R, api]) => {
+        const ban = R.docBanRanh((api as { data?: { ban?: unknown } } | null)?.data?.ban) ?? R.docBanRanh(await (await fetch('/data/ranh-ap.json')).json());
+        if (!ban) return;
+        const vt: number[] = [];
+        for (const a of ban.ap) for (const dg of a.hinh) for (const v of dg) for (let i = 0; i < v.length; i += 1) {
+          const [ax, az] = v[i]; const [bx, bz] = v[(i + 1) % v.length];
+          const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 6));
+          for (let k = 0; k < n; k += 1) {
+            const x0 = ax + ((bx - ax) * k) / n; const z0 = az + ((bz - az) * k) / n; const x1 = ax + ((bx - ax) * (k + 1)) / n; const z1 = az + ((bz - az) * (k + 1)) / n;
+            vt.push(x0, caoTai(d, x0, z0) + 0.6, z0, x1, caoTai(d, x1, z1) + 0.6, z1);
+          }
+        }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(vt, 3));
+        vienAp = new THREE.LineSegments(g, new THREE.LineDashedMaterial({ color: 0xdc2626, transparent: true, opacity: 0.6, dashSize: 3, gapSize: 2 }));
+        vienAp.computeLineDistances(); vienAp.name = 'vien-ap-nhung';
+        canh.add(vienAp);
+        if (import.meta.env.DEV) (window as any).__vienApNhung = () => (vienAp?.visible ? vt.length / 6 : 0);
+      }).catch(() => undefined);
+    };
     window.addEventListener('message', (e) => {
       if (e.origin !== window.location.origin || e.source !== window.parent) return;
       const l = docLenhChoi(e.data);
       if (!l || l.lenh !== 'vaoDiem') return;
+      // Viền ranh ấp theo công tắc của bản đồ (đỏ mờ nét đứt như bản đồ - kế hoạch T / U); nạp một lần.
+      datVienAp(l.vienAp !== false);
       const q = diemThaAnToan(l.x, l.z, dungDuoc, 3, 400) ?? { x: l.x, z: l.z };
       denNoi(q.x, q.z);
       if (l.huong !== undefined) { nv.rotation.y = l.huong; dk.xoay = l.huong + Math.PI; }

@@ -59,6 +59,8 @@ export interface BanDoCheDo {
   datDiaDanh: (ds: readonly DiemNhanDd[]) => void;
   /** P3: bay tới một điểm (kết quả tìm kiếm / thẻ địa danh) + nháy dấu. */
   bayToiDiem: (x: number, z: number) => void;
+  /** P4: đang chơi (true) / về bản đồ (false) - máy yếu gỡ lớp nặng của bản đồ để trò chơi đủ bộ nhớ đồ họa, về thì dựng lại. */
+  tamNha?: (b: boolean) => void;
   /** P4: điểm mặt đất (tọa độ cảnh) dưới tọa độ client; ngoài bản đồ -> null. */
   diemTai: (cx: number, cy: number) => { x: number; z: number } | null;
   /** Nghiêng thêm `doNghieng` độ (chỉ 3D) - phím Shift + lên / xuống. */
