@@ -74,7 +74,7 @@ KPI: băng thông gói vị trí giảm >= 80 % so JSON; độ trễ đồng b�
 | Phase | Trạng thái | Ghi chú |
 |---|---|---|
 | G0 | XONG 22/10 | Kế hoạch này. Chốt mục 2. |
-| G1 | XONG 23/10 (PR, chờ merge + phát hành) | poi.json = 34 địa danh D1 (`dong-bo-poi.mjs`, `--kiem`); 5 ảnh nền mới (trụ sở, hồ, cáp treo, phum sóc thay chợ - camera va mái chợ, đêm) chụp với D1 thật (`moi(..., { mayChu: 'that' })`, ~15 phút / cảnh ở máy không GPU, `RA=` ghi ngoài src); dải kính mờ đáy + `dinhDangMB` (`src/loi/dinh-dang-mb.ts`); bỏ `nhacBoGo` + gợi ý "Thêm vào Màn hình chính" trong trò chơi (chuyển sang nút Cài ở G2); `__PHIEN_BAN__` (`src/loi/so-phien-ban.ts` - `phien-ban.ts` là của studio Q18), báo lỗi gửi `v0.11.0-YYMMDD.sha` trong cột `ban` sẵn có (không migration). dot-g1 12/12. |
+| G1 | XONG 23/10 - production 443237ae (v0.11.0 build 261023.6cadfac), studio 053e773c | poi.json = 34 địa danh D1 (`dong-bo-poi.mjs`, `--kiem`); 5 ảnh nền mới (trụ sở, hồ, cáp treo, phum sóc thay chợ - camera va mái chợ, đêm) chụp với D1 thật (`moi(..., { mayChu: 'that' })`, ~15 phút / cảnh ở máy không GPU, `RA=` ghi ngoài src); dải kính mờ đáy + `dinhDangMB` (`src/loi/dinh-dang-mb.ts`); bỏ `nhacBoGo` + gợi ý "Thêm vào Màn hình chính" trong trò chơi (chuyển sang nút Cài ở G2); `__PHIEN_BAN__` (`src/loi/so-phien-ban.ts` - `phien-ban.ts` là của studio Q18), báo lỗi gửi `v0.11.0-YYMMDD.sha` trong cột `ban` sẵn có (không migration). dot-g1 12/12. |
 | G2 | CHƯA | |
 | G3 | CHƯA | |
 | O3-O7 | CHƯA | xem kế hoạch O mục 5 |
