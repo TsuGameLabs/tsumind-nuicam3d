@@ -111,6 +111,10 @@ export const TU_DIEN_EN: Record<string, string> = {
   'km/h': 'km/h', 'L': 'L', 'Đèn cos / pha (giữ: nháy pha)': 'Low / high beam (hold: flash)', 'Đồng hồ tốc độ': 'Speedometer',
   // --- Ranh giới (đợt 4, Phase A6)
   'Góp ý': 'Feedback',
+  'Bạn đang đi xe. Chuyển sang Đi bộ rồi mới Bay tự do.': 'You are on a vehicle. Switch to Walking before Free flight.',
+  'Để sau': 'Later',
+  'Chuyển sang Đi bộ': 'Switch to Walking',
+  'Đã chuyển sang Đi bộ - bấm Bay tự do (phím B) để bay.': 'Switched to Walking - press Free flight (B key) to fly.',
   'Góp ý cảnh báo sai': 'Feedback on a wrong warning',
   'Lý do thường gặp': 'Common reasons',
   'Lý do (biên tập viên sẽ xem và sửa)': 'Reason (an editor will review and fix it)',
