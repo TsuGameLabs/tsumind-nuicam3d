@@ -6,7 +6,11 @@
 import type { LoaiXe, LoaiXeTD } from './phuong-tien';
 
 /** Một vật cản hình tròn trên mặt đất (người, xe khác, người chơi). `ma` để một xe không tự coi mình là vật cản. */
-export interface VatCan { x: number; z: number; r: number; ma?: number; la?: 'nguoi' | 'xe' | 'nguoi-choi' }
+export interface VatCan {
+  x: number; z: number; r: number; ma?: number; la?: 'nguoi' | 'xe' | 'nguoi-choi';
+  /** U4: vận tốc (m/giây) của vật đang chạy (xe NPC) - IDM bám xe đi trước thay vì coi nó đứng yên. */
+  vx?: number; vz?: number;
+}
 
 export interface XeDangChay { x: number; z: number; /** Hướng chạy (đơn vị). */ fx: number; fz: number; rong: number; dai: number; toc: number; ma?: number }
 
@@ -22,8 +26,9 @@ export const quangPhanh = (toc: number): number => 2.5 + toc * 0.9;
  * Vật cản GẦN NHẤT nằm trong vùng phanh trước mũi xe (hình chữ nhật: rộng bằng thân xe + lề, dài `quangPhanh`), hoặc `null`.
  * Vật ở sau lưng / ngang hông không tính - xe không dừng vì người đứng bên lề.
  */
-export const vatChan = (xe: XeDangChay, ds: readonly VatCan[], boQua?: (v: VatCan) => boolean): VatCan | null => {
-  const tam = xe.dai / 2 + quangPhanh(xe.toc);
+export const vatChan = (xe: XeDangChay, ds: readonly VatCan[], boQua?: (v: VatCan) => boolean, them = 0): VatCan | null => {
+  // `them` (U4): nới vùng phanh thêm (m) - vùng trễ thôi chặn, tầm dò của IDM.
+  const tam = xe.dai / 2 + quangPhanh(xe.toc) + them;
   let gan: VatCan | null = null;
   let min = Infinity;
   for (const v of ds) {

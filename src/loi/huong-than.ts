@@ -30,12 +30,17 @@ export const theoCamera = (s: Pick<TrangThaiThan, 'bay' | 'thuNhat'>): boolean =
 
 export const huongThanDich = (s: TrangThaiThan): number => (theoCamera(s) ? s.xoay : s.dangDi ? s.huongDi : s.than);
 
+/** Lò xo góc tới hạn tới `dich` (đường ngắn nhất), mỗi khung bẻ <= `tran` rad. Dùng chung thân người chơi, người đi bộ NPC, xe NPC. */
+export const xoayMuot = (lx: LoXo, dich: number, omega: number, dt: number, tran = BUOC_TOI_DA): LoXo => {
+  const n = buocLoXoGoc(lx, dich, omega, dt);
+  const d = n.x - lx.x;
+  if (Math.abs(d) <= tran) return { x: quyGoc(n.x), v: n.v };
+  return { x: quyGoc(lx.x + Math.sign(d) * tran), v: Math.sign(d) * Math.min(Math.abs(n.v), tran / Math.max(dt, 1e-3)) };
+};
+
 /** Một bước hướng thân. Thứ ba đang đi -> tức thời; theo camera -> lò xo có trần; còn lại giữ. Kết quả trong (-pi, pi]. */
 export const buocThan = (lx: LoXo, s: TrangThaiThan, dt: number): LoXo => {
   const dich = huongThanDich(s);
   if (!theoCamera(s)) return s.dangDi ? { x: quyGoc(dich), v: 0 } : { x: quyGoc(lx.x), v: 0 };
-  const n = buocLoXoGoc(lx, dich, OMEGA_THAN, dt);
-  const d = n.x - lx.x;
-  if (Math.abs(d) <= BUOC_TOI_DA) return { x: quyGoc(n.x), v: n.v };
-  return { x: quyGoc(lx.x + Math.sign(d) * BUOC_TOI_DA), v: Math.sign(d) * Math.min(Math.abs(n.v), BUOC_TOI_DA / Math.max(dt, 1e-3)) };
+  return xoayMuot(lx, dich, OMEGA_THAN, dt);
 };
