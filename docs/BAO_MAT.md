@@ -77,3 +77,11 @@ Thiết bị hoặc IP có sự kiện mức `nghi` / `khach-la` / `chan` 7 ngà
 - `Cross-Origin-Resource-Policy: same-site` ở `/models/*` (trò chơi + studio) và `/data/*` (trò chơi): trang ngoài `*.xanuicam.vn` không
   nhúng / đọc thẳng mô hình, địa hình. `same-site` để studio và trang chủ ubnd cùng tên miền vẫn dùng được.
 - Studio `_headers` có đủ: CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, HSTS, noindex, COOP, CORP.
+
+### 5.1 Nonce cho script Cloudflare chèn (23/10/2026, v0.21.1)
+Bot Fight Mode (gói miễn phí, JavaScript Detections KHÔNG tắt được) chèn một `<script>` nội tuyến vào cuối mọi trang HTML ở tên miền
+riêng (`/cdn-cgi/challenge-platform/scripts/jsd/main.js`). CSP `script-src 'self'` chặn nó -> lỗi console + Cloudflare mất tín hiệu
+chấm bot. Cloudflare đọc nonce trong TIÊU ĐỀ CSP rồi gắn vào script họ chèn (không hỗ trợ nonce qua `<meta>`), nên
+`functions/_middleware.js` (studio: `studio-pages/functions/_middleware.js`) thêm `'nonce-<128 bit>'` mới mỗi lượt tải vào `script-src`
+(lõi `src/loi/csp-nonce.ts`). Không `unsafe-inline` / `unsafe-eval`. Function chỉ chạy ở `/api/*` + các trang HTML liệt kê trong
+`public/_routes.json` / `studio-pages/_routes.json` - thêm trang HTML mới thì thêm vào đó.
