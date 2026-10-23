@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "description": "Chi /api/* (Pages Function chuyen tuyen) va cac trang HTML (_middleware.js gan nonce CSP) goi Function - anh / mo hinh / assets la tep tinh, khong ton han muc Function.",
+  "include": ["/api/*", "/", "/index.html", "/tham-quan", "/tham-quan.html", "/nhung", "/nhung.html", "/nhung-choi"],
+  "exclude": []
+}
