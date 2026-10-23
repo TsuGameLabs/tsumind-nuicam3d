@@ -45,12 +45,16 @@ export interface LopThuyVan {
   huy: () => void;
 }
 
-/** `maSan`: mã đã xin sẵn ở MÀN TẢI (U1) - một phiên một mã, lớp này dùng lại thay vì xin lần hai. */
-export const ganThuyVan = async (o: { trang: TrangBaoMat; phienBan: string; nguon: NguonThuyVan; maSan?: Promise<KetQuaMa> }): Promise<LopThuyVan> => {
-  let tho: unknown = null;
-  try { tho = await o.nguon.cauHinh(); try { localStorage.setItem(KHOA_NHO, JSON.stringify(tho)); } catch { /* kho bị chặn */ } } catch {
-    try { tho = JSON.parse(localStorage.getItem(KHOA_NHO) ?? 'null'); } catch { tho = null; }
+/** Cấu hình bảo mật thô: máy chủ, lỗi mạng thì bản nhớ cuối, không có thì null (= mặc định). Dùng chung thủy vân + bảo vệ B2. */
+export const docCauHinhNho = async (nguon: NguonThuyVan): Promise<unknown> => {
+  try { const tho = await nguon.cauHinh(); try { localStorage.setItem(KHOA_NHO, JSON.stringify(tho)); } catch { /* kho bị chặn */ } return tho; } catch {
+    try { return JSON.parse(localStorage.getItem(KHOA_NHO) ?? 'null'); } catch { return null; }
   }
+};
+
+/** `maSan`: mã đã xin sẵn ở MÀN TẢI (U1) - một phiên một mã, lớp này dùng lại thay vì xin lần hai. `cauHinh`: bản đã đọc sẵn (B2). */
+export const ganThuyVan = async (o: { trang: TrangBaoMat; phienBan: string; nguon: NguonThuyVan; maSan?: Promise<KetQuaMa>; cauHinh?: unknown }): Promise<LopThuyVan> => {
+  const tho = o.cauHinh !== undefined ? o.cauHinh : await docCauHinhNho(o.nguon);
   const tv = docCauHinhBaoMat(tho).thuyVan;
   let co = false; let ma: string | null = null;
   let giu: GiuLop | null = null;

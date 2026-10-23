@@ -17,6 +17,17 @@ for (const thuMuc of ['data', 'models']) {
 const maCommit = (() => { try { return execSync('git rev-parse --short=7 HEAD', { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch { return ''; } })();
 const phienBan = chuoiPhienBan(JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8')).version, new Date(), maCommit);
 
+// Kế hoạch B2: chunk được làm rối (tên chunk Rollup) + tùy chọn javascript-obfuscator an toàn CSP. `seed` cố định: bản build lặp lại được.
+export const CHUNK_LAM_ROI = ['bao-ve', 've-thuy-van', 'quan-tri'];
+const LAM_ROI = {
+  compact: true, target: 'browser' as const, seed: 23102026, sourceMap: false,
+  identifierNamesGenerator: 'hexadecimal' as const, renameGlobals: false, simplify: true,
+  stringArray: true, stringArrayEncoding: ['base64'] as Array<'base64'>, stringArrayThreshold: 1, stringArrayRotate: true, stringArrayShuffle: true,
+  stringArrayWrappersCount: 1, stringArrayWrappersType: 'variable' as const,
+  controlFlowFlattening: false, deadCodeInjection: false, numbersToExpressions: false, splitStrings: false, transformObjectKeys: false, unicodeEscapeSequence: false,
+  selfDefending: false, debugProtection: false, disableConsoleOutput: false,
+};
+
 // Hai trang: trang giới thiệu TĨNH (index.html - chữ + JSON-LD cho máy tìm kiếm, mục 4.3) và trang tham quan 3D.
 export default defineConfig({
   define: { __KICH_THUOC__: JSON.stringify(kichThuoc), __PHIEN_BAN__: JSON.stringify(phienBan) },
@@ -47,6 +58,15 @@ export default defineConfig({
     // Kế hoạch N2: shader bầu khí quyển của MapLibre mang chú thích GLSL `/**...*/` TRONG chuỗi - gỡ (GLSL không cần chú thích) để cổng
     // vệ sinh giữ luật "0 /** trong JS" mà không phải nới. Chỉ đụng đúng mẫu đó trong chunk bản đồ 2D.
     { name: 'bo-chu-thich-glsl', apply: 'build', renderChunk: (code: string, chunk: { name: string }) => (chunk.name.startsWith('ban-do-2d') && code.includes('/**') ? { code: code.replace(/\/\*\*Shader use from[^*]*\*(?!\/)[^*]*\*\//g, ''), map: null } : null) },
+    // Kế hoạch B2 (23/10/2026): LÀM RỐI CHỌN LỌC - chỉ chunk của mình trong `CHUNK_LAM_ROI` (nạp trễ / trang quản trị), KHÔNG đụng
+    // three.js / Rapier / vòng lặp khung hình, chunk có mã node_modules thì bỏ qua. Tùy chọn AN TOÀN CSP: không `selfDefending` /
+    // `debugProtection` / `disableConsoleOutput` / `domainLock` / mã hóa rc4 (sinh `Function(...)` -> CSP chặn -> trắng trang chỉ trên
+    // Pages). Cổng `ve-sinh.mjs` kiểm chunk rối đúng danh sách + không có `Function(` / `eval(`.
+    { name: 'lam-roi', apply: 'build', renderChunk: async (code: string, chunk: { name: string; moduleIds: string[] }) => {
+      if (!CHUNK_LAM_ROI.includes(chunk.name) || chunk.moduleIds.some((m) => m.includes('node_modules') || m.startsWith('\0'))) return null;
+      const { default: JO } = await import('javascript-obfuscator');
+      return { code: JO.obfuscate(code, LAM_ROI).getObfuscatedCode(), map: null };
+    } },
     // Chú thích HTML là ghi chú nội bộ của người phát triển - không gửi ra trình duyệt người chơi.
     { name: 'bo-chu-thich-html', apply: 'build', transformIndexHtml: (html: string) => html.replace(/<!--(?!\[if)[\s\S]*?-->\s*/g, '') },
   ],

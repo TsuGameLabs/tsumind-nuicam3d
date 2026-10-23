@@ -98,3 +98,14 @@ chung giữa trò chơi và bản đồ nhúng -> xem cổng này trước khi p
 `_redirects` `/nhung-choi /tham-quan.html 200` trên Pages KHÔNG phục vụ tại chỗ: đích `.html` bị chuẩn hóa thành 308 sang `/tham-quan`
 -> trình duyệt đổi đường, nhận CSP `frame-ancestors 'none'` của trang trò chơi -> khung chơi trắng. Đích phải là đường SẠCH:
 `/nhung-choi /tham-quan 200` (giữ URL `/nhung-choi`, `_headers` khớp theo đường yêu cầu). Cổng `ngan-sach.mjs` kiểm dòng này.
+
+## PR XEP CHONG - merge vào nhánh cơ sở cũ, `main` thiếu code (U1-U5, 23/10/2026)
+- PR #5-#9 xếp chồng (base = nhánh phase trước). Người dùng merge #4 rồi #5... trong vài giây: GitHub CHƯA kịp đổi base, nên #5-#9
+  merge vào `b1-thuy-van`, `u1-man-tai`... (nhánh đã chết) - `main` chỉ có B1. Phát hiện: `git log origin/main` thiếu commit phase.
+- Sửa: một PR gộp nhánh đầu chuỗi -> `main` (#10). Phòng: phase sau mở PR base `main` (diff gồm cả phase trước tới khi phase trước
+  vào `main`), hoặc nhắc người dùng chờ base đổi rồi mới merge PR kế. Sau merge luôn kiểm `git log origin/main`.
+
+## DEVTOOLS + PLAYWRIGHT - CDP làm console chậm như DevTools mở (B2, 23/10/2026)
+- Phát hiện DevTools đo `console.table` / `console.log`; trình duyệt tự động nối CDP (`Runtime.enable`) -> dương tính. Lớp bảo vệ BỎ QUA
+  khi `navigator.webdriver` (bài đo KPI không bị màn đen; bot đã có tín hiệu `webdriver` riêng). Bài thử bật lại bằng `?thu-devtools`
+  (chỉ tín hiệu kích thước). Máy dev (Vite) cũng không đo.

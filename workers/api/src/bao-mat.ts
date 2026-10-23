@@ -1,7 +1,7 @@
 /**
  * BẢO MẬT - THỦY VÂN + MÃ TRUY VẾT (kế hoạch B1, 23/10/2026). Lõi thuần ở `src/loi/thuy-van.ts` (dùng chung trò chơi / studio).
  *
- *   GET  /api/cau-hinh-bao-mat          -> { thuyVan } CHỈ trường hiển thị, công khai, bộ đệm 60 s
+ *   GET  /api/cau-hinh-bao-mat          -> { thuyVan, baoVe } CHỈ trường trình duyệt cần, công khai, bộ đệm 60 s (baoVe: B2)
  *   POST /api/truy-vet {trang}          -> { ma, tuDong } mã 8 ký tự cho PHIÊN này; tuDong = thiết bị có tín hiệu DevTools / tự động
  *                                          7 ngày qua (thủy vân chế độ Tự động hiện cho họ). Kiểm Origin + giới hạn tần suất (gioi-han.ts).
  * Studio (gọi từ `studio.ts`, sau JWT Access + vai trò):
@@ -52,7 +52,7 @@ export const xuLyBaoMat = async (req: Request, db: CsdlGhi, env: { PHIEN_KHOA?: 
   if (p === '/api/cau-hinh-bao-mat') {
     if (req.method !== 'GET') return json('Phương thức không hợp lệ.', 405);
     const ch = await docBaoMat(db);
-    return json({ thuyVan: ch.thuyVan }, 200, { 'cache-control': 'public, max-age=60, s-maxage=60' });
+    return json({ thuyVan: ch.thuyVan, baoVe: ch.baoVe }, 200, { 'cache-control': 'public, max-age=60, s-maxage=60' });
   }
   if (p !== '/api/truy-vet') return null;
   if (req.method !== 'POST') return json('Phương thức không hợp lệ.', 405);
@@ -94,7 +94,7 @@ export const xuLyBaoMatStudio = async (p: string[], m: string, c: NguCanhStudio)
     if (s.length > 8000) return loi(400, 'Cấu hình quá lớn.');
     await db.chayLo([
       { sql: "INSERT INTO cau_hinh (khoa, gia_tri, cap_nhat_luc, sua_boi) VALUES ('bao_mat', ?1, datetime('now'), ?2) ON CONFLICT (khoa) DO UPDATE SET gia_tri = excluded.gia_tri, cap_nhat_luc = excluded.cap_nhat_luc, sua_boi = excluded.sua_boi", thamSo: [s, c.email] },
-      c.ghiNhatKy(c.email, 'sua-cau-hinh-bao-mat', 'bao_mat', ch.thuyVan),
+      c.ghiNhatKy(c.email, 'sua-cau-hinh-bao-mat', 'bao_mat', { thuyVan: ch.thuyVan, baoVe: ch.baoVe }),
     ]);
     return ok(ch);
   }

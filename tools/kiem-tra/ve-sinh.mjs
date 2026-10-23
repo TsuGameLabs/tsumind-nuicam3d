@@ -2,6 +2,7 @@
  * VỆ SINH BẢN PHÁT HÀNH (đợt 4, Phase G1) - quét `dist/` sau `vite build`, chạy trong `npm run kiem-tra-phat-hanh`:
  * 0 `console.` / `debugger` trong JS, 0 chú thích giữ lại (`/*!`, `/**`, `//# sourceMappingURL`), 0 tệp `.map`, 0 chú thích HTML / CSS,
  * 0 đường dẫn máy dev, 0 chuỗi trông như bí mật; có `LICENSES.md` đi kèm.
+ * B2: chunk làm rối đúng danh sách + không `Function(` / `eval(` (an toàn CSP).
  * Ngoại lệ: thư viện giải mã Basis (`dist/basis/`) - mã bên thứ ba nạp động, không qua esbuild, không nằm trong gói khởi động.
  */
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
@@ -33,6 +34,16 @@ const dev = chu.filter((f) => DEV.some((r) => r.test(readFileSync(f, 'utf8'))));
 kiem(dev.length === 0, '0 đường dẫn máy dev', dev.join(', '));
 const bm = chu.filter((f) => BI_MAT.some((r) => r.test(readFileSync(f, 'utf8'))));
 kiem(bm.length === 0, '0 chuỗi trông như bí mật', bm.join(', '));
+// Kế hoạch B2: chunk LÀM RỐI đúng danh sách (vite config `CHUNK_LAM_ROI`) - nhận bằng hàm giải mảng chuỗi xoay vòng của
+// javascript-obfuscator - và KHÔNG có `Function(` / `eval(` (CSP không `unsafe-eval`: có là trắng trang trên Pages).
+const LAM_ROI = ['bao-ve', 've-thuy-van'];
+const DAU_ROI = /parseInt\([a-zA-Z_$][\w$]*\(\d+\)\)/;
+for (const ten of LAM_ROI) {
+  const f = js.filter((x) => new RegExp(`/assets/${ten}-[\\w-]{8}\\.js$`).test(x.replace(/\\/g, '/')));
+  const ma = f.map((x) => readFileSync(x, 'utf8'));
+  kiem(f.length === 1 && DAU_ROI.test(ma[0]), `chunk ${ten} đã làm rối`, f.length === 1 ? '' : `${f.length} tệp`);
+  kiem(ma.every((m) => !/\bFunction\(|\beval\(/.test(m)), `chunk ${ten} không Function( / eval(`);
+}
 kiem(existsSync(join(GOC, 'LICENSES.md')), 'LICENSES.md phát hành kèm (ghi công thư viện)');
 console.log(hong ? `\n❌ ${hong} mục hỏng.` : '\n✓ Sạch.');
 process.exit(hong ? 1 : 0);

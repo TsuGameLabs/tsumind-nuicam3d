@@ -5,6 +5,7 @@
  */
 import { docNhanSu, nhanVaiTro, quyenCua, vietNhanSu, type NhanSu, type Quyen, type VaiTro } from '../loi/studio-quyen';
 import { noiVao } from '../loi/mang';
+import { NHAN_DEVTOOLS, TEN_LOP, type CheDoDevtools } from '../loi/bao-ve';
 import { chuanHoaMa, docCauHinhBaoMat, dongThuyVan, NHAN_TRANG, TRANG_BAO_MAT, type CauHinhBaoMat, type TrangBaoMat } from '../loi/thuy-van';
 import { veThuyVan } from '../giao-dien/thuy-van';
 
@@ -352,6 +353,8 @@ const veBaoLoi = async (khung: HTMLElement) => {
 const veBaoMat = async (khung: HTMLElement) => {
   const ch = docCauHinhBaoMat(await api<unknown>('cau-hinh/bao-mat'));
   const tv = { ...ch.thuyVan };
+  // B2: lớp chống sao chép / DevTools theo từng trang - lưu CÙNG nút với thủy vân (một khóa D1 `bao_mat`).
+  const bv = structuredClone(ch.baoVe);
   const sua = quyen.quanTri;
   const xem = tao('canvas', { width: 640, height: 360, lop: 'xem-thuy-van' } as Partial<HTMLCanvasElement>);
   xem.setAttribute('aria-label', 'Xem trước thủy vân');
@@ -383,9 +386,32 @@ const veBaoMat = async (khung: HTMLElement) => {
     return tao('label', { lop: 'dong' }, c, NHAN_TRANG[k]);
   }));
   const bao = tao('p', { lop: 'tam' });
-  const luu = sua ? nut('Lưu cấu hình', async () => {
-    try { const moi = await api<CauHinhBaoMat>('cau-hinh/bao-mat', 'PUT', { giaTri: { ...ch, thuyVan: tv } }); Object.assign(tv, moi.thuyVan); bao.textContent = 'Đã lưu. Người chơi thấy thay đổi sau khi tải lại trang (bộ đệm tối đa 60 giây).'; veXem(); } catch (e) { bao.textContent = (e as Error).message; }
-  }, 'chinh') : tao('span', { lop: 'tam', textContent: 'Chỉ Quản trị sửa được cấu hình.' });
+  const bao2 = tao('p', { lop: 'tam' });
+  const luuTatCa = async () => {
+    try {
+      const moi = await api<CauHinhBaoMat>('cau-hinh/bao-mat', 'PUT', { giaTri: { ...ch, thuyVan: tv, baoVe: bv } });
+      Object.assign(tv, moi.thuyVan); Object.assign(bv, moi.baoVe);
+      bao.textContent = bao2.textContent = 'Đã lưu. Người chơi thấy thay đổi sau khi tải lại trang (bộ đệm tối đa 60 giây).'; veXem();
+    } catch (e) { bao.textContent = bao2.textContent = (e as Error).message; }
+  };
+  const nutLuu = () => (sua ? nut('Lưu cấu hình', () => { void luuTatCa(); }, 'chinh') : tao('span', { lop: 'tam', textContent: 'Chỉ Quản trị sửa được cấu hình.' }));
+  const luu = nutLuu();
+  const bangBaoVe = bang(['Trang', ...TEN_LOP.map(([, n]) => n), 'Công cụ nhà phát triển'], TRANG_BAO_MAT.map((k) => [
+    NHAN_TRANG[k],
+    ...TEN_LOP.map(([lop, n]) => {
+      const c = tao('input', { type: 'checkbox', checked: bv[k][lop], disabled: !sua });
+      c.setAttribute('aria-label', `${n} - ${NHAN_TRANG[k]}`);
+      c.addEventListener('change', () => { bv[k][lop] = c.checked; });
+      return c;
+    }),
+    (() => {
+      const sl = tao('select', { disabled: !sua });
+      sl.setAttribute('aria-label', `Công cụ nhà phát triển - ${NHAN_TRANG[k]}`);
+      for (const [v, n] of Object.entries(NHAN_DEVTOOLS)) sl.append(tao('option', { value: v, textContent: n, selected: v === bv[k].devtools }));
+      sl.addEventListener('change', () => { bv[k].devtools = sl.value as CheDoDevtools; });
+      return sl;
+    })(),
+  ]));
   // Tra mã truy vết.
   const oMa = tao('input', { placeholder: '#K7Q2-M9XA', maxLength: 14 });
   oMa.setAttribute('aria-label', 'Mã thủy vân');
@@ -420,6 +446,10 @@ const veBaoMat = async (khung: HTMLElement) => {
       ),
       tao('div', {}, xem),
     ),
+    tao('h2', { textContent: 'Chống sao chép + công cụ nhà phát triển' }),
+    tao('p', { lop: 'tam', textContent: 'Bật / tắt từng lớp theo từng trang. Ô nhập (chat, tìm kiếm, biểu mẫu) luôn gõ / chép được. Không có bảo vệ tuyệt đối: menu trình duyệt, view-source:, curl vẫn xem được mã - các lớp này làm tốn công và để lại dấu vết. Phát hiện công cụ nhà phát triển là ƯỚC ĐOÁN (không đo trên điện thoại / máy tính bảng): "Chỉ ghi tín hiệu" gửi tín hiệu + bật thủy vân Tự động cho thiết bị đó; "Ghi + màn đen" thêm màn đen dừng trò chơi tới khi đóng. Nhiều người chơi báo màn đen nhầm thì chuyển về "Chỉ ghi tín hiệu" - không cần phát hành lại.' }),
+    bangBaoVe,
+    tao('div', { lop: 'hang' }, nutLuu(), bao2),
     tao('h2', { textContent: 'Tra mã thủy vân' }),
     quyen.giamSat ? tao('div', { lop: 'hang' }, oMa, nut('Tra', () => { void tra(); })) : tao('p', { lop: 'tam', textContent: 'Chỉ Quản trị / Giám sát tra được mã.' }),
     kq,
@@ -515,4 +545,4 @@ const khoiDong = async () => {
 };
 void khoiDong();
 // Kế hoạch B1: thủy vân trên studio (khi quản trị chọn trang "Studio") - cùng cấu hình với trò chơi.
-setTimeout(() => { void import('../giao-dien/thuy-van').then((m) => m.ganThuyVan({ trang: 'studio', phienBan: __PHIEN_BAN__, nguon: m.nguonStudio() })).catch(() => undefined); }, 1500);
+setTimeout(() => { void import('../bao-ve/bao-ve').then((m) => m.ganBaoMat({ trang: 'studio', phienBan: __PHIEN_BAN__, nguon: m.nguonStudio() })).catch(() => undefined); }, 1500);

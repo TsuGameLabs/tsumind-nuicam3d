@@ -1,6 +1,7 @@
 /** Kế hoạch B1 (23/10/2026): thủy vân + mã truy vết + cấu hình bảo mật (lõi thuần + tuyến Worker trên SQLite thật). */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { BAO_VE_MAC_DINH } from '../bao-ve';
 import {
   BANG_MA, boCucThuyVan, chuanHoaMa, coChuThuyVan, dinhDangMa, docCauHinhBaoMat, dongThuyVan, laMaTruyVet, nenHienThuyVan, tachTrinhDuyet,
   taoMaTruyVet, THUY_VAN_MAC_DINH, TRAN_KHOI,
@@ -132,7 +133,7 @@ describe.skipIf(!coPython())('tuyến Worker B1 trên SQLite thật (đủ migra
     const { r, b } = await congKhai('cau-hinh-bao-mat');
     expect(r.status).toBe(200);
     expect(r.headers.get('cache-control')).toContain('max-age=60');
-    expect(b.data).toEqual({ thuyVan: THUY_VAN_MAC_DINH });
+    expect(b.data).toEqual({ thuyVan: THUY_VAN_MAC_DINH, baoVe: BAO_VE_MAC_DINH });
     expect(await xuLyBaoMat(new Request('https://api.noi-bo/api/khac'), db, {})).toBeNull();
   });
   it('POST /api/truy-vet: chặn nguồn lạ; khách không cookie; thiết bị có tín hiệu DevTools -> tuDong', async () => {

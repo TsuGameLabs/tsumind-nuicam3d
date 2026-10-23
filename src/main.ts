@@ -2025,6 +2025,8 @@ const khoiDong = async (): Promise<void> => {
   // ---- Chụp ảnh (mục 7.6): ẩn giao diện, dựng một khung hình rồi lưu NGAY trong cùng lượt (bộ đệm vẽ chưa bị xóa).
   let chupAnh = false;
   let thuyVan: import('./giao-dien/thuy-van').LopThuyVan | null = null;
+  /** B2: màn đen DevTools đang phủ -> không vẽ / mô phỏng. */
+  let manDen = false;
   hoi('#chup-anh').addEventListener('click', () => { chupAnh = true; });
   // ---- CHECKIN + ALBUM (Phase 12): nhân vật giơ máy ảnh, lóe trắng, ảnh nổi lên rồi bay vào nút Album; ảnh lưu IndexedDB.
   const album = taoAlbum();
@@ -2287,6 +2289,7 @@ const khoiDong = async (): Promise<void> => {
   const vong = (bayGio: number) => {
     // O2: khóa 30 khung/giây khi pin yếu - bỏ khung TRƯỚC khi tính bước thời gian (khung sau nhận đủ dt).
     if (boKhung(bayGio, truoc, khoaFps)) { requestAnimationFrame(vong); return; }
+    if (manDen) { truoc = -1; requestAnimationFrame(vong); return; }
     const dt = truoc < 0 ? 0 : Math.min(0.1, Math.max(0, (bayGio - truoc) / 1000));
     truoc = bayGio;
     // Chế độ chụp ảnh (F1): THẾ GIỚI ĐÓNG BĂNG - chỉ camera của chế độ ảnh chạy, vẽ rồi sang khung sau.
@@ -3593,10 +3596,17 @@ const khoiDong = async (): Promise<void> => {
   else if (lopHong.length) window.setTimeout(() => bao(t('Một vài lớp bản đồ chưa hiển thị được và đã được báo cho đội phát triển.')), 1500);
   xongTai();
   giaiDoan = 'chay';
-  // ---- THỦY VÂN + MÃ TRUY VẾT (kế hoạch B1): nạp trễ sau khi vào cảnh; cấu hình ở studio thẻ Bảo mật.
+  // ---- THỦY VÂN + MÃ TRUY VẾT (B1) + CHỐNG SAO CHÉP / DEVTOOLS (B2): nạp trễ sau khi vào cảnh; cấu hình ở studio thẻ Bảo mật.
+  // Màn đen DevTools: dừng vẽ + tắt âm, đóng thì khôi phục theo công tắc âm thanh.
   window.setTimeout(() => {
-    void import('./giao-dien/thuy-van').then((m) => m.ganThuyVan({ trang: nhungChoi ? 'nhung' : 'tro-choi', phienBan: __PHIEN_BAN__, nguon: m.nguonCongKhai(nhungChoi ? 'nhung' : 'tro-choi'), maSan: tvTai.ma }))
-      .then((l) => { thuyVan = l; }).catch(() => undefined);
+    const trangBm = nhungChoi ? 'nhung' : 'tro-choi';
+    const khiManDen = (mo: boolean) => {
+      manDen = mo;
+      const co = !mo && hoi<HTMLInputElement>('#am-thanh').checked;
+      amThanh.bat(co); amThanh2.bat(co);
+    };
+    void import('./bao-ve/bao-ve').then((m) => m.ganBaoMat({ trang: trangBm, phienBan: __PHIEN_BAN__, nguon: m.nguonCongKhai(trangBm), maSan: tvTai.ma, khiManDen, guiTinHieu: true }))
+      .then((b) => { thuyVan = b.thuyVan; }).catch(() => undefined);
   }, 1200);
   try { sessionStorage.removeItem(KHOA_DA_THU_AN_TOAN); } catch { /* riêng tư */ }
   requestAnimationFrame(vong);
