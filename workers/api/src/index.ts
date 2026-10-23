@@ -17,6 +17,7 @@ import { saoLuuHangNgay } from './sao-luu';
 import { xuLyBanDoCongKhai } from './ranh-ap';
 import { donTruyVet, xuLyBaoMat } from './bao-mat';
 import { donAnNinh, ghiSuKien, ipCua, kiemKhach, quocGiaCua } from './khach-la';
+import { donTruyCap } from './truy-cap';
 
 interface Env extends MoiTruong, MoiTruongStudio { DB: D1Database }
 
@@ -70,6 +71,8 @@ export default {
     ctx.waitUntil(donTruyVet(boc(env.DB)).catch(() => {}));
     // Kế hoạch B3: sự kiện an ninh (kèm IP thô) 90 ngày; quy tắc chặn hết hạn quá 90 ngày.
     ctx.waitUntil(donAnNinh(boc(env.DB)).catch(() => {}));
+    // Kế hoạch Q1: lịch sử truy cập - IP thô 90 ngày (giữ bản băm), dòng 365 ngày.
+    ctx.waitUntil(donTruyCap(boc(env.DB)).catch(() => {}));
     // Đợt 9 Q18 (W7): sao lưu D1 -> R2 một lần mỗi ngày, giữ 30 bản.
     ctx.waitUntil(saoLuuHangNgay(boc(env.DB), env.TEP).catch(() => null));
   },

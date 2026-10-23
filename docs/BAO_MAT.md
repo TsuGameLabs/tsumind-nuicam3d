@@ -17,6 +17,7 @@ Không có bảo vệ tuyệt đối cho thứ chạy trên máy người chơi.
 | Kết nối phòng chơi bằng kịch bản | Origin + vé AES-GCM (G3) + B3 chấm điểm UA | `su_kien_an_ninh` loại `phong-*` |
 | Một IP / mạng / quốc gia quấy phá | B3: bảng `chan_ip` (studio thẻ Bảo mật) -> 403 mọi tuyến, phòng đóng 4003, trang hiện "Kết nối bị chặn" + mã `CB-n` | `su_kien_an_ninh` loại `ip-bi-chan` |
 | Trang lạ nhúng / đọc tài nguyên | CSP `frame-ancestors`, `X-Frame-Options`, COOP `same-origin`, CORP `same-site` ở `/models` + `/data` | - |
+| Người chơi quấy phá trong phòng / nhiều thiết bị cùng IP | Q1: studio thẻ Người chơi - ai đang chơi (Worker phòng qua Service Binding RPC `NoiBo`), lọc cùng IP / tố cáo / nghi DevTools; sửa tên, khoá có hạn, đá khỏi phòng (đóng 4009), xoá mềm, hàng loạt, CSV | `truy_cap` (IP 90 ngày rồi chỉ giữ băm, dòng 365 ngày) + `nhat_ky` (cả lượt XEM chi tiết) |
 | Chiếm phiên studio | Cloudflare Access + JWT kiểm ở Worker + vai trò D1; studio KHÔNG bị chặn IP (tránh tự khoá) | `nhat_ky` |
 
 Giới hạn đã biết:
@@ -49,7 +50,7 @@ Thiết bị hoặc IP có sự kiện mức `nghi` / `khach-la` / `chan` 7 ngà
 
 1. **Phát hiện**: studio thẻ Bảo mật / Giám sát; `su_kien_an_ninh` (Q2 thêm thẻ "An ninh" có biểu đồ + ngưỡng cảnh báo). Ảnh / video
    lan truyền: đọc dòng 3 thủy vân -> "Tra mã thủy vân" -> thiết bị, IP, trình duyệt.
-2. **Khoanh vùng**: tra IP đó ở `truy_vet` / `su_kien_an_ninh` (cùng IP, cùng thiết bị). Một thiết bị -> khoá có hạn (Giám sát). Một IP /
+2. **Khoanh vùng**: tra IP đó ở `truy_vet` / `su_kien_an_ninh` / thẻ Người chơi (ô tìm nhận IP - cả IP cũ qua bản băm; lọc "Dùng chung IP"). Một thiết bị -> khoá có hạn (Giám sát). Một IP /
    mạng -> studio "Chặn IP / quốc gia" (hiệu lực <= 60 s ở mọi isolate).
 3. **Dồn dập (DDoS / quét hàng loạt)**: Cloudflare dashboard -> Security -> WAF -> Custom rules -> chặn / Managed Challenge theo IP, ASN,
    quốc gia (gói miễn phí có 5 quy tắc) - chặn ở BIÊN, trước cả Pages; bật "Under Attack Mode" tạm thời nếu cần.

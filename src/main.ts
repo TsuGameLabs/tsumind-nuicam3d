@@ -105,7 +105,7 @@ import { SAU_BAC, dungBacCong } from './loi/bac-cong';
 import { LOAI_CO_CSKV, TAM_MO_HOI_THOAI, cauThu } from './loi/cskv';
 import { taoAlbum } from './giao-dien/album';
 import { dungBangTen, dungCapTreo, dungLanCan, dungVenDuong } from './the-gioi/ha-tang';
-import { CAU_MAU_MAC_DINH, taoNhieuNguoi } from './giao-dien/nhieu-nguoi';
+import { CAU_MAU_MAC_DINH, cauBiDa, taoNhieuNguoi } from './giao-dien/nhieu-nguoi';
 import { diemThaAnToan, docLenhChoi, goiChoi, laCheDoNhung } from './loi/choi-nhung';
 import { dungNguoiChoiKhac } from './the-gioi/nguoi-choi-khac';
 import { datHuongLen } from './loi/hinh-duong';
@@ -723,7 +723,8 @@ const khoiDong = async (): Promise<void> => {
       let tuSua = false; try { tuSua = kho?.getItem('ban-do-3d.ten-tu-sua') === '1'; } catch { /* riêng tư */ }
       if (d.taiKhoan?.ten && !tuSua && !oTen.value) { oTen.value = d.taiKhoan.ten.slice(0, 20); try { kho?.setItem('ban-do-3d.ten', oTen.value); } catch { /* riêng tư */ } }
     };
-    if (!kiosk) void goi('/api/toi').then(async (d) => {
+    // Q1: lần mở trò chơi đầu gửi kèm phiên bản (studio lọc người chơi theo phiên bản; chỉ phần SemVer, không build / commit).
+    if (!kiosk) void goi(`/api/toi?v=${/\d+\.\d+\.\d+/.exec(__PHIEN_BAN__)?.[0] ?? ''}`).then(async (d) => {
       if (d && !d.thietBi) { await goi('/api/thiet-bi', { method: 'POST', body: JSON.stringify({ ten: tenMacDinh() }) }); d = await goi('/api/toi'); }
       ve(d);
     });
@@ -794,6 +795,8 @@ const khoiDong = async (): Promise<void> => {
     hoi('#loi-xin-di-chu').textContent = `${tenKhac(tuId)} ${t('xin đi cùng')}`;
     loiXinDi.hidden = false;
   };
+  // Q1: quản trị đá khỏi phòng / khóa / xóa thiết bị -> báo lý do (thông báo dài hơn mặc định để kịp đọc).
+  nhieuNguoi.nghe.biDa = (l, khoa) => { bao(cauBiDa(l, khoa, t)); };
   // Đợt 9 Q6 (Z24): người cùng phòng tông đổ một vật -> máy này vẽ đúng vật đó văng / cong rồi tổ công nhân dựng lại.
   nhieuNguoi.nghe.doVat = (m) => {
     const loai = loaiCuaMa(m.ma);

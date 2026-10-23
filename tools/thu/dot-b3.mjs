@@ -24,7 +24,7 @@ const manChan = (p) => p.evaluate(() => {
 export const nhom = {
   async troChoi() {
     console.log('TRÒ CHƠI - IP BỊ CHẶN');
-    const p = await moi(VAO, { tuyen: [[/\/api\/toi$/, (r) => tra(r, { status: 'error', message: 'Kết nối bị chặn.', chan: { ma: 'CB-12', den: DEN } }, 403, { 'x-chan': 'CB-12' })]] });
+    const p = await moi(VAO, { tuyen: [[/\/api\/toi(\?|$)/, (r) => tra(r, { status: 'error', message: 'Kết nối bị chặn.', chan: { ma: 'CB-12', den: DEN } }, 403, { 'x-chan': 'CB-12' })]] });
     await p.waitForSelector('#ket-noi-bi-chan', { timeout: 120000 });
     const m = await manChan(p);
     kiem(m && m.chu.includes('Kết nối bị chặn') && m.chu.includes('CB-12') && m.chu.includes('Tự gỡ lúc'), 'màn "Kết nối bị chặn" có mã + hạn', m?.chu.slice(0, 120));

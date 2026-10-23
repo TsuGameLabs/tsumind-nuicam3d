@@ -41,6 +41,7 @@ import { dsThaoTac, laVongPhamVi, ngoaiPhamVi, soSanhPhienBan } from '../../../s
 import type { WorldPatch } from '../../../src/loi/the-gioi-patch';
 import { xuLyRanhApStudio } from './ranh-ap';
 import { xuLyBaoMatStudio } from './bao-mat';
+import { daKhoiPhong, xuLyNguoiChoiStudio, type PhongNoiBo } from './nguoi-choi';
 import { chuLoiVung, kiemVungSua } from '../../../src/loi/vung-sua';
 import ranhXaVung from '../../../public/data/ranh-gioi.json';
 import vanhDai from '../../../public/data/vanh-dai.json';
@@ -59,7 +60,8 @@ const kiemVung = (p: WorldPatch, cu: WorldPatch | null): string | null => {
   return l.length ? `${l.length} thao tác ngoài vùng được sửa (vd ${l[0].loai} ${l[0].id}): ${chuLoiVung(l[0])}` : null;
 };
 
-export interface MoiTruongStudio extends CauHinhAccess { STUDIO_CHU?: string; TEP?: KhoTep }
+// Q1: PHIEN_KHOA (băm IP khi tìm theo IP) + PHONG (Service Binding tới entrypoint `NoiBo` của Worker phòng: ai đang chơi, đá khỏi phòng).
+export interface MoiTruongStudio extends CauHinhAccess { STUDIO_CHU?: string; TEP?: KhoTep; PHIEN_KHOA?: string; PHONG?: PhongNoiBo }
 
 export const VAI_TRO = ['quan-tri', 'bien-tap', 'tham-dinh', 'xuat-ban', 'giam-sat', 'agent', 'nguoi-xem'] as const;
 export type VaiTroStudio = (typeof VAI_TRO)[number];
@@ -402,6 +404,9 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
     }
 
     // ---- Kế hoạch B1: cấu hình bảo mật (thủy vân) + mã truy vết - `bao-mat.ts`.
+    // Q1: thẻ Người chơi (danh sách / chi tiết / thao tác thiết bị, ai đang chơi).
+    const nc = await xuLyNguoiChoiStudio(p, m, { db, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), giamSat: giayChoPhep(vaiTro, GIAM_SAT), url, muoi: env.PHIEN_KHOA, phong: env.PHONG, ok, loi, ghiNhatKy, than });
+    if (nc) return nc;
     const bm = await xuLyBaoMatStudio(p, m, { db, req, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), giamSat: giayChoPhep(vaiTro, GIAM_SAT), ok, loi, ghiNhatKy, than });
     if (bm) return bm;
 
@@ -616,6 +621,8 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
             : { sql: 'UPDATE thiet_bi SET bi_khoa_den = NULL, ly_do_khoa = NULL WHERE id = ?1', thamSo: [p[1]] },
           ghiNhatKy(ai.email, gio ? 'khoa-thiet-bi' : 'mo-khoa-thiet-bi', p[1], gio ? { gio, lyDo } : undefined),
         ]);
+        // Q1: khóa có hiệu lực NGAY ở phòng chơi (trước đây chỉ chặn lần xin vé sau) - người chơi thấy lý do khi trang xin vé lại.
+        if (gio) await daKhoiPhong(env.PHONG, [p[1]], 'khoa');
         return ok({ id: p[1], gio });
       }
     }

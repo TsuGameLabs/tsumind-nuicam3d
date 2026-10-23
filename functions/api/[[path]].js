@@ -68,7 +68,8 @@ export async function onRequest({ request, params, env }) {
     const h = dauHieu(request);
     // cf-connecting-ip: Worker BĂM nó cho giới hạn tần suất (G2); B3 kiểm danh sách chặn.
     for (const k of ['cookie', 'origin', 'content-type']) { const v = request.headers.get(k); if (v) h.set(k, v); }
-    if (duong === 'truy-vet' && request.cf?.asn) h.set('x-asn', `AS${request.cf.asn} ${request.cf.asOrganization ?? ''}`.trim());
+    // Q1: tuyến ghi truy cập (mở trò chơi / tạo thiết bị / xin vé phòng) cũng cần nhà mạng cho bảng Người chơi của studio.
+    if (['truy-vet', 'toi', 'thiet-bi', 've-phong'].includes(duong) && request.cf?.asn) h.set('x-asn', `AS${request.cf.asn} ${request.cf.asOrganization ?? ''}`.trim());
     const tl = await env.API.fetch(new Request(`https://api.noi-bo/api/${duong}${new URL(request.url).search}`, { method: request.method, headers: h, body: ['GET', 'HEAD'].includes(request.method) ? undefined : await request.text() }));
     const ra = new Headers({ 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
     for (const k of ['content-type', 'set-cookie', 'location', 'x-chan']) { const v = tl.headers.get(k); if (v) ra.set(k, v); }

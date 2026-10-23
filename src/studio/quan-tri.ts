@@ -6,6 +6,7 @@
 import { docNhanSu, nhanVaiTro, quyenCua, vietNhanSu, type NhanSu, type Quyen, type VaiTro } from '../loi/studio-quyen';
 import { noiVao } from '../loi/mang';
 import { NHAN_MUC_SU_KIEN, nhanLoaiSuKien, nhanMucSuKien, tomTatChiTiet } from '../loi/su-kien-an-ninh';
+import { BO_LOC, CO_TRANG, NHAN_BO_LOC, NHAN_CHON, soTrang, taoCsv, thamSoLoc, thoiLuong, TRAN_XUAT, type BoLoc, type KhoaChon, type LocNguoiChoi } from '../loi/nguoi-choi';
 import { NHAN_DEVTOOLS, TEN_LOP, type CheDoDevtools } from '../loi/bao-ve';
 import { chuanHoaMa, docCauHinhBaoMat, dongThuyVan, NHAN_TRANG, TRANG_BAO_MAT, type CauHinhBaoMat, type TrangBaoMat } from '../loi/thuy-van';
 import { veThuyVan } from '../giao-dien/thuy-van';
@@ -546,6 +547,217 @@ const veSuKienAnNinh = (dienIp: (ip: string) => void): HTMLElement[] => {
   ];
 };
 
+// ---------------------------------------------------------------- Người chơi & thiết bị (kế hoạch Q1)
+// Lọc + phân trang PHÍA MÁY CHỦ (`/api/studio/nguoi-choi`); "đang chơi" từ Worker phòng qua Service Binding. IP thô là dữ liệu cá nhân -
+// chỉ Quản trị / Giám sát mở được thẻ này; xem chi tiết một thiết bị được ghi nhật ký.
+interface TrucTuyenNc { phong: string; ten: string; vao: number; soKetNoi: number }
+interface DongNc {
+  ma: string; ten: string; taoLuc: string; lanCuoi: string; ipCuoi: string | null; quocGia: string | null; heDieuHanh: string | null; trinhDuyet: string | null;
+  phienBan: string | null; xoaLuc: string | null; khoaDen: string | null; lyDoKhoa: string | null; taiKhoan: string | null; tenTaiKhoan: string | null; nhaCungCap: string | null;
+  soToCao: number; soCungIp: number; soNghi: number; online: TrucTuyenNc | null;
+}
+interface TrangNc { tong: number; trang: number; co: number; ds: DongNc[]; chon: Array<{ k: KhoaChon; v: string; n: number }>; trucTuyen: { coPhong: boolean; soThietBi: number; khach: number } }
+interface ChiTietNc extends DongNc {
+  ua: string | null; tkTaoLuc: string | null; coPhong: boolean;
+  truyCap: Array<{ ngay: string; ip: string | null; ipBam: string; quocGia: string | null; asn: string | null; heDieuHanh: string | null; trinhDuyet: string | null; phienBan: string | null; soLan: number; dauLuc: string; luc: string }>;
+  cungIp: Array<{ ma: string; ten: string; lanCuoi: string }>;
+  toCao: Array<{ nguoiTo: string; lyDo: string; luc: string }>;
+  khangNghi: Array<{ id: number; noiDung: string; luc: string; trangThai: string }>;
+  tinHieu: Array<{ loai: string; chiTiet: string | null; luc: string }>;
+  truyVet: Array<{ ma: string; trang: string; ip: string | null; quocGia: string | null; heDieuHanh: string | null; trinhDuyet: string | null; taoLuc: string }>;
+  suKien: Array<{ id: number; loai: string; muc: string; ip: string | null; tuyen: string | null; luc: string }>;
+  nhatKy: Array<{ id: number; luc: string; nguoi: string; hanhDong: string; chiTiet: string | null }>;
+}
+// Bộ lọc giữ qua các lần vẽ lại (thao tác xong -> vẽ lại đúng trang đang xem).
+let locNc: LocNguoiChoi = { q: '', loc: [], chon: {}, trang: 1, co: 50 };
+const COT_CSV: Array<[string, string]> = [
+  ['ma', 'Mã thiết bị'], ['ten', 'Tên thiết bị'], ['trangThai', 'Trạng thái'], ['phong', 'Phòng'], ['tenTaiKhoan', 'Tài khoản'], ['nhaCungCap', 'Đăng nhập'],
+  ['ipCuoi', 'IP cuối'], ['quocGia', 'Quốc gia'], ['heDieuHanh', 'Hệ điều hành'], ['trinhDuyet', 'Trình duyệt'], ['phienBan', 'Phiên bản'],
+  ['taoLuc', 'Tạo lúc (UTC)'], ['lanCuoi', 'Lần cuối (UTC)'], ['khoaDen', 'Khóa tới (UTC)'], ['lyDoKhoa', 'Lý do khóa'], ['soToCao', 'Người tố cáo 30 ngày'],
+  ['soCungIp', 'Thiết bị cùng IP'], ['soNghi', 'Tín hiệu DevTools 30 ngày'],
+];
+const maNgan = (ma: string) => tao('span', { lop: 'ma-ngan', textContent: `${ma.slice(0, 8)}…`, title: ma });
+const nhanTrangThai = (d: DongNc): HTMLElement => tao('div', { lop: 'hang' },
+  d.xoaLuc ? tao('span', { lop: 'nhan', textContent: 'Đã xóa' }) : null,
+  d.online ? tao('span', { lop: 'nhan xanh', textContent: `Đang chơi · ${d.online.phong} · ${thoiLuong(Date.now() - d.online.vao)}` }) : null,
+  d.khoaDen ? tao('span', { lop: 'nhan do', textContent: `Khóa tới ${d.khoaDen}`, title: d.lyDoKhoa ?? '' }) : null,
+  !d.xoaLuc && !d.online && !d.khoaDen ? tao('span', { lop: 'tam', textContent: 'Không trực tuyến' }) : null,
+);
+const coNc = (d: DongNc): string => [d.soToCao ? `${d.soToCao} tố cáo` : '', d.soCungIp ? `${d.soCungIp} cùng IP` : '', d.soNghi ? `${d.soNghi} nghi DevTools` : ''].filter(Boolean).join(' · ') || '-';
+
+const veNguoiChoi = async (khung: HTMLElement) => {
+  const chanIp = veChanIp();
+  const vungDs = tao('div', { lop: 'ds-nc' });
+  const vungChiTiet = tao('div', { lop: 'chi-tiet-nc' });
+  const bao = tao('p', { lop: 'tam', role: 'status' } as Partial<HTMLParagraphElement>);
+  const daChon = new Set<string>();
+  let trang: TrangNc | null = null;
+
+  // ---- bộ lọc
+  const oTim = tao('input', { type: 'search', placeholder: 'Tên thiết bị / tài khoản, mã thiết bị, hoặc IP', maxLength: 80, value: locNc.q });
+  oTim.setAttribute('aria-label', 'Tìm người chơi');
+  const chip = BO_LOC.map((b) => {
+    const x = tao('input', { type: 'checkbox', checked: locNc.loc.includes(b) });
+    x.dataset.loc = b;
+    return tao('label', { lop: 'chip' }, x, NHAN_BO_LOC[b]);
+  });
+  const hopChon = (Object.keys(NHAN_CHON) as KhoaChon[]).map((k) => { const s = tao('select'); s.dataset.k = k; s.setAttribute('aria-label', NHAN_CHON[k]); return s; });
+  const oCo = tao('select');
+  oCo.setAttribute('aria-label', 'Số dòng mỗi trang');
+  for (const c of CO_TRANG) oCo.append(tao('option', { value: String(c), textContent: `${c} / trang`, selected: c === locNc.co }));
+  const docLoc = (trangMoi = 1): LocNguoiChoi => ({
+    q: oTim.value.trim(),
+    loc: chip.map((l) => l.querySelector('input')!).filter((x) => x.checked).map((x) => x.dataset.loc as BoLoc),
+    chon: Object.fromEntries(hopChon.filter((s) => s.value).map((s) => [s.dataset.k, s.value])),
+    trang: trangMoi, co: Number(oCo.value),
+  });
+
+  // ---- thao tác hàng loạt
+  const thanhHangLoat = tao('div', { lop: 'hang hang-loat' });
+  const hangLoat = async (viec: string, them: Record<string, unknown> = {}) => {
+    const r = await api<{ so: number; daDong?: number | null }>('nguoi-choi/hang-loat', 'POST', { ma: [...daChon], viec, ...them });
+    bao.textContent = `Đã ${({ khoa: 'khóa', 'mo-khoa': 'mở khóa', da: 'đá khỏi phòng', xoa: 'xóa' } as Record<string, string>)[viec]} ${r.so} thiết bị${r.daDong ? ` (đóng ${r.daDong} kết nối phòng chơi)` : ''}.`;
+    daChon.clear();
+    await nap(locNc.trang);
+  };
+  const veThanh = () => {
+    thanhHangLoat.hidden = !daChon.size;
+    thanhHangLoat.replaceChildren(...[
+      tao('b', { textContent: `Đã chọn ${daChon.size}` }),
+      nut('Khóa...', () => moHop(`Khóa ${daChon.size} thiết bị`, tao('div', {},
+        o('Số giờ khóa (1 - 8760)', 'gio', 24, { inputMode: 'numeric', required: true }), o('Lý do (người chơi nhìn thấy)', 'lyDo', '', { required: true, maxLength: 300 }),
+        tao('p', { lop: 'tam', textContent: 'Thiết bị đang trong phòng chơi bị đưa ra ngay và thấy lý do.' }),
+      ), async (f) => { await hangLoat('khoa', { gio: Number(gtForm(f, 'gio')), lyDo: gtForm(f, 'lyDo') }); }, 'Khóa'), 'nguy'),
+      nut('Mở khóa', () => xacNhan(`Mở khóa ${daChon.size} thiết bị?`, () => hangLoat('mo-khoa'), 'Mở khóa')),
+      nut('Đá khỏi phòng', () => xacNhan(`Đưa ${daChon.size} thiết bị ra khỏi phòng chơi nhiều người? (Họ vẫn chơi một mình; tải lại trang thì vào lại được - muốn chặn hẳn thì Khóa.)`, () => hangLoat('da'), 'Đá khỏi phòng')),
+      quyen.quanTri ? nut('Xóa...', () => xacNhan(`XÓA ${daChon.size} thiết bị? Tên, tài khoản liên kết, lịch sử IP, tín hiệu, kháng nghị bị dọn; mã truy vết / sự kiện mất IP. Không hoàn tác được.`, () => hangLoat('xoa'), 'Xóa'), 'nguy') : null,
+      nut('Bỏ chọn', () => { daChon.clear(); veBang(); }),
+    ].filter((x): x is HTMLElement => x !== null));
+  };
+
+  // ---- bảng
+  const veBang = () => {
+    if (!trang) return;
+    const t = trang;
+    const tick = (d: DongNc) => {
+      const x = tao('input', { type: 'checkbox', checked: daChon.has(d.ma), disabled: Boolean(d.xoaLuc) });
+      x.setAttribute('aria-label', `Chọn ${d.ten}`);
+      x.addEventListener('change', () => { if (x.checked) daChon.add(d.ma); else daChon.delete(d.ma); veThanh(); });
+      return x;
+    };
+    const tongTrang = soTrang(t.tong, t.co);
+    vungDs.replaceChildren(
+      tao('p', { lop: 'tam', textContent: `${t.tong} thiết bị khớp bộ lọc · trang ${t.trang} / ${tongTrang}` }),
+      bang(['', 'Thiết bị', 'Trạng thái', 'Tài khoản', 'IP / quốc gia', 'HĐH / trình duyệt', 'Phiên bản', 'Lần cuối (UTC)', 'Cờ', ''], t.ds.map((d) => [
+        tick(d), tao('div', {}, tao('div', { textContent: d.ten }), maNgan(d.ma)), nhanTrangThai(d),
+        d.taiKhoan ? `${d.tenTaiKhoan ?? ''} (${d.nhaCungCap ?? 'tài khoản'})` : 'Khách',
+        `${d.ipCuoi ?? '-'} / ${d.quocGia ?? '-'}`, `${d.heDieuHanh ?? '-'} / ${d.trinhDuyet ?? '-'}`, d.phienBan ?? '-', d.lanCuoi, coNc(d),
+        nut('Chi tiết', () => { void veChiTiet(d.ma); }),
+      ])),
+      tao('div', { lop: 'hang cuoi' },
+        nut('Chọn cả trang', () => { for (const d of t.ds) if (!d.xoaLuc) daChon.add(d.ma); veBang(); }),
+        Object.assign(nut('‹ Trước', () => { void nap(t.trang - 1); }), { disabled: t.trang <= 1 }),
+        tao('span', { lop: 'tam', textContent: `Trang ${t.trang} / ${tongTrang}` }),
+        Object.assign(nut('Sau ›', () => { void nap(t.trang + 1); }), { disabled: t.trang >= tongTrang }),
+      ),
+    );
+    veThanh();
+  };
+  const nap = async (trangMoi = 1) => {
+    locNc = { ...docLoc(trangMoi) };
+    try {
+      trang = await api<TrangNc>(`nguoi-choi?${thamSoLoc(locNc)}`);
+      // Hộp chọn: giá trị thật từ máy chủ, giữ lựa chọn đang có.
+      for (const s of hopChon) {
+        const k = s.dataset.k as KhoaChon; const dang = locNc.chon[k] ?? '';
+        s.replaceChildren(tao('option', { value: '', textContent: `${NHAN_CHON[k]}: tất cả` }), ...trang.chon.filter((c) => c.k === k).map((c) => tao('option', { value: c.v, textContent: `${c.v} (${c.n})`, selected: c.v === dang })));
+        if (dang && s.value !== dang) s.append(tao('option', { value: dang, textContent: dang, selected: true }));
+      }
+      const tt = trang.trucTuyen;
+      demOnline.textContent = tt.coPhong ? `Đang chơi: ${tt.soThietBi} thiết bị${tt.khach ? ` + ${tt.khach} kết nối chưa định danh` : ''}` : 'Chưa nối Worker phòng chơi - không biết ai đang chơi';
+      demOnline.className = tt.coPhong ? 'nhan xanh' : 'nhan do';
+      veBang();
+    } catch (e) { vungDs.replaceChildren(tao('p', { lop: 'loi', textContent: (e as Error).message })); }
+  };
+  const demOnline = tao('span', { lop: 'nhan' });
+
+  // ---- CSV (tối đa TRAN_XUAT dòng, đúng bộ lọc đang xem)
+  const xuatCsv = () => xacNhan(`Xuất CSV tối đa ${TRAN_XUAT} thiết bị theo bộ lọc đang xem? Tệp chứa IP THÔ (dữ liệu cá nhân): chỉ lưu trên máy cơ quan, không gửi qua mạng xã hội, xóa khi xong việc. Lượt xuất được ghi nhật ký.`, async () => {
+    const r = await api<{ tong: number; ds: DongNc[] }>(`nguoi-choi?${thamSoLoc({ ...docLoc(1), trang: 1 })}&xuat=1`);
+    const dong = r.ds.map((d) => ({ ...d, trangThai: d.xoaLuc ? 'Đã xóa' : d.online ? 'Đang chơi' : d.khoaDen ? 'Đang khóa' : '', phong: d.online?.phong ?? '' }));
+    taiVe(`nguoi-choi-${new Date().toISOString().slice(0, 10)}.csv`, taoCsv(COT_CSV, dong), 'text/csv;charset=utf-8');
+    bao.textContent = `Đã xuất ${dong.length} / ${r.tong} thiết bị${r.tong > dong.length ? ` (cắt ở ${TRAN_XUAT} - lọc bớt để xuất phần còn lại)` : ''}.`;
+  }, 'Xuất CSV');
+
+  // ---- chi tiết một thiết bị
+  const veChiTiet = async (ma: string) => {
+    vungChiTiet.replaceChildren(tao('p', { lop: 'tam', textContent: 'Đang tải...' }));
+    try {
+      const d = await api<ChiTietNc>(`nguoi-choi/${encodeURIComponent(ma)}`);
+      const lamXong = async () => { await veChiTiet(ma); await nap(locNc.trang); };
+      const tt = (nhan: string, gt: Node | string | null) => [tao('dt', { textContent: nhan }), tao('dd', {}, gt ?? '-')];
+      const thaoTac = d.xoaLuc ? tao('p', { lop: 'tam', textContent: `Thiết bị đã bị xóa lúc ${d.xoaLuc} (UTC).` }) : tao('div', { lop: 'hang' },
+        nut('Sửa tên', () => moHop('Sửa tên thiết bị', tao('div', {}, o('Tên thiết bị (2 - 40 ký tự, cùng bộ lọc từ cấm của trò chơi)', 'ten', d.ten, { required: true, maxLength: 40 })),
+          async (f) => { await api(`nguoi-choi/${encodeURIComponent(ma)}/ten`, 'PUT', { ten: gtForm(f, 'ten') }); await lamXong(); })),
+        d.khoaDen
+          ? nut('Mở khóa', () => xacNhan('Mở khóa thiết bị này ngay?', async () => { await api(`thiet-bi/${encodeURIComponent(ma)}/khoa`, 'PUT', { gio: 0 }); await lamXong(); }, 'Mở khóa'))
+          : nut('Khóa có hạn...', () => moHop(`Khóa thiết bị: ${d.ten}`, tao('div', {},
+            o('Số giờ khóa (1 - 8760)', 'gio', 24, { inputMode: 'numeric', required: true }), o('Lý do (người chơi nhìn thấy)', 'lyDo', '', { required: true, maxLength: 300 }),
+          ), async (f) => { await api(`thiet-bi/${encodeURIComponent(ma)}/khoa`, 'PUT', { gio: Number(gtForm(f, 'gio')), lyDo: gtForm(f, 'lyDo') }); await lamXong(); }, 'Khóa'), 'nguy'),
+        d.online ? nut('Đá khỏi phòng', () => xacNhan(`Đưa "${d.ten}" ra khỏi phòng ${d.online!.phong}?`, async () => { const r = await api<{ daDong: number | null }>(`nguoi-choi/${encodeURIComponent(ma)}/da`, 'POST', {}); bao.textContent = `Đã đóng ${r.daDong ?? 0} kết nối.`; await lamXong(); }, 'Đá khỏi phòng')) : null,
+        quyen.quanTri && d.ipCuoi ? nut('Chặn IP của nó', () => chanIp.dien(d.ipCuoi!)) : null,
+        quyen.quanTri ? nut('Xóa thiết bị...', () => xacNhan(`XÓA "${d.ten}"? Tên, tài khoản liên kết, lịch sử IP, tín hiệu, kháng nghị bị dọn; mã truy vết / sự kiện mất IP; đang chơi thì bị đưa ra. Người chơi tải lại trang sẽ thành thiết bị MỚI. Không hoàn tác được.`, async () => { await api(`nguoi-choi/${encodeURIComponent(ma)}`, 'DELETE'); await lamXong(); }, 'Xóa'), 'nguy') : null,
+      );
+      vungChiTiet.replaceChildren(
+        tao('div', { lop: 'hang' }, tao('h2', { textContent: `Thiết bị: ${d.ten}` }), nut('Đóng', () => vungChiTiet.replaceChildren())),
+        tao('dl', { lop: 'tt-nc' },
+          ...tt('Mã thiết bị', tao('code', { textContent: d.ma })), ...tt('Trạng thái', nhanTrangThai(d)),
+          ...tt('Tài khoản', d.taiKhoan ? `${d.tenTaiKhoan ?? ''} - ${d.nhaCungCap ?? ''} (${d.taiKhoan}, tạo ${d.tkTaoLuc ?? '?'})` : 'Khách (chưa đăng nhập)'),
+          ...tt('Tạo / lần cuối (UTC)', `${d.taoLuc} / ${d.lanCuoi}`), ...tt('IP cuối / quốc gia', `${d.ipCuoi ?? '-'} / ${d.quocGia ?? '-'}`),
+          ...tt('HĐH / trình duyệt / phiên bản', `${d.heDieuHanh ?? '-'} / ${d.trinhDuyet ?? '-'} / ${d.phienBan ?? '-'}`), ...tt('User-Agent lúc tạo', d.ua),
+          ...tt('Khóa', d.khoaDen ? `tới ${d.khoaDen} - ${d.lyDoKhoa ?? ''}` : 'Không'),
+          ...tt('Phòng chơi', d.coPhong ? (d.online ? `${d.online.phong}, ${thoiLuong(Date.now() - d.online.vao)}${d.online.soKetNoi > 1 ? ` (${d.online.soKetNoi} kết nối)` : ''}` : 'Không trực tuyến') : 'Không hỏi được Worker phòng'),
+        ),
+        thaoTac,
+        tao('h3', { textContent: 'Lịch sử truy cập (gộp theo ngày giờ VN + IP; IP thô xóa sau 90 ngày)' }),
+        bang(['Ngày', 'IP / quốc gia / nhà mạng', 'HĐH / trình duyệt', 'Phiên bản', 'Số lần', 'Đầu / cuối (UTC)'], d.truyCap.map((x) => [
+          x.ngay, `${x.ip ?? `(đã xóa, băm ${x.ipBam})`} / ${x.quocGia ?? '-'} / ${x.asn ?? '-'}`, `${x.heDieuHanh ?? '-'} / ${x.trinhDuyet ?? '-'}`, x.phienBan ?? '-', String(x.soLan), `${x.dauLuc} / ${x.luc}`,
+        ])),
+        tao('h3', { textContent: 'Thiết bị khác cùng IP cuối' }),
+        bang(['Thiết bị', 'Lần cuối (UTC)', ''], d.cungIp.map((x) => [x.ten, x.lanCuoi, nut('Xem', () => { void veChiTiet(x.ma); })])),
+        tao('h3', { textContent: 'Bị tố cáo' }),
+        bang(['Lúc (UTC)', 'Lý do', 'Người tố (mã)'], d.toCao.map((x) => [x.luc, x.lyDo, maNgan(x.nguoiTo)])),
+        tao('h3', { textContent: 'Kháng nghị' }),
+        bang(['Lúc (UTC)', 'Nội dung', 'Trạng thái'], d.khangNghi.map((x) => [x.luc, x.noiDung, x.trangThai])),
+        tao('h3', { textContent: 'Tín hiệu bất thường từ trình duyệt' }),
+        bang(['Lúc (UTC)', 'Loại', 'Chi tiết'], d.tinHieu.map((x) => [x.luc, x.loai, tao('pre', { textContent: x.chiTiet ?? '' })])),
+        tao('h3', { textContent: 'Mã truy vết (mỗi phiên chơi)' }),
+        bang(['Mã', 'Trang', 'IP / quốc gia', 'HĐH / trình duyệt', 'Lúc (UTC)'], d.truyVet.map((x) => [`#${x.ma.slice(0, 4)}-${x.ma.slice(4)}`, x.trang, `${x.ip ?? '-'} / ${x.quocGia ?? '-'}`, `${x.heDieuHanh ?? '-'} / ${x.trinhDuyet ?? '-'}`, x.taoLuc])),
+        tao('h3', { textContent: 'Sự kiện an ninh' }),
+        bang(['Lúc (UTC)', 'Mức', 'Loại', 'IP', 'Tuyến'], d.suKien.map((x) => [x.luc, nhanMucSuKien(x.muc), nhanLoaiSuKien(x.loai), x.ip ?? '-', x.tuyen ?? ''])),
+        tao('h3', { textContent: 'Nhật ký quản trị về thiết bị này' }),
+        bang(['Lúc (UTC)', 'Người', 'Hành động', 'Chi tiết'], d.nhatKy.map((x) => [x.luc, x.nguoi, x.hanhDong, tao('pre', { textContent: x.chiTiet ?? '' })])),
+      );
+      vungChiTiet.scrollIntoView({ block: 'start' });
+    } catch (e) { vungChiTiet.replaceChildren(tao('p', { lop: 'loi', textContent: (e as Error).message })); }
+  };
+
+  oTim.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); void nap(1); } });
+  for (const l of chip) l.querySelector('input')!.addEventListener('change', () => { void nap(1); });
+  for (const s of [...hopChon, oCo]) s.addEventListener('change', () => { void nap(1); });
+  khung.append(
+    tao('div', { lop: 'hang' }, tao('h2', { textContent: 'Người chơi & thiết bị' }), demOnline,
+      nut('Tải lại', () => { void nap(locNc.trang); }), nut('Xuất CSV', xuatCsv)),
+    tao('p', { lop: 'tam', textContent: 'Mỗi thiết bị là một trình duyệt (mã ngẫu nhiên trong cookie); đăng nhập Google gắn thiết bị vào tài khoản. "Đang chơi" = đang trong phòng chơi nhiều người (chơi một mình không hiện). IP / quốc gia / nhà mạng ghi mỗi lần mở trò chơi hoặc vào phòng, gộp theo ngày; IP thô xóa sau 90 ngày (tìm theo IP vẫn được nhờ bản băm). Email Google KHÔNG được lưu (trò chơi chỉ xin quyền tên hiển thị) - tìm theo tên tài khoản.' }),
+    tao('div', { lop: 'hang' }, oTim, nut('Tìm', () => { void nap(1); }, 'chinh')),
+    tao('div', { lop: 'hang loc-nc' }, ...chip),
+    tao('div', { lop: 'loc-chon' }, ...hopChon, oCo),
+    bao, thanhHangLoat, vungDs, vungChiTiet,
+    ...chanIp.phan,
+  );
+  await nap(locNc.trang);
+};
+
 // ---------------------------------------------------------------- Nhật ký
 const veNhatKy = async (khung: HTMLElement) => {
   const ds: Array<{ id: number; luc: string; nguoi: string; hanhDong: string; doiTuong: string | null; chiTiet: string | null }> = [];
@@ -596,6 +808,7 @@ const MUC: Array<{ ma: string; nhan: string; ve: (k: HTMLElement) => Promise<voi
   { ma: 'bao-sai', nhan: 'Góp ý cảnh báo', ve: veBaoSai, duoc: () => quyen.sua || quyen.giamSat },
   { ma: 'bao-loi', nhan: 'Lỗi trò chơi', ve: veBaoLoi, duoc: () => quyen.giamSat },
   { ma: 'giam-sat', nhan: 'Giám sát', ve: veGiamSat, duoc: () => quyen.giamSat },
+  { ma: 'nguoi-choi', nhan: 'Người chơi', ve: veNguoiChoi, duoc: () => quyen.giamSat },
   { ma: 'bao-mat', nhan: 'Bảo mật', ve: veBaoMat, duoc: () => quyen.quanTri || quyen.giamSat },
   { ma: 'nhat-ky', nhan: 'Nhật ký', ve: veNhatKy, duoc: () => quyen.giamSat },
   { ma: 'nguoi-dung', nhan: 'Người dùng', ve: veNguoiDung, duoc: () => quyen.quanTri },
