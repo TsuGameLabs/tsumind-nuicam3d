@@ -105,8 +105,16 @@ await chay({
     mc.cauHinh.baoVe['gioi-thieu'].devtools = 'man-den'; mc.tinHieu = [];
     const d = await moi('/?thu-devtools', { choGame: false, tuyen: TUYEN, khung: { width: 390, height: 844 }, camUng: true });
     await choBaoVe(d); await moDevtoolsGia(d, true); await d.waitForTimeout(8000);
-    kiem(!(await manDen(d)) && mc.tinHieu.length === 0, '390x844 cảm ứng: không đo -> không màn đen dù kích thước lệch');
+    kiem(!(await manDen(d)) && mc.tinHieu.length === 0, '390x844 cảm ứng: bỏ tín hiệu kích thước -> không màn đen dù kích thước lệch');
     await d.context().close();
+    // Lỗ người dùng gặp 23/10: DevTools chế độ GIẢ LẬP điện thoại (cảm ứng + UA Android) -> trước đây bỏ đo hẳn. Đo console thật:
+    // CDP của Playwright làm console.table chậm như DevTools mở.
+    const e = await moi('/?thu-devtools=console', { choGame: false, tuyen: TUYEN, khung: { width: 412, height: 915 }, camUng: true });
+    kiem(await choBaoVe(e) && await choManDen(e, true), 'giả lập Pixel (cảm ứng) + console bị theo dõi -> màn đen');
+    for (let i = 0; i < 20 && !mc.tinHieu.length; i++) await e.waitForTimeout(500);
+    kiem(mc.tinHieu.some((t) => /console:/.test(t.chiTiet)), 'tín hiệu ghi lý do console', JSON.stringify(mc.tinHieu));
+    await e.context().close();
+    mc.tinHieu = [];
     const h = await moi('/?thu-devtools', { choGame: false, tuyen: TUYEN, khung: { width: 420, height: 760 } });
     await choBaoVe(h); await h.waitForTimeout(8000);
     kiem(!(await manDen(h)) && mc.tinHieu.length === 0, 'cửa sổ máy tính hẹp 420x760: không dương tính giả');

@@ -50,7 +50,9 @@ describe('chấm điểm DevTools - ca dương tính giả', () => {
     ['thanh thông báo tự động', m(1920, 1040, 1920, 860)],
     ['toàn màn hình (bỏ kích thước)', m(1920, 1080, 1100, 1080, { boKichThuoc: true })],
     ['cửa sổ thu nhỏ', m(0, 0, 0, 0)],
-    ['máy yếu: cả log và table chậm', m(1920, 1040, 1920, 920, { tLog: 4, tBang: 9 })],
+    ['máy yếu: cả log và table chậm', m(1920, 1040, 1920, 920, { tLog: 4, tBang: 30 })],
+    ['table chậm vừa (dưới 10 lần)', m(1920, 1040, 1920, 920, { tLog: 1, tBang: 9 })],
+    ['tỉ lệ cao nhưng quá nhanh (< 5 ms)', m(1920, 1040, 1920, 920, { tLog: 0.1, tBang: 4 })],
     ['console nhanh', m(1920, 1040, 1920, 920, { tLog: 0.05, tBang: 0.2 })],
   ])('%s -> < 2', (_t, x) => expect(chamDiemDevtools(x).diem).toBeLessThan(2));
   it('bảng bên của trình duyệt (danh sách đọc) chỉ là tín hiệu yếu', () => expect(chamDiemDevtools(m(1920, 1040, 1500, 920)).diem).toBe(1));
@@ -59,6 +61,7 @@ describe('chấm điểm DevTools - ca dương tính giả', () => {
     ['gắn dưới + zoom 150 %', m(1920, 1040, 1280, 300)],
     ['gắn bên + console chậm', m(1920, 1040, 1300, 920, { tLog: 0.1, tBang: 12 })],
     ['tách cửa sổ: chỉ console', m(1920, 1040, 1920, 920, { tLog: 0.2, tBang: 25 })],
+    ['giả lập Pixel (đo 23/10: 14x / 27 ms)', m(1919, 1040, 924, 412, { boKichThuoc: true, tLog: 1.9, tBang: 27 })],
   ])('%s -> >= 2', (_t, x) => expect(chamDiemDevtools(x).diem).toBeGreaterThanOrEqual(2));
 });
 

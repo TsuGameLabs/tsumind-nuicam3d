@@ -109,3 +109,7 @@ chung giữa trò chơi và bản đồ nhúng -> xem cổng này trước khi p
 - Phát hiện DevTools đo `console.table` / `console.log`; trình duyệt tự động nối CDP (`Runtime.enable`) -> dương tính. Lớp bảo vệ BỎ QUA
   khi `navigator.webdriver` (bài đo KPI không bị màn đen; bot đã có tín hiệu `webdriver` riêng). Bài thử bật lại bằng `?thu-devtools`
   (chỉ tín hiệu kích thước). Máy dev (Vite) cũng không đo.
+
+## DEVTOOLS GIA LAP THIET BI - lọt phát hiện (B2, người dùng thử 23/10/2026, sửa v0.19.1)
+- Bản v0.19.0 BỎ ĐO hẳn trên thiết bị cảm ứng; chế độ giả lập điện thoại của DevTools giả cả cảm ứng + UA Android -> lọt. Sửa: cảm ứng
+  chỉ bỏ tín hiệu KÍCH THƯỚC, vẫn đo console. Dữ liệu đo 50 x 100 (12 cột chỉ chậm 3,6-14 lần, sát ngưỡng); ngưỡng > 10 lần và >= 5 ms.
