@@ -5,6 +5,7 @@
  */
 import { docNhanSu, nhanVaiTro, quyenCua, vietNhanSu, type NhanSu, type Quyen, type VaiTro } from '../loi/studio-quyen';
 import { noiVao } from '../loi/mang';
+import { NHAN_MUC_SU_KIEN, nhanLoaiSuKien, nhanMucSuKien, tomTatChiTiet } from '../loi/su-kien-an-ninh';
 import { NHAN_DEVTOOLS, TEN_LOP, type CheDoDevtools } from '../loi/bao-ve';
 import { chuanHoaMa, docCauHinhBaoMat, dongThuyVan, NHAN_TRANG, TRANG_BAO_MAT, type CauHinhBaoMat, type TrangBaoMat } from '../loi/thuy-van';
 import { veThuyVan } from '../giao-dien/thuy-van';
@@ -454,13 +455,13 @@ const veBaoMat = async (khung: HTMLElement) => {
     quyen.giamSat ? tao('div', { lop: 'hang' }, oMa, nut('Tra', () => { void tra(); })) : tao('p', { lop: 'tam', textContent: 'Chỉ Quản trị / Giám sát tra được mã.' }),
     kq,
   );
-  if (quyen.giamSat) khung.append(...veChanIp());
+  if (quyen.giamSat) { const ci = veChanIp(); khung.append(...ci.phan, ...veSuKienAnNinh(ci.dien)); }
   veXem();
 };
 
 // B3: danh sách chặn IP / CIDR / quốc gia (Worker api + phòng chơi đọc lại sau tối đa 60 s). Thẻ "An ninh" đầy đủ ở Q2.
 interface QuyTacChanIp { ma: number; cidr: string | null; quocGia: string | null; hetHan: string | null; lyDo: string | null; boi: string; taoLuc: string }
-const veChanIp = (): HTMLElement[] => {
+const veChanIp = (): { phan: HTMLElement[]; dien: (ip: string) => void } => {
   const vung = tao('div');
   const bao = tao('p', { lop: 'tam' });
   const nap = async () => {
@@ -497,11 +498,51 @@ const veChanIp = (): HTMLElement[] => {
     } catch (e) { bao.textContent = (e as Error).message; }
   };
   void nap();
-  return [
+  const phan = [
     tao('h2', { textContent: 'Chặn IP / quốc gia' }),
     tao('p', { lop: 'tam', textContent: 'Người chơi từ IP / mạng / quốc gia bị chặn thấy màn "Kết nối bị chặn" kèm mã CB-n (không thấy lý do), không gọi được máy chủ, không vào được phòng chơi. Một IP thường là NAT chung của cả trường / quán - mặc định chặn 24 giờ. Phần mềm / terminal (curl, python...) gọi tuyến GHI đã tự bị từ chối và ghi nhật ký an ninh, thủy vân Tự động bật cho IP đó.' }),
     quyen.quanTri ? tao('div', { lop: 'hang' }, oMuc, tao('label', {}, 'Giờ', oGio), oLyDo, nut('Chặn', () => { void chan(); }, 'chinh')) : tao('p', { lop: 'tam', textContent: 'Chỉ Quản trị chặn / gỡ được.' }),
     bao, vung,
+  ];
+  // Từ bảng sự kiện: điền IP vào ô chặn (vẫn qua bước xem số thiết bị + xác nhận).
+  const dien = (ip: string) => { oMuc.value = ip; oMuc.scrollIntoView({ block: 'center' }); oMuc.focus(); };
+  return { phan, dien };
+};
+
+// Q0: sự kiện an ninh gần đây (khách lạ, IP bị chặn, vượt tần suất, phòng chơi từ chối) - 100 dòng / lần, lọc mức ở trình duyệt.
+interface SuKienAnNinh { id: number; loai: string; muc: string; ip: string | null; quocGia: string | null; thietBi: string | null; tuyen: string | null; ua: string | null; chiTiet: string | null; luc: string }
+const veSuKienAnNinh = (dienIp: (ip: string) => void): HTMLElement[] => {
+  const ds: SuKienAnNinh[] = [];
+  const vung = tao('div');
+  const them = tao('p');
+  const loc = tao('select');
+  loc.setAttribute('aria-label', 'Lọc theo mức');
+  loc.append(tao('option', { value: '', textContent: 'Mọi mức' }), ...Object.entries(NHAN_MUC_SU_KIEN).map(([v, n]) => tao('option', { value: v, textContent: n })));
+  const ve = () => {
+    const hien = loc.value ? ds.filter((x) => x.muc === loc.value) : ds;
+    vung.replaceChildren(hien.length ? bang(['Lúc (UTC)', 'Mức', 'Loại', 'IP / quốc gia', 'Thiết bị', 'Tuyến', 'Chi tiết', 'User-Agent', ''], hien.map((x) => {
+      const ua = tao('span', { textContent: x.ua ? (x.ua.length > 60 ? `${x.ua.slice(0, 60)}…` : x.ua) : '-' });
+      if (x.ua) ua.title = x.ua;
+      return [
+        x.luc, nhanMucSuKien(x.muc), nhanLoaiSuKien(x.loai), `${x.ip ?? '-'} / ${x.quocGia ?? '-'}`, x.thietBi ?? '-', x.tuyen ?? '', tomTatChiTiet(x.chiTiet), ua,
+        quyen.quanTri && x.ip ? nut('Chặn IP này', () => dienIp(x.ip!)) : '',
+      ];
+    })) : tao('p', { lop: 'tam', textContent: ds.length ? 'Không có sự kiện ở mức này trong các dòng đã tải.' : 'Chưa có sự kiện an ninh nào.' }));
+  };
+  const nap = async () => {
+    try {
+      const moi = await api<SuKienAnNinh[]>(`an-ninh${ds.length ? `?truoc=${ds[ds.length - 1].id}` : ''}`);
+      noiVao(ds, moi);
+      ve();
+      them.replaceChildren(moi.length === 100 ? nut('Xem cũ hơn', () => { void nap(); }) : tao('span', { lop: 'tam', textContent: ds.length ? 'Hết sự kiện (giữ 90 ngày).' : '' }));
+    } catch (e) { vung.replaceChildren(tao('p', { lop: 'loi', textContent: (e as Error).message })); }
+  };
+  loc.addEventListener('change', ve);
+  void nap();
+  return [
+    tao('div', { lop: 'hang' }, tao('h2', { textContent: 'Sự kiện an ninh gần đây' }), loc, nut('Tải lại', () => { ds.length = 0; void nap(); })),
+    tao('p', { lop: 'tam', textContent: 'Phần mềm / terminal gọi máy chủ, IP trong danh sách chặn, vượt giới hạn tần suất, kết nối phòng chơi bị từ chối. Cùng IP + loại + tuyến chỉ ghi một lần mỗi 10 phút; giữ 90 ngày. "Nghi" từ trình duyệt thật (Safari cũ, mạng công ty bỏ header) là báo động giả - đừng chặn chỉ vì một dòng "Nghi". IP thô là dữ liệu cá nhân: chỉ Quản trị / Giám sát thấy.' }),
+    vung, them,
   ];
 };
 
