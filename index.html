@@ -6,25 +6,55 @@
     <!-- BẢN THỬ KỸ THUẬT: ranh giới còn là dữ liệu tạm từ OpenStreetMap, CHƯA được người có thẩm quyền duyệt (mục 11.1).
          Gỡ dòng noindex (và X-Robots-Tag trong public/_headers, robots.txt) CHỈ khi bản đồ đã được duyệt công bố. -->
     <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <link rel="mask-icon" href="/favicon.svg" color="#0b3b2c" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#0f172a" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Núi Cấm 3D" />
-    <title>Xin chào Nhà khám phá - Bản đồ 3D xã Núi Cấm</title>
+    <title>Núi Cấm 3D - Tham quan xã Núi Cấm, An Giang</title>
     <meta name="description" content="Xin chào Nhà khám phá! Tham quan xã Núi Cấm, tỉnh An Giang trong không gian 3D: du lịch, trụ sở công vụ, tập huấn phòng cháy chữa cháy rừng, cứu hộ cứu nạn, Bình dân học vụ số. Bản thử kỹ thuật." />
+        <!-- U2: thẻ chia sẻ link (Zalo đọc HTML tĩnh, không chạy JS). Ảnh có mã băm trong tên - đổi ảnh = đổi tên (máy chủ mạng xã hội
+         lưu đệm lâu); dựng lại: tools/tai-nguyen/dung-anh-xem-truoc.mjs. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Núi Cấm 3D" />
+    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:title" content="Núi Cấm 3D - Tham quan xã Núi Cấm, An Giang" />
+    <meta property="og:description" content="Tham quan xã Núi Cấm, An Giang trong không gian 3D: đi bộ, lái xe, đi cáp treo, bay lượn, ghé địa danh và học luật giao thông. Bản thử kỹ thuật." />
+    <meta property="og:url" content="https://3d.xanuicam.vn/" />
+    <meta property="og:image" content="https://3d.xanuicam.vn/og-nui-cam-3d.98585639.jpg" />
+    <meta property="og:image:secure_url" content="https://3d.xanuicam.vn/og-nui-cam-3d.98585639.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Núi Cấm 3D - ảnh vệ tinh xã Núi Cấm, An Giang" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Núi Cấm 3D - Tham quan xã Núi Cấm, An Giang" />
+    <meta name="twitter:description" content="Tham quan xã Núi Cấm, An Giang trong không gian 3D: đi bộ, lái xe, đi cáp treo, bay lượn, ghé địa danh và học luật giao thông. Bản thử kỹ thuật." />
+    <meta name="twitter:image" content="https://3d.xanuicam.vn/og-nui-cam-3d.98585639.jpg" />
+    <meta name="twitter:image:alt" content="Núi Cấm 3D - ảnh vệ tinh xã Núi Cấm, An Giang" />
     <link rel="stylesheet" href="/src/gioi-thieu.css" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "TouristAttraction",
-        "name": "Bản đồ 3D xã Núi Cấm",
-        "description": "Mô hình 3D tương tác của xã Núi Cấm, tỉnh An Giang, dựng từ dữ liệu địa hình mở.",
-        "address": { "@type": "PostalAddress", "addressLocality": "Xã Núi Cấm", "addressRegion": "An Giang", "addressCountry": "VN" },
-        "isAccessibleForFree": true
+        "@type": ["VideoGame", "WebApplication"],
+        "name": "Núi Cấm 3D",
+        "alternateName": "Bản đồ 3D xã Núi Cấm",
+        "description": "Trò chơi tham quan 3D tương tác của xã Núi Cấm, tỉnh An Giang, dựng từ dữ liệu địa hình mở.",
+        "url": "https://3d.xanuicam.vn/",
+        "image": "https://3d.xanuicam.vn/og-nui-cam-3d.98585639.jpg",
+        "inLanguage": ["vi", "en"],
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "Web",
+        "gamePlatform": "Trình duyệt web",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "VND" },
+        "contentLocation": { "@type": "Place", "name": "Xã Núi Cấm", "address": { "@type": "PostalAddress", "addressLocality": "Xã Núi Cấm", "addressRegion": "An Giang", "addressCountry": "VN" } }
       }
     </script>
   </head>
@@ -33,7 +63,7 @@
     <main>
       <header class="dau">
         <p class="nhan">Bản thử kỹ thuật</p>
-        <h1><span class="chao">Xin chào Nhà khám phá!</span> Bản đồ 3D xã Núi Cấm</h1>
+        <h1><span class="chao">Xin chào Nhà khám phá!</span> Núi Cấm 3D</h1>
         <p class="mo-dau">
           Chào mừng bạn đến với xã Núi Cấm, tỉnh An Giang - vùng Thất Sơn huyền thoại, nơi có đỉnh núi Cấm cao khoảng 700 m, Tượng
           Phật Di Lặc, Chùa Vạn Linh, Hồ Thủy Liêm và những phum sóc Khmer bên chân núi. Ở đây bạn tự do đi bộ, lái xe, đi cáp treo,
@@ -81,7 +111,7 @@
         </p>
         <p>
           Ảnh và video bạn tự chụp trong trò chơi được chia sẻ cho mục đích cá nhân, giới thiệu quê hương, kèm ghi nguồn
-          "Bản đồ 3D xã Núi Cấm". Dữ liệu mở của bên thứ ba (bên dưới) tuân theo giấy phép riêng của từng nguồn.
+          "Núi Cấm 3D". Dữ liệu mở của bên thứ ba (bên dưới) tuân theo giấy phép riêng của từng nguồn.
         </p>
       </section>
 

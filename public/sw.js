@@ -10,7 +10,7 @@
  * Doi PHIEN_BAN la bo dem cu bi xoa o lan kich hoat ke tiep.
  */
 // v2 (dot 4 Phase R2-R3): bo ban .glb ten tran cua v1 khoi bo dem.
-const PHIEN_BAN = 'ban-do-3d-v2';
+const PHIEN_BAN = 'ban-do-3d-v3';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {

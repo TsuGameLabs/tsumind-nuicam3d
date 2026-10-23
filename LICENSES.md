@@ -23,6 +23,8 @@ Mọi thứ trong bản đồ 3D đều là dữ liệu MỞ hoặc do dự án 
 | Nhà cấp bốn xám mái tôn cửa kéo + ghế đá, trụ sở có nội thất + cầu thang, ô tô / xe máy điện dáng hiện đại (đợt 3) | Kịch bản Blender của dự án (`nha-pho.py`, `cong-trinh.py`, `xe.py`) - xe theo dáng chung, KHÔNG logo, KHÔNG tên hãng | Của dự án | - | `public/models/nha-pho-ghe.glb` và các tệp đã có |
 | 26 hoạt ảnh nhân vật thêm ở đợt 3 (trườn, võ, yoga, thiền...) | `tools/blender/nhan-vat.py` | Của dự án | - | `public/models/nhan-vat-*.glb` |
 | Thuyết minh | Giọng đọc có sẵn của trình duyệt (Web Speech) | - | - | - |
+| Biểu tượng + ảnh xem trước khi chia sẻ link (U2) | Cắt từ ảnh vệ tinh Sentinel-2 + ranh giới OpenStreetMap ở hai dòng trên (`tools/tai-nguyen/dung-bieu-tuong.mjs`, `dung-anh-xem-truoc.mjs`) | Như hai nguồn đó | Chứa dữ liệu Copernicus Sentinel đã chỉnh sửa (2025-2026); © những người đóng góp OpenStreetMap | `public/favicon.*`, `favicon-32.png`, `apple-touch-icon.png`, `icon-*.png`, `og-nui-cam-3d.*.jpg` |
+| Phông Be Vietnam Pro (Black, SemiBold) - CHỈ dùng lúc dựng ảnh xem trước, không nạp vào trang | The Be Vietnam Pro Project Authors (github.com/bettergui/BeVietnamPro, qua google/fonts) | SIL Open Font License 1.1 | không bắt buộc (giữ OFL kèm tệp) | `tools/tai-nguyen/nguon/phong/` (+ `OFL.txt`) |
 
 ## Thư viện mã nguồn
 
