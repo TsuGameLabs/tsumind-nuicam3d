@@ -4,15 +4,38 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <link rel="mask-icon" href="/favicon.svg" color="#0b3b2c" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#0f172a" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Núi Cấm 3D" />
-    <title>Tham quan 3D - xã Núi Cấm (bản thử)</title>
+    <title>Núi Cấm 3D</title>
+    <meta name="description" content="Núi Cấm 3D - Tham quan xã Núi Cấm, An Giang trong không gian 3D: đi bộ, lái xe, đi cáp treo, bay lượn, ghé địa danh và học luật giao thông. Bản thử kỹ thuật." />
+    <!-- U2: thẻ chia sẻ link (Zalo đọc HTML tĩnh, không chạy JS). Ảnh có mã băm trong tên - đổi ảnh = đổi tên (máy chủ mạng xã hội
+         lưu đệm lâu); dựng lại: tools/tai-nguyen/dung-anh-xem-truoc.mjs. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Núi Cấm 3D" />
+    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:title" content="Núi Cấm 3D - Vào tham quan" />
+    <meta property="og:description" content="Tham quan xã Núi Cấm, An Giang trong không gian 3D: đi bộ, lái xe, đi cáp treo, bay lượn, ghé địa danh và học luật giao thông. Bản thử kỹ thuật." />
+    <meta property="og:url" content="https://3d.xanuicam.vn/tham-quan" />
+    <meta property="og:image" content="https://3d.xanuicam.vn/og-nui-cam-3d.98585639.jpg" />
+    <meta property="og:image:secure_url" content="https://3d.xanuicam.vn/og-nui-cam-3d.98585639.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Núi Cấm 3D - ảnh vệ tinh xã Núi Cấm, An Giang" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Núi Cấm 3D - Vào tham quan" />
+    <meta name="twitter:description" content="Tham quan xã Núi Cấm, An Giang trong không gian 3D: đi bộ, lái xe, đi cáp treo, bay lượn, ghé địa danh và học luật giao thông. Bản thử kỹ thuật." />
+    <meta name="twitter:image" content="https://3d.xanuicam.vn/og-nui-cam-3d.98585639.jpg" />
+    <meta name="twitter:image:alt" content="Núi Cấm 3D - ảnh vệ tinh xã Núi Cấm, An Giang" />
     <link rel="stylesheet" href="/src/tham-quan.css" />
   </head>
   <body>
@@ -67,11 +90,15 @@
         <p id="loi-xin-di-chu"></p>
         <div class="hang-nut"><button type="button" id="xin-di-khong">Từ chối</button><button type="button" id="xin-di-co">Chấp nhận</button></div>
       </section>
+      <section id="loi-bay-xe" role="alertdialog" aria-labelledby="loi-bay-xe-chu" hidden>
+        <p id="loi-bay-xe-chu">Bạn đang đi xe. Chuyển sang Đi bộ rồi mới Bay tự do.</p>
+        <div class="hang-nut"><button type="button" id="bay-xe-dong">Để sau</button><button type="button" id="bay-xe-di-bo">Chuyển sang Đi bộ</button></div>
+      </section>
       <section id="nhac-vp" role="alert" hidden>
         <h2 id="nhac-vp-td"></h2>
         <p id="nhac-vp-chu"></p>
         <p id="nhac-vp-luat" class="tam" hidden></p>
-        <div class="hang-nut"><button type="button" id="nhac-vp-sai">Báo sai</button><button type="button" id="nhac-vp-dong">Đã hiểu</button></div>
+        <div class="hang-nut"><button type="button" id="nhac-vp-sai">Góp ý</button><button type="button" id="nhac-vp-dong">Đã hiểu</button></div>
       </section>
           </div>
           <div id="cot-phai">
@@ -92,13 +119,13 @@
       <p id="nhan-thu"><span>BẢN THỬ KỸ THUẬT</span><span id="nhan-ban"></span></p>
       <dialog id="hop-bao-sai" aria-labelledby="bs-td">
         <form id="bs-form" method="dialog">
-          <h2 id="bs-td">Báo cảnh báo sai</h2>
+          <h2 id="bs-td">Góp ý cảnh báo sai</h2>
           <p id="bs-vp" class="tam"></p>
           <fieldset id="bs-goi-y"><legend>Lý do thường gặp</legend></fieldset>
           <label for="bs-ly-do">Lý do (biên tập viên sẽ xem và sửa)</label>
           <textarea id="bs-ly-do" rows="3" maxlength="500" minlength="5" required placeholder="Ví dụ: tôi đang đi dưới lòng đường, không phải vỉa hè"></textarea>
           <p id="bs-bao" role="status"></p>
-          <p class="hang-nut"><button type="button" id="bs-huy">Hủy</button><button type="submit" class="nut-chinh" id="bs-gui">Gửi</button></p>
+          <p class="hang-nut hang-gui"><button type="button" class="nut-phu" id="bs-huy">Hủy</button><button type="submit" class="nut-chinh" id="bs-gui"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 3 10 14"/><path d="m21 3-7 18-4-7-7-4z"/></svg><span>Gửi</span></button></p>
         </form>
       </dialog>
       <dialog id="dd-chi-tiet" aria-labelledby="dd-ct-ten">
@@ -448,7 +475,7 @@
       </ul>
       <div id="tai">
         <div class="tai-khoi">
-          <p class="tai-ten">Núi Cấm 3D</p>
+          <p class="tai-ten">Núi Cấm <span class="tai-3d">3D</span></p>
           <p id="tai-chu" role="status">Đang tải...</p>
           <div id="tai-thanh" role="progressbar" aria-label="Tiến độ tải" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="tai-ruot"></span></div>
           <p class="tai-duoi"><span id="tai-pt">0%</span><span id="tai-mb" aria-hidden="true"></span></p>

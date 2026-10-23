@@ -244,8 +244,18 @@ export const dungDu = (): Du3d => {
   };
 };
 
-/** CHONG CHÓNG TRE trên đầu khi bay tự do: mũ nhỏ + trục + hai cánh quay. Gốc ở đỉnh đầu, trục Y = hướng đỉnh đầu. */
-export const dungChongChong = (): { nhom: THREE.Group; quay: (dt: number) => void } => {
+/**
+ * CHONG CHÓNG TRE trên đầu khi bay tự do: mũ nhỏ + trục + hai cánh quay. Gốc ở đỉnh đầu, trục Y = hướng đỉnh đầu.
+ * U5 (23/10/2026): CÁNH là mảnh rời được (`datCanh` dời cánh khỏi trục - hoạt cảnh lắp: mũ + trục ở tay trái, cánh ở tay phải);
+ * `quay(dt, toc)` theo tốc độ (rad/giây) - đĩa mờ chỉ hiện khi quay nhanh.
+ */
+export interface ChongChong {
+  nhom: THREE.Group;
+  quay: (dt: number, toc?: number) => void;
+  /** Vị trí cánh trong hệ của `nhom` (null = lắp đúng trên trục) + góc xoay quanh trục. */
+  datCanh: (viTri: THREE.Vector3 | null, goc?: number) => void;
+}
+export const dungChongChong = (): ChongChong => {
   // Đợt 5 P3: chong chóng tre TO hơn (sải 0,7 m), đế + trục chắc, và ĐĨA MỜ khi quay nhanh (mắt người thấy cánh nhòe thành đĩa) -
   // nhìn rõ là chong chóng đang kéo người lên.
   const nhom = new THREE.Group();
@@ -265,5 +275,10 @@ export const dungChongChong = (): { nhom: THREE.Group; quay: (dt: number) => voi
   dia.position.y = 0.22;
   nhom.add(mu, truc, canhQ, dia);
   nhom.visible = false;
-  return { nhom, quay: (dt) => { canhQ.rotation.y += dt * 34; } };
+  const TREN_TRUC = canhQ.position.clone();
+  return {
+    nhom,
+    quay: (dt, toc = 34) => { canhQ.rotation.y += dt * toc; dia.visible = toc > 20; dia.position.copy(canhQ.position); },
+    datCanh: (viTri, goc) => { canhQ.position.copy(viTri ?? TREN_TRUC); if (goc !== undefined) canhQ.rotation.y = goc; },
+  };
 };

@@ -100,15 +100,15 @@ describe('Báo sai (Y15)', () => {
     expect(readFileSync('functions/api/[[path]].js', 'utf8')).toContain("'bao-sai'");
     expect(readFileSync('workers/api/src/index.ts', 'utf8')).toContain('xuLyBaoSai(req, db, env)');
   });
-  it('migration 0009 + studio (tuyến GET / PUT, trang "Báo sai") + hộp lý do trong trò chơi', () => {
+  it('migration 0009 + studio (tuyến GET / PUT, trang "Góp ý cảnh báo" - U1 đổi chữ từ "Báo sai") + hộp lý do trong trò chơi', () => {
     expect(readFileSync('workers/api/migrations/0009_bao_sai.sql', 'utf8')).toContain('CREATE TABLE bao_sai');
     const st = readFileSync('workers/api/src/studio.ts', 'utf8');
     expect(st).toContain("if (p[0] === 'bao-sai')");
     expect(st).toContain('UPDATE bao_sai SET trang_thai');
-    expect(readFileSync('src/studio/quan-tri.ts', 'utf8')).toContain("{ ma: 'bao-sai', nhan: 'Báo sai', ve: veBaoSai");
+    expect(readFileSync('src/studio/quan-tri.ts', 'utf8')).toContain("{ ma: 'bao-sai', nhan: 'Góp ý cảnh báo', ve: veBaoSai");
     const h = readFileSync('tham-quan.html', 'utf8');
     expect(h).toContain('<dialog id="hop-bao-sai"');
-    expect(h).toContain('id="nhac-vp-sai">Báo sai</button>');
+    expect(h).toContain('id="nhac-vp-sai">Góp ý</button>');
     expect(readFileSync('src/main.ts', 'utf8')).toContain("fetch('/api/bao-sai'");
   });
 });

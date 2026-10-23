@@ -53,7 +53,9 @@ describe('xe tự động né vật cản (Y1, Y6 - R1)', () => {
   it('xe-co.ts không còn bỏ qua va chạm, dùng buocNe', () => {
     const x = readFileSync('src/the-gioi/xe-co.ts', 'utf8');
     expect(x).not.toContain('boQuaKhiLuot');
-    expect(x).toContain('buocNe(x.ne,');
+    // U4 (23/10/2026): một bước của xe NPC dời sang lõi `lai-npc.ts` (`buocXeNpc` gọi `buocNe` + vùng trễ + IDM).
+    expect(x).toContain('buocXeNpc(x.npc, dvTam, dt)');
+    expect(readFileSync('src/loi/lai-npc.ts', 'utf8')).toContain('buocNe(x.ne, DAU_VAO_NE, dt)');
   });
 });
 

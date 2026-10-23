@@ -117,6 +117,9 @@ import { KHOA_DA_GHE, KHOA_YEU_THICH, danhHieu, docTap, doiYeuThich, ghiGhe, loc
 import { apDungNgonNgu, boThamSoNgonNgu, docNgonNgu, luuNgonNgu, napTuDien, t, type NgonNgu } from './loi/ngon-ngu';
 import { maBanBaoLoi } from './loi/so-phien-ban';
 import { CHU_LOI, chuoiKhoaLoi, nenThuAnToan, taoBaoLoi, taoBoChanBaoLoi, type GiaiDoan } from './loi/bao-loi';
+import { ganThuyVanTai } from './giao-dien/thuy-van-tai';
+import { buocThan } from './loi/huong-than';
+import { amGiua, khungLap, thanRaTheGioi } from './loi/lap-chong-chong';
 
 const hoi = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s) as T;
 declare const __KICH_THUOC__: Record<string, number>;
@@ -128,13 +131,14 @@ const layJson = <T,>(duong: string, macDinh: T): Promise<T> =>
 
 const KHOA_LUU = 'ban-do-3d.do-hoa';
 /** Tên GPU (đợt 9 Q4) qua một ngữ cảnh WebGL TẠM - trả lại ngay (`WEBGL_lose_context`). `null` khi trình duyệt giấu / không có. */
-const docTenGpu = (): string | null => {
+const docTenGpu = (giu?: WebGLRenderingContext | WebGL2RenderingContext): string | null => {
   try {
-    const gl = document.createElement('canvas').getContext('webgl');
+    const gl = giu ?? document.createElement('canvas').getContext('webgl');
     if (!gl) return null;
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     const ten = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '');
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    // Ngữ cảnh của bộ dựng hình (`giu`) thì giữ nguyên - chỉ trả ngữ cảnh tạm.
+    if (!giu) gl.getExtension('WEBGL_lose_context')?.loseContext();
     return ten || null;
   } catch { return null; }
 };
@@ -159,6 +163,9 @@ const anToan = new URLSearchParams(window.location.search).get('an-toan') === '1
 // xe tự động, không phòng nhiều người, ban ngày cố định, không lưu / đọc vị trí, không màn hướng dẫn / tạo nhân vật; vào điểm người dùng thả.
 const nhungChoi = laCheDoNhung(window.location.pathname, window.location.search);
 if (nhungChoi) document.documentElement.dataset.cheDo = 'nhung-choi';
+// Kế hoạch U1 (23/10/2026): thủy vân màn tải LUÔN HIỆN + xin mã truy vết sớm (lớp B1 sau khi vào cảnh dùng lại mã này).
+const tvTai = ganThuyVanTai(hoi('#tai'), { trang: nhungChoi ? 'nhung' : 'tro-choi', phienBan: __PHIEN_BAN__ });
+const xongTai = (): void => { manTai.xong(); tvTai.go(); };
 const KHOA_DA_THU_AN_TOAN = 'ban-do-3d.da-thu-an-toan';
 let giaiDoan: GiaiDoan = 'tai-du-lieu';
 let coGoiTheGioi = false;
@@ -225,7 +232,7 @@ const khoiDong = async (): Promise<void> => {
 
   // ---- PHƯƠNG ÁN DỰ PHÒNG (mục 10.3): máy không có WebGL 2 thì KHÔNG để trang trắng - hiện bản đồ 2D + danh sách địa danh.
   const moDuPhong = (): void => {
-    manTai.xong();
+    xongTai();
     hoi('#du-phong').hidden = false;
     taoBanDoNho(hoi<HTMLCanvasElement>('#du-phong-ban-do'), d, ranh, dlNuoc.ho, poi).ve(1e9, 1e9, 0);
     const dsDp = hoi('#du-phong-ds');
@@ -270,6 +277,7 @@ const khoiDong = async (): Promise<void> => {
   const ve0 = taoVe();
   if (!ve0) { moDuPhong(); return; }
   const ve = ve0;
+  tvTai.datGpu(tenGpu ?? docTenGpu(ve.getContext()));
   // Mất ngữ cảnh đồ họa (GPU reset, máy hết bộ nhớ, tab nền lâu trên iOS): three.js tự giữ + khôi phục; báo người chơi + máy chủ.
   // O2: trả ngữ cảnh thì về Thấp (thường là hết bộ nhớ GPU) - chọn tay cũng hạ trong phiên (không ghi đè lựa chọn đã lưu); mất nhiều lần
   // hoặc chờ lâu thì mời tải lại.
@@ -450,7 +458,10 @@ const khoiDong = async (): Promise<void> => {
   // Dù / dù lượn + chong chóng tre trên đầu khi bay tự do (đợt 4 Phase A4) - đợt 9 Q11: NẠP TRỄ (chỉ hiện khi bay; gói khởi động sát
   // trần 300 kB). Chưa nạp xong thì chưa vẽ - người chơi không bay ngay giây đầu.
   let du3d: Du3d | null = null;
-  let chongChong: { nhom: THREE.Group; quay: (dt: number) => void } | null = null;
+  let chongChong: import('./the-gioi/du').ChongChong | null = null;
+  // U5: hoạt cảnh lắp chong chóng đang chạy (giây thật + hướng camera lúc bấm) và khung hiện tại - xem `batDauLap`.
+  let lap: { t: number; giam: boolean; xoay0: number; gocTruoc: GocNhin } | null = null;
+  let kLap: import('./loi/lap-chong-chong').KhungLap | null = null;
   void import('./the-gioi/du').then((m) => {
     du3d = m.dungDu(); canh.add(du3d.nhom, du3d.day);
     chongChong = m.dungChongChong(); canh.add(chongChong.nhom);
@@ -1037,6 +1048,7 @@ const khoiDong = async (): Promise<void> => {
    * 13/10/2026 mỗi nơi tự gọi `vl.dichChuyen` nên ở chế độ bay mũi tên bản đồ nhỏ nhảy tới nơi mà cảnh 3D đứng nguyên.
    */
   const denNoi = (x0: number, z0: number) => {
+    huyLap();
     // Đợt 8 P2 (Y18): ngoài xã thì kẹp về ranh giới gần nhất (ra ngoài chỉ bằng tự đi); trúng nhà thì dò ra chỗ trống gần nhất.
     const [x, z] = choTha(ranh, x0, z0, (a, b) => vl.matDuoi(a, b, caoTai(d, a, b) + 80), (a, b) => caoTai(d, a, b));
     const y = sanTai(x, z);
@@ -1480,6 +1492,7 @@ const khoiDong = async (): Promise<void> => {
   };
   const moHopNvNgay = () => { nvSapMo = false; moHop(hopNv); vung.classList.add('tao-nv'); chonThe(theDang); };
   const moTaoNv = () => {
+    huyLap();
     if (hopNv.open || nvSapMo) return;
     lichSu = new LichSuNv(cauHinhNv);
     baoNv.textContent = '';
@@ -1530,6 +1543,7 @@ const khoiDong = async (): Promise<void> => {
   const khongLenXe = () => cheDoDC === 'bay' || du !== null;
   // Chọn xe khi đang ĐI BỘ trên cạn: xe chạy tới từ phía sau rồi người đi tới cửa lên xe (đợt 4 Phase A5). Đang lái thì đổi ngay.
   const chonXe = (ma: PhuongTien) => {
+    huyLap();
     if (ma === 'di-bo') { phuongTien = 'di-bo'; goiXe = null; return; }
     if (phuongTien === 'di-bo' && !tour && !vl.dangBoi() && oHoatCanhXe.checked) { const q = vl.viTri(); goiXe = batDauGoi(ma, q.x, q.z, nv.rotation.y); return; }
     phuongTien = ma;
@@ -1563,7 +1577,7 @@ const khoiDong = async (): Promise<void> => {
     anVp = window.setTimeout(() => { theVp.hidden = true; }, 9000);
   };
   hoi('#nhac-vp-dong').addEventListener('click', () => { theVp.hidden = true; });
-  // Đợt 8 P2 (Y15): "Báo sai" -> hộp nhập lý do -> máy chủ (`/api/bao-sai`, D1) -> biên tập viên xử lý ở studio mục "Báo sai".
+  // Đợt 8 P2 (Y15): "Góp ý" (U1: đổi chữ từ "Báo sai"; tuyến / bảng / id giữ tên cũ) -> hộp nhập lý do -> máy chủ (`/api/bao-sai`, D1) -> biên tập viên xử lý ở studio mục "Góp ý cảnh báo".
   // Chụp vị trí / tốc độ LÚC bị nhắc (người chơi có thể đã đi tiếp khi gõ lý do).
   const hopBs = hoi<HTMLDialogElement>('#hop-bao-sai');
   const oLyDo = hoi<HTMLTextAreaElement>('#bs-ly-do');
@@ -1610,7 +1624,7 @@ const khoiDong = async (): Promise<void> => {
     } catch { baoBs.textContent = t('Chưa gửi được (mất mạng?) - thử lại sau.'); nut.disabled = false; return; }
     hopBs.close();
     bsDang = null;
-    bao(t('Cảm ơn bạn - biên tập viên sẽ xem và điều chỉnh.'));
+    bao(t('Cảm ơn góp ý của bạn - biên tập viên sẽ xem và điều chỉnh.'));
   });
   (window as any).__viPham = { hien: hienViPham, sanSang: () => Boolean(boViPham) };
   // ---- NPC + trắc nghiệm (đợt 4 Phase D6): gói nội dung ĐÃ XUẤT BẢN (chưa có thì không có NPC nào). Nạp sau khởi động, không chặn.
@@ -1688,18 +1702,69 @@ const khoiDong = async (): Promise<void> => {
   const menuCamera = taoMenu<GocNhin>(nutCamera, THU_TU_GOC.map((ma) => ({ ma, nhan: t(NHAN_CAMERA[ma]) })), () => gocNhin, (ma) => { if (ma !== gocNhin) batChuyenCanh(dk.khoangCach, 0.3); gocNhin = ma; }, t('Chọn góc nhìn'));
   const doiCamera = () => { batChuyenCanh(dk.khoangCach, 0.3); gocNhin = gocNhin === 'thu-ba' ? 'thu-nhat' : 'thu-ba'; menuCamera.dongBo(); };
   // Bắt đầu bay: xuống xe, đầu người bay ở ngay trên đầu nhân vật đang đứng.
+  // U3 (23/10/2026): đang TRÊN XE (lái hoặc đi nhờ) thì KHÔNG tự xuống xe và bay - nhắc chuyển sang Đi bộ (nút, menu, phím B).
+  const loiBayXe = hoi('#loi-bay-xe');
+  let henBayXe = 0;
+  const dongBayXe = () => { loiBayXe.hidden = true; clearTimeout(henBayXe); };
+  hoi('#bay-xe-dong').addEventListener('click', dongBayXe);
+  hoi('#bay-xe-di-bo').addEventListener('click', () => { dongBayXe(); xuongXe(); menuCheDo.dongBo(); bao(t('Đã chuyển sang Đi bộ - bấm Bay tự do (phím B) để bay.')); });
   const batBay = () => {
     if (du) { bao(t('Đang thả dù - chờ chạm đất rồi mới bay lại được.')); return; }
     if (cheDoDC === 'bay') return;
+    if (phuongTien !== 'di-bo' || diCung) {
+      loiBayXe.hidden = false;
+      clearTimeout(henBayXe); henBayXe = window.setTimeout(dongBayXe, 8000);
+      return;
+    }
+    dongBayXe();
+    // U5 (23/10/2026): HOẠT CẢNH LẮP CHONG CHÓNG (~4 giây, `loi/lap-chong-chong.ts`) trước khi bay. Bấm lại B / phím đi / Esc / cần điều
+    // khiển = lắp xong ngay. Chong chóng chưa nạp (nạp trễ) hoặc đang tham quan tự động thì bay ngay như cũ.
+    if (lap) { xongLap(); return; }
     xuongXe();
+    if (chongChong && !tour) { batDauLap(); return; }
+    batBayNgay(0);
+  };
+  /** Vào chế độ bay (sau hoạt cảnh). `nang` = độ cao hoạt cảnh đã nâng người lên (m). */
+  const batBayNgay = (nang: number) => {
     const q = vl.viTri();
     // Bắt đầu ở đúng chỗ đang đứng (mắt), chong chóng kéo lên 1 m trong ~1 giây (xem phần kẹp độ cao trong `vong`).
-    viTriBay.set(q.x, vl.chan() + cauHinhNv.cao * 0.93, q.z);
+    viTriBay.set(q.x, vl.chan() + cauHinhNv.cao * 0.93 + nang, q.z);
     nghiengBay[0] = 0; nghiengBay[1] = 0;
     cheDoDC = 'bay';
-    // Camera hơi cao sau lưng: thấy lưng + đầu người bay (đợt 4 Phase A4), vẫn kéo xoay 360 độ được.
+    // Camera hơi cao sau lưng: thấy lưng + đầu người bay (đợt 4 Phase A4), vẫn kéo xoay 360 độ được. Chỉ nâng góc DỌC - hướng NGANG
+    // `dk.xoay` giữ nguyên (U3: giữ hướng camera đang nhìn, thân tự xoay về).
     dk.ngang90 = Math.max(dk.ngang90, 0.45);
   };
+  // ---- U5: trạng thái hoạt cảnh lắp. Đang thứ nhất -> tạm thứ ba để camera bay vòng, xong trả về thứ nhất. Người chơi khác (phòng)
+  // thấy nhân vật đứng rồi bay - không đồng bộ từng khung hoạt cảnh.
+  const batDauLap = () => {
+    lap = { t: 0, giam: giamCdCam, xoay0: dk.xoay, gocTruoc: gocNhin };
+    kLap = khungLap(0, { cao: cauHinhNv.cao, giam: lap.giam });
+    if (gocNhin === 'thu-nhat') { batChuyenCanh(Math.max(4, dk.khoangCach), 0); gocNhin = 'thu-ba'; menuCamera.dongBo(); }
+  };
+  /** Kết thúc hoạt cảnh (hết giờ hoặc bỏ qua): bay ngay từ trạng thái cuối, camera về ĐÚNG hướng lúc bấm. */
+  const xongLap = () => {
+    if (!lap) return;
+    const l = lap;
+    const nang = kLap?.nang ?? 0;
+    lap = null; kLap = null;
+    dk.xoay = l.xoay0;
+    chongChong?.datCanh(null);
+    if (l.gocTruoc === 'thu-nhat') { batChuyenCanh(Math.max(4, dk.khoangCach), 0); gocNhin = 'thu-nhat'; menuCamera.dongBo(); }
+    batBayNgay(nang);
+    menuCheDo.dongBo();
+  };
+  /** Hủy SẠCH (lên xe / gọi xe / động tác / dịch chuyển / tạo nhân vật trong lúc lắp): không bay, cất chong chóng, trả góc nhìn. */
+  // Khai báo HÀM (được nâng): `denNoi` / `chonXe` ở phía trên gọi tới.
+  function huyLap(): void {
+    if (!lap) return;
+    const l = lap;
+    lap = null; kLap = null;
+    dk.xoay = l.xoay0;
+    chongChong?.datCanh(null);
+    if (l.gocTruoc === 'thu-nhat') { gocNhin = 'thu-nhat'; menuCamera.dongBo(); }
+  }
+  (window as any).__lap = () => (lap && kLap ? { t: lap.t, tl: kLap.t, giam: lap.giam, muGan: kLap.muGan, canhLap: kLap.canhLap, camLech: kLap.camLech, goc: gocNhin } : null);
   /** Thôi bay. `thaDu` = bung dù hạ xuống từ chỗ đang bay; không thì đặt thẳng xuống mặt dưới chân. */
   const roiBay = (thaDu = true) => {
     if (cheDoDC !== 'bay') return;
@@ -1730,6 +1795,7 @@ const khoiDong = async (): Promise<void> => {
     dongTac = 'khong';
   };
   const chonDongTac = (ma: MaDongTac | 'khong') => {
+    huyLap();
     if (ma === dongTac) return;
     const dangNam = dongTac !== 'khong' && Boolean(CLIP_VAO[tuTheCua(dongTac)]) && kVao > 0;
     thoiDongTacNay();
@@ -2176,6 +2242,7 @@ const khoiDong = async (): Promise<void> => {
   // bấm (gói lặp của bộ gõ không gọi lại) - đợt 4, Phase A1.
   khiBamPhimTat = (ma, e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+    if (ma === 'Escape' && lap) { xongLap(); return; }
     if (ma === 'Escape' && vung.classList.contains('an-gd')) { anGiaoDien(false); return; }
     if (coHopMo() || coMenuMo()) return;
     if (ma === 'KeyX') doiXe();
@@ -2198,6 +2265,10 @@ const khoiDong = async (): Promise<void> => {
   let truoc = -1;
   const [vBay, vPhai, vLenCam, LEN_TROI, mtBay] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0), new THREE.Matrix4()];
   const [vTam, vGoc, vPhaiVai, vDinhDau] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const vCamThu = new THREE.Vector3();
+  const tayLap: import('./the-gioi/mo-hinh').TayDung = { trai: new THREE.Vector3(), phai: new THREE.Vector3(), bamTrai: 0, bamPhai: 0 };
+  const [vMuLap, vCanhLap] = [new THREE.Vector3(), new THREE.Vector3()];
+  let lxThan = { x: 0, v: 0 };
   const [vDoNpc, vHuongNpc] = [new THREE.Vector3(), new THREE.Vector3()];
   const vGhiCam = new THREE.Vector3();
   const nhatKyTuThe: Array<NonNullable<ReturnType<NhanVatThat['tuThe']>>> = [];
@@ -2237,6 +2308,18 @@ const khoiDong = async (): Promise<void> => {
     if (dk.tuChay && !tayCam.coDung) { vao.ngang = 0; vao.doc = 1; vao.chay = true; }
     dk.xoay -= tayCam.xoayNgang * dt * 2.2;
     dk.ngang90 = Math.min(1.35, Math.max(-1, dk.ngang90 + tayCam.xoayDoc * dt * 1.4));
+    // U5: hoạt cảnh lắp chong chóng - phím đi / cần điều khiển / nhảy = bỏ qua; camera bay một vòng theo dòng thời gian.
+    if (lap) {
+      const truoc = lap.t;
+      lap.t += dt;
+      if (Math.hypot(vao.doc, vao.ngang) > 0.2 || vao.nhay) xongLap();
+      else {
+        for (const a of amGiua(truoc, lap.t, lap.giam)) amThanh2.amLap(a);
+        kLap = khungLap(lap.t, { cao: cauHinhNv.cao, giam: lap.giam });
+        dk.xoay = lap.xoay0 + kLap.camLech; dk.ngang90 = kLap.camNgang; dk.lucKeo = performance.now();
+        if (kLap.xong) xongLap();
+      }
+    }
     // `bay` = đang bay tự do; `goc` = góc nhìn đang dùng (tham quan tự động luôn thứ ba). `dangDu` = đang thả dù.
     const bay = !tour && cheDoDC === 'bay';
     const goc: GocNhin = tour ? 'thu-ba' : gocNhin;
@@ -2569,7 +2652,13 @@ const khoiDong = async (): Promise<void> => {
     du3d?.nhom.position.copy(nv.position);
     const dangDi = dangLai ? Math.abs(trangThaiXe.toc) > 0.3 : Math.hypot(huong.x, huong.z) > 0.05;
     // Mở màn tạo nhân vật thì quay mặt về phía camera để người dùng thấy mặt trước.
-    const huongNv = xemNv ? huongLucMo : diCung && chuXe ? chuXe.h : lenXe ? lenXe.huong : dangLai ? trangThaiXe.huong : du ? dk.xoay : dangDi ? Math.atan2(-huong.x, -huong.z) : nv.rotation.y;
+    // U3 (23/10/2026): MỘT nguồn sự thật cho hướng thân (`loi/huong-than.ts`). Bay / Thứ nhất đi bộ: thân xoay MƯỢT theo hướng camera
+    // (trước đây chỉ HÌNH quay theo camera, `nv.rotation.y` giữ hướng cũ -> về Thứ ba hình bật lại hướng cũ); hình người đọc `nv.rotation.y`.
+    const thanTheoCam = goc === 'thu-nhat' && ptDung === 'di-bo' && !vl.dangBoi() && !truon && !du && !dongTacDang;
+    const epHuong = xemNv ? huongLucMo : diCung && chuXe ? chuXe.h : lenXe ? lenXe.huong : dangLai ? trangThaiXe.huong : du ? dk.xoay : null;
+    lxThan = epHuong !== null ? { x: epHuong, v: 0 }
+      : buocThan({ x: nv.rotation.y, v: lxThan.v }, { bay: bay || Boolean(lap), thuNhat: thanTheoCam, dangDi, huongDi: Math.atan2(-huong.x, -huong.z), xoay: lap ? lap.xoay0 : dk.xoay, than: nv.rotation.y }, dt);
+    const huongNv = lxThan.x;
     const nghieng = dangLai ? nghiengXe(trangThaiXe, thamSoXe(ptDung as LoaiXe)) : 0;
     nv.rotation.order = 'YXZ';
     nv.rotation.y = huongNv;
@@ -2819,7 +2908,7 @@ const khoiDong = async (): Promise<void> => {
         nghiengBay[0] += (-0.2 * tien * (vao.chay ? 1.5 : 1) - nghiengBay[0]) * Math.min(1, dt * 3);
         nghiengBay[1] += (-0.14 * ngang - nghiengBay[1]) * Math.min(1, dt * 3);
         nvThat.nhom.rotation.order = 'YXZ';
-        nvThat.nhom.rotation.set(nghiengBay[0], dk.xoay, nghiengBay[1]);
+        nvThat.nhom.rotation.set(nghiengBay[0], nv.rotation.y, nghiengBay[1]);
         nvThat.nhom.position.set(viTriBay.x, viTriBay.y - cauHinhNv.cao * 0.93 + Math.sin(((window as any).__tg ?? 0) * 2.4) * 0.04, viTriBay.z);
         tt = 'dung';
         ngoi = null;
@@ -2828,10 +2917,21 @@ const khoiDong = async (): Promise<void> => {
         // Thứ nhất + đi bộ: thân quay theo hướng NHÌN (hai tay luôn ở trước mặt), và dùng dáng chạy bộ - khuỷu gập nên bàn tay
         // vung vào tầm nhìn; dáng đi thường thì tay xuôi dưới mép màn hình, không thấy gì.
         const thuNhatDiBo = goc === 'thu-nhat' && ptDung === 'di-bo' && !vl.dangBoi() && !truon && !du && !dongTacDang;
-        nvThat.nhom.rotation.set(nv.rotation.x, thuNhatDiBo ? dk.xoay : nv.rotation.y, nghieng);
+        nvThat.nhom.rotation.set(nv.rotation.x, nv.rotation.y, nghieng);
         if (thuNhatDiBo && (tt === 'di' || tt === 'chay')) tt = 'chay-bo';
       }
-      nvThat.capNhat(dt, tt, ngoi, bay ? 1 : 0, phaClip);
+      // U5: lắp chong chóng - đứng, hai tay theo đích IK (hệ thân -> thế giới), cuối hoạt cảnh nhấc người lên 1 m.
+      let tayDung: import('./the-gioi/mo-hinh').TayDung | null = null;
+      if (lap && kLap && !bay) {
+        tt = 'dung';
+        nvThat.nhom.position.y += kLap.nang;
+        const g = nvThat.nhom.position;
+        thanRaTheGioi(kLap.tayTrai, g.x, g.y, g.z, nv.rotation.y, tayLap.trai);
+        thanRaTheGioi(kLap.tayPhai, g.x, g.y, g.z, nv.rotation.y, tayLap.phai);
+        tayLap.bamTrai = kLap.bamTrai; tayLap.bamPhai = kLap.bamPhai;
+        tayDung = tayLap;
+      }
+      nvThat.capNhat(dt, tt, ngoi, bay ? 1 : 0, phaClip, tayDung);
       ngoiCuoi = ngoi;
       if ((window as any).__ghiTuThe && nhatKyTuThe.length < 4000) { const tt = nvThat.tuThe(); if (tt) nhatKyTuThe.push(tt); }
     }
@@ -2848,14 +2948,24 @@ const khoiDong = async (): Promise<void> => {
       if (du3d) du3d.nhom.rotation.y = nvThat ? nvThat.nhom.rotation.y : nv.rotation.y;
       du3d?.dat(hienDu, du?.loai ?? loaiDu, du?.t ?? (xemDu ? 5 : 0), du ? vao.ngang : 0, Boolean(du) && vao.nhay, treo, (window as any).__tg ?? 0, nghiengPhanLuc);
       // Chong chóng: ở đỉnh đầu, trục theo hướng đỉnh đầu (khi bay nằm ngang là hướng bay).
-      const hienCc = bay && Boolean(nvThat) && !(goc === 'thu-nhat' && heSoLui < 0.35);
+      const dangLap = Boolean(lap && kLap && !bay);
+      const hienCc = ((bay && !(goc === 'thu-nhat' && heSoLui < 0.35)) || (dangLap && Boolean(kLap?.hienMu))) && Boolean(nvThat);
       if (chongChong) chongChong.nhom.visible = hienCc;
       if (hienCc && nvThat && chongChong) {
         const dau = nvThat.soDo().dau;
-        if (dau) {
+        if (dangLap && kLap && !kLap.muGan) {
+          // U5: mũ + trục trong tay (hệ thân -> thế giới), cánh rời ở tay phải tới lúc "cạch" (hệ của nhóm: +X phải, -Z trước).
+          const g = nvThat.nhom.position;
+          chongChong.nhom.rotation.set(0, nv.rotation.y, 0);
+          thanRaTheGioi(kLap.mu, g.x, g.y, g.z, nv.rotation.y, vMuLap);
+          chongChong.nhom.position.copy(vMuLap);
+          const [mx, my, mz] = kLap.mu; const [cx, cy, cz] = kLap.canh;
+          chongChong.datCanh(kLap.canhLap ? null : vCanhLap.set(cx - mx, cy - my, -(cz - mz)), kLap.gocCanh);
+          chongChong.quay(dt, kLap.tocQuay);
+        } else if (dau) {
           chongChong.nhom.quaternion.copy(nvThat.nhom.quaternion);
           chongChong.nhom.position.copy(dau).addScaledVector(vDinhDau.set(0, 1, 0).applyQuaternion(nvThat.nhom.quaternion), 0.13);
-          chongChong.quay(dt);
+          chongChong.quay(dt, dangLap && kLap ? kLap.tocQuay : 34);
         }
       }
     }
@@ -3387,6 +3497,12 @@ const khoiDong = async (): Promise<void> => {
     return { y: bongToi.s.position.y, chan: nv.position.y, mo: bongToi.s.material.opacity, man: [(v.x + 1) / 2, (1 - v.y) / 2] };
   };
   (window as any).__tuThe = (xoa = false) => { if (xoa) nhatKyTuThe.length = 0; return nhatKyTuThe; };
+  // U3 (23/10/2026): hướng camera THẬT (từ ma trận camera), hướng `dk.xoay`, hướng thân `nv.rotation.y`, hướng HÌNH người - đo lỗi
+  // "đổi góc nhìn bật hướng về sau lưng".
+  (window as any).__camera = () => {
+    may.getWorldDirection(vCamThu);
+    return { x: nv.position.x, z: nv.position.z, nhin: Math.atan2(-vCamThu.x, -vCamThu.z), xoay: dk.xoay, than: nv.rotation.y, hinh: nvThat?.nhom.rotation.y ?? null, goc: gocNhin, cheDo: cheDoDC, pt: phuongTien, chuyen: Boolean(chuyen) };
+  };
   // Ảnh chụp tư thế: camera đứng ở góc `lech` so với sau lưng nhân vật, sát lại.
   (window as any).__camThu = (lech: number) => { dk.xoay = nv.rotation.y + lech; dk.khoangCach = 3.6; dk.ngang90 = 0.15; dk.lucKeo = performance.now() + 1e9; };
   // Phép thử Phase 6: bước vào giữa sân trước của trụ sở.
@@ -3419,6 +3535,8 @@ const khoiDong = async (): Promise<void> => {
   });
   (window as any).__banDoLon = () => ({ k: banDoLon.doPhong() });
   (window as any).__dk = dk;
+  // U4 (23/10/2026): đo độ mượt xe NPC theo TỪNG khung (bài thử ghi bằng requestAnimationFrame).
+  (window as any).__xeCo = () => xeCo.soDo().gan;
   (window as any).__duongGan = (x: number, z: number) => matDuong.gan(x, z);
   // Bot dò lỗi vật lý (đợt 9 Q3, tools/thu/rong-bien.mjs): điểm mẫu dọc đường thật, dịch tới + quay theo tuyến, trạng thái chân.
   (window as any).__q3 = {
@@ -3473,11 +3591,11 @@ const khoiDong = async (): Promise<void> => {
   // Chế độ an toàn / lớp studio hỏng: nói cho người chơi biết vì sao thiếu đồ vật (đã báo đội phát triển).
   if (anToan) window.setTimeout(() => bao(t('Chế độ an toàn: tạm ẩn các thay đổi mới của bản đồ do gặp lỗi. Đội phát triển đã được báo.')), 1500);
   else if (lopHong.length) window.setTimeout(() => bao(t('Một vài lớp bản đồ chưa hiển thị được và đã được báo cho đội phát triển.')), 1500);
-  manTai.xong();
+  xongTai();
   giaiDoan = 'chay';
   // ---- THỦY VÂN + MÃ TRUY VẾT (kế hoạch B1): nạp trễ sau khi vào cảnh; cấu hình ở studio thẻ Bảo mật.
   window.setTimeout(() => {
-    void import('./giao-dien/thuy-van').then((m) => m.ganThuyVan({ trang: nhungChoi ? 'nhung' : 'tro-choi', phienBan: __PHIEN_BAN__, nguon: m.nguonCongKhai(nhungChoi ? 'nhung' : 'tro-choi') }))
+    void import('./giao-dien/thuy-van').then((m) => m.ganThuyVan({ trang: nhungChoi ? 'nhung' : 'tro-choi', phienBan: __PHIEN_BAN__, nguon: m.nguonCongKhai(nhungChoi ? 'nhung' : 'tro-choi'), maSan: tvTai.ma }))
       .then((l) => { thuyVan = l; }).catch(() => undefined);
   }, 1200);
   try { sessionStorage.removeItem(KHOA_DA_THU_AN_TOAN); } catch { /* riêng tư */ }

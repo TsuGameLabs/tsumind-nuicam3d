@@ -13,8 +13,31 @@ import { vatChan, type VatCan, type XeDangChay } from './giao-thong';
 
 // ---------------------------------------------------------------- 1. xe tự động
 export type PhaNe = 'chay' | 'cho' | 'lui' | 'lach' | 've';
-export interface TrangThaiNe { pha: PhaNe; t: number; /** Độ lệch ngang THÊM vào làn (m, dương = sang phải theo chiều chạy). */ lech: number; lechDich: number; daCoi: boolean }
-export const taoTrangThaiNe = (): TrangThaiNe => ({ pha: 'chay', t: 0, lech: 0, lechDich: 0, daCoi: false });
+export interface TrangThaiNe {
+  pha: PhaNe; t: number; /** Độ lệch ngang THÊM vào làn (m, dương = sang phải theo chiều chạy). */ lech: number; lechDich: number; daCoi: boolean;
+  /** U4: vận tốc dạt ngang (m/giây) của lò xo lệch ngang; giây vùng phanh NỚI đã trống liên tục (vùng trễ thôi chặn). */
+  vLech: number; tha: number;
+}
+export const taoTrangThaiNe = (): TrangThaiNe => ({ pha: 'chay', t: 0, lech: 0, lechDich: 0, daCoi: false, vLech: 0, tha: 0 });
+/** U4: thôi chặn chỉ khi vùng phanh nới thêm 1,5 m trống liên tục `GIAY_THA` - người đứng sát mép vùng phanh không làm xe dừng / chạy từng khung. */
+export const GIAY_THA = 0.4;
+
+/**
+ * U4: lệch ngang bằng LÒ XO BẬC HAI tới hạn (êm đầu / cuối) có trần vận tốc - thay bước tuyến tính `TOC_NGANG`. Tới nơi (sai < 1 cm, gần
+ * đứng yên) thì đặt đúng đích.
+ */
+export const OMEGA_NGANG = 2.4;
+export const buocLechNgang = (s: { lech: number; vLech: number }, dich: number, tran: number, dt: number): void => {
+  if (dt <= 0) return;
+  const lech = s.lech - dich;
+  const tam = (s.vLech + OMEGA_NGANG * lech) * dt;
+  const e = Math.exp(-OMEGA_NGANG * dt);
+  let v = (s.vLech - OMEGA_NGANG * tam) * e;
+  let x = dich + (lech + tam) * e;
+  if (Math.abs(v) > tran) { v = Math.sign(v) * tran; x = s.lech + v * dt; if (Math.sign(dich - s.lech) !== Math.sign(dich - x)) x = dich; }
+  if (Math.abs(x - dich) < 0.01 && Math.abs(v) < 0.05) { x = dich; v = 0; }
+  s.lech = x; s.vLech = v;
+};
 
 /** Giây chờ trước khi bấm còi / trước khi lùi - người đi bộ tự động thì chờ lâu hơn (họ sẽ tự bước đi). */
 export const GIAY_COI = 1.5;
@@ -28,6 +51,8 @@ export const GIAY_LACH_TOI_DA = 14;
 export interface DauVaoNe {
   /** Vật cản trong vùng phanh ở VỊ TRÍ HIỆN TẠI (đã cộng `lech`). */
   chan: VatCan | null;
+  /** U4: vật cản trong vùng phanh NỚI thêm 1,5 m (vùng trễ). Thiếu = dùng `chan`. */
+  chanNoi?: VatCan | null;
   /** Sau đuôi có trống `DAI_LUI` + lề không. */
   sauTrong: boolean;
   /** Độ lệch THÊM còn trống để lách (null = không có bên nào trống). */
@@ -40,17 +65,21 @@ export interface KetQuaNe { /** Tốc độ đích (m/giây, âm = lùi), null =
 export const buocNe = (s: TrangThaiNe, v: DauVaoNe, dt: number): KetQuaNe => {
   s.t += dt;
   let coi = false;
-  // Lệch ngang tiến dần về đích (xe không nhảy ngang).
-  const dl = s.lechDich - s.lech;
-  s.lech += Math.sign(dl) * Math.min(Math.abs(dl), TOC_NGANG * dt);
+  // Lệch ngang tiến dần về đích (xe không nhảy ngang) - U4: lò xo bậc hai, trần ~ `TOC_NGANG`.
+  buocLechNgang(s, s.lechDich, TOC_NGANG * 1.3, dt);
+  // Vùng trễ: đếm thời gian vùng phanh NỚI trống liên tục.
+  const conChan = v.chanNoi === undefined ? v.chan : v.chanNoi;
+  s.tha = conChan || v.chan ? 0 : s.tha + dt;
   switch (s.pha) {
     case 'chay':
       if (v.chan) { s.pha = 'cho'; s.t = 0; s.daCoi = false; }
       return { toc: v.chan ? 0 : null, coi };
     case 'cho': {
-      if (!v.chan) { s.pha = s.lech !== 0 || s.lechDich !== 0 ? 've' : 'chay'; s.t = 0; return { toc: null, coi }; }
-      if (s.t > GIAY_COI && !s.daCoi && v.chan.la !== 'nguoi') { s.daCoi = true; coi = true; }
-      if (s.t > GIAY_LUI[v.chan.la ?? 'xe']) {
+      // Vùng trễ (U4): vật còn trong vùng phanh NỚI vẫn tính là chặn (đồng hồ còi / lùi chạy tiếp); trống hẳn `GIAY_THA` mới đi.
+      const bi = v.chan ?? conChan;
+      if (!bi) { if (s.tha < GIAY_THA) return { toc: 0, coi }; s.pha = s.lech !== 0 || s.lechDich !== 0 ? 've' : 'chay'; s.t = 0; return { toc: null, coi }; }
+      if (s.t > GIAY_COI && !s.daCoi && bi.la !== 'nguoi') { s.daCoi = true; coi = true; }
+      if (s.t > GIAY_LUI[bi.la ?? 'xe']) {
         s.t = 0;
         if (v.sauTrong) s.pha = 'lui';
         else { const l = v.timLech(); if (l !== null) { s.pha = 'lach'; s.lechDich = l; } else s.t = GIAY_COI; }

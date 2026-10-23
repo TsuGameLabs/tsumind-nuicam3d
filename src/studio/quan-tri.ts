@@ -304,7 +304,7 @@ const veGiamSat = async (khung: HTMLElement) => {
   );
 };
 
-// ---------------------------------------------------------------- Báo sai cảnh báo (đợt 8 P2)
+// ---------------------------------------------------------------- Góp ý cảnh báo sai (đợt 8 P2; U1 đổi chữ, tuyến giữ bao-sai)
 const NHAN_LOAI_VP: Record<string, string> = { 'leo-via-he': 'Lên vỉa hè', 'qua-toc-do': 'Quá tốc độ', 'nguoc-chieu': 'Ngược chiều', khac: 'Khác' };
 const NHAN_TT_BS: Record<string, string> = { cho: 'Đang chờ', 'da-xu-ly': 'Đã xử lý', 'bo-qua': 'Bỏ qua' };
 let locBaoSai = 'cho';
@@ -313,19 +313,19 @@ const veBaoSai = async (khung: HTMLElement) => {
   const loc = tao('select', { 'aria-label': 'Lọc theo trạng thái' } as Partial<HTMLSelectElement>);
   for (const [k, v] of Object.entries({ cho: 'Đang chờ', 'da-xu-ly': 'Đã xử lý', 'bo-qua': 'Bỏ qua', '': 'Tất cả' })) loc.append(tao('option', { value: k, textContent: v, selected: k === locBaoSai }));
   loc.addEventListener('change', () => { locBaoSai = loc.value; void veLai(); });
-  const xuLy = (x: (typeof ds)[number], tt: string) => moHop(`${NHAN_TT_BS[tt]}: báo sai #${x.id}`, tao('div', {},
+  const xuLy = (x: (typeof ds)[number], tt: string) => moHop(`${NHAN_TT_BS[tt]}: góp ý #${x.id}`, tao('div', {},
     tao('p', { textContent: `${NHAN_LOAI_VP[x.loai] ?? x.loai}${x.ten ? ` - ${x.ten}` : ''}: "${x.lyDo}"` }),
     vung('Ghi chú (vd: đã sửa giới hạn tốc độ đoạn này ở World Editor)', 'ghiChu', x.ghiChu, 3),
   ), async (f) => { await api(`bao-sai/${x.id}`, 'PUT', { trangThai: tt, ghiChu: gtForm(f, 'ghiChu') }); await veLai(); }, NHAN_TT_BS[tt]);
   khung.append(
-    tao('div', { lop: 'hang' }, tao('h2', { textContent: 'Người chơi báo cảnh báo sai' }), loc),
-    tao('p', { lop: 'tam', textContent: 'Khi trò chơi nhắc vi phạm (lên vỉa hè, quá tốc độ, ngược chiều) mà người chơi thấy sai, họ bấm "Báo sai" và nhập lý do. Tọa độ x / z là tọa độ cảnh - mở World Editor, gõ vào ô tìm tọa độ để tới đúng chỗ rồi sửa đường / giới hạn tốc độ.' }),
+    tao('div', { lop: 'hang' }, tao('h2', { textContent: 'Người chơi góp ý cảnh báo sai' }), loc),
+    tao('p', { lop: 'tam', textContent: 'Khi trò chơi nhắc vi phạm (lên vỉa hè, quá tốc độ, ngược chiều) mà người chơi thấy sai, họ bấm "Góp ý" và nhập lý do. Tọa độ x / z là tọa độ cảnh - mở World Editor, gõ vào ô tìm tọa độ để tới đúng chỗ rồi sửa đường / giới hạn tốc độ.' }),
     bang(['#', 'Loại', 'Đường', 'Lý do', 'Tọa độ / tốc độ', 'Lúc (UTC)', 'Trạng thái', ''], ds.map((x) => [
       String(x.id), NHAN_LOAI_VP[x.loai] ?? x.loai, x.ten ?? '-', x.lyDo,
       `x ${Math.round(x.x)} z ${Math.round(x.z)}${x.tocDo !== null ? ` · ${x.tocDo}/${x.gioiHan ?? '?'} km/h` : ''}`, x.luc,
       `${NHAN_TT_BS[x.trangThai] ?? x.trangThai}${x.nguoiXuLy ? ` (${x.nguoiXuLy})` : ''}${x.ghiChu ? ` - ${x.ghiChu}` : ''}`,
       x.trangThai === 'cho' ? tao('div', { lop: 'hang' }, nut('Đã xử lý', () => xuLy(x, 'da-xu-ly')), nut('Bỏ qua', () => xuLy(x, 'bo-qua'), 'nguy'))
-        : nut('Mở lại', () => xacNhan(`Đưa báo sai #${x.id} về "Đang chờ"?`, async () => { await api(`bao-sai/${x.id}`, 'PUT', { trangThai: 'cho', ghiChu: x.ghiChu }); await veLai(); }, 'Mở lại')),
+        : nut('Mở lại', () => xacNhan(`Đưa góp ý #${x.id} về "Đang chờ"?`, async () => { await api(`bao-sai/${x.id}`, 'PUT', { trangThai: 'cho', ghiChu: x.ghiChu }); await veLai(); }, 'Mở lại')),
     ])),
   );
 };
@@ -474,7 +474,7 @@ const MUC: Array<{ ma: string; nhan: string; ve: (k: HTMLElement) => Promise<voi
   { ma: 'noi-dung', nhan: 'Nội dung trò chơi', ve: veNoiDung, duoc: () => true },
   { ma: 'sao-luu', nhan: 'Sao lưu', ve: veSaoLuu, duoc: () => quyen.quanTri },
   { ma: 'the-gioi', nhan: 'Thế giới', ve: veTheGioi, duoc: () => quyen.xuatBan },
-  { ma: 'bao-sai', nhan: 'Báo sai', ve: veBaoSai, duoc: () => quyen.sua || quyen.giamSat },
+  { ma: 'bao-sai', nhan: 'Góp ý cảnh báo', ve: veBaoSai, duoc: () => quyen.sua || quyen.giamSat },
   { ma: 'bao-loi', nhan: 'Lỗi trò chơi', ve: veBaoLoi, duoc: () => quyen.giamSat },
   { ma: 'giam-sat', nhan: 'Giám sát', ve: veGiamSat, duoc: () => quyen.giamSat },
   { ma: 'bao-mat', nhan: 'Bảo mật', ve: veBaoMat, duoc: () => quyen.quanTri || quyen.giamSat },

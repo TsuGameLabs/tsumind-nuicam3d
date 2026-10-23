@@ -1,2 +1,21 @@
+# U2 (23/10/2026): CHI cac bot xem truoc link (Zalo / Facebook / Messenger / Telegram / X / ...) duoc doc trang dau + anh xem truoc
+# de hien the chia se. May tim kiem van bi chan (Disallow + noindex) cho toi khi ranh gioi duoc duyet cong bo.
+User-agent: facebookexternalhit
+User-agent: Facebot
+User-agent: meta-externalagent
+User-agent: Twitterbot
+User-agent: TelegramBot
+User-agent: Zalo
+User-agent: ZaloBot
+User-agent: WhatsApp
+User-agent: LinkedInBot
+User-agent: Discordbot
+User-agent: Slackbot
+User-agent: Slackbot-LinkExpanding
+Allow: /$
+Allow: /tham-quan
+Allow: /og-nui-cam-3d.
+Disallow: /
+
 User-agent: *
 Disallow: /
