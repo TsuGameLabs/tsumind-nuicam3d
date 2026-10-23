@@ -5,7 +5,7 @@
 export const TU_DIEN_EN: Record<string, string> = {
   // --- Thanh trên, thanh dưới, nhãn nổi
   'BẢN THỬ KỸ THUẬT': 'TECHNICAL PREVIEW', 'Đã chép số phiên bản.': 'Version copied.',
-  'Đang tải tài nguyên...': 'Loading resources...', 'Đang khởi động...': 'Starting up...', 'Tiến độ tải': 'Loading progress', 'Núi Cấm 3D': 'Núi Cấm 3D',
+  'Đang tải tài nguyên...': 'Loading resources...', 'Đang khởi động...': 'Starting up...', 'Tiến độ tải': 'Loading progress', 'Núi Cấm 3D': 'Núi Cấm 3D', 'Núi Cấm': 'Núi Cấm', '3D': '3D',
   'Kéo để xem toàn cảnh nhân vật': 'Drag to see the whole character', 'Tự xoay ngang trên điện thoại': 'Auto-rotate to landscape on phones',
   'Điện thoại: cần điều khiển ở góc trái, nút Nhảy và Chạy ở góc phải, kéo một ngón để xoay góc nhìn. Giữ cần rồi vuốt lên quá vành để chạy tự động; chạm lại cần để dừng.': 'Phone: joystick bottom left, Jump and Run buttons bottom right, drag one finger to look around. Hold the joystick and swipe up past its rim to auto-run; touch the joystick again to stop.',
   'Tông da trắng': 'Fair skin', 'Tông da vàng': 'Light golden skin', 'Tông da bánh mật': 'Honey skin', 'Tông da rám nắng': 'Tanned skin', 'Tông da sạm': 'Dark tanned skin',
@@ -110,8 +110,8 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Hoạt cảnh gọi xe: xe chạy tới, nhân vật đi lại lên xe': 'Vehicle arrival scene: it drives up and your character walks over and gets on',
   'km/h': 'km/h', 'L': 'L', 'Đèn cos / pha (giữ: nháy pha)': 'Low / high beam (hold: flash)', 'Đồng hồ tốc độ': 'Speedometer',
   // --- Ranh giới (đợt 4, Phase A6)
-  'Báo sai': 'Report error',
-  'Báo cảnh báo sai': 'Report a wrong warning',
+  'Góp ý': 'Feedback',
+  'Góp ý cảnh báo sai': 'Feedback on a wrong warning',
   'Lý do thường gặp': 'Common reasons',
   'Lý do (biên tập viên sẽ xem và sửa)': 'Reason (an editor will review and fix it)',
   'Gửi': 'Send',
@@ -119,7 +119,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Hãy viết lý do ít nhất 5 chữ.': 'Please write at least 5 characters.',
   'Chưa gửi được - thử lại sau.': 'Could not send - try again later.',
   'Chưa gửi được (mất mạng?) - thử lại sau.': 'Could not send (offline?) - try again later.',
-  'Cảm ơn bạn - biên tập viên sẽ xem và điều chỉnh.': 'Thank you - an editor will review and adjust it.',
+  'Cảm ơn góp ý của bạn - biên tập viên sẽ xem và điều chỉnh.': 'Thanks for your feedback - an editor will review and adjust it.',
   'Tôi đang đi đúng làn đường': 'I was in the correct lane',
   'Chỗ này không có vỉa hè': 'There is no sidewalk here',
   'Giới hạn tốc độ ở đây sai': 'The speed limit here is wrong',

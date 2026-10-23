@@ -673,10 +673,20 @@ html.giam-hu dialog:not(#tao-nhan-vat), html.giam-hu #nv-bang, html.giam-hu .men
 html.giam-hu dialog::backdrop, html.giam-hu .nut, html.giam-hu #dd-xem { backdrop-filter: none; -webkit-backdrop-filter: none; }
 @media (prefers-reduced-motion: reduce) { #npc-noi, #dia-danh h2 { animation: none; } }
 
-/* Đợt 8 P2 (Y15): hộp "Báo cảnh báo sai". */
+/* Đợt 8 P2 (Y15): hộp "Góp ý cảnh báo sai" (U1 đổi chữ). */
 #hop-bao-sai { width: min(28rem, 94vw); width: min(28rem, 94cqw); }
 #hop-bao-sai h2 { margin: 0 0 0.3rem; }
 #hop-bao-sai textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 0.5rem; border-radius: var(--bo-nho); border: 1px solid var(--vien, rgb(148 163 184 / 0.5)); background: rgb(15 23 42 / 0.35); color: inherit; resize: vertical; }
+/* U1 (23/10/2026): hàng nút Hủy / Gửi của hộp thoại - cao 44 px (chuẩn chạm), bo 10 px, cùng bề rộng tối thiểu, căn phải; Hủy = viền mờ,
+   Gửi = nút chính có biểu tượng. Màn hẹp: hai nút chia đôi hàng. */
+.hang-nut.hang-gui { justify-content: flex-end; gap: 0.6rem; margin-top: 0.9rem !important; }
+.hang-gui button { min-height: 44px; min-width: 7.5rem; justify-content: center; margin: 0; padding: 0.5rem 1.1rem; border-radius: 10px; font-weight: 700; }
+.hang-gui .nut-phu { background: transparent; color: var(--chu); box-shadow: inset 0 0 0 1px rgb(248 250 252 / 0.32); }
+.hang-gui .nut-phu:hover { background: rgb(248 250 252 / 0.08); }
+.hang-gui .nut-chinh { display: inline-flex; align-items: center; gap: 0.45rem; background: linear-gradient(180deg, #f8d27a, #d9962a); box-shadow: 0 3px 0 #8a5a12, 0 6px 14px rgb(0 0 0 / 0.35); }
+.hang-gui .nut-chinh:hover { background: linear-gradient(180deg, #fbe09a, #e4a53a); }
+.hang-gui button:disabled { opacity: 0.55; cursor: progress; }
+@media (max-width: 26.25rem) { .hang-gui button { flex: 1 1 0; min-width: 0; } }
 #bs-goi-y { border: 0; padding: 0; margin: 0.4rem 0 0.6rem; display: flex; flex-wrap: wrap; gap: 0.35rem; }
 #bs-goi-y legend { padding: 0; margin-bottom: 0.3rem; font-size: 0.9rem; }
 #bs-goi-y button { font-size: 0.85rem; padding: 0.3rem 0.6rem; }
@@ -841,27 +851,27 @@ html.giam-hu dialog::backdrop, html.giam-hu .nut, html.giam-hu #dd-xem { backdro
 @keyframes quet-ray { from { background-position: 100% 0; } to { background-position: -150% 0; } }
 @media (prefers-reduced-motion: reduce) { #tai .tai-nen.hien { animation: none; } #tai-ruot::after, #tai-thanh::after { animation: none; display: none; } #dia-danh.mo-ten h2, #dia-danh.mo-ten h2::after { animation: none; } }
 html.giam-hu #tai .tai-khoi { backdrop-filter: none; -webkit-backdrop-filter: none; }
-/* ---- G1 (22/10/2026): màn tải = DẢI KÍNH MỜ Ở ĐÁY (mọi khung, kể cả điện thoại dọc) - nhân vật + cảnh chính của ảnh nền nằm ở 2/3
-   TRÊN, không bị hộp che. Nền đặc 0,85 khi trình duyệt không có `backdrop-filter` / người chơi giảm hiệu ứng / giảm trong suốt. */
-#tai { place-items: end stretch; padding: 0; }
-#tai::after { background: linear-gradient(to top, rgb(2 6 23 / 0.72) 0%, rgb(2 6 23 / 0.25) 30%, transparent 55%); }
-#tai .tai-khoi { width: auto; margin: 0; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 1.2rem; row-gap: 0.45rem; padding: 0.85rem calc(1.2rem + var(--at-phai, 0px)) calc(0.7rem + var(--at-duoi, 0px)) calc(1.2rem + var(--at-trai, 0px)); border-radius: 18px 18px 0 0; text-align: left; background: rgb(8 13 24 / 0.85); box-shadow: 0 -8px 32px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(242 184 75 / 0.3); backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* ---- U1 (23/10/2026, thay dải đáy G1): màn tải = KHỐI KÍNH MỜ NHỎ GỌN căn giữa, tâm ở ~42% chiều cao (cao hơn tâm màn). Góc dưới trái
+   để cho khối thông tin của thủy vân màn tải (`giao-dien/thuy-van-tai.ts`). Nền đặc 0,85 khi trình duyệt không có `backdrop-filter` /
+   người chơi giảm hiệu ứng / giảm trong suốt. Giữ id `#tai-chu` / `#tai-thanh` / `#tai-pt` / `#tai-mb` (bài thử cũ dựa vào). */
+#tai { display: block; padding: 0; }
+#tai::after { background: radial-gradient(80% 60% at 50% 42%, rgb(2 6 23 / 0.18), rgb(2 6 23 / 0.72)); }
+#tai .tai-khoi { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); box-sizing: border-box; width: min(22rem, 86vw); margin: 0; display: grid; gap: 0.55rem; padding: 0.95rem 1.1rem 0.8rem; border-radius: 18px; text-align: left; background: rgb(8 13 24 / 0.85); box-shadow: 0 14px 44px rgb(0 0 0 / 0.42), inset 0 0 0 1px rgb(248 250 252 / 0.14); backdrop-filter: none; -webkit-backdrop-filter: none; }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  html:not(.giam-hu) #tai .tai-khoi { background: rgb(8 13 24 / 0.5); backdrop-filter: blur(12px) saturate(1.2); -webkit-backdrop-filter: blur(12px) saturate(1.2); }
+  html:not(.giam-hu) #tai .tai-khoi { background: rgb(8 13 24 / 0.46); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); }
 }
 @media (prefers-reduced-transparency: reduce) { html #tai .tai-khoi { background: rgb(8 13 24 / 0.85); backdrop-filter: none; -webkit-backdrop-filter: none; } }
-#tai .tai-ten { grid-row: 1 / span 2; margin: 0; font-size: clamp(1.2rem, 3.2vw, 2rem); }
-#tai #tai-chu { margin: 0; min-height: 1.4em; font-size: 0.98rem; }
-#tai #tai-thanh { grid-column: 2; }
-#tai .tai-duoi { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 1rem; margin: 0; font-size: 0.9rem; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+#tai .tai-ten { display: flex; align-items: center; gap: 0.45rem; margin: 0; font-size: 1.35rem; font-weight: 800; line-height: 1.15; letter-spacing: 0.01em; text-shadow: 0 1px 10px rgb(0 0 0 / 0.35); }
+/* "3D" trong khối chuyển màu xanh lá - vàng (cùng ý với ảnh xem trước U2), CSS thuần - không nạp phông mới. */
+#tai .tai-3d { display: inline-block; padding: 0.1em 0.4em 0.12em; border-radius: 0.38em; font-size: 0.8em; font-weight: 900; letter-spacing: 0.04em; color: #052e16; text-shadow: none; background: linear-gradient(135deg, #4ade80, #a3e635 55%, #facc15); box-shadow: 0 2px 12px rgb(250 204 21 / 0.3); }
+#tai #tai-chu { margin: 0; min-height: 1.35em; font-size: 0.88rem; color: rgb(226 232 240 / 0.92); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tai #tai-chu.dung { white-space: normal; }
+#tai #tai-thanh { height: 6px; }
+#tai .tai-duoi { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin: 0; font-size: 0.78rem; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
 #tai #tai-pt { margin: 0; }
-#tai #tai-mb { margin-left: auto; font-weight: 600; color: rgb(226 232 240 / 0.85); white-space: nowrap; }
-#tai .tai-nut { grid-column: 1 / -1; justify-content: flex-start; margin: 0.2rem 0 0; }
-@media (max-width: 34rem) {
-  #tai .tai-khoi { grid-template-columns: 1fr; }
-  #tai .tai-ten { grid-row: auto; }
-  #tai #tai-thanh { grid-column: 1; }
-}
+#tai #tai-mb { font-weight: 600; color: rgb(226 232 240 / 0.75); white-space: nowrap; }
+#tai .tai-nut { justify-content: flex-start; margin: 0.15rem 0 0; }
+@media (max-height: 26rem) { #tai .tai-khoi { top: 38%; gap: 0.4rem; padding: 0.7rem 0.9rem 0.6rem; } #tai .tai-ten { font-size: 1.15rem; } }
 
 /* ĐỢT 9 Q5 (Z20) - đi nhờ xe: nút "Xin đi cùng" như nút trò chuyện NPC; lời xin đi cùng như hộp nhắc (xanh). */
 #xin-di { pointer-events: auto; align-self: center; min-height: 2.4rem; padding: 0.35rem 0.9rem; border-radius: 999px; border: 1px solid rgb(253 230 138 / 0.8); background: linear-gradient(180deg, #86efac, #16a34a); color: #052e16; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgb(0 0 0 / 0.4); }
