@@ -3,10 +3,10 @@
  * Lõi thuần ở `src/loi/khach-la.ts`.
  *
  *  - Danh sách `chan_ip` đọc D1 tối đa MỘT lần / 60 s / isolate (`layBoChan`); D1 lỗi thì dùng bản cũ (hoặc không chặn ai) - lỗi CSDL
- *    không được khoá người chơi. Studio sửa danh sách thì isolate đó xoá bộ đệm ngay, isolate khác chậm tối đa 60 s.
+ *    không được khóa người chơi. Studio sửa danh sách thì isolate đó xóa bộ đệm ngay, isolate khác chậm tối đa 60 s.
  *  - Chấm điểm CHỈ khi yêu cầu mang `x-khach: 1`: Pages Function của 3d.xanuicam.vn đặt nó khi chuyển header của người gọi. Worker không
  *    mở workers.dev nên bên ngoài không gọi thẳng được; lượt gọi nội bộ (studio "Chơi thử", cron) không có header -> không chấm.
- *  - Tuyến studio `/api/studio/*` KHÔNG bị chặn IP (sau Cloudflare Access - đừng để quản trị tự khoá mình ngoài studio).
+ *  - Tuyến studio `/api/studio/*` KHÔNG bị chặn IP (sau Cloudflare Access - đừng để quản trị tự khóa mình ngoài studio).
  *  - Ghi `su_kien_an_ninh` qua `waitUntil` (không làm chậm phản hồi), chống lặp 10 phút theo (loại, IP, tuyến) trong isolate.
  *  - IP thô KHÔNG bao giờ ra log Worker (không console) - chỉ vào D1 (90 ngày).
  */
