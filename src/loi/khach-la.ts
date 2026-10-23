@@ -127,7 +127,7 @@ const mat = (ban: 4 | 6, tien: number): bigint => {
   return tien === 0 ? B0 : (tat >> BigInt(bit - tien)) << BigInt(bit - tien);
 };
 
-/** `1.2.3.4`, `1.2.3.0/24`, `2001:db8::/32`. Bit thừa sau tiền tố bị xoá (`1.2.3.4/24` -> mạng `1.2.3.0/24`). */
+/** `1.2.3.4`, `1.2.3.0/24`, `2001:db8::/32`. Bit thừa sau tiền tố bị xóa (`1.2.3.4/24` -> mạng `1.2.3.0/24`). */
 export const docCidr = (tho: unknown): Cidr | null => {
   if (typeof tho !== 'string') return null;
   const [dc, tt, thua] = tho.trim().split('/');
@@ -172,7 +172,7 @@ export const chuanHoaCidr = (tho: unknown): string | null => {
   return c.tien === (c.ban === 4 ? 32 : 128) ? s : `${s}/${c.tien}`;
 };
 
-/** Chặn cả mạng quá rộng là tự khoá chính mình / cả nước: IPv4 >= /8, IPv6 >= /16 mới nhận. */
+/** Chặn cả mạng quá rộng là tự khóa chính mình / cả nước: IPv4 >= /8, IPv6 >= /16 mới nhận. */
 export const cidrQuaRong = (c: Cidr): boolean => c.tien < (c.ban === 4 ? 8 : 16);
 
 // ---------------------------------------------------------------- Danh sách chặn
@@ -210,8 +210,8 @@ export const maChan = (ma: number): string => `CB-${ma}`;
 // ---------------------------------------------------------------- Ghi sự kiện có chống lặp
 
 /**
- * Cùng (khoá) trong `khoangMs` chỉ ghi MỘT lần - một kịch bản curl vòng lặp không được biến thành một triệu dòng D1. Bộ nhớ sống trong
- * isolate (mỗi isolate tự đếm - đủ để giữ D1 nhỏ). Quá `tran` khoá thì dọn hết (không cấp phát vô hạn).
+ * Cùng (khóa) trong `khoangMs` chỉ ghi MỘT lần - một kịch bản curl vòng lặp không được biến thành một triệu dòng D1. Bộ nhớ sống trong
+ * isolate (mỗi isolate tự đếm - đủ để giữ D1 nhỏ). Quá `tran` khóa thì dọn hết (không cấp phát vô hạn).
  */
 export const nenGhi = (boNho: Map<string, number>, khoa: string, bayGio: number, khoangMs = 600_000, tran = 5000): boolean => {
   const cu = boNho.get(khoa);

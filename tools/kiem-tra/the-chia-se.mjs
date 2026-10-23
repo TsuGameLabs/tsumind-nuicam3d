@@ -49,6 +49,10 @@ const coIco = ico ? Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico[6 
 kiem(ico?.readUInt16LE(2) === 1 && [16, 32, 48].every((c) => coIco.includes(c)), 'favicon.ico có 16 / 32 / 48', coIco.join(', '));
 const svg = existsSync(`${GOC}/favicon.svg`) ? statSync(`${GOC}/favicon.svg`).size : 0;
 kiem(svg > 0 && svg <= 6144, 'favicon.svg <= 6 kB', `${svg} B`);
+// Studio (bộ nhận diện L1): favicon riêng nền xanh dương - trang studio trỏ tới nó (studio build chung `public/`).
+const svgStudio = existsSync(`${GOC}/favicon-studio.svg`) ? statSync(`${GOC}/favicon-studio.svg`).size : 0;
+kiem(svgStudio > 0 && svgStudio <= 6144 && existsSync(`${GOC}/favicon-studio-32.png`), 'favicon-studio.svg <= 6 kB + favicon-studio-32.png', `${svgStudio} B`);
+for (const trang of ['quan-tri.html', 'studio.html', 'ranh-gioi.html']) kiem(readFileSync(trang, 'utf8').includes('href="/favicon-studio.svg"'), `${trang}: favicon studio`);
 const mf = JSON.parse(readFileSync(`${GOC}/manifest.webmanifest`, 'utf8'));
 kiem(mf.name === 'Núi Cấm 3D' && mf.short_name === 'Núi Cấm 3D', 'manifest tên "Núi Cấm 3D"');
 kiem(mf.icons.every((i) => existsSync(`${GOC}${i.src}`)), 'manifest: mọi biểu tượng có trong dist');

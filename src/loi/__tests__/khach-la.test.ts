@@ -73,7 +73,7 @@ describe('IP / CIDR', () => {
     expect(trongCidr(docIp('1.2.3.5')!, docCidr('1.2.3.4')!)).toBe(false);
     for (const x of ['1.2.3.0/33', '1.2.3.0/-1', '::/129', '1.2.3.0/24/1', '1.2.3.0/x']) expect(docCidr(x), x).toBeNull();
   });
-  it('chuẩn hóa để lưu: xoá bit thừa, rút gọn IPv6 (RFC 5952), IP đơn không có /', () => {
+  it('chuẩn hóa để lưu: xóa bit thừa, rút gọn IPv6 (RFC 5952), IP đơn không có /', () => {
     expect(chuanHoaCidr('203.0.113.77/24')).toBe('203.0.113.0/24');
     expect(chuanHoaCidr(' 203.0.113.7 ')).toBe('203.0.113.7');
     expect(chuanHoaCidr('2001:0DB8:0:0:1:0:0:1')).toBe('2001:db8::1:0:0:1');
@@ -100,7 +100,7 @@ describe('IP / CIDR', () => {
     expect(msHetHan('2026-10-23T08:00:00.000Z')).toBe(bay);
     expect(msHetHan('rac')).toBe(Infinity);
   });
-  it('chống lặp sự kiện: cùng khoá trong 10 phút chỉ một lần; quá trần thì dọn', () => {
+  it('chống lặp sự kiện: cùng khóa trong 10 phút chỉ một lần; quá trần thì dọn', () => {
     const m = new Map<string, number>();
     expect(nenGhi(m, 'a', 0)).toBe(true);
     expect(nenGhi(m, 'a', 599_999)).toBe(false);
@@ -235,7 +235,7 @@ describe.skipIf(!coPython())('Worker B3 trên SQLite thật (đủ migration 001
     expect((await kiemKhach(yc('toi', { ip: '192.0.2.200', h: TD }), db, (p) => hoan.push(p), null, t0 + 61_000))?.status).toBe(403);
     await choGhi();
   });
-  it('cron: sự kiện > 90 ngày và quy tắc hết hạn > 90 ngày bị xoá', async () => {
+  it('cron: sự kiện > 90 ngày và quy tắc hết hạn > 90 ngày bị xóa', async () => {
     await db.chayLo([
       { sql: "INSERT INTO su_kien_an_ninh (loai, muc, luc) VALUES ('cu', 'nghi', datetime('now', '-91 days'))", thamSo: [] },
       { sql: "INSERT INTO chan_ip (cidr, het_han, boi) VALUES ('192.0.2.1', datetime('now', '-91 days'), 'thu')", thamSo: [] },
