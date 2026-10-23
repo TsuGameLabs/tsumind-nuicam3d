@@ -2710,4 +2710,4 @@ const khoiDong = async (): Promise<void> => {
 
 void khoiDong();
 // Kế hoạch B1: thủy vân trên studio (khi quản trị chọn trang "Studio") - cùng cấu hình với trò chơi.
-setTimeout(() => { void import('../giao-dien/thuy-van').then((m) => m.ganThuyVan({ trang: 'studio', phienBan: __PHIEN_BAN__, nguon: m.nguonStudio() })).catch(() => undefined); }, 1500);
+setTimeout(() => { void import('../bao-ve/bao-ve').then((m) => m.ganBaoMat({ trang: 'studio', phienBan: __PHIEN_BAN__, nguon: m.nguonStudio() })).catch(() => undefined); }, 1500);

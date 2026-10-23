@@ -4,8 +4,11 @@
  *    vào CÙNG đối tượng - `docCauHinhBaoMat` giữ nguyên trường lạ không biết (không xóa cấu hình của phase sau).
  *  - Mã truy vết: 8 ký tự Crockford base32 (40 bit ngẫu nhiên), hiện `#K7Q2-M9XA`; gắn PHIÊN chơi, studio tra ngược ra thiết bị /
  *    IP / trình duyệt. Không hiện IP lên màn hình.
+ *  - B2: lớp chống sao chép / DevTools ở trường `baoVe` (`src/loi/bao-ve.ts`), chuẩn hóa cùng lúc.
  *  - Bố cục: lưới chéo lặp toàn màn hoặc một khối lớn giữa màn; trả TÂM từng khối (tọa độ màn hình) + góc - lớp vẽ chỉ việc vẽ.
  */
+
+import { docCauHinhBaoVe, type CauHinhBaoVe } from './bao-ve';
 
 export type TrangBaoMat = 'tro-choi' | 'gioi-thieu' | 'nhung' | 'studio';
 export const TRANG_BAO_MAT: readonly TrangBaoMat[] = ['tro-choi', 'gioi-thieu', 'nhung', 'studio'];
@@ -22,7 +25,7 @@ export interface CauHinhThuyVan {
   dong1: string;
   trang: TrangBaoMat[];
 }
-export interface CauHinhBaoMat { thuyVan: CauHinhThuyVan; [khac: string]: unknown }
+export interface CauHinhBaoMat { thuyVan: CauHinhThuyVan; baoVe: CauHinhBaoVe; [khac: string]: unknown }
 
 export const THUY_VAN_MAC_DINH: CauHinhThuyVan = { cheDo: 'bat', kieu: 'lap', doMo: 8, goc: -30, dong1: 'BẢN THỬ KỸ THUẬT', trang: ['tro-choi'] };
 
@@ -50,6 +53,7 @@ export const docCauHinhBaoMat = (tho: unknown): CauHinhBaoMat => {
       dong1: locDong1(tv.dong1),
       trang,
     },
+    baoVe: docCauHinhBaoVe(o.baoVe),
   };
 };
 

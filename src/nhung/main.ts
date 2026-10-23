@@ -657,9 +657,9 @@ const khoiDong = async () => {
   tai.hidden = true;
   khung.dataset.sanSang = '1';
   gui(sanSang());
-  // Kế hoạch B1: thủy vân (nếu quản trị bật cho "Bản đồ nhúng") - nạp trễ, không chặn bản đồ.
+  // Kế hoạch B1 / B2: thủy vân + chống sao chép + DevTools theo cấu hình "Bản đồ nhúng" - nạp trễ, không chặn bản đồ.
   window.setTimeout(() => {
-    void import('../giao-dien/thuy-van').then((m) => m.ganThuyVan({ trang: 'nhung', phienBan: __PHIEN_BAN__, nguon: m.nguonCongKhai('nhung') })).catch(() => undefined);
+    void import('../bao-ve/bao-ve').then((m) => m.ganBaoMat({ trang: 'nhung', phienBan: __PHIEN_BAN__, nguon: m.nguonCongKhai('nhung'), guiTinHieu: true })).catch(() => undefined);
   }, 1500);
 };
 
