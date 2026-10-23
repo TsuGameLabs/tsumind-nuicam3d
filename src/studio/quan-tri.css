@@ -69,3 +69,16 @@ img[alt="Logo"] { border-radius: 6px; background: #fff; object-fit: contain; }
 .bao-mat { align-items: start; }
 .bao-mat fieldset { border: 1px solid var(--vien, #cbd5e1); border-radius: 6px; margin: 0.5rem 0; }
 .xem-thuy-van { width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--vien, #cbd5e1); }
+/* Kế hoạch Q1: thẻ Người chơi - chip bộ lọc, hàng hộp chọn, thanh thao tác hàng loạt dính đầu, bảng thông tin chi tiết. */
+.loc-nc { margin: 0.4rem 0; }
+.chip { display: inline-flex; align-items: center; gap: 0.3rem; margin: 0; padding: 0.15rem 0.6rem; border: 1px solid var(--vien); border-radius: 999px; cursor: pointer; color: var(--chu-phu); }
+.chip:has(input:checked) { border-color: var(--nhan); color: var(--chu); background: rgb(59 130 246 / 0.15); }
+.loc-chon { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.4rem; margin: 0.4rem 0; }
+.hang-loat { position: sticky; top: 0; z-index: 2; background: var(--nen-3); padding: 0.4rem 0.6rem; border-radius: 8px; margin: 0.4rem 0; }
+.hang-loat[hidden] { display: none; }
+.chi-tiet-nc:not(:empty) { margin: 1rem 0; padding: 0.75rem; border: 1px solid var(--nhan); border-radius: 8px; }
+.tt-nc { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.25rem 0.8rem; margin: 0.4rem 0 0.8rem; }
+.tt-nc dt { color: var(--chu-phu); }
+.tt-nc dd { margin: 0; overflow-wrap: anywhere; }
+.ma-ngan { font: 12px ui-monospace, monospace; color: var(--chu-phu); }
+@media (max-width: 640px) { .tt-nc { grid-template-columns: 1fr; } .tt-nc dd { margin-bottom: 0.3rem; } }

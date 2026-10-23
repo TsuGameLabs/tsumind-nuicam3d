@@ -9,6 +9,7 @@
 import type { CsdlGhi } from './csdl';
 import { NGUON_DUOC, docCookie, type MoiTruong } from './danh-tinh';
 import { docMaToCao, taoVe } from './ve-phong';
+import { docTruyCap, lenhTruyCap } from './truy-cap';
 
 export const LY_DO_TO_CAO: Record<string, string> = { 'ten-xau': 'Tên không phù hợp', spam: 'Spam câu chào', 'quay-roi': 'Quấy rối / chặn đường người khác', khac: 'Khác' };
 export const NGUONG_KHOA = 3;
@@ -22,12 +23,14 @@ export const xuLyToCao = async (req: Request, db: CsdlGhi, env: MoiTruong, bayGi
   if (req.method !== 'GET' && !NGUON_DUOC.some((r) => r.test(req.headers.get('origin') ?? ''))) return json('Nguồn gọi không hợp lệ.', 403);
   const tb = await docCookie(req.headers.get('cookie'), env.PHIEN_KHOA);
   if (!tb) return json('Chưa có thiết bị - tải lại trang.', 401);
-  const [tt] = await db.tatCa<{ khoa: string | null; lyDo: string | null }>('SELECT bi_khoa_den AS khoa, ly_do_khoa AS lyDo FROM thiet_bi WHERE id = ?1', tb);
+  const [tt] = await db.tatCa<{ khoa: string | null; lyDo: string | null }>('SELECT bi_khoa_den AS khoa, ly_do_khoa AS lyDo FROM thiet_bi WHERE id = ?1 AND xoa_luc IS NULL', tb);
   if (!tt) return json('Thiết bị không tồn tại.', 401);
   const dangKhoa = Boolean(tt.khoa && tt.khoa > new Date(bayGio).toISOString().replace('T', ' ').slice(0, 19));
 
   if (p === '/api/ve-phong' && req.method === 'GET') {
     if (dangKhoa) return json({ message: 'Thiết bị đang bị tạm khóa phòng chơi nhiều người.', khoa: { den: tt.khoa, lyDo: tt.lyDo } }, 403);
+    // Q1: nối phòng chơi cũng là một lần truy cập (người chơi đổi mạng giữa chừng: Wi-Fi -> 4G).
+    await db.chayLo(lenhTruyCap(tb, await docTruyCap(req, env.PHIEN_KHOA), bayGio));
     return json({ ve: await taoVe(env.PHIEN_KHOA, tb, bayGio) });
   }
   if (p === '/api/to-cao' && req.method === 'POST') {

@@ -18,3 +18,13 @@ new_sqlite_classes = ["PhongChoi"]
 binding = "DB"
 database_name = "ban-do-3d"
 database_id = "465adca6-714d-4b10-80d2-3c6de45456ec"
+
+# Ke hoach Q1 (23/10/2026): SO DANH BA PHONG (mot DO ten co dinh) - entrypoint RPC `NoiBo` (Worker api goi qua Service Binding) hoi
+# tung phong ai dang choi + da khoi phong (dong 4009). Deploy Worker NAY TRUOC Worker api (binding tro toi entrypoint phai co san).
+[[durable_objects.bindings]]
+name = "SO_DANH"
+class_name = "SoDanh"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["SoDanh"]

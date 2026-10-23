@@ -22,3 +22,10 @@ crons = ["*/15 * * * *"]
 [[r2_buckets]]
 binding = "TEP"
 bucket_name = "ban-do-3d-tep"
+
+# Ke hoach Q1 (23/10/2026): Service Binding (mien phi) toi entrypoint RPC `NoiBo` cua Worker phong - studio the Nguoi choi biet ai dang
+# choi + da khoi phong. Entrypoint co ten khong co duong vao tu Internet. Deploy `workers/phong` TRUOC Worker nay.
+[[services]]
+binding = "PHONG"
+service = "ban-do-3d-phong"
+entrypoint = "NoiBo"

@@ -27,6 +27,22 @@ export const NHIP_SONG = 5;
 export const nenGui = (cu: { x: number; z: number; h: number; tt: string; pt?: string } | null, moi: { x: number; z: number; h: number; tt: string; pt?: string }, tuLan: number): boolean =>
   tuLan >= NHIP_GUI && (!cu || tuLan >= NHIP_SONG || Math.hypot(moi.x - cu.x, moi.z - cu.z) > 0.25 || Math.abs(moi.h - cu.h) > 0.15 || moi.tt !== cu.tt || moi.pt !== cu.pt);
 
+/**
+ * Q1: phòng đóng 4009 `bi-da <da|khoa|xoa>` = quản trị studio đưa thiết bị này ra khỏi phòng. Trả lý do (lạ -> 'da'), hoặc null khi
+ * không phải mã đó. THUẦN.
+ */
+export type LyDoBiDa = 'da' | 'khoa' | 'xoa';
+export const docBiDa = (ma: number, lyDo: string): LyDoBiDa | null => {
+  if (ma !== 4009) return null;
+  const l = lyDo.startsWith('bi-da ') ? lyDo.slice(6) : '';
+  return l === 'khoa' || l === 'xoa' ? l : 'da';
+};
+/** Câu báo người chơi; `t` = hàm dịch của trò chơi (câu cố định dịch được, hạn + lý do ghép sau). THUẦN. */
+export const cauBiDa = (l: LyDoBiDa, khoa: { den: string; lyDo: string | null } | null, t: (s: string) => string = (s) => s): string => (
+  l === 'xoa' ? t('Thiết bị này đã bị quản trị xóa khỏi trò chơi - tải lại trang để chơi tiếp với thiết bị mới.')
+    : l === 'khoa' ? `${t('Thiết bị bị tạm khóa phòng chơi nhiều người')}${khoa?.den ? ` (${t('tới')} ${khoa.den} UTC)` : ''}${khoa?.lyDo ? `. ${t('Lý do')}: ${khoa.lyDo}` : ''}. ${t('Bạn vẫn chơi một mình bình thường.')}`
+      : `${t('Quản trị đã đưa bạn ra khỏi phòng chơi nhiều người.')} ${t('Bạn vẫn chơi một mình bình thường.')}`);
+
 /** Nội suy về vị trí đích theo thời gian (bắt kịp trong ~0,35 giây). THUẦN. */
 export const noiSuy = (hien: number, dich: number, dt: number): number => hien + (dich - hien) * Math.min(1, dt / 0.35);
 
@@ -45,7 +61,7 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
   let lechMs = 0;
   let guiChaoLuc = 0;
   /** Nơi nghe tin đi nhờ xe / vật bị tông (main.ts gắn). */
-  const nghe: { xinDi?: (tuId: number) => void; traLoiDi?: (tuId: number, ok: boolean) => void; doVat?: (v: { ma: string; x: number; z: number; vx: number; vz: number; id: number }) => void } = {};
+  const nghe: { xinDi?: (tuId: number) => void; traLoiDi?: (tuId: number, ok: boolean) => void; doVat?: (v: { ma: string; x: number; z: number; vx: number; vz: number; id: number }) => void; biDa?: (l: LyDoBiDa, khoa: { den: string; lyDo: string | null } | null) => void } = {};
   /** Thiết bị đang bị tạm khóa phòng chơi (đợt 4 Phase G3) - API từ chối cấp vé. */
   let biKhoa: { den: string; lyDo: string | null } | null = null;
   let dangXinVe = false;
@@ -111,6 +127,13 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
       ws = null; khac.clear();
       // B3: phòng chơi đóng 4003 `chan-ip CB-n` = IP bị chặn -> không thử lại trong phiên này.
       if (e.code === 4003 && e.reason.startsWith('chan-ip ')) { nghiToi = Infinity; hienChan(e.reason); return; }
+      // Q1: studio đá khỏi phòng (4009) -> không nối lại trong phiên này; bị khóa thì xin vé một lần để đọc hạn + lý do.
+      const da = docBiDa(e.code, e.reason);
+      if (da) {
+        nghiToi = Infinity;
+        if (da === 'khoa') void layVe().then(() => nghe.biDa?.(da, biKhoa)); else nghe.biDa?.(da, null);
+        return;
+      }
       // Phòng đầy (503 ở máy chủ thành đóng 1006) / lỗi liên tiếp: nghỉ 2 phút rồi mới thử lại - chơi một mình trong lúc đó.
       if (!mo || e.code !== 1000) { loi += 1; if (loi >= 2) nghiToi = Date.now() + 120000; }
     };

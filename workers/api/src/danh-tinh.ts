@@ -14,6 +14,7 @@
  */
 import { TU_CHAN, boDau } from '../../phong/src/loc';
 import type { CsdlGhi } from './csdl';
+import { docTruyCap, lenhTruyCap } from './truy-cap';
 
 export interface MoiTruong { PHIEN_KHOA?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string }
 
@@ -71,9 +72,11 @@ export const xuLyDanhTinh = async (req: Request, db: CsdlGhi, env: MoiTruong, la
   if (p === '/api/toi' && req.method === 'GET') {
     if (!ma) return json({ status: 'success', data: { thietBi: null, taiKhoan: null, google: coGoogle } });
     const [r] = await db.tatCa<{ ten: string; tk: string | null; tkTen: string | null; ncc: string | null; khoa?: string | null; lyDo?: string | null }>(
-      "SELECT t.ten, t.tai_khoan_id AS tk, k.ten AS tkTen, k.nha_cung_cap AS ncc, CASE WHEN t.bi_khoa_den > datetime('now') THEN t.bi_khoa_den END AS khoa, t.ly_do_khoa AS lyDo FROM thiet_bi t LEFT JOIN tai_khoan k ON k.id = t.tai_khoan_id WHERE t.id = ?1", ma);
+      "SELECT t.ten, t.tai_khoan_id AS tk, k.ten AS tkTen, k.nha_cung_cap AS ncc, CASE WHEN t.bi_khoa_den > datetime('now') THEN t.bi_khoa_den END AS khoa, t.ly_do_khoa AS lyDo FROM thiet_bi t LEFT JOIN tai_khoan k ON k.id = t.tai_khoan_id WHERE t.id = ?1 AND t.xoa_luc IS NULL", ma);
+    // Q1: thiết bị studio đã xóa = như chưa có -> trang tạo thiết bị mới (cookie mới).
     if (!r) return json({ status: 'success', data: { thietBi: null, taiKhoan: null, google: coGoogle } });
-    await db.chayLo([{ sql: "UPDATE thiet_bi SET lan_cuoi = datetime('now') WHERE id = ?1", thamSo: [ma] }]);
+    // Q1: ghi truy cập (IP / quốc gia / HĐH / trình duyệt / phiên bản) cùng lô với cập nhật lần cuối.
+    await db.chayLo(lenhTruyCap(ma, await docTruyCap(req, khoa)));
     return json({ status: 'success', data: { thietBi: { ma, ten: r.ten }, taiKhoan: r.tk ? { ten: r.tkTen, nhaCungCap: r.ncc } : null, google: coGoogle, ...(r.khoa ? { khoa: { den: r.khoa, lyDo: r.lyDo } } : {}) } });
   }
   if (p === '/api/thiet-bi' && req.method === 'POST') {
@@ -81,12 +84,14 @@ export const xuLyDanhTinh = async (req: Request, db: CsdlGhi, env: MoiTruong, la
     try { tho = await req.json(); } catch { /* thân rỗng: tên mặc định */ }
     const ten = locTenThietBi(tho.ten);
     const trinhDuyet = (req.headers.get('user-agent') ?? '').slice(0, 160);
-    if (ma) {
-      await db.chayLo([{ sql: "UPDATE thiet_bi SET ten = ?2, lan_cuoi = datetime('now') WHERE id = ?1", thamSo: [ma, ten] }]);
+    const tc = await docTruyCap(req, khoa);
+    // Q1: cookie của thiết bị đã bị studio xóa -> tạo thiết bị mới thay vì sửa dòng đã dọn.
+    if (ma && (await db.tatCa("UPDATE thiet_bi SET ten = ?2, lan_cuoi = datetime('now') WHERE id = ?1 AND xoa_luc IS NULL RETURNING id", ma, ten)).length) {
+      await db.chayLo(lenhTruyCap(ma, tc));
       return json({ status: 'success', data: { thietBi: { ma, ten } } });
     }
     const moi = ngauNhien(16);
-    await db.chayLo([{ sql: 'INSERT INTO thiet_bi (id, ten, trinh_duyet) VALUES (?1, ?2, ?3)', thamSo: [moi, ten, trinhDuyet] }]);
+    await db.chayLo([{ sql: 'INSERT INTO thiet_bi (id, ten, trinh_duyet) VALUES (?1, ?2, ?3)', thamSo: [moi, ten, trinhDuyet] }, ...lenhTruyCap(moi, tc)]);
     return json({ status: 'success', data: { thietBi: { ma: moi, ten } } }, 201, { 'set-cookie': datCookie(await kyCookie(moi, khoa)) });
   }
   if (p === '/api/dang-xuat' && req.method === 'POST') {

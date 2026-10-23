@@ -4,16 +4,18 @@
  * Máy chủ KHÔNG lưu gì xuống đĩa: chỉ chuyển tiếp vị trí / câu mẫu giữa những người cùng phòng; lọc tên; giới hạn 8 tin / giây / người.
  * Đường: GET /phong/<ten-phong> (Upgrade: websocket). Nguồn gốc chỉ nhận 3d.xanuicam.vn, ubnd-3d.pages.dev và localhost.
  */
-import { DurableObject } from 'cloudflare:workers';
+import { DurableObject, WorkerEntrypoint } from 'cloudflare:workers';
 import { kiemTin, locHinh, locMaNv, locTen } from './loc';
 import { docVe, taoMaToCao } from '../../api/src/ve-phong';
 import type { CsdlGhi } from '../../api/src/csdl';
 import { chamYeuCau, ghiSuKien, ipCua, khopChanYeuCau, quocGiaCua } from '../../api/src/khach-la';
 import { maChan } from '../../../src/loi/khach-la';
+import type { KetNoiTrucTuyen } from '../../../src/loi/nguoi-choi';
 
 // PHIEN_KHOA: cùng khóa bí mật với Worker API (đợt 4 Phase G3) - có thì BẮT BUỘC vé phòng hợp lệ, không có thì chạy như trước.
 // DB (kế hoạch B3): CÙNG D1 `ban-do-3d` với Worker API - chỉ đọc `chan_ip` (bộ đệm 60 s) + ghi `su_kien_an_ninh`. Thiếu thì bỏ qua.
-interface Env { PHONG: DurableObjectNamespace<PhongChoi>; PHIEN_KHOA?: string; DB?: D1Database }
+// SO_DANH (kế hoạch Q1): MỘT Durable Object ghi tên các phòng đang có người - entrypoint `NoiBo` hỏi từng phòng ai đang chơi.
+interface Env { PHONG: DurableObjectNamespace<PhongChoi>; SO_DANH?: DurableObjectNamespace<SoDanh>; PHIEN_KHOA?: string; DB?: D1Database }
 
 const boc = (d: D1Database): CsdlGhi => ({
   tatCa: async <T>(sql: string, ...thamSo: unknown[]) => (await d.prepare(sql).bind(...thamSo).all<T>()).results,
@@ -30,7 +32,10 @@ const dongNgay = (ma: number, lyDo: string): Response => {
 const TOI_DA = 40;
 const NGUON_DUOC = [/^https:\/\/3d\.xanuicam\.vn$/, /^https:\/\/([a-z0-9-]+\.)?ubnd-3d\.pages\.dev$/, /^http:\/\/localhost(:\d+)?$/];
 
-interface The { id: number; ten: string; hinh: Record<string, string | number>; tin: number; moc: number; tb?: string; maNv?: string }
+/** `phong` + `vao` (Q1): tên ô phòng và lúc vào - cho danh sách "đang chơi" của studio (đính kèm sống qua hibernation). */
+interface The { id: number; ten: string; hinh: Record<string, string | number>; tin: number; moc: number; tb?: string; maNv?: string; phong?: string; vao?: number }
+const LAI_DO_DA = ['da', 'khoa', 'xoa'];
+const soDanh = (env: Env) => env.SO_DANH?.get(env.SO_DANH.idFromName('so-danh'));
 
 export class PhongChoi extends DurableObject<Env> {
   private dem = 0;
@@ -39,7 +44,7 @@ export class PhongChoi extends DurableObject<Env> {
     const cap = new WebSocketPair();
     const [khach, may] = Object.values(cap);
     this.dem += 1;
-    const the: The = { id: Date.now() % 100000 * 100 + (this.dem % 100), ten: `Du khách ${this.dem}`, hinh: {}, tin: 0, moc: Date.now() };
+    const the: The = { id: Date.now() % 100000 * 100 + (this.dem % 100), ten: `Du khách ${this.dem}`, hinh: {}, tin: 0, moc: Date.now(), phong: new URL(req.url).pathname.slice('/phong/'.length), vao: Date.now() };
     this.ctx.acceptWebSocket(may);
     may.serializeAttachment(the);
     // Người mới nhận danh sách người đang có.
@@ -84,6 +89,9 @@ export class PhongChoi extends DurableObject<Env> {
       // Mã tố cáo mã hóa RIÊNG cho từng người nhận (IV ngẫu nhiên) - không lộ, không so khớp được mã thiết bị.
       for (const w of this.ctx.getWebSockets()) if (w !== ws) { try { w.send(JSON.stringify({ t: 'vao', id: the.id, ten: the.ten, hinh: the.hinh, ...(the.maNv ? { maNv: the.maNv } : {}), ...(bi && the.tb ? { ma: await taoMaToCao(bi, the.tb) } : {}) })); } catch { /* đã đóng */ } }
       ws.send(JSON.stringify({ t: 'ten', ten: the.ten }));
+      // Q1: báo sổ danh bạ "phòng này có người" (SAU lời chào; lỗi sổ không được làm hỏng phòng chơi).
+      const so = soDanh(this.env);
+      if (so && the.phong) { try { await so.dangKy(the.phong); } catch { /* sổ lỗi: studio chỉ thiếu phòng này */ } }
       return;
     }
     if (tin.t === 'hinh') {
@@ -101,11 +109,78 @@ export class PhongChoi extends DurableObject<Env> {
     }
     this.phat(ws, { ...tin, id: the.id });
   }
+  /** Q1 (RPC, chỉ `NoiBo` gọi): kết nối đang mở của phòng. */
+  async dsKetNoi(): Promise<KetNoiTrucTuyen[]> {
+    return this.ctx.getWebSockets().filter((w) => w.readyState === WebSocket.OPEN).map((w) => w.deserializeAttachment() as The)
+      .map((t) => ({ tb: t.tb ?? null, ten: t.ten, phong: t.phong ?? '', vao: t.vao ?? t.moc }));
+  }
+  /**
+   * Q1 (RPC): studio đá thiết bị khỏi phòng - đóng 4009 `bi-da <da|khoa|xoa>` (trang không nối lại trong phiên đó) và phát `ra` cho
+   * người còn lại (đóng phía máy chủ không gọi `webSocketClose` - xem đợt 5 P4 ở trên).
+   */
+  async da(tb: string[], lyDo: string): Promise<number> {
+    const bo = new Set(tb);
+    let n = 0;
+    for (const w of this.ctx.getWebSockets()) {
+      const t = w.deserializeAttachment() as The;
+      if (!t.tb || !bo.has(t.tb)) continue;
+      try { w.close(4009, `bi-da ${LAI_DO_DA.includes(lyDo) ? lyDo : 'da'}`); } catch { /* đã đóng */ }
+      this.phat(w, { t: 'ra', id: t.id });
+      n += 1;
+    }
+    return n;
+  }
   async webSocketClose(ws: WebSocket): Promise<void> {
     const the = ws.deserializeAttachment() as The;
     this.phat(ws, { t: 'ra', id: the.id });
   }
   async webSocketError(ws: WebSocket): Promise<void> { await this.webSocketClose(ws); }
+}
+
+/**
+ * SỔ DANH BẠ PHÒNG (kế hoạch Q1): một Durable Object (tên cố định `so-danh`), lưu `p:<tên phòng>` -> lúc báo gần nhất. Phòng báo mỗi
+ * khi có người chào; `NoiBo.trucTuyen` hỏi từng phòng rồi gỡ phòng đã trống (chỉ phòng báo quá 60 s - tránh gỡ phòng đang có người
+ * vừa bắt tay mà chưa kịp chào).
+ */
+export class SoDanh extends DurableObject<Env> {
+  async dangKy(phong: string): Promise<void> {
+    if (/^o-?\d+_-?\d+$/.test(phong)) await this.ctx.storage.put(`p:${phong}`, Date.now());
+  }
+  async dsPhong(): Promise<string[]> {
+    return [...(await this.ctx.storage.list<number>({ prefix: 'p:', limit: 1000 })).keys()].map((k) => k.slice(2));
+  }
+  async boTrong(phong: string[]): Promise<void> {
+    const truoc = Date.now() - 60_000;
+    const cu = await this.ctx.storage.get<number>(phong.map((p) => `p:${p}`));
+    const xoa = [...cu].filter(([, luc]) => luc < truoc).map(([k]) => k);
+    if (xoa.length) await this.ctx.storage.delete(xoa);
+  }
+}
+
+/**
+ * ENTRYPOINT NỘI BỘ (kế hoạch Q1) cho Worker api qua Service Binding (`workers/api/wrangler.toml` `[[services]] entrypoint = "NoiBo"`).
+ * Entrypoint có tên KHÔNG có đường vào từ Internet (`fetch` công khai bên dưới không đụng tới nó) - chỉ Worker được bind gọi được.
+ * Hợp đồng: `PhongNoiBo` trong `workers/api/src/nguoi-choi.ts`.
+ */
+export class NoiBo extends WorkerEntrypoint<Env> {
+  private phong(ten: string) { return this.env.PHONG.get(this.env.PHONG.idFromName(ten)); }
+  async trucTuyen(): Promise<KetNoiTrucTuyen[]> {
+    const so = soDanh(this.env);
+    if (!so) return [];
+    const kq = await Promise.all((await so.dsPhong()).map(async (ten) => {
+      try { return { ten, ds: await this.phong(ten).dsKetNoi() }; } catch { return { ten, ds: null }; }
+    }));
+    const trong = kq.filter((k) => k.ds && !k.ds.length).map((k) => k.ten);
+    if (trong.length) this.ctx.waitUntil(Promise.resolve(so.boTrong(trong)).catch(() => undefined));
+    return kq.flatMap((k) => (k.ds ?? []).map((x) => ({ ...x, phong: k.ten })));
+  }
+  async da(tb: string[], lyDo: string): Promise<number> {
+    const so = soDanh(this.env);
+    const ma = (Array.isArray(tb) ? tb : []).filter((x) => typeof x === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(x)).slice(0, 200);
+    if (!so || !ma.length) return 0;
+    const n = await Promise.all((await so.dsPhong()).map(async (ten) => { try { return await this.phong(ten).da(ma, lyDo); } catch { return 0; } }));
+    return n.reduce((a, b) => a + b, 0);
+  }
 }
 
 export default {
