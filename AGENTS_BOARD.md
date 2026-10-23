@@ -3,6 +3,7 @@
 ## LOCKS (chỉ tệp ĐANG sửa - xoá ngay khi xong)
 
 ## Lưu ý đang hiệu lực (<= 8 dòng)
+- PR XEP CHONG: #5-#9 merge vao nhanh co so chet, main thieu code. Moi phase PR base MAIN; sau merge kiem git log origin/main. find PR XEP CHONG
 - BYTE QUA DAY: Cloudflare Pages KHONG nen .glb / .bin (chi js/css/html/json/svg/wasm, Brotli ~q4) - do tai dau bang tools/kiem-tra/nen-cloudflare.mjs, dung tin Brotli q11. find BYTE QUA DAY
 - WORKER CSP: worker MapLibre nap tu tep rieng dung CSP cua CHINH tep do (luat /*), khong cua /nhung - _headers co luat /assets/maplibre-gl-worker-*; them nguon mang cho 2D = sua CA HAI khoi. find WORKER CSP
 - NHUNG: /nhung la trang DUY NHAT duoc iframe (frame-ancestors = NGUON_NHUNG src/loi/nhung.ts); them nguon = sua CA HAI roi phat hanh. find NHUNG FRAME-ANCESTORS
