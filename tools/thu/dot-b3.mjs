@@ -71,16 +71,33 @@ export const nhom = {
       if (p === 'chan-ip/xem') return tra(r, { muc: u.searchParams.get('muc'), soPhien: 5, soThietBi: 3 });
       if (p === 'chan-ip' && m === 'POST') { const b = JSON.parse(r.request().postData()); gui.push(b); ds.unshift({ ma: 4, cidr: '198.51.100.0/24', quocGia: null, hetHan: '2099-01-01 00:00:00', lyDo: b.lyDo, boi: 'chu@xa.vn', taoLuc: '' }); return tra(r, { ma: 4 }, 201); }
       if (p === 'chan-ip/4' && m === 'DELETE') { ds.shift(); return tra(r, { ma: 4 }); }
+      // Q0: 100 dòng đầu (trang 1) + 1 dòng cũ hơn (trang 2, ?truoc=).
+      if (p === 'an-ninh') {
+        const truoc = Number(u.searchParams.get('truoc')) || 1e9;
+        const tat = Array.from({ length: 101 }, (_, i) => ({ id: 101 - i, loai: i % 2 ? 'khach-la' : 'ip-bi-chan', muc: i % 2 ? 'khach-la' : 'chan', ip: `203.0.113.${i % 250}`, quocGia: 'VN', thietBi: null, tuyen: 'POST /api/su-kien', ua: 'curl/8.5.0', chiTiet: i % 2 ? '{"diem":6,"lyDo":["ua-cong-cu","thieu-origin"]}' : '{"quyTac":"CB-3"}', luc: '2026-10-23 08:00:00' }));
+        return tra(r, tat.filter((x) => x.id < truoc).slice(0, 100));
+      }
       return tra(r, { status: 'error', message: 'không có' }, 404);
     }]];
     const p = await moi('/quan-tri.html#bao-mat', { choGame: false, khung: { width: 1280, height: 900 }, tuyen: TUYEN });
     await p.waitForSelector('text=Chặn IP / quốc gia', { timeout: 120000 });
     kiem(await p.locator('td:has-text("Quốc gia KP")').count() === 1, 'danh sách chặn hiện quy tắc có sẵn');
+    await p.waitForSelector('text=Sự kiện an ninh gần đây', { timeout: 30000 });
+    await p.waitForSelector('td:has-text("UA công cụ dòng lệnh, ghi thiếu Origin")', { timeout: 30000 });
+    kiem(await p.locator('td:has-text("quy tắc CB-3")').count() === 50, 'sự kiện an ninh: 100 dòng, nhãn + tóm tắt chi tiết tiếng Việt');
+    await p.selectOption('select[aria-label="Lọc theo mức"]', 'chan');
+    kiem(await p.locator('td:has-text("Khách lạ")').count() === 0 && await p.locator('td:text-is("Bị chặn")').count() === 50, 'lọc mức Bị chặn');
+    await p.selectOption('select[aria-label="Lọc theo mức"]', '');
+    await p.click('button:has-text("Xem cũ hơn")');
+    await p.waitForSelector('text=Hết sự kiện', { timeout: 30000 });
+    kiem(await p.locator('td:has-text("quy tắc CB-3")').count() === 51, 'xem cũ hơn nối trang 2 (?truoc=)');
+    await p.locator('tr:has-text("203.0.113.1 /") button:has-text("Chặn IP này")').first().click();
+    kiem(await p.inputValue('input[aria-label="IP, mạng hoặc quốc gia cần chặn"]') === '203.0.113.1', '"Chặn IP này" điền ô chặn');
     let hoi = '';
     p.on('dialog', (d) => { hoi = d.message(); void d.accept(); });
     await p.fill('input[aria-label="IP, mạng hoặc quốc gia cần chặn"]', '198.51.100.7/24');
     await p.fill('input[aria-label="Lý do chặn"]', 'quét tuyến');
-    await p.click('button:has-text("Chặn")');
+    await p.click('button:text-is("Chặn")');
     await p.waitForSelector('text=Đã chặn (mã CB-4)', { timeout: 30000 });
     kiem(hoi.includes('3 thiết bị') && hoi.includes('24 giờ'), 'xác nhận có số thiết bị dùng chung IP + hạn mặc định 24 giờ', hoi.replace(/\n/g, ' | '));
     kiem(gui[0]?.muc === '198.51.100.7/24' && gui[0]?.gio === 24 && gui[0]?.lyDo === 'quét tuyến', 'gửi đúng thân', JSON.stringify(gui[0]));
