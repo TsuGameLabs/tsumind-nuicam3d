@@ -4,7 +4,7 @@
  * RỐI ở bản build (plugin `lam-roi` trong vite config). Quyết định thuần ở `src/loi/bao-ve.ts` + `src/loi/phat-hien-devtools.ts`.
  *  - Chặn chỉ bằng `preventDefault` ở pha bắt (capture), KHÔNG `stopPropagation`: phím tắt của editor / trò chơi vẫn nhận sự kiện.
  *  - Ô nhập (chat, tìm kiếm, biểu mẫu) luôn chọn / chép / chuột phải được (`CHON_CHO_PHEP`).
- *  - DevTools: lấy mẫu mỗi 1,5 giây (KHÔNG trong vòng lặp khung hình), bỏ qua thiết bị cảm ứng + máy dev.
+ *  - DevTools: lấy mẫu mỗi 1,5 giây (KHÔNG trong vòng lặp khung hình), bỏ qua máy dev; cảm ứng chỉ đo console.
  */
 import { CHON_CHO_PHEP, laPhimCam, type LopBaoVe } from '../loi/bao-ve';
 import { buocDevtools, chamDiemDevtools, laThietBiCamUng, TRANG_THAI_DAU, type MauDevtools } from '../loi/phat-hien-devtools';
@@ -62,11 +62,14 @@ export const ganChongSaoChep = (lop: LopBaoVe): (() => void) => {
 // ---------------------------------------------------------------- DevTools
 /** Tham chiếu console GIÁN TIẾP: bản build xóa mọi lời gọi `console.*` trực tiếp (esbuild `drop`) - phép đo cần gọi thật. */
 type Console1 = { log: (...a: unknown[]) => void; table: (...a: unknown[]) => void; clear: () => void };
-const bangDo = Array.from({ length: 60 }, (_, i) => Object.fromEntries(Array.from({ length: 12 }, (_, j) => [`c${j}`, i * 12 + j])));
+// 50 hàng x 100 cột (cùng một đối tượng - không tốn bộ nhớ): bảng phải tuần tự hóa 5000 ô, log chỉ xem trước vài trường.
+const hangDo = Object.fromEntries(Array.from({ length: 100 }, (_, j) => [`c${j}`, j]));
+const bangDo = Array.from({ length: 50 }, () => hangDo);
 
 const layMau = (c: Console1 | undefined, mau: MauDevtools): MauDevtools => {
   mau.ngoaiRong = outerWidth; mau.ngoaiCao = outerHeight; mau.trongRong = innerWidth; mau.trongCao = innerHeight;
-  mau.boKichThuoc = !!document.fullscreenElement || outerWidth === 0 || document.visibilityState !== 'visible';
+  mau.boKichThuoc = !!document.fullscreenElement || outerWidth === 0 || document.visibilityState !== 'visible'
+    || laThietBiCamUng(navigator.userAgent, navigator.maxTouchPoints || 0, matchMedia('(pointer: coarse)').matches);
   mau.tLog = undefined; mau.tBang = undefined;
   if (c) {
     try {
@@ -131,12 +134,13 @@ export const ganBaoMat = async (o: TuyChonBaoMat): Promise<BaoMatTrang> => {
   const lop = docCauHinhBaoMat(tho).baoVe[o.trang];
   const thuyVan = await ganThuyVan({ trang: o.trang, phienBan: o.phienBan, nguon: o.nguon, maSan: o.maSan, cauHinh: tho });
   const go = [ganChongSaoChep(lop), thuyVan.huy];
-  const camUng = laThietBiCamUng(navigator.userAgent, navigator.maxTouchPoints || 0, matchMedia('(pointer: coarse)').matches);
   // Máy dev (Vite) không đo - người phát triển mở DevTools liên tục. Trình duyệt tự động (`webdriver`: bài đo KPI, bot - đã có tín
-  // hiệu `webdriver` riêng) cũng không: CDP làm console chậm như DevTools mở. Bài thử bật lại bằng `?thu-devtools` (chỉ kích thước).
-  const thu = new URLSearchParams(location.search).has('thu-devtools');
+  // hiệu `webdriver` riêng) cũng không: CDP làm console chậm như DevTools mở. Bài thử bật lại bằng `?thu-devtools` (chỉ kích thước) hoặc
+  // `?thu-devtools=console` (đo console: CDP của Playwright đóng vai DevTools mở).
+  const tsThu = new URLSearchParams(location.search);
+  const thu = tsThu.has('thu-devtools');
   const boQua = (import.meta.env.DEV || navigator.webdriver) && !thu;
-  if (lop.devtools !== 'tat' && !camUng && !boQua) {
+  if (lop.devtools !== 'tat' && !boQua) {
     const manDen = lop.devtools === 'man-den' ? ganManDen() : null;
     let daGui = false;
     const td = theoDoiDevtools((mo, lyDo) => {
@@ -148,7 +152,7 @@ export const ganBaoMat = async (o: TuyChonBaoMat): Promise<BaoMatTrang> => {
         }
       }
       if (manDen) { manDen.hien(mo); o.khiManDen?.(mo); }
-    }, 1500, !thu);
+    }, 1500, !thu || tsThu.get('thu-devtools') === 'console');
     go.push(td.huy, () => manDen?.hien(false));
   }
   return { thuyVan, huy: () => { for (const f of go.splice(0)) f(); } };
