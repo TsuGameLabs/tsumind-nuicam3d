@@ -7,6 +7,7 @@
  * `soThat` người GẦN NHẤT được đổi sang mô hình thật, ra xa thì trả lại hình khối. Cùng một cấu hình (trang phục, màu) cho cả hai
  * mức nên lúc đổi không thành người khác.
  */
+import { xoayMuot } from '../loi/huong-than';
 import * as THREE from 'three';
 import { yBamMat } from '../loi/bam-mat';
 import { doBanDoDi, trangThaiTai, type BanDoDi, type TrangThaiTd } from '../loi/npc-tat-dinh';
@@ -27,7 +28,7 @@ export interface HinhThat { nhom: THREE.Group; capNhat: (dt: number, trangThai: 
 interface Nguoi extends NguoiDoiSong {
   daDat?: boolean; y?: number;
   /** Đợt 9 Q5: hạt giống, bản đồ điểm đi (dò lúc vào tầm), phản ứng tại máy (giữ chỗ khi phản ứng, `hoi` = đang trở về lịch chung). */
-  hat: number; sinhX?: number; sinhZ?: number; bd?: BanDoDi; phanUng?: { viec: CuChi; con: number; huong: number; x: number; z: number }; hoi?: number; cauHinh: CauHinhNhanVat; goc: THREE.Group; khoi: NhanVat | null; that: HinhThat | null; pha: number; kc: number; huongVe?: number }
+  hat: number; sinhX?: number; sinhZ?: number; bd?: BanDoDi; phanUng?: { viec: CuChi; con: number; huong: number; x: number; z: number }; hoi?: number; cauHinh: CauHinhNhanVat; goc: THREE.Group; khoi: NhanVat | null; that: HinhThat | null; pha: number; kc: number; huongVe?: number; vHuongVe?: number }
 
 export interface LopNguoi {
   nhom: THREE.Group;
@@ -159,7 +160,8 @@ export const dungNguoiQuaLai = (poi: Poi[], moiDiem = 6, toiDa = 110, taoThat?: 
         // Mặt hướng -Z của mô hình: hướng đi (sin, cos) ứng với góc quay y = huong + PI.
         // Đợt 5 P4 - HẾT GIẬT KHI NÉ: hướng đi đổi theo từng khung (lái né tường thử lần lượt các góc lệch) - quay thân THEO lò xo góc
         // thay vì đặt thẳng; quay mặt nhìn người (chào, giật mình) vẫn nhanh nhưng không gập trong một khung.
-        n.huongVe = n.huongVe === undefined ? n.huong : n.huongVe + Math.atan2(Math.sin(n.huong - n.huongVe), Math.cos(n.huong - n.huongVe)) * Math.min(1, dt * 7);
+        // U4: lò xo góc tới hạn có trần 0,3 rad / khung (`xoayMuot`) - hệ số `dt * 7` cũ bẻ trọn góc trong một khung khi máy < 7 khung/giây.
+        if (n.huongVe === undefined) { n.huongVe = n.huong; n.vHuongVe = 0; } else { const m = xoayMuot({ x: n.huongVe, v: n.vHuongVe ?? 0 }, n.huong, 9, dt); n.huongVe = m.x; n.vHuongVe = m.v; }
         n.goc.rotation.y = n.huongVe + Math.PI;
         const dangDi = n.trangThai === 'di' || n.trangThai === 'voi';
         if (dangDi) n.pha += dt * (n.trangThai === 'voi' ? 11 : 7);

@@ -3419,7 +3419,7 @@ const khoiDong = async (): Promise<void> => {
   // "đổi góc nhìn bật hướng về sau lưng".
   (window as any).__camera = () => {
     may.getWorldDirection(vCamThu);
-    return { nhin: Math.atan2(-vCamThu.x, -vCamThu.z), xoay: dk.xoay, than: nv.rotation.y, hinh: nvThat?.nhom.rotation.y ?? null, goc: gocNhin, cheDo: cheDoDC, pt: phuongTien, chuyen: Boolean(chuyen) };
+    return { x: nv.position.x, z: nv.position.z, nhin: Math.atan2(-vCamThu.x, -vCamThu.z), xoay: dk.xoay, than: nv.rotation.y, hinh: nvThat?.nhom.rotation.y ?? null, goc: gocNhin, cheDo: cheDoDC, pt: phuongTien, chuyen: Boolean(chuyen) };
   };
   // Ảnh chụp tư thế: camera đứng ở góc `lech` so với sau lưng nhân vật, sát lại.
   (window as any).__camThu = (lech: number) => { dk.xoay = nv.rotation.y + lech; dk.khoangCach = 3.6; dk.ngang90 = 0.15; dk.lucKeo = performance.now() + 1e9; };
@@ -3453,6 +3453,8 @@ const khoiDong = async (): Promise<void> => {
   });
   (window as any).__banDoLon = () => ({ k: banDoLon.doPhong() });
   (window as any).__dk = dk;
+  // U4 (23/10/2026): đo độ mượt xe NPC theo TỪNG khung (bài thử ghi bằng requestAnimationFrame).
+  (window as any).__xeCo = () => xeCo.soDo().gan;
   (window as any).__duongGan = (x: number, z: number) => matDuong.gan(x, z);
   // Bot dò lỗi vật lý (đợt 9 Q3, tools/thu/rong-bien.mjs): điểm mẫu dọc đường thật, dịch tới + quay theo tuyến, trạng thái chân.
   (window as any).__q3 = {
