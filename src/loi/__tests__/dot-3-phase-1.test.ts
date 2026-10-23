@@ -36,7 +36,7 @@ describe('ô chọn tự vẽ', () => {
   it('mã nguồn: mọi select được nâng cấp trước khi mở cảnh; nhãn trỏ sang nút', () => {
     const ma = readFileSync('src/main.ts', 'utf8');
     expect(ma.indexOf('nangCapMoiOChon(document, vung);')).toBeGreaterThan(0);
-    expect(ma.indexOf('nangCapMoiOChon(document, vung);')).toBeLessThan(ma.lastIndexOf('manTai.xong();'));
+    expect(ma.indexOf('nangCapMoiOChon(document, vung);')).toBeLessThan(ma.lastIndexOf('xongTai();')); // U1: xongTai = manTai.xong + gỡ thủy vân màn tải
     expect(readFileSync('src/giao-dien/o-chon.ts', 'utf8')).toContain('nhan.htmlFor = nut.id;');
   });
   it('CSS: màn ngang cuộn gốc theo trục dọc; vùng chơi quay thì trình duyệt KHÔNG nhận cử chỉ (mã tự cuộn)', () => {

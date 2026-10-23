@@ -107,7 +107,7 @@
 | Phase | Trạng thái | Ghi chú |
 |---|---|---|
 | U0 | XONG 23/10 | Kế hoạch này; QUYET_DINH thêm dòng Tên trò chơi + Đổi góc nhìn; thứ tự chung kế hoạch B mục 3 chèn U1-U5 sau B1. |
-| U1 | CHƯA | |
+| U1 | XONG 23/10 (PR xếp chồng trên `b1-thuy-van`) | Màn tải = khối kính `min(22rem, 86vw)` tâm ở 42% (khổ thấp 38%), "3D" khối chuyển màu CSS, thanh 6 px. Lõi `src/loi/thong-tin-may.ts` (bảng 11 UA + UA-CH + rút gọn GPU ANGLE). Lớp `src/giao-dien/thuy-van-tai.ts` (chữ chéo + khối góc dưới trái, đồng hồ, mã) - cơ chế giữ lớp TÁCH ra `src/giao-dien/ve-thuy-van.ts` (`giuLop` / `dungLai` / `veThuyVan` / `xinMaCongKhai`) dùng chung với B1; `ganThuyVan({ maSan })` dùng lại mã màn tải (một phiên một mã); GPU lấy từ ngữ cảnh của bộ dựng hình (`docTenGpu(ve.getContext())`, không tạo ngữ cảnh thứ hai). "Báo sai" -> "Góp ý" / "Góp ý cảnh báo sai" (trò chơi, giới thiệu, studio "Góp ý cảnh báo", EN). Hàng nút `.hang-gui` (44 px, bo 10, 7.5rem, Hủy viền mờ, Gửi có biểu tượng, < 420 px chia đôi). Trò chơi thu phóng giao diện (rem 14 px + zoom) nên bài thử kiểm KIỂU tính toán, không px vẽ ra. v0.14.0. |
 | U2 | CHƯA | |
 | U3 | CHƯA | |
 | U4 | CHƯA | |

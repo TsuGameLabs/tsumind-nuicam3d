@@ -117,6 +117,7 @@ import { KHOA_DA_GHE, KHOA_YEU_THICH, danhHieu, docTap, doiYeuThich, ghiGhe, loc
 import { apDungNgonNgu, boThamSoNgonNgu, docNgonNgu, luuNgonNgu, napTuDien, t, type NgonNgu } from './loi/ngon-ngu';
 import { maBanBaoLoi } from './loi/so-phien-ban';
 import { CHU_LOI, chuoiKhoaLoi, nenThuAnToan, taoBaoLoi, taoBoChanBaoLoi, type GiaiDoan } from './loi/bao-loi';
+import { ganThuyVanTai } from './giao-dien/thuy-van-tai';
 
 const hoi = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s) as T;
 declare const __KICH_THUOC__: Record<string, number>;
@@ -128,13 +129,14 @@ const layJson = <T,>(duong: string, macDinh: T): Promise<T> =>
 
 const KHOA_LUU = 'ban-do-3d.do-hoa';
 /** Tên GPU (đợt 9 Q4) qua một ngữ cảnh WebGL TẠM - trả lại ngay (`WEBGL_lose_context`). `null` khi trình duyệt giấu / không có. */
-const docTenGpu = (): string | null => {
+const docTenGpu = (giu?: WebGLRenderingContext | WebGL2RenderingContext): string | null => {
   try {
-    const gl = document.createElement('canvas').getContext('webgl');
+    const gl = giu ?? document.createElement('canvas').getContext('webgl');
     if (!gl) return null;
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     const ten = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '');
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    // Ngữ cảnh của bộ dựng hình (`giu`) thì giữ nguyên - chỉ trả ngữ cảnh tạm.
+    if (!giu) gl.getExtension('WEBGL_lose_context')?.loseContext();
     return ten || null;
   } catch { return null; }
 };
@@ -159,6 +161,9 @@ const anToan = new URLSearchParams(window.location.search).get('an-toan') === '1
 // xe tự động, không phòng nhiều người, ban ngày cố định, không lưu / đọc vị trí, không màn hướng dẫn / tạo nhân vật; vào điểm người dùng thả.
 const nhungChoi = laCheDoNhung(window.location.pathname, window.location.search);
 if (nhungChoi) document.documentElement.dataset.cheDo = 'nhung-choi';
+// Kế hoạch U1 (23/10/2026): thủy vân màn tải LUÔN HIỆN + xin mã truy vết sớm (lớp B1 sau khi vào cảnh dùng lại mã này).
+const tvTai = ganThuyVanTai(hoi('#tai'), { trang: nhungChoi ? 'nhung' : 'tro-choi', phienBan: __PHIEN_BAN__ });
+const xongTai = (): void => { manTai.xong(); tvTai.go(); };
 const KHOA_DA_THU_AN_TOAN = 'ban-do-3d.da-thu-an-toan';
 let giaiDoan: GiaiDoan = 'tai-du-lieu';
 let coGoiTheGioi = false;
@@ -225,7 +230,7 @@ const khoiDong = async (): Promise<void> => {
 
   // ---- PHƯƠNG ÁN DỰ PHÒNG (mục 10.3): máy không có WebGL 2 thì KHÔNG để trang trắng - hiện bản đồ 2D + danh sách địa danh.
   const moDuPhong = (): void => {
-    manTai.xong();
+    xongTai();
     hoi('#du-phong').hidden = false;
     taoBanDoNho(hoi<HTMLCanvasElement>('#du-phong-ban-do'), d, ranh, dlNuoc.ho, poi).ve(1e9, 1e9, 0);
     const dsDp = hoi('#du-phong-ds');
@@ -270,6 +275,7 @@ const khoiDong = async (): Promise<void> => {
   const ve0 = taoVe();
   if (!ve0) { moDuPhong(); return; }
   const ve = ve0;
+  tvTai.datGpu(tenGpu ?? docTenGpu(ve.getContext()));
   // Mất ngữ cảnh đồ họa (GPU reset, máy hết bộ nhớ, tab nền lâu trên iOS): three.js tự giữ + khôi phục; báo người chơi + máy chủ.
   // O2: trả ngữ cảnh thì về Thấp (thường là hết bộ nhớ GPU) - chọn tay cũng hạ trong phiên (không ghi đè lựa chọn đã lưu); mất nhiều lần
   // hoặc chờ lâu thì mời tải lại.
@@ -1563,7 +1569,7 @@ const khoiDong = async (): Promise<void> => {
     anVp = window.setTimeout(() => { theVp.hidden = true; }, 9000);
   };
   hoi('#nhac-vp-dong').addEventListener('click', () => { theVp.hidden = true; });
-  // Đợt 8 P2 (Y15): "Báo sai" -> hộp nhập lý do -> máy chủ (`/api/bao-sai`, D1) -> biên tập viên xử lý ở studio mục "Báo sai".
+  // Đợt 8 P2 (Y15): "Góp ý" (U1: đổi chữ từ "Báo sai"; tuyến / bảng / id giữ tên cũ) -> hộp nhập lý do -> máy chủ (`/api/bao-sai`, D1) -> biên tập viên xử lý ở studio mục "Góp ý cảnh báo".
   // Chụp vị trí / tốc độ LÚC bị nhắc (người chơi có thể đã đi tiếp khi gõ lý do).
   const hopBs = hoi<HTMLDialogElement>('#hop-bao-sai');
   const oLyDo = hoi<HTMLTextAreaElement>('#bs-ly-do');
@@ -1610,7 +1616,7 @@ const khoiDong = async (): Promise<void> => {
     } catch { baoBs.textContent = t('Chưa gửi được (mất mạng?) - thử lại sau.'); nut.disabled = false; return; }
     hopBs.close();
     bsDang = null;
-    bao(t('Cảm ơn bạn - biên tập viên sẽ xem và điều chỉnh.'));
+    bao(t('Cảm ơn góp ý của bạn - biên tập viên sẽ xem và điều chỉnh.'));
   });
   (window as any).__viPham = { hien: hienViPham, sanSang: () => Boolean(boViPham) };
   // ---- NPC + trắc nghiệm (đợt 4 Phase D6): gói nội dung ĐÃ XUẤT BẢN (chưa có thì không có NPC nào). Nạp sau khởi động, không chặn.
@@ -3473,11 +3479,11 @@ const khoiDong = async (): Promise<void> => {
   // Chế độ an toàn / lớp studio hỏng: nói cho người chơi biết vì sao thiếu đồ vật (đã báo đội phát triển).
   if (anToan) window.setTimeout(() => bao(t('Chế độ an toàn: tạm ẩn các thay đổi mới của bản đồ do gặp lỗi. Đội phát triển đã được báo.')), 1500);
   else if (lopHong.length) window.setTimeout(() => bao(t('Một vài lớp bản đồ chưa hiển thị được và đã được báo cho đội phát triển.')), 1500);
-  manTai.xong();
+  xongTai();
   giaiDoan = 'chay';
   // ---- THỦY VÂN + MÃ TRUY VẾT (kế hoạch B1): nạp trễ sau khi vào cảnh; cấu hình ở studio thẻ Bảo mật.
   window.setTimeout(() => {
-    void import('./giao-dien/thuy-van').then((m) => m.ganThuyVan({ trang: nhungChoi ? 'nhung' : 'tro-choi', phienBan: __PHIEN_BAN__, nguon: m.nguonCongKhai(nhungChoi ? 'nhung' : 'tro-choi') }))
+    void import('./giao-dien/thuy-van').then((m) => m.ganThuyVan({ trang: nhungChoi ? 'nhung' : 'tro-choi', phienBan: __PHIEN_BAN__, nguon: m.nguonCongKhai(nhungChoi ? 'nhung' : 'tro-choi'), maSan: tvTai.ma }))
       .then((l) => { thuyVan = l; }).catch(() => undefined);
   }, 1200);
   try { sessionStorage.removeItem(KHOA_DA_THU_AN_TOAN); } catch { /* riêng tư */ }
