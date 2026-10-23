@@ -110,6 +110,10 @@ chung giữa trò chơi và bản đồ nhúng -> xem cổng này trước khi p
   khi `navigator.webdriver` (bài đo KPI không bị màn đen; bot đã có tín hiệu `webdriver` riêng). Bài thử bật lại bằng `?thu-devtools`
   (chỉ tín hiệu kích thước). Máy dev (Vite) cũng không đo.
 
+## CF CHALLENGE INLINE - script Cloudflare chèn ở 3d.xanuicam.vn bị CSP chặn (23/10/2026)
+- Tên miền thật (không có ở `*.pages.dev`) nhận `<script>(function(){function c(){var b=a.contentDocument...` = challenge platform của
+  Cloudflare (Bot Fight Mode / JavaScript Detections cấp zone). CSP `script-src 'self'` chặn -> 1 lỗi console mỗi trang, trang vẫn chạy.
+  KHÔNG nới CSP (không `unsafe-inline`). Muốn dùng phát hiện bot JS của Cloudflare thì cần nonce / hash - xét ở B3 `docs/BAO_MAT.md`.
 ## DEVTOOLS GIA LAP THIET BI - lọt phát hiện (B2, người dùng thử 23/10/2026, sửa v0.19.1)
 - Bản v0.19.0 BỎ ĐO hẳn trên thiết bị cảm ứng; chế độ giả lập điện thoại của DevTools giả cả cảm ứng + UA Android -> lọt. Sửa: cảm ứng
   chỉ bỏ tín hiệu KÍCH THƯỚC, vẫn đo console. Dữ liệu đo 50 x 100 (12 cột chỉ chậm 3,6-14 lần, sát ngưỡng); ngưỡng > 10 lần và >= 5 ms.

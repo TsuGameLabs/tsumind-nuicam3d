@@ -11,3 +11,10 @@ class_name = "PhongChoi"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["PhongChoi"]
+
+# Ke hoach B3 (23/10/2026): CUNG D1 voi Worker api - chi doc `chan_ip` (bo dem 60 s / isolate) + ghi `su_kien_an_ninh`. Migration
+# 0018 phai ap (tu workers/api) TRUOC khi deploy Worker nay; thieu bang thi Worker bo qua (khong chan ai).
+[[d1_databases]]
+binding = "DB"
+database_name = "ban-do-3d"
+database_id = "465adca6-714d-4b10-80d2-3c6de45456ec"

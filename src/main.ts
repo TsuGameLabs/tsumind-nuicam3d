@@ -705,8 +705,12 @@ const khoiDong = async (): Promise<void> => {
     const oTb = hoi<HTMLInputElement>('#tk-ten-thiet-bi');
     const nutGg = hoi<HTMLButtonElement>('#tk-google');
     const nutRa = hoi<HTMLButtonElement>('#tk-dang-xuat');
+    // B3: 403 có `x-chan` = IP / quốc gia bị chặn ở studio -> màn "Kết nối bị chặn" (module nạp trễ).
     const goi = (duong: string, init: RequestInit = {}) => fetch(duong, { credentials: 'same-origin', ...init, headers: { 'content-type': 'application/json', ...(init.headers ?? {}) } })
-      .then(async (r) => (r.ok ? ((await r.json()) as { data?: any }).data ?? null : null)).catch(() => null);
+      .then(async (r) => {
+        if (r.status === 403 && r.headers.get('x-chan')) { const j: unknown = await r.json().catch(() => null); void import('./giao-dien/ket-noi-bi-chan').then((m) => { const tt = m.docThongTinChan(j); if (tt) m.hienKetNoiBiChan(tt, t); }); return null; }
+        return r.ok ? ((await r.json()) as { data?: any }).data ?? null : null;
+      }).catch(() => null);
     const tenMacDinh = () => { const u = navigator.userAgent; return /iPhone|Android.*Mobile/.test(u) ? 'Điện thoại' : /iPad|Tablet|Android/.test(u) ? 'Máy tính bảng' : 'Máy tính'; };
     const ve = (d: { thietBi: { ten: string } | null; taiKhoan: { ten: string | null } | null; google: boolean } | null) => {
       if (!d) { trangThaiTk.textContent = t('Máy chủ tài khoản chưa trả lời - vẫn chơi bình thường với tư cách khách.'); nutGg.disabled = true; return; }
@@ -3605,6 +3609,10 @@ const khoiDong = async (): Promise<void> => {
       const co = !mo && hoi<HTMLInputElement>('#am-thanh').checked;
       amThanh.bat(co); amThanh2.bat(co);
     };
+    // B3: kết nối bị chặn (API 403 / phòng chơi 4003) -> dừng vẽ + tắt âm như màn đen, không khôi phục trong phiên này.
+    // /api/toi thường trả TRƯỚC mốc này: màn đã có thì dừng ngay.
+    addEventListener('ket-noi-bi-chan', () => khiManDen(true));
+    if (document.getElementById('ket-noi-bi-chan')) khiManDen(true);
     void import('./bao-ve/bao-ve').then((m) => m.ganBaoMat({ trang: trangBm, phienBan: __PHIEN_BAN__, nguon: m.nguonCongKhai(trangBm), maSan: tvTai.ma, khiManDen, guiTinHieu: true }))
       .then((b) => { thuyVan = b.thuyVan; }).catch(() => undefined);
   }, 1200);

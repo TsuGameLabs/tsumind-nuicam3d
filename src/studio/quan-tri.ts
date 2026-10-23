@@ -454,7 +454,55 @@ const veBaoMat = async (khung: HTMLElement) => {
     quyen.giamSat ? tao('div', { lop: 'hang' }, oMa, nut('Tra', () => { void tra(); })) : tao('p', { lop: 'tam', textContent: 'Chỉ Quản trị / Giám sát tra được mã.' }),
     kq,
   );
+  if (quyen.giamSat) khung.append(...veChanIp());
   veXem();
+};
+
+// B3: danh sách chặn IP / CIDR / quốc gia (Worker api + phòng chơi đọc lại sau tối đa 60 s). Thẻ "An ninh" đầy đủ ở Q2.
+interface QuyTacChanIp { ma: number; cidr: string | null; quocGia: string | null; hetHan: string | null; lyDo: string | null; boi: string; taoLuc: string }
+const veChanIp = (): HTMLElement[] => {
+  const vung = tao('div');
+  const bao = tao('p', { lop: 'tam' });
+  const nap = async () => {
+    try {
+      const ds = await api<QuyTacChanIp[]>('chan-ip');
+      const conHan = (q: QuyTacChanIp) => !q.hetHan || Date.parse(`${q.hetHan.replace(' ', 'T')}Z`) > Date.now();
+      vung.replaceChildren(ds.length ? bang(['Mã', 'IP / mạng / quốc gia', 'Hết hạn (UTC)', 'Lý do', 'Người chặn', ''], ds.map((q) => [
+        `CB-${q.ma}`, q.cidr ?? `Quốc gia ${q.quocGia}`, q.hetHan ? `${q.hetHan}${conHan(q) ? '' : ' (đã hết)'}` : 'Vĩnh viễn', q.lyDo ?? '', q.boi,
+        quyen.quanTri && conHan(q) ? nut('Gỡ', () => { void api(`chan-ip/${q.ma}`, 'DELETE').then(nap, (e: Error) => { bao.textContent = e.message; }); }) : '',
+      ])) : tao('p', { lop: 'tam', textContent: 'Chưa chặn IP nào.' }));
+    } catch (e) { vung.replaceChildren(tao('p', { lop: 'loi', textContent: (e as Error).message })); }
+  };
+  const oMuc = tao('input', { placeholder: '1.2.3.4 / 1.2.3.0/24 / 2001:db8::/48 / CN', maxLength: 64 });
+  oMuc.setAttribute('aria-label', 'IP, mạng hoặc quốc gia cần chặn');
+  const oGio = tao('input', { type: 'number', min: '0', max: '8760', value: '24' });
+  oGio.setAttribute('aria-label', 'Hạn chặn (giờ, 0 = vĩnh viễn)');
+  const oLyDo = tao('input', { placeholder: 'Lý do (chỉ quản trị thấy)', maxLength: 200 });
+  oLyDo.setAttribute('aria-label', 'Lý do chặn');
+  const chan = async () => {
+    const muc = oMuc.value.trim();
+    if (!muc) return;
+    try {
+      // IP / mạng: xem số thiết bị dùng chung trước (NAT cả trường / quán) rồi mới hỏi xác nhận.
+      let hoi = `Chặn ${muc} trong ${oGio.value === '0' ? 'thời gian không hạn' : `${oGio.value} giờ`}?`;
+      if (!/^[A-Za-z]{2}$/.test(muc)) {
+        const x = await api<{ soPhien: number; soThietBi: number }>(`chan-ip/xem?muc=${encodeURIComponent(muc)}`);
+        hoi += `\n90 ngày qua: ${x.soThietBi} thiết bị, ${x.soPhien} phiên chơi dùng IP / mạng này - họ đều bị chặn.`;
+      }
+      if (!window.confirm(hoi)) return;
+      const r = await api<{ ma: number }>('chan-ip', 'POST', { muc, gio: Number(oGio.value), lyDo: oLyDo.value });
+      bao.textContent = `Đã chặn (mã CB-${r.ma}). Worker áp dụng trong tối đa 60 giây.`;
+      oMuc.value = ''; oLyDo.value = '';
+      await nap();
+    } catch (e) { bao.textContent = (e as Error).message; }
+  };
+  void nap();
+  return [
+    tao('h2', { textContent: 'Chặn IP / quốc gia' }),
+    tao('p', { lop: 'tam', textContent: 'Người chơi từ IP / mạng / quốc gia bị chặn thấy màn "Kết nối bị chặn" kèm mã CB-n (không thấy lý do), không gọi được máy chủ, không vào được phòng chơi. Một IP thường là NAT chung của cả trường / quán - mặc định chặn 24 giờ. Phần mềm / terminal (curl, python...) gọi tuyến GHI đã tự bị từ chối và ghi nhật ký an ninh, thủy vân Tự động bật cho IP đó.' }),
+    quyen.quanTri ? tao('div', { lop: 'hang' }, oMuc, tao('label', {}, 'Giờ', oGio), oLyDo, nut('Chặn', () => { void chan(); }, 'chinh')) : tao('p', { lop: 'tam', textContent: 'Chỉ Quản trị chặn / gỡ được.' }),
+    bao, vung,
+  ];
 };
 
 // ---------------------------------------------------------------- Nhật ký

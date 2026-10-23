@@ -16,6 +16,7 @@ import { phucVuTep } from './tep';
 import { saoLuuHangNgay } from './sao-luu';
 import { xuLyBanDoCongKhai } from './ranh-ap';
 import { donTruyVet, xuLyBaoMat } from './bao-mat';
+import { donAnNinh, ghiSuKien, ipCua, kiemKhach, quocGiaCua } from './khach-la';
 
 interface Env extends MoiTruong, MoiTruongStudio { DB: D1Database }
 
@@ -26,10 +27,15 @@ const boc = (d: D1Database): CsdlGhi => ({
 });
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
+    const hoan = (p: Promise<unknown>) => { if (ctx) ctx.waitUntil(p); else void p; };
     try {
       if (env.DB) {
         const db = boc(env.DB);
+        // Kế hoạch B3: IP / quốc gia bị chặn -> 403 mọi tuyến (trừ studio); phần mềm / terminal ở tuyến GHI -> 403 (`khach-la.ts`).
+        const tb = env.PHIEN_KHOA ? await docCookie(req.headers.get('cookie'), env.PHIEN_KHOA) : null;
+        const kl = await kiemKhach(req, db, hoan, tb);
+        if (kl) return kl;
         // Đợt 9 Q8: ảnh đã tải lên (logo cơ quan) - công khai, chỉ đọc, R2.
         const tep = await phucVuTep(req, env.TEP);
         if (tep) return tep;
@@ -40,7 +46,10 @@ export default {
         const bd = await xuLyBanDoCongKhai(req, db);
         if (bd) return bd;
         // Giới hạn tần suất các tuyến GHI (đợt 4 Phase G2) - trước mọi xử lý.
-        if (env.PHIEN_KHOA) { const chan = await kiemGioiHan(req, db, env.PHIEN_KHOA, await docCookie(req.headers.get('cookie'), env.PHIEN_KHOA)); if (chan) return chan; }
+        if (env.PHIEN_KHOA) {
+          const chan = await kiemGioiHan(req, db, env.PHIEN_KHOA, tb);
+          if (chan) { hoan(ghiSuKien(db, { loai: 'tan-suat', muc: 'thong-tin', ip: ipCua(req), quocGia: quocGiaCua(req), thietBi: tb, tuyen: `${req.method} ${new URL(req.url).pathname}`, ua: req.headers.get('user-agent') })); return chan; }
+        }
         const r = (await xuLyDanhTinh(req, db, env)) ?? (await xuLyDiem(req, db, env)) ?? (await xuLyToCao(req, db, env)) ?? (await xuLyBaoSai(req, db, env)) ?? (await xuLyBaoLoi(req, db)) ?? (await xuLyBaoMat(req, db, env));
         if (r) return r;
       }
@@ -59,6 +68,8 @@ export default {
     ctx.waitUntil(donBaoLoi(boc(env.DB)).catch(() => {}));
     // Kế hoạch B1: mã truy vết (kèm IP thô) giữ 90 ngày.
     ctx.waitUntil(donTruyVet(boc(env.DB)).catch(() => {}));
+    // Kế hoạch B3: sự kiện an ninh (kèm IP thô) 90 ngày; quy tắc chặn hết hạn quá 90 ngày.
+    ctx.waitUntil(donAnNinh(boc(env.DB)).catch(() => {}));
     // Đợt 9 Q18 (W7): sao lưu D1 -> R2 một lần mỗi ngày, giữ 30 bản.
     ctx.waitUntil(saoLuuHangNgay(boc(env.DB), env.TEP).catch(() => null));
   },

@@ -7,9 +7,26 @@
 import { DurableObject } from 'cloudflare:workers';
 import { kiemTin, locHinh, locMaNv, locTen } from './loc';
 import { docVe, taoMaToCao } from '../../api/src/ve-phong';
+import type { CsdlGhi } from '../../api/src/csdl';
+import { chamYeuCau, ghiSuKien, ipCua, khopChanYeuCau, quocGiaCua } from '../../api/src/khach-la';
+import { maChan } from '../../../src/loi/khach-la';
 
 // PHIEN_KHOA: cùng khóa bí mật với Worker API (đợt 4 Phase G3) - có thì BẮT BUỘC vé phòng hợp lệ, không có thì chạy như trước.
-interface Env { PHONG: DurableObjectNamespace<PhongChoi>; PHIEN_KHOA?: string }
+// DB (kế hoạch B3): CÙNG D1 `ban-do-3d` với Worker API - chỉ đọc `chan_ip` (bộ đệm 60 s) + ghi `su_kien_an_ninh`. Thiếu thì bỏ qua.
+interface Env { PHONG: DurableObjectNamespace<PhongChoi>; PHIEN_KHOA?: string; DB?: D1Database }
+
+const boc = (d: D1Database): CsdlGhi => ({
+  tatCa: async <T>(sql: string, ...thamSo: unknown[]) => (await d.prepare(sql).bind(...thamSo).all<T>()).results,
+  chayLo: async (lenh) => { await d.batch(lenh.map((l) => d.prepare(l.sql).bind(...l.thamSo))); },
+});
+
+/** WebSocket không đọc được mã HTTP: nhận nâng cấp rồi ĐÓNG NGAY với mã 4003 + lý do `chan-ip CB-<n>` để trang hiện "Kết nối bị chặn". */
+const dongNgay = (ma: number, lyDo: string): Response => {
+  const [khach, may] = Object.values(new WebSocketPair());
+  may.accept();
+  may.close(ma, lyDo);
+  return new Response(null, { status: 101, webSocket: khach });
+};
 const TOI_DA = 40;
 const NGUON_DUOC = [/^https:\/\/3d\.xanuicam\.vn$/, /^https:\/\/([a-z0-9-]+\.)?ubnd-3d\.pages\.dev$/, /^http:\/\/localhost(:\d+)?$/];
 
@@ -92,13 +109,31 @@ export class PhongChoi extends DurableObject<Env> {
 }
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
     const m = url.pathname.match(/^\/phong\/(o-?\d+_-?\d+)$/);
     if (!m) return new Response('khong co', { status: 404 });
-    if (req.headers.get('Upgrade') !== 'websocket') return new Response('can websocket', { status: 426 });
+    const ws = req.headers.get('Upgrade') === 'websocket';
+    // Kế hoạch B3: IP / quốc gia bị chặn (bảng `chan_ip`, bộ đệm 60 s trong isolate) - kiểm TRƯỚC mọi thứ khác.
+    const db = env.DB ? boc(env.DB) : null;
+    const ip = ipCua(req); const qg = quocGiaCua(req); const ua = req.headers.get('user-agent');
+    const tuyen = `${req.method} /phong`;
+    if (db) {
+      const k = await khopChanYeuCau(req, db);
+      if (k) {
+        ctx.waitUntil(ghiSuKien(db, { loai: 'ip-bi-chan', muc: 'chan', ip, quocGia: qg, tuyen, ua, chiTiet: { quyTac: maChan(k.ma) } }));
+        return ws ? dongNgay(4003, `chan-ip ${maChan(k.ma)}`) : new Response('ket noi bi chan', { status: 403 });
+      }
+    }
+    if (!ws) return new Response('can websocket', { status: 426 });
     const nguon = req.headers.get('Origin') ?? '';
-    if (!NGUON_DUOC.some((r) => r.test(nguon))) return new Response('nguon khong duoc phep', { status: 403 });
+    // WebSocket từ trang trò chơi sang workers.dev luôn `cross-site` -> không tính dấu hiệu chéo trang. Phần mềm / terminal: từ chối.
+    const c = chamYeuCau(req, true);
+    const nguonLa = !NGUON_DUOC.some((r) => r.test(nguon));
+    // Chỉ ghi khi CHẮC (nguồn lạ / khách lạ): Safari có thể thiếu Sec-Fetch + Accept-Language ở bắt tay WebSocket (= 2 điểm "nghi").
+    if (db && (nguonLa || c.muc === 'khach-la')) ctx.waitUntil(ghiSuKien(db, { loai: nguonLa ? 'phong-nguon-la' : 'phong-khach-la', muc: nguonLa && c.muc === 'sach' ? 'nghi' : c.muc, ip, quocGia: qg, tuyen, ua, chiTiet: { diem: c.diem, lyDo: c.lyDo, nguon: nguon.slice(0, 80) } }));
+    if (nguonLa) return new Response('nguon khong duoc phep', { status: 403 });
+    if (c.muc === 'khach-la') return new Response('chi nhan tu tro choi tren trinh duyet', { status: 403 });
     return env.PHONG.get(env.PHONG.idFromName(m[1])).fetch(req);
   },
 };

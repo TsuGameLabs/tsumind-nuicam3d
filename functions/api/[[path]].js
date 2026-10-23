@@ -17,6 +17,9 @@
  * 20/10/2026 thêm POST /api/bao-loi (báo lỗi trò chơi, không dữ liệu cá nhân) vào nhóm danh tính bên dưới.
  * 23/10/2026 (kế hoạch B1) thêm GET /api/cau-hinh-bao-mat (thủy vân, công khai, bộ đệm 60 s) và POST /api/truy-vet (nhóm danh tính,
  * kèm quốc gia + ASN từ `request.cf` - Worker lưu cùng IP 90 ngày cho công cụ "Tra mã thủy vân" của studio).
+ * 23/10/2026 (kế hoạch B3): MỌI lượt gọi Worker mang thêm DẤU HIỆU của người gọi (`dauHieu`: IP, quốc gia, User-Agent, Sec-Fetch-*,
+ * Accept-Language, điểm bot Cloudflare nếu gói có) + `x-khach: 1` -> Worker kiểm danh sách chặn IP và chấm điểm phần mềm / terminal.
+ * Chỉ là header CHẨN ĐOÁN - không cookie, không thân; Worker không dùng chúng để chọn dữ liệu trả về.
  * Đợt 4 E1 thêm nhóm tuyến danh tính (`TUYEN_DANH_TINH`) - chỉ tới Worker riêng của trò chơi, không bao giờ tới máy chủ UBND.
  *
  * ⛔ KHÔNG mở rộng thành proxy chung cho `/api/*`: trang này công khai và không có đăng nhập - mọi tuyến khác của máy chủ
@@ -28,11 +31,21 @@ const JSON_CT = { 'content-type': 'application/json; charset=utf-8' };
 const TUYEN_BAN_DO = new Set(['ban-do/v1/ap', 'ban-do/v1/ap/canh', 'ban-do/v1/xa']);
 const TUYEN_DANH_TINH = new Set(['toi', 'thiet-bi', 'dang-nhap/google', 'dang-nhap/google/ve', 'dang-xuat', 'su-kien', 'diem', 'xep-hang', 'cua-hang', 'mua', 'noi-dung', 'tin-hieu', 've-phong', 'to-cao', 'khang-nghi', 'bao-sai', 'bao-loi', 'truy-vet']);
 
+// Kế hoạch B3: header chẩn đoán gắn vào mọi lượt gọi Worker (xem đầu tệp).
+const DAU_HIEU = ['cf-connecting-ip', 'cf-ipcountry', 'user-agent', 'sec-fetch-site', 'sec-fetch-mode', 'accept-language'];
+const dauHieu = (request, h = new Headers()) => {
+  for (const k of DAU_HIEU) { const v = request.headers.get(k); if (v) h.set(k, v); }
+  const bot = request.cf?.botManagement?.score;
+  if (typeof bot === 'number') h.set('x-diem-bot', String(bot));
+  h.set('x-khach', '1');
+  return h;
+};
+
 /** Worker trả `x-nguon: d1` mới coi là có dữ liệu; báo trống / lỗi / chưa có binding -> null (503 cho trang). */
-const quaWorker = async (env, kem) => {
+const quaWorker = async (env, kem, request) => {
   if (!env?.API) return null;
   try {
-    const tl = await env.API.fetch(new Request(`https://api.noi-bo/api/ban-do-3d/public${kem}`, { headers: { accept: 'application/json' } }));
+    const tl = await env.API.fetch(new Request(`https://api.noi-bo/api/ban-do-3d/public${kem}`, { headers: dauHieu(request, new Headers({ accept: 'application/json' })) }));
     return tl.ok && tl.headers.get('x-nguon') === 'd1' ? tl : null;
   } catch {
     return null;
@@ -45,33 +58,33 @@ export async function onRequest({ request, params, env }) {
   // Đợt 9 Q12: mô hình người dùng nhập + ảnh xem trước (R2) - cùng cách: chỉ GET, đúng dạng khóa.
   if (/^tep\/logo\/[0-9a-f]{64}\.(png|jpg|webp)$/.test(duong) || /^tep\/mo-hinh\/[0-9a-f]{64}\.glb$/.test(duong) || /^tep\/anh\/[0-9a-f]{64}\.(png|webp)$/.test(duong)) {
     if (request.method !== 'GET' || !env?.API) return new Response('khong co', { status: 404 });
-    const tl = await env.API.fetch(new Request(`https://api.noi-bo/api/${duong}`));
+    const tl = await env.API.fetch(new Request(`https://api.noi-bo/api/${duong}`, { headers: dauHieu(request) }));
     return new Response(tl.body, { status: tl.status, headers: { 'content-type': tl.headers.get('content-type') ?? 'application/octet-stream', 'cache-control': tl.ok ? 'public, max-age=31536000, immutable' : 'no-store', 'x-content-type-options': 'nosniff' } });
   }
   // Đợt 4 Phase E1: tuyến DANH TÍNH của Worker riêng - chuyển nguyên phương thức, thân, cookie `tb` (HttpOnly, chỉ của máy chủ trò chơi),
   // Origin (Worker kiểm chống CSRF) và User-Agent; trả nguyên Set-Cookie / Location. Đúng danh sách dưới đây, không hơn.
   if (TUYEN_DANH_TINH.has(duong)) {
     if (!env?.API) return new Response(JSON.stringify({ message: 'Máy chủ tài khoản chưa sẵn sàng.' }), { status: 503, headers: JSON_CT });
-    const h = new Headers();
-    // cf-connecting-ip: Worker BĂM nó cho giới hạn tần suất (G2), không lưu IP thô.
-    for (const k of ['cookie', 'origin', 'user-agent', 'content-type', 'cf-connecting-ip', 'cf-ipcountry']) { const v = request.headers.get(k); if (v) h.set(k, v); }
+    const h = dauHieu(request);
+    // cf-connecting-ip: Worker BĂM nó cho giới hạn tần suất (G2); B3 kiểm danh sách chặn.
+    for (const k of ['cookie', 'origin', 'content-type']) { const v = request.headers.get(k); if (v) h.set(k, v); }
     if (duong === 'truy-vet' && request.cf?.asn) h.set('x-asn', `AS${request.cf.asn} ${request.cf.asOrganization ?? ''}`.trim());
     const tl = await env.API.fetch(new Request(`https://api.noi-bo/api/${duong}${new URL(request.url).search}`, { method: request.method, headers: h, body: ['GET', 'HEAD'].includes(request.method) ? undefined : await request.text() }));
     const ra = new Headers({ 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
-    for (const k of ['content-type', 'set-cookie', 'location']) { const v = tl.headers.get(k); if (v) ra.set(k, v); }
+    for (const k of ['content-type', 'set-cookie', 'location', 'x-chan']) { const v = tl.headers.get(k); if (v) ra.set(k, v); }
     return new Response(tl.body, { status: tl.status, headers: ra });
   }
   // Kế hoạch B1: cấu hình thủy vân - chỉ GET, không tham số, không header của người gọi.
   if (request.method === 'GET' && duong === 'cau-hinh-bao-mat') {
     if (!env?.API) return new Response(JSON.stringify({ message: 'Chưa có cấu hình.' }), { status: 503, headers: JSON_CT });
-    const tl = await env.API.fetch(new Request('https://api.noi-bo/api/cau-hinh-bao-mat', { headers: { accept: 'application/json' } }));
+    const tl = await env.API.fetch(new Request('https://api.noi-bo/api/cau-hinh-bao-mat', { headers: dauHieu(request, new Headers({ accept: 'application/json' })) }));
     return new Response(tl.body, { status: tl.status, headers: { ...JSON_CT, 'cache-control': tl.headers.get('cache-control') ?? 'no-store', 'x-content-type-options': 'nosniff' } });
   }
   // Đợt 4 Phase D1: tuyến THỨ HAI - gói thế giới (lớp sửa của studio), chỉ có ở Worker riêng.
   if (request.method === 'GET' && duong === 'the-gioi') {
     if (!env?.API) return new Response(JSON.stringify({ message: 'Chưa có gói thế giới.' }), { status: 404, headers: JSON_CT });
     try {
-      const tl = await env.API.fetch(new Request('https://api.noi-bo/api/the-gioi', { headers: { accept: 'application/json' } }));
+      const tl = await env.API.fetch(new Request('https://api.noi-bo/api/the-gioi', { headers: dauHieu(request, new Headers({ accept: 'application/json' })) }));
       return new Response(tl.body, { status: tl.status, headers: { ...JSON_CT, 'cache-control': tl.headers.get('cache-control') ?? 'no-store', 'x-content-type-options': 'nosniff' } });
     } catch {
       return new Response(JSON.stringify({ message: 'Chưa có gói thế giới.' }), { status: 404, headers: JSON_CT });
@@ -81,7 +94,7 @@ export async function onRequest({ request, params, env }) {
   // (Worker trả CORS chỉ cho nguồn trong danh sách) + If-None-Match (304); trả lại đúng các header CORS / ETag của Worker.
   if ((request.method === 'GET' || request.method === 'OPTIONS') && TUYEN_BAN_DO.has(duong)) {
     if (!env?.API) return new Response(JSON.stringify({ message: 'Máy chủ bản đồ chưa sẵn sàng.' }), { status: 503, headers: JSON_CT });
-    const h = new Headers({ accept: 'application/json' });
+    const h = dauHieu(request, new Headers({ accept: 'application/json' }));
     for (const k of ['origin', 'if-none-match']) { const v = request.headers.get(k); if (v) h.set(k, v); }
     const crs = duong === 'ban-do/v1/ap' && new URL(request.url).searchParams.get('crs') === 'vn2000' ? '?crs=vn2000' : '';
     const tl = await env.API.fetch(new Request(`https://api.noi-bo/api/${duong}${crs}`, { method: request.method, headers: h }));
@@ -93,7 +106,7 @@ export async function onRequest({ request, params, env }) {
   if (request.method === 'GET' && duong === 'tai-nguyen') {
     if (!env?.API) return new Response(JSON.stringify({ status: 'success', data: [] }), { status: 200, headers: JSON_CT });
     try {
-      const tl = await env.API.fetch(new Request('https://api.noi-bo/api/tai-nguyen', { headers: { accept: 'application/json' } }));
+      const tl = await env.API.fetch(new Request('https://api.noi-bo/api/tai-nguyen', { headers: dauHieu(request, new Headers({ accept: 'application/json' })) }));
       return new Response(tl.body, { status: tl.status, headers: { ...JSON_CT, 'cache-control': tl.headers.get('cache-control') ?? 'no-store', 'x-content-type-options': 'nosniff' } });
     } catch {
       return new Response(JSON.stringify({ status: 'success', data: [] }), { status: 200, headers: JSON_CT });
@@ -103,7 +116,7 @@ export async function onRequest({ request, params, env }) {
     return new Response(JSON.stringify({ message: 'Không tìm thấy.' }), { status: 404, headers: JSON_CT });
   }
   const kem = new URL(request.url).searchParams.get('kem') === 'don-vi' ? '?kem=don-vi' : '';
-  const w = await quaWorker(env, kem);
+  const w = await quaWorker(env, kem, request);
   if (w) return new Response(w.body, { status: 200, headers: { ...JSON_CT, 'cache-control': 'public, max-age=60, s-maxage=300', 'x-content-type-options': 'nosniff', 'x-nguon': 'd1' } });
   // Không có máy chủ nào khác để lùi: trang tự dùng danh sách tạm trong gói (`poi.json`).
   return new Response(JSON.stringify({ message: 'Máy chủ địa danh chưa sẵn sàng.' }), { status: 503, headers: { ...JSON_CT, 'cache-control': 'no-store' } });
