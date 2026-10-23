@@ -8,6 +8,9 @@
 import { lechDongHo } from '../loi/npc-tat-dinh';
 import { locTen, tenPhong } from '../../workers/phong/src/loc';
 
+/** B3: thân 403 / lý do đóng 4003 của IP bị chặn -> màn "Kết nối bị chặn" (module nạp trễ). */
+const hienChan = (tho: unknown): void => { void import('./ket-noi-bi-chan').then((m) => { const tt = m.docThongTinChan(tho); if (tt) m.hienKetNoiBiChan(tt); }); };
+
 export const CAU_MAU_MAC_DINH = ['Xin chào!', 'Rất vui được gặp bạn!', 'Đẹp quá!', 'Cảm ơn bạn!', 'Đi cùng nhé!', 'Hẹn gặp lại!', 'Bạn từ đâu tới?', 'Chụp ảnh chung nhé!'];
 export const NHIP_GUI = 1 / 3;
 
@@ -49,7 +52,12 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
   const layVe = async (): Promise<string | null | 'khoa'> => {
     try {
       const r = await fetch('/api/ve-phong', { credentials: 'same-origin' });
-      if (r.status === 403) { const j = await r.json().catch(() => null) as { khoa?: { den: string; lyDo: string | null } } | null; biKhoa = j?.khoa ?? { den: '', lyDo: null }; return 'khoa'; }
+      if (r.status === 403) {
+        const j = await r.json().catch(() => null) as { khoa?: { den: string; lyDo: string | null } } | null;
+        // B3: IP bị chặn (không phải thiết bị bị khóa) -> màn "Kết nối bị chặn", không thử lại.
+        if (r.headers.get('x-chan')) { hienChan(j); return 'khoa'; }
+        biKhoa = j?.khoa ?? { den: '', lyDo: null }; return 'khoa';
+      }
       return r.ok ? ((await r.json()) as { data?: { ve?: string } }).data?.ve ?? null : null;
     } catch { return null; }
   };
@@ -101,6 +109,8 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
       // Kết nối CŨ bị phòng thay (4001) đóng sau khi kết nối mới đã mở: không được xóa kết nối mới.
       if (ws !== w) return;
       ws = null; khac.clear();
+      // B3: phòng chơi đóng 4003 `chan-ip CB-n` = IP bị chặn -> không thử lại trong phiên này.
+      if (e.code === 4003 && e.reason.startsWith('chan-ip ')) { nghiToi = Infinity; hienChan(e.reason); return; }
       // Phòng đầy (503 ở máy chủ thành đóng 1006) / lỗi liên tiếp: nghỉ 2 phút rồi mới thử lại - chơi một mình trong lúc đó.
       if (!mo || e.code !== 1000) { loi += 1; if (loi >= 2) nghiToi = Date.now() + 120000; }
     };

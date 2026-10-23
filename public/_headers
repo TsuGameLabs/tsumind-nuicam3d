@@ -13,6 +13,13 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Robots-Tag: noindex, nofollow
+  Cross-Origin-Opener-Policy: same-origin
+
+# Ke hoach B3 (23/10/2026): mo hinh + du lieu dia hinh CHI cho trang cung site (*.xanuicam.vn) nap - trang la khong nhung thang
+# tai nguyen vao trang cua ho (<img>, fetch no-cors). `same-site` (khong `same-origin`) de trang chu ubnd / studio cung ten mien
+# van dung duoc; /nhung trong iframe nap tu chinh 3d.xanuicam.vn nen khong anh huong.
+/data/*
+  Cross-Origin-Resource-Policy: same-site
 
 /assets/*
   Cache-Control: public, max-age=31536000
@@ -21,6 +28,7 @@
 # `! Cache-Control` go tieu de cua luat chung `/models/*` truoc khi dat lai (Cloudflare Pages GOP gia tri cua moi luat khop).
 /models/*
   Cache-Control: public, max-age=31536000, immutable
+  Cross-Origin-Resource-Policy: same-site
 /models/manifest.json
   ! Cache-Control
   Cache-Control: no-cache

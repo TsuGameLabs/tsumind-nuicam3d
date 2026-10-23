@@ -3,7 +3,7 @@
  *
  *   GET  /api/cau-hinh-bao-mat          -> { thuyVan, baoVe } CHỈ trường trình duyệt cần, công khai, bộ đệm 60 s (baoVe: B2)
  *   POST /api/truy-vet {trang}          -> { ma, tuDong } mã 8 ký tự cho PHIÊN này; tuDong = thiết bị có tín hiệu DevTools / tự động
- *                                          7 ngày qua (thủy vân chế độ Tự động hiện cho họ). Kiểm Origin + giới hạn tần suất (gioi-han.ts).
+ *                                          hoặc thiết bị / IP có sự kiện an ninh (B3, `khach-la.ts`) 7 ngày qua (thủy vân chế độ Tự động hiện cho họ). Kiểm Origin + giới hạn tần suất (gioi-han.ts).
  * Studio (gọi từ `studio.ts`, sau JWT Access + vai trò):
  *   GET  /api/studio/cau-hinh/bao-mat   [mọi vai trò - studio tự vẽ thủy vân]   PUT {giaTri}  [quan-tri]
  *   POST /api/studio/truy-vet {trang}   [mọi vai trò - mã cho phiên studio, gắn email Access]
@@ -14,6 +14,7 @@ import type { CsdlGhi, Lenh } from './csdl';
 import { NGUON_DUOC, docCookie } from './danh-tinh';
 import { chuanHoaMa, docCauHinhBaoMat, taoMaTruyVet, tachTrinhDuyet, TRANG_BAO_MAT, type CauHinhBaoMat, type TrangBaoMat } from '../../../src/loi/thuy-van';
 import { tomTrinhDuyet } from '../../../src/loi/bao-loi';
+import { coCoAnNinh, ipCua, xuLyAnNinhStudio } from './khach-la';
 
 const HDR = { 'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff' };
 const json = (b: unknown, status = 200, them: Record<string, string> = {}) =>
@@ -67,6 +68,8 @@ export const xuLyBaoMat = async (req: Request, db: CsdlGhi, env: { PHIEN_KHOA?: 
     const [c] = await db.tatCa<{ n: number }>(`SELECT COUNT(*) AS n FROM tin_hieu WHERE thiet_bi_id = ?1 AND loai IN (${LOAI_CO.map((_, i) => `?${i + 2}`).join(', ')}) AND luc > datetime('now', '-7 days')`, tb, ...LOAI_CO);
     tuDong = (c?.n ?? 0) > 0;
   }
+  // B3: thiết bị HOẶC IP từng gọi máy chủ bằng phần mềm / terminal (hoặc bị chặn) 7 ngày qua cũng bật thủy vân Tự động.
+  if (!tuDong) tuDong = await coCoAnNinh(db, tb, ipCua(req));
   const ma = await ghiTruyVet(db, req, { thietBi: tb, taiKhoan: tk, trang: docTrang(tho.trang) });
   return json({ ma, tuDong }, 201);
 };
@@ -83,6 +86,9 @@ interface NguCanhStudio {
 
 export const xuLyBaoMatStudio = async (p: string[], m: string, c: NguCanhStudio): Promise<Response | null> => {
   const { db, ok, loi } = c;
+  // B3: danh sách chặn IP + nhật ký an ninh.
+  const an = await xuLyAnNinhStudio(p, m, { ...c, url: new URL(c.req.url) });
+  if (an) return an;
   if (p[0] === 'cau-hinh' && p[1] === 'bao-mat' && p.length === 2) {
     if (m === 'GET') return ok(await docBaoMat(db));
     if (m !== 'PUT') return loi(405, 'Phương thức không hợp lệ.');
