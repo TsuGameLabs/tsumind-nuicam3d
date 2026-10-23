@@ -64,6 +64,27 @@ export const taoAmThanh2 = () => {
       hieuUng.gain.setTargetAtTime(co ? amHU : 0, ctx.currentTime, 0.2);
       nhac.gain.setTargetAtTime(co && nhacDang ? amNhac * 0.25 : 0, ctx.currentTime, 0.8);
     },
+    /**
+     * U5 (23/10/2026): tiếng của hoạt cảnh lắp chong chóng - tổng hợp, không tệp: `lay` sột soạt (nhiễu lọc ngắn), `cach` hai tiếng gõ
+     * khớp, `vu` tiếng vù của cánh quay nhanh dần (nhiễu dải hẹp tần số trượt lên).
+     */
+    amLap(loai: 'lay' | 'cach' | 'vu') {
+      if (!bat || !ctx || !hieuUng || !dem) return;
+      const c = ctx; const t0 = c.currentTime;
+      if (loai === 'cach') { tiengGo(hieuUng, 2200, 0.035, 0.5); tiengGo(hieuUng, 1500, 0.05, 0.4, 0.07); return; }
+      const s = c.createBufferSource(); s.buffer = dem;
+      const f = c.createBiquadFilter(); f.type = 'bandpass';
+      const g = c.createGain();
+      if (loai === 'lay') {
+        f.frequency.value = 3200; f.Q.value = 0.8;
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.05); g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.35);
+        s.connect(f).connect(g).connect(hieuUng); s.start(t0); s.stop(t0 + 0.4);
+        return;
+      }
+      f.Q.value = 6; f.frequency.setValueAtTime(180, t0); f.frequency.exponentialRampToValueAtTime(900, t0 + 0.9);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.5); g.gain.exponentialRampToValueAtTime(0.0008, t0 + 1.4);
+      s.connect(f).connect(g).connect(hieuUng); s.start(t0); s.stop(t0 + 1.5);
+    },
     amLuong(hu: number, nh: number) {
       amHU = hu; amNhac = nh;
       if (ctx && hieuUng && nhac && bat) { hieuUng.gain.setTargetAtTime(amHU, ctx.currentTime, 0.1); nhac.gain.setTargetAtTime(nhacDang ? amNhac * 0.25 : 0, ctx.currentTime, 0.3); }
