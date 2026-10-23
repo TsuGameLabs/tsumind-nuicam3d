@@ -65,7 +65,7 @@ describe('Đợt 9 Q2 - Z29 động tác có chuyển tiếp', () => {
   });
   it('main: thôi động tác = đứng dậy từ từ (người chưa đi được), tua clip theo pha', () => {
     expect(main).toContain('if (raTu) { huong = { x: 0, z: 0 }; vao.nhay = false; }');
-    expect(main).toContain('nvThat.capNhat(dt, tt, ngoi, bay ? 1 : 0, phaClip);');
+    expect(main).toContain('nvThat.capNhat(dt, tt, ngoi, bay ? 1 : 0, phaClip, tayDung);'); // U5: + đích IK tay khi lắp chong chóng
     expect(readFileSync('src/the-gioi/mo-hinh.ts', 'utf8')).toContain('a.timeScale = phaClip === undefined ? 1 : 0;');
   });
 });

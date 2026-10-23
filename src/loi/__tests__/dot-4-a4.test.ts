@@ -62,7 +62,7 @@ describe('cánh dù ram-air (mô hình, kiểm bằng nguồn - module three.js 
     expect(m).not.toContain('addScaledVector(vBay, -cauHinhNv.cao * 1.0)');
     // U3 (23/10/2026): thân bay đọc hướng thân (một nguồn sự thật, xoay mượt về `dk.xoay` - `loi/huong-than.ts`), không đọc `dk.xoay` trực tiếp.
     expect(m).toContain('nvThat.nhom.rotation.set(nghiengBay[0], nv.rotation.y, nghiengBay[1]);');
-    expect(m).toContain('chongChong.quay(dt)');
+    expect(m).toContain('chongChong.quay(dt, '); // U5: quay theo tốc độ (hoạt cảnh lắp quay nhanh dần)
     expect(m.indexOf('du3d?.dat(hienDu')).toBeGreaterThan(m.indexOf('nvThat.capNhat(dt, tt, ngoi'));
   });
 });
