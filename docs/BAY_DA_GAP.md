@@ -109,3 +109,8 @@ chung giữa trò chơi và bản đồ nhúng -> xem cổng này trước khi p
 - Phát hiện DevTools đo `console.table` / `console.log`; trình duyệt tự động nối CDP (`Runtime.enable`) -> dương tính. Lớp bảo vệ BỎ QUA
   khi `navigator.webdriver` (bài đo KPI không bị màn đen; bot đã có tín hiệu `webdriver` riêng). Bài thử bật lại bằng `?thu-devtools`
   (chỉ tín hiệu kích thước). Máy dev (Vite) cũng không đo.
+
+## CF CHALLENGE INLINE - script Cloudflare chèn ở 3d.xanuicam.vn bị CSP chặn (23/10/2026)
+- Tên miền thật (không có ở `*.pages.dev`) nhận `<script>(function(){function c(){var b=a.contentDocument...` = challenge platform của
+  Cloudflare (Bot Fight Mode / JavaScript Detections cấp zone). CSP `script-src 'self'` chặn -> 1 lỗi console mỗi trang, trang vẫn chạy.
+  KHÔNG nới CSP (không `unsafe-inline`). Muốn dùng phát hiện bot JS của Cloudflare thì cần nonce / hash - xét ở B3 `docs/BAO_MAT.md`.
