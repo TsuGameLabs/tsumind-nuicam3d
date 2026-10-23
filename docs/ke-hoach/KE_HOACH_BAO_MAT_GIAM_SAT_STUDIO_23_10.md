@@ -72,7 +72,7 @@
 | Nhập CAD (0 đồng) | DXF (bộ đọc JS), OBJ / glTF (three.js), 3DM Rhino (`rhino3dm` WASM, nạp trễ CHỈ trong studio). SKP / DWG: KHÔNG có bộ đọc web miễn phí hợp lệ -> hướng dẫn xuất DAE / GLB / DXF từ SketchUp / AutoCAD. IFC (`web-ifc`) P2, chỉ khi còn sức. |
 
 ## 3. Thứ tự CHUNG (thay mục 2 dòng "Thứ tự" của kế hoạch G)
-S0 (xong) -> **E0** -> **B1** -> **B2** -> **B3** -> **Q1** -> **Q2** -> **T1** -> G2 -> G3 -> **E1** -> **E2** -> **E3** -> **E4** -> **E5** ->
+S0 (xong) -> **E0** -> **B1** -> U1 -> U2 -> U3 -> U4 -> U5 (kế hoạch `KE_HOACH_TRAI_NGHIEM_U_23_10.md`, chèn 23/10) -> **B2** -> **B3** -> **Q1** -> **Q2** -> **T1** -> G2 -> G3 -> **E1** -> **E2** -> **E3** -> **E4** -> **E5** ->
 O3 -> O4 -> O5? -> O6 -> O7 -> M1 -> M2 -> O8 (nghiệm thu chung, thêm KPI B / Q / E) -> N1 (tuỳ chọn). V2 chen vào khi ubnd mở phiếu GIAI ĐOẠN 2.
 
 ## 4. Các phase

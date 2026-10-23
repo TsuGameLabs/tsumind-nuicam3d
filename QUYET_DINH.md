@@ -72,3 +72,5 @@ Bảng đầy đủ (Q1-Q14), kiến trúc đích và 38 phase: `KE_HOACH_TONG_T
 | Phát hành | PWA trước; APK + Tauri tải thẳng ở cuối; không lên cửa hàng ứng dụng. |
 | Lưu cục bộ | Kho trình duyệt + thư mục thật (File System Access) khi trình duyệt hỗ trợ. |
 | Nhân vật v2 | Blender tự động + CC0 (MPFB2); người dùng duyệt ảnh từng vòng. |
+| Tên trò chơi | 23/10: "Núi Cấm 3D" ở mọi trang (studio: "Núi Cấm 3D Studio"); favicon = ảnh vệ tinh trong ranh giới xã trên ô bo góc nền xanh đậm; ảnh xem trước 1200x630 Be Vietnam Pro Black + khối "3D" (`KE_HOACH_TRAI_NGHIEM_U_23_10.md` mục 2). |
+| Đổi góc nhìn / bật bay | 23/10: GIỮ HƯỚNG CAMERA - nhân vật xoay người mượt theo hướng camera; bay tự do có hoạt cảnh lắp chong chóng (bỏ qua được); trên xe phải chuyển Đi bộ trước. Màn tải LUÔN có thuỷ vân + thông tin thiết bị (không IP). |
