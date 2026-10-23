@@ -22,6 +22,7 @@
  *   GET    /api/studio/nhat-ky?truoc=<id>       -> 100 dòng                             [quan-tri, giam-sat]
  *   GET    /api/studio/bao-loi, PUT /api/studio/bao-loi/:khoa {trangThai}  (lỗi người chơi gặp)  [quan-tri, giam-sat]
  *   /api/studio/ranh-ap...                     -> ranh giới 7 ấp: lưu / gửi duyệt / duyệt / công bố TẠM (xem `ranh-ap.ts`)
+ *   GET/PUT /api/studio/cau-hinh/bao-mat, POST /api/studio/truy-vet, GET /api/studio/truy-vet/:ma  (B1 - xem `bao-mat.ts`)
  *   GET    /api/studio/nguoi-dung, PUT /api/studio/nguoi-dung/:email {vaiTro[]}           [quan-tri]
  *
  * Mọi thao tác GHI thêm một dòng `nhat_ky` (chỉ-thêm, trigger chặn sửa / xóa) TRONG CÙNG lô với thay đổi.
@@ -39,6 +40,7 @@ import { docTaiNguyenVao, laMaTn } from '../../../src/loi/thu-vien';
 import { dsThaoTac, laVongPhamVi, ngoaiPhamVi, soSanhPhienBan } from '../../../src/loi/phien-ban';
 import type { WorldPatch } from '../../../src/loi/the-gioi-patch';
 import { xuLyRanhApStudio } from './ranh-ap';
+import { xuLyBaoMatStudio } from './bao-mat';
 import { chuLoiVung, kiemVungSua } from '../../../src/loi/vung-sua';
 import ranhXaVung from '../../../public/data/ranh-gioi.json';
 import vanhDai from '../../../public/data/vanh-dai.json';
@@ -398,6 +400,10 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
         return ok({ ma: p[1] });
       }
     }
+
+    // ---- Kế hoạch B1: cấu hình bảo mật (thủy vân) + mã truy vết - `bao-mat.ts`.
+    const bm = await xuLyBaoMatStudio(p, m, { db, req, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), giamSat: giayChoPhep(vaiTro, GIAM_SAT), ok, loi, ghiNhatKy, than });
+    if (bm) return bm;
 
     // ---- Nội dung trò chơi: câu nói CSKV, bảng câu mẫu
     if (p[0] === 'cau-hinh') {

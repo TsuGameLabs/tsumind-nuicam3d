@@ -27,6 +27,7 @@ import type { DiemNhanDd } from '../ban-do/nhan-dia-danh';
 import { docSuKienChoi, DUONG_CHOI, goiChoi } from '../loi/choi-nhung';
 import { sangCanh } from '../loi/toa-do';
 
+declare const __PHIEN_BAN__: string;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const ch = docCauHinhUrl(new URLSearchParams(location.search));
 // Kế hoạch V1: khung nhúng từ nguồn KHÔNG phải studio / localhost = chỉ 2D (thu hồi 3D khỏi bên nhúng - phiếu ubnd HG3D-1022-204449).
@@ -656,6 +657,10 @@ const khoiDong = async () => {
   tai.hidden = true;
   khung.dataset.sanSang = '1';
   gui(sanSang());
+  // Kế hoạch B1: thủy vân (nếu quản trị bật cho "Bản đồ nhúng") - nạp trễ, không chặn bản đồ.
+  window.setTimeout(() => {
+    void import('../giao-dien/thuy-van').then((m) => m.ganThuyVan({ trang: 'nhung', phienBan: __PHIEN_BAN__, nguon: m.nguonCongKhai('nhung') })).catch(() => undefined);
+  }, 1500);
 };
 
 khoiDong().catch(() => {

@@ -120,7 +120,8 @@ describe('trang giới thiệu (Y11)', () => {
     for (const k of ['Du lịch', 'Trụ sở công vụ', 'phòng cháy, chữa cháy rừng', 'Cứu hộ, cứu nạn', 'Bình dân học vụ số']) expect(h).toContain(k);
     expect(h).toMatch(/không được sao chép[\s\S]{0,80}đăng lại \(reup\)/);
     expect(h).toContain('<meta name="robots" content="noindex, nofollow" />');
-    expect(h.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, '')).not.toContain('<script');
+    // B1 (23/10/2026) + G2: trang vẫn là chữ tĩnh; chỉ thêm ĐÚNG một gói nhỏ `src/gioi-thieu.ts` (thủy vân, sau này song ngữ).
+    expect(h.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, '').replace('<script type="module" src="/src/gioi-thieu.ts"></script>', '')).not.toContain('<script');
     expect(h).not.toMatch(/[–—]/);
   });
 });

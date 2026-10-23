@@ -39,7 +39,7 @@ export const cach = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
  * Mở một phiên MỚI (localStorage trống + `kho`). `mayChu` = đường dẫn tệp JSON trả cho `/api/ban-do-3d/public`, hoặc `null` =
  * máy chủ địa danh không trả lời (trang lùi về tệp tạm). Lỗi JS trên trang tính là một mục hỏng.
  */
-export const moi = async (duong, { kho = DA_QUA_MAN_DAU, mayChu = null, khung = { width: 1100, height: 700 }, camUng = false, choGame = true, truoc = null } = {}) => {
+export const moi = async (duong, { kho = DA_QUA_MAN_DAU, mayChu = null, khung = { width: 1100, height: 700 }, camUng = false, choGame = true, truoc = null, tuyen = [] } = {}) => {
   // Đợt 4 Phase A5: chọn xe ở menu có hoạt cảnh gọi xe (vài giây). Phép thử cũ cần lên xe NGAY nên mặc định tắt; bài thử
   // hoạt cảnh tự bật bằng `'ban-do-3d.hoat-canh-xe': '1'`.
   kho = { 'ban-do-3d.hoat-canh-xe': '0', ...kho };
@@ -61,6 +61,8 @@ export const moi = async (duong, { kho = DA_QUA_MAN_DAU, mayChu = null, khung = 
     const API_THAT = process.env.API_THAT ?? 'https://3d.xanuicam.vn';
     await p.route(/\/api\/(ban-do-3d\/public|the-gioi)(\?|$)/, async (r) => { const u = new URL(r.request().url()); await r.fulfill({ response: await r.fetch({ url: API_THAT + u.pathname + u.search }) }); });
   } else await p.route('**/api/ban-do-3d/public*', (r) => (mayChu ? r.fulfill({ path: mayChu, contentType: 'application/json' }) : r.fulfill({ status: 502, body: '{}' })));
+  // `tuyen` (B1): [mẫu, xử lý] giả lập tuyến máy chủ khác, đặt TRƯỚC khi mở trang (trang gọi ngay lúc khởi động).
+  for (const [mau, xl] of tuyen) await p.route(mau, xl);
   await p.goto(GOC + duong);
   // `choGame: false` cho trang không phải trò chơi (studio - đợt 4 Phase D2).
   if (choGame) await sanSang(p);

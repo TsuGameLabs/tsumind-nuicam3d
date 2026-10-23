@@ -17,7 +17,9 @@ export async function onRequest({ request, params, env }) {
   const url = new URL(request.url);
   if (duong.startsWith('studio/')) {
     const h = new Headers();
-    for (const k of ['cf-access-jwt-assertion', 'content-type', 'x-studio']) { const v = request.headers.get(k); if (v) h.set(k, v); }
+    // Kế hoạch B1: IP / quốc gia / trình duyệt cho mã truy vết của phiên studio (POST /api/studio/truy-vet).
+    for (const k of ['cf-access-jwt-assertion', 'content-type', 'x-studio', 'cf-connecting-ip', 'cf-ipcountry', 'user-agent']) { const v = request.headers.get(k); if (v) h.set(k, v); }
+    if (request.cf?.asn) h.set('x-asn', `AS${request.cf.asn} ${request.cf.asOrganization ?? ''}`.trim());
     const tl = await env.API.fetch(new Request(`https://api.noi-bo/api/${duong}${url.search}`, { method: request.method, headers: h, body: ['GET', 'HEAD'].includes(request.method) ? undefined : await request.text() }));
     return new Response(tl.body, { status: tl.status, headers: { ...JSON_CT, 'content-type': tl.headers.get('content-type') ?? JSON_CT['content-type'] } });
   }

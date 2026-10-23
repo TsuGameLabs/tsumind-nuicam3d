@@ -55,6 +55,7 @@ import { hoi, nut, oChon, oChu, oSo, oTich, tao, taiVe } from './dom';
 import { doDaiDep, metMoiDiemAnh, taoKhungNhin } from '../ban-do/khung-nhin';
 import { chuoiNhiPhan, lonNhat, nhoNhat, noiVao } from '../loi/mang';
 
+declare const __PHIEN_BAN__: string;
 const kho = ((): Storage | null => { try { return window.localStorage; } catch { return null; } })();
 
 type CongCu = 'chon' | 'diem' | 'duong' | 'vung' | 'nha' | 'mo-hinh' | 'dia-hinh' | 'ha-tang' | 'hu-hong' | 'cong-trinh' | 'rai' | 'do';
@@ -2708,3 +2709,5 @@ const khoiDong = async (): Promise<void> => {
 };
 
 void khoiDong();
+// Kế hoạch B1: thủy vân trên studio (khi quản trị chọn trang "Studio") - cùng cấu hình với trò chơi.
+setTimeout(() => { void import('../giao-dien/thuy-van').then((m) => m.ganThuyVan({ trang: 'studio', phienBan: __PHIEN_BAN__, nguon: m.nguonStudio() })).catch(() => undefined); }, 1500);

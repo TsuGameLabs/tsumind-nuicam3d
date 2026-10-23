@@ -44,7 +44,7 @@ export const xuLyDiem = async (req: Request, db: CsdlGhi, env: MoiTruong, bayGio
     const tb = env.PHIEN_KHOA ? await docCookie(req.headers.get('cookie'), env.PHIEN_KHOA) : null;
     let tho: { loai?: unknown; chiTiet?: unknown } = {};
     try { tho = await req.json(); } catch { /* rỗng */ }
-    const loai = ['webdriver', 'tu-dong'].includes(String(tho.loai)) ? String(tho.loai) : null;
+    const loai = ['webdriver', 'tu-dong', 'devtools'].includes(String(tho.loai)) ? String(tho.loai) : null;
     if (!loai) return json('Loại tín hiệu không hợp lệ.', 400);
     const [gan] = await db.tatCa<{ n: number }>("SELECT COUNT(*) AS n FROM tin_hieu WHERE thiet_bi_id IS ?1 AND loai = ?2 AND luc > datetime('now', '-1 hour')", tb, loai);
     if (!gan?.n) await db.chayLo([{ sql: 'INSERT INTO tin_hieu (thiet_bi_id, loai, chi_tiet) VALUES (?1, ?2, ?3)', thamSo: [tb, loai, String(tho.chiTiet ?? '').slice(0, 200)] }]);

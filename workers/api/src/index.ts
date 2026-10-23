@@ -15,6 +15,7 @@ import { xuLyStudio, type MoiTruongStudio } from './studio';
 import { phucVuTep } from './tep';
 import { saoLuuHangNgay } from './sao-luu';
 import { xuLyBanDoCongKhai } from './ranh-ap';
+import { donTruyVet, xuLyBaoMat } from './bao-mat';
 
 interface Env extends MoiTruong, MoiTruongStudio { DB: D1Database }
 
@@ -40,7 +41,7 @@ export default {
         if (bd) return bd;
         // Giới hạn tần suất các tuyến GHI (đợt 4 Phase G2) - trước mọi xử lý.
         if (env.PHIEN_KHOA) { const chan = await kiemGioiHan(req, db, env.PHIEN_KHOA, await docCookie(req.headers.get('cookie'), env.PHIEN_KHOA)); if (chan) return chan; }
-        const r = (await xuLyDanhTinh(req, db, env)) ?? (await xuLyDiem(req, db, env)) ?? (await xuLyToCao(req, db, env)) ?? (await xuLyBaoSai(req, db, env)) ?? (await xuLyBaoLoi(req, db));
+        const r = (await xuLyDanhTinh(req, db, env)) ?? (await xuLyDiem(req, db, env)) ?? (await xuLyToCao(req, db, env)) ?? (await xuLyBaoSai(req, db, env)) ?? (await xuLyBaoLoi(req, db)) ?? (await xuLyBaoMat(req, db, env));
         if (r) return r;
       }
       if (!env.DB) { const bd = await xuLyBanDoCongKhai(req, null); if (bd) return bd; }
@@ -56,6 +57,8 @@ export default {
     ctx.waitUntil(donGioiHan(boc(env.DB)).catch(() => {}));
     // 20/10/2026: báo lỗi trò chơi không lặp lại quá 30 ngày.
     ctx.waitUntil(donBaoLoi(boc(env.DB)).catch(() => {}));
+    // Kế hoạch B1: mã truy vết (kèm IP thô) giữ 90 ngày.
+    ctx.waitUntil(donTruyVet(boc(env.DB)).catch(() => {}));
     // Đợt 9 Q18 (W7): sao lưu D1 -> R2 một lần mỗi ngày, giữ 30 bản.
     ctx.waitUntil(saoLuuHangNgay(boc(env.DB), env.TEP).catch(() => null));
   },

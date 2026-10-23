@@ -46,6 +46,8 @@ export const chonDinhDang = (hoTro: (m: string) => boolean): { mime: string; duo
 export interface PhuThuocPhim {
   ve: THREE.WebGLRenderer; may: THREE.PerspectiveCamera; vung: HTMLElement; tam: () => THREE.Vector3; huong: () => number;
   luongAm: () => MediaStream | null; tranGiay: number; t: (s: string) => string; bao: (s: string) => void; thoat: () => void;
+  /** Kế hoạch B1: thủy vân đang hiện -> phim ghi từ canvas 2D ghép (khung trò chơi + thủy vân vẽ sẵn), không từ canvas WebGL. */
+  thuyVan?: () => { veLen: (g: CanvasRenderingContext2D, w: number, h: number) => void } | null;
 }
 
 export const moQuayPhim = (d: PhuThuocPhim) => {
@@ -57,6 +59,7 @@ export const moQuayPhim = (d: PhuThuocPhim) => {
   let batDau = 0; let huong0 = 0; let tam0 = new THREE.Vector3();
   let ketQua: { blob: Blob; ten: string } | null = null;
   let hen: number | null = null;
+  let ghep: { c: HTMLCanvasElement; g: CanvasRenderingContext2D; lop: HTMLCanvasElement } | null = null;
 
   const bang = document.createElement('div');
   bang.id = 'bang-phim'; bang.dataset.anh = '1';
@@ -113,7 +116,16 @@ export const moQuayPhim = (d: PhuThuocPhim) => {
     const canvas = d.ve.domElement as HTMLCanvasElement & { captureStream?: (fps: number) => MediaStream };
     if (!dd || !canvas.captureStream) { d.bao(t('Trình duyệt này chưa ghi được phim.')); return; }
     if (dc === 'dolly' && diem.length < 2) { d.bao(t('Cần ít nhất 2 điểm khóa.')); return; }
-    const luong = canvas.captureStream(30);
+    // Thủy vân: vẽ SẴN một lần lên lớp riêng; mỗi khung chỉ hai lượt drawImage (`sauVe`, không cấp phát).
+    const tv = d.thuyVan?.() ?? null;
+    ghep = null;
+    if (tv) {
+      const w = canvas.width; const h = canvas.height;
+      const lop = document.createElement('canvas'); lop.width = w; lop.height = h;
+      const gl = lop.getContext('2d'); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+      if (gl && g) { tv.veLen(gl, w, h); ghep = { c, g, lop }; }
+    }
+    const luong = (ghep ? ghep.c as HTMLCanvasElement & { captureStream: (fps: number) => MediaStream } : canvas).captureStream(30);
     for (const tr of d.luongAm()?.getAudioTracks() ?? []) luong.addTrack(tr);
     khucRam = []; viet = null; tepOpfs = null;
     try {
@@ -151,6 +163,13 @@ export const moQuayPhim = (d: PhuThuocPhim) => {
     d.may.position.copy(c.vt);
     d.may.lookAt(c.nhin);
   };
+  /** Gọi mỗi khung NGAY SAU lượt vẽ (cùng tác vụ - bộ đệm WebGL chưa bị xóa): chép khung + thủy vân sang canvas ghi phim. */
+  const sauVe = () => {
+    if (!ghi || !ghep) return;
+    const cv = d.ve.domElement;
+    if (ghep.c.width !== cv.width || ghep.c.height !== cv.height) return;
+    ghep.g.drawImage(cv, 0, 0); ghep.g.drawImage(ghep.lop, 0, 0);
+  };
   const dong = () => { dung(); bang.remove(); if (xem.src) URL.revokeObjectURL(xem.src); d.thoat(); };
-  return { ap, dong, dangGhi: () => Boolean(ghi), ketQua: () => ketQua, trangThai: () => trangThai.textContent };
+  return { ap, sauVe, dong, dangGhi: () => Boolean(ghi), ketQua: () => ketQua, trangThai: () => trangThai.textContent };
 };

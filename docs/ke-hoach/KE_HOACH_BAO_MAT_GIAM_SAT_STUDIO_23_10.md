@@ -72,7 +72,7 @@
 | Nhập CAD (0 đồng) | DXF (bộ đọc JS), OBJ / glTF (three.js), 3DM Rhino (`rhino3dm` WASM, nạp trễ CHỈ trong studio). SKP / DWG: KHÔNG có bộ đọc web miễn phí hợp lệ -> hướng dẫn xuất DAE / GLB / DXF từ SketchUp / AutoCAD. IFC (`web-ifc`) P2, chỉ khi còn sức. |
 
 ## 3. Thứ tự CHUNG (thay mục 2 dòng "Thứ tự" của kế hoạch G)
-S0 (xong) -> **E0** -> **B1** -> **B2** -> **B3** -> **Q1** -> **Q2** -> **T1** -> G2 -> G3 -> **E1** -> **E2** -> **E3** -> **E4** -> **E5** ->
+S0 (xong) -> **E0** -> **B1** -> U1 -> U2 -> U3 -> U4 -> U5 (kế hoạch `KE_HOACH_TRAI_NGHIEM_U_23_10.md`, chèn 23/10) -> **B2** -> **B3** -> **Q1** -> **Q2** -> **T1** -> G2 -> G3 -> **E1** -> **E2** -> **E3** -> **E4** -> **E5** ->
 O3 -> O4 -> O5? -> O6 -> O7 -> M1 -> M2 -> O8 (nghiệm thu chung, thêm KPI B / Q / E) -> N1 (tuỳ chọn). V2 chen vào khi ubnd mở phiếu GIAI ĐOẠN 2.
 
 ## 4. Các phase
@@ -111,7 +111,7 @@ O3 -> O4 -> O5? -> O6 -> O7 -> M1 -> M2 -> O8 (nghiệm thu chung, thêm KPI B /
 |---|---|---|
 | S0 | XONG 23/10 | Kế hoạch này; QUYET_DINH cập nhật dòng Chống sao chép + Giám sát (IP 90 ngày). |
 | E0 | XONG 23/10 (PR #3 merge e408879, studio 25a5d052) | `danBanSao` chung mọi loại (qua `banSaoOp` + `dichOp` của `chon-nhieu.ts`; `chen-dinh` / `cong-trinh` báo lý do), `danNhieu` một bước hoàn tác, `sessionStorage` lược đồ v1, chép đường / nhà OSM, dán giữa khung nhìn khi con trỏ ngoài bản đồ. Tuyến: `tachTuyen` / `xoaDoan` / `xoaDinhTuyen` chung đường mới + hạ tầng; BẤM chấm giữa đoạn = chọn đoạn (kéo vẫn thêm đỉnh). Sửa kèm: `viTriOp` thiếu `rai`, `dichOp` / `xoayOp` không dời `lo` của vùng. vitest `dan-ban-sao` + `tach-tuyen`, `dot-e0.mjs` 17/17, `dot9-q16` hồi quy đạt. |
-| B1 | CHƯA | |
+| B1 | CODE XONG 23/10 (PR, chờ merge + phát hành Worker / Pages / studio) | Migration `0017_thuy_van_truy_vet.sql` (`cau_hinh.sua_boi` + `truy_vet`); `workers/api/src/bao-mat.ts`: `GET /api/cau-hinh-bao-mat` (bộ đệm 60 s), `POST /api/truy-vet` (Origin + giới hạn 20/phút/IP; `tuDong` = thiết bị có `tin_hieu` webdriver / tu-dong / devtools 7 ngày), studio `GET/PUT cau-hinh/bao-mat` (khoá D1 `bao_mat`, sửa: Quản trị), `POST truy-vet` (mã phiên studio gắn `access:<email>`), `GET truy-vet/:ma` (Quản trị / Giám sát, ghi nhật ký), cron 90 ngày; `/api/tin-hieu` nhận thêm loại `devtools` cho B2. Lõi `src/loi/thuy-van.ts`, lớp `src/giao-dien/thuy-van.ts` (nạp trễ, `!important` + MutationObserver + kiểm 3 s), in vào ảnh nhanh / chế độ Ảnh / Phim (canvas ghép `sauVe`), gắn trò chơi / nhúng / studio / trang giới thiệu (`src/gioi-thieu.ts` - gói đầu tiên của trang, G2 mở rộng). Thẻ studio Bảo mật + Tra mã; chính sách riêng tư trong Cài đặt (IP 90 ngày). vitest `thuy-van` 15, `dot-b1.mjs` 15/15, xem trước bf5e7128 (CSP thật, 0 lỗi). Mặc định khi chưa cấu hình: BẬT, lặp, mờ 8 %, chỉ trò chơi. |
 | B2 | CHƯA | |
 | B3 | CHƯA | |
 | Q1 | CHƯA | |
