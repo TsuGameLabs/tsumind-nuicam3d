@@ -179,3 +179,31 @@ body.an-giao-dien #trai, body.an-giao-dien #phai, body.an-giao-dien header.tren,
   position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; color: #fff; font: 700 14px/1.2 system-ui, sans-serif;
   text-shadow: -2px 0 0 rgba(15, 23, 42, 0.9), 2px 0 0 rgba(15, 23, 42, 0.9), 0 -2px 0 rgba(15, 23, 42, 0.9), 0 2px 0 rgba(15, 23, 42, 0.9), 0 3px 8px rgba(0, 0, 0, 0.65);
 }
+
+/* E1 (26/10/2026): RIBBON kiểu AutoCAD / SketchUp thay dải công cụ. Thẻ trên, khung nút nhóm có nhãn dưới; nút lớn / nhỏ; thu gọn
+   (Ctrl+F1 / bấm đúp tên thẻ) chỉ còn hàng thẻ. Điện thoại: hàng thẻ và khung nút cuộn ngang (không cuộn cả trang). */
+.tren { align-items: flex-start; }
+.ribbon { flex: 1 1 32rem; min-width: 0; display: flex; flex-direction: column; }
+.rb-the { display: flex; gap: 0.1rem; overflow-x: auto; border-bottom: 1px solid var(--vien); }
+.rb-the [role="tab"] { flex: none; min-height: 1.7rem; padding: 0.15rem 0.7rem; border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; background: none; color: var(--chu-phu); font-size: 0.85rem; white-space: nowrap; }
+.rb-the [role="tab"][aria-selected="true"] { background: var(--nen-2); border-color: var(--vien); color: var(--chu); font-weight: 600; }
+.rb-than { background: var(--nen-2); border: 1px solid var(--vien); border-top: 0; border-radius: 0 0 8px 8px; overflow-x: auto; }
+.ribbon.gon .rb-than { display: none; }
+.ribbon.gon .rb-the [role="tab"][aria-selected="true"] { background: none; border-color: transparent; }
+.rb-khung { display: flex; align-items: stretch; min-height: 4.4rem; }
+.rb-khung[hidden] { display: none; }
+.rb-nhom { flex: none; display: flex; flex-direction: column; justify-content: space-between; gap: 0.15rem; padding: 0.3rem 0.45rem 0.15rem; border-right: 1px solid var(--vien); }
+.rb-nut { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); gap: 0.2rem; align-items: start; }
+.rb-nut .lon { grid-row: span 2; min-height: 3.1rem; min-width: 3.6rem; font-weight: 600; }
+.rb-nut button { white-space: nowrap; padding: 0.2rem 0.5rem; }
+.rb-nut button[aria-pressed="true"] { background: var(--nhan); border-color: var(--nhan); color: #fff; }
+.rb-nhan { font-size: 0.7rem; color: var(--chu-phu); text-align: center; white-space: nowrap; }
+@media (max-width: 760px) {
+  /* Hàng 1: lối về + hoàn tác / xuất bản (cuộn ngang trong hàng); hàng 2: ribbon trọn chiều rộng. */
+  .tren { flex-wrap: wrap; }
+  .ribbon { order: 3; flex: 1 1 100%; }
+  .rb-khung { min-height: 0; }
+  .rb-nut { grid-template-rows: auto; }
+  .rb-nut .lon { grid-row: auto; min-height: 0; min-width: 0; }
+  .rb-nhan { display: none; }
+}
