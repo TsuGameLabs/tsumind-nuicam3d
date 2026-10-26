@@ -26,6 +26,9 @@ const LAM_ROI = {
   stringArrayWrappersCount: 1, stringArrayWrappersType: 'variable' as const,
   controlFlowFlattening: false, deadCodeInjection: false, numbersToExpressions: false, splitStrings: false, transformObjectKeys: false, unicodeEscapeSequence: false,
   selfDefending: false, debugProtection: false, disableConsoleOutput: false,
+  // 23/10 (studio bao-ve 404): `renderChunk` chạy TRƯỚC khi Rollup thay chỗ giữ mã băm `!~{NNN}~` và Vite điền danh sách nạp sẵn - chuỗi
+  // đường dẫn mà vào mảng chuỗi base64 thì `import()` gọi `/assets/bao-ve-!~{005}~.js` (404 -> HTML). Giữ nguyên mọi chuỗi đường dẫn.
+  reservedStrings: ['!~\\{', '^\\.{1,2}/', 'assets/', '__VITE'],
 };
 
 // Hai trang: trang giới thiệu TĨNH (index.html - chữ + JSON-LD cho máy tìm kiếm, mục 4.3) và trang tham quan 3D.
