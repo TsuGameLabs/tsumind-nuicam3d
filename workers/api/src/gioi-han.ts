@@ -17,6 +17,7 @@ export const TRAN_PHUT: Record<string, { thietBi?: number; ip: number }> = {
   '/api/bao-sai': { thietBi: 4, ip: 12 },
   '/api/bao-loi': { ip: 10 },
   '/api/truy-vet': { ip: 20 },
+  '/api/dang-ky-phat-hanh': { ip: 5 },
 };
 
 export const bamIp = async (ip: string, muoi: string): Promise<string> => {

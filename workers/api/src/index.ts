@@ -10,6 +10,7 @@ import { donGioiHan, kiemGioiHan } from './gioi-han';
 import { xuLyToCao } from './to-cao';
 import { xuLyBaoSai } from './bao-sai';
 import { donBaoLoi, xuLyBaoLoi } from './bao-loi';
+import { donDangKy, xuLyDangKy } from './dang-ky';
 import { docCookie } from './danh-tinh';
 import { xuLyStudio, type MoiTruongStudio } from './studio';
 import { phucVuTep } from './tep';
@@ -52,7 +53,7 @@ export default {
           const chan = await kiemGioiHan(req, db, env.PHIEN_KHOA, tb);
           if (chan) { hoan(ghiSuKien(db, { loai: 'tan-suat', muc: 'thong-tin', ip: ipCua(req), quocGia: quocGiaCua(req), thietBi: tb, tuyen: `${req.method} ${new URL(req.url).pathname}`, ua: req.headers.get('user-agent') })); return chan; }
         }
-        const r = (await xuLyDanhTinh(req, db, env)) ?? (await xuLyDiem(req, db, env)) ?? (await xuLyToCao(req, db, env)) ?? (await xuLyBaoSai(req, db, env)) ?? (await xuLyBaoLoi(req, db)) ?? (await xuLyBaoMat(req, db, env));
+        const r = (await xuLyDanhTinh(req, db, env)) ?? (await xuLyDiem(req, db, env)) ?? (await xuLyToCao(req, db, env)) ?? (await xuLyBaoSai(req, db, env)) ?? (await xuLyBaoLoi(req, db)) ?? (await xuLyDangKy(req, db)) ?? (await xuLyBaoMat(req, db, env));
         if (r) return r;
       }
       if (!env.DB) { const bd = await xuLyBanDoCongKhai(req, null); if (bd) return bd; }
@@ -68,6 +69,8 @@ export default {
     ctx.waitUntil(donGioiHan(boc(env.DB)).catch(() => {}));
     // 20/10/2026: báo lỗi trò chơi không lặp lại quá 30 ngày.
     ctx.waitUntil(donBaoLoi(boc(env.DB)).catch(() => {}));
+    // Kế hoạch G2: đăng ký nhận tin phát hành không đăng ký lại quá 12 tháng.
+    ctx.waitUntil(donDangKy(boc(env.DB)).catch(() => {}));
     // Kế hoạch B1: mã truy vết (kèm IP thô) giữ 90 ngày.
     ctx.waitUntil(donTruyVet(boc(env.DB)).catch(() => {}));
     // Kế hoạch B3: sự kiện an ninh (kèm IP thô) 90 ngày; quy tắc chặn hết hạn quá 90 ngày.

@@ -1,3 +1,4 @@
+@import './giao-dien/khung.css';
 /*
  * GIAO DIEN TRANG THAM QUAN (lam lai dot 13/10/2026, Phase 7). Mot bo BIEN THIET KE o :root - mau, bo goc, bong, co chu - moi nut,
  * menu, hop thoai, o chon, thanh truot dung chung. Bieu tuong la SVG NOI TUYEN trong HTML (CSP khong cho tai ngoai).
@@ -522,20 +523,6 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
  * thanh cuon theo chu de, mo hop phong nhe + mo dan. Hoa van la SVG noi tuyen `data:` (CSP img-src cho phep data:), khong tai ngoai.
  * Lop `html.giam-hu` (Cai dat > Giao dien > Giam hieu ung) va prefers-reduced-motion tat chuyen dong / hoa van / lam mo nen.
  */
-:root {
-  --vang: #f2b84b; --vang-nhat: #fde68a; --vang-dam: #b7791f; --luc: #3fb68b;
-  --nen-hop: linear-gradient(180deg, rgb(28 39 56 / 0.97) 0%, rgb(15 23 36 / 0.97) 100%);
-  --vien-hop: rgb(242 184 75 / 0.42);
-  --bong-hop: 0 22px 60px rgb(0 0 0 / 0.55), 0 6px 16px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.07), inset 0 0 0 5px rgb(15 23 36 / 0.0), inset 0 0 0 6px rgb(242 184 75 / 0.14);
-  --phat-sang: 0 0 18px rgb(242 184 75 / 0.35);
-  --ra: cubic-bezier(.2, .8, .2, 1);
-  --hoa-van: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44' fill='none' stroke='%23ffffff' stroke-opacity='.055' stroke-width='1.1'%3E%3Cpath d='M0 15l11-8 11 8 11-8 11 8M0 37l11-8 11 8 11-8 11 8'/%3E%3Ccircle cx='22' cy='22' r='2.6'/%3E%3Ccircle cx='0' cy='22' r='2.6'/%3E%3Ccircle cx='44' cy='22' r='2.6'/%3E%3C/svg%3E");
-  --goc-tt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23f2b84b' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M2 22V7a5 5 0 0 1 5-5h15'/%3E%3Cpath d='M6 15V9.5A3.5 3.5 0 0 1 9.5 6H15' opacity='.55'/%3E%3Cpath d='M10.5 8l2.5 2.5-2.5 2.5L8 10.5z' fill='%23f2b84b' stroke='none'/%3E%3C/svg%3E");
-  --goc-tp: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23f2b84b' stroke-width='1.6' stroke-linecap='round'%3E%3Cg transform='rotate(90 14 14)'%3E%3Cpath d='M2 22V7a5 5 0 0 1 5-5h15'/%3E%3Cpath d='M6 15V9.5A3.5 3.5 0 0 1 9.5 6H15' opacity='.55'/%3E%3Cpath d='M10.5 8l2.5 2.5-2.5 2.5L8 10.5z' fill='%23f2b84b' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
-  --goc-dp: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23f2b84b' stroke-width='1.6' stroke-linecap='round'%3E%3Cg transform='rotate(180 14 14)'%3E%3Cpath d='M2 22V7a5 5 0 0 1 5-5h15'/%3E%3Cpath d='M6 15V9.5A3.5 3.5 0 0 1 9.5 6H15' opacity='.55'/%3E%3Cpath d='M10.5 8l2.5 2.5-2.5 2.5L8 10.5z' fill='%23f2b84b' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
-  --goc-dt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23f2b84b' stroke-width='1.6' stroke-linecap='round'%3E%3Cg transform='rotate(270 14 14)'%3E%3Cpath d='M2 22V7a5 5 0 0 1 5-5h15'/%3E%3Cpath d='M6 15V9.5A3.5 3.5 0 0 1 9.5 6H15' opacity='.55'/%3E%3Cpath d='M10.5 8l2.5 2.5-2.5 2.5L8 10.5z' fill='%23f2b84b' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
-  --khung-goc: var(--goc-tt) top 5px left 5px / 24px no-repeat, var(--goc-tp) top 5px right 5px / 24px no-repeat, var(--goc-dp) bottom 5px right 5px / 24px no-repeat, var(--goc-dt) bottom 5px left 5px / 24px no-repeat;
-}
 
 /* ---- Thanh cuon theo chu de (moi hop cuon trong tro choi). Chrome 121+ / Firefox dung scrollbar-*; Safari dung ::-webkit-. */
 #vung *, #vung { scrollbar-width: thin; scrollbar-color: rgb(242 184 75 / 0.6) rgb(255 255 255 / 0.06); }
@@ -547,8 +534,8 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 
 /* ---- Hop thoai: khung game - nen chuyen mau + hoa van mo, vien vang mong + vien trong, goc trang tri, bong nhieu lop. */
 dialog:not(#tao-nhan-vat), #nv-bang {
-  border: 1px solid var(--vien-hop); border-radius: 14px;
-  background: var(--khung-goc), var(--hoa-van) 0 0 / 44px, var(--nen-hop);
+  border: 1px solid var(--vien-hop); border-radius: var(--bo-hop);
+  background: var(--nen-khung);
   box-shadow: var(--bong-hop);
 }
 dialog:not(#tao-nhan-vat)[open] { animation: hop-mo 0.22s var(--ra); }

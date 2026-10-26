@@ -1,0 +1,26 @@
+/* KHUNG HỘP DÙNG CHUNG (kế hoạch G2, 26/10/2026) - token của hộp Cài đặt trong trò chơi (`tham-quan.css` nhập tệp này) và khung nội
+   dung trang giới thiệu (`gioi-thieu.css`). Góc trang trí là NỀN của chính hộp (4 ảnh SVG cách mép 5px) nên luôn nằm trong bo góc
+   `--bo-hop`, không thò ra ngoài như góc vẽ bằng phần tử giả. Đổi một token = đổi cả hai trang. */
+:root {
+  --vang: #f2b84b; --vang-nhat: #fde68a; --vang-dam: #b7791f; --luc: #3fb68b;
+  --nen-hop: linear-gradient(180deg, rgb(28 39 56 / 0.97) 0%, rgb(15 23 36 / 0.97) 100%);
+  --vien-hop: rgb(242 184 75 / 0.42);
+  --bong-hop: 0 22px 60px rgb(0 0 0 / 0.55), 0 6px 16px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.07), inset 0 0 0 5px rgb(15 23 36 / 0.0), inset 0 0 0 6px rgb(242 184 75 / 0.14);
+  --phat-sang: 0 0 18px rgb(242 184 75 / 0.35);
+  --ra: cubic-bezier(.2, .8, .2, 1);
+  --hoa-van: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44' fill='none' stroke='%23ffffff' stroke-opacity='.055' stroke-width='1.1'%3E%3Cpath d='M0 15l11-8 11 8 11-8 11 8M0 37l11-8 11 8 11-8 11 8'/%3E%3Ccircle cx='22' cy='22' r='2.6'/%3E%3Ccircle cx='0' cy='22' r='2.6'/%3E%3Ccircle cx='44' cy='22' r='2.6'/%3E%3C/svg%3E");
+  --goc-tt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23f2b84b' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M2 22V7a5 5 0 0 1 5-5h15'/%3E%3Cpath d='M6 15V9.5A3.5 3.5 0 0 1 9.5 6H15' opacity='.55'/%3E%3Cpath d='M10.5 8l2.5 2.5-2.5 2.5L8 10.5z' fill='%23f2b84b' stroke='none'/%3E%3C/svg%3E");
+  --goc-tp: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23f2b84b' stroke-width='1.6' stroke-linecap='round'%3E%3Cg transform='rotate(90 14 14)'%3E%3Cpath d='M2 22V7a5 5 0 0 1 5-5h15'/%3E%3Cpath d='M6 15V9.5A3.5 3.5 0 0 1 9.5 6H15' opacity='.55'/%3E%3Cpath d='M10.5 8l2.5 2.5-2.5 2.5L8 10.5z' fill='%23f2b84b' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  --goc-dp: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23f2b84b' stroke-width='1.6' stroke-linecap='round'%3E%3Cg transform='rotate(180 14 14)'%3E%3Cpath d='M2 22V7a5 5 0 0 1 5-5h15'/%3E%3Cpath d='M6 15V9.5A3.5 3.5 0 0 1 9.5 6H15' opacity='.55'/%3E%3Cpath d='M10.5 8l2.5 2.5-2.5 2.5L8 10.5z' fill='%23f2b84b' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  --goc-dt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23f2b84b' stroke-width='1.6' stroke-linecap='round'%3E%3Cg transform='rotate(270 14 14)'%3E%3Cpath d='M2 22V7a5 5 0 0 1 5-5h15'/%3E%3Cpath d='M6 15V9.5A3.5 3.5 0 0 1 9.5 6H15' opacity='.55'/%3E%3Cpath d='M10.5 8l2.5 2.5-2.5 2.5L8 10.5z' fill='%23f2b84b' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  --bo-hop: 14px;
+  --khung-goc: var(--goc-tt) top 5px left 5px / 24px no-repeat, var(--goc-tp) top 5px right 5px / 24px no-repeat, var(--goc-dp) bottom 5px right 5px / 24px no-repeat, var(--goc-dt) bottom 5px left 5px / 24px no-repeat;
+  --nen-khung: var(--khung-goc), var(--hoa-van) 0 0 / 44px, var(--nen-hop);
+}
+
+/* Lớp cho trang ngoài trò chơi (trò chơi tự áp cho `dialog` ở `tham-quan.css`). */
+.khung-hop { border: 1px solid var(--vien-hop); border-radius: var(--bo-hop); background: var(--nen-khung); box-shadow: var(--bong-hop); }
+.khung-hop h2 { position: relative; padding-bottom: 0.55rem; color: var(--vang-nhat); letter-spacing: 0.02em; text-shadow: 0 1px 0 rgb(0 0 0 / 0.6), 0 0 14px rgb(242 184 75 / 0.25); }
+.khung-hop h2::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 9px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 9'%3E%3Cpath d='M9 0l4.5 4.5L9 9 4.5 4.5z' fill='%23f2b84b'/%3E%3C/svg%3E") left 0 center / 18px 9px no-repeat,
+    linear-gradient(90deg, rgb(242 184 75 / 0.85), rgb(242 184 75 / 0.25) 70%, transparent) left 22px center / calc(100% - 22px) 1px no-repeat; }
