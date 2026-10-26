@@ -27,6 +27,7 @@ await chay({
     await p.fill('#duong-toc-do', '30');
     await p.click('#o-duong button[type="submit"]');
     // Địa hình: nâng 20 m.
+    await p.click('#rb-the-dia-hinh'); // E1: công cụ nằm trong thẻ ribbon Địa hình
     await p.click('#cong-cu button[data-cc="dia-hinh"]');
     await nhin(X, Z);
     await p.waitForTimeout(500);

@@ -22,6 +22,8 @@ import { dungCanh, dungDiaHinh, napAnhVeTinh } from '../the-gioi/canh';
 import { dungDuong, dungNha, type Duong, type Nha } from '../the-gioi/duong-nha';
 import { banSaoMau, datNgoai, khoiTao, lay, tiLeNgoai } from '../tai-nguyen/quan-ly';
 import { taoThuVien } from './thu-vien';
+import { dungRibbon } from './ribbon';
+import type { HanhDongRibbon } from './ribbon-ds';
 import { taoHangCho, taoTuLuu } from './luu-tu-dong';
 import { ngoaiPhamVi, soSanhPhienBan } from '../loi/phien-ban';
 import * as CN from '../loi/chon-nhieu';
@@ -908,6 +910,14 @@ const khoiDong = async (): Promise<void> => {
     chupMau: async (ma) => { const g = await lay(ma, 9); return g ? anhXemTruoc(banSaoMau(g)) : null; },
   });
   void thuVien.napMay().then(() => { if (cc === 'mo-hinh') veBangTrai(); });
+  // E1: ribbon dựng TRƯỚC các bộ nghe `#cong-cu button[data-cc|data-nhom]` bên dưới. Nút kiểu `phim` phát lại phím (đã đổi theo người
+  // dùng) qua bộ xử lý phím chung nên hành vi y như bấm phím; bảng phụ / lệnh gọi thẳng.
+  const lamRibbon = (h: HanhDongRibbon) => {
+    if ('bang' in h) moBangPhai(h.bang);
+    else if ('phim' in h) dispatchEvent(new KeyboardEvent('keydown', { key: phimRieng[h.phim] ?? h.phim, ctrlKey: !!h.ctrl, shiftKey: !!h.shift }));
+    else if ('lenh' in h) { if (h.lenh === 'an-giao-dien') document.body.classList.add('an-giao-dien'); else if (h.lenh === 'thu-gon-trai') thuGon(!trai.classList.contains('thu-gon')); }
+  };
+  const ribbon = dungRibbon(hoi('#cong-cu'), lamRibbon, (g) => phimRieng[g] ?? g, kho);
   // Đợt 9 Q16 (W4.4): nút Cây / Phương tiện = công cụ Mô hình lọc sẵn nhóm.
   for (const b of document.querySelectorAll<HTMLButtonElement>('#cong-cu button[data-nhom]')) b.addEventListener('click', () => { thuVien.datNhom(b.dataset.nhom as 'thuc-vat'); datCongCu('mo-hinh'); });
   // Thu gọn / mở bảng trái (nhớ trên máy).
@@ -986,7 +996,7 @@ const khoiDong = async (): Promise<void> => {
   const datCongCu = (m: CongCu) => {
     if (dangVe.length && m !== cc) { dangVe = []; veDangVe(); }
     cc = m;
-    for (const b of document.querySelectorAll<HTMLButtonElement>('#cong-cu button')) b.setAttribute('aria-pressed', String(b.dataset.cc === m));
+    for (const b of document.querySelectorAll<HTMLButtonElement>('#cong-cu button[data-cc]')) b.setAttribute('aria-pressed', String(b.dataset.cc === m));
     khung.classList.toggle('dang-ve', m !== 'chon');
     if (m !== 'chon' && m !== 'mo-hinh' && chon) { chon = null; dinhChon = -1; veChon(); }
     if (m !== 'mo-hinh') moDangChon = null;
@@ -2144,6 +2154,7 @@ const khoiDong = async (): Promise<void> => {
     bangPhai = bangPhai === ten ? null : ten;
     hoi('#phai').hidden = !bangPhai;
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-bang]')) b.setAttribute('aria-pressed', String(b.dataset.bang === bangPhai));
+    ribbon.datBang(bangPhai);
     veBangPhai();
     requestAnimationFrame(() => kn.coGian());
   };
