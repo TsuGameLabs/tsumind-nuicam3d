@@ -117,3 +117,7 @@ chung giữa trò chơi và bản đồ nhúng -> xem cổng này trước khi p
 ## DEVTOOLS GIA LAP THIET BI - lọt phát hiện (B2, người dùng thử 23/10/2026, sửa v0.19.1)
 - Bản v0.19.0 BỎ ĐO hẳn trên thiết bị cảm ứng; chế độ giả lập điện thoại của DevTools giả cả cảm ứng + UA Android -> lọt. Sửa: cảm ứng
   chỉ bỏ tín hiệu KÍCH THƯỚC, vẫn đo console. Dữ liệu đo 50 x 100 (12 cột chỉ chậm 3,6-14 lần, sát ngưỡng); ngưỡng > 10 lần và >= 5 ms.
+## LAM ROI IMPORT 404 - chunk rối gọi tệp có mã băm giả (studio, phát hiện 23/10/2026, sửa v0.21.2)
+- `renderChunk` (javascript-obfuscator) chạy TRƯỚC khi Rollup thay chỗ giữ mã băm `!~{NNN}~` -> chuỗi đường dẫn vào mảng base64 ->
+  `import()` gọi `/assets/bao-ve-!~{005}~.js` (404 -> HTML, lỗi MIME). Sửa: `reservedStrings` trong `LAM_ROI` (vite.config.ts); cổng
+  `ve-sinh.mjs <thư mục>` kiểm mọi import tương đối có tệp thật (`build:studio` tự chạy trên `dist-studio`).
