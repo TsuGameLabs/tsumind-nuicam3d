@@ -14,6 +14,7 @@ import { BO_LOC, CO_TRANG, NHAN_BO_LOC, NHAN_CHON, soTrang, taoCsv, thamSoLoc, t
 import { NHAN_DEVTOOLS, TEN_LOP, type CheDoDevtools } from '../loi/bao-ve';
 import { chuanHoaMa, docCauHinhBaoMat, dongThuyVan, NHAN_TRANG, TRANG_BAO_MAT, type CauHinhBaoMat, type TrangBaoMat } from '../loi/thuy-van';
 import { veThuyVan } from '../giao-dien/thuy-van';
+import { NEN_TANG, TEN_NEN_TANG, type NenTang } from '../loi/dang-ky';
 
 declare const __PHIEN_BAN__: string;
 const hoi = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
@@ -351,6 +352,24 @@ const veBaoLoi = async (khung: HTMLElement) => {
       tao('details', {}, tao('summary', { textContent: x.thongDiep }), tao('pre', { textContent: x.nganXep || '(không có ngăn xếp)' })),
       `${x.ban} · ${x.trinhDuyet}`, NHAN_TT_BL[x.trangThai] ?? x.trangThai,
       x.trangThai === 'moi' ? tao('div', { lop: 'hang' }, nut('Đã sửa', doi(x, 'da-sua')), nut('Bỏ qua', doi(x, 'bo-qua'), 'nguy')) : nut('Mở lại', doi(x, 'moi')),
+    ])),
+  );
+};
+
+// ---------------------------------------------------------------- Nhận tin phát hành (kế hoạch G2): biểu mẫu ở trang giới thiệu
+const veDangKy = async (khung: HTMLElement) => {
+  const d = await api<{ ds: Array<{ id: number; email: string; ten: string; nenTang: NenTang[]; ngonNgu: string; taoLuc: string; suaLuc: string }>; dem: Record<NenTang, number> }>('dang-ky-phat-hanh');
+  const tenDs = (ds: readonly NenTang[]) => ds.map((n) => TEN_NEN_TANG[n]).join(', ');
+  const daBao = (n: NenTang) => xacNhan(`Đã gửi thư báo phát hành ${TEN_NEN_TANG[n]} cho ${d.dem[n]} người? Nền tảng này sẽ được gỡ khỏi mọi đăng ký; ai không còn nền tảng nào thì bị xóa khỏi danh sách.`, async () => { await api('dang-ky-phat-hanh/da-bao', 'POST', { nenTang: n }); await veLai(); }, 'Đã báo');
+  khung.append(
+    tao('div', { lop: 'hang' }, tao('h2', { textContent: `Nhận tin phát hành (${d.ds.length})` }),
+      nut('Xuất CSV', () => taiVe(`nhan-tin-phat-hanh-${new Date().toISOString().slice(0, 10)}.csv`,
+        taoCsv([['email', 'Email'], ['ten', 'Tên gọi'], ['nt', 'Nền tảng'], ['ngonNgu', 'Ngôn ngữ'], ['taoLuc', 'Đăng ký (UTC)'], ['suaLuc', 'Lần cuối (UTC)']], d.ds.map((x) => ({ ...x, nt: tenDs(x.nenTang) }))), 'text/csv;charset=utf-8'))),
+    tao('p', { lop: 'tam', textContent: 'Email người chơi để lại ở trang giới thiệu (nút nền tảng đang khóa). Dữ liệu cá nhân: chỉ dùng để báo phát hành, không gửi quảng cáo, tệp CSV chỉ lưu trên máy cơ quan. Gửi thư xong thì bấm "Đã báo" của nền tảng đó. Dòng không đăng ký lại sau 12 tháng tự xóa.' }),
+    tao('div', { lop: 'hang' }, ...NEN_TANG.map((n) => nut(`${TEN_NEN_TANG[n]}: ${d.dem[n]} - Đã báo`, () => { if (d.dem[n]) daBao(n); }))),
+    bang(['Email', 'Tên gọi', 'Nền tảng', 'Ngôn ngữ', 'Lần cuối (UTC)', ''], d.ds.map((x) => [
+      x.email, x.ten || '-', tenDs(x.nenTang), x.ngonNgu === 'en' ? 'English' : 'Tiếng Việt', x.suaLuc,
+      nut('Xóa', () => xacNhan(`Xóa đăng ký của ${x.email}?`, async () => { await api(`dang-ky-phat-hanh/${x.id}`, 'DELETE', {}); await veLai(); }, 'Xóa'), 'nguy'),
     ])),
   );
 };
@@ -946,6 +965,7 @@ const MUC: Array<{ ma: string; nhan: string; ve: (k: HTMLElement) => Promise<voi
   { ma: 'the-gioi', nhan: 'Thế giới', ve: veTheGioi, duoc: () => quyen.xuatBan },
   { ma: 'bao-sai', nhan: 'Góp ý cảnh báo', ve: veBaoSai, duoc: () => quyen.sua || quyen.giamSat },
   { ma: 'bao-loi', nhan: 'Lỗi trò chơi', ve: veBaoLoi, duoc: () => quyen.giamSat },
+  { ma: 'dang-ky', nhan: 'Nhận tin phát hành', ve: veDangKy, duoc: () => quyen.quanTri },
   { ma: 'giam-sat', nhan: 'Giám sát', ve: veGiamSat, duoc: () => quyen.giamSat },
   { ma: 'nguoi-choi', nhan: 'Người chơi', ve: veNguoiChoi, duoc: () => quyen.giamSat },
   { ma: 'bao-mat', nhan: 'Bảo mật', ve: veBaoMat, duoc: () => quyen.quanTri || quyen.giamSat },
