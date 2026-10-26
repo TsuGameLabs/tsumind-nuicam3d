@@ -74,3 +74,8 @@ Bảng đầy đủ (Q1-Q14), kiến trúc đích và 38 phase: `KE_HOACH_TONG_T
 | Nhân vật v2 | Blender tự động + CC0 (MPFB2); người dùng duyệt ảnh từng vòng. |
 | Tên trò chơi | 23/10: "Núi Cấm 3D" ở mọi trang (studio: "Núi Cấm 3D Studio"); favicon = ảnh vệ tinh trong ranh giới xã trên ô bo góc nền xanh đậm; ảnh xem trước 1200x630 Be Vietnam Pro Black + khối "3D" (`KE_HOACH_TRAI_NGHIEM_U_23_10.md` mục 2). |
 | Đổi góc nhìn / bật bay | 23/10: GIỮ HƯỚNG CAMERA - nhân vật xoay người mượt theo hướng camera; bay tự do có hoạt cảnh lắp chong chóng (bỏ qua được); trên xe phải chuyển Đi bộ trước. Màn tải LUÔN có thuỷ vân + thông tin thiết bị (không IP). |
+| Giao diện studio | 26/10: SÁNG tươi mặc định + nút Tối; design tokens chung studio / quản trị / trang giới thiệu; bộ con trỏ chuột SVG riêng cho `3d.` + `studio3d.` (`KE_HOACH_NANG_CAP_26_10.md` mục 2). |
+| URL studio | 26/10: history routing tiếng Việt không dấu (`/an-ninh/su-kien`, `/nguoi-choi`...), `/#the` cũ tự chuyển, đường lạ 404, noindex. |
+| Bấm để đi | 26/10: CHỈ ở Góc nhìn thứ nhất; đi bộ tìm đường A* vòng vật cản, đang bay thì bay thẳng giữ độ cao; lái xe không áp dụng; kéo giữ vẫn xoay camera. |
+| Phạm vi CAD editor | 26/10: khối tham số + đẩy / kéo mặt + nhập số chính xác cho đối tượng tạo trong studio; `.glb` nhập chỉ biến đổi cả khối. |
+| An ninh thời gian thực | 26/10: WebSocket ngủ đông qua Durable Object (workers/phong), lùi về hỏi 15 s; biểu đồ uPlot; bật Telegram, 2 lớp qua Access, xuất PNG / CSV, ước tính ảnh hưởng. |

@@ -69,7 +69,7 @@ describe('E2b - biến đổi đỉnh chọn', () => {
     expect(r.moi).toEqual([1, 5]);
     expect('loi' in chenGiuaCanh(TUYEN, [3], false)).toBe(true);
   });
-  it('xoá nhiều đỉnh giữ >= 3 (vòng) / >= 2 (tuyến)', () => {
+  it('xóa nhiều đỉnh giữ >= 3 (vòng) / >= 2 (tuyến)', () => {
     gan(hinh(xoaCacDinh(TUYEN, [1, 2], false)), [[0, 0], [30, 0]]);
     expect(xoaCacDinh(TUYEN, [0, 1, 2], false).loi).toMatch(/ít nhất 2/);
     expect(xoaCacDinh(VUONG, [0, 1], true).loi).toMatch(/ít nhất 3/);

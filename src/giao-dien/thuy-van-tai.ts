@@ -18,7 +18,10 @@ export interface ThuyVanTai {
 }
 
 const KIEU_NEN = kieuCung('position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;display:block;visibility:visible;opacity:1;margin:0;padding:0;border:0;transform:none;filter:none;clip-path:none');
-const KIEU_KHOI = kieuCung('position:absolute;left:calc(0.6rem + var(--at-trai, 0px));bottom:calc(0.6rem + var(--at-duoi, 0px));z-index:3;pointer-events:none;display:block;visibility:visible;opacity:1;margin:0;padding:0.45rem 0.6rem;border:0;border-radius:8px;max-width:min(19rem, calc(100% - 1.2rem));box-sizing:border-box;background:rgb(2 6 23 / 0.55);color:rgb(241 245 249 / 0.92);font:600 clamp(0.58rem, 1.6vmin + 0.2rem, 0.7rem)/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;text-align:left;white-space:pre-line;overflow-wrap:anywhere;transform:none;filter:none;clip-path:none;user-select:none');
+// H1 (26/10/2026): chữ >= 14 px CSS, nền tối ĐẶC 0,8, chữ trắng ngà không viền / bóng (hết "loang"), tương phản ~15:1; phông hệ
+// thống (phông đơn cách của máy dựng dấu tiếng Việt lệch). Hộp nằm TRÊN canvas thủy vân (cùng z-index, gắn sau) - chữ chéo không đè lên.
+// Rộng tối đa còn chừa chỗ cho khối màn tải ở giữa (22rem): `50vw - 12.5rem` - màn rộng hạ khối xuống đáy cũng không chồng.
+const KIEU_KHOI = kieuCung('position:absolute;left:calc(0.75rem + var(--at-trai, 0px));bottom:calc(0.75rem + var(--at-duoi, 0px));z-index:3;pointer-events:none;display:block;visibility:visible;opacity:1;margin:0;padding:0.6rem 0.8rem;border:0;border-radius:10px;max-width:min(26rem, 46vw, max(15rem, calc(50vw - 12.5rem)), calc(100% - 1.5rem));box-sizing:border-box;background:rgb(2 6 23 / 0.8);color:rgb(254 252 232);text-shadow:none;box-shadow:none;font:500 max(14px, min(0.95rem, 1.6vmin + 0.45rem))/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;font-variant-numeric:tabular-nums;text-align:left;white-space:pre-line;overflow-wrap:anywhere;transform:none;filter:none;clip-path:none;user-select:none');
 const TV = { kieu: 'lap', goc: -30, doMo: 10 } as const;
 
 export const ganThuyVanTai = (goc: HTMLElement, o: { trang: TrangBaoMat; phienBan: string }): ThuyVanTai => {

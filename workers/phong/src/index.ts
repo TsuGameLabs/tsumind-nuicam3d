@@ -5,7 +5,7 @@
  * Đường: GET /phong/<ten-phong> (Upgrade: websocket). Nguồn gốc chỉ nhận 3d.xanuicam.vn, ubnd-3d.pages.dev và localhost.
  */
 import { DurableObject, WorkerEntrypoint } from 'cloudflare:workers';
-import { kiemTin, locHinh, locMaNv, locTen } from './loc';
+import { duocNoiCau, kiemTin, locHinh, locMaNv, locTen } from './loc';
 import { docVe, taoMaToCao } from '../../api/src/ve-phong';
 import type { CsdlGhi } from '../../api/src/csdl';
 import { chamYeuCau, ghiSuKien, ipCua, khopChanYeuCau, quocGiaCua } from '../../api/src/khach-la';
@@ -33,7 +33,7 @@ const TOI_DA = 40;
 const NGUON_DUOC = [/^https:\/\/3d\.xanuicam\.vn$/, /^https:\/\/([a-z0-9-]+\.)?ubnd-3d\.pages\.dev$/, /^http:\/\/localhost(:\d+)?$/];
 
 /** `phong` + `vao` (Q1): tên ô phòng và lúc vào - cho danh sách "đang chơi" của studio (đính kèm sống qua hibernation). */
-interface The { id: number; ten: string; hinh: Record<string, string | number>; tin: number; moc: number; tb?: string; maNv?: string; phong?: string; vao?: number }
+interface The { id: number; ten: string; hinh: Record<string, string | number>; tin: number; moc: number; tb?: string; maNv?: string; phong?: string; vao?: number; cau?: number }
 const LAI_DO_DA = ['da', 'khoa', 'xoa'];
 const soDanh = (env: Env) => env.SO_DANH?.get(env.SO_DANH.idFromName('so-danh'));
 
@@ -106,6 +106,10 @@ export class PhongChoi extends DurableObject<Env> {
       const s = JSON.stringify({ ...tin, id: the.id });
       for (const w of this.ctx.getWebSockets()) if (w !== ws && (w.deserializeAttachment() as The).id === tin.den) { try { w.send(s); } catch { /* đã đóng */ } }
       return;
+    }
+    if (tin.t === 'cau') {
+      if (!duocNoiCau(the.cau, bay)) return;
+      the.cau = bay; ws.serializeAttachment(the);
     }
     this.phat(ws, { ...tin, id: the.id });
   }

@@ -33,36 +33,36 @@ export const docBong = (tho: unknown): DangBong => {
 };
 
 /**
- * Đợt 9 Q1 (Z22): thời gian hiện câu chào người chơi tự chọn ở thẻ "Câu chào" - 0 = mặc định (theo độ dài câu), hoặc 5-10 giây.
- * Lưu riêng khóa `KHOA_GIAY_BONG` (giữ nguyên dạng `DangBong` cũ đã lưu ở máy người chơi).
+ * Đợt 9 Q1 (Z22) -> H1 (26/10/2026): thời gian hiện câu chào người chơi tự chọn ở thẻ "Câu chào" - 10-30 giây, MẶC ĐỊNH 10 giây
+ * (không còn nấc "theo độ dài câu"). Giá trị cũ đã lưu (0 = mặc định, 5-9) nâng lên 10. Lưu riêng khóa `KHOA_GIAY_BONG`.
  */
 export const KHOA_GIAY_BONG = 'ban-do-3d.bong-giay';
-export const GIAY_BONG_TOI_THIEU = 5;
-export const GIAY_BONG_TOI_DA = 10;
-/** Đọc số giây đã lưu / gửi; sai hoặc ngoài 5-10 thì 0 (mặc định). THUẦN. */
+export const GIAY_BONG_TOI_THIEU = 10;
+export const GIAY_BONG_TOI_DA = 30;
+export const GIAY_BONG_MAC_DINH = GIAY_BONG_TOI_THIEU;
+/** Đọc số giây đã lưu / gửi: số nguyên kẹp vào 10-30; sai dạng / 0 thì mặc định 10. THUẦN. */
 export const docGiayBong = (tho: unknown): number => {
-  const g = typeof tho === 'string' ? Number(tho) : tho;
-  return typeof g === 'number' && Number.isInteger(g) && g >= GIAY_BONG_TOI_THIEU && g <= GIAY_BONG_TOI_DA ? g : 0;
+  const g = typeof tho === 'string' && tho.trim() !== '' ? Number(tho) : tho;
+  if (typeof g !== 'number' || !Number.isFinite(g) || g <= 0) return GIAY_BONG_MAC_DINH;
+  return Math.min(GIAY_BONG_TOI_DA, Math.max(GIAY_BONG_TOI_THIEU, Math.round(g)));
 };
 
 /**
- * Mã kiểu gửi qua phòng: số giây (0 hoặc 5-10) * 100 + chỉ số kiểu (0-9) * 10 + chỉ số màu (0-9). Máy cũ chỉ đọc hai chữ số cuối
- * khi mã <= 99; mã có giây (>= 500) thì máy cũ vẽ kiểu mặc định - vẫn đọc được câu. THUẦN.
+ * Mã kiểu gửi qua phòng: số giây (10-30) * 100 + chỉ số kiểu (0-9) * 10 + chỉ số màu (0-9) -> 1000-3099. Máy cũ chỉ đọc mã <= 1099
+ * (10 giây vẫn đọc đúng kiểu); mã cũ 0-1099 (giây 0 / 5-10) giải thành 10 giây. Phòng (`workers/phong/src/loc.ts`) nhận tới 3099. THUẦN.
  */
+export const MA_BONG_TOI_DA = GIAY_BONG_TOI_DA * 100 + 99;
 export const maBong = (b: DangBong, giay = 0): number => docGiayBong(giay) * 100 + KIEU_BONG.indexOf(b.kieu) * 10 + b.mau;
 export const giaiMaBong = (ma: unknown): DangBong => {
-  if (typeof ma !== 'number' || !Number.isInteger(ma) || ma < 0 || ma > GIAY_BONG_TOI_DA * 100 + 99) return { ...BONG_MAC_DINH };
+  if (typeof ma !== 'number' || !Number.isInteger(ma) || ma < 0 || ma > MA_BONG_TOI_DA) return { ...BONG_MAC_DINH };
   const k = ma % 100;
   return docBong({ kieu: KIEU_BONG[Math.floor(k / 10)], mau: k % 10 });
 };
-/** Số giây người nói đã chọn (0 = mặc định) từ mã phòng. THUẦN. */
-export const giaiGiayBong = (ma: unknown): number => (typeof ma === 'number' && Number.isInteger(ma) && ma >= 0 ? docGiayBong(Math.floor(ma / 100)) : 0);
+/** Số giây người nói đã chọn từ mã phòng (mã cũ không có giây -> 10). THUẦN. */
+export const giaiGiayBong = (ma: unknown): number => docGiayBong(typeof ma === 'number' && Number.isInteger(ma) && ma >= 0 && ma <= MA_BONG_TOI_DA ? Math.floor(ma / 100) : 0);
 
-/**
- * Bong bóng hiện bao lâu (giây). Mặc định đủ đọc thong thả (Z22: "hiện LÂU hơn") - 4 giây + 0,15 giây mỗi chữ, tối đa 8 giây;
- * người chơi chọn 5-10 giây thì dùng đúng số đó. THUẦN.
- */
-export const thoiGianBong = (chu: string, giay = 0): number => docGiayBong(giay) || Math.min(8, 4 + [...chu].length * 0.15);
+/** Bong bóng hiện bao lâu (giây): đúng số người nói chọn (10-30), mặc định 10. `chu` giữ cho chỗ gọi cũ. THUẦN. */
+export const thoiGianBong = (_chu: string, giay = 0): number => docGiayBong(giay);
 
 /**
  * Độ mờ theo tuổi bong bóng (giây): bật lên 0,18 giây, giữ, tan 0,4 giây cuối. Trả [độ mờ, tỉ lệ phóng]. Khung ĐẦU (tuổi 0) đã thấy

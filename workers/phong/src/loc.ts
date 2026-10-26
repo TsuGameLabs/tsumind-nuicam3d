@@ -25,7 +25,7 @@ export const O_PHONG = 600;
 export const tenPhong = (x: number, z: number): string => `o${Math.floor(x / O_PHONG)}_${Math.floor(z / O_PHONG)}`;
 
 export interface TinVaoTri { t: 'vt'; x: number; z: number; h: number; tt: string; pt: string }
-/** `b` (đợt 8 P1) = mã kiểu bong bóng (`loi/bong-bong.ts maBong`): 0-99, đợt 9 Q1 thêm số giây hiện * 100 (tới 1099) - tùy chọn, máy cũ không gửi. */
+/** `b` (đợt 8 P1) = mã kiểu bong bóng (`loi/bong-bong.ts maBong`): 0-99, đợt 9 Q1 thêm số giây hiện * 100 (tới 1099), H1 26/10 nâng tới 30 giây (3099) - tùy chọn, máy cũ không gửi. */
 export interface TinCau { t: 'cau'; i: number; b?: number }
 /** Đợt 5 P4: `maNv` = mã chia sẻ nhân vật v2 (`NC2.<base64url>.<kiểm>`) - người khác dựng ĐÚNG nhân vật đã tạo (mô hình thật). */
 /**
@@ -38,6 +38,13 @@ export interface TinDoVat { t: 'do-vat'; ma: string; x: number; z: number; vx: n
 export type TinVao = TinVaoTri | TinCau | TinXinDi | TinTraLoiDi | TinDoVat | { t: 'chao'; ten: string; hinh: unknown; ve?: string; maNv?: string } | { t: 'hinh'; hinh: unknown; maNv?: string };
 /** Mã nhân vật hợp lệ (cùng dạng `docMaChiaSe` của trò chơi kiểm); sai dạng thì bỏ - máy nhận dựng hình theo `hinh` v1. THUẦN. */
 export const locMaNv = (v: unknown): string | undefined => (typeof v === 'string' && /^NC2\.[A-Za-z0-9_-]{8,1400}\.[0-9a-z]{4}$/.test(v) ? v : undefined);
+
+/**
+ * H1 (26/10/2026): câu chào hiện tới 30 giây trên máy người khác - một người chỉ được phát MỘT câu mỗi `KHOANG_CAU` ms (bấm liên tục
+ * thì bỏ câu thừa, không chiếm màn người khác). `truoc` = lúc câu trước được phát (undefined = chưa có). THUẦN.
+ */
+export const KHOANG_CAU = 2000;
+export const duocNoiCau = (truoc: number | undefined, bay: number): boolean => truoc === undefined || bay - truoc >= KHOANG_CAU;
 
 const so = (v: unknown, lo: number, hi: number): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v : null);
 const chuoi = (v: unknown, max: number): string | null => (typeof v === 'string' && v.length <= max && /^[a-z0-9-]*$/.test(v) ? v : null);
@@ -53,7 +60,7 @@ export const kiemTin = (tho: string): TinVao | null => {
     return x === null || z === null || h === null || tt === null || pt === null ? null : { t: 'vt', x, z, h, tt, pt };
   }
   if (o.t === 'cau') {
-    const i = so(o.i, 0, 29); const b = so(o.b, 0, 1099);
+    const i = so(o.i, 0, 29); const b = so(o.b, 0, 3099);
     return i === null ? null : { t: 'cau', i: Math.floor(i), ...(b === null ? {} : { b: Math.floor(b) }) };
   }
   // `ve`: vé phòng do Worker API cấp (đợt 4 Phase G3) - chuỗi base64url, phòng tự giải / kiểm.
