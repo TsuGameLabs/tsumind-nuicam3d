@@ -136,6 +136,7 @@ export const docGioChan = (x: unknown): number | null => {
  *   GET    /api/studio/chan-ip               [quan-tri, giam-sat] quy tắc còn hiệu lực + đã hết hạn 7 ngày
  *   GET    /api/studio/chan-ip/xem?muc=      [quan-tri, giam-sat] số thiết bị / phiên dùng IP / mạng đó 90 ngày (xem TRƯỚC khi chặn)
  *   POST   /api/studio/chan-ip {muc, gio, lyDo}  [quan-tri] muc = IP / CIDR / mã quốc gia 2 chữ
+ *   PUT    /api/studio/chan-ip/:ma {gio}     [quan-tri] sửa hạn (Q2): tính lại TỪ BÂY GIỜ, 0 = vĩnh viễn
  *   DELETE /api/studio/chan-ip/:ma           [quan-tri]
  *   GET    /api/studio/an-ninh?truoc=        [quan-tri, giam-sat] 100 sự kiện mới nhất (phân trang theo id)
  */
@@ -184,6 +185,20 @@ export const xuLyAnNinhStudio = async (p: string[], m: string, c: NguCanhAnNinh)
     await db.chayLo([c.ghiNhatKy(c.email, 'chan-ip', cidr ?? qg, { ma: r.ma, gio, lyDo })]);
     xoaBoDemChan();
     return ok({ ma: r.ma, cidr, quocGia: qg, gio }, 201);
+  }
+  if (m === 'PUT' && p.length === 2) {
+    const ma = Number(p[1]);
+    if (!Number.isInteger(ma) || ma <= 0) return loi(400, 'Mã quy tắc không hợp lệ.');
+    const gio = docGioChan((await c.than()).gio);
+    if (gio === null) return loi(400, 'Hạn chặn là số giờ 0..8760 (0 = vĩnh viễn).');
+    const [r] = await db.tatCa<{ cidr: string | null; qg: string | null }>('SELECT cidr, quoc_gia AS qg FROM chan_ip WHERE ma = ?1', ma);
+    if (!r) return loi(404, 'Không có quy tắc này.');
+    await db.chayLo([
+      { sql: `UPDATE chan_ip SET het_han = ${gio ? `datetime('now', '+${gio} hours')` : 'NULL'} WHERE ma = ?1`, thamSo: [ma] },
+      c.ghiNhatKy(c.email, 'sua-han-chan-ip', r.cidr ?? r.qg, { ma, gio }),
+    ]);
+    xoaBoDemChan();
+    return ok({ ma, gio });
   }
   if (m === 'DELETE' && p.length === 2) {
     const ma = Number(p[1]);
