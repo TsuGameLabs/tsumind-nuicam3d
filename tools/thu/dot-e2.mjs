@@ -3,6 +3,9 @@
  *   a - E2a: nút thẻ Sửa của ribbon trên phần chọn: chưa chọn -> báo; lật đông-tây / bắc-nam (lật hai lần = bản gốc, một bước hoàn
  *       tác); co giãn 200% neo tây bắc (khung bao gấp đôi, góc tây bắc đứng yên); căn / phân bố (thiếu đối tượng -> báo); Mảng mở khối
  *       ở bảng trái; lưới cao độ bị bỏ qua có lý do.
+ *   b - E2b: CHẾ ĐỘ THÀNH PHẦN: 1 / 2 / 3 khi chưa chọn = công cụ vẽ, khi chọn một hình = đỉnh / cạnh / mặt; bấm + Shift + bấm chọn nhiều
+ *       đỉnh, kéo đỉnh = dời cả nhóm (một bước hoàn tác); lật làm tự cắt -> bị chặn; tay cầm 2D dời; Shift + kéo khung chọn đỉnh; đổi sang
+ *       Cạnh giữ phần chọn, chèn đỉnh giữa, xóa đỉnh chọn; Mặt chọn cả vòng; Esc lùi từng bậc; tuyến: Cạnh + Delete = tách hai tuyến.
  */
 import { chay, kiem, moi } from './chung.mjs';
 
@@ -21,7 +24,99 @@ const khung = (p, ids) => p.evaluate((ids) => {
   return [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
 }, ids);
 
+const manHinh = (p, x, z, nang = 2) => p.evaluate(([x, z, nang]) => { const s = window.__studio; const r = s.raManHinh(x, s.caoTai(x, z) + nang, z); return r ? { x: r[0], y: r[1] } : null; }, [x, z, nang]);
+const choYen = async (p) => { let a = ''; for (let i = 0; i < 60; i += 1) { const b = await p.evaluate(() => window.__studio.may.position.toArray().map((v) => v.toFixed(2)).join()); if (b === a) return; a = b; await p.waitForTimeout(1000); } };
+const tp = (p) => p.evaluate(() => window.__studio.tp());
+const hinhCua = (p, id) => p.evaluate((id) => { const t = window.__studio.ds().find((q) => q.id === id); return t ? (t.vong ?? t.diem) : null; }, id);
+const ccBat = (p, ma) => p.evaluate((ma) => document.querySelector(`#cong-cu [data-cc="${ma}"]`)?.getAttribute('aria-pressed') === 'true', ma);
+// Kéo chuột từng bước rồi chờ khung hình (máy không card đồ hoạ 1-3 khung/giây).
+const keoChuot = async (p, a, b, shift = false) => {
+  if (shift) await p.keyboard.down('Shift');
+  await p.mouse.move(a.x, a.y); await p.waitForTimeout(300); await p.mouse.down(); await p.waitForTimeout(300);
+  await p.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 }); await p.waitForTimeout(600);
+  await p.mouse.move(b.x, b.y, { steps: 4 }); await p.waitForTimeout(600); await p.mouse.up(); await p.waitForTimeout(800);
+  if (shift) await p.keyboard.up('Shift');
+};
+const bamChuot = async (p, s, shift = false) => { if (shift) await p.keyboard.down('Shift'); await p.mouse.click(s.x, s.y); if (shift) await p.keyboard.up('Shift'); await p.waitForTimeout(700); };
+
 await chay({
+  async b() {
+    console.log('E2b - CHẾ ĐỘ THÀNH PHẦN (ĐỈNH / CẠNH / MẶT)');
+    const p = await moStudio();
+    const [X, Z] = [-1900, -1600];
+    await p.evaluate(([X, Z]) => {
+      const s = window.__studio;
+      s.datCongCu('chon');
+      s.apLenh([...s.ds(),
+        { loai: 'vung', id: 'vung-902', kieu: 'ruong-lua', vong: [[X, Z], [X + 40, Z], [X + 40, Z + 40], [X, Z + 40]] },
+        { loai: 'ha-tang', id: 'ht-902', kieu: 'pin-mat-troi', diem: [[X, Z + 80], [X + 20, Z + 80], [X + 40, Z + 80], [X + 60, Z + 80]] }]);
+      s.kn.bayToi(X + 25, Z + 40, 170);
+    }, [X, Z]);
+    await choYen(p);
+    await p.mouse.move(640, 500);
+    await p.keyboard.press('3');
+    kiem(await ccBat(p, 'vung'), 'chưa chọn gì: phím 3 = công cụ Vùng (như cũ)');
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+
+    await p.evaluate(() => window.__studio.datChon({ kieu: 'tao', id: 'vung-902' })); await p.waitForTimeout(500);
+    await p.keyboard.press('1');
+    kiem((await tp(p)).cheDo === 'dinh' && await ccBat(p, 'chon'), 'chọn một vùng: phím 1 = chế độ Đỉnh (không đổi công cụ)');
+    await bamChuot(p, await manHinh(p, X + 40, Z));
+    await bamChuot(p, await manHinh(p, X + 40, Z + 40), true);
+    kiem(JSON.stringify((await tp(p)).dinh) === '[1,2]', 'bấm + Shift + bấm: chọn 2 đỉnh', JSON.stringify((await tp(p)).dinh));
+    kiem(await p.evaluate(() => !document.querySelector('.gizmo-tp').hidden), 'tay cầm 2D hiện ở tâm phần chọn');
+
+    const goc = await hinhCua(p, 'vung-902');
+    await keoChuot(p, await manHinh(p, X + 40, Z), await manHinh(p, X + 52, Z, 0));
+    let h = await hinhCua(p, 'vung-902');
+    kiem(Math.abs(h[1][0] - h[2][0]) < 0.05 && h[1][0] - goc[1][0] > 6 && h[2][0] - goc[2][0] > 6 && JSON.stringify([h[0], h[3]]) === JSON.stringify([goc[0], goc[3]]), 'kéo một đỉnh chọn = dời CẢ HAI, đỉnh khác đứng yên', JSON.stringify(h));
+    await p.mouse.move(640, 300); await p.keyboard.press('Control+z'); await p.waitForTimeout(600);
+    kiem(JSON.stringify(await hinhCua(p, 'vung-902')) === JSON.stringify(goc), 'Ctrl+Z: một bước hoàn tác');
+
+    await p.evaluate(() => { document.querySelector('#rb-the-sua').click(); document.querySelector('#cong-cu [data-r="lat-bac-nam"]').click(); });
+    kiem(await baoCo(p, /tự cắt/), 'lật bắc-nam hai đỉnh của vuông = nơ bướm -> bị chặn, báo tự cắt');
+    kiem(JSON.stringify(await hinhCua(p, 'vung-902')) === JSON.stringify(goc), 'hình giữ nguyên khi bị chặn');
+
+    const g = await p.evaluate(() => { const r = document.querySelector('.gizmo-tp .tp-doi').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    const dich = await manHinh(p, X + 40, Z + 20 - 10, 0); const tam = await manHinh(p, X + 40, Z + 20, 0);
+    await keoChuot(p, g, { x: g.x + dich.x - tam.x, y: g.y + dich.y - tam.y });
+    h = await hinhCua(p, 'vung-902');
+    kiem(goc[1][1] - h[1][1] > 6 && goc[2][1] - h[2][1] > 6 && JSON.stringify(h[0]) === JSON.stringify(goc[0]), 'tay cầm vuông: dời các đỉnh chọn về bắc', JSON.stringify(h));
+    await p.mouse.move(640, 300); await p.keyboard.press('Control+z'); await p.waitForTimeout(600);
+
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    kiem((await tp(p)).cheDo === 'dinh' && !(await tp(p)).dinh.length, 'Esc lần 1: bỏ phần chọn đỉnh, còn chế độ');
+    const a = await manHinh(p, X - 8, Z - 8, 0); const b = await manHinh(p, X + 8, Z + 48, 0);
+    await keoChuot(p, a, b, true);
+    kiem(JSON.stringify((await tp(p)).dinh) === '[0,3]', 'Shift + kéo khung: chọn 2 đỉnh phía tây', JSON.stringify((await tp(p)).dinh));
+    await p.keyboard.press('2'); await p.waitForTimeout(300);
+    let t = await tp(p);
+    kiem(t.cheDo === 'canh' && JSON.stringify(t.canh) === '[3]', 'phím 2: chế độ Cạnh giữ phần chọn (cạnh tây)', JSON.stringify(t));
+    await p.evaluate(() => document.querySelector('#cong-cu [data-r="tp-chen"]').click()); await p.waitForTimeout(500);
+    h = await hinhCua(p, 'vung-902'); t = await tp(p);
+    kiem(h.length === 5 && Math.abs(h[4][0] - X) < 0.01 && Math.abs(h[4][1] - (Z + 20)) < 0.01 && t.cheDo === 'dinh' && JSON.stringify(t.dinh) === '[4]', 'Chèn đỉnh giữa cạnh: 5 đỉnh, chọn sẵn đỉnh mới', JSON.stringify(h[4]));
+    await p.keyboard.press('Delete'); await p.waitForTimeout(500);
+    kiem((await hinhCua(p, 'vung-902')).length === 4, 'Delete: xóa đỉnh chọn (giữ một hình)');
+    await p.keyboard.press('3'); await p.waitForTimeout(300);
+    kiem((await tp(p)).dinh.length === 4, 'phím 3: chế độ Mặt chọn cả vòng');
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    kiem((await tp(p)).cheDo === null && await p.evaluate(() => window.__studio.chon()) === 'vung-902', 'Esc: thoát chế độ, còn chọn vùng');
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    await p.keyboard.press('2');
+    kiem(await ccBat(p, 'duong'), 'bỏ chọn rồi phím 2 = công cụ Đường (ngữ cảnh tách đúng)');
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+
+    await p.evaluate(() => window.__studio.datChon({ kieu: 'tao', id: 'ht-902' })); await p.waitForTimeout(500);
+    await p.keyboard.press('3');
+    kiem(await baoCo(p, /Mặt chỉ cho nhà \/ vùng/), 'tuyến: phím 3 -> báo Mặt chỉ cho hình khép');
+    await p.keyboard.press('2'); await p.waitForTimeout(300);
+    await bamChuot(p, await manHinh(p, X + 30, Z + 80));
+    kiem(JSON.stringify((await tp(p)).canh) === '[1]', 'tuyến chế độ Cạnh: bấm chấm giữa = chọn cạnh 2', JSON.stringify(await tp(p)));
+    await p.keyboard.press('Delete'); await p.waitForTimeout(600);
+    const hai = await p.evaluate(() => window.__studio.ds().filter((q) => q.loai === 'ha-tang' && q.kieu === 'pin-mat-troi' && q.diem.some((d) => d[1] > -1530 && d[1] < -1510)).length);
+    kiem(hai === 2, 'Delete cạnh giữa tuyến -> tách hai tuyến (hàm E0)', String(hai));
+    await p.context().close();
+  },
   async a() {
     console.log('E2a - LẬT / CO GIÃN / MẢNG / CĂN TỪ RIBBON');
     const p = await moStudio();

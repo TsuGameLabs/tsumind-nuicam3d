@@ -207,3 +207,11 @@ body.an-giao-dien #trai, body.an-giao-dien #phai, body.an-giao-dien header.tren,
   .rb-nut .lon { grid-row: auto; min-height: 0; min-width: 0; }
   .rb-nhan { display: none; }
 }
+/* E2b: tay cầm 2D của phần chọn thành phần (ô vuông = dời, vòng = xoay). Gốc ở góc trái trên, dời bằng transform mỗi khung. */
+.gizmo-tp { position: absolute; left: 0; top: 0; z-index: 4; width: 0; height: 0; pointer-events: none; }
+.gizmo-tp[hidden] { display: none; }
+.gizmo-tp .tp-xoay { position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; pointer-events: none; }
+.gizmo-tp .tp-xoay svg { display: block; overflow: visible; }
+.gizmo-tp .tp-xoay circle { fill: none; stroke: rgb(250 204 21 / 0.85); stroke-width: 7; pointer-events: stroke; cursor: grab; }
+.gizmo-tp .tp-doi { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; box-sizing: border-box; border: 2px solid #0f172a; background: #f43f5e; pointer-events: auto; cursor: move; }
+.gizmo-tp .tp-xoay circle:active, .gizmo-tp .tp-doi:active { cursor: grabbing; }
