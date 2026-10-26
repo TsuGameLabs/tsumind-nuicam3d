@@ -9,10 +9,10 @@
    "hoatAnh": 0
   },
   "cay-rung": {
-   "duong": "/models/cay-rung.ff332cde.glb",
-   "co": 21960,
-   "coTho": 86200,
-   "tamGiac": 756,
+   "duong": "/models/cay-rung.9e7289fe.glb",
+   "co": 21580,
+   "coTho": 80908,
+   "tamGiac": 802,
    "hoatAnh": 0
   },
   "cho": {
@@ -51,10 +51,10 @@
    "hoatAnh": 0
   },
   "dua": {
-   "duong": "/models/dua.23750fa3.glb",
-   "co": 10172,
-   "coTho": 40728,
-   "tamGiac": 464,
+   "duong": "/models/dua.e2e33bab.glb",
+   "co": 10280,
+   "coTho": 32844,
+   "tamGiac": 630,
    "hoatAnh": 0
   },
   "may-cay": {
@@ -149,10 +149,10 @@
    "hoatAnh": 0
   },
   "tre": {
-   "duong": "/models/tre.3d77583b.glb",
-   "co": 16056,
-   "coTho": 67416,
-   "tamGiac": 832,
+   "duong": "/models/tre.0ea7adcf.glb",
+   "co": 17796,
+   "coTho": 61712,
+   "tamGiac": 784,
    "hoatAnh": 0
   },
   "tru-so": {
@@ -233,10 +233,10 @@
    "hoatAnh": 0
   },
   "xoai": {
-   "duong": "/models/xoai.043f35c2.glb",
-   "co": 17916,
-   "coTho": 68344,
-   "tamGiac": 602,
+   "duong": "/models/xoai.5267e1b5.glb",
+   "co": 21232,
+   "coTho": 76100,
+   "tamGiac": 722,
    "hoatAnh": 0
   }
  }

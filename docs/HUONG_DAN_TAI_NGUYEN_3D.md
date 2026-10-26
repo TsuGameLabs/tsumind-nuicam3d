@@ -230,11 +230,11 @@ khóa `mo-hinh/<sha256>.glb`) - xem danh sách ở World Editor -> Mô hình -> 
 | `quan` | Quán | 234 | 18,9 | 5,0 | `nha.py` | (đo bằng `gltf-transform inspect`) | 1 lưới |
 | `nha-pho` | Nhà phố | 984 | 75,8 | 15,4 | `nha-pho.py` | (đo bằng `gltf-transform inspect`) | 1 lưới |
 | `nha-pho-ghe` | Nhà phố có ghế | 1.032 | 79,5 | 15,9 | `nha-pho.py` | (đo bằng `gltf-transform inspect`) | 1 lưới |
-| `xoai` | Cây | 602 | 66,7 | 17,5 | `cay.py` | | 1 lưới |
-| `dua` | Cây | 464 | 39,8 | 9,9 | `cay.py` | | 1 lưới |
-| `tre` | Cây | 832 | 65,8 | 15,7 | `cay.py` | | 1 lưới |
+| `xoai` | Cây | 722 | 74,3 | 20,7 | `tao-cay.py` (T1) | | 1 lưới |
+| `dua` | Cây | 630 | 32,1 | 10,0 | `tao-cay.py` (T1) | | 1 lưới |
+| `tre` | Cây | 784 | 60,3 | 17,4 | `tao-cay.py` (T1) | | 1 lưới |
 | `thot-not` | Cây | 542 | 52,0 | 13,5 | `thot-not.py` | | 1 lưới |
-| `cay-rung` | Cây | 756 | 84,2 | 21,4 | `cay.py` | | 1 lưới |
+| `cay-rung` | Cây | 802 | 79,0 | 21,1 | `tao-cay.py` (T1) | | 1 lưới |
 
 Ngoài nhân vật, MỌI mô hình hiện là màu theo đỉnh, không ảnh, không chi tiết vật liệu -> đây là chỗ nâng cấp nhiều nhất (ảnh PBR / atlas
 cho công trình, xe; hình dáng chi tiết hơn trong ngân sách mục 4.3).
@@ -289,7 +289,7 @@ Bản PHÁT HÀNH (đã nén Meshopt - xem / tham khảo; muốn sửa thì sử
 nhiều phần mềm dựng hình KHÔNG mở được - muốn mở / sửa thì LUÔN dùng bản thô.
 
 Kịch bản dựng (sửa hình dáng tham số, chạy lại ra tệp): `/home/devtsuitstmy/projects/ban-do-3d/tools/blender/` - `chung.py` (quy ước,
-màu), `nhan-vat.py`, `xe.py`, `cong-trinh.py`, `nha.py`, `nha-pho.py`, `cay.py`, `thot-not.py`.
+màu), `nhan-vat.py`, `xe.py`, `cong-trinh.py`, `nha.py`, `nha-pho.py`, `thot-not.py`. Cây `dua` / `xoai` / `tre` / `cay-rung` (T1, 26/10/2026): `tools/tai-nguyen/nguon/cay/tao-cay.py` (Python + numpy, ghi thẳng .glb, không cần Blender).
 
 ---
 
