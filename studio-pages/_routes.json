@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "description": "Studio: chi /api/* va cac trang HTML (_middleware.js gan nonce CSP) goi Function - assets la tep tinh.",
+  "include": ["/api/*", "/", "/index.html", "/quan-tri", "/quan-tri.html", "/studio", "/studio.html", "/ranh-gioi", "/ranh-gioi.html", "/tham-quan", "/tham-quan.html", "/nhung-choi"],
+  "exclude": []
+}

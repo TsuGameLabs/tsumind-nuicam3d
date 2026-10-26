@@ -1,6 +1,6 @@
 {
   "name": "ban-do-3d-nui-cam",
-  "version": "0.21.0",
+  "version": "0.21.2",
   "private": true,
   "type": "module",
   "description": "Ban do 3D kieu game xa Nui Cam - 3d.xanuicam.vn (Giai doan 0: thu nghiem ky thuat)",
@@ -20,7 +20,7 @@
     "tai-nguyen": "node tools/tai-nguyen/dung.mjs",
     "kiem-tra-phat-hanh": "tsc --noEmit && node tools/kiem-tra/mau-nguy-hiem.mjs && vitest run && vite build && node tools/kiem-tra/ngan-sach.mjs && node tools/kiem-tra/ve-sinh.mjs && node tools/kiem-tra/the-chia-se.mjs && node tools/kiem-tra/dong-bo-agents-md.mjs",
     "kpi": "node tools/kiem-tra/kpi.mjs",
-    "build:studio": "tsc --noEmit && vite build --config vite.studio.config.ts"
+    "build:studio": "tsc --noEmit && vite build --config vite.studio.config.ts && node tools/kiem-tra/ve-sinh.mjs dist-studio"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.14.0",

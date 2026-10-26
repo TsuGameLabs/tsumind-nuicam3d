@@ -21,6 +21,8 @@ export default defineConfig({
       name: 'studio-hoan-tat', apply: 'build', closeBundle() {
         copyFileSync(resolve(ra, 'quan-tri.html'), resolve(ra, 'index.html'));
         copyFileSync(resolve(__dirname, 'studio-pages/_headers'), resolve(ra, '_headers'));
+        // 23/10 (nonce CSP): `_routes.json` RIÊNG của studio thay bản của trò chơi chép từ public/ (Function chỉ chạy ở /api/* + trang HTML).
+        copyFileSync(resolve(__dirname, 'studio-pages/_routes.json'), resolve(ra, '_routes.json'));
         // Không service worker ở studio: trang quản trị phải luôn là bản mới nhất, không đọc từ bộ đệm ngoại tuyến của trò chơi.
         rmSync(resolve(ra, 'sw.js'), { force: true });
       },
