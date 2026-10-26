@@ -12,12 +12,15 @@ const KHUNG = [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width
 const BO_QUA = new Set(['tao-nhan-vat']); // hộp phủ màn hình trong suốt - phần có viền là `#nv-bang` bên trong
 
 // Đo một hộp đang hiện: dải viền (= vùng cuộn lùi vào so với mép ngoài), cắt nội dung, phần tử con lọt vào dải khi không cắt.
+// Hiệu ứng mở hộp (scale 0,97) làm lệch getBoundingClientRect: kết thúc mọi hiệu ứng trước khi đo; dải viền đo bằng client* / offset*
+// (không phụ thuộc transform).
 const doHop = (sel) => {
   const h = document.querySelector(sel);
+  for (const a of h.getAnimations({ subtree: true })) { try { a.finish(); } catch { a.cancel(); } }
   const cs = getComputedStyle(h);
   const r = h.getBoundingClientRect();
   const cuon = { l: r.left + h.clientLeft, t: r.top + h.clientTop, r: r.left + h.clientLeft + h.clientWidth, b: r.top + h.clientTop + h.clientHeight };
-  const dai = Math.min(cuon.l - r.left, cuon.t - r.top, r.bottom - cuon.b);
+  const dai = Math.min(h.clientLeft, h.clientTop, h.offsetHeight - h.clientTop - h.clientHeight);
   const cat = cs.overflowY !== 'visible' || cs.overflowX !== 'visible';
   const ketQua = (cuoi) => {
     const lot = [];
@@ -59,7 +62,7 @@ await chay({
       // Bảng nhân vật (bên trong hộp phủ màn hình).
       await p.evaluate(() => document.getElementById('tao-nhan-vat').showModal());
       const nv = await p.evaluate(doHop, '#nv-bang');
-      kiem(nv.dai >= 15.5 && (nv.cat || nv.lot.length === 0) && !nv.coInset, `${ten} #nv-bang: dải viền ${nv.dai.toFixed(1)}px, không lọt`, nv.lot.join(', '));
+      kiem(nv.dai >= 15.5 && (nv.cat || nv.lot.length === 0) && !nv.coInset, `${ten} #nv-bang: dải viền ${nv.dai.toFixed(1)}px, không lọt`, [nv.coInset ? 'inset' : '', ...nv.lot].join(' '));
       if (ANH) await p.screenshot({ path: `${ANH}/g3-${ten}-nv-bang.png` });
       await p.evaluate(() => document.getElementById('tao-nhan-vat').close());
       // Menu nút (tạo bởi `menu.ts`): bấm nút mở đầu tiên đang hiện.
@@ -71,7 +74,7 @@ await chay({
       });
       if (coMenu) {
         const mn = await p.evaluate(doHop, '.menu:not([hidden])');
-        kiem(mn.dai >= 4 && (mn.cat || mn.lot.length === 0) && !mn.coInset, `${ten} .menu: dải viền ${mn.dai.toFixed(1)}px, không lọt`, mn.lot.join(', '));
+        kiem(mn.dai >= 4 && (mn.cat || mn.lot.length === 0) && !mn.coInset, `${ten} .menu: dải viền ${mn.dai.toFixed(1)}px, không lọt`, [mn.coInset ? 'inset' : '', ...mn.lot].join(' '));
         if (ANH) await p.screenshot({ path: `${ANH}/g3-${ten}-menu.png` });
       } else kiem(false, `${ten}: không mở được menu nào`);
       await p.context().close();
