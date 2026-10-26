@@ -14,25 +14,29 @@ const main = readFileSync('src/main.ts', 'utf8');
 const kho = (o: Record<string, string>) => ({ getItem: (k: string) => o[k] ?? null });
 
 describe('Đợt 9 Q1 - Z22 thời gian câu chào', () => {
-  it('mặc định lâu hơn trước (>= 4 giây, tối đa 8), chọn 5-10 giây thì đúng số đó', () => {
-    expect(thoiGianBong('Chào')).toBeGreaterThanOrEqual(4);
-    expect(thoiGianBong('x'.repeat(200))).toBe(8);
-    expect(thoiGianBong('Chào', 10)).toBe(10);
-    expect(thoiGianBong('Chào', 3)).toBe(thoiGianBong('Chào'));
+  it('H1 26/10: mặc định 10 giây, chọn 10-30 giây thì đúng số đó, giá trị cũ (0 / 5-9) nâng lên 10', () => {
+    expect(thoiGianBong('Chào')).toBe(10);
+    expect(thoiGianBong('x'.repeat(200))).toBe(10);
+    expect(thoiGianBong('Chào', 25)).toBe(25);
+    expect(thoiGianBong('Chào', 3)).toBe(10);
+    expect(thoiGianBong('Chào', 99)).toBe(30);
   });
-  it('mã phòng mang số giây, kiểu / màu vẫn giải đúng; máy cũ (mã <= 99) không có giây', () => {
+  it('mã phòng mang số giây (10-30), kiểu / màu vẫn giải đúng; mã cũ (<= 1099) giải thành 10 giây', () => {
     const b = { kieu: 'may' as const, mau: 4 };
-    expect(maBong(b, 7)).toBe(734);
-    expect(giaiMaBong(734)).toEqual(b);
-    expect(giaiGiayBong(734)).toBe(7);
-    expect(giaiGiayBong(34)).toBe(0);
-    expect(giaiMaBong(1200)).toEqual(BONG_MAC_DINH);
-    expect(docGiayBong('9')).toBe(9);
-    expect(docGiayBong('11')).toBe(0);
-    expect(kiemTin(JSON.stringify({ t: 'cau', i: 1, b: 1099 }))).toEqual({ t: 'cau', i: 1, b: 1099 });
+    expect(maBong(b, 27)).toBe(2734);
+    expect(giaiMaBong(2734)).toEqual(b);
+    expect(giaiGiayBong(2734)).toBe(27);
+    expect(giaiGiayBong(734)).toBe(10);
+    expect(giaiGiayBong(34)).toBe(10);
+    expect(giaiMaBong(3200)).toEqual(BONG_MAC_DINH);
+    expect(docGiayBong('9')).toBe(10);
+    expect(docGiayBong('31')).toBe(30);
+    expect(docGiayBong(null)).toBe(10);
+    expect(kiemTin(JSON.stringify({ t: 'cau', i: 1, b: 3099 }))).toEqual({ t: 'cau', i: 1, b: 3099 });
+    expect(kiemTin(JSON.stringify({ t: 'cau', i: 1, b: 3100 }))).toEqual({ t: 'cau', i: 1 });
   });
-  it('thẻ Câu chào có thanh kéo tới 10 giây, main gửi kèm số giây', () => {
-    expect(html).toMatch(/<input type="range" id="nv-bong-giay" min="4" max="10"/);
+  it('thẻ Câu chào có thanh kéo 10-30 giây, main gửi kèm số giây', () => {
+    expect(html).toMatch(/<input type="range" id="nv-bong-giay" min="10" max="30"/);
     expect(main).toContain('maBong(dangBong, giayBong)');
   });
 });

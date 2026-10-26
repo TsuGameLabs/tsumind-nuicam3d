@@ -24,8 +24,7 @@ describe('Đợt 8 P1 - bong bóng câu chào', () => {
   });
   it('bật lên ngay (khung đầu đã thấy), giữ, tan ở cuối', () => {
     const song = thoiGianBong('Đẹp quá!');
-    expect(song).toBeGreaterThanOrEqual(2.5);
-    expect(song).toBeLessThanOrEqual(7);
+    expect(song).toBe(10); // H1 26/10: mặc định 10 giây
     expect(hinhBong(0.01, song)[0]).toBeGreaterThan(0);
     expect(hinhBong(1, song)).toEqual([1, 1]);
     expect(hinhBong(song - 0.1, song)[0]).toBeLessThan(1);
@@ -34,9 +33,9 @@ describe('Đợt 8 P1 - bong bóng câu chào', () => {
   it('phòng chơi nhận mã kiểu `b`, máy cũ không gửi vẫn hợp lệ, mã sai bị bỏ', () => {
     expect(kiemTin(JSON.stringify({ t: 'cau', i: 2, b: 13 }))).toEqual({ t: 'cau', i: 2, b: 13 });
     expect(kiemTin(JSON.stringify({ t: 'cau', i: 2 }))).toEqual({ t: 'cau', i: 2 });
-    // Đợt 9 Q1 (Z22): mã có số giây hiện (500 = 5 giây, kiểu / màu mặc định) hợp lệ; quá 1099 bị bỏ.
+    // Đợt 9 Q1 (Z22) -> H1: mã có số giây hiện (500 = 5 giây, kiểu / màu mặc định) hợp lệ; quá 3099 (30 giây) bị bỏ.
     expect(kiemTin(JSON.stringify({ t: 'cau', i: 2, b: 500 }))).toEqual({ t: 'cau', i: 2, b: 500 });
-    expect(kiemTin(JSON.stringify({ t: 'cau', i: 2, b: 2000 }))).toEqual({ t: 'cau', i: 2 });
+    expect(kiemTin(JSON.stringify({ t: 'cau', i: 2, b: 3100 }))).toEqual({ t: 'cau', i: 2 });
   });
   it('modal Nhân vật có thẻ "Câu chào"; dòng chú thích bộ toàn thân đã bỏ', () => {
     expect(THE_NV).toContain('cau-chao');
