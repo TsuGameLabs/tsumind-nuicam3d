@@ -88,7 +88,7 @@ export const donViTuMayChu = (tho: unknown[], nc: NguCanh): Poi[] => {
       const hoTen = chu(n?.hoTen, 150);
       return hoTen ? [{ hoTen, chucVu: chu(n?.chucVu, 150), sdt: sdtAnToan(n?.sdt) }] : [];
     });
-    const dv: DonViTaiDiem = { ten, gioLamViec: chu(d.gioLamViec, 200), moTa: chu(d.moTa, 4000), sdt: sdtAnToan(d.sdt), nhanSu };
+    const dv: DonViTaiDiem = { ...(typeof d.ma === 'string' ? { ma: d.ma.slice(0, 60) } : {}), ten, gioLamViec: chu(d.gioLamViec, 200), moTa: chu(d.moTa, 4000), sdt: sdtAnToan(d.sdt), nhanSu };
     // Đợt 9 Q8: tên trên cổng + logo (đơn vị đầu tiên có thì dùng; đơn vị chung tòa nhà bổ sung nếu đơn vị đầu chưa đặt).
     const tenCong = chu(d.tenCong, 120);
     const logo = logoHopLe(d.logo) ? d.logo : null;

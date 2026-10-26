@@ -9,8 +9,13 @@
  *   c - E2c: DÁN CHUẨN HOÁ (phím c đã đổi cho bảng khác vẫn Ctrl+C được; Ctrl+C trên phần chọn = điểm gốc + chế độ đặt; bóng mờ theo
  *       chuột; R xoay; bấm đặt đúng gốc, dán liên tiếp; Esc thôi; nút Dán chỉ vào chế độ đặt) + MẶT (đẩy mặt đứng / mặt bằng, lùi quá
  *       bị chặn) + lật theo đường tự vẽ + xoay quanh điểm bấm.
+ *   d - E2d (studio): ĐƠN VỊ -> TÒA NHÀ: "Gắn vào tòa nhà" rồi bấm nhà trên bản đồ (bấm đất trống -> báo, Esc thôi); viền tòa khi chọn
+ *       ghim; bảng tòa liệt kê + gắn thêm đơn vị (nhiều đơn vị một tòa); Vấn đề "chưa gắn" / "tòa đã dời" + Cập nhật khung; gắn mô hình
+ *       (khung = bao lồi lưới thật); Bỏ gắn.
+ *   dg - E2d (trò chơi): gói thế giới có hai đơn vị gắn mô hình trụ sở -> một điểm liệt kê cả hai, dịch chuyển tới -> bảng hiện + tòa
+ *       tô sáng; đơn vị còn lại của điểm UBND giữ nguyên.
  */
-import { chay, kiem, moi } from './chung.mjs';
+import { ANH, chay, duLieu, kiem, moi, sanSang } from './chung.mjs';
 
 const moStudio = async (kho = {}) => {
   const p = await moi('/studio.html', { kho: { 'ban-do-3d.da-xem-huong-dan': '1', ...kho }, khung: { width: 1280, height: 860 }, choGame: false });
@@ -42,7 +47,108 @@ const keoChuot = async (p, a, b, shift = false) => {
 };
 const bamChuot = async (p, s, shift = false) => { if (shift) await p.keyboard.down('Shift'); await p.mouse.click(s.x, s.y); if (shift) await p.keyboard.up('Shift'); await p.waitForTimeout(700); };
 
+const DV = [
+  { ma: 'dv-7', ten: 'Phòng Kinh tế', viDo: 10.48329, kinhDo: 105.02384, kieu: 'tru-so' },
+  { ma: 'dv-8', ten: 'Phòng Văn hóa - Xã hội', viDo: 10.483214, kinhDo: 105.023953, kieu: 'tru-so' },
+];
+const bangTrai = (p) => p.evaluate(() => document.querySelector('#bang-trai')?.textContent ?? '');
+const bamNut = (p, chu) => p.evaluate((chu) => { const b = [...document.querySelectorAll('#bang-trai button')].find((x) => x.textContent === chu); b?.click(); return Boolean(b); }, chu);
+const ganDs = (p) => p.evaluate(() => window.__studio.ds().filter((t) => t.loai === 'gan-toa'));
+const vanDeMa = (p) => p.waitForTimeout(600).then(() => p.evaluate(() => window.__studio.vanDe().map((v) => `${v.ma}|${v.id}`)));
+
 await chay({
+  async d() {
+    console.log('E2d - GẮN ĐƠN VỊ VÀO TÒA NHÀ (studio)');
+    const p = await moi('/studio.html', { kho: { 'ban-do-3d.da-xem-huong-dan': '1' }, khung: { width: 1280, height: 860 }, choGame: false });
+    await p.route('**/api/**', (r) => r.fulfill({ status: 404, contentType: 'application/json', body: '{}' }));
+    await p.route('**/api/ban-do-3d/public*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'success', data: { diaDanh: [], donVi: DV } }) }));
+    await p.reload();
+    await p.waitForFunction(() => window.__studio && window.__studio.gan().ghim['dv:dv-7'], null, { timeout: 180000 });
+    const [GX, GZ] = await p.evaluate(() => window.__studio.gan().ghim['dv:dv-7']);
+    const [X, Z] = [Math.round(GX) + 25, Math.round(GZ) - 6];
+    await p.evaluate(([X, Z]) => {
+      const s = window.__studio;
+      s.datCongCu('chon');
+      s.apLenh([...s.ds(),
+        { loai: 'them-nha', id: 'nha-moi-904', kieuNha: 'nha', cao: 9, vong: [[X, Z], [X + 20, Z], [X + 20, Z + 12], [X, Z + 12]] },
+        { loai: 'them', id: 'them-904', mo: 'xoai', x: X + 10, z: Z + 45, xoay: 0, co: 1 }]);
+      s.kn.datCheDo('2d');
+      s.kn.bayToi(X + 10, Z + 20, 160);
+    }, [X, Z]);
+    await choYen(p); await p.waitForTimeout(3000); await choYen(p);
+    kiem((await vanDeMa(p)).some((v) => v === 'don-vi-chua-gan|dv:dv-7'), 'Vấn đề: "Phòng Kinh tế" chưa gắn tòa nhà');
+
+    await p.evaluate(() => window.__studio.datChon({ kieu: 'don-vi', id: 'dv-7' }));
+    kiem(/Tòa nhà.*Chưa gắn tòa nhà/.test(await bangTrai(p)), 'bảng đơn vị: khối "Tòa nhà" - chưa gắn');
+    kiem(await bamNut(p, 'Gắn vào tòa nhà'), 'nút "Gắn vào tòa nhà"');
+    kiem((await p.evaluate(() => window.__studio.gan().cho))?.ma === 'dv-7', 'vào chế độ chờ bấm tòa');
+    await p.keyboard.press('Escape');
+    kiem((await p.evaluate(() => window.__studio.gan().cho)) === null, 'Esc thôi chế độ gắn');
+    await bamNut(p, 'Gắn vào tòa nhà');
+    const trong = await manHinh(p, X - 30, Z + 6, 0);
+    await bamChuot(p, trong);
+    kiem(await baoCo(p, /không phải tòa nhà/), 'bấm đất trống -> báo, vẫn chờ');
+    const nha = await manHinh(p, X + 10, Z + 6, 0);
+    await bamChuot(p, nha);
+    let g = await ganDs(p);
+    kiem(g.length === 1 && g[0].toa === 'nha-moi-904' && g[0].ma === 'dv-7' && g[0].cao === 9 && g[0].vong.length === 4, 'bấm khối nhà -> thao tác gan-toa (tòa, cao, khung 4 đỉnh)', JSON.stringify(g[0] ?? null).slice(0, 160));
+    kiem((await p.evaluate(() => window.__studio.chon())) === 'dv-7' && (await p.evaluate(() => window.__studio.gan().vien)) >= 2, 'quay lại chọn đơn vị + viền hổ phách quanh tòa');
+    kiem(/Gắn vào: Nhà mới/.test(await bangTrai(p)), 'bảng: "Gắn vào: Nhà mới ..."', (await bangTrai(p)).slice(0, 200));
+    kiem(!(await vanDeMa(p)).some((v) => v.endsWith('dv:dv-7')), 'hết vấn đề của dv-7');
+
+    // Bảng tòa: liệt kê + gắn thêm đơn vị thứ hai.
+    await p.evaluate(() => window.__studio.datChon({ kieu: 'tao', id: 'nha-moi-904' }));
+    kiem(/Đơn vị \/ địa danh trong tòa \(1\).*Phòng Kinh tế/.test(await bangTrai(p)), 'bảng tòa: "trong tòa (1)" có Phòng Kinh tế');
+    await p.evaluate(() => { const s = [...document.querySelectorAll('#bang-trai label')].find((l) => l.textContent.startsWith('Gắn đơn vị vào tòa này')).querySelector('select'); s.value = 'dv-8'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+    g = await ganDs(p);
+    kiem(g.length === 2 && g.every((x) => x.toa === 'nha-moi-904'), 'gắn thêm dv-8 vào CÙNG tòa (nhiều đơn vị một tòa)');
+    await p.evaluate(() => window.__studio.datChon({ kieu: 'don-vi', id: 'dv-8' }));
+    kiem(/Cùng tòa: Phòng Kinh tế/.test(await bangTrai(p)), 'bảng dv-8: "Cùng tòa: Phòng Kinh tế"');
+
+    // Tòa dời -> cảnh báo + Cập nhật khung.
+    await p.evaluate(() => { const s = window.__studio; s.apLenh(s.ds().map((t) => (t.id === 'nha-moi-904' ? { ...t, vong: t.vong.map(([x, z]) => [x + 5, z]) } : t))); });
+    kiem((await vanDeMa(p)).includes('gan-doi-toa|dv:dv-7'), 'tòa dời 5 m -> Vấn đề "tòa đã dời"');
+    await p.evaluate(() => window.__studio.datChon({ kieu: 'don-vi', id: 'dv-7' }));
+    kiem(await bamNut(p, 'Cập nhật khung'), 'nút "Cập nhật khung"');
+    kiem(!(await vanDeMa(p)).includes('gan-doi-toa|dv:dv-7'), 'cập nhật khung -> hết cảnh báo dv-7');
+
+    // Mô hình: khung = bao lồi lưới thật.
+    await p.evaluate(() => window.__studio.datChon({ kieu: 'tao', id: 'them-904' }));
+    await p.waitForTimeout(1500);
+    await p.evaluate(() => { const s = [...document.querySelectorAll('#bang-trai label')].find((l) => l.textContent.startsWith('Gắn đơn vị vào tòa này')).querySelector('select'); s.value = 'dv-8'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+    g = await ganDs(p);
+    const m = g.find((x) => x.ma === 'dv-8');
+    kiem(m?.toa === 'them-904' && m.vong.length >= 3 && m.cao > 1, 'gắn dv-8 sang mô hình: khung bao lồi + cao từ lưới', JSON.stringify(m ?? null).slice(0, 160));
+    kiem((await ganDs(p)).filter((x) => x.ma === 'dv-8').length === 1, 'gắn lại thay liên kết cũ (một đơn vị một tòa)');
+
+    await p.evaluate(() => window.__studio.datChon({ kieu: 'don-vi', id: 'dv-7' }));
+    await bamNut(p, 'Bỏ gắn');
+    kiem(!(await ganDs(p)).some((x) => x.ma === 'dv-7'), 'Bỏ gắn -> mất liên kết dv-7');
+    await p.keyboard.press('Control+z');
+    kiem((await ganDs(p)).some((x) => x.ma === 'dv-7'), 'Ctrl+Z khôi phục liên kết');
+    await p.context().close();
+  },
+  async dg() {
+    console.log('E2d - TRÒ CHƠI: điểm theo tòa + tô sáng');
+    const patch = { v: 1, o: { '-7_-5': [
+      { loai: 'them', id: 'them-1', mo: 'tru-so', x: -1677.2, z: -1044, xoay: 0, co: 1 },
+      { loai: 'gan-toa', id: 'gan:dv:dv-3', kieu: 'dv', ma: 'dv-3', toa: 'them-1', x: -1677.2, z: -1044, cao: 12, vong: [[-1689, -1053], [-1665, -1053], [-1665, -1035], [-1689, -1035]] },
+      { loai: 'gan-toa', id: 'gan:dv:dv-11', kieu: 'dv', ma: 'dv-11', toa: 'them-1', x: -1677.2, z: -1044, cao: 12, vong: [[-1689, -1053], [-1665, -1053], [-1665, -1035], [-1689, -1035]] },
+    ] } };
+    const p = await moi('/tham-quan.html', { mayChu: duLieu('ban-do-3d-public-phase-2.json'), tuyen: [['**/api/the-gioi*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'success', data: { bam: 'thu-e2d', patch } }) })]] });
+    await sanSang(p);
+    await p.click('#mo-dich-chuyen');
+    const ds = await p.evaluate(() => [...document.querySelectorAll('#dich-chuyen-ds li button:first-child')].map((b) => b.textContent));
+    kiem(ds.some((t) => t.includes('Ban Xây dựng Đảng')) && ds.some((t) => t.includes('Đảng ủy - HĐND')), 'danh sách: điểm "Ban Xây dựng Đảng" (theo tòa) + điểm UBND còn lại', ds.join(' / ').slice(0, 300));
+    kiem(!ds.some((t) => t.includes('Trạm Y tế')), 'Trạm Y tế gắn cùng tòa -> không còn điểm riêng');
+    await p.evaluate(() => [...document.querySelectorAll('#dich-chuyen-ds li button:first-child')].find((b) => b.textContent.includes('Ban Xây dựng Đảng')).click());
+    const ok = await p.waitForFunction(() => window.__do?.poiGan === 'Ban Xây dựng Đảng' && window.__toSangToa?.() === 'them-1', null, { timeout: 120000 }).then(() => true, () => false);
+    kiem(ok, 'dịch chuyển tới -> bảng điểm hiện + tòa them-1 tô sáng', JSON.stringify(await p.evaluate(() => ({ g: window.__do?.poiGan, t: window.__toSangToa?.(), x: window.__do?.x, z: window.__do?.z }))));
+    const dv = await p.evaluate(() => [...document.querySelectorAll('#dia-danh-don-vi li.don-vi')].map((l) => l.textContent));
+    kiem(dv.some((t) => t.includes('Ban Xây dựng Đảng')) && dv.some((t) => t.includes('Trạm Y tế')), 'bảng thông tin liệt kê MỌI đơn vị cùng tòa', dv.join(' / '));
+    if (ANH) { await p.mouse.move(550, 350); for (let i = 0; i < 8; i += 1) { await p.mouse.wheel(0, 600); await p.waitForTimeout(400); } await p.waitForTimeout(5000); await p.screenshot({ path: `${ANH}/e2d-to-sang.png` }); }
+    await p.context().close();
+  },
   async c() {
     console.log('E2c - DÁN CHUẨN HOÁ + MẶT');
     // Phím "c" (bảng Thay đổi) bị đổi sang... chính "c" của phím b: Ctrl+C KHÔNG được đi qua bảng đổi phím.

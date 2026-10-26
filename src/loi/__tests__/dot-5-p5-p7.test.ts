@@ -49,7 +49,7 @@ describe('Đợt 5 P5 - không lấn đường', () => {
     const m = (readFileSync('src/main.ts', 'utf8') + readFileSync('src/the-gioi/dung-the-gioi.ts', 'utf8')) /* P2: thế giới tĩnh tách sang dung-the-gioi.ts */;
     expect(m).toContain('(window as any).__quetLanDuong = () => {');
     // Đợt 7: đặt + dời công trình tách thành `datCongTrinh` (dùng chung với studio) - main gọi nó, nó gọi luiKhoiDuong.
-    expect(m).toContain('datCongTrinh(poi, dlDuong.duong, (x, z) => trongXa(ranh, x, z), lanDuong)');
+    expect(m).toContain('datCongTrinh(poiGoc, dlDuong.duong, (x, z) => trongXa(ranh, x, z), lanDuong)');
     expect(readFileSync('src/loi/cong-trinh.ts', 'utf8')).toContain('luiKhoiDuong(c, k.rong, k.sau, lanDuong)');
     expect(m).toContain('!n.vong.some(([x, z]) => matDuong.trongLong(x, z))');
   });

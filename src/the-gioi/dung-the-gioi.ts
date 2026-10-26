@@ -35,6 +35,7 @@ import { doRung, type LoaiCay } from '../loi/cay';
 import { taoAmThanh } from '../am-thanh/co-ban';
 import { buocMet, taoAmThanh2 } from '../am-thanh/mo-rong';
 import { noiDungTroChoi, thongTinDonVi, tuMayChu } from '../loi/dia-danh-may-chu';
+import { gopTheoToa } from '../loi/gan-toa';
 import { dungDiaDanh } from './dia-danh';
 import { datNutBieuTuong, ganHoatAnhNut, svgBieuTuong } from '../giao-dien/bieu-tuong';
 import { dungNhanVat, dungOTo, dungXe, type NhanVat } from './nhan-vat';
@@ -161,9 +162,12 @@ export const chuanBiTheGioi = async (v: DauVaoChuanBi) => {
   // Câu CSKV + câu mẫu từ CMS nằm TRONG vỏ `{ data }` - đọc thẳng `dlMayChu.cskv` thì luôn rỗng.
   const noiDungMayChu = noiDungTroChoi(dlMayChu);
   const tuMay = tuMayChu(dlMayChu, { goc: mt.gocUtm, caoTai: (x, z) => caoTai(d, x, z), trongXa: (x, z) => trongXa(ranh, x, z) });
-  const poi = tuMay.length ? tuMay : dlPoi.diem;
+  const poiGoc = tuMay.length ? tuMay : dlPoi.diem;
+  // E2d: đơn vị / địa danh studio gắn TÒA NHÀ -> gộp theo tòa, điểm ở trọng tâm tòa (bảng liệt kê mọi đơn vị cùng tòa, tô sáng
+  // khối nhà). Khuôn viên + biển cổng vẫn dựng theo `poiGoc` (vị trí ghim) - gắn tòa không làm thế giới đổi dáng.
+  const poi = tg?.ganToa.length ? thuLop('gan-toa', () => gopTheoToa(poiGoc, tg.ganToa, (x, z) => caoTai(d, x, z)), poiGoc) : poiGoc;
   const nguonPoi = tuMay.length ? 'may-chu' : 'tep-tam';
-  return { htMod, htLop, ctLop, trongCtts, trongRuong, lenNui, dlDuong, matDuong, nuoc, noiDungMayChu, poi, nguonPoi };
+  return { htMod, htLop, ctLop, trongCtts, trongRuong, lenNui, dlDuong, matDuong, nuoc, noiDungMayChu, poi, poiGoc, nguonPoi };
 };
 export type ChuanBiTheGioi = Awaited<ReturnType<typeof chuanBiTheGioi>>;
 
@@ -189,7 +193,7 @@ export interface DauVaoTheGioi extends DauVaoChuanBi {
 
 export const dungTheGioi = async (v: DauVaoTheGioi) => {
   const { d, ranh, tg, tgMod, dlNuoc, dlDuongTho, dlPoi, thuLop, baoLop, canh, anh, dlNha, dlCapTreo, muc } = v;
-  const { htLop, ctLop, trongCtts, trongRuong, dlDuong, matDuong, nuoc, poi } = v.cb;
+  const { htLop, ctLop, trongCtts, trongRuong, dlDuong, matDuong, nuoc, poi, poiGoc } = v.cb;
   void tgMod; void dlPoi;
   // Bản đồ (P2 mục 3.2): nhường luồng chính giữa các lớp nặng - bản đồ vẫn kéo / phóng mượt trong lúc dựng. Trò chơi (màn tải) không nhường.
   const nghi = (): Promise<void> => (v.dong === false ? new Promise((xong) => { setTimeout(xong, 0); }) : Promise.resolve());
@@ -279,7 +283,7 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
   // CÔNG TRÌNH CÔNG CỘNG (Phase 6): trụ sở, công an, trạm y tế, trường, chợ, chùa, cổng chào dựng theo `kieu` của đơn vị / tên địa danh.
   // Khối nhà OSM và nhà mẫu nằm trong khuôn viên một công trình bị bỏ (không để hai lớp nhà chồng nhau).
   const lanDuong = (x: number, z: number) => { const g = matDuong.gan(x, z, 60); return g && g.kc < g.ngoai / 2 ? { sau: g.ngoai / 2 - g.kc, x: g.x, z: g.z } : null; };
-  const { ds: viTriCongTrinh, soDoi: soCongTrinhDoi } = datCongTrinh(poi, dlDuong.duong, (x, z) => trongXa(ranh, x, z), lanDuong);
+  const { ds: viTriCongTrinh, soDoi: soCongTrinhDoi } = datCongTrinh(poiGoc, dlDuong.duong, (x, z) => trongXa(ranh, x, z), lanDuong);
   // Đợt 7: studio dời / xoay cả khuôn viên (`cong-trinh.dich`, hệ thế giới).
   if (tg?.congTrinh.size) for (const c of viTriCongTrinh) { const sc = tg.congTrinh.get(c.ma)?.dich; if (sc) { c.x += sc.dx; c.z += sc.dz; c.huong += sc.xoay; } }
   const trongCongTrinh = (x: number, z: number, le = 3) => viTriCongTrinh.some((c) => c.mau !== 'cong-chao' && trongKhuonVien(c, x, z, le));
@@ -523,7 +527,7 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
   // Đợt 8 P1: chỗ cắm bảng - địa danh có khuôn viên thì NGOÀI cổng (`viTriBangCong`), còn lại cạnh cột mốc 3 m như cũ.
   const ctTheoMa = new Map(viTriCongTrinh.filter((c) => c.mau !== 'cong-chao').map((c) => [c.ma, c] as const));
   const poiBang = poi.map((q) => {
-    const c = ctTheoMa.get(q.ma);
+    const c = q.toa ? undefined : ctTheoMa.get(q.ma);
     // Đợt 9 Q8 (Y8): điểm KHÔNG có khuôn viên (cơ quan đặt trong nhà dân / nhà OSM) - cắm bảng ở MÉP ĐƯỜNG gần nhất, mặt quay ra đường.
     // Bản cũ cắm cách cột mốc 3 m: cột mốc đơn vị thường nằm giữa tòa nhà nên bảng kẹt trong tường, không ai thấy.
     if (!c) {
@@ -548,7 +552,7 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
         const dat = congTrinh.dat.find((x) => x.mau === c.mau && Math.hypot(x.x - c.x, x.z - c.z) < 0.5);
         const vt = kieu === 'khong' || !dat ? null : L.viTriBien({ ...c, y: dat.y });
         if (!vt || kieu === 'khong') continue;
-        const q = poi.find((p) => p.ma === (sua?.diaDanh ?? c.ma));
+        const q = poiGoc.find((p) => p.ma === (sua?.diaDanh ?? c.ma));
         ds.push({ ...vt, kieu, chu: L.chuBien({ studio: sua?.tenCong, donVi: q?.cong?.ten, diaDanh: q?.ten ?? c.ma }), logo: q?.cong?.logo ?? null });
       }
       const lop = V.dungBienCong(ds);

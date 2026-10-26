@@ -18,6 +18,7 @@ import { HO_BAY_CAT_CANH, HO_BAY_MIN, banKinhVongDap, buocSanBay, kepChanBay, mu
 import { choTha, coChuCanhBao, kepVaoXa, mucVienTai, type MucVien } from './loi/cho-tha';
 import { khoetLongHo, taoLopNuoc, type Ho } from './loi/nuoc';
 import { NHAN_LOAI, diemXuatPhat, poiGanNhat, type Poi } from './loi/poi';
+import { choDungToa, trongVong } from './loi/gan-toa';
 import { chonDiemVao, diemMacDinh, docViTri, luuViTri, timTruSo } from './loi/vi-tri';
 import { taoVatLy } from './loi/vat-ly';
 import { HE_SO_TOC_MAT } from './loi/loai-mat';
@@ -584,6 +585,8 @@ const khoiDong = async (): Promise<void> => {
   const viTriLuu = kiosk || nhungChoi ? null : docViTri(kho);
   /** Chỗ đứng khi tới một địa danh: trước CỔNG nếu địa danh có công trình (không đặt người chơi vào giữa nhà), không thì cạnh cột mốc. */
   const choDung = (q: Poi): { x: number; z: number } => {
+    // E2d: điểm gắn tòa nhà -> đứng ngoài mép đông của tòa (denNoi còn dò chỗ trống nếu vướng).
+    if (q.toa) return choDungToa(q.toa.vong);
     const c = viTriCongTrinh.find((v) => v.ma === q.ma && hinhCongTrinh[v.mau]);
     return c ? truocCong(c) : { x: q.x + 4, z: q.z };
   };
@@ -2411,6 +2414,20 @@ const khoiDong = async (): Promise<void> => {
   let moc1s = performance.now();
   let trongLanCuoi = { x: bx, z: bz };
   let poiDangHien: Poi | null = null;
+  // E2d: tô sáng tòa nhà của điểm đang hiện bảng (nạp trễ lớp three.js lần đầu cần).
+  const poiToa = poi.filter((q) => q.toa);
+  const trongToaGan = (x: number, z: number): Poi | null => {
+    for (const q of poiToa) if (trongVong(x, z, q.toa!.vong) || Math.hypot(q.x - x, q.z - z) < 30) return q;
+    return null;
+  };
+  let toSang: import('./the-gioi/to-sang-toa').ToSangToa | null = null;
+  const datToSang = (q: Poi | null) => {
+    if (!q?.toa) { toSang?.dat(null); return; }
+    const y0 = q.toa.vong.reduce((m, [x, z]) => Math.min(m, caoTai(d, x, z)), Infinity);
+    if (toSang) { toSang.dat(q.toa, y0); return; }
+    void import('./the-gioi/to-sang-toa').then((m) => { toSang = m.dungToSangToa(); canh.add(toSang.nhom); if (poiDangHien === q) toSang.dat(q.toa!, y0); }).catch(() => undefined);
+  };
+  (window as any).__toSangToa = () => (toSang?.nhom.visible ? poiDangHien?.toa?.id ?? null : null);
   /** 40 khung hình đầu: [dt, chân, mặt đất] - cho phép thử dò lỗi lúc khởi động. */
   const nhatKy: Array<[number, number, number]> = [];
   let phaBuoc = 0;
@@ -2957,6 +2974,7 @@ const khoiDong = async (): Promise<void> => {
     phaHuy?.capNhat(nhieuNguoi.dongHo(), dt);
     quanCho?.capNhat(dt, tgNay, nv.position, muc === 'thap' || nhungChoi ? -1 : muc === 'vua' ? 3 : 5);
     capTreo?.capNhat(tgNay);
+    toSang?.capNhat((window as any).__tg ?? 0);
     nhieuNguoi.capNhat(dt, { x: p.x, z: p.z, h: nv.rotation.y, tt: diCung ? 'ngoi' : dangDi ? (vao.chay ? 'chay' : 'di') : vl.dangBoi() ? 'boi' : 'dung', pt: diCung ? ptDiCung(diCung.id) : ptDung });
     // Nút "Xin đi cùng" (4 lần / giây đủ) + lời xin quá hạn tự từ chối / thôi chờ.
     {
@@ -3471,9 +3489,11 @@ const khoiDong = async (): Promise<void> => {
     // Tới gần một địa danh (30 m) thì hiện bảng thông tin.
     // Địa danh có công trình: bảng hiện khi đứng trong / sát khuôn viên (cột mốc nằm giữa nhà, cách cổng hơn 30 m).
     const ctGan = viTriCongTrinh.find((c) => Math.hypot(c.x - p.x, c.z - p.z) < banKinh(c.mau) + 10 && trongKhuonVien(c, p.x, p.z, 10));
-    const gan = poiGanNhat(poi, p.x, p.z, 30) ?? (ctGan ? poi.find((q) => q.ma === ctGan.ma) ?? null : null);
+    // E2d: đứng trong / sát khung tòa nhà gắn đơn vị cũng hiện bảng (tòa lớn: tâm cách cửa hơn 30 m).
+    const gan = poiGanNhat(poi, p.x, p.z, 30) ?? (ctGan ? poi.find((q) => q.ma === ctGan.ma) ?? null : null) ?? trongToaGan(p.x, p.z);
     if (gan !== poiDangHien) {
       poiDangHien = gan;
+      datToSang(gan);
       bang.hidden = !gan;
       dungDoc();
       nutNghe.hidden = !coGiong || !gan?.moTa;

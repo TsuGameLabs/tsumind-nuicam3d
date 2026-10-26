@@ -281,6 +281,8 @@ export const taoKhuonVien = async (nc: NguCanhKhuonVien) => {
     dangSua: () => dangSua, phanChon: () => phanChon, dangKeo: () => tayCam.dragging, datTayCam,
     hien: (v: boolean) => { hien = v; if (lop) lop.nhom.visible = v; },
     viTri: (ma: string): [number, number] | null => { const c = viTri.find((x) => x.ma === ma); return c ? [c.x, c.z] : null; },
+    /** E2d: vị trí đầy đủ (mẫu + hướng) để dựng khung khuôn viên khi gắn đơn vị vào tòa. */
+    vtCua: (ma: string) => viTri.find((x) => x.ma === ma) ?? null,
     soCongTrinh: () => viTri.length,
   };
 };
