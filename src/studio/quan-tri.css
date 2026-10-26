@@ -82,3 +82,13 @@ img[alt="Logo"] { border-radius: 6px; background: #fff; object-fit: contain; }
 .tt-nc dd { margin: 0; overflow-wrap: anywhere; }
 .ma-ngan { font: 12px ui-monospace, monospace; color: var(--chu-phu); }
 @media (max-width: 640px) { .tt-nc { grid-template-columns: 1fr; } .tt-nc dd { margin-bottom: 0.3rem; } }
+/* Kế hoạch Q2: thẻ An ninh - banner đỏ đầu trang, biểu đồ SVG theo giờ, chú giải; thẻ Tài khoản dùng lại .chi-tiet-nc. */
+.canh-bao.do { border-color: var(--do); color: var(--do); background: rgb(248 113 113 / 0.1); font-weight: 600; }
+.canh-bao[hidden] { display: none; }
+.bieu-do { display: block; width: 100%; height: auto; }
+.bieu-do .vach { stroke: var(--vien); stroke-dasharray: 2 3; }
+.bieu-do .nhan-truc { fill: var(--chu-phu); font-size: 10px; }
+.chu-giai { display: inline-flex; align-items: center; gap: 0.3rem; margin-right: 0.8rem; }
+.chu-giai i { width: 0.7rem; height: 0.7rem; border-radius: 2px; display: inline-block; }
+button.ma-ngan { min-height: 1.6rem; padding: 0.1rem 0.4rem; }
+main > div > .rong { grid-column: 1 / -1; }

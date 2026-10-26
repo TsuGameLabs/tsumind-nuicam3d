@@ -1,8 +1,10 @@
 /** Kế hoạch Q2 (26/10/2026): thẻ An ninh + Tài khoản studio (lõi thuần + Worker api trên SQLite thật đủ migration 0020). */
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
-  canGhiDangNhap, canhBaoNguong, CHU_KY_DANG_NHAP, cotTheoGio, docLocAnNinh, docLuc, docNguong, gopTaiKhoan, lucD1, NGUONG_MAC_DINH, sqlDongAnNinh,
+  canGhiDangNhap, canhBaoNguong, chuCanhBao, CHU_KY_DANG_NHAP, cotTheoGio, docLocAnNinh, docLuc, docNguong, gopTaiKhoan, hinhBieuDo, lucD1, NGUONG_MAC_DINH,
+  nhanLoaiTheoNguon, sqlDongAnNinh,
 } from '../an-ninh';
+import { nhanLoaiSuKien, nhanMucSuKien } from '../su-kien-an-ninh';
 import { ghiDangNhapStudio, xuLyAnNinhQ2 } from '../../../workers/api/src/an-ninh';
 import { xuLyAnNinhStudio } from '../../../workers/api/src/khach-la';
 import { coPython, taoCsdlThat } from './tro-giup/sqlite-python';
@@ -70,6 +72,38 @@ describe('lõi: bộ lọc, câu SQL, biểu đồ, ngưỡng', () => {
     expect(ds.map((x) => x.email)).toEqual(['b@x.vn', 'chu@x.vn', 'cu@x.vn']);
     expect(ds[0]).toMatchObject({ vaiTro: ['giam-sat', 'bien-tap'], soIp: 2, ipCuoi: '1.2.3.4', soThaoTac: 7 });
     expect(ds[1]).toMatchObject({ chuSoHuu: true, vaiTro: [], lanCuoi: null });
+  });
+});
+
+describe('lõi studio (Q2b): nhãn, hình biểu đồ, câu cảnh báo', () => {
+  it('nhãn loại theo nguồn; loại lạ hiện nguyên mã', () => {
+    expect(nhanLoaiTheoNguon('su-kien', 'khach-la', nhanLoaiSuKien)).toBe('Phần mềm / terminal gọi tuyến đọc');
+    expect(nhanLoaiTheoNguon('tin-hieu', 'devtools', nhanLoaiSuKien)).toContain('DevTools');
+    expect(nhanLoaiTheoNguon('tin-hieu', 'moi', nhanLoaiSuKien)).toBe('Tín hiệu moi');
+    expect(nhanLoaiTheoNguon('thao-tac', 'chan-ip', nhanLoaiSuKien)).toBe('Chặn IP / quốc gia');
+    expect(nhanLoaiTheoNguon('thao-tac', 'la', nhanLoaiSuKien)).toBe('la');
+    expect(nhanLoaiTheoNguon('dang-nhap', 'dang-nhap-studio', nhanLoaiSuKien)).toBe('Mở studio');
+  });
+  it('biểu đồ: cột cao nhất chạm đỉnh, khối xếp chồng liền nhau từ đáy, vạch nửa đêm VN', () => {
+    const cot = cotTheoGio([{ gio: '2026-10-26 05', muc: 'chan', so: 3 }, { gio: '2026-10-26 05', muc: 'nghi', so: 1 }, { gio: '2026-10-26 04', muc: 'khach-la', so: 2 }], BAY_GIO);
+    const h = hinhBieuDo(cot, 840, 140);
+    expect(h.max).toBe(4);
+    expect(h.cot).toHaveLength(168);
+    expect(h.cot[167].x).toBeCloseTo(167 * 5);
+    const k = h.cot[167].khoi;
+    expect(k.map((x) => x.muc)).toEqual(['chan', 'nghi']);
+    expect(k[0].y + k[0].h).toBeCloseTo(140);
+    expect(k[1].y).toBeCloseTo(0);
+    expect(k[1].y + k[1].h).toBeCloseTo(k[0].y);
+    expect(h.cot[166].khoi[0].h).toBeCloseTo(70);
+    expect(h.vach).toHaveLength(7);
+    expect(h.vach.at(-1)!.nhan).toBe('26/10');
+    expect(hinhBieuDo(cotTheoGio([], BAY_GIO), 840, 140).max).toBe(1);
+  });
+  it('câu cảnh báo: rỗng khi không vượt; có nhãn tiếng Việt + số + ngưỡng', () => {
+    expect(chuCanhBao([], nhanMucSuKien)).toBe('');
+    expect(chuCanhBao([{ muc: 'chan', so: 60, nguong: 50 }, { muc: 'khach-la', so: 20, nguong: 20 }], nhanMucSuKien))
+      .toBe('Cảnh báo an ninh - 60 phút qua: Bị chặn 60 sự kiện (ngưỡng 50); Khách lạ 20 sự kiện (ngưỡng 20).');
   });
 });
 

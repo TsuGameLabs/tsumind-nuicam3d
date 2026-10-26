@@ -1,7 +1,7 @@
 /**
  * Q2 (26/10/2026): THẺ AN NINH + TÀI KHOẢN STUDIO - lõi THUẦN (không DOM, không D1) dùng chung Worker api (`workers/api/src/an-ninh.ts`)
  * và studio. Dòng sự kiện GỘP bốn nguồn: `su_kien_an_ninh` (khách lạ / chặn / tần suất), `tin_hieu` (máy khách tự báo - DevTools...),
- * `dang_nhap_studio` (migration 0020) và `nhat_ky` (chỉ thao tác an ninh: khoá / đá / xoá thiết bị, chặn IP, đặt vai trò...).
+ * `dang_nhap_studio` (migration 0020) và `nhat_ky` (chỉ thao tác an ninh: khóa / đá / xóa thiết bị, chặn IP, đặt vai trò...).
  * Thời gian trong D1 = `datetime('now')` (UTC, `YYYY-MM-DD HH:MM:SS`) - so chuỗi được.
  */
 import type { MucSuKien } from './su-kien-an-ninh';
@@ -19,7 +19,7 @@ export const THAO_TAC_AN_NINH = [
 export interface CotTro { luc: string; nguon: NguonAnNinh; id: number }
 export interface LocAnNinh {
   nguon: NguonAnNinh[]; muc: MucSuKien[]; loai: string | null; ip: string | null; thietBi: string | null;
-  /** UTC `YYYY-MM-DD HH:MM:SS`; `tu` mặc định 7 ngày trước, không xa hơn 90 ngày (cron xoá). */
+  /** UTC `YYYY-MM-DD HH:MM:SS`; `tu` mặc định 7 ngày trước, không xa hơn 90 ngày (cron xóa). */
   tu: string; den: string | null; truoc: CotTro | null;
 }
 
@@ -110,7 +110,7 @@ export const cotTheoGio = (ds: Array<{ gio: string; muc: string; so: number }>, 
   return cot;
 };
 
-/** Ngưỡng cảnh báo: số sự kiện mỗi mức trong 60 phút gần nhất (0 = tắt). Lưu ở `cau_hinh` khoá `nguong_an_ninh`. */
+/** Ngưỡng cảnh báo: số sự kiện mỗi mức trong 60 phút gần nhất (0 = tắt). Lưu ở `cau_hinh` khóa `nguong_an_ninh`. */
 export type NguongAnNinh = Record<'nghi' | 'khach-la' | 'chan', number>;
 export const NGUONG_MAC_DINH: NguongAnNinh = { nghi: 30, 'khach-la': 20, chan: 50 };
 export const docNguong = (x: unknown): NguongAnNinh | null => {
@@ -160,3 +160,56 @@ export const gopTaiKhoan = (
   for (const r of tt) Object.assign(lay(r.email), { soThaoTac: Number(r.so), thaoTacCuoi: r.cuoi });
   return [...m.values()].sort((a, b) => (b.lanCuoi ?? '').localeCompare(a.lanCuoi ?? '') || a.email.localeCompare(b.email));
 };
+
+// ---------------------------------------------------------------- studio (Q2b): nhãn, hình biểu đồ, câu cảnh báo
+
+export const NHAN_NGUON_AN_NINH: Record<NguonAnNinh, string> = {
+  'su-kien': 'Máy chủ', 'tin-hieu': 'Máy khách tự báo', 'dang-nhap': 'Đăng nhập studio', 'thao-tac': 'Thao tác cán bộ',
+};
+const NHAN_TIN_HIEU: Record<string, string> = { devtools: 'Mở công cụ lập trình (DevTools)' };
+const NHAN_THAO_TAC: Record<(typeof THAO_TAC_AN_NINH)[number], string> = {
+  'khoa-thiet-bi': 'Khóa thiết bị', 'mo-khoa-thiet-bi': 'Mở khóa thiết bị', 'da-khoi-phong': 'Đá khỏi phòng', 'xoa-thiet-bi': 'Xóa thiết bị',
+  'chan-ip': 'Chặn IP / quốc gia', 'go-chan-ip': 'Gỡ chặn IP', 'sua-han-chan-ip': 'Sửa hạn chặn IP', 'dat-vai-tro': 'Đặt vai trò studio',
+  'sua-cau-hinh-bao-mat': 'Sửa cấu hình bảo mật', 'sua-nguong-an-ninh': 'Sửa ngưỡng cảnh báo', 'tra-ma-truy-vet': 'Tra mã thủy vân', 'xuat-csv-nguoi-choi': 'Xuất CSV người chơi',
+};
+/** Nhãn loại theo nguồn (sự kiện máy chủ: bảng Q0 `nhanLoai`). Loại lạ hiện nguyên mã. */
+export const nhanLoaiTheoNguon = (nguon: string, loai: string, nhanSuKien: (l: string) => string): string => {
+  if (nguon === 'tin-hieu') return NHAN_TIN_HIEU[loai] ?? `Tín hiệu ${loai}`;
+  if (nguon === 'thao-tac') return NHAN_THAO_TAC[loai as keyof typeof NHAN_THAO_TAC] ?? loai;
+  if (nguon === 'dang-nhap') return 'Mở studio';
+  return nhanSuKien(loai);
+};
+
+/** Biểu đồ cột XẾP CHỒNG theo mức (dưới -> trên: chặn, khách lạ, nghi, thông tin). Tọa độ SVG, gốc trên-trái, trục y lật. */
+export const THU_TU_CHONG: readonly MucSuKien[] = ['chan', 'khach-la', 'nghi', 'thong-tin'];
+export interface HinhBieuDo {
+  max: number;
+  cot: Array<{ x: number; w: number; gio: string; tong: number; khoi: Array<{ muc: MucSuKien; y: number; h: number }> }>;
+  /** Vạch nửa đêm giờ VN (UTC 17h) - nhãn `dd/mm`. */
+  vach: Array<{ x: number; nhan: string }>;
+}
+export const hinhBieuDo = (cot: CotGio[], rong: number, cao: number): HinhBieuDo => {
+  const tong = cot.map((c) => THU_TU_CHONG.reduce((t, m) => t + c.so[m], 0));
+  const max = tong.reduce((a, b) => (b > a ? b : a), 1);
+  const buoc = rong / Math.max(1, cot.length);
+  const w = Math.max(1, buoc - (buoc > 3 ? 1 : 0));
+  const kq: HinhBieuDo = { max, cot: [], vach: [] };
+  cot.forEach((c, i) => {
+    const x = i * buoc;
+    let day = cao;
+    const khoi: HinhBieuDo['cot'][number]['khoi'] = [];
+    for (const m of THU_TU_CHONG) {
+      if (!c.so[m]) continue;
+      const h = (c.so[m] / max) * cao;
+      day -= h;
+      khoi.push({ muc: m, y: day, h });
+    }
+    kq.cot.push({ x, w, gio: c.gio, tong: tong[i], khoi });
+    if (c.gio.endsWith(' 17')) { const d = new Date(Date.parse(`${c.gio}:00:00Z`) + 7 * 3_600_000); kq.vach.push({ x, nhan: `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}` }); }
+  });
+  return kq;
+};
+
+/** Một câu cho banner đỏ đầu studio; rỗng = không cảnh báo. */
+export const chuCanhBao = (ds: CanhBao[], nhanMuc: (m: string) => string): string =>
+  ds.length ? `Cảnh báo an ninh - 60 phút qua: ${ds.map((c) => `${nhanMuc(c.muc)} ${c.so} sự kiện (ngưỡng ${c.nguong})`).join('; ')}.` : '';
