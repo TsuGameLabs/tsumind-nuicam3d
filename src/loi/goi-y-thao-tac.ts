@@ -13,8 +13,8 @@ export const SO_LAN_TU_AN = 3;
 
 const BANG: Record<TrangThaiGoiY, Record<ThietBiGoiY, readonly string[]>> = {
   'di-bo': {
-    phim: ['W A S D / mũi tên: đi', 'Shift: chạy', 'Space: nhảy', 'kéo chuột: xoay', 'B: bay'],
-    'cam-ung': ['Cần trái: đi', 'kéo màn hình: xoay', 'nút Nhảy'],
+    phim: ['W A S D / mũi tên: đi', 'Shift: chạy', 'Space: nhảy', 'kéo chuột: xoay', 'B: bay', 'góc thứ nhất: bấm mặt đất để đi tới'],
+    'cam-ung': ['Cần trái: đi', 'kéo màn hình: xoay', 'nút Nhảy', 'góc thứ nhất: chạm mặt đất để đi tới'],
     'tay-cam': ['Cần trái: đi', 'cần phải: xoay', 'A: nhảy', 'RT: chạy'],
   },
   lai: {
@@ -23,8 +23,8 @@ const BANG: Record<TrangThaiGoiY, Record<ThietBiGoiY, readonly string[]>> = {
     'tay-cam': ['Cần trái lên: tăng ga', 'xuống: phanh', 'A: phanh tay', 'RT: tăng tốc'],
   },
   bay: {
-    phim: ['W / ↑: bay theo hướng nhìn', 'Space: lên', 'C: xuống', 'Shift: nhanh', 'B: thả dù'],
-    'cam-ung': ['Đẩy cần: bay theo hướng nhìn', 'giữ ▲: lên', 'giữ ▼: hạ sát đất'],
+    phim: ['W / ↑: bay theo hướng nhìn', 'Space: lên', 'C: xuống', 'Shift: nhanh', 'B: thả dù', 'góc thứ nhất: bấm để bay tới'],
+    'cam-ung': ['Đẩy cần: bay theo hướng nhìn', 'giữ ▲: lên', 'giữ ▼: hạ sát đất', 'góc thứ nhất: chạm để bay tới'],
     'tay-cam': ['Cần trái: bay theo hướng nhìn', 'A: lên', 'RT: nhanh'],
   },
 };

@@ -10,6 +10,9 @@ import { muiTenDinhVi } from './loi/mui-ten-dinh-vi';
 import { khoangHo, mucVaCham, taoLuoiVatCan } from './loi/ne-vat-can';
 import { dungMuiTenDinhVi } from './the-gioi/mui-ten-dinh-vi';
 import { taoChieuRaDa } from './the-gioi/chieu-ra-da';
+import { dungDichDen } from './the-gioi/dich-den';
+import { taoTimDuong, KICH_LUOI } from './loi/tim-duong';
+import { buocBayToi, buocTheoDuong, datLaiTheoDuong, laBam, nenHuy, taoTheoDuong, xoayTheoHuong } from './loi/bam-de-di';
 import { trenKhong as dangTrenKhong } from './loi/vong-ra-da';
 import { HO_BAY_CAT_CANH, HO_BAY_MIN, banKinhVongDap, buocSanBay, kepChanBay, muiTenRia } from './loi/dap-dat';
 import { choTha, coChuCanhBao, kepVaoXa, mucVienTai, type MucVien } from './loi/cho-tha';
@@ -90,7 +93,7 @@ import { DEN_THAT } from './loi/den-duong';
 import { TI_LE_NGHIENG_CAMERA, buocLoXo, buocLoXoGoc, deMem, matNguoiLai, matTheoDau, nangCung, nenAnDau, quyGoc, thoiGianChuyen, type LoXo } from './loi/chuyen-canh';
 import { THAN_CAY } from './loi/cay';
 import { SO_TRU } from './loi/vat-ly';
-import { CAC_LOAI_DU, NHAN_LOAI_DU, docLoaiDu, type LoaiDu, CAO_TOI_THIEU_DU, KC_BAY_LUI, NHAN_CAMERA, NHAN_CHE_DO, THU_TU_GOC, bayToi, buocBay, buocDu, buocLui, gopCheDo, huongNhin, kcAnToan, lamMuotKc, tachCheDo, type CheDoDiChuyen, type Du, type GocNhin } from './loi/camera';
+import { CAC_LOAI_DU, NHAN_LOAI_DU, docLoaiDu, type LoaiDu, CAO_TOI_THIEU_DU, KC_BAY_LUI, NHAN_CAMERA, NHAN_CHE_DO, THU_TU_GOC, bayToi, buocBay, buocDu, TOC_BAY, TOC_BAY_NHANH, buocLui, gopCheDo, huongNhin, kcAnToan, lamMuotKc, tachCheDo, type CheDoDiChuyen, type Du, type GocNhin } from './loi/camera';
 import { ganDenXe, taoDenChieu, type DenXe } from './the-gioi/den-xe';
 import type { Du3d } from './the-gioi/du';
 import { danhDauBong, doSaoHien, dungMatTroi, taoBong } from './the-gioi/mat-troi';
@@ -1060,6 +1063,75 @@ const khoiDong = async (): Promise<void> => {
     henThongBao = window.setTimeout(() => { thongBao.hidden = true; }, 3500);
   };
   const sanTai = (x: number, z: number) => Math.max(caoTai(d, x, z), nuoc.mucTai(x, z) ?? -Infinity);
+  // H3: BẤM / CHẠM ĐỂ ĐI (`loi/bam-de-di.ts` + `loi/tim-duong.ts`) - chỉ Góc nhìn thứ nhất, đi bộ (tìm đường vòng vật cản) hoặc bay
+  // (bay thẳng giữ độ cao). Đi bằng chính bộ điều khiển đi bộ; phím / cần / nhảy chạm vào là hủy. Phòng nhiều người: chỉ vị trí như đi tay.
+  const dichDen = dungDichDen();
+  canh.add(dichDen.nhom);
+  const timDuong = taoTimDuong();
+  const theoDuong = taoTheoDuong();
+  let bamDi: { x: number; y: number; z: number; pha: 'tim' | 'di' | 'bay'; bay: boolean; xa: boolean; lap: number } | null = null;
+  let dichMo = 0;
+  let yRefBamDi = 0;
+  let hanTim = 0;
+  const camBamDi = (x: number, z: number): boolean => vl.camTai(x, z, yRefBamDi);
+  const hetGioTim = (): boolean => performance.now() > hanTim;
+  const vBam = new THREE.Vector3();
+  const vDichCuoi = new THREE.Vector3();
+  const bayToiRa = { x: 0, z: 0 };
+  const xoaDuongCham = () => dichDen.datDuong(0, 0, timDuong.diem, 0, sanTai);
+  const huyBamDi = () => { bamDi = null; xoaDuongCham(); };
+  const khoiTim = (b: NonNullable<typeof bamDi>) => {
+    const q = vl.viTri();
+    yRefBamDi = vl.chan();
+    timDuong.batDau(q.x, q.z, b.x, b.z);
+    b.xa = Math.hypot(b.x - q.x, b.z - q.z) > KICH_LUOI / 2 - 3;
+    b.pha = 'tim';
+    xoaDuongCham();
+  };
+  const batDauBamDi = (x: number, y: number, z: number): boolean => {
+    if (gocNhin !== 'thu-nhat' || tour || coHopMo() || cheDoAnh || lap || du || phuongTien !== 'di-bo' || vl.dangBoi() || diCung || diCap) return false;
+    const bay = cheDoDC === 'bay';
+    if (!trongVungChoi(ranh, x, z)) return false;
+    // Lớp nạp trễ (nhà, công trình) chưa được vá vòng ra-đa thì vá ngay (chỉ vật liệu mới).
+    raDa.va(canh);
+    bamDi = { x, y, z, pha: bay ? 'bay' : 'tim', bay, xa: false, lap: 0 };
+    if (!bay) khoiTim(bamDi);
+    return true;
+  };
+  const khiBamCanh = (cx: number, cy: number) => {
+    const rc = vung.getBoundingClientRect();
+    const xoay = vung.classList.contains('xoay');
+    const u = xoay ? cy - rc.top : cx - rc.left;
+    const v = xoay ? rc.right - cx : cy - rc.top;
+    vBam.set((u / Math.max(1, khung.clientWidth)) * 2 - 1, 1 - (v / Math.max(1, khung.clientHeight)) * 2, 0.5).unproject(may).sub(may.position).normalize();
+    const kc = vl.tia(may.position, vBam, 1500);
+    if (kc === null) return;
+    const x = may.position.x + vBam.x * kc;
+    const z = may.position.z + vBam.z * kc;
+    batDauBamDi(x, Math.max(may.position.y + vBam.y * kc, sanTai(x, z)), z);
+  };
+  {
+    // Phân biệt BẤM với KÉO xoay (`laBam`): chạm hai ngón (thu phóng) không tính; chỉ bấm THẲNG lên cảnh 3D (không trúng nút / HUD).
+    const ngonBam = new Map<number, { x: number; y: number; t: number }>();
+    let nhieuNgon = false;
+    vung.addEventListener('pointerdown', (e) => {
+      if (!(e.target instanceof HTMLCanvasElement) || e.target.id !== 'canh' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      ngonBam.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() });
+      if (ngonBam.size > 1) nhieuNgon = true;
+    });
+    const nhaBam = (e: PointerEvent) => {
+      const a = ngonBam.get(e.pointerId);
+      if (!a) return;
+      ngonBam.delete(e.pointerId);
+      const mot = !nhieuNgon;
+      if (ngonBam.size === 0) nhieuNgon = false;
+      if (e.type === 'pointerup' && laBam(e.clientX - a.x, e.clientY - a.y, performance.now() - a.t, mot ? 1 : 2)) khiBamCanh(e.clientX, e.clientY);
+    };
+    vung.addEventListener('pointerup', nhaBam);
+    vung.addEventListener('pointercancel', nhaBam);
+  }
+  (window as any).__bamDiToi = (x: number, z: number) => batDauBamDi(x, sanTai(x, z), z);
+  (window as any).__bamDi = () => (bamDi ? { pha: bamDi.pha, x: bamDi.x, z: bamDi.z, so: timDuong.soDiem(), do: timDuong.soDo(), mo: timDuong.soMo(), chiSo: theoDuong.chiSo } : null);
   // ---- GÓC NHÌN (thứ ba / thứ nhất, phím V) và CHẾ ĐỘ (đi bộ / bay tự do, phím B) - hai trục riêng từ đợt 3 ngày 14/10/2026.
   // `viTriBay` = vị trí ĐẦU người đang bay: góc nhìn thứ nhất đặt camera ở đó, thứ ba đặt camera sau lưng. Thôi bay thì thả dù
   // (`du`) từ đúng chỗ đó xuống.
@@ -2394,6 +2466,35 @@ const khoiDong = async (): Promise<void> => {
     nhanGio.textContent = chuGio(gio);
     // Đang bay tự do thì phím đi điều khiển CAMERA, nhân vật đứng yên.
     let huong = dung || bay ? { x: 0, z: 0 } : { x: vao.ngang * cos - vao.doc * sin, z: -vao.ngang * sin - vao.doc * cos };
+    // H3: BẤM ĐỂ ĐI - phím / cần / nhảy / chạy tự động chạm vào là hủy; đổi góc nhìn, lên xe, mở hộp, đổi đi bộ <-> bay cũng hủy.
+    if (bamDi) {
+      if (nenHuy(vao.ngang, vao.doc, vao.nhay) || dk.tuChay || goc !== 'thu-nhat' || dung || goiXe || lap || phuongTien !== 'di-bo' || bamDi.bay !== bay || vl.dangBoi()) huyBamDi();
+      else if (bamDi.pha === 'tim') {
+        // Tìm đường trải nhiều khung: tối đa 2 ms mỗi khung.
+        hanTim = performance.now() + 2;
+        const kq = timDuong.buoc(camBamDi, hetGioTim);
+        if (kq === 'khong') { bao(t('Không tìm được đường tới chỗ đó')); huyBamDi(); }
+        else if (kq !== 'dang') {
+          datLaiTheoDuong(theoDuong);
+          bamDi.pha = 'di';
+          if (kq === 'gan') bao(t('Không tới được đúng chỗ đó - đi tới chỗ gần nhất'));
+          if (hoi<HTMLInputElement>('#duong-cham').checked) { const q = vl.viTri(); dichDen.datDuong(q.x, q.z, timDuong.diem, timDuong.soDiem(), sanTai); }
+        }
+      } else if (bamDi.pha === 'di') {
+        const q = vl.viTri();
+        buocTheoDuong(theoDuong, timDuong.diem, timDuong.soDiem(), q.x, q.z, dt);
+        if (theoDuong.ket) { bao(t('Bị vướng đường - đã dừng lại')); huyBamDi(); }
+        else if (theoDuong.xong) {
+          // Đích xa hơn ô lưới: tới mép thì tìm tiếp từ chỗ mới.
+          if (bamDi.xa && bamDi.lap < 8 && Math.hypot(bamDi.x - q.x, bamDi.z - q.z) > 2) { bamDi.lap += 1; khoiTim(bamDi); } else huyBamDi();
+        } else {
+          huong = { x: theoDuong.hx, z: theoDuong.hz };
+          vao.chay = vao.chay || theoDuong.chay;
+          // Mắt quay dần theo hướng đi, trừ lúc người chơi vừa kéo nhìn quanh.
+          if (performance.now() - dk.lucKeo > 1200) dk.xoay = tronGoc(dk.xoay, xoayTheoHuong(theoDuong.hx, theoDuong.hz), dt * 3);
+        }
+      }
+    }
     // GỌI XE (đợt 4 Phase A5): xe chạy tới; tới nơi thì người tự đi tới cửa rồi lên. Người chơi tự đi / nhảy = lên luôn (bỏ qua).
     if (goiXe) {
       goiXe.t += dt;
@@ -2439,7 +2540,7 @@ const khoiDong = async (): Promise<void> => {
     }
     const dangBo = dongTac === 'bo' && !vl.dangBoi();
     if (truon || dangBo) vao.chay = false;
-    if (dongTac !== 'khong' && (thoiDongTac({ ngang: vao.ngang, doc: vao.doc, nhay: vao.nhay, truon: dk.truon, tuChay: dk.tuChay }, laKieuDi(dongTac)) || bay || dangDu || phuongTien !== 'di-bo')) {
+    if (dongTac !== 'khong' && (thoiDongTac({ ngang: vao.ngang, doc: bamDi?.pha === 'di' ? 1 : vao.doc, nhay: vao.nhay, truon: dk.truon, tuChay: dk.tuChay }, laKieuDi(dongTac)) || bay || dangDu || phuongTien !== 'di-bo')) {
       thoiDongTacNay(); menuDongTac.dongBo();
     }
     const dongTacDang = dongTac !== 'khong' && !tour && !vl.dangBoi();
@@ -2465,6 +2566,13 @@ const khoiDong = async (): Promise<void> => {
       const hoMat = cauHinhNv.cao * 0.93 + HO_BAY_MIN;
       const moi = buocBay(viTriBay, dk.xoay, dk.ngang90, { ngang: vao.ngang, doc: vao.doc, len: lenBay, xuong: xuongBay, nhanh: vao.chay }, dt, sanTai, hoMat);
       if (trongVungChoi(ranh, moi.x, moi.z)) viTriBay.set(moi.x, moi.y, moi.z); else viTriBay.y = Math.max(sanTai(viTriBay.x, viTriBay.z) + hoMat, moi.y);
+      // H3: bấm để đi khi bay - bay THẲNG tới trên điểm bấm, giữ độ cao (sàn lơ lửng vẫn kẹp bên dưới), tới nơi thì lơ lửng.
+      if (bamDi?.pha === 'bay') {
+        const toi = buocBayToi(viTriBay.x, viTriBay.z, bamDi.x, bamDi.z, vao.chay ? TOC_BAY_NHANH : TOC_BAY * 1.5, dt, bayToiRa);
+        if (performance.now() - dk.lucKeo > 1200 && !toi) dk.xoay = tronGoc(dk.xoay, xoayTheoHuong(bayToiRa.x - viTriBay.x, bayToiRa.z - viTriBay.z), dt * 3);
+        viTriBay.x = bayToiRa.x; viTriBay.z = bayToiRa.z;
+        if (toi) huyBamDi();
+      }
     }
     if (bay) {
       // Lơ lửng: bàn chân (mắt - 0,93 chiều cao) trên mặt đất / mặt nước / mái nhà (tia xuống) ít nhất `sanHoBay` - cất cánh 1 m (chong
@@ -2900,6 +3008,13 @@ const khoiDong = async (): Promise<void> => {
       if (muiTenDap.hidden === mr.hien) muiTenDap.hidden = !mr.hien;
       if (mr.hien) muiTenDap.style.transform = `translate(${mr.x.toFixed(0)}px, ${mr.y.toFixed(0)}px) rotate(${mr.goc.toFixed(3)}rad)`;
       (window as any).__raDa = trenKhong ? { x: pThat.x, y: pThat.y, z: pThat.z, yDap, mo } : null;
+      // H3: điểm đến của bấm để đi - ghim mờ + vòng lan màu hổ phách (chế độ "đích" của vòng ra-đa); mờ dần khi tới / hủy.
+      dichMo = bamDi ? Math.min(1, dichMo + dt * 4) : Math.max(0, dichMo - dt * 3);
+      if (bamDi) vDichCuoi.set(bamDi.x, bamDi.y, bamDi.z);
+      // Ghim mờ dần khi người còn cách < 3 m (sát mắt ở góc thứ nhất thì thành khối che màn); vòng trên mặt đất vẫn giữ.
+      const gan = Math.min(1, Math.max(0, (Math.hypot(vDichCuoi.x - pThat.x, vDichCuoi.z - pThat.z) - 1) / 2));
+      dichDen.dat(vDichCuoi.x, vDichCuoi.y, vDichCuoi.z, anMt ? 0 : dichMo * gan, (window as any).__tg ?? 0);
+      raDa.datDich(vDichCuoi.x, vDichCuoi.y, vDichCuoi.z, 1.6 * (0.4 + 0.6 * dichMo), dichMo > 0.02 && !anMt, (window as any).__tg ?? 0, giamCdCam);
     }
     manhVo?.capNhat(dt, caoMat);
     venDuong.datDen(laGioBatDenXe(gio));
@@ -3669,7 +3784,7 @@ const khoiDong = async (): Promise<void> => {
   (window as any).__viTriNv = () => { const q = vl.viTri(); return { x: q.x, z: q.z, huong: nv.rotation.y, chan: vl.chan(), dat: caoTai(d, q.x, q.z) }; };
   // Lối cho phép thử tự động và cho gỡ lỗi: dịch chuyển tới một tọa độ cảnh.
   (window as any).__den = (x: number, z: number) => denNoi(x, z);
-  (window as any).__vl = { matDuoi: (x: number, z: number, tu: number) => vl.matDuoi(x, z, tu), tiaTuong: (o: THREE.Vector3Like, h: THREE.Vector3Like, xa: number) => vl.tiaTuong(o, h, xa), tia: (o: THREE.Vector3Like, h: THREE.Vector3Like, xa: number) => vl.tia(o, h, xa), chan: () => vl.chan(), dat: () => { const q = vl.viTri(); return caoTai(d, q.x, q.z); }, dungDat: () => vl.dangDungDat(), nhatKy,
+  (window as any).__vl = { matDuoi: (x: number, z: number, tu: number) => vl.matDuoi(x, z, tu), camTai: (x: number, z: number) => vl.camTai(x, z, vl.chan()), tiaTuong: (o: THREE.Vector3Like, h: THREE.Vector3Like, xa: number) => vl.tiaTuong(o, h, xa), tia: (o: THREE.Vector3Like, h: THREE.Vector3Like, xa: number) => vl.tia(o, h, xa), chan: () => vl.chan(), dat: () => { const q = vl.viTri(); return caoTai(d, q.x, q.z); }, dungDat: () => vl.dangDungDat(), nhatKy,
     // Đợt 8 P2: đặt THẲNG (bỏ qua kẹp ranh / né nhà của denNoi) - chỉ để phép thử đứng ngoài xã như khi tự đi ra.
     datThang: (x: number, z: number) => { trongLanCuoi = { x, z }; vl.dichChuyen(x, caoTai(d, x, z), z); } };
 

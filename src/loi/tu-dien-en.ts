@@ -560,4 +560,13 @@ export const TU_DIEN_EN: Record<string, string> = {
   "Bay lên (giữ)": "Fly up (hold)",
   "Hạ xuống": "Descend",
   "Hạ xuống sát mặt đất (giữ)": "Descend to the ground (hold)",
+  // H3 bấm để đi
+  "Bấm để đi (góc nhìn thứ nhất): hiện đường đi chấm mờ": "Tap to walk (first-person): show a faint dotted path",
+  "Không tìm được đường tới chỗ đó": "No way to get there",
+  "Không tới được đúng chỗ đó - đi tới chỗ gần nhất": "Can't reach that exact spot - going to the nearest point",
+  "Bị vướng đường - đã dừng lại": "Path blocked - stopped",
+  "góc thứ nhất: bấm mặt đất để đi tới": "first-person: click the ground to walk there",
+  "góc thứ nhất: chạm mặt đất để đi tới": "first-person: tap the ground to walk there",
+  "góc thứ nhất: bấm để bay tới": "first-person: click to fly there",
+  "góc thứ nhất: chạm để bay tới": "first-person: tap to fly there",
 };
