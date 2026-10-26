@@ -24,6 +24,7 @@
  *   /api/studio/ranh-ap...                     -> ranh giới 7 ấp: lưu / gửi duyệt / duyệt / công bố TẠM (xem `ranh-ap.ts`)
  *   GET/PUT /api/studio/cau-hinh/bao-mat, POST /api/studio/truy-vet, GET /api/studio/truy-vet/:ma  (B1 - xem `bao-mat.ts`)
  *   GET    /api/studio/nguoi-dung, PUT /api/studio/nguoi-dung/:email {vaiTro[]}           [quan-tri]
+ *   /api/studio/an-ninh/{dong,thong-ke,nguong}, /api/studio/tai-khoan[/:email]  (Q2 - xem `an-ninh.ts`; mọi lượt ghi đăng nhập studio)
  *
  * Mọi thao tác GHI thêm một dòng `nhat_ky` (chỉ-thêm, trigger chặn sửa / xóa) TRONG CÙNG lô với thay đổi.
  * Chống CSRF: tuyến ghi đòi `x-studio: 1` + `content-type: application/json` (hai header không "đơn giản" -> trình duyệt phải hỏi
@@ -42,6 +43,7 @@ import type { WorldPatch } from '../../../src/loi/the-gioi-patch';
 import { xuLyRanhApStudio } from './ranh-ap';
 import { xuLyBaoMatStudio } from './bao-mat';
 import { daKhoiPhong, xuLyNguoiChoiStudio, type PhongNoiBo } from './nguoi-choi';
+import { ghiDangNhapStudio, xuLyAnNinhQ2 } from './an-ninh';
 import { chuLoiVung, kiemVungSua } from '../../../src/loi/vung-sua';
 import ranhXaVung from '../../../public/data/ranh-gioi.json';
 import vanhDai from '../../../public/data/vanh-dai.json';
@@ -280,6 +282,7 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
     ...(await db.tatCa<{ v: VaiTroStudio }>('SELECT vai_tro AS v FROM studio_vai_tro WHERE email = ?1', ai.email)).map((r) => r.v),
   ])];
   if (!vaiTro.length) return loi(403, `Email ${ai.email} chưa được cấp vai trò trong studio - nhờ quản trị cấp ở mục Người dùng.`);
+  await ghiDangNhapStudio(db, req, ai.email, bayGio);
 
   const m = req.method;
   if (m !== 'GET' && (req.headers.get('x-studio') !== '1' || !(req.headers.get('content-type') ?? '').startsWith('application/json'))) return loi(403, 'Yêu cầu ghi không hợp lệ.');
@@ -407,6 +410,8 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
     // Q1: thẻ Người chơi (danh sách / chi tiết / thao tác thiết bị, ai đang chơi).
     const nc = await xuLyNguoiChoiStudio(p, m, { db, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), giamSat: giayChoPhep(vaiTro, GIAM_SAT), url, muoi: env.PHIEN_KHOA, phong: env.PHONG, ok, loi, ghiNhatKy, than });
     if (nc) return nc;
+    const an = await xuLyAnNinhQ2(p, m, { db, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), giamSat: giayChoPhep(vaiTro, GIAM_SAT), url, bayGio, chuSoHuu: chu0, ok, loi, ghiNhatKy, than });
+    if (an) return an;
     const bm = await xuLyBaoMatStudio(p, m, { db, req, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), giamSat: giayChoPhep(vaiTro, GIAM_SAT), ok, loi, ghiNhatKy, than });
     if (bm) return bm;
 
