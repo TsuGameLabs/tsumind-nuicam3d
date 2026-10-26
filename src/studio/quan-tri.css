@@ -1,3 +1,4 @@
+@import '../giao-dien/thanh-cuon.css';
 /* Trang quản trị của studio (đợt 4, Phase C3). Cùng bảng màu với World Editor (`studio.css`). */
 :root { --nen: #0f172a; --nen-2: #1e293b; --nen-3: #273449; --vien: #475569; --chu: #f8fafc; --chu-phu: #cbd5e1; --nhan: #3b82f6; --do: #f87171; --vang: #fbbf24; --xanh: #4ade80; color-scheme: dark; }
 * { box-sizing: border-box; }

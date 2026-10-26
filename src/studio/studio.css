@@ -1,3 +1,4 @@
+@import '../giao-dien/thanh-cuon.css';
 /* World Editor (đợt 6, P4) - bố cục kiểu iD: thanh công cụ trên, bảng đối tượng trái, bản đồ giữa (dải nút phải + bản đồ nhỏ +
    thước), bảng phụ phải. Cùng bảng màu với trang quản trị (`quan-tri.css`). */
 :root { --nen: #0f172a; --nen-2: #1e293b; --nen-3: #273449; --vien: #475569; --chu: #f8fafc; --chu-phu: #cbd5e1; --nhan: #3b82f6; --do: #f87171; --vang: #fbbf24; --xanh: #4ade80; color-scheme: dark; }
