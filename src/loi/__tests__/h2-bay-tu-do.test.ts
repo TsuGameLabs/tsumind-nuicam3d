@@ -73,7 +73,7 @@ describe('H2 (d) - vòng ra-đa', () => {
     expect(trenKhong({ ...o, dungDat: false, doCaoChan: 0.5 })).toBe(false);
     expect(trenKhong({ ...o, dungDat: false, boi: true, doCaoChan: 4 })).toBe(false);
   });
-  it('vá shader: một lần mỗi vật liệu + khoá bộ đệm chương trình; main không còn vòng phẳng vẽ đè', () => {
+  it('vá shader: một lần mỗi vật liệu + khóa bộ đệm chương trình; main không còn vòng phẳng vẽ đè', () => {
     const c = readFileSync('src/the-gioi/chieu-ra-da.ts', 'utf8');
     expect(c).toContain('customProgramCacheKey');
     expect(c).toContain('userData[DA_VA]');

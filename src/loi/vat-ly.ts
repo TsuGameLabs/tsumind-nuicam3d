@@ -55,7 +55,15 @@ export interface TheGioiVatLy {
   tiaTuongTinh: (o: { x: number; y: number; z: number }, h: { x: number; y: number; z: number }, xa: number) => number | null;
   /** Độ cao mặt trên cùng ở (x, z) NGAY DƯỚI độ cao `y` (mái nhà, sân, địa hình). Dù hạ xuống chạm mặt này. */
   matDuoi: (x: number, z: number, y: number) => number;
+  /**
+   * Ô CẤM cho bấm để đi (H3): tại (x, z) mặt đi được (mặt trên cùng dưới `yRef + 1,5`) có vật cản ngang thân (quả cầu bán kính
+   * `BAN_KINH_DO` ở tầm hông - nhà, hàng rào, gờ cao hơn bậc tự bước, thân cây) hoặc nước sâu phải bơi. Bỏ qua thân người chơi.
+   */
+  camTai: (x: number, z: number, yRef: number) => boolean;
 }
+
+/** Bán kính quả cầu dò ô cấm: thân 0,3 m + nới 0,15 m (tâm ô lưới 1 m; đường đã làm mượt còn nới thêm ở `loi/tim-duong.ts`). */
+export const BAN_KINH_DO = 0.45;
 
 /** Số trụ tối đa trong bể (thân cây quanh người chơi). */
 export const SO_TRU = 48;
@@ -87,6 +95,10 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
   const laTru = new Set<number>();
   const laVen = new Set<number>();
 
+  const cauDo = new RAPIER.Ball(BAN_KINH_DO);
+  const viDo = { x: 0, y: 0, z: 0 };
+  const quayDo = { x: 0, y: 0, z: 0, w: 1 };
+  const tiaDo = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
   const dk = world.createCharacterController(0.02);
   dk.setUp({ x: 0, y: 1, z: 0 });
   dk.setMaxSlopeClimbAngle((45 * Math.PI) / 180);
@@ -237,6 +249,21 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       if (y <= dat) return dat;
       const t = world.castRay(new RAPIER.Ray({ x, y, z }, { x: 0, y: -1, z: 0 }), y - dat + 1, true, undefined, undefined, nang);
       return t ? y - t.timeOfImpact : dat;
+    },
+    camTai(x, z, yRef) {
+      const dat = caoTai(d, x, z);
+      const muc = nuoc?.mucTai(x, z) ?? null;
+      if (muc !== null && muc - dat > SAU_BOI) return true;
+      const tren = yRef + 1.5;
+      let mat = dat;
+      if (tren > dat) {
+        tiaDo.origin.x = x; tiaDo.origin.y = tren; tiaDo.origin.z = z;
+        const t = world.castRay(tiaDo, tren - dat + 0.5, true, undefined, undefined, nang);
+        if (t) mat = Math.max(dat, tren - t.timeOfImpact);
+      }
+      // Tâm cầu cao hơn mặt 0,95 m: đáy cầu 0,5 m - gờ / bậc thấp hơn (tự bước 0,45 m) không tính là cấm.
+      viDo.x = x; viDo.y = mat + 0.95; viDo.z = z;
+      return world.intersectionWithShape(viDo, quayDo, cauDo, undefined, undefined, nang) !== null;
     },
   };
 };
