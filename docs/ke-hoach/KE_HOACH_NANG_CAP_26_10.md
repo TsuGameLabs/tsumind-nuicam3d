@@ -106,7 +106,7 @@ R1 được phép đề xuất chèn / tách phase sau nó (ghi vào mục 3 + b
 | Phase | Trạng thái | Ghi chú |
 |---|---|---|
 | S1 | XONG 26/10 | Kế hoạch này; QUYET_DINH thêm dòng Giao diện studio, URL studio, Bấm để đi, Phạm vi CAD, An ninh thời gian thực. |
-| H1 | CHƯA | |
+| H1 | XONG 26/10 (nhánh `h1-giao-dien-nhanh`, PR #27, Pages 7572b558, v0.28.0) | (a) `@media (min-width: 900px) and (min-aspect-ratio: 1/1)` đáy khối 10vh; (b) `thuy-van-tai.ts` KIEU_KHOI chữ max(14px, ...) phông hệ thống, nền 0,8, rộng `min(26rem, 46vw, max(15rem, 50vw - 12.5rem))` - không chồng khối; (c) `#nhan-thu` right 10vw, căn giữa; (d) `bong-bong.ts` 10-30 s (mặc định 10, cũ nâng lên), mã phòng tới 3099, `workers/phong` `duocNoiCau` 1 câu / 2 s - **CHỜ NGƯỜI DÙNG deploy Worker phòng** (chưa deploy: câu > 10 s tới máy khác hiện 10 s); (e) `moTaoNv` không `roiBay`, camera thứ ba quanh `pBayXem` (thân người bay), phím C hạ khi bay (`buocBay` `xuong`, vẫn kẹp san + 2 / 1 m - H2 hạ sát đất); (f) `loi/goi-y-thao-tac.ts` + `#goi-y-tt` (nút "?" + chip), khoá máy `ban-do-3d.goi-y-thao-tac`. vitest `h1-giao-dien-nhanh` 13; `dot-h1.mjs` 26/26. Sửa luôn chính tả `xoá` ở `bien-doi-thanh-phan.test.ts` (main đỏ test Z31 từ E2b). |
 | H2 | CHƯA | |
 | H3 | CHƯA | |
 | E2c | CHƯA | (+ dán bóng mờ, liên kết địa danh -> toà nhà) |
