@@ -14,6 +14,7 @@ import { hinhTheGioi, lay } from '../tai-nguyen/quan-ly';
 import { KENH_MAT, type BieuCam, type HoaVan, type HoSoV2 } from '../loi/nhan-vat-v2';
 import { GIAY_LUOI } from '../loi/nhan-vat-that';
 import { noiVao } from '../loi/mang';
+import type { DangBay } from '../loi/dong-tac';
 
 /**
  * THẦN THÁI (đợt 4 Phase B2): biểu cảm không chỉ ở mặt - tư thế đầu đi kèm. [ngẩng (+) / cúi (-), nghiêng sang trái (+)] rad.
@@ -147,9 +148,10 @@ export interface NhanVatThat {
   /**
    * `bayDung` (đợt 5 P3, 0..1): dáng BAY TỰ DO thẳng đứng - chân trái co lên (đùi gần ngang, cẳng chân buông), chân phải duỗi hơi lùi,
    * hai tay dang nhẹ giữ thăng bằng; chong chóng trên đầu kéo người lên. Áp SAU bộ trộn, ghi vào `daChinh` (không cộng dồn).
+   * `dangToc` (H2): góc từng xương theo vận tốc (`loi/dong-tac.ts` `dangBay` - chong chóng / động cơ đeo lưng) thay bộ góc cố định.
    * `phaClip` (đợt 9 Q2, 0..1): TUA hoạt ảnh tới đúng pha đó (chuyển tiếp nằm / ngồi xuống - đứng dậy là tua ngược) thay cho tự chạy.
    */
-  capNhat: (dt: number, trangThai: TrangThaiNv, ngoi?: TuTheNgoi | null, bayDung?: number, phaClip?: number, tayDung?: TayDung | null) => void;
+  capNhat: (dt: number, trangThai: TrangThaiNv, ngoi?: TuTheNgoi | null, bayDung?: number, phaClip?: number, tayDung?: TayDung | null, dangToc?: DangBay | null) => void;
   /** Vị trí THẾ GIỚI của vài khớp - cho phép thử trình duyệt đo tay có trên tay lái, xương chậu có trên yên không. */
   soDo: () => Record<'vai' | 'dau' | 'chau' | 'tayTrai' | 'tayPhai' | 'chanTrai' | 'chanPhai', THREE.Vector3 | null>;
   /** Vị trí THẾ GIỚI của xương đầu vào `ra` (không cấp phát - gọi mỗi khung được); `false` nếu tệp không có xương đầu. */
@@ -350,7 +352,7 @@ export const napBoNhanVat = (): BoNhanVat => {
       for (const ten of ['head', 'spine_03']) { const q0 = soVoiThan(ten); if (q0) nghi.set(ten, q0); }
       return {
         nhom,
-        capNhat(dt, trangThai, ngoi, bayDung = 0, phaClip, tayDung) {
+        capNhat(dt, trangThai, ngoi, bayDung = 0, phaClip, tayDung, dangToc) {
           // ⚠️ GỐC RỄ "đầu ngước lên trời / quay ngược ra sau / thân bẻ cong / tay run khi ngồi xe" (tìm ra 13/10/2026, đợt 2 Phase 4):
           // bộ trộn hoạt ảnh của three.js CHỈ ghi lại một thuộc tính khi giá trị hoạt ảnh của nó ĐỔI so với khung trước. Hoạt ảnh `ngoi`
           // gần như đứng yên (cổ, đầu, tay là hằng số) nên các xương đó không được ghi lại - phép ngả lưng / ngửa cổ / IK của khung
@@ -387,16 +389,28 @@ export const napBoNhanVat = (): BoNhanVat => {
             vTruocThan.set(0, 0, -1).applyQuaternion(qThan);
             const [dT, cT] = CHAN.trai;
             const [dP, cP] = CHAN.phai;
-            const [vT] = TAY.trai;
-            const [vP] = TAY.phai;
-            for (const x of [dT, cT, dP, cP, vT, vP]) if (x && !daChinh.some(([y]) => y === x)) daChinh.push([x, x.quaternion.clone()]);
+            const [vT, kT] = TAY.trai;
+            const [vP, kP] = TAY.phai;
+            for (const x of [dT, cT, dP, cP, vT, vP, kT, kP]) if (x && !daChinh.some(([y]) => y === x)) daChinh.push([x, x.quaternion.clone()]);
             const k = Math.min(1, bayDung);
-            if (dT) xoayQuanhTruc(dT, vTraiThan, -1.25 * k);
-            if (cT) xoayQuanhTruc(cT, vTraiThan, 1.55 * k);
-            if (dP) xoayQuanhTruc(dP, vTraiThan, 0.1 * k);
-            if (cP) xoayQuanhTruc(cP, vTraiThan, 0.18 * k);
-            if (vT) xoayQuanhTruc(vT, vTruocThan, 0.32 * k);
-            if (vP) xoayQuanhTruc(vP, vTruocThan, -0.32 * k);
+            if (dangToc) {
+              // H2: dáng theo vận tốc. Dang tay: trái quay DƯƠNG quanh trục trước, phải quay ÂM (đối xứng như bộ góc cũ).
+              if (dT) xoayQuanhTruc(dT, vTraiThan, dangToc.duiT * k);
+              if (cT) xoayQuanhTruc(cT, vTraiThan, dangToc.goiT * k);
+              if (dP) xoayQuanhTruc(dP, vTraiThan, dangToc.duiP * k);
+              if (cP) xoayQuanhTruc(cP, vTraiThan, dangToc.goiP * k);
+              if (vT) { xoayQuanhTruc(vT, vTruocThan, dangToc.dangT * k); xoayQuanhTruc(vT, vTraiThan, dangToc.vaiT * k); }
+              if (vP) { xoayQuanhTruc(vP, vTruocThan, -dangToc.dangP * k); xoayQuanhTruc(vP, vTraiThan, dangToc.vaiP * k); }
+              if (kT) xoayQuanhTruc(kT, vTraiThan, dangToc.khuyuT * k);
+              if (kP) xoayQuanhTruc(kP, vTraiThan, dangToc.khuyuP * k);
+            } else {
+              if (dT) xoayQuanhTruc(dT, vTraiThan, -1.25 * k);
+              if (cT) xoayQuanhTruc(cT, vTraiThan, 1.55 * k);
+              if (dP) xoayQuanhTruc(dP, vTraiThan, 0.1 * k);
+              if (cP) xoayQuanhTruc(cP, vTraiThan, 0.18 * k);
+              if (vT) xoayQuanhTruc(vT, vTruocThan, 0.32 * k);
+              if (vP) xoayQuanhTruc(vP, vTruocThan, -0.32 * k);
+            }
           }
           // U5 (23/10/2026): TAY ĐỨNG theo đích IK (hoạt cảnh lắp chong chóng), trộn theo độ bám với tư thế hoạt ảnh; khuỷu chĩa xuống -
           // ra ngoài - hơi ra sau. Xương vào `daChinh` TRƯỚC khi xoay (khung sau trả về tư thế hoạt ảnh - không cộng dồn).

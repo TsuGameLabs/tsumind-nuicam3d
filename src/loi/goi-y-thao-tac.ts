@@ -24,7 +24,7 @@ const BANG: Record<TrangThaiGoiY, Record<ThietBiGoiY, readonly string[]>> = {
   },
   bay: {
     phim: ['W / ↑: bay theo hướng nhìn', 'Space: lên', 'C: xuống', 'Shift: nhanh', 'B: thả dù'],
-    'cam-ung': ['Đẩy cần: bay theo hướng nhìn', 'giữ Nhảy: lên', 'nhìn xuống + đẩy cần: hạ'],
+    'cam-ung': ['Đẩy cần: bay theo hướng nhìn', 'giữ ▲: lên', 'giữ ▼: hạ sát đất'],
     'tay-cam': ['Cần trái: bay theo hướng nhìn', 'A: lên', 'RT: nhanh'],
   },
 };

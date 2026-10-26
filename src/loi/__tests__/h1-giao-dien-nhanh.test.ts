@@ -53,7 +53,7 @@ describe('H1 (e) - mở "Nhân vật" khi đang bay', () => {
     expect(buocBay(goc, 0, 0, { ...vao, len: false, xuong: true }, 1, san).y).toBeLessThan(100);
     expect(buocBay(goc, 0, 0, { ...vao, len: true, xuong: true }, 1, san).y).toBeGreaterThan(100);
     expect(buocBay({ x: 0, y: 2.5, z: 0 }, 0, 0, { ...vao, len: false, xuong: true }, 1, san).y).toBe(2);
-    expect(main).toContain('xuong: dk.truon');
+    expect(main).toContain('xuong: xuongBay') /* H2: C hoặc nút ▼ cảm ứng */; expect(main).toContain('dk.truon || bayXuongCham');
   });
 });
 

@@ -89,3 +89,61 @@ export const datThan = (tt: TuThe, cao: number, pha: number): { xoayX: number; n
 /** Đang làm động tác mà người chơi đụng vào điều khiển (đi, nhảy, trườn) thì thôi. THUẦN. */
 export const thoiDongTac = (v: { ngang: number; doc: number; nhay: boolean; truon: boolean; tuChay: boolean }, kieuDi = false): boolean =>
   (!kieuDi && Math.hypot(v.ngang, v.doc) > 0.05) || v.nhay || v.truon || v.tuChay;
+
+// ---- H2 (26/10/2026): DÁNG BAY theo vận tốc - chong chóng tre (`quai = false`) và ĐỘNG CƠ ĐEO LƯNG (`quai = true`). Góc (rad) quay
+// từng xương quanh trục của THÂN (như `mo-hinh.ts` `bayDung`): quanh trục TRÁI - âm = đưa ra TRƯỚC, dương = ra SAU (gối: dương = gập);
+// quanh trục TRƯỚC - `dang` dương = tay dang ra ngoài. Nghiêng cả thân theo hướng bay do nơi gọi đặt (`nghiengBay`).
+export interface DangBay {
+  duiT: number; goiT: number; duiP: number; goiP: number;
+  /** Cánh tay trên: đưa ra trước / sau (quanh trục trái) và dang ngang (quanh trục trước, dương = ra ngoài, hai bên đối xứng). */
+  vaiT: number; vaiP: number; dangT: number; dangP: number;
+  /** Cẳng tay gập (quanh trục trái, âm = gập lên trước). */
+  khuyuT: number; khuyuP: number;
+}
+
+/**
+ * `tien` / `ngang` = điều khiển đang giữ (-1..1, hướng camera), `nhanh` = tăng tốc, `tg` = giây (nhiễu đung đưa), `giam` = giảm chuyển
+ * động (không đung đưa). Bay thẳng: chân khép hơi gập kéo SAU thân; lơ lửng: chân thả lỏng đạp nhẹ luân phiên. Đeo lưng: hai tay nắm
+ * QUAI trước ngực khi bay thẳng, rẽ thì dang nhẹ giữ thăng bằng (tay phía ngoài cua dang nhiều hơn). Chong chóng: tay dang nhẹ. THUẦN.
+ */
+export const taoDangBay = (): DangBay => ({ duiT: 0, goiT: 0, duiP: 0, goiP: 0, vaiT: 0, vaiP: 0, dangT: 0, dangP: 0, khuyuT: 0, khuyuP: 0 });
+/** `ra` = đối tượng nhận kết quả (vòng lặp khung hình truyền vào để không cấp phát). */
+export const dangBay = (o: { tien: number; ngang: number; nhanh: boolean; tg: number; quai: boolean; giam?: boolean }, ra: DangBay = taoDangBay()): DangBay => {
+  const kep = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+  const di = kep(Math.hypot(o.tien, o.ngang), 0, 1);
+  const lo = 1 - di;
+  const re = kep(Math.abs(o.ngang), 0, 1);
+  const n = o.giam ? 0 : 1;
+  const w = o.tg * 2.1;
+  // Đung đưa nhỏ (hai sóng lệch pha - không lặp đều như máy).
+  const dua = n * (0.05 * Math.sin(w * 0.8) + 0.025 * Math.sin(w * 1.9 + 1.3));
+  // Lơ lửng: đạp nhẹ luân phiên (đùi trước -0,2 ± 0,16, gối 0,45 ± 0,25).
+  const duiLo = (pha: number) => -0.2 + n * 0.16 * Math.sin(w + pha);
+  const goiLo = (pha: number) => 0.45 + n * 0.25 * Math.sin(w + pha + 0.9);
+  // Bay: hai chân khép kéo sau thân (đùi +0,22, gối 0,5; tăng tốc kéo thẳng hơn).
+  const duiDi = o.nhanh ? 0.3 : 0.22;
+  const goiDi = o.nhanh ? 0.32 : 0.5;
+  const duiT = lo * duiLo(0) + di * duiDi + dua;
+  const duiP = lo * duiLo(Math.PI) + di * (duiDi - 0.04) - dua;
+  const goiT = lo * goiLo(0) + di * goiDi;
+  const goiP = lo * goiLo(Math.PI) + di * (goiDi + 0.06);
+  ra.duiT = duiT; ra.goiT = goiT; ra.duiP = duiP; ra.goiP = goiP;
+  // Rẽ phải (ngang > 0): tay TRÁI ở phía ngoài cua dang nhiều hơn.
+  const ngoaiT = o.ngang > 0 ? 1 : o.ngang < 0 ? 0.4 : 0.7;
+  const ngoaiP = o.ngang < 0 ? 1 : o.ngang > 0 ? 0.4 : 0.7;
+  if (o.quai) {
+    // Nắm quai: cánh tay trên ép sát thân hơi ra trước, cẳng tay gập ~1,9 rad (nắm tay ở trước ngực, ngang quai đeo).
+    const nam = 1 - re;
+    ra.vaiT = ra.vaiP = -0.3 * nam - 0.1 * re;
+    ra.dangT = 0.1 * nam + 0.75 * re * ngoaiT + dua * 0.5;
+    ra.dangP = 0.1 * nam + 0.75 * re * ngoaiP - dua * 0.5;
+    ra.khuyuT = ra.khuyuP = -1.9 * nam - 0.35 * re;
+    return ra;
+  }
+  const dang = 0.32 + 0.12 * lo;
+  ra.vaiT = ra.vaiP = 0.12 * di;
+  ra.dangT = dang + 0.3 * re * ngoaiT + dua * 0.5;
+  ra.dangP = dang + 0.3 * re * ngoaiP - dua * 0.5;
+  ra.khuyuT = ra.khuyuP = -0.25;
+  return ra;
+};

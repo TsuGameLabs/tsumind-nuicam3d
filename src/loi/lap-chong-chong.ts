@@ -6,8 +6,9 @@
  *   1,4 - 2,6  lắp cánh vào trục trước mặt: cánh xoay vào khớp, "cạch" ở 2,2
  *   2,6 - 3,3  hai tay giơ lên, gắn lên đỉnh đầu
  *   3,3 - 4,2  tay buông, cánh quay nhanh dần (tiếng vù), người bay lên 1 m
- * Camera bay MỘT VÒNG 360 độ quanh nhân vật (dễ vào / ra), kết thúc ĐÚNG hướng camera lúc bấm. Giảm chuyển động: không bay vòng, cả
- * dòng thời gian nén còn `DAI_LAP_GIAM`.
+ * H2 (26/10/2026): BỎ camera bay vòng. Góc thứ ba: camera đứng yên (người chơi tự kéo xoay). Góc thứ nhất: ở NGUYÊN trong mắt - cúi
+ * nhìn hai tay lấy / lắp chong chóng trước ngực rồi ngước theo lúc đưa lên đầu (`matNgang` trộn theo `matTron` với góc dọc lúc bấm),
+ * không chuyển sang thứ ba. Giảm chuyển động: cả dòng thời gian nén còn `DAI_LAP_GIAM`.
  * Hệ tọa độ THÂN (gốc ở chân, x sang PHẢI, y lên, z ra TRƯỚC mặt; mét cho người cao 1,7 m - nhân theo `cao / 1,7`).
  */
 
@@ -34,13 +35,15 @@ export interface KhungLap {
   tocQuay: number;
   /** Độ nâng người (m). */
   nang: number;
-  /** Camera: góc cộng thêm vào hướng lúc bấm (0 -> 2pi), góc dọc. */
-  camLech: number; camNgang: number;
+  /**
+   * Góc thứ nhất: góc dọc mắt nên nhìn (rad, dương = cúi xuống, theo `huongNhin`) và độ trộn 0..1 với góc dọc lúc bấm (0 = trả lại
+   * người chơi). Góc ngang giữ đúng hướng lúc bấm.
+   */
+  matNgang: number; matTron: number;
 }
 
 const kep01 = (x: number): number => Math.max(0, Math.min(1, x));
 const em = (x: number): number => { const k = kep01(x); return k * k * (3 - 2 * k); };
-const deMem = (x: number): number => { const k = kep01(x); return k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2; };
 const tron = (a: V3, b: V3, k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const doan = (t: number, a: number, b: number): number => em((t - a) / (b - a));
 
@@ -95,13 +98,14 @@ export const khungLap = (tt: number, o: { cao: number; giam: boolean }): KhungLa
   const nang = t < MOC.gan + 0.3 ? 0 : em((t - MOC.gan - 0.3) / (DAI_LAP - MOC.gan - 0.3));
   const bamPhai = t < MOC.gan + 0.3 ? doan(t, 0, 0.25) : 1 - doan(t, MOC.gan + 0.3, MOC.gan + 0.6);
   const bamTrai = t < MOC.gan + 0.3 ? doan(t, MOC.layXong, MOC.layXong + 0.3) : 1 - doan(t, MOC.gan + 0.3, MOC.gan + 0.6);
-  const camLech = o.giam ? 0 : 2 * Math.PI * deMem(t / DAI_LAP);
-  // Góc dọc: hơi cao giữa vòng (thấy hai tay trước ngực), kết thúc ở góc bay (0,45).
-  const camNgang = 0.25 + 0.15 * Math.sin(Math.PI * kep01(t / DAI_LAP)) + 0.2 * doan(t, MOC.gan, DAI_LAP);
+  // Mắt (~0,93 chiều cao, nhích trước 12 cm): cúi 0,7 rad thấy túi + ngực, 0,6 rad lúc lắp, ngước -0,35 rad theo tay đưa lên đầu,
+  // rồi trả dần về góc của người chơi khi cánh quay.
+  const matNgang = 0.7 - 0.1 * doan(t, 1, 1.6) - 0.95 * doan(t, MOC.lapXong, MOC.gan);
+  const matTron = doan(t, 0, 0.5) * (1 - doan(t, MOC.gan, DAI_LAP));
   const c = (v: V3): V3 => [v[0] * s, v[1] * s, v[2] * s];
   return {
     t, xong: t >= DAI_LAP, tayPhai: c(tayPhai), tayTrai: c(tayTrai), bamPhai: kep01(bamPhai), bamTrai: kep01(bamTrai),
-    mu: c(mu), muGan: t >= MOC.gan, hienMu, canh: c(canh), gocCanh, canhLap, tocQuay, nang, camLech, camNgang,
+    mu: c(mu), muGan: t >= MOC.gan, hienMu, canh: c(canh), gocCanh, canhLap, tocQuay, nang, matNgang, matTron,
   };
 };
 
