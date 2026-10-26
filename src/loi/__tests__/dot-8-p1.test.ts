@@ -70,8 +70,10 @@ describe('Đợt 8 P1 - giao diện trò chơi', () => {
     expect(q).toMatch(/\.cd-the \[role="tab"\] \.nhan \{ position: static;[^}]*clip: auto;/);
   });
   it('thanh cuộn theo chủ đề + Giảm hiệu ứng', () => {
-    expect(css).toContain('scrollbar-color: rgb(242 184 75 / 0.6)');
-    expect(css).toContain('#vung ::-webkit-scrollbar-thumb');
+    const tc = readFileSync('src/giao-dien/thanh-cuon.css', 'utf8');
+    expect(css).toContain("@import './giao-dien/thanh-cuon.css';");
+    expect(tc).toContain('scrollbar-color: rgb(242 184 75 / 0.6)');
+    expect(tc).toContain('::-webkit-scrollbar-thumb');
     expect(html).toContain('id="giam-hieu-ung"');
     expect(css).toContain('html.giam-hu *');
   });

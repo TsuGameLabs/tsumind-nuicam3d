@@ -1,0 +1,9 @@
+/* THANH CUỘN KIỂU TRÒ CHƠI (kế hoạch G3, 26/10/2026) - dùng chung trò chơi (`tham-quan.css`) và mọi trang studio (`quan-tri.css`,
+   `studio.css` - `ranh-gioi.html` nạp `studio.css`). Áp cho MỌI phần tử cuộn, cả cuộn ngang. Màu viết thẳng (không dựa token của trang
+   nhập) vì studio có bảng màu riêng. Chrome 121+ / Firefox dùng `scrollbar-*`; Safari dùng `::-webkit-`. */
+html, html * { scrollbar-width: thin; scrollbar-color: rgb(242 184 75 / 0.6) rgb(255 255 255 / 0.06); }
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: rgb(255 255 255 / 0.05); border-radius: 999px; }
+::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 999px; background: linear-gradient(180deg, #fde68a, #b7791f) padding-box; }
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #fff3c4, #f2b84b) padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }

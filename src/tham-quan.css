@@ -1,4 +1,5 @@
 @import './giao-dien/khung.css';
+@import './giao-dien/thanh-cuon.css';
 /*
  * GIAO DIEN TRANG THAM QUAN (lam lai dot 13/10/2026, Phase 7). Mot bo BIEN THIET KE o :root - mau, bo goc, bong, co chu - moi nut,
  * menu, hop thoai, o chon, thanh truot dung chung. Bieu tuong la SVG NOI TUYEN trong HTML (CSP khong cho tai ngoai).
@@ -524,13 +525,7 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
  * Lop `html.giam-hu` (Cai dat > Giao dien > Giam hieu ung) va prefers-reduced-motion tat chuyen dong / hoa van / lam mo nen.
  */
 
-/* ---- Thanh cuon theo chu de (moi hop cuon trong tro choi). Chrome 121+ / Firefox dung scrollbar-*; Safari dung ::-webkit-. */
-#vung *, #vung { scrollbar-width: thin; scrollbar-color: rgb(242 184 75 / 0.6) rgb(255 255 255 / 0.06); }
-#vung ::-webkit-scrollbar { width: 9px; height: 9px; }
-#vung ::-webkit-scrollbar-track { background: rgb(255 255 255 / 0.05); border-radius: 999px; }
-#vung ::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 999px; background: linear-gradient(180deg, var(--vang-nhat), var(--vang-dam)) padding-box; }
-#vung ::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #fff3c4, var(--vang)) padding-box; }
-#vung ::-webkit-scrollbar-corner { background: transparent; }
+/* ---- Thanh cuon theo chu de: tach sang `giao-dien/thanh-cuon.css` (G3, dung chung studio), nhap o dau tep. */
 
 /* ---- Hop thoai: khung game - nen chuyen mau + hoa van mo, vien vang mong + vien trong, goc trang tri, bong nhieu lop. */
 dialog:not(#tao-nhan-vat), #nv-bang {
@@ -643,6 +638,8 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
   .cd-the [role="tab"] { justify-content: flex-start; min-width: 0; padding: 0.3rem 0.55rem; font-size: 0.8rem; line-height: 1.15; }
   .cd-the [role="tab"] .nhan { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
   .cd-the [role="tab"] .bt { width: 1.05rem; height: 1.05rem; }
+  /* G3: nut Dong tinh tu mep trong dai vien (--dai-vien) nen bo phan bu cu. */
+  #cai-dat #dong-cai-dat { top: 0.05rem; right: 0; }
   .cd-khung { grid-template-columns: minmax(7.5rem, 9.5rem) 1fr; }
 }
 @container (max-width: 30rem) {
@@ -656,7 +653,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 
 /* ---- Giam hieu ung: tat chuyen dong, hoa van, lam mo nen (may yeu / tiet kiem pin). */
 html.giam-hu *, html.giam-hu *::before, html.giam-hu *::after { animation: none !important; transition: none !important; }
-html.giam-hu dialog:not(#tao-nhan-vat), html.giam-hu #nv-bang, html.giam-hu .menu, html.giam-hu #hoi-thoai, html.giam-hu #hoi-dap-npc { background: var(--nen-hop); }
+html.giam-hu dialog:not(#tao-nhan-vat), html.giam-hu #nv-bang, html.giam-hu .menu, html.giam-hu #hoi-thoai, html.giam-hu #hoi-dap-npc { background: var(--nen-hop) border-box; }
 html.giam-hu dialog::backdrop, html.giam-hu .nut, html.giam-hu #dd-xem { backdrop-filter: none; -webkit-backdrop-filter: none; }
 @media (prefers-reduced-motion: reduce) { #npc-noi, #dia-danh h2 { animation: none; } }
 
@@ -886,3 +883,23 @@ html.giam-hu #tai .tai-khoi { backdrop-filter: none; -webkit-backdrop-filter: no
 .nut-ve-ban-do::before { content: "\2190  "; }
 .nut-ve-ban-do:hover, .nut-ve-ban-do:focus-visible { background: rgba(30, 41, 59, 0.95); outline: 2px solid #38bdf8; }
 :root[data-che-do="nhung-choi"] #hud { margin-top: 2.9rem; }
+
+/*
+ * ==== G3 (26/10/2026): VIEN HOP KHONG BI CHU / HOA VAN DE LEN KHI CUON. Hop cuon (dialog, #nv-bang, .menu, bang anh / phim) co VIEN
+ * TRONG SUOT day (--dai-vien) thay cho le: vung cuon cua trinh duyet la hop dem (padding-box) nen moi noi dung cuon bi CAT o mep trong
+ * dai vien - khong bao gio de len goc trang tri / duong vien. Duong vien vang ve bang bong ngoai `0 0 0 1px` (nam ngoai hop), nen + goc
+ * trang tri tinh tu mep ngoai (`background-origin: border-box`, lop nen dung yen khi cuon). Khong doi HTML / JS: mot mau CSS cho moi hop.
+ * Bai thu: tools/thu/dot-g3.mjs.
+ */
+dialog:not(#tao-nhan-vat), #nv-bang {
+  border: var(--dai-vien) solid transparent; padding: 0.25rem;
+  background-origin: border-box;
+  box-shadow: 0 0 0 1px var(--vien-hop), var(--bong-hop-ngoai);
+  scrollbar-gutter: stable;
+}
+dialog:not(:modal):not(#tao-nhan-vat) { box-shadow: 0 0 0 1px var(--vien-hop), var(--bong-hop-ngoai), 0 0 0 200vmax rgb(2 6 23 / 0.6); }
+/* Bang nhan vat sat mep man hinh: luat tren thay `border-right: 0` cu - giu dai ca phia mep (vien vang ngoai nam ngoai man hinh). */
+#vung.thap #ban-do-lon { padding: 0.1rem; }
+dialog#xem-anh { padding: 0.1rem; }
+.menu { border: 0.3rem solid transparent; padding: 0; background-origin: border-box; box-shadow: 0 0 0 1px var(--vien-hop), var(--bong-hop-ngoai); }
+#bang-anh, #bang-phim { border: 0.35rem solid transparent; padding: 0.35rem 0.45rem; scrollbar-gutter: stable; }
