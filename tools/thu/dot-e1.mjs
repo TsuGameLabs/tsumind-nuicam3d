@@ -24,8 +24,9 @@ await chay({
     const ds = await p.evaluate(() => [...document.querySelectorAll('#cong-cu [data-r]')].map((b) => ({ ma: b.dataset.r, the: b.closest('[role=tabpanel]').id.slice(3), cc: b.dataset.cc ?? null, nhom: b.dataset.nhom ?? null, bang: b.dataset.rBang ?? null })));
     kiem(ds.length >= 40, `ribbon có ${ds.length} nút`);
     const BO_QUA = new Set(['an-giao-dien', 'xuat-ban', 'xuat-ban-nhanh']); // kiểm riêng bên dưới (ẩn ribbon / mở hộp)
+    const E2 = /^(lat-|co-gian-hinh$|mang$|can-|phan-bo-)/; // lệnh thẻ Sửa của E2 - kiểm ở dot-e2.mjs
     for (const b of ds) {
-      if (BO_QUA.has(b.ma)) continue;
+      if (BO_QUA.has(b.ma) || E2.test(b.ma)) continue;
       await p.click(`#rb-the-${b.the}`);
       await p.evaluate(() => { window.__phim = []; });
       await p.click(`#cong-cu [data-r="${b.ma}"]`);
