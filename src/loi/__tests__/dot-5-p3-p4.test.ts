@@ -49,8 +49,8 @@ describe('Đợt 5 P3 - điều tốc', () => {
   });
   it('bay tự do thẳng đứng, lơ lửng tối thiểu 1 m', () => {
     const ma = readFileSync('src/main.ts', 'utf8');
-    expect(ma).toContain('const yToiThieu = yMat + 1 + cauHinhNv.cao * 0.93;');
-    expect(ma).toContain('nvThat.capNhat(dt, tt, ngoi, bay ? 1 : 0, phaClip, tayDung);'); // U5: + đích IK tay khi lắp chong chóng
+    expect(ma).toContain('viTriBay.y = kepChanBay(yChan, yMat, sanHoBay, dt) + cauHinhNv.cao * 0.93;'); // H2: cất cánh 1 m (HO_BAY_CAT_CANH), giữ xuống hạ sát đất
+    expect(ma).toContain('nvThat.capNhat(dt, tt, ngoi, bay || phanLuc ? 1 : 0, phaClip, tayDung, dangBayNay);'); // U5: + đích IK tay khi lắp chong chóng
     expect(readFileSync('src/the-gioi/mo-hinh.ts', 'utf8')).toContain('if (bayDung > 0 && !ngoi)');
   });
 });

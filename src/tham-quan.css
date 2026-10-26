@@ -326,6 +326,13 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 /* Nut "Chay" doi chu thanh "Chay nhanh" khi lai (main.ts) - chu dai hon nen co nho lai cho vua vong tron. */
 #vung.cham.dang-lai [data-nut="chay"] { font-size: 0.8rem; line-height: 1.05; }
 [data-nut].dang-giu, [data-lai].dang-giu { background: var(--chinh) !important; }
+/* H2: nut Len / Xuong khi BAY tren man cam ung (giu de doi do cao; xuong toi sat mat dat 0,05 m). */
+#bay-len-xuong { display: none; }
+#vung.cham.dang-bay #bay-len-xuong { position: absolute; right: calc(1.5rem + var(--at-phai)); bottom: calc(11.6rem + var(--at-duoi)); display: flex; flex-direction: column; gap: 0.5rem; }
+#bay-len-xuong [data-bay] { width: 3.6rem; height: 3.6rem; border-radius: 50%; border: 2px solid rgb(248 250 252 / 0.5); background: rgb(15 23 42 / 0.6); color: var(--chu); touch-action: none; display: grid; place-items: center; }
+#bay-len-xuong [data-bay] .bt { width: 1.6rem; height: 1.6rem; }
+#bay-len-xuong [data-bay].dang-giu { background: var(--chinh); }
+#vung.tao-nv #bay-len-xuong, #vung.che-do-anh #bay-len-xuong, #vung.chinh-nut #bay-len-xuong { display: none !important; }
 
 /* Kieu lai bang nut: cum mui ten thay can dieu khien (trai), chan phanh + chan ga thay nut Chay (phai). */
 #vung.cham.dang-lai.lai-nut [data-can], #vung.cham.dang-lai.lai-nut [data-nut="chay"] { display: none; }

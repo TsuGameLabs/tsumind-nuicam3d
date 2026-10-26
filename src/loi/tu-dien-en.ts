@@ -549,9 +549,15 @@ export const TU_DIEN_EN: Record<string, string> = {
   "Shift: nhanh": "Shift: fast",
   "B: thả dù": "B: parachute",
   "Đẩy cần: bay theo hướng nhìn": "Push stick: fly where you look",
-  "giữ Nhảy: lên": "hold Jump: up",
-  "nhìn xuống + đẩy cần: hạ": "look down + push stick: descend",
+  "giữ ▲: lên": "hold ▲: up",
+  "giữ ▼: hạ sát đất": "hold ▼: descend to the ground",
   "Cần trái: bay theo hướng nhìn": "Left stick: fly where you look",
   "A: lên": "A: up",
   "RT: nhanh": "RT: fast",
+  // H2: nút độ cao khi bay (cảm ứng).
+  "Độ cao khi bay": "Flight altitude",
+  "Bay lên": "Fly up",
+  "Bay lên (giữ)": "Fly up (hold)",
+  "Hạ xuống": "Descend",
+  "Hạ xuống sát mặt đất (giữ)": "Descend to the ground (hold)",
 };

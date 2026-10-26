@@ -41,7 +41,8 @@ await chay({
     }
     kiem(khung.length === 6, 'chụp đủ 6 khung hoạt cảnh', String(khung.length));
     kiem(khung.some((k) => !k.canhLap) && khung.some((k) => k.canhLap) && khung.at(-1)?.muGan, 'đủ pha: cánh rời -> lắp -> gắn lên đầu');
-    kiem(khung.every((k, i) => i === 0 || k.camLech >= khung[i - 1].camLech) && khung.at(-1).camLech > 4, 'camera bay vòng (góc lệch tăng dần)', khung.map((k) => k.camLech.toFixed(2)).join(' '));
+    // H2 (26/10): bỏ camera bay vòng - hoạt cảnh không còn góc lệch camera (xem dot-h2.mjs).
+    kiem(khung.every((k) => k.camLech === undefined), 'H2: không còn camera bay vòng');
     await p.waitForFunction(() => window.__lap() === null, null, { timeout: 600000 });
     await choTg(p, 0.3);
     const c1 = await p.evaluate(() => window.__camera());

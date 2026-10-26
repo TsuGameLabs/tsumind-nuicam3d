@@ -21,18 +21,19 @@ export const TOC_BAY = 12;
 export const TOC_BAY_NHANH = 36;
 /**
  * Một bước của camera bay: tiến / lùi theo hướng nhìn, sang ngang, lên (`len`, phím cách) / xuống (`xuong`, phím C - H1 26/10); không
- * chui xuống dưới `san + 2` và không quá 2.500 m.
+ * chui xuống dưới `san + hoToiThieu` (mặc định 2 m; H2: người bay truyền mắt = chân + 0,05 m - hạ sát đất) và không quá 2.500 m.
  */
 export const buocBay = (
   vt: { x: number; y: number; z: number }, xoay: number, ngang: number,
   vao: { ngang: number; doc: number; len: boolean; xuong?: boolean; nhanh: boolean }, dt: number, san: (x: number, z: number) => number,
+  hoToiThieu = 2,
 ): { x: number; y: number; z: number } => {
   const f = huongNhin(xoay, ngang);
   const toc = (vao.nhanh ? TOC_BAY_NHANH : TOC_BAY) * dt;
   const x = vt.x + (f.x * vao.doc + Math.cos(xoay) * vao.ngang) * toc;
   const z = vt.z + (f.z * vao.doc - Math.sin(xoay) * vao.ngang) * toc;
   const y = vt.y + f.y * vao.doc * toc + (vao.len ? toc : 0) - (vao.xuong && !vao.len ? toc : 0);
-  return { x, z, y: Math.min(2500, Math.max(san(x, z) + 2, y)) };
+  return { x, z, y: Math.min(2500, Math.max(san(x, z) + hoToiThieu, y)) };
 };
 
 /**

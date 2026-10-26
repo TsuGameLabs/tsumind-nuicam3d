@@ -13,7 +13,8 @@ describe('khungLap - dòng thời gian', () => {
     for (let t = 1 / 120; t <= DAI_LAP + 0.01; t += 1 / 120) {
       const k = khungLap(t, O);
       for (const ten of ['tayPhai', 'tayTrai', 'mu', 'canh'] as const) expect(kc(k[ten], truoc[ten])).toBeLessThan(0.06);
-      expect(Math.abs(k.camLech - truoc.camLech)).toBeLessThan(0.1);
+      expect(Math.abs(k.matNgang - truoc.matNgang)).toBeLessThan(0.1);
+      expect(Math.abs(k.matTron - truoc.matTron)).toBeLessThan(0.1);
       expect(Math.abs(k.nang - truoc.nang)).toBeLessThan(0.05);
       truoc = k;
     }
@@ -41,18 +42,21 @@ describe('khungLap - dòng thời gian', () => {
     expect(cuoi.tocQuay).toBeCloseTo(34);
     expect(cuoi.bamPhai + cuoi.bamTrai).toBe(0);
   });
-  it('camera bay ĐÚNG một vòng, kết thúc đúng hướng lúc bấm (lệch 2pi), dễ vào / ra', () => {
-    expect(khungLap(0, O).camLech).toBe(0);
-    expect(khungLap(DAI_LAP, O).camLech).toBeCloseTo(2 * Math.PI);
-    expect(khungLap(0.2, O).camLech).toBeLessThan(0.05);
-    expect(khungLap(DAI_LAP / 2, O).camLech).toBeCloseTo(Math.PI, 1);
-    expect(khungLap(DAI_LAP, O).camNgang).toBeCloseTo(0.45, 2);
+  it('H2: KHÔNG còn camera bay vòng; mắt ngôi thứ nhất cúi nhìn tay lắp trước ngực, ngước khi đưa lên đầu, trả lại góc người chơi', () => {
+    expect(Object.keys(khungLap(1, O))).not.toContain('camLech');
+    expect(khungLap(0, O).matTron).toBe(0);
+    const lap = khungLap(2, O);
+    expect(lap.matTron).toBe(1);
+    // Mắt ở (0, 1,58, 0,12) nhìn xuống tay trước ngực (y ~1,3-1,5, z ~0,3): góc cúi 0,4-0,9 rad.
+    expect(lap.matNgang).toBeGreaterThan(0.4);
+    expect(lap.matNgang).toBeLessThan(0.9);
+    expect(khungLap(MOC.gan, O).matNgang).toBeLessThan(0);
+    expect(khungLap(DAI_LAP, O).matTron).toBe(0);
   });
-  it('giảm chuyển động: không bay vòng, xong trong 1,5 giây', () => {
+  it('giảm chuyển động: xong trong 1,5 giây', () => {
     const g = { cao: 1.7, giam: true };
     expect(khungLap(DAI_LAP_GIAM, g).xong).toBe(true);
     expect(khungLap(DAI_LAP_GIAM - 0.1, g).xong).toBe(false);
-    for (let t = 0; t <= DAI_LAP_GIAM; t += 0.1) expect(khungLap(t, g).camLech).toBe(0);
   });
   it('nhân vật thấp / cao: mọi điểm co giãn theo chiều cao', () => {
     expect(khungLap(DAI_LAP, { cao: 1.5, giam: false }).mu[1]).toBeCloseTo(1.72 * (1.5 / 1.7));
