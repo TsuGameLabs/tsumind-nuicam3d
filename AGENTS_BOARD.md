@@ -1,7 +1,6 @@
 # Trạng thái SỐNG - quy trình: AGENTS_KICKOFF.md · lệnh: `./agents.sh help`
 
 ## LOCKS (chỉ tệp ĐANG sửa - xoá ngay khi xong)
-- agent-game · index.html src/gioi-thieu.* src/giao-dien/khung.css src/tham-quan.css src/loi/dang-ky.ts src/loi/gioi-thieu-chu.ts workers/api functions/api src/studio/quan-tri.ts · G2 trang gioi thieu
 
 ## Lưu ý đang hiệu lực (<= 8 dòng)
 - CSP NONCE: Cloudflare Bot Fight Mode chen script noi tuyen vao moi trang HTML (ten mien rieng) - functions/_middleware.js (+ studio-pages) gan nonce tung luot. Trang HTML MOI phai them vao public/_routes.json (studio: studio-pages/_routes.json), khong thi loi CSP quay lai. Khong doi _routes thanh /* (ton han muc Function). find CSP NONCE
