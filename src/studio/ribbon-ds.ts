@@ -2,7 +2,8 @@
  * RIBBON CỦA WORLD EDITOR (kế hoạch E1, 26/10/2026) - danh sách THUẦN (không DOM): thẻ -> nhóm -> nút. Mỗi nút gọi đúng một việc
  * ĐÃ CÓ của studio: công cụ vẽ (`cc`), thư viện lọc nhóm (`nhom`), bảng phụ (`bang`), phím tắt sẵn có (`phim` - phát lại qua bộ xử
  * lý phím nên hành vi y như bấm phím), nút có sẵn (`nut` - bộ chọn CSS) hoặc lệnh riêng của ribbon (`lenh`). E2a thêm lật / co giãn /
- * mảng / căn / phân bố vào thẻ Sửa (lệnh `sua-*` áp lên phần chọn). Không đặt nút chết. Test: `src/loi/__tests__/ribbon-ds.test.ts`.
+ * mảng / căn / phân bố vào thẻ Sửa (lệnh `sua-*` áp lên phần chọn); E2b thêm nhóm Thành phần (`tp-*`, phím 1 / 2 / 3 CHỈ trong ngữ cảnh
+ * `thanh-phan` = công cụ Chọn + đang chọn một hình - ngoài đó 1 / 2 / 3 vẫn là công cụ vẽ). Không đặt nút chết. Test: `src/loi/__tests__/ribbon-ds.test.ts`.
  */
 export type MaThe = 'trang-chu' | 've' | 'sua' | 'dia-hinh' | 'doi-tuong' | 'do-dac' | 'xem' | 'xuat-ban' | 'cai-dat';
 export type HanhDongRibbon =
@@ -11,10 +12,14 @@ export type HanhDongRibbon =
   | { bang: string }
   | { phim: string; ctrl?: boolean; shift?: boolean }
   | { nut: string }
-  | { lenh: 'an-giao-dien' | 'thu-gon-trai' | LenhSua };
+  | { lenh: 'an-giao-dien' | 'thu-gon-trai' | LenhSua | LenhTP };
 /** E2a: lệnh thẻ Sửa áp lên phần chọn (một hoặc nhiều đối tượng). */
 export type LenhSua = 'sua-lat-dong-tay' | 'sua-lat-bac-nam' | 'sua-co-gian' | 'sua-mang'
   | 'sua-can-tay' | 'sua-can-dong' | 'sua-can-bac' | 'sua-can-nam' | 'sua-phan-bo-x' | 'sua-phan-bo-z';
+/** E2b: lệnh nhóm Thành phần (chế độ đỉnh / cạnh / mặt của MỘT hình đang chọn). */
+export type LenhTP = 'tp-dinh' | 'tp-canh' | 'tp-mat' | 'tp-chen' | 'tp-xoa';
+/** Ngữ cảnh phím tắt: `thanh-phan` = công cụ Chọn + đang chọn một hình (phím ở đây được trùng phím chung). */
+export type NguCanh = 'chung' | 'thanh-phan';
 
 export interface NutRibbon {
   ma: string;
@@ -27,6 +32,8 @@ export interface NutRibbon {
   phimTat?: string;
   lon?: boolean;
   lam: HanhDongRibbon;
+  /** Ngữ cảnh của phím tắt (mặc định `chung`). */
+  ngu?: NguCanh;
 }
 
 export const THE_RIBBON: ReadonlyArray<{ ma: MaThe; nhan: string }> = [
@@ -37,6 +44,7 @@ export const THE_RIBBON: ReadonlyArray<{ ma: MaThe; nhan: string }> = [
 
 const n = (the: MaThe, nhom: string, ma: string, nhan: string, mo: string, lam: HanhDongRibbon, phimTat?: string, lon = false): NutRibbon =>
   ({ ma, nhan, the, nhom, mo, lam, phimTat, lon });
+const tp = (ma: string, nhan: string, mo: string, lenh: LenhTP, phimTat?: string): NutRibbon => ({ ...n('sua', 'Thành phần', ma, nhan, mo, { lenh }, phimTat), ngu: 'thanh-phan' });
 
 export const NUT_RIBBON: readonly NutRibbon[] = [
   // Trang chủ
@@ -70,6 +78,11 @@ export const NUT_RIBBON: readonly NutRibbon[] = [
   n('sua', 'Căn / phân bố', 'can-nam', 'Căn nam', 'Căn tâm các đối tượng chọn theo mép nam', { lenh: 'sua-can-nam' }),
   n('sua', 'Căn / phân bố', 'phan-bo-x', 'Phân bố đông-tây', 'Phân bố đều (từ 3 đối tượng) theo đông-tây', { lenh: 'sua-phan-bo-x' }),
   n('sua', 'Căn / phân bố', 'phan-bo-z', 'Phân bố bắc-nam', 'Phân bố đều (từ 3 đối tượng) theo bắc-nam', { lenh: 'sua-phan-bo-z' }),
+  tp('tp-dinh', 'Đỉnh', 'Chế độ ĐỈNH của hình đang chọn: Shift + bấm / Shift + kéo khung chọn nhiều, kéo tay cầm để dời / xoay', 'tp-dinh', '1'),
+  tp('tp-canh', 'Cạnh', 'Chế độ CẠNH: bấm chấm giữa cạnh để chọn (Shift: chọn thêm), biến đổi theo hai đầu cạnh', 'tp-canh', '2'),
+  tp('tp-mat', 'Mặt', 'Chế độ MẶT (nhà / vùng): bấm trong hình chọn cả mặt bằng', 'tp-mat', '3'),
+  tp('tp-chen', 'Chèn đỉnh', 'Chèn đỉnh giữa các cạnh chọn (chế độ Cạnh) hoặc giữa các đỉnh chọn liền nhau', 'tp-chen'),
+  tp('tp-xoa', 'Xóa đỉnh chọn', 'Xóa các đỉnh chọn, giữ một hình (vòng >= 3, tuyến >= 2 đỉnh)', 'tp-xoa'),
   n('sua', 'Hình học', 'vuong-goc', 'Vuông góc', 'Làm vuông góc các góc của nhà / vùng đang chọn', { phim: 'q' }, 'Q'),
   n('sua', 'Hình học', 'bat-luoi', 'Bắt lưới', 'Bật / tắt bắt lưới (1 m, 15 độ, 0,1 lần)', { phim: 'x' }, 'X'),
   n('sua', 'Xóa', 'xoa', 'Xóa', 'Xóa đối tượng / đoạn / đỉnh đang chọn', { phim: 'Delete' }, 'Delete'),

@@ -23,7 +23,7 @@ import { dungDuong, dungNha, type Duong, type Nha } from '../the-gioi/duong-nha'
 import { banSaoMau, datNgoai, khoiTao, lay, tiLeNgoai } from '../tai-nguyen/quan-ly';
 import { taoThuVien } from './thu-vien';
 import { dungRibbon } from './ribbon';
-import type { HanhDongRibbon, LenhSua } from './ribbon-ds';
+import type { HanhDongRibbon, LenhSua, LenhTP } from './ribbon-ds';
 import { taoHangCho, taoTuLuu } from './luu-tu-dong';
 import { ngoaiPhamVi, soSanhPhienBan } from '../loi/phien-ban';
 import * as CN from '../loi/chon-nhieu';
@@ -628,10 +628,38 @@ const khoiDong = async (): Promise<void> => {
   /** Con trỏ đang ở trên khung bản đồ (không phải trên bảng) - Ctrl+V dán tại con trỏ, không thì giữa khung nhìn. */
   let troTrenKhung = false;
   let kv: KhuonVien | null = null;
+  // E2b: CHẾ ĐỘ THÀNH PHẦN của MỘT hình đang chọn (phím 1 / 2 / 3 khi công cụ Chọn): đỉnh / cạnh chọn NHIỀU; null = sửa như cũ.
+  let cheDoTP: BD.CheDoTP | null = null;
+  let tpDinh: number[] = [];
+  let tpCanh: number[] = [];
+  let tamTP: Diem | null = null;
+  const gizmoTP = tao('div', { lop: 'gizmo-tp', hidden: true },
+    tao('div', { lop: 'tp-xoay', title: 'Kéo vòng để xoay các đỉnh chọn quanh tâm (bắt lưới: 15 độ)' }),
+    tao('div', { lop: 'tp-doi', title: 'Kéo để dời các đỉnh chọn (bắt lưới: 1 m)' }));
+  // Vòng xoay là nét SVG (chỉ NÉT nhận chuột - lòng vòng vẫn bấm được đỉnh bên dưới).
+  {
+    const ns = 'http://www.w3.org/2000/svg';
+    const sv = document.createElementNS(ns, 'svg'); const vo = document.createElementNS(ns, 'circle');
+    for (const [k, v] of [['viewBox', '0 0 68 68'], ['width', '68'], ['height', '68']]) sv.setAttribute(k, v);
+    for (const [k, v] of [['cx', '34'], ['cy', '34'], ['r', '30']]) vo.setAttribute(k, v);
+    sv.append(vo); gizmoTP.querySelector('.tp-xoay')!.append(sv);
+  }
+  khung.append(gizmoTP);
+  /** Gán ở phần con trỏ (cần `raManHinh`); gọi mỗi khung khi tay cầm đang hiện. */
+  let datViTriGizmoTP = () => undefined as void;
 
   const opCua = (id: string) => ds.find((t) => t.id === id && t.loai !== 'an' && t.loai !== 'sua-duong' && t.loai !== 'sua-nha');
   const hinhChon = (): Diem[] | null => (chon?.kieu === 'tao' ? TS.hinhCua(opCua(chon.id)) : null);
   const khepChon = () => { const t = chon?.kieu === 'tao' ? opCua(chon.id) : undefined; return t?.loai === 'them-nha' || t?.loai === 'vung'; };
+  /** E2b: vào được chế độ thành phần = công cụ Chọn + đúng MỘT hình (đường / hạ tầng / nhà / vùng mới) đang chọn. */
+  const coTP = () => cc === 'chon' && !chonThem.length && Boolean(hinhChon()) && !kv?.dangSua();
+  const tpBat = () => cheDoTP !== null && coTP();
+  /** Đỉnh mà phép biến đổi thành phần áp lên: chế độ Cạnh = hai đầu các cạnh chọn. */
+  const dinhTP = (): number[] => {
+    const h = hinhChon();
+    if (!h || !tpBat()) return [];
+    return cheDoTP === 'canh' ? BD.dinhCuaCanh(tpCanh, h.length, khepChon()) : BD.chiSoHopLe(h.length, tpDinh);
+  };
 
   // Đợt 9 Q10 (Z5): các tuyến chọn THÊM (Shift) - tô tím; `thongTinTuyen` lấy hình + thuộc tính của một tuyến (vẽ mới / sinh).
   let chonThem: Chon[] = [];
@@ -668,9 +696,12 @@ const khoiDong = async (): Promise<void> => {
       const khep = khepChon();
       ve1(h, khep);
       if (!khep && doanChon >= 0 && doanChon < h.length - 1) nhomChon.add(net([h[doanChon], h[doanChon + 1]], '#f43f5e', false, 3.5));
+      if (tpBat() && cheDoTP === 'canh') for (const i of BD.chiSoHopLe(BD.soCanh(h.length, khep), tpCanh)) nhomChon.add(net([h[i], h[(i + 1) % h.length]], '#f43f5e', false, 3.5));
+      if (tpBat() && cheDoTP === 'mat' && tpDinh.length) nhomChon.add(net(h, '#fb923c', true, 3.5));
       const dinh = new THREE.BufferGeometry().setFromPoints(h.map(([x, z]) => new THREE.Vector3(x, cao(x, z) + 2, z)));
       const mau = new Float32Array(h.length * 3);
-      h.forEach((_, i) => { const c = new THREE.Color(i === dinhChon ? '#f43f5e' : '#ffffff'); mau.set([c.r, c.g, c.b], i * 3); });
+      const doDinh = new Set(tpBat() ? dinhTP() : [dinhChon]);
+      h.forEach((_, i) => { const c = new THREE.Color(doDinh.has(i) ? '#f43f5e' : tpBat() ? '#fde68a' : '#ffffff'); mau.set([c.r, c.g, c.b], i * 3); });
       dinh.setAttribute('color', new THREE.BufferAttribute(mau, 3));
       const pd = new THREE.Points(dinh, new THREE.PointsMaterial({ size: 11, sizeAttenuation: false, vertexColors: true, depthTest: false }));
       pd.renderOrder = 30; nhomChon.add(pd);
@@ -681,6 +712,11 @@ const khoiDong = async (): Promise<void> => {
     }
     const o = chon?.kieu === 'tao' ? vatThe.get(chon.id) : undefined;
     if (o) gizmo.attach(o); else gizmo.detach();
+    // E2b: tay cầm 2D (dời + vòng xoay) ở tâm các đỉnh chọn.
+    tamTP = h && tpBat() ? BD.tamDinh(h, dinhTP()) : null;
+    gizmoTP.hidden = !tamTP;
+    datViTriGizmoTP();
+    for (const m of ['dinh', 'canh', 'mat'] as const) document.querySelector(`#cong-cu [data-r="tp-${m}"]`)?.setAttribute('aria-pressed', String(tpBat() && cheDoTP === m));
   };
   const veDangVe = () => {
     huy(nhomVe);
@@ -813,7 +849,7 @@ const khoiDong = async (): Promise<void> => {
   let baoHienDien: () => Promise<void> = async () => undefined;
   const datChon = (c: Chon, bay = false, giuThem = false) => {
     if (kv?.dangSua() && !(c?.kieu === 'cong-trinh' && c.id === kv.dangSua())) kv.thoatSua();
-    chon = c; dinhChon = -1; doanChon = -1;
+    chon = c; dinhChon = -1; doanChon = -1; cheDoTP = null; tpDinh = []; tpCanh = [];
     // Chọn MỘT đối tượng (bấm, Cây đối tượng, tìm) bỏ các đối tượng chọn thêm; Ctrl + bấm bỏ một thì giữ phần còn lại.
     if (!c || !giuThem) chonThem = [];
     // Đợt 9 Q15: bản đang chọn của mẫu dùng instancing phải tách ra vật thể thật.
@@ -916,7 +952,7 @@ const khoiDong = async (): Promise<void> => {
   const lamRibbon = (h: HanhDongRibbon) => {
     if ('bang' in h) moBangPhai(h.bang);
     else if ('phim' in h) dispatchEvent(new KeyboardEvent('keydown', { key: phimRieng[h.phim] ?? h.phim, ctrlKey: !!h.ctrl, shiftKey: !!h.shift }));
-    else if ('lenh' in h) { if (h.lenh === 'an-giao-dien') document.body.classList.add('an-giao-dien'); else if (h.lenh === 'thu-gon-trai') thuGon(!trai.classList.contains('thu-gon')); else suaRibbon(h.lenh); }
+    else if ('lenh' in h) { if (h.lenh === 'an-giao-dien') document.body.classList.add('an-giao-dien'); else if (h.lenh === 'thu-gon-trai') thuGon(!trai.classList.contains('thu-gon')); else if (h.lenh.startsWith('tp-')) lenhTP(h.lenh as LenhTP); else suaRibbon(h.lenh as LenhSua); }
   };
   const ribbon = dungRibbon(hoi('#cong-cu'), lamRibbon, (g) => phimRieng[g] ?? g, kho);
   // Đợt 9 Q16 (W4.4): nút Cây / Phương tiện = công cụ Mô hình lọc sẵn nhóm.
@@ -999,7 +1035,7 @@ const khoiDong = async (): Promise<void> => {
     cc = m;
     for (const b of document.querySelectorAll<HTMLButtonElement>('#cong-cu button[data-cc]')) b.setAttribute('aria-pressed', String(b.dataset.cc === m));
     khung.classList.toggle('dang-ve', m !== 'chon');
-    if (m !== 'chon' && m !== 'mo-hinh' && chon) { chon = null; dinhChon = -1; veChon(); }
+    if (m !== 'chon' && m !== 'mo-hinh' && chon) { chon = null; dinhChon = -1; cheDoTP = null; veChon(); }
     if (m !== 'mo-hinh') moDangChon = null;
     capNhatGoiY(); veBangTrai();
   };
@@ -1100,7 +1136,10 @@ const khoiDong = async (): Promise<void> => {
 
   // ================================================================ con trỏ trên bản đồ
   let xuong: { x: number; y: number } | null = null;
-  let keo: { kieu: 'dinh' | 'giua' | 'ghim'; i: number; khoa?: string; hinh?: Diem[] } | null = null;
+  // E2b: `nhom` = kéo CÁC ĐỈNH CHỌN (chế độ thành phần) - `tu` là điểm đất lúc nhấn, `chiSo` các đỉnh dời theo.
+  let keo: { kieu: 'dinh' | 'giua' | 'ghim' | 'nhom'; i: number; khoa?: string; hinh?: Diem[]; chiSo?: number[]; tu?: Diem } | null = null;
+  const lechLuoi = (v: number) => (batLuoi ? Math.round(v) : v);
+  const dichNhom = (k: NonNullable<typeof keo>, p: THREE.Vector3) => BD.dichDinh(k.hinh!, k.chiSo!, lechLuoi(p.x - k.tu![0]), lechLuoi(p.z - k.tu![1]), khepChon());
   const nhanNoi = tao('div', { lop: 'nhan-noi', hidden: true });
   khung.append(nhanNoi);
   let khungCho = 0;
@@ -1114,6 +1153,7 @@ const khoiDong = async (): Promise<void> => {
     if (p) { const [kinh, vi] = sangLonLat(p.x, p.z, gocUtm); hoi('#toa-do').textContent = `${chuToaDo(kinh, vi)} · cao ${Math.round(p.y)} m · x ${Math.round(p.x)} z ${Math.round(p.z)}`; }
     if (keo && p) {
       if (keo.kieu === 'ghim') { const k = keo.khoa; const s = nhomGhim.children.find((o) => o.userData.khoa === k); s?.position.set(p.x, p.y + 6, p.z); return; }
+      if (keo.kieu === 'nhom') { const r = dichNhom(keo, p); huy(nhomVe); nhomVe.add(net(r.hinh ?? keo.hinh!, r.loi ? '#f43f5e' : '#f8fafc', khepChon(), 2.5)); return; }
       const h = keo.hinh!;
       h[keo.i] = bam([p.x, p.z], e, undefined, chon?.id);
       veBat(batCuoi);
@@ -1153,6 +1193,17 @@ const khoiDong = async (): Promise<void> => {
       for (const sp of nhomCum.children) { const s2 = raManHinh(sp.position.x, sp.position.y, sp.position.z); if (s2 && Math.hypot(s2[0] - e.clientX, s2[1] - e.clientY) < 16) { kn.bayToi(sp.position.x, sp.position.z, Math.max(80, may.position.distanceTo(dk.target) / 3)); return; } }
     }
     if (cc === 'chon' && kv?.dangSua()) { kv.chonPhan(kv.nhatPhan(ndc(e.clientX, e.clientY))); return; }
+    if (tpBat()) {
+      // E2b: bấm ngoài đỉnh / cạnh = bỏ phần chọn thành phần (Shift giữ); bấm trong hình ở chế độ Mặt = chọn cả mặt. Bấm đối tượng KHÁC thì
+      // chọn nó như thường (thoát chế độ thành phần).
+      if (trungDinh(e.clientX, e.clientY)) return;
+      const c = nhat(e.clientX, e.clientY, p);
+      if (!c || c.id === chon?.id) {
+        if (cheDoTP === 'mat') tpDinh = c ? hinhChon()!.map((_, i) => i) : [];
+        else if (!e.shiftKey) { tpDinh = []; tpCanh = []; }
+        veChon(); veBangTrai(); return;
+      }
+    }
     if (cc === 'chon') {
       const c = nhat(e.clientX, e.clientY, p);
       // Đợt 9 Q10 (Z5): Shift + bấm tuyến khác = chọn THÊM; Ctrl + bấm tuyến đang chọn = bỏ chọn tuyến đó.
@@ -1228,7 +1279,17 @@ const khoiDong = async (): Promise<void> => {
     dk.enabled = false;
     ve.domElement.setPointerCapture(e.pointerId);
     khung.classList.add('keo');
-    if (td) {
+    if (td && tpBat()) {
+      // E2b: chế độ thành phần - Shift + bấm = thêm / bỏ đỉnh (cạnh); bấm thường = chọn nó (giữ phần chọn nếu đã có) rồi kéo CẢ NHÓM.
+      const h = [...hinhChon()!];
+      if (cheDoTP === 'mat' || (cheDoTP === 'dinh') !== (td.kieu === 'dinh')) { dk.enabled = true; ve.domElement.releasePointerCapture(e.pointerId); khung.classList.remove('keo'); return; }
+      if (cheDoTP === 'dinh') { if (e.shiftKey || !tpDinh.includes(td.i)) tpDinh = BD.doiChon(tpDinh, td.i, e.shiftKey); }
+      else if (e.shiftKey || !tpCanh.includes(td.i)) tpCanh = BD.doiChon(tpCanh, td.i, e.shiftKey);
+      veChon(); veBangTrai();
+      const p0 = diemDat(e.clientX, e.clientY);
+      if (e.shiftKey || !p0) { dk.enabled = true; khung.classList.remove('keo'); return; }
+      keo = { kieu: 'nhom', i: td.i, hinh: h, chiSo: dinhTP(), tu: [p0.x, p0.z] };
+    } else if (td) {
       const h = [...hinhChon()!];
       if (td.kieu === 'giua') { const a = h[td.i]; const b = h[(td.i + 1) % h.length]; h.splice(td.i + 1, 0, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]); keo = { kieu: 'giua', i: td.i + 1, hinh: h }; }
       else { keo = { kieu: 'dinh', i: td.i, hinh: h }; dinhChon = td.i; doanChon = -1; }
@@ -1256,11 +1317,66 @@ const khoiDong = async (): Promise<void> => {
     if (!khungChon) return;
     const k = khungChon; khungChon = null; k.el.remove(); dk.enabled = true;
     if (!k.keo) return;
+    const hTP = tpBat() && cheDoTP !== 'mat' ? hinhChon() : null;
+    if (hTP) {
+      // E2b: khung chọn ĐỈNH (chế độ Đỉnh) / cạnh có điểm giữa trong khung (chế độ Cạnh) - cộng vào phần đang chọn.
+      const n = hTP.length; const khep = khepChon();
+      const pts = cheDoTP === 'dinh' ? hTP.map(([x, z]) => raManHinh(x, cao(x, z) + 2, z))
+        : Array.from({ length: BD.soCanh(n, khep) }, (_, i) => { const [a, b] = [hTP[i], hTP[(i + 1) % n]]; const [x, z] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; return raManHinh(x, cao(x, z) + 2, z); });
+      const moi = BD.trongKhung(pts, [k.x, k.y, e.clientX, e.clientY]);
+      if (cheDoTP === 'dinh') tpDinh = BD.chiSoHopLe(n, [...tpDinh, ...moi]); else tpCanh = BD.chiSoHopLe(BD.soCanh(n, khep), [...tpCanh, ...moi]);
+      veChon(); veBangTrai();
+      bao(moi.length ? `Đã chọn thêm ${moi.length} ${cheDoTP === 'dinh' ? 'đỉnh' : 'cạnh'} trong khung.` : `Không có ${cheDoTP === 'dinh' ? 'đỉnh' : 'cạnh'} nào trong khung.`);
+      return;
+    }
     const ids = CN.chonKhung(ds, (x, z) => raManHinh(x, cao(x, z), z), [k.x, k.y, e.clientX, e.clientY], (t) => CN.laOpTao(t) && !khoaDT.has(t.id) && !anDT.has(t.id));
     const cu = idDangChon();
     chonNhieu([...new Set([...cu, ...ids])]);
     bao(ids.length ? `Đã chọn thêm ${ids.length} đối tượng trong khung.` : 'Không có đối tượng nào trong khung.');
   });
+  // ---- E2b: TAY CẦM 2D của phần chọn thành phần - ô vuông giữa = dời, vòng = xoay quanh tâm các đỉnh chọn. Lớp DOM trên canvas (bộ
+  // nghe canvas không nhận sự kiện của nó); xem trước bằng nét trắng (đỏ = sẽ tự cắt), thả = một bước hoàn tác.
+  datViTriGizmoTP = () => {
+    if (!tamTP) return;
+    const s2 = raManHinh(tamTP[0], cao(tamTP[0], tamTP[1]) + 2, tamTP[1]);
+    if (!s2) { gizmoTP.style.visibility = 'hidden'; return; }
+    const r = khung.getBoundingClientRect();
+    gizmoTP.style.visibility = '';
+    gizmoTP.style.transform = `translate(${s2[0] - r.left}px, ${s2[1] - r.top}px)`;
+  };
+  let keoTP: { kieu: 'doi' | 'xoay'; hinh: Diem[]; chiSo: number[]; tam: Diem; tu: Diem } | null = null;
+  const ketTP = (k: NonNullable<typeof keoTP>, p: THREE.Vector3): BD.KetQuaTP => {
+    if (k.kieu === 'doi') return BD.dichDinh(k.hinh, k.chiSo, lechLuoi(p.x - k.tu[0]), lechLuoi(p.z - k.tu[1]), khepChon());
+    let g = Math.atan2(p.z - k.tam[1], p.x - k.tam[0]) - Math.atan2(k.tu[1] - k.tam[1], k.tu[0] - k.tam[0]);
+    if (batLuoi) g = Math.round(g / (Math.PI / 12)) * (Math.PI / 12);
+    return BD.xoayDinh(k.hinh, k.chiSo, g, khepChon(), k.tam);
+  };
+  for (const [lop, kieu] of [['.tp-doi', 'doi'], ['.tp-xoay', 'xoay']] as const) {
+    const el = gizmoTP.querySelector<HTMLElement>(lop)!;
+    el.addEventListener('pointerdown', (e) => {
+      const h = hinhChon(); const p = diemDat(e.clientX, e.clientY);
+      if (e.button !== 0 || !h || !tamTP || !p) return;
+      e.preventDefault(); e.stopPropagation();
+      el.setPointerCapture(e.pointerId);
+      keoTP = { kieu, hinh: [...h], chiSo: dinhTP(), tam: tamTP, tu: [p.x, p.z] };
+    });
+    el.addEventListener('pointermove', (e) => {
+      const p = keoTP ? diemDat(e.clientX, e.clientY) : null;
+      if (!keoTP || !p) return;
+      const r = ketTP(keoTP, p);
+      huy(nhomVe); nhomVe.add(net(r.hinh ?? keoTP.hinh, r.loi ? '#f43f5e' : '#f8fafc', khepChon(), 2.5));
+    });
+    const tha = (e: PointerEvent) => {
+      const k = keoTP; keoTP = null; huy(nhomVe);
+      const p = k ? diemDat(e.clientX, e.clientY) : null;
+      if (!k || !p || e.type === 'pointercancel') return;
+      const r = ketTP(k, p);
+      if (!r.hinh) { bao(`Không ${kieu === 'doi' ? 'dời' : 'xoay'} được: ${r.loi}.`); return; }
+      if (JSON.stringify(r.hinh) !== JSON.stringify(k.hinh)) apLenh(TS.thayHinh(ds, chon!.id, r.hinh));
+    };
+    el.addEventListener('pointerup', tha);
+    el.addEventListener('pointercancel', tha);
+  }
   // ---- Đợt 9 Q14 (TER-01..03, 06): NÉT CỌ / SƠN - kéo giữ chuột (bút: theo áp lực) trên bản đồ; thả = một thao tác hoàn tác được.
   let netCo: { diem: Diem[]; apLuc: number[] } | null = null;
   ve.domElement.addEventListener('pointerdown', (e) => {
@@ -1302,6 +1418,13 @@ const khoiDong = async (): Promise<void> => {
       // khung kịp chạy thì cú kéo bị mất (đo 17/10 trên Chromium không card đồ họa).
       const pTha = diemDat(e.clientX, e.clientY);
       if (k.kieu === 'ghim') { if (!laBam) void doiViTriGhim(k.khoa!, pTha ?? conTro); else veGhim(); return; }
+      if (k.kieu === 'nhom') {
+        if (laBam || !pTha) { veChon(); return; }
+        const r = dichNhom(k, pTha);
+        if (!r.hinh) { bao(`Không dời được: ${r.loi}.`); veChon(); return; }
+        apLenh(TS.thayHinh(ds, chon!.id, r.hinh));
+        return;
+      }
       if (pTha && !laBam) k.hinh![k.i] = bam([pTha.x, pTha.z], e, undefined, chon?.id);
       const batTha = batCuoi;
       veBat(null);
@@ -1665,8 +1788,86 @@ const khoiDong = async (): Promise<void> => {
     if (!k) { bao(`Chọn đối tượng trước để ${ten}.`); return; }
     k.open = true; k.scrollIntoView({ block: 'nearest' });
   };
+  // ---- E2b: CHẾ ĐỘ THÀNH PHẦN (đỉnh / cạnh / mặt) - các thao tác đều qua hàm THUẦN `bien-doi-hinh.ts`, một bước hoàn tác mỗi lần.
+  const datTP = (m: BD.CheDoTP | null) => {
+    if (m && !coTP()) { bao('Chọn MỘT đường / hạ tầng / nhà / vùng vẽ mới (công cụ Chọn) rồi bấm 1 / 2 / 3.'); return; }
+    if (m === 'mat' && !khepChon()) { bao('Chế độ Mặt chỉ cho nhà / vùng (hình khép kín) - tuyến dùng Đỉnh (1) / Cạnh (2).'); return; }
+    const cu = cheDoTP;
+    cheDoTP = m; dinhChon = -1; doanChon = -1;
+    // Đổi Đỉnh <-> Cạnh giữ phần đã chọn khi đổi được (cạnh -> hai đầu; đỉnh -> cạnh có cả hai đầu chọn).
+    const h = hinhChon(); const n = h?.length ?? 0; const khep = khepChon();
+    if (m === 'dinh' && cu === 'canh') tpDinh = BD.dinhCuaCanh(tpCanh, n, khep);
+    else if (m === 'canh' && cu === 'dinh') { const s2 = new Set(tpDinh); tpCanh = Array.from({ length: BD.soCanh(n, khep) }, (_, i) => i).filter((i) => s2.has(i) && s2.has((i + 1) % n)); }
+    else if (m === 'mat') tpDinh = Array.from({ length: n }, (_, i) => i);
+    else if (m !== cu) { tpDinh = []; tpCanh = []; }
+    bao(m ? `Chế độ ${BD.NHAN_TP[m].toUpperCase()}: ${m === 'mat' ? 'cả mặt đang chọn - kéo tay cầm để dời / xoay' : `bấm ${m === 'dinh' ? 'đỉnh' : 'chấm giữa cạnh'}, Shift + bấm / Shift + kéo khung chọn nhiều`}; Esc thoát.` : 'Đã thoát chế độ thành phần.');
+    veChon(); veBangTrai();
+  };
+  /** Áp một phép thuần lên các đỉnh chọn của hình đang chọn. */
+  const bienDoiTP = (f: (h: Diem[], idx: number[], khep: boolean) => BD.KetQuaTP, viec: string) => {
+    const h = hinhChon(); const idx = dinhTP();
+    if (!h || !tpBat() || !idx.length) { bao(tpBat() ? `Chọn đỉnh / cạnh trước để ${viec}.` : `Bấm 1 / 2 / 3 (chế độ thành phần) rồi chọn đỉnh để ${viec}.`); return; }
+    const r = f(h, idx, khepChon());
+    if (!r.hinh) { bao(`Không ${viec} được: ${r.loi}.`); return; }
+    if (apLenh(TS.thayHinh(ds, chon!.id, r.hinh))) bao(`Đã ${viec} ${idx.length} đỉnh.`);
+  };
+  const chenTP = () => {
+    const h = hinhChon();
+    if (!h || !tpBat()) { bao('Bấm 2 (chế độ Cạnh) rồi chọn cạnh để chèn đỉnh.'); return; }
+    const n = h.length; const khep = khepChon(); const s2 = new Set(tpDinh);
+    const canh = cheDoTP === 'canh' ? tpCanh : Array.from({ length: BD.soCanh(n, khep) }, (_, i) => i).filter((i) => s2.has(i) && s2.has((i + 1) % n));
+    const r = BD.chenGiuaCanh(h, canh, khep);
+    if ('loi' in r) { bao('Chọn cạnh (phím 2) hoặc hai đỉnh liền nhau để chèn đỉnh giữa.'); return; }
+    if (!apLenh(TS.thayHinh(ds, chon!.id, r.hinh))) return;
+    cheDoTP = 'dinh'; tpDinh = r.moi; tpCanh = [];
+    veChon(); veBangTrai();
+    bao(`Đã chèn ${r.moi.length} đỉnh (đang chọn các đỉnh mới - chế độ Đỉnh).`);
+  };
+  const xoaTP = () => {
+    const h = hinhChon(); const idx = dinhTP();
+    if (!h || !tpBat() || !idx.length) { bao('Chọn đỉnh / cạnh trước để xóa.'); return; }
+    if (cheDoTP === 'mat') { apLenh(TS.xoaDoiTuong(ds, chon!.id)); datChon(null); bao('Đã xóa cả mặt (đối tượng).'); return; }
+    // Một cạnh của TUYẾN = xóa đoạn (tách thành hai tuyến, như E0).
+    if (cheDoTP === 'canh' && !khepChon() && tpCanh.length === 1) { doanChon = tpCanh[0]; xoaDoanChon(); return; }
+    const r = BD.xoaCacDinh(h, idx, khepChon());
+    if (!r.hinh) { bao(`Không xóa được: ${r.loi}.`); return; }
+    if (!apLenh(TS.thayHinh(ds, chon!.id, r.hinh))) return;
+    tpDinh = []; tpCanh = [];
+    veChon(); veBangTrai();
+    bao(`Đã xóa ${idx.length} đỉnh.`);
+  };
+  const lenhTP = (l: LenhTP) => {
+    if (l === 'tp-chen') chenTP();
+    else if (l === 'tp-xoa') xoaTP();
+    else datTP(({ 'tp-dinh': 'dinh', 'tp-canh': 'canh', 'tp-mat': 'mat' } as const)[l]);
+  };
+  /** Khối "Thành phần" ở bảng một đối tượng có hình. */
+  const khoiTP = (): HTMLElement => {
+    const o = { dx: 0, dz: 0, goc: 15, ti: 100 };
+    const n = dinhTP().length;
+    const dang = tpBat();
+    const nutCd = (m: BD.CheDoTP, phim: string) => { const b = nut(`${BD.NHAN_TP[m]} (${phim})`, () => datTP(cheDoTP === m ? null : m), 'nho'); b.setAttribute('aria-pressed', String(dang && cheDoTP === m)); return b; };
+    return tao('details', { lop: 'thanh-phan', open: dang },
+      tao('summary', { textContent: dang ? `Thành phần: ${BD.NHAN_TP[cheDoTP!]} · ${n} đỉnh chọn${cheDoTP === 'canh' ? ` (${tpCanh.length} cạnh)` : ''}` : 'Thành phần (đỉnh / cạnh / mặt)' }),
+      tao('div', { lop: 'hang' }, nutCd('dinh', '1'), nutCd('canh', '2'), khepChon() ? nutCd('mat', '3') : '', dang ? nut('Thoát (Esc)', () => datTP(null), 'nho') : ''),
+      dang ? tao('div', { lop: 'luoi-2' },
+        oSo('Dời đông (m)', o.dx, (v) => { o.dx = v; }, { buoc: 1 }), oSo('Dời nam (m)', o.dz, (v) => { o.dz = v; }, { buoc: 1 }),
+        oSo('Xoay (độ)', o.goc, (v) => { o.goc = v; }, { buoc: 15 }), oSo('Tỉ lệ (%)', o.ti, (v) => { o.ti = v; }, { min: 1, max: 1000, buoc: 5 })) : '',
+      dang ? tao('div', { lop: 'hang' },
+        nut('Dời', () => bienDoiTP((h, i, k) => BD.dichDinh(h, i, o.dx, o.dz, k), 'dời'), 'nho'),
+        nut('Xoay', () => bienDoiTP((h, i, k) => BD.xoayDinh(h, i, (o.goc * Math.PI) / 180, k), 'xoay'), 'nho'),
+        nut('Co giãn', () => bienDoiTP((h, i, k) => BD.coGianDinh(h, i, o.ti / 100, o.ti / 100, k), 'co giãn'), 'nho'),
+        nut('Lật đông-tây', () => bienDoiTP((h, i, k) => BD.latDinh(h, i, 'dong-tay', k), 'lật đông-tây'), 'nho'),
+        nut('Lật bắc-nam', () => bienDoiTP((h, i, k) => BD.latDinh(h, i, 'bac-nam', k), 'lật bắc-nam'), 'nho')) : '',
+      dang ? tao('div', { lop: 'hang' }, nut('Chèn đỉnh giữa', chenTP, 'nho'), nut('Xóa đỉnh chọn', xoaTP, 'nho nguy'),
+        cheDoTP === 'dinh' ? nut('Chọn hết (Ctrl+A)', () => { tpDinh = hinhChon()!.map((_, i) => i); veChon(); veBangTrai(); }, 'nho') : '') : '',
+      tao('p', { lop: 'tam', textContent: dang ? 'Shift + bấm: thêm / bỏ; Shift + kéo khung: chọn trong khung; kéo đỉnh chọn hoặc ô vuông = dời, kéo vòng = xoay quanh tâm (X bắt lưới). Hình khép bị tự cắt thì bị chặn.' : 'Công cụ Chọn + một hình: phím 1 / 2 / 3 = đỉnh / cạnh / mặt (ngoài đó vẫn là công cụ vẽ).' }));
+  };
   /** E2a: lệnh thẻ Sửa của ribbon. */
   const suaRibbon = (l: LenhSua) => {
+    // E2b: đang ở chế độ thành phần thì lật / co giãn áp lên CÁC ĐỈNH CHỌN.
+    if (tpBat() && (l === 'sua-lat-dong-tay' || l === 'sua-lat-bac-nam')) { const kieu = l === 'sua-lat-dong-tay' ? 'dong-tay' : 'bac-nam'; bienDoiTP((h, i, k) => BD.latDinh(h, i, kieu, k), kieu === 'dong-tay' ? 'lật đông-tây' : 'lật bắc-nam'); return; }
+    if (tpBat() && l === 'sua-co-gian') { moKhoi('thanh-phan', 'co giãn'); return; }
     const ids = idDangChon();
     if (!ids.length) { bao('Chọn đối tượng trước (bấm; Shift + bấm / Shift + kéo khung để chọn nhiều).'); return; }
     if (l === 'sua-lat-dong-tay') latChon('dong-tay');
@@ -2181,7 +2382,8 @@ const khoiDong = async (): Promise<void> => {
         oSo('Độ đổi (m)', t.doi, (v) => ghi({ doi: Math.max(-50, Math.min(50, v)) }), { min: -50, max: 50 })), tao('div', { lop: 'hang' }, xoaNut));
     }
     if (t.loai !== 'chen-dinh') ra.push(khoiChung(t));
-    if (TS.hinhCua(t)) ra.push(tao('p', { lop: 'tam', textContent: dinhChon >= 0 ? `Đỉnh ${dinhChon + 1} đang chọn - Delete để xóa đỉnh.` : doanChon >= 0 ? `Đoạn ${doanChon + 1} đang chọn - Delete để xóa đoạn (tuyến tách thành hai).` : `Kéo đỉnh trắng để sửa; kéo chấm xám giữa cạnh để thêm đỉnh; bấm một đỉnh rồi Delete để xóa đỉnh${t.loai === 'them-duong' || t.loai === 'ha-tang' ? '; bấm chấm xám để chọn đoạn' : ''}.` }));
+    if (TS.hinhCua(t)) ra.push(khoiTP());
+    if (TS.hinhCua(t) && !tpBat()) ra.push(tao('p', { lop: 'tam', textContent: dinhChon >= 0 ? `Đỉnh ${dinhChon + 1} đang chọn - Delete để xóa đỉnh.` : doanChon >= 0 ? `Đoạn ${doanChon + 1} đang chọn - Delete để xóa đoạn (tuyến tách thành hai).` : `Kéo đỉnh trắng để sửa; kéo chấm xám giữa cạnh để thêm đỉnh; bấm một đỉnh rồi Delete để xóa đỉnh${t.loai === 'them-duong' || t.loai === 'ha-tang' ? '; bấm chấm xám để chọn đoạn' : ''}.` }));
     const vd = vanDe.filter((v) => v.id === c.id);
     if (vd.length) ra.push(tao('div', { lop: 'canh-bao' }, ...vd.map((v) => tao('div', { textContent: `${v.muc === 'loi' ? 'Lỗi' : 'Cảnh báo'}: ${v.tb}` }))));
     ra.push(nutChung(), xemVanBan(t));
@@ -2545,6 +2747,7 @@ const khoiDong = async (): Promise<void> => {
     if (ctrl && k === 'y') { e.preventDefault(); lamLai(); return; }
     if (ctrl && k === 's') { e.preventDefault(); moXuatBan(); return; }
     if ((ctrl && k === 'f') || k === '/') { e.preventDefault(); oTim.focus(); return; }
+    if (ctrl && k === 'a' && tpBat() && cheDoTP === 'dinh') { e.preventDefault(); tpDinh = hinhChon()!.map((_, i) => i); veChon(); veBangTrai(); return; }
     if (ctrl && k !== 'c' && k !== 'v') return;
     if (kn.cheDo() === 'mat-dat') {
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { e.preventDefault(); phimGiu.add(k); return; }
@@ -2557,6 +2760,7 @@ const khoiDong = async (): Promise<void> => {
       if (diChuyen) { diChuyen = null; huy(nhomVe); capNhatGoiY(); return; }
       if (kv?.dangSua()) { if (kv.phanChon()) kv.chonPhan(null); else kv.thoatSua(); return; }
       if (cc === 'do' && diemDo.length) { diemDo = []; veDo(); veBangTrai(); return; }
+      if (tpBat()) { if (cheDoTP !== 'mat' && (tpDinh.length || tpCanh.length)) { tpDinh = []; tpCanh = []; veChon(); veBangTrai(); } else datTP(null); return; }
       tuyChon.veCho = null;
       if (dangVe.length) huyVe(); else if (chon) datChon(null); else if (bangPhai) moBangPhai(null); else datCongCu('chon');
       return;
@@ -2569,10 +2773,14 @@ const khoiDong = async (): Promise<void> => {
     if (k === 'backspace' && dangVe.length) { e.preventDefault(); dangVe.pop(); dangVeBat.pop(); veDangVe(); capNhatGoiY(); return; }
     if ((k === 'delete' || k === 'backspace') && chon) {
       e.preventDefault();
+      if (tpBat()) { xoaTP(); return; }
       if (xoaDoanChon() || xoaDinhChon()) return;
       if (chon.kieu === 'tao' || chon.kieu === 'nha-sinh' || chon.kieu === 'duong-sinh') { apLenh(TS.xoaDoiTuong(ds, chon.id)); datChon(null); }
       return;
     }
+    // E2b: NGỮ CẢNH thành phần (công cụ Chọn + một hình) - 1 / 2 / 3 = đỉnh / cạnh / mặt; ngoài đó vẫn là công cụ vẽ.
+    const PHIM_TP: Record<string, BD.CheDoTP> = { 1: 'dinh', 2: 'canh', 3: 'mat' };
+    if (PHIM_TP[k] && coTP()) { datTP(PHIM_TP[k]); return; }
     const congCu: Record<string, CongCu> = { v: 'chon', 1: 'diem', 2: 'duong', 3: 'vung', 4: 'nha', 5: 'mo-hinh', 6: 'dia-hinh', 7: 'ha-tang', 8: 'hu-hong', 9: 'cong-trinh', 0: 'rai', u: 'do' };
     if (congCu[k]) { datCongCu(congCu[k]); return; }
     const coMoHinh = chon?.kieu === 'tao' && opCua(chon.id)?.loai === 'them';
@@ -2745,6 +2953,7 @@ const khoiDong = async (): Promise<void> => {
     }
     kn.buoc(dt);
     ve.render(canh, may);
+    if (tamTP) datViTriGizmoTP();
     nhanLcStudio?.capNhat();
     if ((soKhung += 1) % 6 === 0) { veThuoc(); veBdn(); }
     // Đợt 9 Q9 (P8): chỉ số hiệu năng mỗi giây.
@@ -2755,6 +2964,7 @@ const khoiDong = async (): Promise<void> => {
     ds: () => ds, apLenh: (x: ThaoTac[]) => apLenh(x), ve, chon: () => chon?.id ?? null, may, quyDao: dk, canh, caoTai: (x: number, z: number) => cao(x, z),
     duongChon: () => (chon?.kieu === 'duong-sinh' ? chon.id : null), kn, datCongCu, datChon, vanDe: () => vanDe, thayDoi: () => TS.soSanhGoi(gocHt.ds, ds), trungDinh, raManHinh, kv: () => kv, duongHien: () => duongHien,
     chonNhieu, dangChon: idDangChon,
+    tp: () => ({ cheDo: tpBat() ? cheDoTP : null, dinh: dinhTP(), canh: tpCanh }), datTP,
   };
 };
 
