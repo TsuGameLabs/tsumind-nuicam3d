@@ -23,10 +23,11 @@ import { dungDuong, dungNha, type Duong, type Nha } from '../the-gioi/duong-nha'
 import { banSaoMau, datNgoai, khoiTao, lay, tiLeNgoai } from '../tai-nguyen/quan-ly';
 import { taoThuVien } from './thu-vien';
 import { dungRibbon } from './ribbon';
-import type { HanhDongRibbon } from './ribbon-ds';
+import type { HanhDongRibbon, LenhSua } from './ribbon-ds';
 import { taoHangCho, taoTuLuu } from './luu-tu-dong';
 import { ngoaiPhamVi, soSanhPhienBan } from '../loi/phien-ban';
 import * as CN from '../loi/chon-nhieu';
+import * as BD from '../loi/bien-doi-hinh';
 import { chuViCoLo, demVung, dienTichChong, dienTichCoLo, diemTuCat, NHAN_PHEP, phepVung, tachVung, type PhepVung } from '../loi/vung-hinh';
 import { dinhDai, dinhDienTich, doDiem, tietDien } from '../loi/do-dac';
 import { gomCum } from '../loi/gom-cum';
@@ -915,7 +916,7 @@ const khoiDong = async (): Promise<void> => {
   const lamRibbon = (h: HanhDongRibbon) => {
     if ('bang' in h) moBangPhai(h.bang);
     else if ('phim' in h) dispatchEvent(new KeyboardEvent('keydown', { key: phimRieng[h.phim] ?? h.phim, ctrlKey: !!h.ctrl, shiftKey: !!h.shift }));
-    else if ('lenh' in h) { if (h.lenh === 'an-giao-dien') document.body.classList.add('an-giao-dien'); else if (h.lenh === 'thu-gon-trai') thuGon(!trai.classList.contains('thu-gon')); }
+    else if ('lenh' in h) { if (h.lenh === 'an-giao-dien') document.body.classList.add('an-giao-dien'); else if (h.lenh === 'thu-gon-trai') thuGon(!trai.classList.contains('thu-gon')); else suaRibbon(h.lenh); }
   };
   const ribbon = dungRibbon(hoi('#cong-cu'), lamRibbon, (g) => phimRieng[g] ?? g, kho);
   // Đợt 9 Q16 (W4.4): nút Cây / Phương tiện = công cụ Mô hình lọc sẵn nhóm.
@@ -1640,6 +1641,42 @@ const khoiDong = async (): Promise<void> => {
     datChon({ kieu: 'tao', id: co[0] }, false, true);
     veChon(); veBangTrai();
   };
+  /** E2a: áp lật / co giãn lên phần chọn = MỘT bước hoàn tác; báo số đã đổi + lý do bỏ qua. */
+  const apBienDoi = (r: BD.KetQuaBienDoi, viec: string) => {
+    if (!r.doi.length) { bao(r.bo.length ? `Không ${viec} được: ${r.bo[0].lyDo}.` : 'Chọn đối tượng trước.'); return; }
+    if (!apLenh(r.ds)) return;
+    bao(`Đã ${viec} ${r.doi.length} đối tượng${r.bo.length ? `; bỏ qua ${r.bo.length} (${r.bo[0].lyDo})` : ''}.`);
+  };
+  const latChon = (kieu: BD.KieuLat) => apBienDoi(BD.latNhieu(ds, idDangChon(), kieu), kieu === 'dong-tay' ? 'lật đông-tây' : 'lật bắc-nam');
+  /** Khối "Lật / co giãn" dùng chung bảng một đối tượng + bảng nhiều đối tượng. */
+  const khoiLatCoGian = (): HTMLElement => {
+    const o = { sx: 100, sz: 100, neo: 'tam' as BD.Neo };
+    return tao('details', { lop: 'bien-doi' }, tao('summary', { textContent: 'Lật / co giãn' }),
+      tao('div', { lop: 'hang' }, nut('Lật đông-tây', () => latChon('dong-tay')), nut('Lật bắc-nam', () => latChon('bac-nam'))),
+      tao('div', { lop: 'luoi-2' },
+        oSo('Tỉ lệ đông-tây (%)', o.sx, (v) => { o.sx = v; }, { min: 1, max: 1000, buoc: 5 }),
+        oSo('Tỉ lệ bắc-nam (%)', o.sz, (v) => { o.sz = v; }, { min: 1, max: 1000, buoc: 5 }),
+        oChon('Điểm neo', o.neo, BD.NHAN_NEO, (v) => { o.neo = v as BD.Neo; })),
+      nut('Co giãn', () => apBienDoi(BD.coGianNhieu(ds, idDangChon(), o.sx / 100, o.sz / 100, o.neo), 'co giãn')),
+      tao('p', { lop: 'tam', textContent: 'Quanh khung bao chung của phần chọn. Co đều thì mô hình đổi cỡ theo; bề rộng đường, bán kính cọ giữ nguyên.' }));
+  };
+  const moKhoi = (lop: string, ten: string) => {
+    const k = document.querySelector<HTMLDetailsElement>(`#bang-trai details.${lop}`);
+    if (!k) { bao(`Chọn đối tượng trước để ${ten}.`); return; }
+    k.open = true; k.scrollIntoView({ block: 'nearest' });
+  };
+  /** E2a: lệnh thẻ Sửa của ribbon. */
+  const suaRibbon = (l: LenhSua) => {
+    const ids = idDangChon();
+    if (!ids.length) { bao('Chọn đối tượng trước (bấm; Shift + bấm / Shift + kéo khung để chọn nhiều).'); return; }
+    if (l === 'sua-lat-dong-tay') latChon('dong-tay');
+    else if (l === 'sua-lat-bac-nam') latChon('bac-nam');
+    else if (l === 'sua-co-gian') moKhoi('bien-doi', 'co giãn');
+    else if (l === 'sua-mang') { if (ids.length > 1) bao('Mảng áp cho MỘT đối tượng - bấm chọn một.'); else moKhoi('mang', 'tạo mảng'); }
+    else if (l === 'sua-phan-bo-x' || l === 'sua-phan-bo-z') { if (ids.length < 3) bao('Phân bố đều cần từ 3 đối tượng.'); else apLenh(CN.phanBoDeu(ds, ids, l === 'sua-phan-bo-x' ? 'x' : 'z')); }
+    else if (ids.length < 2) bao('Căn cần từ 2 đối tượng (Shift + bấm để chọn thêm).');
+    else apLenh(CN.canChinh(ds, ids, ({ 'sua-can-tay': 'trai', 'sua-can-dong': 'phai', 'sua-can-bac': 'bac', 'sua-can-nam': 'nam' } as const)[l]));
+  };
   /** Bảng khi chọn NHIỀU đối tượng: xóa, nhân bản, dời, xoay quanh tâm, căn / phân bố, nhóm. */
   const bangNhieu = (): Array<Node | string | null | false> => {
     const ids = idDangChon();
@@ -1673,6 +1710,7 @@ const khoiDong = async (): Promise<void> => {
       tao('div', { lop: 'hang' },
         nut('Dời', () => apMoi((t) => CN.dichOp(t, o.dx, o.dz))),
         tam ? nut('Xoay', () => apMoi((t) => CN.xoayOp(t, tam[0], tam[1], (o.goc * Math.PI) / 180))) : ''),
+      khoiLatCoGian(),
       tao('h3', { textContent: 'Căn / phân bố đều (theo tâm)' }),
       tao('div', { lop: 'hang' }, ...([['trai', 'Căn tây'], ['phai', 'Căn đông'], ['bac', 'Căn bắc'], ['nam', 'Căn nam'], ['giua-x', 'Giữa (đông-tây)'], ['giua-z', 'Giữa (bắc-nam)']] as const).map(([k, n]) => nut(n, () => apLenh(CN.canChinh(ds, ids, k)), 'nho')),
         nut('Phân bố đều đông-tây', () => apLenh(CN.phanBoDeu(ds, ids, 'x')), 'nho'), nut('Phân bố đều bắc-nam', () => apLenh(CN.phanBoDeu(ds, ids, 'z')), 'nho')),
@@ -1719,7 +1757,8 @@ const khoiDong = async (): Promise<void> => {
         truot('Dời đông (m)', 'dx', -50, 50, 0.5, 0), truot('Dời nam (m)', 'dz', -50, 50, 0.5, 0), truot('Xoay thêm (độ)', 'goc', -180, 180, 5, 0),
         t.loai === 'them' ? truot('Nâng cao độ (m)', 'y', -20, 20, 0.1, 0) : '', t.loai === 'them' ? truot('Tỉ lệ (lần)', 'co', 0.1, 5, 0.05, 1) : '') : '',
       tao('p', { lop: 'tam', textContent: 'Kéo thanh trượt: bản gốc hiện MỜ để so; thả = một bước hoàn tác; nhấp đúp = về 0.' }),
-      v ? tao('details', {}, tao('summary', { textContent: 'Mảng / nhân bản' }),
+      v && !BD.lyDoKhongBienDoi(t) ? khoiLatCoGian() : '',
+      v ? tao('details', { lop: 'mang' }, tao('summary', { textContent: 'Mảng / nhân bản' }),
         tao('div', { lop: 'luoi-2' }, oSo('Số bản (kể cả gốc)', m.n, (x) => { m.n = Math.max(2, Math.min(100, Math.round(x))); }, { min: 2, max: 100, buoc: 1 }), oSo('Cách đông (m)', m.dx, (x) => { m.dx = x; }, { buoc: 1 }), oSo('Cách nam (m)', m.dz, (x) => { m.dz = x; }, { buoc: 1 })),
         nut('Mảng thẳng', () => apLenh(CN.mangThang(ds, t.id, m.n, m.dx, m.dz))),
         tao('div', { lop: 'luoi-2' }, oSo('Số bản vòng', m.nv, (x) => { m.nv = Math.max(2, Math.min(100, Math.round(x))); }, { min: 2, max: 100, buoc: 1 }), oSo('Bán kính vòng (m)', m.r, (x) => { m.r = Math.max(1, x); }, { min: 1, buoc: 1 })),

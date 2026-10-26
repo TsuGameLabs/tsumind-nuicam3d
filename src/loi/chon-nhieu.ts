@@ -26,27 +26,34 @@ export const viTriOp = (t: ThaoTac): D | null => {
   return [v.reduce((a, p) => a + p[0], 0) / v.length, v.reduce((a, p) => a + p[1], 0) / v.length];
 };
 const r2 = (v: number) => Math.round(v * 100) / 100;
-const bienDoi = (t: ThaoTac, f: (p: D) => D, them = 0): ThaoTac => {
+/**
+ * Áp phép biến đổi điểm `f` lên MỌI tọa độ của thao tác (x/z, x0/z0, diem, vong, tuyen, lo). `goc` đổi góc xoay / hướng (mô hình,
+ * biển, công trình tham số); `daoVong` đảo thứ tự đỉnh của vòng kín (vong, lo) - dùng khi LẬT để giữ chiều vòng. THUẦN.
+ */
+export const bienDoiOp = (t: ThaoTac, f: (p: D) => D, goc?: (a: number) => number, daoVong = false): ThaoTac => {
   const o = { ...t } as Record<string, unknown> & ThaoTac;
   if (typeof (o as { x?: number }).x === 'number' && typeof (o as { z?: number }).z === 'number') { const [x, z] = f([(o as { x: number }).x, (o as { z: number }).z]); Object.assign(o, { x: r2(x), z: r2(z) }); }
   if (o.loai === 'luoi-cao') { const [x, z] = f([o.x0, o.z0]); Object.assign(o, { x0: r2(x), z0: r2(z) }); }
   if (o.loai === 'chen-dinh') o.diem = f(o.diem).map(r2) as D;
   for (const k of ['diem', 'vong', 'tuyen'] as const) {
     const v = (o as Record<string, unknown>)[k];
-    if (Array.isArray(v) && v.length && Array.isArray(v[0])) (o as Record<string, unknown>)[k] = (v as D[]).map((p) => f(p).map(r2) as D);
+    if (Array.isArray(v) && v.length && Array.isArray(v[0])) {
+      const m = (v as D[]).map((p) => f(p).map(r2) as D);
+      (o as Record<string, unknown>)[k] = daoVong && k === 'vong' ? m.reverse() : m;
+    }
   }
   // E0: lỗ của vùng (mảng vòng) dời / xoay cùng viền.
-  if (o.loai === 'vung' && o.lo) o.lo = o.lo.map((v) => v.map((p) => f(p).map(r2) as D));
-  if (them) {
-    if (o.loai === 'them') o.xoay = Math.round((o.xoay + them) * 1000) / 1000;
-    if (o.loai === 'bien-bao' || o.loai === 'cong-trinh-ts') o.huong = Math.round(Math.atan2(Math.sin(o.huong + them), Math.cos(o.huong + them)) * 1000) / 1000;
+  if (o.loai === 'vung' && o.lo) o.lo = o.lo.map((v) => { const m = v.map((p) => f(p).map(r2) as D); return daoVong ? m.reverse() : m; });
+  if (goc) {
+    if (o.loai === 'them') o.xoay = Math.round(goc(o.xoay) * 1000) / 1000;
+    if (o.loai === 'bien-bao' || o.loai === 'cong-trinh-ts') { const a = goc(o.huong); o.huong = Math.round(Math.atan2(Math.sin(a), Math.cos(a)) * 1000) / 1000; }
   }
   return o;
 };
-export const dichOp = (t: ThaoTac, dx: number, dz: number): ThaoTac => bienDoi(t, ([x, z]) => [x + dx, z + dz]);
+export const dichOp = (t: ThaoTac, dx: number, dz: number): ThaoTac => bienDoiOp(t, ([x, z]) => [x + dx, z + dz]);
 export const xoayOp = (t: ThaoTac, cx: number, cz: number, a: number): ThaoTac => {
   const [c, s] = [Math.cos(a), Math.sin(a)];
-  return bienDoi(t, ([x, z]) => [cx + (x - cx) * c + (z - cz) * s, cz - (x - cx) * s + (z - cz) * c], a);
+  return bienDoiOp(t, ([x, z]) => [cx + (x - cx) * c + (z - cz) * s, cz - (x - cx) * s + (z - cz) * c], a ? (g) => g + a : undefined);
 };
 
 const soLonNhat = (ds: readonly ThaoTac[], tien: string) => ds.reduce((n, t) => { const m = new RegExp(`^${tien}-(\\d+)$`).exec(t.id); return m ? Math.max(n, Number(m[1])) : n; }, 0);

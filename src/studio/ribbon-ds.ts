@@ -1,8 +1,8 @@
 /**
  * RIBBON CỦA WORLD EDITOR (kế hoạch E1, 26/10/2026) - danh sách THUẦN (không DOM): thẻ -> nhóm -> nút. Mỗi nút gọi đúng một việc
  * ĐÃ CÓ của studio: công cụ vẽ (`cc`), thư viện lọc nhóm (`nhom`), bảng phụ (`bang`), phím tắt sẵn có (`phim` - phát lại qua bộ xử
- * lý phím nên hành vi y như bấm phím), nút có sẵn (`nut` - bộ chọn CSS) hoặc lệnh riêng của ribbon (`lenh`). Việc chưa có (lật,
- * mảng, căn / phân bố...) thêm ở E2 - không đặt nút chết. Test: `src/loi/__tests__/ribbon-ds.test.ts`.
+ * lý phím nên hành vi y như bấm phím), nút có sẵn (`nut` - bộ chọn CSS) hoặc lệnh riêng của ribbon (`lenh`). E2a thêm lật / co giãn /
+ * mảng / căn / phân bố vào thẻ Sửa (lệnh `sua-*` áp lên phần chọn). Không đặt nút chết. Test: `src/loi/__tests__/ribbon-ds.test.ts`.
  */
 export type MaThe = 'trang-chu' | 've' | 'sua' | 'dia-hinh' | 'doi-tuong' | 'do-dac' | 'xem' | 'xuat-ban' | 'cai-dat';
 export type HanhDongRibbon =
@@ -11,7 +11,10 @@ export type HanhDongRibbon =
   | { bang: string }
   | { phim: string; ctrl?: boolean; shift?: boolean }
   | { nut: string }
-  | { lenh: 'an-giao-dien' | 'thu-gon-trai' };
+  | { lenh: 'an-giao-dien' | 'thu-gon-trai' | LenhSua };
+/** E2a: lệnh thẻ Sửa áp lên phần chọn (một hoặc nhiều đối tượng). */
+export type LenhSua = 'sua-lat-dong-tay' | 'sua-lat-bac-nam' | 'sua-co-gian' | 'sua-mang'
+  | 'sua-can-tay' | 'sua-can-dong' | 'sua-can-bac' | 'sua-can-nam' | 'sua-phan-bo-x' | 'sua-phan-bo-z';
 
 export interface NutRibbon {
   ma: string;
@@ -57,9 +60,19 @@ export const NUT_RIBBON: readonly NutRibbon[] = [
   n('sua', 'Biến đổi', 'tay-keo', 'Kéo', 'Tay cầm kéo (mô hình / khuôn viên đang chọn)', { phim: 'w' }, 'W'),
   n('sua', 'Biến đổi', 'tay-xoay', 'Xoay', 'Tay cầm xoay (mô hình / khuôn viên đang chọn)', { phim: 'e' }, 'E'),
   n('sua', 'Biến đổi', 'tay-co-gian', 'Co giãn', 'Tay cầm co giãn (mô hình / khuôn viên đang chọn)', { phim: 'r' }, 'R'),
+  n('sua', 'Lật / co giãn', 'lat-dong-tay', 'Lật đông-tây', 'Lật phần chọn đổi đông <-> tây quanh tâm khung bao', { lenh: 'sua-lat-dong-tay' }),
+  n('sua', 'Lật / co giãn', 'lat-bac-nam', 'Lật bắc-nam', 'Lật phần chọn đổi bắc <-> nam quanh tâm khung bao', { lenh: 'sua-lat-bac-nam' }),
+  n('sua', 'Lật / co giãn', 'co-gian-hinh', 'Co giãn hình', 'Co giãn tọa độ phần chọn theo tỉ lệ, quanh tâm hoặc một góc (mở khối ở bảng trái)', { lenh: 'sua-co-gian' }),
+  n('sua', 'Mảng', 'mang', 'Mảng', 'Mảng thẳng / vòng của đối tượng đang chọn (mở khối ở bảng trái)', { lenh: 'sua-mang' }),
+  n('sua', 'Căn / phân bố', 'can-tay', 'Căn tây', 'Căn tâm các đối tượng chọn theo mép tây', { lenh: 'sua-can-tay' }),
+  n('sua', 'Căn / phân bố', 'can-dong', 'Căn đông', 'Căn tâm các đối tượng chọn theo mép đông', { lenh: 'sua-can-dong' }),
+  n('sua', 'Căn / phân bố', 'can-bac', 'Căn bắc', 'Căn tâm các đối tượng chọn theo mép bắc', { lenh: 'sua-can-bac' }),
+  n('sua', 'Căn / phân bố', 'can-nam', 'Căn nam', 'Căn tâm các đối tượng chọn theo mép nam', { lenh: 'sua-can-nam' }),
+  n('sua', 'Căn / phân bố', 'phan-bo-x', 'Phân bố đông-tây', 'Phân bố đều (từ 3 đối tượng) theo đông-tây', { lenh: 'sua-phan-bo-x' }),
+  n('sua', 'Căn / phân bố', 'phan-bo-z', 'Phân bố bắc-nam', 'Phân bố đều (từ 3 đối tượng) theo bắc-nam', { lenh: 'sua-phan-bo-z' }),
   n('sua', 'Hình học', 'vuong-goc', 'Vuông góc', 'Làm vuông góc các góc của nhà / vùng đang chọn', { phim: 'q' }, 'Q'),
   n('sua', 'Hình học', 'bat-luoi', 'Bắt lưới', 'Bật / tắt bắt lưới (1 m, 15 độ, 0,1 lần)', { phim: 'x' }, 'X'),
-  n('sua', 'Xoá', 'xoa', 'Xoá', 'Xoá đối tượng / đoạn / đỉnh đang chọn', { phim: 'Delete' }, 'Delete'),
+  n('sua', 'Xóa', 'xoa', 'Xóa', 'Xóa đối tượng / đoạn / đỉnh đang chọn', { phim: 'Delete' }, 'Delete'),
   // Địa hình
   n('dia-hinh', 'Địa hình', 'dia-hinh', 'Bút địa hình', 'Nâng / hạ / san địa hình', { cc: 'dia-hinh' }, '6', true),
   n('dia-hinh', 'Thực vật', 'rai', 'Rải', 'Rải cây / đá theo nét cọ hoặc vùng', { cc: 'rai' }, '0', true),
@@ -95,7 +108,7 @@ export const NUT_RIBBON: readonly NutRibbon[] = [
   n('cai-dat', 'Khác', 'khac', 'Khác', 'Đề xuất agent, câu hỏi', { bang: 'khac' }),
 ];
 
-/** Chuỗi khoá so trùng phím tắt: `ctrl+shift+z`, `v`... */
+/** Chuỗi khóa so trùng phím tắt: `ctrl+shift+z`, `v`... */
 export const khoaPhim = (h: HanhDongRibbon): string | null =>
   'phim' in h ? `${h.ctrl ? 'ctrl+' : ''}${h.shift ? 'shift+' : ''}${h.phim.toLowerCase()}` : null;
 
