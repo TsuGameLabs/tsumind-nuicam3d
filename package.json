@@ -1,6 +1,6 @@
 {
   "name": "ban-do-3d-nui-cam",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "private": true,
   "type": "module",
   "description": "Ban do 3D kieu game xa Nui Cam - 3d.xanuicam.vn (Giai doan 0: thu nghiem ky thuat)",
@@ -16,7 +16,7 @@
     "vanh": "node tools/geo/dung-vanh-dai.mjs",
     "duong": "node tools/geo/dung-duong-nha.mjs",
     "cap-treo": "node tools/geo/dung-cap-treo.mjs",
-    "mo-hinh": "B=${BLENDER:-$HOME/tools/blender/blender.sh}; for m in thot-not nha-pho cay nha xe cong-trinh; do $B -b --python tools/blender/$m.py -- tai-nguyen-goc/models || exit 1; done; for g in nu nam; do $B -b --python tools/blender/nhan-vat.py -- tai-nguyen-goc/models $g || exit 1; done; npm run tai-nguyen",
+    "mo-hinh": "B=${BLENDER:-$HOME/tools/blender/blender.sh}; for m in thot-not nha-pho nha xe cong-trinh; do $B -b --python tools/blender/$m.py -- tai-nguyen-goc/models || exit 1; done; for g in nu nam; do $B -b --python tools/blender/nhan-vat.py -- tai-nguyen-goc/models $g || exit 1; done; ${PYTHON:-python3} tools/tai-nguyen/nguon/cay/tao-cay.py tai-nguyen-goc/models || exit 1; npm run tai-nguyen",
     "tai-nguyen": "node tools/tai-nguyen/dung.mjs",
     "kiem-tra-phat-hanh": "tsc --noEmit && node tools/kiem-tra/mau-nguy-hiem.mjs && vitest run && vite build && node tools/kiem-tra/ngan-sach.mjs && node tools/kiem-tra/ve-sinh.mjs && node tools/kiem-tra/the-chia-se.mjs && node tools/kiem-tra/dong-bo-agents-md.mjs",
     "kpi": "node tools/kiem-tra/kpi.mjs",
