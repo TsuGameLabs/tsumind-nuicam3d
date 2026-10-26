@@ -11,7 +11,7 @@ const DUONG: ThaoTac = { loai: 'them-duong', id: 'duong-moi-1', cap: 'residentia
 const MO: ThaoTac = { loai: 'them', id: 'them-1', mo: 'xoai', x: 100, z: 100, y: 7, xoay: 0, co: 1 };
 const NHOM = [NHA, DUONG, MO];
 
-describe('E2c - dán chuẩn hoá', () => {
+describe('E2c - dán chuẩn hóa', () => {
   it('trenOp: trong / sát vòng kín, trong nửa bề rộng tuyến, gần vật điểm', () => {
     expect(DB.trenOp(NHA, [5, 4])).toBe(true);
     expect(DB.trenOp(NHA, [12, 4])).toBe(true); // sát mép 2 m

@@ -7,7 +7,7 @@ export type KieuCongTrinh = 'tru-so' | 'cong-an' | 'y-te' | 'truong-hoc' | 'cho'
 export interface NguoiLienHe { hoTen: string; chucVu: string | null; sdt: string | null }
 
 /** Một cơ quan, đơn vị đặt tại điểm này. Liên lạc CHỈ có khi cán bộ đã bật riêng cho đơn vị đó - máy chủ lọc, trang không tự giấu. */
-export interface DonViTaiDiem { ten: string; gioLamViec: string | null; moTa: string | null; sdt: string | null; nhanSu: NguoiLienHe[] }
+export interface DonViTaiDiem { /** E2d: mã đơn vị ở D1 (để khớp liên kết tòa nhà). */ ma?: string; ten: string; gioLamViec: string | null; moTa: string | null; sdt: string | null; nhanSu: NguoiLienHe[] }
 
 export interface Poi {
   ma: string;
@@ -30,6 +30,8 @@ export interface Poi {
   donVi?: DonViTaiDiem[];
   /** Đợt 9 Q8 (Y8): biển cổng - "tên trên cổng" + khóa logo của đơn vị đứng đầu tại điểm (studio `#don-vi`). */
   cong?: { ten: string | null; logo: string | null };
+  /** E2d: tòa nhà điểm này gắn vào (studio) - khung chân tòa + cao để trò chơi tô sáng; mọi đơn vị cùng tòa gộp vào điểm này. */
+  toa?: { id: string; vong: Array<[number, number]>; cao: number };
 }
 
 export const NHAN_LOAI: Record<LoaiPoi, string> = {

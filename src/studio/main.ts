@@ -29,6 +29,8 @@ import { ngoaiPhamVi, soSanhPhienBan } from '../loi/phien-ban';
 import * as CN from '../loi/chon-nhieu';
 import * as BD from '../loi/bien-doi-hinh';
 import * as DB from '../loi/dan-bong';
+import * as GT from '../loi/gan-toa';
+import { KICH_CONG_TRINH } from '../loi/cong-trinh';
 import { chuViCoLo, demVung, dienTichChong, dienTichCoLo, diemTuCat, NHAN_PHEP, phepVung, tachVung, type PhepVung } from '../loi/vung-hinh';
 import { dinhDai, dinhDienTich, doDiem, tietDien } from '../loi/do-dac';
 import { gomCum } from '../loi/gom-cum';
@@ -698,6 +700,12 @@ const khoiDong = async (): Promise<void> => {
     }
     if (chon?.kieu === 'duong-sinh') { const id = chon.id; const x = duongHien.find((q) => q.id === id); if (x) ve1(x.d.diem, false); }
     if (chon?.kieu === 'nha-sinh') { const id = chon.id; const x = nhaHien.find((q) => q.id === id); if (x) ve1(x.n.vong, true); }
+    // E2d: ghim đang chọn đã gắn tòa -> viền hổ phách quanh khung tòa + nét nối ghim -> tâm tòa.
+    if (chon?.kieu === 'dia-danh' || chon?.kieu === 'don-vi') {
+      const g = GT.ganCua(ds, chon.kieu === 'don-vi' ? 'dv' : 'dd', chon.id);
+      const pg = ghimViTri.get(`${chon.kieu === 'don-vi' ? 'dv' : 'dd'}:${chon.id}`);
+      if (g) { nhomChon.add(net(GT.noVong(g.vong, 0.8), '#f59e0b', true, 3)); if (pg) nhomChon.add(net([[pg.x, pg.z], GT.tamVong(g.vong)], '#f59e0b', false, 1.5)); }
+    }
     const h = hinhChon();
     if (h) {
       const khep = khepChon();
@@ -778,6 +786,9 @@ const khoiDong = async (): Promise<void> => {
         const doc = doDocTuyen(t.diem, cao);
         if (doc.lonNhat > docToiDa()) vanDe.push({ muc: 'canh-bao', ma: 'doc-qua', id: t.id, x: t.diem[0][0], z: t.diem[0][1], tb: `"${t.ten ?? 'Đường chưa có tên'}": dốc ${doc.lonNhat.toFixed(1)}% (> ${docToiDa()}%) - xe khó lên, cân nhắc đường vòng hoặc san nền.` });
       }
+      // E2d: đơn vị chưa gắn tòa, liên kết trỏ tòa đã xóa / đã dời, liên kết thừa.
+      const viTriGhim = (g: { kinhDo: number; viDo: number }) => { const [x, z] = sangCanh(g.kinhDo, g.viDo, gocUtm); return { x, z }; };
+      noiVao(vanDe, GT.kiemGan(ds, { donVi: donVi.map((g) => ({ ma: g.ma, ten: g.ten, ...viTriGhim(g) })), diaDanh: diaDanh.map((g) => ({ ma: g.ma, ten: g.ten, ...viTriGhim(g) })) }, (toa) => (toa.startsWith('ct:') && !kv ? undefined : khungTheo(toa))));
       const soLoi = vanDe.filter((v) => v.muc === 'loi').length;
       const dem = hoi('#dem-van-de');
       dem.textContent = vanDe.length ? String(vanDe.length) : '';
@@ -868,6 +879,7 @@ const khoiDong = async (): Promise<void> => {
   };
   const bayToiVanDe = (v: VanDe) => {
     kn.bayToi(v.x, v.z, 180);
+    if (/^d[dv]:/.test(v.id)) { datChon({ kieu: v.id.startsWith('dv:') ? 'don-vi' : 'dia-danh', id: v.id.slice(3) }); return; }
     if (opCua(v.id)) datChon({ kieu: 'tao', id: v.id });
     else if (duongHien.some((x) => x.id === v.id)) datChon({ kieu: 'duong-sinh', id: v.id });
     else if (nhaHien.some((x) => x.id === v.id)) datChon({ kieu: 'nha-sinh', id: v.id });
@@ -1040,6 +1052,7 @@ const khoiDong = async (): Promise<void> => {
   const datCongCu = (m: CongCu) => {
     if (datDan) thoatDatDan();
     if (layDiem) thoiLayDiem();
+    if (ganCho) thoiGan();
     if (dangVe.length && m !== cc) { dangVe = []; veDangVe(); }
     cc = m;
     for (const b of document.querySelectorAll<HTMLButtonElement>('#cong-cu button[data-cc]')) b.setAttribute('aria-pressed', String(b.dataset.cc === m));
@@ -1205,6 +1218,7 @@ const khoiDong = async (): Promise<void> => {
     const p = diemDat(e.clientX, e.clientY);
     if (datDan) { const q = diemTro(e.clientX, e.clientY); if (q) datBanDan(bam([q.x, q.z], e)); return; }
     if (layDiem) { if (p) xongLayDiem(bam([p.x, p.z], e, layDiem.diem[0])); return; }
+    if (ganCho) { xongGan(nhat(e.clientX, e.clientY, p)); return; }
     if (diChuyen) {
       if (p) apLenh(TS.thayHinh(ds, diChuyen.id, dichHinh(diChuyen.hinh, p.x - diChuyen.tu[0], p.z - diChuyen.tu[1])));
       diChuyen = null; huy(nhomVe); capNhatGoiY();
@@ -1526,7 +1540,9 @@ const khoiDong = async (): Promise<void> => {
     hoi('#mat-dat').setAttribute('aria-pressed', String(m === 'mat-dat'));
     if (m === 'mat-dat') goiY('Nhìn mặt đất: kéo để nhìn quanh, W/A/S/D hoặc mũi tên để đi, Esc / G để thoát.'); else capNhatGoiY();
   };
-  const nutChung = () => tao('div', { lop: 'hang' },
+  // E2d: bảng của một TÒA NHÀ thêm khối "Đơn vị / địa danh trong tòa" ngay trên hàng nút chung.
+  const nutChung = () => tao('div', {}, khoiDonViToa() ?? '', nutChungHang());
+  const nutChungHang = () => tao('div', { lop: 'hang' },
     nut('Bay tới', () => { if (chon) { const p = viTriCua(chon); if (p) kn.bayToi(p[0], p[1], 160); } }, '', 'F'),
     nut('Nhìn mặt đất', () => { const p = chon ? viTriCua(chon) : null; if (p) { kn.bayToi(p[0], p[1]); setTimeout(() => { kn.datCheDo('mat-dat'); capNhatCheDo(); }, 650); } }),
     nut('Chơi thử tại đây', () => { const p = (chon ? viTriCua(chon) : null) ?? [dk.target.x, dk.target.z]; window.open(`/tham-quan.html?nhap=1&x=${Math.round(p[0])}&z=${Math.round(p[1])}`, '_blank', 'noopener'); }),
@@ -1799,6 +1815,124 @@ const khoiDong = async (): Promise<void> => {
     goiY(viec === 'lat' ? 'Lật theo đường: bấm HAI điểm trên bản đồ làm trục (bắt điểm như vẽ; Shift: góc 15°); Esc thôi.' : `Xoay quanh điểm: bấm MỘT điểm làm tâm - xoay ${gocXoayDiem}° (dương = theo kim đồng hồ; đổi ở khối Lật / co giãn); Esc thôi.`);
   };
   const thoiLayDiem = () => { layDiem = null; huy(nhomVe); goiY(null); capNhatGoiY(); };
+
+  // ================================================================ E2d: gắn địa danh / đơn vị vào TÒA NHÀ
+  /** Bao lồi chân + đỉnh cao nhất của một vật thể three.js (mô hình đặt thêm) - lấy mẫu tối đa ~4000 đỉnh mỗi lưới. */
+  const khungVatThe = (o: THREE.Object3D): { vong: Diem[]; dinhY: number } | null => {
+    o.updateMatrixWorld(true);
+    const pts: Diem[] = []; let dinhY = -Infinity; const v = new THREE.Vector3();
+    o.traverse((m) => {
+      const pos = (m as THREE.Mesh).isMesh ? ((m as THREE.Mesh).geometry as THREE.BufferGeometry).getAttribute('position') : undefined;
+      if (!pos) return;
+      const buoc = Math.max(1, Math.floor(pos.count / 4000));
+      for (let i = 0; i < pos.count; i += buoc) { v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); pts.push([v.x, v.z]); if (v.y > dinhY) dinhY = v.y; }
+    });
+    const vong = GT.baoLoi(pts);
+    return vong.length ? { vong, dinhY } : null;
+  };
+  /** Khung HIỆN TẠI của tòa `toa` (mã thao tác / mã nhà OSM / `ct:<mã khuôn viên>`); không còn -> null. Mô hình chưa tách khỏi
+   *  instancing -> khung rỗng (chỉ so điểm neo). */
+  const khungTheo = (toa: string): GT.KhungToa | null => {
+    if (toa.startsWith('ct:')) {
+      const c = kv?.vtCua(toa.slice(3)); if (!c) return null;
+      const k = KICH_CONG_TRINH[c.mau];
+      return { toa, x: c.x, z: c.z, vong: GT.khungChuNhat(c.x, c.z, k.rong, k.sau, c.huong), cao: 10 };
+    }
+    const t = opCua(toa);
+    if (t?.loai === 'them-nha') { const [x, z] = GT.tamVong(t.vong); return { toa, x, z, vong: t.vong, cao: t.cao }; }
+    if (t?.loai === 'cong-trinh-ts') { const v = vienCtts.get(toa); return v ? { toa, x: t.x, z: t.z, vong: v, cao: t.ts.tang.reduce((a, q) => a + q.cao, 0) + t.ts.mai.cao } : null; }
+    if (t?.loai === 'them') {
+      const o = vatThe.get(toa); const k = o ? khungVatThe(o) : null;
+      return { toa, x: t.x, z: t.z, vong: k?.vong ?? [], cao: k ? k.dinhY - cao(t.x, t.z) : 0 };
+    }
+    if (t) return null;
+    const n = nhaHien.find((q) => q.id === toa && !q.moi);
+    if (!n) return null;
+    const [x, z] = GT.tamVong(n.n.vong);
+    return { toa, x, z, vong: n.n.vong, cao: n.n.cao };
+  };
+  /** Tòa của một lựa chọn trên bản đồ (mô hình / nhà mới / nhà OSM / công trình tham số / khuôn viên); khác -> null. */
+  const toaCuaChon = (c: Chon): string | null => {
+    if (!c) return null;
+    if (c.kieu === 'nha-sinh') return c.id;
+    if (c.kieu === 'cong-trinh') return `ct:${c.id}`;
+    const t = c.kieu === 'tao' ? opCua(c.id) : undefined;
+    return t && (t.loai === 'them' || t.loai === 'them-nha' || t.loai === 'cong-trinh-ts') ? t.id : null;
+  };
+  const tenGhim = (kieu: GT.KieuGan, ma: string): string => (kieu === 'dv' ? donVi.find((x) => x.ma === ma)?.ten : diaDanh.find((x) => x.ma === ma)?.ten) ?? ma;
+  const tenToa = (toa: string): string => {
+    if (toa.startsWith('ct:')) { const m = toa.slice(3); return `Khuôn viên "${donVi.find((x) => x.ma === m)?.ten ?? diaDanh.find((x) => x.ma === m)?.ten ?? m}"`; }
+    const t = opCua(toa);
+    return t ? tenOp(t) : 'Nhà (dữ liệu OSM)';
+  };
+  /** Đang chờ bấm chọn tòa cho ghim nào. */
+  let ganCho: { kieu: GT.KieuGan; ma: string } | null = null;
+  const batDauGan = (kieu: GT.KieuGan, ma: string) => {
+    if (datDan) thoatDatDan();
+    if (layDiem) thoiLayDiem();
+    ganCho = { kieu, ma };
+    goiY(`Gắn "${tenGhim(kieu, ma)}": bấm vào TÒA NHÀ trên bản đồ (mô hình, nhà, công trình, khuôn viên); Esc thôi.`);
+  };
+  const thoiGan = () => { ganCho = null; goiY(null); capNhatGoiY(); };
+  const xongGan = (c: Chon) => {
+    const g = ganCho!;
+    const toa = toaCuaChon(c);
+    if (!toa) { bao('Chỗ này không phải tòa nhà - bấm vào mô hình, khối nhà, công trình tham số hoặc khuôn viên.'); return; }
+    const k = khungTheo(toa);
+    if (!k) { bao('Không đọc được khung tòa nhà này.'); return; }
+    if (k.vong.length < 3) {
+      // Mô hình còn trong instancing: tách ra rồi gắn lại (khung lấy từ lưới thật).
+      void veThem().then(() => { const k2 = khungTheo(toa); if (k2 && k2.vong.length >= 3) { ganCho = g; xongGan(c); } else bao('Mô hình chưa nạp xong - thử lại sau giây lát.'); });
+      return;
+    }
+    thoiGan();
+    apLenh(GT.ganVaoToa(ds, g.kieu, g.ma, k));
+    datChon({ kieu: g.kieu === 'dv' ? 'don-vi' : 'dia-danh', id: g.ma });
+    bao(`Đã gắn "${tenGhim(g.kieu, g.ma)}" vào ${tenToa(toa)} - xuất bản để trò chơi tô sáng tòa.`);
+  };
+  /** Khối "Tòa nhà" trong bảng của một ghim địa danh / đơn vị. */
+  const khoiToaGhim = (kieu: GT.KieuGan, ma: string): Array<Node | string> => {
+    const g = GT.ganCua(ds, kieu, ma);
+    const ra: Array<Node | string> = [tao('h3', { textContent: 'Tòa nhà' })];
+    if (!g) {
+      ra.push(tao('p', { lop: 'tam', textContent: kieu === 'dv' ? 'Chưa gắn tòa nhà: trò chơi chỉ thấy ghim, không tô sáng được tòa. Nhiều đơn vị gắn chung một tòa được.' : 'Chưa gắn tòa nhà (không bắt buộc với địa danh).' }),
+        tao('div', { lop: 'hang' }, nut('Gắn vào tòa nhà', () => batDauGan(kieu, ma), 'chinh')));
+      return ra;
+    }
+    const k = khungTheo(g.toa); const l = GT.lechKhung(g, k);
+    const [tx, tz] = GT.tamVong(g.vong);
+    const cung = GT.ganVaoCungToa(ds, g.toa).filter((x) => x.id !== g.id);
+    ra.push(tao('p', { textContent: `Gắn vào: ${tenToa(g.toa)}${l === 'mat' ? ' - TÒA ĐÃ XÓA / ĐÃ ẨN' : l === 'doi' ? ' - tòa đã dời / đổi hình' : ''}` }));
+    if (cung.length) ra.push(tao('p', { lop: 'tam', textContent: `Cùng tòa: ${cung.map((x) => tenGhim(x.kieu, x.ma)).join(', ')}` }));
+    ra.push(tao('div', { lop: 'hang' },
+      nut('Bay tới tòa', () => kn.bayToi(tx, tz)),
+      nut('Gắn tòa khác', () => batDauGan(kieu, ma)),
+      l === 'doi' && k && k.vong.length >= 3 ? nut('Cập nhật khung', () => apLenh(GT.ganVaoToa(ds, kieu, ma, k))) : '',
+      quyen.sua ? nut('Đặt ghim vào giữa tòa nhà', () => void doiViTriGhim(`${kieu}:${ma}`, new THREE.Vector3(tx, cao(tx, tz), tz))) : '',
+      nut('Bỏ gắn', () => apLenh(GT.boGan(ds, kieu, ma)), 'nguy')));
+    return ra;
+  };
+  /** Khối "Đơn vị trong tòa" khi đang chọn một tòa nhà. */
+  const khoiDonViToa = (): Node | null => {
+    const toa = toaCuaChon(chon);
+    if (!toa || chonThem.length) return null;
+    const trong = GT.ganVaoCungToa(ds, toa);
+    const ul = tao('ul', { lop: 'ds' });
+    for (const g of trong) ul.append(tao('li', {}, nut(tenGhim(g.kieu, g.ma), () => datChon({ kieu: g.kieu === 'dv' ? 'don-vi' : 'dia-danh', id: g.ma }), 'lien'), nut('Bỏ', () => apLenh(GT.boGan(ds, g.kieu, g.ma)), '', 'Bỏ gắn khỏi tòa này')));
+    const chua = donVi.filter((x) => !GT.ganCua(ds, 'dv', x.ma));
+    const tuyChonDv: Record<string, string> = { '': chua.length ? `(${chua.length} đơn vị chưa gắn)` : '(chọn đơn vị)' };
+    for (const x of chua) tuyChonDv[x.ma] = x.ten;
+    for (const x of donVi) if (!(x.ma in tuyChonDv)) tuyChonDv[x.ma] = `${x.ten} (đang gắn tòa khác)`;
+    return tao('div', {},
+      tao('h3', { textContent: `Đơn vị / địa danh trong tòa (${trong.length})` }),
+      trong.length ? ul : tao('p', { lop: 'tam', textContent: 'Chưa có đơn vị nào gắn vào tòa này.' }),
+      donVi.length ? oChon('Gắn đơn vị vào tòa này', '', tuyChonDv, (v) => {
+        if (!v) return;
+        const k = khungTheo(toa);
+        if (!k || k.vong.length < 3) { bao('Mô hình chưa tách khỏi lớp gộp - bấm lại sau giây lát.'); void veThem(); return; }
+        apLenh(GT.ganVaoToa(ds, 'dv', v, k)); bao(`Đã gắn "${tenGhim('dv', v)}" vào tòa này.`);
+      }) : '');
+  };
   const xongLayDiem = (p: Diem) => {
     const l = layDiem!; l.diem.push(p);
     if (l.viec === 'lat' && l.diem.length < 2) return;
@@ -2226,7 +2360,7 @@ const khoiDong = async (): Promise<void> => {
           tao('p', { lop: 'tam', textContent: 'Kéo ghim trên bản đồ để dời vị trí. Lưu thẳng vào máy chủ (không qua bản nháp).' }),
         );
       } else ra.push(tao('p', { lop: 'tam', textContent: c.kieu === 'don-vi' ? (quyen.sua ? 'Kéo ghim để dời. Sửa thông tin, số điện thoại, nhân sự ở trang quản trị - mục Cơ quan, đơn vị.' : 'Sửa ở trang quản trị.') : 'Cần vai trò Biên tập để sửa.' }));
-      ra.push(nutChung());
+      noiVao(ra, khoiToaGhim(c.kieu === 'don-vi' ? 'dv' : 'dd', g.ma)); ra.push(nutChung());
       ghiBang(ra);
       return;
     }
@@ -2815,6 +2949,7 @@ const khoiDong = async (): Promise<void> => {
     const k = ctrl ? k0 : (goc ?? (phimRieng[k0] ? '' : k0));
     if (datDan && k0 === 'escape') { thoatDatDan(); bao('Thôi dán.'); return; }
     if (layDiem && k0 === 'escape') { thoiLayDiem(); bao('Thôi lấy điểm.'); return; }
+    if (ganCho && k0 === 'escape') { thoiGan(); bao('Thôi gắn tòa nhà.'); return; }
     // R = xoay bóng 90 độ theo kim đồng hồ (cùng chiều Xoay quanh điểm), Shift+R ngược lại.
     if (datDan && !ctrl && k0 === 'r') { datDan.quay += e.shiftKey ? 1 : -1; veBong(); goiYDan(); return; }
     if (ctrl && k0 === 'd') { e.preventDefault(); const ids = idDangChon(); if (ids.length) { const r = CN.nhanBan(ds, ids); apLenh(r.ds); chonNhieu(r.moi); bao(`Đã nhân bản ${ids.length} đối tượng (lệch 5 m).`); } return; }
@@ -3081,6 +3216,7 @@ const khoiDong = async (): Promise<void> => {
     chonNhieu, dangChon: idDangChon,
     tp: () => ({ cheDo: tpBat() ? cheDoTP : null, dinh: dinhTP(), canh: tpCanh }), datTP,
     dan: () => ({ dat: datDan ? { quay: datDan.quay, tai: datDan.tai } : null, goc: gocSao, bong: nhomBong.children.length, layDiem: layDiem?.viec ?? null }),
+    gan: () => ({ cho: ganCho, ghim: Object.fromEntries([...ghimViTri].map(([k, v]) => [k, [v.x, v.z]])), vien: nhomChon.children.length }),
   };
 };
 

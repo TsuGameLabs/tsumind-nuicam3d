@@ -188,7 +188,7 @@ export const hoanDoiTuong = (ds: readonly ThaoTac[], id: string): ThaoTac[] => d
 
 export const NHAN_LOAI: Record<ThaoTac['loai'], string> = {
   an: 'Ẩn đối tượng', 'sua-nha': 'Sửa nhà', 'sua-duong': 'Sửa đường', them: 'Đặt mô hình', 'do-cao': 'Nét địa hình', vung: 'Vùng',
-  'them-duong': 'Đường mới', 'them-nha': 'Nhà mới', 'chen-dinh': 'Điểm nối vào đường', 'cong-trinh': 'Sửa khuôn viên', 'bien-bao': 'Biển báo', 'ha-tang': 'Hạ tầng theo tuyến', 'hu-hong': 'Hư hỏng mặt đường', 'sua-ho': 'Mực nước hồ', 'cong-trinh-ts': 'Công trình tham số', 'net-co': 'Nét cọ địa hình', 'san-nen': 'San nền', 'luoi-cao': 'Lưới cao độ nhập', 'son-dat': 'Sơn mặt đất', rai: 'Rải cây / đá',
+  'them-duong': 'Đường mới', 'them-nha': 'Nhà mới', 'gan-toa': 'Gắn tòa nhà', 'chen-dinh': 'Điểm nối vào đường', 'cong-trinh': 'Sửa khuôn viên', 'bien-bao': 'Biển báo', 'ha-tang': 'Hạ tầng theo tuyến', 'hu-hong': 'Hư hỏng mặt đường', 'sua-ho': 'Mực nước hồ', 'cong-trinh-ts': 'Công trình tham số', 'net-co': 'Nét cọ địa hình', 'san-nen': 'San nền', 'luoi-cao': 'Lưới cao độ nhập', 'son-dat': 'Sơn mặt đất', rai: 'Rải cây / đá',
 };
 /** Danh sách thay đổi (mỗi đối tượng một dòng - thao tác cuối cùng quyết định nhãn). */
 export const tomTatThayDoi = (ds: readonly ThaoTac[]): Array<{ id: string; loai: ThaoTac['loai']; nhan: string; soThaoTac: number }> => {
@@ -202,7 +202,7 @@ export const tomTatThayDoi = (ds: readonly ThaoTac[]): Array<{ id: string; loai:
 };
 
 // ---- Đợt 6 P7: bản nháp DỰA TRÊN bản đang phát hành (như iD tải dữ liệu máy chủ rồi sửa chồng lên).
-// Trước đợt 6, nháp tách rời: ai mở studio ở máy khác (nháp trống) rồi xuất bản là XOÁ SẠCH mọi sửa đổi đã phát hành.
+// Trước đợt 6, nháp tách rời: ai mở studio ở máy khác (nháp trống) rồi xuất bản là XÓA SẠCH mọi sửa đổi đã phát hành.
 
 export const KHOA_GOC = 'ban-do-3d.studio-goc';
 export type ThayDoi = { id: string; kieu: 'moi' | 'doi' | 'bo'; nhan: string };
@@ -353,13 +353,13 @@ export const tachTuyen = (ds: readonly ThaoTac[], id: string, i: number): { ds: 
   if (!t || !Number.isInteger(i) || i <= 0 || i >= t.diem.length - 1) return null;
   return thayBangPhan(ds, t, [t.diem.slice(0, i + 1), t.diem.slice(i)]);
 };
-/** XOÁ ĐOẠN `i` (giữa đỉnh i và i+1) -> tối đa hai tuyến; phần < 2 điểm bị bỏ. THUẦN. */
+/** XÓA ĐOẠN `i` (giữa đỉnh i và i+1) -> tối đa hai tuyến; phần < 2 điểm bị bỏ. THUẦN. */
 export const xoaDoan = (ds: readonly ThaoTac[], id: string, i: number): { ds: ThaoTac[]; ids: string[] } | null => {
   const t = tuyenCua(ds, id);
   if (!t || !Number.isInteger(i) || i < 0 || i >= t.diem.length - 1) return null;
   return thayBangPhan(ds, t, [t.diem.slice(0, i + 1), t.diem.slice(i + 1)]);
 };
-/** XOÁ ĐỈNH `i`, giữ MỘT tuyến (nối hai đỉnh kề); còn < 2 điểm -> bỏ tuyến. THUẦN. */
+/** XÓA ĐỈNH `i`, giữ MỘT tuyến (nối hai đỉnh kề); còn < 2 điểm -> bỏ tuyến. THUẦN. */
 export const xoaDinhTuyen = (ds: readonly ThaoTac[], id: string, i: number): { ds: ThaoTac[]; ids: string[] } | null => {
   const t = tuyenCua(ds, id);
   if (!t || !Number.isInteger(i) || i < 0 || i >= t.diem.length) return null;

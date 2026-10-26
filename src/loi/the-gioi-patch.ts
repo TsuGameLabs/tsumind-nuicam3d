@@ -77,7 +77,11 @@ export type ThaoTac =
   // Đợt 9 Q8 (Y8, Y21): gán địa danh (mã) cho công trình, chữ riêng trên biển cổng, kiểu biển theo loại công trình (`khong` = bỏ biển).
   // Đợt 9 Q10 (Z11): biển báo đặt bất kỳ (kiểu, số của biển tốc độ, hướng mặt biển nhìn về (sin, cos)).
   | { loai: 'bien-bao'; id: string; kieu: KieuBienBao; x: number; z: number; huong: number; so?: number }
-  | { loai: 'cong-trinh'; id: string; ma: string; dich?: { dx: number; dz: number; xoay: number }; phan: Record<string, SuaPhan>; diaDanh?: string; tenCong?: string; kieuBien?: KieuBien | 'tu-dong' };
+  | { loai: 'cong-trinh'; id: string; ma: string; dich?: { dx: number; dz: number; xoay: number }; phan: Record<string, SuaPhan>; diaDanh?: string; tenCong?: string; kieuBien?: KieuBien | 'tu-dong' }
+  // E2d (26/10/2026): GẮN địa danh (`dd`) / đơn vị (`dv`) mã `ma` vào TÒA NHÀ `toa` (mã mô hình thêm / nhà mới / nhà OSM `maNha` /
+  // công trình tham số / khuôn viên `ct:<mã>`). Nhiều đơn vị -> một tòa. `x`, `z` = điểm neo của tòa lúc gắn (để biết tòa đã dời);
+  // `vong` + `cao` = KHUNG tòa chụp lúc gắn - trò chơi tô sáng theo khung, không phải tự tìm lại hình của từng loại tòa.
+  | { loai: 'gan-toa'; id: string; kieu: 'dd' | 'dv'; ma: string; toa: string; x: number; z: number; vong: Array<[number, number]>; cao: number };
 
 /** Đợt 9 Q14 (TER-06): 8 lớp vật liệu mặt đất sơn bằng cọ. */
 export const LOP_DAT = ['co', 'da', 'dat', 'nhua', 'cat', 'soi', 'la-kho', 'nuoc-nong'] as const;
@@ -157,7 +161,7 @@ const docSuaPhan = (x: unknown): SuaPhan | null => {
  */
 const docThaoTac = (t: Record<string, unknown>): ThaoTac | null => {
   const r = docThaoTacLoai(t);
-  if (!r || ['an', 'sua-nha', 'sua-duong', 'sua-ho', 'cong-trinh'].includes(r.loai)) return r;
+  if (!r || ['an', 'sua-nha', 'sua-duong', 'sua-ho', 'cong-trinh', 'gan-toa'].includes(r.loai)) return r;
   const o = r as ThaoTac & { nhom?: string; the?: string[]; ten?: string | null };
   if (typeof t.nhom === 'string' && t.nhom.trim() && t.nhom.length <= 60) o.nhom = t.nhom.trim();
   if (Array.isArray(t.the)) { const th = [...new Set(t.the.filter((x): x is string => typeof x === 'string').map((x) => x.trim().toLowerCase()).filter((x) => x && x.length <= 30))].slice(0, 12); if (th.length) o.the = th; }
@@ -314,6 +318,12 @@ const docThaoTacLoai = (t: Record<string, unknown>): ThaoTac | null => {
       if (cao === null || !vong || (t.kieuNha !== 'nha' && t.kieuNha !== 'chua')) return null;
       return { loai: 'them-nha', id, kieuNha: t.kieuNha, cao, vong };
     }
+    case 'gan-toa': {
+      const maG = typeof t.ma === 'string' && /^[a-z0-9][a-z0-9._-]{0,59}$/i.test(t.ma) ? t.ma : null; const toa = ma(t.toa);
+      const x = so(t.x, -TAM, TAM); const z = so(t.z, -TAM, TAM); const cao = so(t.cao, 0.5, 200); const vong = docVong(t.vong, 3, 64);
+      if ((t.kieu !== 'dd' && t.kieu !== 'dv') || !maG || !toa || x === null || z === null || cao === null || !vong) return null;
+      return { loai: 'gan-toa', id, kieu: t.kieu, ma: maG, toa, x, z, vong, cao };
+    }
     default: return null;
   }
 };
@@ -337,7 +347,7 @@ export const diTruPatch = (tho: unknown): { patch: WorldPatch; hong: number } | 
   for (const [k0, t] of ds) {
     const tt = docThaoTac(t as Record<string, unknown>);
     if (!tt) { hong += 1; continue; }
-    const k = k0 && /^-?\d+_-?\d+$/.test(k0) ? k0 : tt.loai === 'them' || tt.loai === 'do-cao' || tt.loai === 'bien-bao' || tt.loai === 'hu-hong' || tt.loai === 'cong-trinh-ts' ? khoaO(tt.x, tt.z) : tt.loai === 'ha-tang' || tt.loai === 'net-co' || tt.loai === 'son-dat' ? oCua(tt.diem) : tt.loai === 'rai' ? oCua(tt.vong ?? tt.diem!) : tt.loai === 'san-nen' ? oCua(tt.vong) : tt.loai === 'luoi-cao' ? khoaO(tt.x0, tt.z0) : tt.loai === 'vung' || tt.loai === 'them-nha' ? oCua(tt.vong) : tt.loai === 'them-duong' ? oCua(tt.diem) : tt.loai === 'chen-dinh' ? khoaO(tt.diem[0], tt.diem[1]) : '0_0';
+    const k = k0 && /^-?\d+_-?\d+$/.test(k0) ? k0 : tt.loai === 'them' || tt.loai === 'do-cao' || tt.loai === 'bien-bao' || tt.loai === 'hu-hong' || tt.loai === 'cong-trinh-ts' || tt.loai === 'gan-toa' ? khoaO(tt.x, tt.z) : tt.loai === 'ha-tang' || tt.loai === 'net-co' || tt.loai === 'son-dat' ? oCua(tt.diem) : tt.loai === 'rai' ? oCua(tt.vong ?? tt.diem!) : tt.loai === 'san-nen' ? oCua(tt.vong) : tt.loai === 'luoi-cao' ? khoaO(tt.x0, tt.z0) : tt.loai === 'vung' || tt.loai === 'them-nha' ? oCua(tt.vong) : tt.loai === 'them-duong' ? oCua(tt.diem) : tt.loai === 'chen-dinh' ? khoaO(tt.diem[0], tt.diem[1]) : '0_0';
     (patch.o[k] ??= []).push(tt);
   }
   return { patch, hong };
@@ -362,6 +372,8 @@ export interface KetQuaAp {
   them: Array<Extract<ThaoTac, { loai: 'them' }>>;
   doCao: Array<Extract<ThaoTac, { loai: 'do-cao' }>>;
   vung: Array<Extract<ThaoTac, { loai: 'vung' }>>;
+  /** E2d: địa danh / đơn vị gắn tòa nhà (tòa đã ẩn thì bỏ liên kết). */
+  ganToa: Array<Extract<ThaoTac, { loai: 'gan-toa' }>>;
   /** Thao tác tro vào đối tượng sinh không còn tồn tại (dữ liệu nguồn đã đổi). */
   boQua: string[];
 }
@@ -371,7 +383,7 @@ export const apPatch = (p: WorldPatch, nha: Nha[], duong: Duong[]): KetQuaAp => 
   const an = new Set<string>();
   const suaNha = new Map<string, SuaNha>();
   const suaDuong = new Map<string, SuaDuong>();
-  const kq: KetQuaAp = { nha: [], duong: [], them: [], doCao: [], vung: [], boQua: [], congTrinh: new Map(), bienBao: [], haTang: [], huHong: [], suaHo: new Map(), congTrinhTs: [], suaDat: [], sonDat: [], rai: [] };
+  const kq: KetQuaAp = { nha: [], duong: [], them: [], doCao: [], vung: [], boQua: [], congTrinh: new Map(), bienBao: [], haTang: [], huHong: [], suaHo: new Map(), congTrinhTs: [], suaDat: [], sonDat: [], rai: [], ganToa: [] };
   const chen = new Map<string, Array<[number, number]>>();
   const duongMoi = new Map<string, Extract<ThaoTac, { loai: 'them-duong' }>>();
   const nhaMoi = new Map<string, Extract<ThaoTac, { loai: 'them-nha' }>>();
@@ -394,10 +406,12 @@ export const apPatch = (p: WorldPatch, nha: Nha[], duong: Duong[]): KetQuaAp => 
     else if (t.loai === 'hu-hong') kq.huHong.push(t);
     else if (t.loai === 'sua-ho') kq.suaHo.set(t.id, t.muc);
     else if (t.loai === 'cong-trinh-ts') { if (!an.has(t.id)) kq.congTrinhTs.push(t); }
+    else if (t.loai === 'gan-toa') kq.ganToa.push(t);
     else kq.vung.push(t);
   }
   // Ẩn một mô hình đã THÊM (cùng id) cũng hợp lệ.
   kq.them = kq.them.filter((t) => !an.has(t.id));
+  kq.ganToa = kq.ganToa.filter((t) => !an.has(t.toa));
   const coThat = new Set<string>(kq.them.map((t) => t.id));
   for (const n of nha) {
     const id = maNha(n); coThat.add(id);
