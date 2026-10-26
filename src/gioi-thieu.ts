@@ -121,7 +121,8 @@ form.addEventListener('submit', async (e) => {
     const r = await fetch('/api/dang-ky-phat-hanh', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(than), credentials: 'same-origin' });
     if (r.ok) { bao(chuDong('daNhan', nn), 'tot'); form.reset(); hoi<HTMLSelectElement>('#dang-ky select[name="ngonNgu"]').value = nn; }
     else if (r.status === 429) bao(chuDong('loiNhanh', nn), 'loi');
-    else { let m = ''; try { m = ((await r.json()) as { message?: string }).message ?? ''; } catch { /* trang lỗi */ } bao(m ? chuDong(m, nn) : chuDong('loiMang', nn), 'loi'); }
+    // Chỉ lỗi kiểm dạng (400) mới hiện chữ của máy chủ; mã khác (Worker cũ, 503...) -> câu chung.
+    else { let m = ''; if (r.status === 400) try { m = ((await r.json()) as { message?: string }).message ?? ''; } catch { /* trang lỗi */ } bao(m ? chuDong(m, nn) : chuDong('loiMang', nn), 'loi'); }
   } catch { bao(chuDong('loiMang', nn), 'loi'); }
   nut.disabled = false;
 });
