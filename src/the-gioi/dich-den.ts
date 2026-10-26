@@ -1,5 +1,5 @@
 /**
- * ĐIỂM ĐẾN của bấm để đi (H3, 26/10/2026): ghim mờ (~45%) màu hổ phách nhấp nhô trên điểm đến + đường chấm mờ tuỳ chọn (tắt mặc
+ * ĐIỂM ĐẾN của bấm để đi (H3, 26/10/2026): ghim mờ (~45%) màu hổ phách nhấp nhô trên điểm đến + đường chấm mờ tùy chọn (tắt mặc
  * định). Vòng lan trên mặt đất là chế độ "đích" của `chieu-ra-da.ts`. Hình dựng một lần; mỗi khung chỉ đổi vị trí / độ mờ.
  */
 import * as THREE from 'three';

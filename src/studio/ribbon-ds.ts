@@ -12,9 +12,9 @@ export type HanhDongRibbon =
   | { bang: string }
   | { phim: string; ctrl?: boolean; shift?: boolean }
   | { nut: string }
-  | { lenh: 'an-giao-dien' | 'thu-gon-trai' | LenhSua | LenhTP };
+  | { lenh: 'an-giao-dien' | 'thu-gon-trai' | 'dan' | LenhSua | LenhTP };
 /** E2a: lệnh thẻ Sửa áp lên phần chọn (một hoặc nhiều đối tượng). */
-export type LenhSua = 'sua-lat-dong-tay' | 'sua-lat-bac-nam' | 'sua-co-gian' | 'sua-mang'
+export type LenhSua = 'sua-lat-dong-tay' | 'sua-lat-bac-nam' | 'sua-lat-duong' | 'sua-xoay-diem' | 'sua-day-mat' | 'sua-co-gian' | 'sua-mang'
   | 'sua-can-tay' | 'sua-can-dong' | 'sua-can-bac' | 'sua-can-nam' | 'sua-phan-bo-x' | 'sua-phan-bo-z';
 /** E2b: lệnh nhóm Thành phần (chế độ đỉnh / cạnh / mặt của MỘT hình đang chọn). */
 export type LenhTP = 'tp-dinh' | 'tp-canh' | 'tp-mat' | 'tp-chen' | 'tp-xoa';
@@ -50,7 +50,7 @@ export const NUT_RIBBON: readonly NutRibbon[] = [
   // Trang chủ
   n('trang-chu', 'Chọn', 'chon', 'Chọn', 'Chọn / sửa đối tượng', { cc: 'chon' }, 'V', true),
   n('trang-chu', 'Bộ nhớ tạm', 'chep', 'Chép', 'Sao chép đối tượng đang chọn', { phim: 'c', ctrl: true }, 'Ctrl+C'),
-  n('trang-chu', 'Bộ nhớ tạm', 'dan', 'Dán', 'Dán tại con trỏ (hoặc giữa khung nhìn)', { phim: 'v', ctrl: true }, 'Ctrl+V'),
+  n('trang-chu', 'Bộ nhớ tạm', 'dan', 'Dán', 'Vào chế độ đặt: bóng mờ theo chuột, bấm để đặt, R xoay 90°, Esc thôi', { lenh: 'dan' }, 'Ctrl+V'),
   n('trang-chu', 'Bộ nhớ tạm', 'nhan-ban', 'Nhân bản', 'Nhân bản phần chọn (lệch 5 m)', { phim: 'd', ctrl: true }, 'Ctrl+D'),
   n('trang-chu', 'Lịch sử', 'hoan-tac', 'Hoàn tác', 'Hoàn tác', { phim: 'z', ctrl: true }, 'Ctrl+Z'),
   n('trang-chu', 'Lịch sử', 'lam-lai', 'Làm lại', 'Làm lại', { phim: 'z', ctrl: true, shift: true }, 'Ctrl+Shift+Z'),
@@ -70,6 +70,9 @@ export const NUT_RIBBON: readonly NutRibbon[] = [
   n('sua', 'Biến đổi', 'tay-co-gian', 'Co giãn', 'Tay cầm co giãn (mô hình / khuôn viên đang chọn)', { phim: 'r' }, 'R'),
   n('sua', 'Lật / co giãn', 'lat-dong-tay', 'Lật đông-tây', 'Lật phần chọn đổi đông <-> tây quanh tâm khung bao', { lenh: 'sua-lat-dong-tay' }),
   n('sua', 'Lật / co giãn', 'lat-bac-nam', 'Lật bắc-nam', 'Lật phần chọn đổi bắc <-> nam quanh tâm khung bao', { lenh: 'sua-lat-bac-nam' }),
+  n('sua', 'Lật / co giãn', 'lat-duong', 'Lật theo đường', 'Lật phần chọn (hoặc đỉnh chọn) qua đường bấm HAI điểm trên bản đồ', { lenh: 'sua-lat-duong' }),
+  n('sua', 'Lật / co giãn', 'xoay-diem', 'Xoay quanh điểm', 'Xoay phần chọn (hoặc đỉnh chọn) quanh điểm bấm trên bản đồ, góc ở khối Lật / co giãn', { lenh: 'sua-xoay-diem' }),
+  n('sua', 'Mặt', 'day-mat', 'Đẩy mặt', 'Đẩy / lùi mặt bằng (cao) hoặc một mặt đứng của nhà mới, vùng, công trình tham số', { lenh: 'sua-day-mat' }),
   n('sua', 'Lật / co giãn', 'co-gian-hinh', 'Co giãn hình', 'Co giãn tọa độ phần chọn theo tỉ lệ, quanh tâm hoặc một góc (mở khối ở bảng trái)', { lenh: 'sua-co-gian' }),
   n('sua', 'Mảng', 'mang', 'Mảng', 'Mảng thẳng / vòng của đối tượng đang chọn (mở khối ở bảng trái)', { lenh: 'sua-mang' }),
   n('sua', 'Căn / phân bố', 'can-tay', 'Căn tây', 'Căn tâm các đối tượng chọn theo mép tây', { lenh: 'sua-can-tay' }),

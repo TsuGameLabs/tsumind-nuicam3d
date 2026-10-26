@@ -6,11 +6,14 @@
  *   b - E2b: CHẾ ĐỘ THÀNH PHẦN: 1 / 2 / 3 khi chưa chọn = công cụ vẽ, khi chọn một hình = đỉnh / cạnh / mặt; bấm + Shift + bấm chọn nhiều
  *       đỉnh, kéo đỉnh = dời cả nhóm (một bước hoàn tác); lật làm tự cắt -> bị chặn; tay cầm 2D dời; Shift + kéo khung chọn đỉnh; đổi sang
  *       Cạnh giữ phần chọn, chèn đỉnh giữa, xóa đỉnh chọn; Mặt chọn cả vòng; Esc lùi từng bậc; tuyến: Cạnh + Delete = tách hai tuyến.
+ *   c - E2c: DÁN CHUẨN HOÁ (phím c đã đổi cho bảng khác vẫn Ctrl+C được; Ctrl+C trên phần chọn = điểm gốc + chế độ đặt; bóng mờ theo
+ *       chuột; R xoay; bấm đặt đúng gốc, dán liên tiếp; Esc thôi; nút Dán chỉ vào chế độ đặt) + MẶT (đẩy mặt đứng / mặt bằng, lùi quá
+ *       bị chặn) + lật theo đường tự vẽ + xoay quanh điểm bấm.
  */
 import { chay, kiem, moi } from './chung.mjs';
 
-const moStudio = async () => {
-  const p = await moi('/studio.html', { kho: { 'ban-do-3d.da-xem-huong-dan': '1' }, khung: { width: 1280, height: 860 }, choGame: false });
+const moStudio = async (kho = {}) => {
+  const p = await moi('/studio.html', { kho: { 'ban-do-3d.da-xem-huong-dan': '1', ...kho }, khung: { width: 1280, height: 860 }, choGame: false });
   await p.route('**/api/**', (r) => r.fulfill({ status: 404, contentType: 'application/json', body: '{}' }));
   await p.reload();
   await p.waitForFunction(() => window.__studio, null, { timeout: 180000 });
@@ -40,6 +43,96 @@ const keoChuot = async (p, a, b, shift = false) => {
 const bamChuot = async (p, s, shift = false) => { if (shift) await p.keyboard.down('Shift'); await p.mouse.click(s.x, s.y); if (shift) await p.keyboard.up('Shift'); await p.waitForTimeout(700); };
 
 await chay({
+  async c() {
+    console.log('E2c - DÁN CHUẨN HOÁ + MẶT');
+    // Phím "c" (bảng Thay đổi) bị đổi sang... chính "c" của phím b: Ctrl+C KHÔNG được đi qua bảng đổi phím.
+    const p = await moStudio({ 'ban-do-3d.studio-phim': JSON.stringify({ b: 'c' }) });
+    const [X, Z] = [-1900, -1600];
+    await p.evaluate(([X, Z]) => {
+      const s = window.__studio;
+      s.datCongCu('chon');
+      s.apLenh([...s.ds(),
+        { loai: 'them-nha', id: 'nha-moi-903', kieuNha: 'nha', cao: 6, vong: [[X, Z], [X + 20, Z], [X + 20, Z + 12], [X, Z + 12]] },
+        { loai: 'them', id: 'them-903', mo: 'xoai', x: X + 10, z: Z + 40, xoay: 0, co: 1 }]);
+      s.kn.datCheDo('2d');
+      s.kn.bayToi(X + 40, Z + 20, 170);
+    }, [X, Z]);
+    await choYen(p); await p.waitForTimeout(3000); await choYen(p);
+    const dem = () => p.evaluate(() => window.__studio.ds().filter((t) => t.loai === 'them-nha').length);
+    const n0 = await dem();
+
+    await p.evaluate(() => window.__studio.datChon({ kieu: 'tao', id: 'nha-moi-903' })); await p.waitForTimeout(500);
+    const trenNha = await manHinh(p, X + 4, Z + 3, 0);
+    await p.mouse.move(trenNha.x, trenNha.y, { steps: 3 }); await p.waitForTimeout(1200);
+    await p.keyboard.press('Control+c'); await p.waitForTimeout(400);
+    let d = await p.evaluate(() => window.__studio.dan());
+    // Tia trúng MÁI (cao 6 m) nên lệch điểm đất cùng điểm ảnh vài mét - vẫn phải KHÁC tâm nhóm (X+10, Z+6).
+    kiem(Boolean(d.dat) && d.goc && Math.hypot(d.goc[0] - (X + 4), d.goc[1] - (Z + 3)) < 3 && Math.hypot(d.goc[0] - (X + 10), d.goc[1] - (Z + 6)) > 4, 'Ctrl+C (phím c đã đổi) trên nhà: điểm gốc = con trỏ (bắt mái), vào chế độ đặt', `${JSON.stringify(d)} ${await p.evaluate(() => document.querySelector('#toa-do').textContent)}`);
+
+    const dich = await manHinh(p, X + 60, Z + 3, 0);
+    await p.mouse.move(dich.x, dich.y, { steps: 4 }); await p.waitForTimeout(1500);
+    d = await p.evaluate(() => window.__studio.dan());
+    kiem(d.bong >= 2, `rê chuột: bóng mờ hiện (${d.bong} lớp)`);
+    await p.keyboard.press('r'); await p.waitForTimeout(300);
+    kiem((await p.evaluate(() => window.__studio.dan())).dat.quay === -1, 'R: xoay bóng 90 độ (kim đồng hồ)');
+    await p.mouse.click(dich.x, dich.y); await p.waitForTimeout(1000);
+    const moi1 = await p.evaluate(() => { const s = window.__studio; return s.ds().find((t) => t.id === s.dangChon()[0]); });
+    // Gốc (X+4, Z+3) rơi vào điểm bấm; góc nhà (X, Z) lệch (-4, -3) xoay 90 độ kim đồng hồ -> (+3, -4).
+    const goc1 = moi1?.vong?.[0];
+    kiem(goc1 && Math.hypot(goc1[0] - (X + 60 + 3), goc1[1] - (Z + 3 - 4)) < 1.5, 'bấm: đặt bản dán đúng gốc + xoay', JSON.stringify(goc1));
+    const dich2 = await manHinh(p, X + 60, Z + 40, 0);
+    await p.mouse.move(dich2.x, dich2.y, { steps: 3 }); await p.waitForTimeout(1000);
+    await p.keyboard.press('Control+v'); await p.waitForTimeout(800);
+    kiem(await dem() === n0 + 2, 'dán liên tiếp (Ctrl+V lần hai)');
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    d = await p.evaluate(() => window.__studio.dan());
+    kiem(!d.dat && d.bong === 0, 'Esc: thôi chế độ đặt, bóng tắt');
+    await p.click('#rb-the-trang-chu'); await p.click('#cong-cu [data-r="dan"]'); await p.waitForTimeout(300);
+    kiem(Boolean((await p.evaluate(() => window.__studio.dan())).dat) && await dem() === n0 + 2, 'nút Dán: vào chế độ đặt, KHÔNG dán giữa khung');
+    await p.keyboard.press('Escape');
+
+    // MẶT
+    await p.evaluate(() => window.__studio.datChon({ kieu: 'tao', id: 'nha-moi-903' })); await p.waitForTimeout(500);
+    await bam(p, 'day-mat');
+    kiem(await p.evaluate(() => document.querySelector('#bang-trai details.day-mat')?.open === true), 'Đẩy mặt: mở khối Mặt ở bảng trái');
+    const datO = (lop, nhan, v) => p.evaluate(([lop, nhan, v]) => {
+      const k = document.querySelector(`#bang-trai details.${lop}`);
+      const l = [...k.querySelectorAll('label')].find((x) => x.textContent.startsWith(nhan));
+      const i = l.querySelector('input, select'); i.value = String(v);
+      i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true }));
+    }, [lop, nhan, v]);
+    const bamNut = (lop, chu) => p.evaluate(([lop, chu]) => [...document.querySelectorAll(`#bang-trai details.${lop} button`)].find((b) => b.textContent === chu).click(), [lop, chu]);
+    await datO('day-mat', 'Mặt đứng', 1); await p.waitForTimeout(500);
+    kiem(JSON.stringify((await tp(p)).canh) === '[1]', 'chọn mặt đứng 2 = chọn cạnh đó (chế độ Cạnh, thấy trên bản đồ)');
+    await datO('day-mat', 'Khoảng', 3);
+    await bamNut('day-mat', 'Đẩy ra'); await p.waitForTimeout(500);
+    let h = await hinhCua(p, 'nha-moi-903');
+    kiem(h[1][0] === X + 23 && h[2][0] === X + 23 && h[0][0] === X, 'đẩy mặt đông ra 3 m', JSON.stringify(h));
+    kiem(await baoCo(p, /đẩy mặt đông 3 m/), 'báo hướng mặt');
+    await datO('day-mat', 'Khoảng', 40);
+    await bamNut('day-mat', 'Lùi vào'); await p.waitForTimeout(300);
+    kiem(await baoCo(p, /Không đẩy được/) && (await hinhCua(p, 'nha-moi-903'))[1][0] === X + 23, 'lùi quá -> bị chặn, hình giữ');
+    await datO('day-mat', 'Mặt bằng', 2.5);
+    await bamNut('day-mat', 'Đẩy mặt bằng'); await p.waitForTimeout(300);
+    kiem(await p.evaluate(() => window.__studio.ds().find((t) => t.id === 'nha-moi-903').cao) === 8.5, 'đẩy mặt bằng: cao 6 -> 8,5 m');
+
+    // LẬT THEO ĐƯỜNG + XOAY QUANH ĐIỂM (mô hình 3D)
+    await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+    await p.evaluate(() => window.__studio.chonNhieu(['them-903'])); await p.waitForTimeout(300);
+    const mo0 = await p.evaluate(() => { const t = window.__studio.ds().find((q) => q.id === 'them-903'); return [t.x, t.z]; });
+    await bam(p, 'lat-duong');
+    kiem((await p.evaluate(() => window.__studio.dan())).layDiem === 'lat', 'Lật theo đường: chờ bấm hai điểm');
+    await bamChuot(p, await manHinh(p, X - 20, Z + 30, 0));
+    await bamChuot(p, await manHinh(p, X + 80, Z + 30, 0));
+    const mo1 = await p.evaluate(() => { const t = window.__studio.ds().find((q) => q.id === 'them-903'); return [t.x, t.z]; });
+    kiem(await baoCo(p, /Đã lật theo đường 1/) && Math.abs(mo1[0] - mo0[0]) < 1.5 && Math.abs(mo1[1] - (Z + 20)) < 1.5, 'lật qua trục đông-tây tự vẽ z = Z+30: mô hình Z+40 -> Z+20', JSON.stringify(mo1));
+    await bam(p, 'xoay-diem');
+    await bamChuot(p, await manHinh(p, mo1[0], mo1[1] - 20, 0));
+    const mo2 = await p.evaluate(() => { const t = window.__studio.ds().find((q) => q.id === 'them-903'); return [t.x, t.z, t.xoay]; });
+    // +90 độ (kim đồng hồ): điểm ở NAM tâm 20 m -> sang TÂY tâm.
+    kiem(await baoCo(p, /Đã xoay 90° quanh điểm 1/) && Math.abs(mo2[0] - (mo1[0] - 20)) < 1.5 && Math.abs(mo2[1] - (mo1[1] - 20)) < 1.5, 'xoay 90 độ quanh điểm bấm', JSON.stringify(mo2));
+    await p.context().close();
+  },
   async b() {
     console.log('E2b - CHẾ ĐỘ THÀNH PHẦN (ĐỈNH / CẠNH / MẶT)');
     const p = await moStudio();
