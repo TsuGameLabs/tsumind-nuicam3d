@@ -5,6 +5,7 @@
  */
 import { diTruPatch, RONG_MAC_DINH, type CapDuong, type KieuVung, type SuaDuong, type ThaoTac, type WorldPatch } from '../loi/the-gioi-patch';
 import { banSaoOp, dichOp, viTriOp } from '../loi/chon-nhieu';
+import { datOp, gocQuay, tamNhom } from '../loi/dan-bong';
 
 export const KHOA_NHAP = 'ban-do-3d.studio-nhap';
 
@@ -282,24 +283,26 @@ export const danBanSao = (ds: readonly ThaoTac[], t: ThaoTac, dx: number, dz: nu
   return { ds: [...ds, b], id: b.id };
 };
 
-/** Tâm nhóm (trung bình tâm từng thao tác có vị trí); không có -> null. THUẦN. */
-export const tamNhom = (mau: readonly ThaoTac[]): [number, number] | null => {
-  const v = mau.map(viTriOp).filter((p): p is [number, number] => Boolean(p));
-  return v.length ? [v.reduce((a, p) => a + p[0], 0) / v.length, v.reduce((a, p) => a + p[1], 0) / v.length] : null;
-};
+export { tamNhom } from '../loi/dan-bong';
 
 /**
- * DÁN NHIỀU: đặt tâm nhóm của `mau` tại `tai`, giữ vị trí tương đối; mỗi bản mã mới (không đụng mã cũ). Cả nhóm = MỘT danh sách
- * mới (một bước hoàn tác). `boQua` = nhãn + lý do các mục không dán được. THUẦN.
+ * DÁN NHIỀU: đặt ĐIỂM GỐC `goc` của `mau` (mặc định tâm nhóm) tại `tai`, giữ vị trí tương đối, rồi xoay `quay` x 90 độ quanh `tai`
+ * (E2c, `datOp` chung với bóng mờ); mỗi bản mã mới (không đụng mã cũ). Cả nhóm = MỘT danh sách mới (một bước hoàn tác). `boQua` =
+ * nhãn + lý do các mục không dán được. THUẦN.
  */
-export const danNhieu = (ds: readonly ThaoTac[], mau: readonly ThaoTac[], tai: readonly [number, number]): { ds: ThaoTac[]; moi: string[]; boQua: string[] } => {
+export const danNhieu = (ds: readonly ThaoTac[], mau: readonly ThaoTac[], tai: readonly [number, number], goc?: readonly [number, number] | null, quay = 0): { ds: ThaoTac[]; moi: string[]; boQua: string[] } => {
   const duoc = mau.filter((t) => !lyDoKhongChep(t));
   const boQua = mau.filter((t) => lyDoKhongChep(t)).map((t) => `${NHAN_LOAI[t.loai]}: ${lyDoKhongChep(t)}`);
-  const c = tamNhom(duoc);
+  const c = goc ?? tamNhom(duoc);
   if (!c) return { ds: [...ds], moi: [], boQua };
   const [dx, dz] = [tai[0] - c[0], tai[1] - c[1]];
   const r = [...ds]; const moi: string[] = [];
-  for (const t of duoc) { const b = banSaoDoi(r, t, dx, dz); r.push(b); moi.push(b.id); }
+  for (const t of duoc) {
+    const b0 = banSaoDoi(r, t, dx, dz);
+    const b = gocQuay(quay) ? datOp(b0, [tai[0], tai[1]], [tai[0], tai[1]], quay) : b0;
+    if (b.loai === 'them' && gocQuay(quay)) delete b.y;
+    r.push(b); moi.push(b.id);
+  }
   return { ds: r, moi, boQua };
 };
 

@@ -1,6 +1,6 @@
 /**
  * E0 (23/10/2026) - studio SỬA DÁN + TÁCH TUYẾN. Cách chạy: đầu tệp `chung.mjs`. Bản nháp có Hàng pin mặt trời 5 nút + mô hình + vùng.
- * Kiểm: Ctrl+C / Ctrl+V với con trỏ TRÊN địa hình (dán tại con trỏ) và TRÊN bảng (dán giữa khung nhìn) - luôn có thông báo; chọn
+ * Kiểm: Ctrl+C / Ctrl+V với con trỏ TRÊN địa hình (dán tại con trỏ) và TRÊN bảng (E2c: vào chế độ đặt) - luôn có thông báo; chọn
  * nhiều -> dán cả nhóm = MỘT bước hoàn tác; bộ nhớ tạm sống qua tải lại; bấm chấm giữa đoạn + Delete -> hai tuyến; hoàn tác; Tách tại
  * đỉnh chọn cho hạ tầng.
  */
@@ -31,6 +31,9 @@ await chay({
     const p = await moStudio();
     await p.evaluate(() => window.__studio.kn.bayToi(-1900, -1590, 160)); await choYen(p);
     await p.evaluate(() => window.__studio.datChon({ kieu: 'tao', id: 'ht-1' })); await p.waitForTimeout(700);
+    // E2c: con trỏ NGOÀI bản đồ lúc chép -> điểm gốc = tâm nhóm (con trỏ trên phần chọn thì gốc là chính nó - dot-e2 c).
+    const ngoai = await p.$eval('#bang-trai', (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 40 }; });
+    await p.mouse.move(ngoai.x, ngoai.y, { steps: 3 }); await p.waitForTimeout(300);
     await p.keyboard.press('Control+c');
     kiem(await baoCo(p, /Đã sao chép 1 đối tượng/), 'Ctrl+C hạ tầng (trước E0 im lặng) -> báo đã sao chép');
     // Con trỏ trên địa hình.
@@ -42,13 +45,14 @@ await chay({
     const c = b ? tamCua(b) : [NaN, NaN];
     kiem(b?.kieu === 'pin-mat-troi' && b.ten === 'Hàng pin A' && Math.hypot(c[0] + 1900, c[1] + 1630) < 6, 'bản dán ht-2 giữ kiểu + tên, tâm tại con trỏ', b ? c.map(Math.round).join(', ') : 'không có');
     kiem(await p.evaluate(() => window.__studio.chon()) === 'ht-2', 'bản dán được chọn sẵn');
-    // Con trỏ trên bảng trái -> giữa khung nhìn.
+    // Con trỏ trên bảng trái -> (E2c) vào chế độ ĐẶT, không dán giữa khung nhìn nữa (dán chỗ không nhìn thấy = gốc lệch).
     const bang = await p.$eval('#bang-trai', (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 40 }; });
     await p.mouse.move(bang.x, bang.y, { steps: 3 }); await p.waitForTimeout(500);
     await p.keyboard.press('Control+v');
-    kiem(await baoCo(p, /Đã dán 1 đối tượng ở giữa khung nhìn/), 'Ctrl+V con trỏ trên bảng (trước E0 im lặng) -> dán giữa khung nhìn');
+    kiem(await baoCo(p, /Rê chuột lên bản đồ/) && Boolean((await p.evaluate(() => window.__studio.dan())).dat), 'Ctrl+V con trỏ trên bảng -> báo + vào chế độ đặt (E2c)');
     d = await ds(p);
-    kiem(d.some((t) => t.id === 'ht-3'), 'bản dán ht-3 có trong nháp');
+    kiem(!d.some((t) => t.id === 'ht-3'), 'không dán mù giữa khung');
+    await p.keyboard.press('Escape');
     // Chọn nhiều: hạ tầng + mô hình + vùng.
     await p.evaluate(() => window.__studio.chonNhieu(['ht-1', 'them-1', 'vung-1'])); await p.waitForTimeout(700);
     await p.keyboard.press('Control+c');

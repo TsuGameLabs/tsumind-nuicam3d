@@ -5,7 +5,7 @@
  * Góc: `xoay` / `huong` theo `rotation.y` của three.js, mặt trước = (sin a, cos a) - lật giữ mặt trước đối xứng qua trục lật.
  */
 import type { ThaoTac } from './the-gioi-patch';
-import { bienDoiOp } from './chon-nhieu';
+import { bienDoiOp, xoayOp } from './chon-nhieu';
 import { lonNhat, nhoNhat } from './mang';
 
 export type D = [number, number];
@@ -219,4 +219,65 @@ export const doiChon = (cu: Iterable<number>, i: number, them: boolean): number[
   const s = new Set(cu);
   if (s.has(i)) s.delete(i); else s.add(i);
   return [...s].sort((a, b) => a - b);
+};
+
+// ================================================================ E2c: MẶT (đẩy mặt bằng / mặt đứng) + trục lật / tâm xoay TỰ CHỌN
+/** Pháp tuyến NGOÀI (đơn vị) của cạnh i của vòng kín, theo chiều vòng (diện tích có dấu > 0 = ngược kim đồng hồ trên trục x, z). */
+export const phapTuyenNgoai = (h: readonly D[], i: number): D | null => {
+  const n = h.length; if (n < 3 || i < 0 || i >= n) return null;
+  const [a, b] = [h[i], h[(i + 1) % n]];
+  const [dx, dz] = [b[0] - a[0], b[1] - a[1]]; const l = Math.hypot(dx, dz);
+  if (l < 1e-9) return null;
+  const k = dienTichCoDau(h) >= 0 ? 1 : -1;
+  return [(k * dz) / l, (-k * dx) / l];
+};
+/**
+ * ĐẨY MẶT ĐỨNG: dời cạnh i (hai đỉnh của nó) theo pháp tuyến ngoài `d` m (d > 0 = tiến ra, < 0 = lùi vào). Cạnh kề vuông góc thì vẫn
+ * vuông góc (nhà chữ nhật nở / co đúng một phía). Chỉ vòng kín; tự cắt / đỉnh trùng -> lỗi.
+ */
+export const dayCanh = (h: readonly D[], i: number, d: number, khep = true): KetQuaTP => {
+  if (!khep) return { loi: 'đẩy mặt đứng chỉ cho hình khép kín (nhà / vùng)' };
+  const nt = phapTuyenNgoai(h, i);
+  if (!nt) return { loi: 'cạnh không hợp lệ' };
+  if (!Number.isFinite(d) || Math.abs(d) < 1e-3) return { loi: 'khoảng đẩy phải khác 0' };
+  const j = (i + 1) % h.length;
+  const r = apDinh(h, [i, j], ([x, z]) => [Math.round((x + nt[0] * d) * 100) / 100, Math.round((z + nt[1] * d) * 100) / 100]);
+  if (Math.abs(dienTichCoDau(r)) < 1 || Math.sign(dienTichCoDau(r)) !== Math.sign(dienTichCoDau(h))) return { loi: 'lùi quá - mặt bằng lộn ngược / bẹp' };
+  return xong(r, true);
+};
+/** Cao nhà mới tối thiểu / tối đa khi đẩy mặt bằng (m). */
+export const CAO_NHA = { min: 2, max: 300 } as const;
+/** ĐẨY MẶT BẰNG (mái) của nhà mới: cao += d, kẹp `CAO_NHA`, làm tròn 0,1 m. Loại khác -> null. */
+export const dayMatBang = (t: ThaoTac, d: number): ThaoTac | null => {
+  if (t.loai !== 'them-nha' || !Number.isFinite(d)) return null;
+  return { ...t, cao: Math.round(Math.max(CAO_NHA.min, Math.min(CAO_NHA.max, t.cao + d)) * 10) / 10 };
+};
+/** ĐẨY MẶT ĐỨNG i của công trình tham số (viền tọa độ riêng của công trình) - cùng `dayCanh`. */
+export const dayMatCt = (t: ThaoTac, i: number, d: number): { op: ThaoTac; loi?: undefined } | { op?: undefined; loi: string } => {
+  if (t.loai !== 'cong-trinh-ts') return { loi: 'không phải công trình tham số' };
+  const r = dayCanh(t.ts.vien, i, d, true);
+  if (!r.hinh) return { loi: r.loi };
+  return { op: { ...t, ts: { ...t.ts, vien: r.hinh } } };
+};
+const HUONG8 = ['bắc', 'đông bắc', 'đông', 'đông nam', 'nam', 'tây nam', 'tây', 'tây bắc'] as const;
+/** Hướng (8 hướng) mặt đứng i nhìn ra, sau khi xoay `xoay` rad (quy ước `rotation.y`); bắc = z nhỏ. */
+export const huongMat = (h: readonly D[], i: number, xoay = 0): string => {
+  const nt = phapTuyenNgoai(h, i); if (!nt) return '?';
+  const [c, s] = [Math.cos(xoay), Math.sin(xoay)];
+  const [x, z] = [nt[0] * c + nt[1] * s, -nt[0] * s + nt[1] * c];
+  const a = (Math.atan2(x, -z) * 180) / Math.PI; // 0 = bắc, 90 = đông
+  return HUONG8[Math.round((((a % 360) + 360) % 360) / 45) % 8];
+};
+/** LẬT nhiều thao tác qua ĐƯỜNG TỰ VẼ a-b (hai điểm bấm). a trùng b -> bỏ hết. THUẦN. */
+export const latNhieuTruc = (ds: readonly ThaoTac[], ids: readonly string[], a: D, b: D): KetQuaBienDoi =>
+  apNhieu(ds, ids, (t) => (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.01 ? null : latOp(t, a, b)));
+/** XOAY nhiều thao tác quanh ĐIỂM p, `goc` rad cùng chiều `xoayDinh` (+x quay về +z); mô hình / biển đổi góc theo. THUẦN. */
+export const xoayNhieuQuanh = (ds: readonly ThaoTac[], ids: readonly string[], p: D, goc: number): KetQuaBienDoi =>
+  apNhieu(ds, ids, (t) => (Number.isFinite(goc) ? xoayOp(t, p[0], p[1], -goc) : null));
+/** LẬT các đỉnh chọn qua đường a-b (cả vòng kín thì đảo thứ tự như `latDinh`). */
+export const latDinhTruc = (h: readonly D[], chiSo: Iterable<number>, a: D, b: D, khep: boolean): KetQuaTP => {
+  const c = can(h, chiSo); if (!c) return { loi: 'chưa chọn đỉnh' };
+  if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.01) return { loi: 'hai điểm trục trùng nhau' };
+  const r = apDinh(h, c, (p) => phanXa(p, a, b));
+  return xong(khep && c.length === h.length ? r.reverse() : r, khep);
 };
