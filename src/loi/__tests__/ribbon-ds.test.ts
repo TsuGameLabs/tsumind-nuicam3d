@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { NUT_RIBBON, THE_RIBBON, chuTooltip, khoaPhim, nhomTheoThe } from '../../studio/ribbon-ds';
+import { MENU_RIBBON, NHOM_RIBBON, NUT_NHANH, NUT_RIBBON, THE_RIBBON, chuTooltip, dieuKhienNhom, khoaPhim, nhomTheoThe, timLenh } from '../../studio/ribbon-ds';
+import { BIEU_TUONG } from '../../studio/bieu-tuong';
+import { KIEU_HT } from '../ha-tang-tuyen';
+import { RONG_MAC_DINH } from '../the-gioi-patch';
 
 // E1 (26/10/2026): ribbon World Editor. Nút nào cũng gọi một việc CÓ THẬT của `main.ts` (không mồ côi), mọi công cụ / bảng phụ
 // đều có nút (không sót), một phím tắt chỉ một việc. Bấm thật ở `tools/thu/dot-e1.mjs`.
@@ -69,3 +72,64 @@ describe('E1 - ribbon World Editor', () => {
     expect(main).toContain("dungRibbon(hoi('#cong-cu')");
   });
 });
+
+// E1b (27/10/2026): ribbon kiểu Office - menu / nút tách không rỗng, biểu tượng có thật, thẻ ngữ cảnh chỉ là lối tắt, tìm lệnh.
+const lopMain = /const lop = \{([^}]+)\}/.exec(main)![1].match(/(\w+):/g)!.map((x) => x.slice(0, -1));
+const khoiMain = [...main.matchAll(/tao\('details', \{ lop: '([a-z-]+)'/g)].map((m) => m[1]);
+describe('E1b - ribbon kiểu Office', () => {
+  it('menu / nút tách: mã không trùng, không rỗng (>= 2 mục), cùng thẻ + nhóm với mục, mặc định của nút tách là một mục', () => {
+    expect(new Set(MENU_RIBBON.map((m) => m.ma)).size).toBe(MENU_RIBBON.length);
+    for (const m of MENU_RIBBON) {
+      const muc = NUT_RIBBON.filter((b) => b.trong === m.ma);
+      expect(muc.length, m.ma).toBeGreaterThanOrEqual(2);
+      for (const b of muc) expect([b.the, b.nhom], b.ma).toEqual([m.the, m.nhom]);
+      if (m.kieu === 'tach') expect(muc.map((b) => b.ma), m.ma).toContain(m.macDinh);
+    }
+    for (const b of NUT_RIBBON) if (b.trong) expect(MENU_RIBBON.some((m) => m.ma === b.trong), b.ma).toBe(true);
+  });
+  it('biểu tượng: mọi điều khiển đứng riêng + menu có biểu tượng, khóa có trong BIEU_TUONG', () => {
+    for (const b of NUT_RIBBON) {
+      if (!b.trong) expect(b.bieuTuong, b.ma).toBeTruthy();
+      if (b.bieuTuong) expect(BIEU_TUONG[b.bieuTuong], `${b.ma}: ${b.bieuTuong}`).toBeTruthy();
+    }
+    for (const m of MENU_RIBBON) expect(BIEU_TUONG[m.bieuTuong], m.ma).toBeTruthy();
+  });
+  it('thẻ Sửa gom 25+ nút còn <= 14 điều khiển; thẻ Tệp là Backstage đủ mục', () => {
+    const sua = nhomTheoThe('sua').flatMap((g) => dieuKhienNhom(g.nut));
+    expect(nhomTheoThe('sua').flatMap((g) => g.nut).length).toBeGreaterThanOrEqual(25);
+    expect(sua.length).toBeLessThanOrEqual(14);
+    const tep = NUT_RIBBON.filter((b) => b.the === 'tep').map((b) => b.nhan);
+    for (const x of ['Mở / Nhập', 'Xuất', 'Xuất bản', 'Phiên bản', 'Lịch sử', 'Phím tắt', 'Ranh giới ấp', 'Về Quản trị']) expect(tep).toContain(x);
+  });
+  it('tùy chọn vẽ / lớp / khối trỏ tới thứ có thật', () => {
+    for (const b of NUT_RIBBON) {
+      const h = b.lam;
+      if ('tuy' in h && h.tuy === 'cap') expect(Object.keys(RONG_MAC_DINH), b.ma).toContain(h.gt);
+      if ('tuy' in h && h.tuy === 'kieuHt') expect(KIEU_HT as readonly string[], b.ma).toContain(h.gt);
+      if ('lop' in h) expect(lopMain, b.ma).toContain(h.lop);
+    }
+    for (const [k, v] of Object.entries(NHOM_RIBBON)) {
+      const the = k.slice(0, k.indexOf('/')); const nhom = k.slice(k.indexOf('/') + 1);
+      expect(nhomTheoThe(the as never).map((g) => g.nhom), k).toContain(nhom);
+      if (v.hop && 'khoi' in v.hop) expect(khoiMain, k).toContain(v.hop.khoi);
+      if (v.hop && 'bang' in v.hop) expect(bangHtml, k).toContain(v.hop.bang);
+    }
+    for (const ma of NUT_NHANH) expect(NUT_RIBBON.some((b) => b.ma === ma), ma).toBe(true);
+    expect(main).toContain("else if ('tuy' in h)");
+    expect(main).toContain('ribbon.datNguCanh(khi)');
+  });
+  it('thẻ ngữ cảnh: có điều kiện hiện, nút là LỐI TẮT của việc đã có ở thẻ thường (trừ tới ô Tầng / Mái)', () => {
+    const thuong = new Set(NUT_RIBBON.filter((b) => !THE_RIBBON.find((t) => t.ma === b.the)?.ngu).map((b) => JSON.stringify(b.lam)));
+    const ngu = THE_RIBBON.filter((t) => t.ngu);
+    expect(ngu.map((t) => t.ngu).sort()).toEqual(['mo-hinh', 'nha', 'thanh-phan']);
+    for (const t of ngu) for (const b of NUT_RIBBON.filter((x) => x.the === t.ma)) if (!('truong' in b.lam)) expect(thuong.has(JSON.stringify(b.lam)), b.ma).toBe(true);
+  });
+  it('tìm lệnh: không dấu, nhãn trước mô tả, bỏ thẻ ngữ cảnh đang ẩn', () => {
+    expect(timLenh('lat').slice(0, 3).map((b) => b.ma)).toEqual(['lat-dong-tay', 'lat-bac-nam', 'lat-duong']);
+    expect(timLenh('cau be').map((b) => b.ma)).toContain('ht-cau-be-tong');
+    expect(timLenh('dinh', () => false).length).toBe(0);
+    expect(timLenh('dinh', (t) => t !== 'ng-tp').some((b) => b.the === 'ng-tp')).toBe(false);
+    expect(timLenh('   ')).toEqual([]);
+  });
+});
+

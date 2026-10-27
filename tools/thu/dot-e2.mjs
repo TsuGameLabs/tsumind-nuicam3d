@@ -25,7 +25,7 @@ const moStudio = async (kho = {}) => {
   return p;
 };
 const baoCo = (p, re) => p.waitForFunction((s) => new RegExp(s).test(document.querySelector('#trang-thai')?.textContent ?? ''), re.source, { timeout: 10000 }).then(() => true, () => false);
-const bam = async (p, ma) => { await p.click('#rb-the-sua'); await p.click(`#cong-cu [data-r="${ma}"]`); await p.waitForTimeout(150); };
+const bam = async (p, ma) => { await p.evaluate((m) => window.__studio.rb.hien(m), ma); await p.click(`#cong-cu [data-r="${ma}"]`); await p.waitForTimeout(150); };
 const khung = (p, ids) => p.evaluate((ids) => {
   const pts = window.__studio.ds().filter((t) => ids.includes(t.id)).flatMap((t) => t.vong ?? (typeof t.x === 'number' ? [[t.x, t.z]] : []));
   const xs = pts.map((q) => q[0]); const zs = pts.map((q) => q[1]);
@@ -193,7 +193,7 @@ await chay({
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     d = await p.evaluate(() => window.__studio.dan());
     kiem(!d.dat && d.bong === 0, 'Esc: thôi chế độ đặt, bóng tắt');
-    await p.click('#rb-the-trang-chu'); await p.click('#cong-cu [data-r="dan"]'); await p.waitForTimeout(300);
+    await bam(p, 'dan'); await p.waitForTimeout(150);
     kiem(Boolean((await p.evaluate(() => window.__studio.dan())).dat) && await dem() === n0 + 2, 'nút Dán: vào chế độ đặt, KHÔNG dán giữa khung');
     await p.keyboard.press('Escape');
 

@@ -23,7 +23,7 @@ import { dungDuong, dungNha, type Duong, type Nha } from '../the-gioi/duong-nha'
 import { banSaoMau, datNgoai, khoiTao, lay, tiLeNgoai } from '../tai-nguyen/quan-ly';
 import { taoThuVien } from './thu-vien';
 import { dungRibbon } from './ribbon';
-import type { HanhDongRibbon, LenhSua, LenhTP } from './ribbon-ds';
+import type { HanhDongRibbon, KhiNgu, LenhSua, LenhTP } from './ribbon-ds';
 import { taoHangCho, taoTuLuu } from './luu-tu-dong';
 import { ngoaiPhamVi, soSanhPhienBan } from '../loi/phien-ban';
 import * as CN from '../loi/chon-nhieu';
@@ -731,7 +731,7 @@ const khoiDong = async (): Promise<void> => {
     tamTP = h && tpBat() ? BD.tamDinh(h, dinhTP()) : null;
     gizmoTP.hidden = !tamTP;
     datViTriGizmoTP();
-    for (const m of ['dinh', 'canh', 'mat'] as const) document.querySelector(`#cong-cu [data-r="tp-${m}"]`)?.setAttribute('aria-pressed', String(tpBat() && cheDoTP === m));
+    for (const m of ['dinh', 'canh', 'mat'] as const) for (const e of document.querySelectorAll(`#cong-cu [data-r="tp-${m}"], #cong-cu [data-r="ng-tp-${m}"]`)) e.setAttribute('aria-pressed', String(tpBat() && cheDoTP === m));
   };
   const veDangVe = () => {
     huy(nhomVe);
@@ -968,12 +968,35 @@ const khoiDong = async (): Promise<void> => {
   void thuVien.napMay().then(() => { if (cc === 'mo-hinh') veBangTrai(); });
   // E1: ribbon dựng TRƯỚC các bộ nghe `#cong-cu button[data-cc|data-nhom]` bên dưới. Nút kiểu `phim` phát lại phím (đã đổi theo người
   // dùng) qua bộ xử lý phím chung nên hành vi y như bấm phím; bảng phụ / lệnh gọi thẳng.
+  // Bật / tắt một lớp đã đổi trong `lop` (bảng Lớp + menu Lớp của ribbon).
+  const apLop = (k: keyof typeof lop) => {
+    if (k === 'nha') { if (nhaLuoi) nhaLuoi.visible = lop.nha; } else if (k === 'duong') { if (luoiDuong) luoiDuong.visible = lop.duong; }
+    else if (k === 'moHinh') nhomThem.visible = lop.moHinh; else if (k === 'vung') nhomVung.visible = lop.vung;
+    else if (k === 'diaDanh' || k === 'donVi') veGhim(); else if (k === 'net') nhomNet.visible = lop.net;
+    else if (k === 'haTang') nhomHt.visible = lop.haTang; else if (k === 'nuoc') veHaTang(); else if (k === 'ranh') nhomRanh.visible = lop.ranh;
+    else if (k === 'luoi') veLuoi(); else kv?.hien(lop.congTrinh);
+  };
   const lamRibbon = (h: HanhDongRibbon) => {
     if ('bang' in h) moBangPhai(h.bang);
     else if ('phim' in h) dispatchEvent(new KeyboardEvent('keydown', { key: h.ctrl ? h.phim : (phimRieng[h.phim] ?? h.phim), ctrlKey: !!h.ctrl, shiftKey: !!h.shift }));
     else if ('lenh' in h) { if (h.lenh === 'an-giao-dien') document.body.classList.add('an-giao-dien'); else if (h.lenh === 'dan') vaoDatDan(); else if (h.lenh === 'thu-gon-trai') thuGon(!trai.classList.contains('thu-gon')); else if (h.lenh.startsWith('tp-')) lenhTP(h.lenh as LenhTP); else suaRibbon(h.lenh as LenhSua); }
+    // E1b: menu Đường / Nhà / Hạ tầng = công cụ vẽ kèm tùy chọn; menu Lớp = bật / tắt lớp; nút mở hộp nhóm = khối bảng trái.
+    else if ('tuy' in h) {
+      if (h.tuy === 'cap') { tuyChon.cap = h.gt as CapDuong; datCongCu('duong'); } else if (h.tuy === 'kieuHt') { tuyChon.kieuHt = h.gt as KieuHt; datCongCu('ha-tang'); } else { tuyChon.kieuNha = h.gt as 'chua'; datCongCu('nha'); }
+    } else if ('lop' in h) { const k = h.lop as keyof typeof lop; lop[k] = !lop[k]; apLop(k); if (bangPhai === 'du-lieu') veBangPhai(); }
+    else if ('khoi' in h) moKhoi(h.khoi, 'mở tùy chọn này');
+    else if ('truong' in h) denTruong(h.truong);
+    else if ('lien' in h) location.assign(h.lien);
   };
-  const ribbon = dungRibbon(hoi('#cong-cu'), lamRibbon, (g) => phimRieng[g] ?? g, kho);
+  // E1b: tới ô nhập đầu tiên của tiêu đề / nhãn bắt đầu bằng một trong các chữ (thẻ Định dạng nhà: Tầng, Mái).
+  const denTruong = (ten: readonly string[]) => {
+    const ds = [...document.querySelectorAll<HTMLElement>('#bang-trai h3, #bang-trai label')];
+    const e = ten.map((x) => ds.find((d) => (d.textContent ?? '').trim().toLowerCase().startsWith(x.toLowerCase()))).find(Boolean);
+    if (!e) { bao(`Đối tượng đang chọn không có ô "${ten[0]}".`); return; }
+    const o = e.tagName === 'LABEL' ? e.querySelector<HTMLElement>('input, select') : e.nextElementSibling?.querySelector<HTMLElement>('input, select');
+    e.scrollIntoView({ block: 'nearest' }); o?.focus();
+  };
+  const ribbon = dungRibbon(hoi('#cong-cu'), lamRibbon, (g) => phimRieng[g] ?? g, kho, (h) => ('lop' in h ? lop[h.lop as keyof typeof lop] : null));
   // Đợt 9 Q16 (W4.4): nút Cây / Phương tiện = công cụ Mô hình lọc sẵn nhóm.
   for (const b of document.querySelectorAll<HTMLButtonElement>('#cong-cu button[data-nhom]')) b.addEventListener('click', () => { thuVien.datNhom(b.dataset.nhom as 'thuc-vat'); datCongCu('mo-hinh'); });
   // Thu gọn / mở bảng trái (nhớ trên máy).
@@ -2219,6 +2242,13 @@ const khoiDong = async (): Promise<void> => {
     return true;
   };
   veBangTrai = () => {
+    // E1b: thẻ ngữ cảnh theo phần chọn (Định dạng nhà / Thành phần / Mô hình).
+    const opC = chon?.kieu === 'tao' ? opCua(chon.id) : undefined;
+    const khi = new Set<KhiNgu>();
+    if (opC?.loai === 'them-nha' || opC?.loai === 'cong-trinh-ts') khi.add('nha');
+    if (coTP()) khi.add('thanh-phan');
+    if (opC?.loai === 'them' || chon?.kieu === 'cong-trinh') khi.add('mo-hinh');
+    ribbon.datNguCanh(khi);
     if (cc === 'chon' && chon && chonThem.length && !(laTuyen(chon) && chonThem.every(laTuyen))) { ghiBang(bangNhieu()); return; }
     if (cc === 'chon' && chon && chonThem.length) {
       const ds2 = [chon, ...chonThem].map(thongTinTuyen).filter((x): x is NonNullable<ReturnType<typeof thongTinTuyen>> => Boolean(x));
@@ -2717,18 +2747,12 @@ const khoiDong = async (): Promise<void> => {
         (() => { const r = tao('input', { type: 'range', min: '0.1', max: '1', step: '0.05', value: String(doDam) }); r.addEventListener('change', () => { doDam = Number(r.value); if (nen === 've-tinh') dungLaiDat(); }); return tao('label', {}, 'Độ đậm ảnh vệ tinh (trộn xám)', r); })(),
         tao('p', { lop: 'tam', textContent: 'Ảnh vệ tinh 10 m mỗi điểm ảnh: nhà nhỏ khó thấy - phóng sát, đối chiếu bằng "Nhìn mặt đất" trên mô hình 3D.' }));
     } else if (bangPhai === 'du-lieu') {
-      const o = (k: keyof typeof lop, nhan: string, ap: () => void) => oTich(nhan, lop[k], (v) => { lop[k] = v; ap(); });
+      const o = (k: keyof typeof lop, nhan: string) => oTich(nhan, lop[k], (v) => { lop[k] = v; apLop(k); });
       t.replaceChildren(
-        o('nha', 'Nhà', () => { if (nhaLuoi) nhaLuoi.visible = lop.nha; }),
-        o('duong', 'Đường', () => { if (luoiDuong) luoiDuong.visible = lop.duong; }),
-        o('moHinh', 'Mô hình đặt thêm', () => { nhomThem.visible = lop.moHinh; }),
-        o('vung', 'Vùng', () => { nhomVung.visible = lop.vung; }),
-        o('diaDanh', 'Địa danh', veGhim), o('donVi', 'Cơ quan, đơn vị', veGhim),
-        o('net', 'Nét địa hình', () => { nhomNet.visible = lop.net; }),
-        o('haTang', 'Hạ tầng + hư hỏng', () => { nhomHt.visible = lop.haTang; }), o('nuoc', 'Hồ (chọn để chỉnh mực nước)', () => veHaTang()),
-        o('ranh', 'Ranh giới xã (TẠM, chưa duyệt)', () => { nhomRanh.visible = lop.ranh; }),
-        o('luoi', 'Lưới ô 256 m (đơn vị lưu gói)', veLuoi),
-        o('congTrinh', 'Công trình (trụ sở, trường, chợ, chùa, cổng chào)', () => kv?.hien(lop.congTrinh)),
+        o('nha', 'Nhà'), o('duong', 'Đường'), o('moHinh', 'Mô hình đặt thêm'), o('vung', 'Vùng'),
+        o('diaDanh', 'Địa danh'), o('donVi', 'Cơ quan, đơn vị'), o('net', 'Nét địa hình'),
+        o('haTang', 'Hạ tầng + hư hỏng'), o('nuoc', 'Hồ (chọn để chỉnh mực nước)'), o('ranh', 'Ranh giới xã (TẠM, chưa duyệt)'),
+        o('luoi', 'Lưới ô 256 m (đơn vị lưu gói)'), o('congTrinh', 'Công trình (trụ sở, trường, chợ, chùa, cổng chào)'),
         tao('h3', { textContent: 'Độ mờ + khóa lớp' }),
         ...(([['nha', 'Nhà + công trình'], ['duong', 'Đường'], ['vung', 'Vùng'], ['moHinh', 'Mô hình đặt thêm'], ['haTang', 'Hạ tầng']] as const).map(([k, nhan]) => {
           const nhomL = (): THREE.Object3D[] => (k === 'nha' ? [nhaLuoi, nhomCtts] : k === 'duong' ? [luoiDuong] : k === 'vung' ? [nhomVung] : k === 'moHinh' ? [nhomThem] : [nhomHt]).filter((x): x is THREE.Object3D => Boolean(x));
@@ -3213,7 +3237,7 @@ const khoiDong = async (): Promise<void> => {
   (window as unknown as Record<string, unknown>).__studio = {
     ds: () => ds, apLenh: (x: ThaoTac[]) => apLenh(x), ve, chon: () => chon?.id ?? null, may, quyDao: dk, canh, caoTai: (x: number, z: number) => cao(x, z),
     duongChon: () => (chon?.kieu === 'duong-sinh' ? chon.id : null), kn, datCongCu, datChon, vanDe: () => vanDe, thayDoi: () => TS.soSanhGoi(gocHt.ds, ds), trungDinh, raManHinh, kv: () => kv, duongHien: () => duongHien,
-    chonNhieu, dangChon: idDangChon,
+    chonNhieu, dangChon: idDangChon, rb: ribbon,
     tp: () => ({ cheDo: tpBat() ? cheDoTP : null, dinh: dinhTP(), canh: tpCanh }), datTP,
     dan: () => ({ dat: datDan ? { quay: datDan.quay, tai: datDan.tai } : null, goc: gocSao, bong: nhomBong.children.length, layDiem: layDiem?.viec ?? null }),
     gan: () => ({ cho: ganCho, ghim: Object.fromEntries([...ghimViTri].map(([k, v]) => [k, [v.x, v.z]])), vien: nhomChon.children.length }),
