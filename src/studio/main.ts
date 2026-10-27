@@ -91,6 +91,12 @@ import { khoiBanDoNho } from './ban-do-nho';
 import { khoiDanBong } from './dan-bong';
 import { khoiBanPhim } from './ban-phim';
 import { khoiXuatBan } from './xuat-ban';
+import { apChuDeDaLuu, ganNutChuDe } from '../chung/chu-de';
+
+// X1: chủ đề Sáng / Tối đã nhớ - đặt TRƯỚC khi dựng giao diện (giảm nháy màu).
+apChuDeDaLuu();
+const nutChuDe = document.querySelector<HTMLButtonElement>('#nut-chu-de');
+if (nutChuDe) ganNutChuDe(nutChuDe);
 declare const __PHIEN_BAN__: string;
 
 const khoiDong = async (): Promise<void> => {

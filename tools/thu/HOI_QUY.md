@@ -28,6 +28,7 @@ mục Hỏng sẵn kèm lý do, đừng xóa tệp (lịch sử) trừ khi tính
 |---|---|---|
 | `dot-e0.mjs` `dot-e1.mjs` `dot-e1b.mjs` `dot-e2.mjs` (nhóm a b c d dg) | World Editor (T1: 238 ✓ trước = sau) | T1 27/10 |
 | `dot-b1.mjs` `dot-b2.mjs` `dot-b3.mjs` | thủy vân, chống sao chép, bảo mật | B 23/10 |
+| `dot-x1.mjs` (studio, quan-tri, game, gioi-thieu) | token Sáng / Tối, nút chủ đề nhớ máy, bộ con trỏ (studio + cảnh trò chơi) | X1 27/10 |
 | `dot-g3.mjs` `dot-q1.mjs` `dot-q2.mjs` | dải viền, công cụ Q1 / Q2 | 23-26/10 |
 | `r4.mjs` `ranh-gioi.mjs` `v1-thu-hoi.mjs` | vành đai, ranh ấp, thu hồi 3D khỏi bên nhúng | 22/10 |
 

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" data-nong="4 3" data-du-phong="default">
+<defs><g id="h"><path d="M4 3v21l5.5-5 3.6 8 3.5-1.6-3.6-7.9H20z"/></g></defs>
+<use href="#h" transform="translate(1 1.5)" fill="#000" stroke="#000" stroke-width="3" stroke-linejoin="round" opacity=".3"/>
+<use href="#h" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+<use href="#h" fill="#10242a"/>
+
+</svg>

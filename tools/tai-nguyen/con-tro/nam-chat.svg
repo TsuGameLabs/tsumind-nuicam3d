@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" data-nong="16 16" data-du-phong="grabbing">
+<defs><g id="h"><rect x="8.7" y="10" width="3.4" height="8" rx="1.7"/><rect x="12.4" y="9" width="3.4" height="9" rx="1.7"/><rect x="16.1" y="9" width="3.4" height="9" rx="1.7"/><rect x="19.8" y="10" width="3.4" height="8" rx="1.7"/><rect x="8.7" y="13" width="14.5" height="13.5" rx="5"/><rect x="5.5" y="15" width="8" height="3.6" rx="1.8"/></g></defs>
+<use href="#h" transform="translate(1 1.5)" fill="#000" stroke="#000" stroke-width="3" stroke-linejoin="round" opacity=".3"/>
+<use href="#h" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+<use href="#h" fill="#10242a"/>
+<path d="M12.3 11.5v3.5M16 11v4M19.7 11.5v3.5" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".55"/>
+</svg>

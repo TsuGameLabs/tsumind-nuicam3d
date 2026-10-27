@@ -24,6 +24,10 @@
 /assets/*
   Cache-Control: public, max-age=31536000
 
+# X1: con tro SVG ten co HASH noi dung (tools/tai-nguyen/con-tro.mjs) -> bat bien.
+/con-tro/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
 # Dot 4 Phase R2-R3: mo hinh ten co HASH noi dung -> bat bien; manifest phai hoi lai moi lan (no tro toi ban hash moi nhat).
 # `! Cache-Control` go tieu de cua luat chung `/models/*` truoc khi dat lai (Cloudflare Pages GOP gia tri cua moi luat khop).
 /models/*

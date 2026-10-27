@@ -1,0 +1,58 @@
+/* HỆ THIẾT KẾ CHUNG (kế hoạch 26/10, phase X1) - MỘT bộ token cho trò chơi (HUD), trang giới thiệu, trang quản trị + World Editor
+   của studio. Mỗi trang ánh xạ tên biến riêng của nó (`--nen`, `--nhan`, `--chinh`...) sang token `--tk-*` ở đây, nên đổi màu = sửa
+   tệp này, không đụng bố cục. Màu chủ XANH NGỌC + cam nhấn.
+
+   Chủ đề: SÁNG mặc định; `prefers-color-scheme: dark` -> TỐI khi người dùng chưa chọn; `<html data-chu-de="sang|toi">` (nút Sáng / Tối
+   ở studio, nhớ theo máy - `src/chung/chu-de.ts`) đè cả hai. Trò chơi + trang giới thiệu đặt cứng `data-chu-de="toi"` (HUD trên cảnh 3D).
+
+   Tương phản (WCAG AA, đo bằng `src/loi/__tests__/x1-thiet-ke.test.ts`):
+     SÁNG  chữ #10242a / nền #f4f7f8 15,6:1 · chữ phụ #4a5f66 / #f4f7f8 6,2:1 · chữ trắng / nhấn #0f766e 5,5:1 · cam #c2410c 5,2:1
+     TỐI   chữ #f1f5f9 / nền #0f172a 16,3:1 · chữ phụ #cbd5e1 / #0f172a 12:1 · chữ #042f2e / nhấn #2dd4bf 9,1:1 · nút đậm #0f766e trắng 5,5:1 */
+:root, :root[data-chu-de="sang"] {
+  color-scheme: light;
+  --tk-nen: #f4f7f8; --tk-nen-2: #ffffff; --tk-nen-3: #e6eef0; --tk-nen-4: #d5e1e4;
+  --tk-vien: #b9c8cd; --tk-vien-nhat: #dbe4e7;
+  --tk-chu: #10242a; --tk-chu-phu: #4a5f66;
+  --tk-nhan: #0f766e; --tk-nhan-dam: #115e59; --tk-tren-nhan: #ffffff; --tk-nhan-nen: #ccfbf1;
+  --tk-cam: #c2410c; --tk-cam-dam: #9a3412; --tk-tren-cam: #ffffff;
+  --tk-do: #b91c1c; --tk-vang: #a16207; --tk-xanh: #15803d; --tk-lien-ket: #0f766e;
+  --tk-loi-nen: #fee2e2; --tk-loi-chu: #991b1b; --tk-tot-nen: #dcfce7; --tk-tot-chu: #166534; --tk-tin-nen: #ccfbf1; --tk-tin-chu: #115e59;
+  /* Lớp nổi trên khung bản đồ (dải nút, thanh trạng thái, gợi ý) - khung bản đồ 3D giữ nền trung tính ở cả hai chủ đề. */
+  --tk-noi: rgb(255 255 255 / 0.92); --tk-man: rgb(16 36 42 / 0.45);
+  --tk-bong-1: 0 1px 2px rgb(16 36 42 / 0.12); --tk-bong-2: 0 6px 20px rgb(16 36 42 / 0.16); --tk-bong-3: 0 10px 30px rgb(16 36 42 / 0.2);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-chu-de="sang"]) {
+    color-scheme: dark;
+    --tk-nen: #0f172a; --tk-nen-2: #1e293b; --tk-nen-3: #273449; --tk-nen-4: #334155;
+    --tk-vien: #475569; --tk-vien-nhat: #334155;
+    --tk-chu: #f1f5f9; --tk-chu-phu: #cbd5e1;
+    --tk-nhan: #2dd4bf; --tk-nhan-dam: #0f766e; --tk-tren-nhan: #042f2e; --tk-nhan-nen: #134e4a;
+    --tk-cam: #fb923c; --tk-cam-dam: #c2410c; --tk-tren-cam: #1c0a00;
+    --tk-do: #f87171; --tk-vang: #fbbf24; --tk-xanh: #4ade80; --tk-lien-ket: #5eead4;
+    --tk-loi-nen: rgb(248 113 113 / 0.2); --tk-loi-chu: #fecaca; --tk-tot-nen: rgb(74 222 128 / 0.2); --tk-tot-chu: #bbf7d0; --tk-tin-nen: rgb(45 212 191 / 0.2); --tk-tin-chu: #99f6e4;
+    --tk-noi: rgb(15 23 42 / 0.88); --tk-man: rgb(0 0 0 / 0.6);
+    --tk-bong-1: 0 1px 2px rgb(0 0 0 / 0.4); --tk-bong-2: 0 6px 20px rgb(0 0 0 / 0.45); --tk-bong-3: 0 10px 30px rgb(0 0 0 / 0.45);
+  }
+}
+/* Bản sao khối tối ở trên (CSS không gộp được hai điều kiện thành một khối) - sửa cả hai. */
+:root[data-chu-de="toi"] {
+  color-scheme: dark;
+  --tk-nen: #0f172a; --tk-nen-2: #1e293b; --tk-nen-3: #273449; --tk-nen-4: #334155;
+  --tk-vien: #475569; --tk-vien-nhat: #334155;
+  --tk-chu: #f1f5f9; --tk-chu-phu: #cbd5e1;
+  --tk-nhan: #2dd4bf; --tk-nhan-dam: #0f766e; --tk-tren-nhan: #042f2e; --tk-nhan-nen: #134e4a;
+  --tk-cam: #fb923c; --tk-cam-dam: #c2410c; --tk-tren-cam: #1c0a00;
+  --tk-do: #f87171; --tk-vang: #fbbf24; --tk-xanh: #4ade80; --tk-lien-ket: #5eead4;
+  --tk-loi-nen: rgb(248 113 113 / 0.2); --tk-loi-chu: #fecaca; --tk-tot-nen: rgb(74 222 128 / 0.2); --tk-tot-chu: #bbf7d0; --tk-tin-nen: rgb(45 212 191 / 0.2); --tk-tin-chu: #99f6e4;
+  --tk-noi: rgb(15 23 42 / 0.88); --tk-man: rgb(0 0 0 / 0.6);
+  --tk-bong-1: 0 1px 2px rgb(0 0 0 / 0.4); --tk-bong-2: 0 6px 20px rgb(0 0 0 / 0.45); --tk-bong-3: 0 10px 30px rgb(0 0 0 / 0.45);
+}
+/* Không phụ thuộc chủ đề: khoảng cách, bo góc, cỡ chữ, chuyển động. */
+:root {
+  --tk-cach-1: 0.25rem; --tk-cach-2: 0.5rem; --tk-cach-3: 0.75rem; --tk-cach-4: 1rem; --tk-cach-5: 1.5rem;
+  --tk-bo-1: 4px; --tk-bo-2: 6px; --tk-bo-3: 8px; --tk-bo-4: 14px; --tk-bo-tron: 999px;
+  --tk-co-nho: 0.8rem; --tk-co: 0.875rem; --tk-co-vua: 1rem; --tk-co-lon: 1.25rem;
+  --tk-phong: system-ui, "Segoe UI", Roboto, sans-serif; --tk-phong-so: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --tk-ra: cubic-bezier(.2, .8, .2, 1); --tk-nhanh: 120ms;
+}

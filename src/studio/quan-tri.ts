@@ -15,6 +15,12 @@ import { NHAN_DEVTOOLS, TEN_LOP, type CheDoDevtools } from '../loi/bao-ve';
 import { chuanHoaMa, docCauHinhBaoMat, dongThuyVan, NHAN_TRANG, TRANG_BAO_MAT, type CauHinhBaoMat, type TrangBaoMat } from '../loi/thuy-van';
 import { veThuyVan } from '../giao-dien/thuy-van';
 import { NEN_TANG, TEN_NEN_TANG, type NenTang } from '../loi/dang-ky';
+import { apChuDeDaLuu, ganNutChuDe } from '../chung/chu-de';
+
+// X1: chủ đề Sáng / Tối đã nhớ - đặt TRƯỚC khi dựng giao diện (giảm nháy màu).
+apChuDeDaLuu();
+const nutChuDe = document.querySelector<HTMLButtonElement>('#nut-chu-de');
+if (nutChuDe) ganNutChuDe(nutChuDe);
 
 declare const __PHIEN_BAN__: string;
 const hoi = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;

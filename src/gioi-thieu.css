@@ -1,8 +1,10 @@
+@import './chung/thiet-ke.css';
+@import './chung/con-tro.css';
 @import './giao-dien/khung.css';
 /* Trang giới thiệu (đợt 8 P2, Y11; bố cục lại kế hoạch G2 26/10/2026): kiểu trang giới thiệu trò chơi - đầu trang, dải nền tảng, thẻ
    nhiệm vụ, thẻ điều khiển, điều khoản thu gọn, chân trang phiên bản. Mọi khung = `.khung-hop` (CÙNG token với hộp Cài đặt trong trò
    chơi, `giao-dien/khung.css`). Hạt sáng trôi bằng CSS thuần; tắt chuyển động khi prefers-reduced-motion. */
-:root { color-scheme: dark; --nen: #0b1220; --chu: #e8eef8; --phu: #9fb0c8; }
+:root { --nen: #0b1220; --chu: #e8eef8; --phu: #9fb0c8; } /* X1: bố cục + màu riêng giữ tới G4 (làm lại trang); chung token + con trỏ */
 * { box-sizing: border-box; }
 body {
   margin: 0; min-height: 100vh; color: var(--chu); font: 16px/1.65 system-ui, "Segoe UI", Roboto, sans-serif;
@@ -13,7 +15,7 @@ main { padding-top: 2rem; display: grid; gap: 1.4rem; }
 h1 { font-size: clamp(1.8rem, 5vw, 2.8rem); line-height: 1.15; margin: 0.3rem 0 1rem; }
 h1 .chao { display: block; color: var(--vang); font-size: 0.62em; letter-spacing: 0.02em; text-shadow: 0 2px 14px rgb(242 184 75 / 0.35); }
 h2 { font-size: 1.15rem; margin: 0 0 0.8rem; }
-a { color: #93c5fd; }
+a { color: var(--tk-lien-ket); }
 .khung-hop { position: relative; padding: 1.3rem 1.4rem; }
 .khung-hop p { margin: 0 0 0.6rem; }
 .khung-hop p:last-child { margin-bottom: 0; }
@@ -26,14 +28,14 @@ ul { padding-left: 1.2rem; margin: 0; }
 .hang-vao { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; margin: 1.5rem 0 0 !important; }
 .nut {
   display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.6rem 1.4rem; border-radius: 0.6rem;
-  font: inherit; font-weight: 700; text-decoration: none; color: #1f1503; cursor: pointer;
+  font: inherit; font-weight: 700; text-decoration: none; color: #1f1503; cursor: var(--ct-chi);
   background: linear-gradient(180deg, #f8d27a, #d9962a); border: 1px solid rgb(253 230 138 / 0.7);
   box-shadow: 0 3px 0 #8a5a12, 0 6px 14px rgb(0 0 0 / 0.35); transition: transform 0.12s var(--ra), box-shadow 0.12s, filter 0.12s;
 }
 .nut:hover { filter: brightness(1.07); box-shadow: 0 3px 0 #8a5a12, 0 6px 14px rgb(0 0 0 / 0.35), var(--phat-sang); }
 .nut:active { transform: translateY(2px); }
 .nut.phu { color: var(--chu); background: rgb(30 41 59 / 0.85); border-color: rgb(148 163 184 / 0.45); box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); }
-.nut:disabled { filter: grayscale(0.7); opacity: 0.6; cursor: default; }
+.nut:disabled { filter: grayscale(0.7); opacity: 0.6; cursor: var(--ct-mac-dinh); }
 :focus-visible { outline: 3px solid var(--vang-nhat); outline-offset: 3px; }
 
 /* ---- Dải nền tảng: nút khóa (biểu tượng khóa vẽ bằng mặt nạ SVG) + nút Cài như ứng dụng */
@@ -41,7 +43,7 @@ ul { padding-left: 1.2rem; margin: 0; }
 .nen-tang button {
   position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; width: 100%; min-height: 3.6rem;
   padding: 0.55rem 0.8rem 0.55rem 2.3rem; border-radius: 0.6rem; border: 1px solid rgb(148 163 184 / 0.3); background: rgb(15 23 42 / 0.7);
-  color: var(--chu); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+  color: var(--chu); font: inherit; text-align: left; cursor: var(--ct-chi); transition: border-color 0.15s, background 0.15s;
 }
 .nen-tang button::before {
   content: ""; position: absolute; left: 0.8rem; top: 50%; width: 1rem; height: 1rem; margin-top: -0.5rem; background: var(--phu);
@@ -64,12 +66,12 @@ ul { padding-left: 1.2rem; margin: 0; }
 
 /* ---- Thẻ điều khiển */
 .the-dk { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.8rem; border-bottom: 1px solid rgb(242 184 75 / 0.22); }
-.the-dk [role="tab"] { min-height: 2.5rem; padding: 0.35rem 0.95rem; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--phu); font: inherit; font-weight: 600; cursor: pointer; }
+.the-dk [role="tab"] { min-height: 2.5rem; padding: 0.35rem 0.95rem; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--phu); font: inherit; font-weight: 600; cursor: var(--ct-chi); }
 .the-dk [role="tab"][aria-selected="true"] { color: var(--vang-nhat); border-bottom-color: var(--vang); }
 .bang-dk li { margin: 0.25rem 0; }
 
 /* ---- Điều khoản / nguồn: thu gọn */
-.thu-gon summary { display: flex; align-items: center; gap: 0.6rem; cursor: pointer; list-style: none; }
+.thu-gon summary { display: flex; align-items: center; gap: 0.6rem; cursor: var(--ct-chi); list-style: none; }
 .thu-gon summary::-webkit-details-marker { display: none; }
 .thu-gon summary h2 { flex: 1; margin: 0; }
 .thu-gon summary::after { content: ""; width: 0.6rem; height: 0.6rem; border: solid var(--vang); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.2s; }
