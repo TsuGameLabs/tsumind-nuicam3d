@@ -9,6 +9,7 @@
  */
 import { docCauHinhBaoMat, dongThuyVan, nenHienThuyVan, type TrangBaoMat } from '../loi/thuy-van';
 import { dungLai, giuLop, kieuCung, veThuyVan, xinMaCongKhai, type GiuLop, type KetQuaMa } from './ve-thuy-van';
+import { ghiStudio } from '../chung/studio-ghi';
 
 export { veThuyVan };
 
@@ -31,7 +32,7 @@ export const nguonCongKhai = (trang: TrangBaoMat): NguonThuyVan => ({
 /** Nguồn của studio (sau Cloudflare Access): cấu hình đầy đủ + mã gắn email Access. */
 export const nguonStudio = (): NguonThuyVan => ({
   cauHinh: () => fetch('/api/studio/cau-hinh/bao-mat', { credentials: 'same-origin' }).then(docJson),
-  ma: () => fetch('/api/studio/truy-vet', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-studio': '1' }, body: JSON.stringify({ trang: 'studio' }) })
+  ma: () => ghiStudio('/api/studio/truy-vet', 'POST', JSON.stringify({ trang: 'studio' }))
     .then(docJson).then((d) => d as KetQuaMa).catch(() => null),
 });
 

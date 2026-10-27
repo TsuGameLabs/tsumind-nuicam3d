@@ -23,6 +23,7 @@ import { sangCanh, sangLonLat } from '../loi/toa-do';
 import { PROJ4_VN2000_AN_GIANG, sangVn2000AnGiang } from '../loi/vn2000';
 import { MOI_LOP, vietCauHinhUrl, type CauHinhNhung, type LopNhung } from '../loi/nhung';
 import { apChuDeDaLuu, ganNutChuDe } from '../chung/chu-de';
+import { ghiStudio } from '../chung/studio-ghi';
 
 // X1: chủ đề Sáng / Tối đã nhớ - đặt TRƯỚC khi dựng giao diện (giảm nháy màu).
 apChuDeDaLuu();
@@ -37,7 +38,8 @@ const GOC_NHUNG = 'https://3d.xanuicam.vn';
 const KHOA_NHAP = 'ranh-ap.nhap';
 const api = async <T>(duong: string, phuongThuc = 'GET', than?: unknown): Promise<KetQua<T>> => {
   try {
-    const r = await fetch(`/api/studio/${duong}`, { method: phuongThuc, credentials: 'same-origin', headers: phuongThuc === 'GET' ? {} : { 'content-type': 'application/json', 'x-studio': '1' }, body: than === undefined ? undefined : JSON.stringify(than) });
+    const tt = than === undefined ? undefined : JSON.stringify(than);
+    const r = phuongThuc === 'GET' ? await fetch(`/api/studio/${duong}`, { credentials: 'same-origin' }) : await ghiStudio(`/api/studio/${duong}`, phuongThuc, tt);
     const b = await r.json().catch(() => null) as { data?: T; message?: string } | null;
     return { ok: r.ok && !!b, status: r.status, data: b?.data, message: b?.message };
   } catch { return { ok: false, status: 0, message: 'Không tới được máy chủ.' }; }

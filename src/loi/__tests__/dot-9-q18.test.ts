@@ -6,6 +6,7 @@ import { saoLuuHangNgay, GIU_SAO_LUU } from '../../../workers/api/src/sao-luu';
 import type { KhoTep } from '../../../workers/api/src/tep';
 import { coPython, taoCsdlThat } from './tro-giup/sqlite-python';
 import type { ThaoTac } from '../the-gioi-patch';
+import { themGhi } from './tro-giup/studio-ghi';
 
 const T = (id: string, x: number, z: number, co = 1): ThaoTac => ({ loai: 'them', id, mo: 'xoai', x, z, xoay: 0, co });
 const patch = (ds: ThaoTac[]) => ({ v: 1, o: { '0_0': ds } });
@@ -59,7 +60,7 @@ describe.skipIf(!coPython())('Đợt 9 Q18 - tuyến studio trên SQLite thật 
     const dau = b64url(JSON.stringify({ alg: 'RS256', kid: 'k1', typ: 'JWT' }));
     const ky = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', khoa.privateKey, new TextEncoder().encode(`${dau}.${tt}`));
     const h = new Headers({ 'cf-access-jwt-assertion': `${dau}.${tt}.${b64url(ky)}` });
-    if (method !== 'GET') { h.set('content-type', 'application/json'); h.set('x-studio', '1'); }
+    if (method !== 'GET') { h.set('content-type', 'application/json'); h.set('x-studio', '1'); await themGhi(h, ENV); }
     const r = await xuLyStudio(new Request(`https://noi-bo/api/studio/${duong}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) }), db, ENV, layKhoa, BAY_GIO);
     return { s: r!.status, b: await r!.json() as { data?: any; message?: string } };
   };

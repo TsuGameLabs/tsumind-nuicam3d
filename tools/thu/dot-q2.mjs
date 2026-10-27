@@ -50,7 +50,7 @@ export const nhom = {
     await p.waitForSelector('.canh-bao.do:not([hidden])', { timeout: 30000 });
     const bn = await p.textContent('.canh-bao.do');
     kiem(bn.includes('Bị chặn 60 sự kiện (ngưỡng 50)'), 'banner đỏ đầu studio khi vượt ngưỡng', bn);
-    kiem(await p.textContent('#the button[data-ma="an-ninh"]') === 'An ninh (60)', 'đếm trên thẻ An ninh');
+    kiem(await p.textContent('#the a[data-ma="an-ninh"] .so') === '60', 'đếm trên thẻ An ninh (X2: ô .so)');
     const rect = await p.locator('svg.bieu-do rect').count();
     kiem(rect > 168 && await p.locator('svg.bieu-do line.vach').count() === 7, 'biểu đồ SVG: khối xếp chồng + 7 vạch ngày', `${rect} khối`);
     await p.waitForFunction(() => document.querySelectorAll('main tbody tr').length >= 100, null, { timeout: 30000 });
@@ -74,7 +74,7 @@ export const nhom = {
     await p.click('button:has-text("Lưu ngưỡng")');
     await p.waitForSelector('.canh-bao.do', { state: 'hidden', timeout: 30000 });
     kiem(JSON.stringify(o.gui.find((g) => g[0] === 'nguong')?.[1]) === JSON.stringify({ chan: 100, 'khach-la': 20, nghi: 30 }), 'lưu ngưỡng gửi đúng thân, banner tắt', JSON.stringify(o.gui));
-    kiem(await p.textContent('#the button[data-ma="an-ninh"]') === 'An ninh', 'hết cảnh báo -> thẻ không còn đếm');
+    kiem(await p.locator('#the a[data-ma="an-ninh"] .so').isHidden(), 'hết cảnh báo -> thẻ không còn đếm');
     // Sửa hạn chặn.
     await p.locator('tr:has-text("192.0.2.0/24") button:has-text("Sửa hạn")').click();
     await p.fill('#hop input[name="gio"]', '48');
@@ -82,7 +82,7 @@ export const nhom = {
     await p.waitForSelector('text=Đã sửa hạn CB-3', { timeout: 30000 });
     kiem(o.gui.find((g) => g[0] === 'han')?.[1].gio === 48, 'sửa hạn chặn -> PUT chan-ip/3 {gio: 48}');
     // Tài khoản studio.
-    await p.click('#the button[data-ma="tai-khoan"]');
+    await p.click('#the a[data-ma="tai-khoan"]');
     await p.waitForSelector('text=Tài khoản studio', { timeout: 30000 });
     await p.waitForSelector('td:has-text("gs@xa.vn")', { timeout: 30000 });
     kiem(await p.locator('tr:has-text("qt@xa.vn") button:has-text("Thu hồi vai trò")').count() === 0, 'chính mình / chủ sở hữu: không có nút thu hồi');
@@ -103,7 +103,7 @@ export const nhom = {
     const p = await moi('/quan-tri.html#an-ninh', { choGame: false, khung: { width: 1280, height: 900 }, tuyen: TUYEN(o) });
     await p.waitForSelector('text=Nhật ký an ninh', { timeout: 120000 });
     kiem(await p.locator('label.chip:has-text("Đăng nhập studio")').count() === 0, 'không có chip "Đăng nhập studio"');
-    kiem(await p.locator('#the button[data-ma="tai-khoan"]').count() === 0, 'không có thẻ Tài khoản studio');
+    kiem(await p.locator('#the a[data-ma="tai-khoan"]').count() === 0, 'không có thẻ Tài khoản studio');
     kiem(await p.locator('input[aria-label="Ngưỡng Bị chặn"]').isDisabled() && await p.locator('button:has-text("Lưu ngưỡng")').count() === 0, 'ô ngưỡng khóa, không có nút lưu');
     kiem(await p.locator('button:has-text("Chặn IP này")').count() === 0, 'không có nút chặn IP');
     await p.context().close();

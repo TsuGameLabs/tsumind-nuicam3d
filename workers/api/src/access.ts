@@ -8,7 +8,7 @@
  */
 
 export interface CauHinhAccess { ACCESS_TEAM_DOMAIN?: string; ACCESS_AUD?: string }
-export interface DanhTinhAccess { email: string; sub: string }
+export interface DanhTinhAccess { email: string; sub: string; iat: number }
 export type LayKhoa = (url: string) => Promise<{ keys: JsonWebKey[] }>;
 
 const tuB64url = (s: string): Uint8Array => {
@@ -61,5 +61,6 @@ export const kiemJwtAccess = async (
   if (typeof than.nbf === 'number' && than.nbf > giay + 30) return null;
   const email = typeof than.email === 'string' ? than.email.trim().toLowerCase() : '';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return null;
-  return { email, sub: typeof than.sub === 'string' ? than.sub : '' };
+  // AN1: `iat` = lúc Access cấp phiên - mã CSRF gắn với nó (phiên mới = mã mới).
+  return { email, sub: typeof than.sub === 'string' ? than.sub : '', iat: typeof than.iat === 'number' && Number.isFinite(than.iat) ? Math.floor(than.iat) : 0 };
 };

@@ -239,10 +239,10 @@ describe('tia-dia-hinh', () => {
 
 describe('studio-quyen', () => {
   it('quyenCua theo vai trò', () => {
-    expect(quyenCua(['quan-tri'])).toEqual({ sua: true, xuatBan: true, giamSat: true, quanTri: true });
-    expect(quyenCua(['bien-tap'])).toEqual({ sua: true, xuatBan: false, giamSat: false, quanTri: false });
-    expect(quyenCua(['xuat-ban', 'giam-sat'])).toEqual({ sua: false, xuatBan: true, giamSat: true, quanTri: false });
-    expect(quyenCua(['nguoi-xem', 'agent'])).toEqual({ sua: false, xuatBan: false, giamSat: false, quanTri: false });
+    expect(quyenCua(['quan-tri'])).toEqual({ sua: true, xuatBan: true, giamSat: true, quanTri: true, anNinhXem: true, anNinhChan: true, anNinhNguong: true });
+    expect(quyenCua(['bien-tap'])).toEqual({ sua: true, xuatBan: false, giamSat: false, quanTri: false, anNinhXem: false, anNinhChan: false, anNinhNguong: false });
+    expect(quyenCua(['xuat-ban', 'giam-sat'])).toEqual({ sua: false, xuatBan: true, giamSat: true, quanTri: false, anNinhXem: true, anNinhChan: false, anNinhNguong: false });
+    expect(quyenCua(['nguoi-xem', 'agent'])).toEqual({ sua: false, xuatBan: false, giamSat: false, quanTri: false, anNinhXem: false, anNinhChan: false, anNinhNguong: false });
   });
   it('nhân sự: đọc / viết khứ hồi, bỏ dòng không tên, cột trống = null', () => {
     const ds = docNhanSu('Nguyễn A | Chủ tịch | 0123\n | x\nTrần B\nLê C | | 09');

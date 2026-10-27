@@ -1,18 +1,28 @@
 openapi: 3.0.3
 info:
   title: Máy chủ trò chơi 3D xã Núi Cấm (Worker ban-do-3d-api)
-  version: "dot-9"
+  version: "an1"
   description: |
     Tuyến CÔNG KHAI (qua Pages Function 3d.xanuicam.vn) và tuyến STUDIO (qua Pages studio3d.xanuicam.vn, sau Cloudflare Access).
-    Mọi phản hồi JSON dạng { status: "success" | "error", data?, message? }. Tuyến studio đòi header `cf-access-jwt-assertion`
-    (Access gắn sẵn); tuyến GHI đòi thêm `x-studio: 1` + `content-type: application/json` (chống CSRF); 120 lần ghi / phút / người.
-    Vai trò: quan-tri, bien-tap, tham-dinh, xuat-ban, giam-sat, agent, nguoi-xem. Chi tiết kiểm dữ liệu: workers/api/src/studio.ts.
+    Mọi phản hồi JSON dạng { status: "success" | "error", data?, message? }; lỗi tuyến studio có thêm `code` (AN1: dau-vao-khong-hop-le,
+    chua-dang-nhap, khong-duoc-phep, khong-tim-thay, sai-phuong-thuc, xung-dot, qua-nhanh, loi-may-chu, chua-san-sang; riêng `csrf`, `nguon`) -
+    không bao giờ kèm chi tiết nội bộ. Tuyến studio đòi header `cf-access-jwt-assertion` (Access gắn sẵn); tuyến GHI đòi thêm
+    `x-studio: 1` + `content-type: application/json` + (AN1) `X-Studio-Csrf` = `csrf` của GET /api/studio/toi (gắn với phiên Access;
+    phiên đổi -> 403 code csrf, lấy lại rồi thử lại) + `Origin` đúng studio (studio3d.xanuicam.vn / <id>.ubnd-3d-studio.pages.dev / biến
+    STUDIO_NGUON) -> sai 403 code nguon. 120 lần ghi / phút / người; nhóm An ninh (an-ninh, chan-ip, tai-khoan, kiem-toan) thêm trần
+    theo email + IP: đọc 60 / phút, ghi 10 / phút -> 429 + Retry-After. Thân yêu cầu kiểm theo lược đồ (trường lạ -> 400).
+    Vai trò: quan-tri, bien-tap, tham-dinh, xuat-ban, giam-sat, agent, nguoi-xem, an-ninh-xem, an-ninh-chan, an-ninh-nguong (AN1: Xem /
+    Chặn / Đổi ngưỡng tách nhau; Quản trị đủ cả ba, Giám sát chỉ Xem). Chi tiết kiểm dữ liệu: workers/api/src/studio.ts.
 servers:
   - url: https://3d.xanuicam.vn
   - url: https://studio3d.xanuicam.vn
 components:
   schemas:
     KetQua: { type: object, properties: { status: { type: string }, data: {}, message: { type: string } } }
+    Loi: { type: object, required: [status, code, message], properties: { status: { type: string, enum: [error] }, code: { type: string }, message: { type: string } } }
+    DongKiemToan: { type: object, properties: { id: { type: integer }, luc: { type: string, description: "UTC 'YYYY-MM-DD HH:MM:SS'" }, email: { type: string }, hanhDong: { type: string, enum: [chan-ip, sua-han-chan-ip, go-chan-ip, sua-nguong-an-ninh, dat-vai-tro] }, doiTuong: { type: string, nullable: true }, truoc: { type: string, nullable: true, description: JSON }, sau: { type: string, nullable: true, description: JSON }, ip: { type: string, nullable: true, description: "chỉ Quản trị thấy" }, ua: { type: string, nullable: true, description: "chỉ Quản trị thấy" } } }
+  parameters:
+    Csrf: { name: X-Studio-Csrf, in: header, required: true, schema: { type: string }, description: "csrf của GET /api/studio/toi (AN1)" }
     WorldPatch: { type: object, properties: { v: { type: integer, enum: [1] }, o: { type: object, additionalProperties: { type: array, items: { type: object } } } } }
 paths:
   /api/ban-do-3d/public:
@@ -24,7 +34,7 @@ paths:
   /api/tep/{khoa}:
     get: { summary: "Tệp R2 bất biến: logo/<sha>.<png|jpg|webp>, mo-hinh/<sha>.glb, anh/<sha>.<png|webp>", parameters: [{ name: khoa, in: path, required: true, schema: { type: string } }], responses: { "200": { description: Tệp }, "404": { description: Không có } } }
   /api/studio/toi:
-    get: { summary: "Người đang đăng nhập: email, vaiTro[], chuSoHuu, phamVi", responses: { "200": { description: OK }, "401": { description: Chưa đăng nhập Access }, "403": { description: Chưa có vai trò } } }
+    get: { summary: "Người đang đăng nhập: email, vaiTro[], chuSoHuu, phamVi, csrf (AN1 - mã cho header X-Studio-Csrf)", responses: { "200": { description: OK }, "401": { description: Chưa đăng nhập Access }, "403": { description: Chưa có vai trò } } }
   /api/studio/dia-danh:
     get: { summary: Mọi địa danh (cả đang ẩn), responses: { "200": { description: OK } } }
     post: { summary: "Thêm địa danh [quan-tri, bien-tap]: ten, loai, viDo, kinhDo, moTa, lienKet, hienThi, anh, nhan[], thuocTinh{}", responses: { "201": { description: "{ ma }" } } }
@@ -85,3 +95,24 @@ paths:
     get: { summary: "Người dùng + vai trò [quan-tri]", responses: { "200": { description: OK } } }
   /api/studio/nguoi-dung/{email}:
     put: { summary: "Đặt vai trò { vaiTro: [...] } [quan-tri]", parameters: [{ name: email, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK } } }
+  /api/studio/an-ninh/dong:
+    get: { summary: "Dòng sự kiện gộp 4 nguồn, 100 dòng + con trỏ [Xem An ninh] (nguồn dang-nhap chỉ Quản trị)", parameters: [{ name: nguon, in: query, schema: { type: string } }, { name: muc, in: query, schema: { type: string } }, { name: ip, in: query, schema: { type: string } }, { name: tb, in: query, schema: { type: string } }, { name: tu, in: query, schema: { type: string } }, { name: den, in: query, schema: { type: string } }, { name: truoc, in: query, schema: { type: string } }], responses: { "200": { description: "{ ds, tiep, loc }" }, "403": { description: Thiếu quyền }, "429": { description: "Quá 60 / phút (Retry-After)" } } }
+  /api/studio/an-ninh/thong-ke:
+    get: { summary: "168 cột theo giờ + đếm 60 phút + ngưỡng + cảnh báo [Xem An ninh]", responses: { "200": { description: OK }, "429": { description: Retry-After } } }
+  /api/studio/an-ninh/nguong:
+    get: { summary: "Ngưỡng cảnh báo [Xem An ninh]", responses: { "200": { description: "{ nghi, khach-la, chan }" } } }
+    put: { summary: "Đổi ngưỡng [quan-tri, an-ninh-nguong] - ghi kiểm toán trước / sau", parameters: [{ $ref: "#/components/parameters/Csrf" }], requestBody: { content: { application/json: { schema: { type: object, additionalProperties: false, properties: { nghi: { type: integer, minimum: 0, maximum: 100000 }, khach-la: { type: integer, minimum: 0, maximum: 100000 }, chan: { type: integer, minimum: 0, maximum: 100000 } } } } } }, responses: { "200": { description: OK }, "400": { description: Loi }, "403": { description: "Thiếu quyền / csrf / nguon" }, "429": { description: "Quá 10 / phút (Retry-After)" } } }
+  /api/studio/chan-ip:
+    get: { summary: "Quy tắc chặn còn hiệu lực + hết hạn 7 ngày [Xem An ninh]", responses: { "200": { description: OK } } }
+    post: { summary: "Chặn IP / CIDR / quốc gia [quan-tri, an-ninh-chan] - ghi kiểm toán", parameters: [{ $ref: "#/components/parameters/Csrf" }], requestBody: { content: { application/json: { schema: { type: object, additionalProperties: false, required: [muc], properties: { muc: { type: string, maxLength: 64 }, gio: { type: integer, minimum: 0, maximum: 8760, description: "0 = vĩnh viễn, mặc định 24" }, lyDo: { type: string, maxLength: 200 } } } } } }, responses: { "201": { description: "{ ma, cidr, quocGia, gio }" }, "400": { description: Loi }, "403": { description: "Thiếu quyền / csrf / nguon" }, "429": { description: Retry-After } } }
+  /api/studio/chan-ip/xem:
+    get: { summary: "Ước tính số phiên / thiết bị dùng IP / mạng 90 ngày [Xem An ninh]", parameters: [{ name: muc, in: query, required: true, schema: { type: string } }], responses: { "200": { description: "{ muc, soPhien, soThietBi }" } } }
+  /api/studio/chan-ip/{ma}:
+    put: { summary: "Sửa hạn (tính từ bây giờ) [quan-tri, an-ninh-chan] - ghi kiểm toán", parameters: [{ name: ma, in: path, required: true, schema: { type: integer } }, { $ref: "#/components/parameters/Csrf" }], requestBody: { content: { application/json: { schema: { type: object, additionalProperties: false, properties: { gio: { type: integer, minimum: 0, maximum: 8760 } } } } } }, responses: { "200": { description: OK }, "404": { description: Không có } } }
+    delete: { summary: "Gỡ chặn [quan-tri, an-ninh-chan] - ghi kiểm toán", parameters: [{ name: ma, in: path, required: true, schema: { type: integer } }, { $ref: "#/components/parameters/Csrf" }], responses: { "200": { description: OK }, "404": { description: Không có } } }
+  /api/studio/kiem-toan:
+    get: { summary: "Nhật ký kiểm toán (chỉ đọc, 100 dòng, giữ 365 ngày) [Xem An ninh]; IP / UA chỉ Quản trị thấy", parameters: [{ name: truoc, in: query, schema: { type: integer } }, { name: email, in: query, schema: { type: string } }, { name: hanhDong, in: query, schema: { type: string } }], responses: { "200": { description: "{ ds: DongKiemToan[], tiep: integer | null }" }, "400": { description: Loi }, "403": { description: Thiếu quyền }, "405": { description: Chỉ đọc } } }
+  /api/studio/tai-khoan:
+    get: { summary: "Tài khoản studio: lần đầu / cuối, số IP, số thao tác [quan-tri]", responses: { "200": { description: OK } } }
+  /api/studio/tai-khoan/{email}:
+    get: { summary: "100 lần đăng nhập + 50 thao tác [quan-tri]", parameters: [{ name: email, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK } } }

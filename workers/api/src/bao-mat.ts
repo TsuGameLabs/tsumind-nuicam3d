@@ -79,6 +79,8 @@ export const donTruyVet = (db: CsdlGhi) => db.chayLo([{ sql: "DELETE FROM truy_v
 
 interface NguCanhStudio {
   db: CsdlGhi; req: Request; email: string; quanTri: boolean; giamSat: boolean;
+  /** AN1: quyền An ninh tách theo hành động + kiểm toán - chuyển thẳng cho `xuLyAnNinhStudio`. */
+  anNinh?: { xem: boolean; chan: boolean }; kiemToan?: (hanhDong: string, doiTuong: string | null, truoc: unknown, sau: unknown) => Lenh;
   ok: (d: unknown, s?: number) => Response; loi: (s: number, m: string) => Response;
   ghiNhatKy: (nguoi: string, hanhDong: string, doiTuong: string | null, chiTiet: unknown) => Lenh;
   than: () => Promise<Record<string, unknown>>;

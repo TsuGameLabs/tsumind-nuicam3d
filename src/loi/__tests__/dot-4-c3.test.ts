@@ -5,6 +5,7 @@ import { kiemJwtAccess, nhomHopLe, xoaBoDemKhoa, type LayKhoa } from '../../../w
 import { docTepNhap, xuLyStudio, type MoiTruongStudio } from '../../../workers/api/src/studio';
 import { xuLy } from '../../../workers/api/src/xu-ly';
 import { coPython, taoCsdlThat } from './tro-giup/sqlite-python';
+import { themGhi } from './tro-giup/studio-ghi';
 
 const NHOM = 'xanuicam.cloudflareaccess.com';
 const AUD = 'aud-studio-thu';
@@ -38,7 +39,7 @@ const THAN = (email: string, them: Record<string, unknown> = {}) => ({ iss: `htt
 
 describe('JWT Cloudflare Access', () => {
   it('hợp lệ -> email chữ thường', async () => {
-    expect(await kiemJwtAccess(await ky(THAN('Chu@Xa.VN')), ENV, layKhoa, BAY_GIO)).toEqual({ email: 'chu@xa.vn', sub: 's' });
+    expect(await kiemJwtAccess(await ky(THAN('Chu@Xa.VN')), ENV, layKhoa, BAY_GIO)).toEqual({ email: 'chu@xa.vn', sub: 's', iat: 0 });
   });
   it('từ chối: sai khóa, sai aud, sai iss, hết hạn, chưa tới nbf, alg lạ, kid lạ, rác, thiếu cấu hình', async () => {
     const hong = [
@@ -81,7 +82,7 @@ describe.skipIf(!coPython())('tuyến studio trên SQLite thật (đủ migratio
   const goi = async (email: string | null, duong: string, init: { method?: string; body?: unknown; xStudio?: boolean; env?: MoiTruongStudio } = {}) => {
     const h = new Headers();
     if (email) h.set('cf-access-jwt-assertion', await ky(THAN(email)));
-    if (init.method && init.method !== 'GET') { h.set('content-type', 'application/json'); if (init.xStudio !== false) h.set('x-studio', '1'); }
+    if (init.method && init.method !== 'GET') { h.set('content-type', 'application/json'); if (init.xStudio !== false) h.set('x-studio', '1'); await themGhi(h, init.env ?? ENV); }
     const r = await xuLyStudio(new Request(`https://noi-bo/api/studio/${duong}`, { method: init.method ?? 'GET', headers: h, body: init.body === undefined ? undefined : JSON.stringify(init.body) }), db, init.env ?? ENV, layKhoa, BAY_GIO);
     if (!r) throw new Error('không xử lý');
     return { s: r.status, b: await r.json() as { data?: any; message?: string } };
@@ -98,7 +99,7 @@ describe.skipIf(!coPython())('tuyến studio trên SQLite thật (đủ migratio
   it('chủ sở hữu là quản trị; tuyến ghi thiếu x-studio bị chặn (CSRF)', async () => {
     const t = await goi('chu@xa.vn', 'toi');
     expect(t.s).toBe(200);
-    expect(t.b.data).toEqual({ email: 'chu@xa.vn', vaiTro: ['quan-tri'], chuSoHuu: true, phamVi: null }); // đợt 9 Q18: + phạm vi khu vực
+    expect(t.b.data).toEqual({ email: 'chu@xa.vn', vaiTro: ['quan-tri'], chuSoHuu: true, phamVi: null, csrf: expect.any(String) }); // đợt 9 Q18: + phạm vi khu vực; AN1: + mã CSRF
     expect((await goi('chu@xa.vn', 'nhap', { method: 'POST', body: TEP, xStudio: false })).s).toBe(403);
   });
   it('cấp vai trò + nhật ký; biên tập không cấp vai trò được', async () => {
@@ -233,7 +234,7 @@ describe('ranh giới hai Pages Function + giao diện', () => {
     const ds = docNhanSu('Nguyễn A | Chủ tịch | 0296 1\n\n  B  \n | thiếu tên');
     expect(ds).toEqual([{ hoTen: 'Nguyễn A', chucVu: 'Chủ tịch', sdt: '0296 1' }, { hoTen: 'B', chucVu: null, sdt: null }]);
     expect(docNhanSu(vietNhanSu(ds))).toEqual(ds);
-    expect(quyenCua(['agent'])).toEqual({ sua: false, xuatBan: false, giamSat: false, quanTri: false });
+    expect(quyenCua(['agent'])).toEqual({ sua: false, xuatBan: false, giamSat: false, quanTri: false, anNinhXem: false, anNinhChan: false, anNinhNguong: false });
     expect(quyenCua(['bien-tap', 'xuat-ban'])).toMatchObject({ sua: true, xuatBan: true, quanTri: false });
   });
   it('mã studio không vào bản build trò chơi; studio có cấu hình build + Pages riêng', () => {

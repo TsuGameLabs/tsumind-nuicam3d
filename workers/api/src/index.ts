@@ -20,6 +20,7 @@ import { donTruyVet, xuLyBaoMat } from './bao-mat';
 import { donAnNinh, ghiSuKien, ipCua, kiemKhach, quocGiaCua } from './khach-la';
 import { donTruyCap } from './truy-cap';
 import { donDangNhapStudio } from './an-ninh';
+import { donKiemToan } from './kiem-toan';
 
 interface Env extends MoiTruong, MoiTruongStudio { DB: D1Database }
 
@@ -77,6 +78,8 @@ export default {
     ctx.waitUntil(donAnNinh(boc(env.DB)).catch(() => {}));
     // Kế hoạch Q2: đăng nhập studio (kèm IP thô) 90 ngày.
     ctx.waitUntil(donDangNhapStudio(boc(env.DB)).catch(() => {}));
+    // Phase AN1: nhật ký kiểm toán (kèm IP người thao tác) 365 ngày.
+    ctx.waitUntil(donKiemToan(boc(env.DB)).catch(() => {}));
     // Kế hoạch Q1: lịch sử truy cập - IP thô 90 ngày (giữ bản băm), dòng 365 ngày.
     ctx.waitUntil(donTruyCap(boc(env.DB)).catch(() => {}));
     // Đợt 9 Q18 (W7): sao lưu D1 -> R2 một lần mỗi ngày, giữ 30 bản.

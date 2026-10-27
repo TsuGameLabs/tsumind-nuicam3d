@@ -16,6 +16,7 @@ import { chuanHoaMa, docCauHinhBaoMat, dongThuyVan, NHAN_TRANG, TRANG_BAO_MAT, t
 import { veThuyVan } from '../giao-dien/thuy-van';
 import { NEN_TANG, TEN_NEN_TANG, type NenTang } from '../loi/dang-ky';
 import { apChuDeDaLuu, ganNutChuDe } from '../chung/chu-de';
+import { ghiStudio } from '../chung/studio-ghi';
 import { CON_QT, duongCua, khopDuong, NHOM_QT, tieuDeQt, timThe, tuHashCu, type TheQt } from '../loi/dinh-tuyen-studio';
 import { bangChuan, type TuyChonBang } from './bang';
 
@@ -37,12 +38,8 @@ const tao = <K extends keyof HTMLElementTagNameMap>(the: K, o: Partial<HTMLEleme
 interface PhanHoi<T> { status: 'success' | 'error'; data?: T; message?: string }
 class LoiApi extends Error { constructor(public ma: number, tb: string) { super(tb); } }
 const api = async <T>(duong: string, phuongThuc = 'GET', than?: unknown): Promise<T> => {
-  const r = await fetch(`/api/studio/${duong}`, {
-    method: phuongThuc,
-    headers: phuongThuc === 'GET' ? {} : { 'content-type': 'application/json', 'x-studio': '1' },
-    body: than === undefined ? undefined : JSON.stringify(than),
-    credentials: 'same-origin',
-  });
+  const tt = than === undefined ? undefined : JSON.stringify(than);
+  const r = phuongThuc === 'GET' ? await fetch(`/api/studio/${duong}`, { credentials: 'same-origin' }) : await ghiStudio(`/api/studio/${duong}`, phuongThuc, tt);
   let b: PhanHoi<T> | null = null;
   try { b = await r.json(); } catch { /* trang lỗi của Access / Pages */ }
   if (!r.ok || !b || b.status !== 'success') throw new LoiApi(r.status, b?.message ?? `Máy chủ trả lỗi ${r.status}.`);
@@ -494,7 +491,7 @@ const veBaoMat = async (khung: HTMLElement) => {
     kq,
   );
   // Q2: chặn IP + nhật ký an ninh chuyển sang thẻ "An ninh".
-  if (quyen.giamSat) khung.append(tao('p', { lop: 'tam' }, 'Chặn IP / quốc gia và nhật ký an ninh: ', nut('Mở thẻ An ninh', () => { dangMo = 'an-ninh'; void veLai(); })));
+  if (quyen.anNinhXem) khung.append(tao('p', { lop: 'tam' }, 'Chặn IP / quốc gia và nhật ký an ninh: ', nut('Mở thẻ An ninh', () => { dangMo = 'an-ninh'; void veLai(); })));
   veXem();
 };
 
@@ -509,7 +506,7 @@ const veChanIp = (): { phan: HTMLElement[]; dien: (ip: string) => void } => {
       const conHan = (q: QuyTacChanIp) => !q.hetHan || Date.parse(`${q.hetHan.replace(' ', 'T')}Z`) > Date.now();
       vung.replaceChildren(ds.length ? bang(['Mã', 'IP / mạng / quốc gia', 'Hết hạn (UTC)', 'Lý do', 'Người chặn', ''], ds.map((q) => [
         `CB-${q.ma}`, q.cidr ?? `Quốc gia ${q.quocGia}`, q.hetHan ? `${q.hetHan}${conHan(q) ? '' : ' (đã hết)'}` : 'Vĩnh viễn', q.lyDo ?? '', q.boi,
-        quyen.quanTri ? tao('span', { lop: 'hang' },
+        quyen.anNinhChan ? tao('span', { lop: 'hang' },
           nut('Sửa hạn', () => moHop(`Sửa hạn CB-${q.ma}`, tao('div', {}, o('Chặn thêm (giờ, tính từ bây giờ; 0 = vĩnh viễn)', 'gio', 24, { type: 'number', min: '0', max: '8760', required: true })),
             async (f) => { await api(`chan-ip/${q.ma}`, 'PUT', { gio: Number(gtForm(f, 'gio')) }); bao.textContent = `Đã sửa hạn CB-${q.ma}. Worker áp dụng trong tối đa 60 giây.`; await nap(); })),
           conHan(q) ? nut('Gỡ', () => { void api(`chan-ip/${q.ma}`, 'DELETE').then(nap, (e: Error) => { bao.textContent = e.message; }); }) : null) : '',
@@ -543,7 +540,7 @@ const veChanIp = (): { phan: HTMLElement[]; dien: (ip: string) => void } => {
   const phan = [
     tao('h2', { textContent: 'Chặn IP / quốc gia' }),
     tao('p', { lop: 'tam', textContent: 'Người chơi từ IP / mạng / quốc gia bị chặn thấy màn "Kết nối bị chặn" kèm mã CB-n (không thấy lý do), không gọi được máy chủ, không vào được phòng chơi. Một IP thường là NAT chung của cả trường / quán - mặc định chặn 24 giờ. Phần mềm / terminal (curl, python...) gọi tuyến GHI đã tự bị từ chối và ghi nhật ký an ninh, thủy vân Tự động bật cho IP đó.' }),
-    quyen.quanTri ? tao('div', { lop: 'hang' }, oMuc, tao('label', {}, 'Giờ', oGio), oLyDo, nut('Chặn', () => { void chan(); }, 'chinh')) : tao('p', { lop: 'tam', textContent: 'Chỉ Quản trị chặn / gỡ được.' }),
+    quyen.anNinhChan ? tao('div', { lop: 'hang' }, oMuc, tao('label', {}, 'Giờ', oGio), oLyDo, nut('Chặn', () => { void chan(); }, 'chinh')) : tao('p', { lop: 'tam', textContent: 'Vai trò của bạn không chặn / gỡ chặn được.' }),
     bao, vung,
   ];
   // Từ bảng sự kiện: điền IP vào ô chặn (vẫn qua bước xem số thiết bị + xác nhận).
@@ -599,15 +596,15 @@ const veBieuDo = (tk: ThongKeAnNinh): HTMLElement => {
 
 const veNguong = (n: NguongAnNinh): HTMLElement => {
   const ten: Array<keyof NguongAnNinh> = ['chan', 'khach-la', 'nghi'];
-  const o2 = Object.fromEntries(ten.map((k) => { const i = tao('input', { type: 'number', min: '0', max: '100000', value: String(n[k]), disabled: !quyen.quanTri }); i.setAttribute('aria-label', `Ngưỡng ${nhanMucSuKien(k)}`); return [k, i]; })) as Record<keyof NguongAnNinh, HTMLInputElement>;
+  const o2 = Object.fromEntries(ten.map((k) => { const i = tao('input', { type: 'number', min: '0', max: '100000', value: String(n[k]), disabled: !quyen.anNinhNguong }); i.setAttribute('aria-label', `Ngưỡng ${nhanMucSuKien(k)}`); return [k, i]; })) as Record<keyof NguongAnNinh, HTMLInputElement>;
   const bao = tao('span', { lop: 'tam' });
   return tao('div', { lop: 'o' },
     tao('h3', { textContent: 'Ngưỡng cảnh báo (số sự kiện / 60 phút, 0 = tắt)' }),
     tao('div', { lop: 'hang' }, ...ten.map((k) => tao('label', {}, nhanMucSuKien(k), o2[k])),
-      quyen.quanTri ? nut('Lưu ngưỡng', () => {
+      quyen.anNinhNguong ? nut('Lưu ngưỡng', () => {
         void api<NguongAnNinh>('an-ninh/nguong', 'PUT', Object.fromEntries(ten.map((k) => [k, Number(o2[k].value)])))
           .then(async () => { bao.textContent = 'Đã lưu.'; await kiemCanhBao(); }, (e: Error) => { bao.textContent = e.message; });
-      }, 'chinh') : tao('span', { lop: 'tam', textContent: 'Chỉ Quản trị sửa được.' }), bao),
+      }, 'chinh') : tao('span', { lop: 'tam', textContent: 'Vai trò của bạn không đổi được ngưỡng.' }), bao),
   );
 };
 
@@ -642,7 +639,7 @@ const veDongAnNinh = (dienIp: (ip: string) => void): HTMLElement => {
         x.luc, NHAN_NGUON_AN_NINH[x.nguon] ?? x.nguon, tao('span', { lop: `nhan ${x.muc === 'chan' || x.muc === 'khach-la' ? 'do' : ''}`, textContent: nhanMucSuKien(x.muc) }),
         nhanLoaiTheoNguon(x.nguon, x.loai, nhanLoaiSuKien), `${x.ip ?? '-'} / ${x.quocGia ?? '-'}`,
         x.thietBi ? nut(x.thietBi.slice(0, 8), () => { oTb.value = x.thietBi!; void nap(true); }, 'ma-ngan') : '-', chiTiet,
-        quyen.quanTri && x.ip && x.nguon !== 'dang-nhap' ? nut('Chặn IP này', () => dienIp(x.ip!)) : '',
+        quyen.anNinhChan && x.ip && x.nguon !== 'dang-nhap' ? nut('Chặn IP này', () => dienIp(x.ip!)) : '',
       ];
     }), { co: 0 }));
     them.replaceChildren(tiep ? nut('Xem cũ hơn', () => { void nap(false); }) : tao('span', { lop: 'tam', textContent: ds.length ? 'Hết (giữ 90 ngày).' : '' }));
@@ -675,6 +672,42 @@ const veDongAnNinh = (dienIp: (ip: string) => void): HTMLElement => {
   );
 };
 
+// AN1: NHẬT KÝ KIỂM TOÁN (chỉ đọc - API không có tuyến sửa / xóa). IP / trình duyệt của người thao tác chỉ Quản trị thấy (máy chủ che).
+interface DongKiemToan { id: number; luc: string; email: string; hanhDong: string; doiTuong: string | null; truoc: string | null; sau: string | null; ip: string | null; ua: string | null }
+const NHAN_KIEM_TOAN: Record<string, string> = { 'chan-ip': 'Chặn', 'sua-han-chan-ip': 'Sửa hạn chặn', 'go-chan-ip': 'Gỡ chặn', 'sua-nguong-an-ninh': 'Đổi ngưỡng', 'dat-vai-tro': 'Đặt vai trò' };
+const veKiemToan = (): HTMLElement => {
+  const vung = tao('div');
+  const them = tao('p');
+  const oEmail = tao('input', { type: 'email', placeholder: 'Lọc theo email', maxLength: 200 });
+  oEmail.setAttribute('aria-label', 'Lọc kiểm toán theo email');
+  const oHd = tao('select', {}, tao('option', { value: '', textContent: 'Mọi hành động' }), ...Object.entries(NHAN_KIEM_TOAN).map(([v, n]) => tao('option', { value: v, textContent: n })));
+  oHd.setAttribute('aria-label', 'Lọc kiểm toán theo hành động');
+  const ds: DongKiemToan[] = [];
+  const gon = (x: string | null) => (x ? (x.length > 160 ? `${x.slice(0, 160)}...` : x) : '');
+  const nap = async (tiep: number | null) => {
+    const q = new URLSearchParams();
+    if (tiep) q.set('truoc', String(tiep));
+    if (oEmail.value.trim()) q.set('email', oEmail.value.trim());
+    if (oHd.value) q.set('hanhDong', oHd.value);
+    try {
+      const r = await api<{ ds: DongKiemToan[]; tiep: number | null }>(`kiem-toan${q.toString() ? `?${q.toString()}` : ''}`);
+      if (!tiep) ds.length = 0;
+      noiVao(ds, r.ds);
+      vung.replaceChildren(ds.length ? bang(['Lúc (UTC)', 'Người', 'Hành động', 'Đối tượng', 'Trước', 'Sau', ...(quyen.quanTri ? ['IP', 'Trình duyệt'] : [])], ds.map((d) => [
+        d.luc, d.email, NHAN_KIEM_TOAN[d.hanhDong] ?? d.hanhDong, d.doiTuong ?? '', gon(d.truoc), gon(d.sau), ...(quyen.quanTri ? [d.ip ?? '', gon(d.ua)] : []),
+      ])) : tao('p', { lop: 'tam', textContent: 'Chưa có thao tác nhạy cảm nào.' }));
+      them.replaceChildren(r.tiep ? nut('Xem cũ hơn', () => { void nap(r.tiep); }) : '');
+    } catch (e) { vung.replaceChildren(tao('p', { lop: 'loi', textContent: (e as Error).message })); }
+  };
+  void nap(null);
+  return tao('div', { lop: 'o' },
+    tao('h3', { textContent: 'Nhật ký kiểm toán' }),
+    tao('p', { lop: 'tam', textContent: 'Chặn, gỡ chặn, sửa hạn, đổi ngưỡng, đặt vai trò - kèm giá trị trước / sau. Chỉ thêm, không sửa / xóa được; giữ 365 ngày.' }),
+    tao('div', { lop: 'hang' }, oEmail, oHd, nut('Lọc', () => { void nap(null); })),
+    vung, them,
+  );
+};
+
 const veAnNinh = async (khung: HTMLElement) => {
   const tk = await api<ThongKeAnNinh>('an-ninh/thong-ke');
   apCanhBao(tk);
@@ -688,7 +721,7 @@ const veAnNinh = async (khung: HTMLElement) => {
       ['Bị chặn (60 phút)', tk.dem60.chan ?? 0, 'do'], ['Khách lạ (60 phút)', tk.dem60['khach-la'] ?? 0, 'vang'], ['Nghi vấn (60 phút)', tk.dem60.nghi ?? 0],
       ['Cảnh báo đang vượt ngưỡng', tk.canhBao.length, tk.canhBao.length ? 'do' : 'xanh'],
     ]),
-    veBieuDo(tk), phan('nguong', veNguong(tk.nguong)), phan('chan-ip', ...ci.phan), phan('su-kien', veDongAnNinh(ci.dien)),
+    veBieuDo(tk), phan('nguong', veNguong(tk.nguong)), phan('chan-ip', ...ci.phan), phan('su-kien', veDongAnNinh(ci.dien)), phan('kiem-toan', veKiemToan()),
   );
 };
 
@@ -884,7 +917,7 @@ const veNguoiChoi = async (khung: HTMLElement) => {
             o('Số giờ khóa (1 - 8760)', 'gio', 24, { inputMode: 'numeric', required: true }), o('Lý do (người chơi nhìn thấy)', 'lyDo', '', { required: true, maxLength: 300 }),
           ), async (f) => { await api(`thiet-bi/${encodeURIComponent(ma)}/khoa`, 'PUT', { gio: Number(gtForm(f, 'gio')), lyDo: gtForm(f, 'lyDo') }); await lamXong(); }, 'Khóa'), 'nguy'),
         d.online ? nut('Đá khỏi phòng', () => xacNhan(`Đưa "${d.ten}" ra khỏi phòng ${d.online!.phong}?`, async () => { const r = await api<{ daDong: number | null }>(`nguoi-choi/${encodeURIComponent(ma)}/da`, 'POST', {}); bao.textContent = `Đã đóng ${r.daDong ?? 0} kết nối.`; await lamXong(); }, 'Đá khỏi phòng')) : null,
-        quyen.quanTri && d.ipCuoi ? nut('Chặn IP của nó', () => chanIp.dien(d.ipCuoi!)) : null,
+        quyen.anNinhChan && d.ipCuoi ? nut('Chặn IP của nó', () => chanIp.dien(d.ipCuoi!)) : null,
         quyen.quanTri ? nut('Xóa thiết bị...', () => xacNhan(`XÓA "${d.ten}"? Tên, tài khoản liên kết, lịch sử IP, tín hiệu, kháng nghị bị dọn; mã truy vết / sự kiện mất IP; đang chơi thì bị đưa ra. Người chơi tải lại trang sẽ thành thiết bị MỚI. Không hoàn tác được.`, async () => { await api(`nguoi-choi/${encodeURIComponent(ma)}`, 'DELETE'); await lamXong(); }, 'Xóa'), 'nguy') : null,
       );
       vungChiTiet.replaceChildren(
@@ -990,7 +1023,7 @@ const MUC: Array<{ ma: string; nhan: string; ve: (k: HTMLElement) => Promise<voi
   { ma: 'giam-sat', nhan: 'Giám sát', ve: veGiamSat, duoc: () => quyen.giamSat },
   { ma: 'nguoi-choi', nhan: 'Người chơi', ve: veNguoiChoi, duoc: () => quyen.giamSat },
   { ma: 'bao-mat', nhan: 'Bảo mật', ve: veBaoMat, duoc: () => quyen.quanTri || quyen.giamSat },
-  { ma: 'an-ninh', nhan: 'An ninh', ve: veAnNinh, duoc: () => quyen.giamSat },
+  { ma: 'an-ninh', nhan: 'An ninh', ve: veAnNinh, duoc: () => quyen.anNinhXem },
   { ma: 'nhat-ky', nhan: 'Nhật ký', ve: veNhatKy, duoc: () => quyen.giamSat },
   { ma: 'nguoi-dung', nhan: 'Người dùng', ve: veNguoiDung, duoc: () => quyen.quanTri },
   { ma: 'tai-khoan', nhan: 'Tài khoản studio', ve: veTaiKhoan, duoc: () => quyen.quanTri },
@@ -1120,7 +1153,7 @@ const khoiDong = async () => {
   }
   ganTim();
   // Q2: banner đỏ khi vượt ngưỡng an ninh (60 phút) - kiểm ngay + 5 phút một lần.
-  if (quyen.giamSat) { hoi('#canh-bao').before(bannerAnNinh); void kiemCanhBao(); setInterval(() => { void kiemCanhBao(); }, 300_000); }
+  if (quyen.anNinhXem) { hoi('#canh-bao').before(bannerAnNinh); void kiemCanhBao(); setInterval(() => { void kiemCanhBao(); }, 300_000); }
   await theoDuong();
 };
 void khoiDong();
