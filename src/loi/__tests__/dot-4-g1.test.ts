@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { xuLyDiem } from '../../../workers/api/src/diem';
 import type { CsdlGhi, Lenh } from '../../../workers/api/src/csdl';
+import { nguonGame } from './nguon-game';
 
 describe('cấu hình bản phát hành', () => {
   it('esbuild bỏ console / debugger / chú thích giấy phép; không sourcemap; LICENSES.md phát hành kèm; bỏ chú thích HTML', () => {
@@ -38,7 +39,7 @@ describe('tín hiệu trình duyệt tự động', () => {
     expect((await xuLyDiem(yc({ loai: 'webdriver' }, 'https://ke-xau.vn'), db, {}))!.status).toBe(403);
   });
   it('trò chơi: chặn menu chuột phải / kéo ảnh trên khung chơi nhưng KHÔNG chặn ô nhập; tín hiệu một lần / phiên', () => {
-    const m = readFileSync('src/main.ts', 'utf8');
+    const m = nguonGame();
     expect(m).toMatch(/contextmenu[\s\S]{0,120}closest\('input, textarea/);
     expect(m).toContain("sessionStorage.getItem('ban-do-3d.tin-hieu')");
   });

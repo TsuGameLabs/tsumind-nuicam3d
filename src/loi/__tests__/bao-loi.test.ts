@@ -5,6 +5,7 @@ import { CHU_LOI, chuoiKhoaLoi, docBaoLoi, gonNganXep, nenThuAnToan, phanLoaiLoi
 import { TRAN_DONG, xuLyBaoLoi } from '../../../workers/api/src/bao-loi';
 import { TRAN_PHUT } from '../../../workers/api/src/gioi-han';
 import type { CsdlGhi } from '../../../workers/api/src/csdl';
+import { nguonGame } from './nguon-game';
 
 const UA_WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36 Edg/141.0.0.0';
 const UA_IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
@@ -116,7 +117,7 @@ describe('tuyến Worker POST /api/bao-loi', () => {
 });
 
 describe('trò chơi: khởi động an toàn', () => {
-  const m = (readFileSync('src/main.ts', 'utf8') + readFileSync('src/the-gioi/dung-the-gioi.ts', 'utf8')) /* P2: thế giới tĩnh tách sang dung-the-gioi.ts */;
+  const m = (nguonGame() + readFileSync('src/the-gioi/dung-the-gioi.ts', 'utf8')) /* P2: thế giới tĩnh tách sang dung-the-gioi.ts */;
   it('lớp dữ liệu studio cô lập, gói hỏng -> thế giới gốc, chế độ an toàn bỏ gói', () => {
     for (const ten of ['goi-the-gioi', 'sua-dat', 'nuoc-studio', 'dai-phan-cach', 'ha-tang', 'cong-trinh-ts', 'hu-hong', 'mo-hinh-them', 'vung', 'son-dat', 'rai']) expect(m).toContain(`'${ten}'`);
     expect(m).toContain('anToan ? Promise.resolve(null)');

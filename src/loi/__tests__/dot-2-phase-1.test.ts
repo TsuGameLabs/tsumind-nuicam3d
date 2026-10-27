@@ -9,6 +9,7 @@ import { locDiaDanh } from '../so-tay';
 import { phanTram, tongCanTai } from '../../giao-dien/man-tai';
 import { buocGio, docCheDoGio, gioThietBi, gioTuUrl, laGioBatDen, luuCheDoGio } from '../thoi-gian';
 import { TU_DIEN_EN } from '../tu-dien-en';
+import { nguonGame } from './nguon-game';
 
 describe('phím trong ô nhập', () => {
   it('ô nhập, ô chọn, vùng soạn là nơi đang gõ chữ; cảnh và nút thì không', () => {
@@ -62,7 +63,7 @@ describe('màn tải', () => {
   });
   it('chữ màn tải và nhãn mới có trong trang, có bản dịch; chữ cũ đã gỡ', () => {
     const html = readFileSync('tham-quan.html', 'utf8');
-    const ma = readFileSync('src/main.ts', 'utf8');
+    const ma = nguonGame();
     // Đợt 8 P1 (người dùng 18/10): nhãn rút gọn còn "BẢN THỬ KỸ THUẬT", góc dưới phải.
     expect(html).toContain('<p id="nhan-thu"><span>BẢN THỬ KỸ THUẬT</span><span id="nhan-ban"></span></p>');
     expect(ma).toContain("t('Đang tải tài nguyên...'), t('Đang tải địa hình xã Núi Cấm...')");

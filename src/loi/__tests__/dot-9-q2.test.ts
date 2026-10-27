@@ -5,8 +5,9 @@ import { batDauGoi, giayLen, phaLen, type TuTheLen } from '../goi-xe';
 import { matNguoiLai, matTheoDau, nenAnDau } from '../chuyen-canh';
 import { caoTen, coTen, KHE_TEN } from '../nhan-ten';
 import { TOC_BAY, TOC_BAY_NHANH, buocBay } from '../camera';
+import { nguonGame } from './nguon-game';
 
-const main = readFileSync('src/main.ts', 'utf8');
+const main = nguonGame();
 const py = readFileSync('tools/blender/nhan-vat.py', 'utf8');
 const ra = (): TuTheLen => ({ x: 0, z: 0, nang: 0, huong: 0, ngoi: false, k: 0 });
 

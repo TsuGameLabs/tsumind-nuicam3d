@@ -4,6 +4,7 @@ import { CHO_DUNG_LAI, DAI_DUNG_LAI, GOC_CONG_TOI_DA, daDungLai, gocCong, heSoTo
 import { lechNgang, taoBoPhatHien, LOI_NHAC } from '../vi-pham';
 import { taoLuoiVatCan } from '../ne-vat-can';
 import { diTruPatch } from '../the-gioi-patch';
+import { nguonGame } from './nguon-game';
 
 const tt = (): TuTheVat => ({ dx: 0, dz: 0, y: 0, lat: 0, quay: 0, an: false });
 const vat = (loai: VatDo['loai'], toc: number): VatDo => ({ ma: `${loai}:3`, loai, kieu: kieuDo(loai, toc), x0: 0, z0: 0, vx: toc, vz: 0, t0: 100 });
@@ -56,7 +57,7 @@ describe('Đợt 9 Q6 - Z24 va chạm phá hủy', () => {
     expect(l.quanh(0, 0, 2, 4).length).toBe(1);
   });
   it('main: tông vật có mã -> báo phòng + lớp phá hủy nạp trễ; bể trụ không còn khởi tạo NaN', () => {
-    const m = readFileSync('src/main.ts', 'utf8');
+    const m = nguonGame();
     expect(m).toContain('nhieuNguoi.guiDoVat({ ma, x: v.x0, z: v.z0, vx: v.vx, vz: v.vz });');
     expect(m).toContain("import('./the-gioi/pha-huy')");
     expect(m).toContain('let viTriTru = { x: 1e9, z: 1e9 };');
@@ -98,7 +99,7 @@ describe('Đợt 9 Q6 - Z25 làn đường, Z12 tốc độ tối thiểu', () =
   it('gói thế giới nhận tocMin (5-100 km/h); đồng hồ luôn hiện biển tối đa + biển tối thiểu', () => {
     const p = diTruPatch({ v: 1, o: { '0_0': [{ loai: 'sua-duong', id: 'duong:x:1', gt: { tocMin: 30, tocDo: 60 } }] } });
     expect(JSON.stringify(p)).toContain('"tocMin":30');
-    const m = readFileSync('src/main.ts', 'utf8');
+    const m = nguonGame();
     expect(m).toContain("const bien = gioiHanDang !== null ? String(gioiHanDang) : '';");
     expect(readFileSync('tham-quan.html', 'utf8')).toContain('class="dht-min"');
   });

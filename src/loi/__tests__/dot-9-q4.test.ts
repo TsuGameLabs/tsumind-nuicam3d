@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { mucSauDoDau, mucTheoGpu, nenTaiNgam, nenToanManHinh } from '../thiet-bi';
 import { taoBoTuDong } from '../chat-luong';
+import { nguonGame } from './nguon-game';
 
-const main = readFileSync('src/main.ts', 'utf8');
+const main = nguonGame();
 
 describe('Đợt 9 Q4 - Z26 tải ngầm', () => {
   it('Wi-Fi / mạng dây: tải; 4G, Tiết kiệm dữ liệu, tắt công tắc: không', () => {

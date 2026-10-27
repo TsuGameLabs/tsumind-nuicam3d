@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { buocLoXo, buocLoXoGoc, deMem, matNguoiLai, nangCung, quyGoc, thoiGianChuyen } from '../chuyen-canh';
 import { nghiengXe, thamSoXe } from '../lai-xe';
+import { nguonGame } from './nguon-game';
 
 describe('Đợt 5 P2 - lò xo tới hạn', () => {
   it('về đích, không vượt quá, cùng kết quả ở 20 và 120 khung/giây', () => {
@@ -40,7 +41,7 @@ describe('Đợt 5 P2 - chuyển cảnh', () => {
     expect(nangCung(0.5, 10)).toBeGreaterThan(1);
   });
   it('mở "Nhân vật của bạn" chờ camera bay xong mới hiện hộp', () => {
-    const ma = readFileSync('src/main.ts', 'utf8');
+    const ma = nguonGame();
     // Đợt 8 P2 (Y14): camera QUAY VÒNG ra trước mặt (xoayMo), xong mới mở hộp.
     expect(ma).toContain('if (xoayMo.t >= 1 && !chuyen) { xoayMo = null; moHopNvNgay(); }');
     expect(ma).not.toMatch(/const moTaoNv = \(\) => \{[^}]*moHop\(hopNv\)/);
@@ -54,7 +55,7 @@ describe('Đợt 5 P2 - camera thứ nhất trên xe + lùi xe', () => {
     expect(m.z).toBeCloseTo(0.3);
   });
   it('camera không còn đọc xương đầu khi ngồi xe', () => {
-    const ma = readFileSync('src/main.ts', 'utf8');
+    const ma = nguonGame();
     expect(ma).not.toContain('if (dauNl && ngoi)');
     expect(ma).toContain('matNguoiLai(');
   });

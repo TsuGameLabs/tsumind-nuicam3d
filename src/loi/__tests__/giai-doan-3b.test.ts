@@ -7,6 +7,7 @@ import { datNgonNgu, docNgonNgu, napTuDien, t } from '../ngon-ngu';
 import { TU_DIEN_EN } from '../tu-dien-en';
 import { KHOA_DA_GHE, danhHieu, docTap, doiYeuThich, ghiGhe, locDiaDanh, xoaTatCa } from '../so-tay';
 import { docTayCam } from '../tay-cam';
+import { nguonGame } from './nguon-game';
 
 const khoGia = (dau: Record<string, string> = {}) => {
   const m = new Map(Object.entries(dau));
@@ -118,7 +119,7 @@ describe('hai ngôn ngữ', () => {
     const than = html.slice(html.indexOf('<body')).replace(/<script[\s\S]*?<\/script>/g, '');
     const chu = [...than.matchAll(/>([^<>]+)</g)].map((m) => m[1].replace(/\s+/g, ' ').trim()).filter((x) => /\p{L}/u.test(x));
     const thuocTinh = [...than.matchAll(/(?:aria-label|title|placeholder)="([^"]+)"/g)].map((m) => m[1]);
-    const trongMa = [...readFileSync('src/main.ts', 'utf8').matchAll(/\bt\('([^']+)'\)/g)].map((m) => m[1]);
+    const trongMa = [...nguonGame().matchAll(/\bt\('([^']+)'\)/g)].map((m) => m[1]);
     const thieu = [...new Set([...chu, ...thuocTinh, ...trongMa])].filter((x) => !(x in TU_DIEN_EN));
     expect(thieu).toEqual([]);
   });

@@ -4,6 +4,7 @@ import { HO_BAY_CAT_CANH, HO_BAY_MIN, buocSanBay, kepChanBay } from '../dap-dat'
 import { buocBay } from '../camera';
 import { CHU_KY_SONG, GLSL_RA_DA, SO_SONG, TOC_QUET, cuongDoRaDa, trenKhong } from '../vong-ra-da';
 import { dangBay, taoDangBay } from '../dong-tac';
+import { nguonGame } from './nguon-game';
 
 describe('H2 (b) - hạ sát đất', () => {
   it('giữ xuống: sàn theo người xuống tới 0,05 m, không thấp hơn; giữ lên: về lại 1 m', () => {
@@ -77,7 +78,7 @@ describe('H2 (d) - vòng ra-đa', () => {
     const c = readFileSync('src/the-gioi/chieu-ra-da.ts', 'utf8');
     expect(c).toContain('customProgramCacheKey');
     expect(c).toContain('userData[DA_VA]');
-    const m = readFileSync('src/main.ts', 'utf8');
+    const m = nguonGame();
     expect(m).not.toContain('dungVongDap(');
     expect(m).toContain('raDa.dat(');
   });
@@ -85,7 +86,7 @@ describe('H2 (d) - vòng ra-đa', () => {
 
 describe('H2 (a, c) - lắp không bay vòng, mũi tên theo vị trí thật', () => {
   it('main không còn tạm chuyển thứ ba khi lắp; mũi tên dùng viTriBay khi bay', () => {
-    const m = readFileSync('src/main.ts', 'utf8');
+    const m = nguonGame();
     const lap = m.slice(m.indexOf('const batDauLap'), m.indexOf('function huyLap'));
     expect(lap).not.toContain("gocNhin = 'thu-ba'");
     expect(m).toContain("cheDoDC === 'bay' ? vMuiTen.set(viTriBay.x");

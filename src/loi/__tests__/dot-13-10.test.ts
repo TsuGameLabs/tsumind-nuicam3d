@@ -8,6 +8,7 @@ import { CAC_MAU_NHA, sinhNhaVenDuong } from '../khu-dan-cu';
 import { boThamSoNgonNgu, docNgonNgu } from '../ngon-ngu';
 import { MAU_DA, SO_TONG_DA_TU_DONG } from '../nhan-vat';
 import { KHOA_VI_TRI, chonDiemVao, diemMacDinh, docViTri, luuViTri, timTruSo } from '../vi-tri';
+import { nguonGame } from './nguon-game';
 
 const khoGia = (dau: Record<string, string> = {}) => {
   const m = new Map(Object.entries(dau));
@@ -27,7 +28,7 @@ describe('đổi ngôn ngữ trong Cài đặt', () => {
   });
 
   it('main.ts không còn nạp lại nguyên URL khi đổi ngôn ngữ', () => {
-    const ma = readFileSync('src/main.ts', 'utf8');
+    const ma = nguonGame();
     const doan = ma.slice(ma.indexOf("chonNgonNgu.addEventListener('change'"));
     expect(doan.slice(0, doan.indexOf('});'))).toContain('boThamSoNgonNgu(window.location.search)');
     expect(doan.slice(0, doan.indexOf('});'))).not.toContain('reload()');
@@ -51,7 +52,7 @@ describe('dịch chuyển khi camera bay', () => {
   });
 
   it('mọi lượt dịch chuyển của main.ts đi qua denNoi (không gọi vl.dichChuyen rải rác)', () => {
-    const ma = readFileSync('src/main.ts', 'utf8');
+    const ma = nguonGame();
     // Bốn chỗ được phép: trong `denNoi`; lượt đẩy ngược ở ranh giới; đặt xuống khi thôi bay mà ở sát đất (`roiBay`); đáp dù
     // (đợt 3 ngày 14/10/2026 - hai chỗ sau là ĐÁP XUỐNG đúng chỗ đang bay, không phải dịch chuyển tới nơi khác).
     // Đợt 8 P2: thêm một lượt lúc khởi động - điểm vào trúng nhà thì dời ra chỗ trống sau khi có vật cản; và

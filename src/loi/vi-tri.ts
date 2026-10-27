@@ -65,7 +65,7 @@ export const timTruSo = <T extends Pick<Poi, 'ten'>>(ds: T[]): T | null => {
 };
 
 export type NguonDiemVao = 'lien-ket' | 'da-luu' | 'tru-so' | 'cong' | 'tam';
-type Diem = { x: number; z: number };
+export type Diem = { x: number; z: number };
 
 /** Đứng lệch khỏi cột mốc `lech` mét về phía đông (không đứng trong cột); chỗ lệch ra ngoài xã thì đứng ngay tại mốc. */
 const canhMoc = (p: Diem, trongXa: (x: number, z: number) => boolean, lech = 12): Diem => (trongXa(p.x + lech, p.z) ? { x: p.x + lech, z: p.z } : { x: p.x, z: p.z });

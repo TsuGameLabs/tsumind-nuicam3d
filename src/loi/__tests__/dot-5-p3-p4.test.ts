@@ -7,6 +7,7 @@ import { kiemTin, locMaNv } from '../../../workers/phong/src/loc';
 import { MAC_DINH_V2, KENH_MAT, maChiaSe } from '../nhan-vat-v2';
 import { tachNhau } from '../doi-song';
 import { hoSoNguoiKhac, trangThaiNguoiKhac } from '../../the-gioi/nguoi-choi-khac';
+import { nguonGame } from './nguon-game';
 
 describe('Đợt 5 P3 - điều tốc', () => {
   const ts = thamSoXe('o-to');
@@ -43,12 +44,12 @@ describe('Đợt 5 P3 - điều tốc', () => {
     expect(dangLui({ ga: 0, toc: 3 })).toBe(false);
   });
   it('xe đạp không có đồng hồ tốc độ; L đổi đèn lúc NHẤN', () => {
-    const ma = readFileSync('src/main.ts', 'utf8');
+    const ma = nguonGame();
     expect(ma).toContain("ptDung !== 'xe-dap'");
     expect(ma).toMatch(/if \(ma === 'KeyL'\) \{ giuDenTu = performance\.now\(\); khiBamL\(\); \}/);
   });
   it('bay tự do thẳng đứng, lơ lửng tối thiểu 1 m', () => {
-    const ma = readFileSync('src/main.ts', 'utf8');
+    const ma = nguonGame();
     expect(ma).toContain('viTriBay.y = kepChanBay(yChan, yMat, sanHoBay, dt) + cauHinhNv.cao * 0.93;'); // H2: cất cánh 1 m (HO_BAY_CAT_CANH), giữ xuống hạ sát đất
     expect(ma).toContain('nvThat.capNhat(dt, tt, ngoi, bay || phanLuc ? 1 : 0, phaClip, tayDung, dangBayNay);'); // U5: + đích IK tay khi lắp chong chóng
     expect(readFileSync('src/the-gioi/mo-hinh.ts', 'utf8')).toContain('if (bayDung > 0 && !ngoi)');
@@ -85,7 +86,7 @@ describe('Đợt 5 P4 - người tự động không xuyên tường', () => {
     expect(b.x).toBe(0.2);
   });
   it('lớp người qua lại dò tường bằng tia + chặn khuôn viên công trình; quay thân mượt', () => {
-    const m = readFileSync('src/main.ts', 'utf8');
+    const m = nguonGame();
     expect(m).toContain('vl.tiaTuong(vDoNpc, vHuongNpc, L + 0.3)');
     expect(m).toContain('trongCongTrinh(x, z, 0.6)');
     expect(readFileSync('src/the-gioi/nguoi-qua-lai.ts', 'utf8')).toContain('n.goc.rotation.y = n.huongVe + Math.PI;');

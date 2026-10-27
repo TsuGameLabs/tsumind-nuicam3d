@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { KHOA_NHAP, LichSu, docNhap, doiMoHinh, hienLai, luuNhap, maMoi, themMoHinh, xoaDoiTuong, xuatPatch } from '../../studio/trinh-sua';
+import { nguonGame } from './nguon-game';
 
 const khoGia = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); } }; };
 
@@ -46,6 +47,6 @@ describe('trình sửa', () => {
   it('studio KHÔNG vào bản phát hành của trò chơi (từ C3 build riêng bằng vite.studio.config.ts); game đọc nháp bằng đúng khóa', () => {
     // Kế hoạch M (20/10/2026) thêm lối vào `nhung` (trang nhúng công khai) - vẫn KHÔNG có studio / quan-tri / ranh-gioi.
     expect(readFileSync('vite.config.ts', 'utf8')).toMatch(/input: \{ index: resolve\(__dirname, 'index\.html'\), 'tham-quan': resolve\(__dirname, 'tham-quan\.html'\), nhung: resolve\(__dirname, 'nhung\.html'\) \}/);
-    expect(readFileSync('src/main.ts', 'utf8')).toContain(`getItem('${KHOA_NHAP}')`);
+    expect(nguonGame()).toContain(`getItem('${KHOA_NHAP}')`);
   });
 });

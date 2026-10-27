@@ -10,6 +10,7 @@ import { dungBacCong } from '../bac-cong';
 import { dungHinhDuong, type DuongVao } from '../hinh-duong';
 import { chuanBiDuong, taoMatDi } from '../mat-duong';
 import { BUOC_LEN, TOC_ROI, yBamMat } from '../bam-mat';
+import { nguonGame } from './nguon-game';
 
 const mt = JSON.parse(readFileSync('public/data/dia-hinh.json', 'utf8')) as MoTaDiaHinh;
 const bin = readFileSync('public/data/dia-hinh.bin');
@@ -127,8 +128,8 @@ describe('Đợt 9 Q3 - người tự động bám mặt trên cùng', () => {
     expect(BUOC_LEN).toBeLessThanOrEqual(0.45);
   });
   it('main + lớp người: truyền mặt Rapier cho NPC; mô hình studio có va chạm', () => {
-    const main = readFileSync('src/main.ts', 'utf8');
-    expect(main).toContain('}, nc, ns.nguoi, ns.that, coVaCham ? matDuoiNpc : undefined,');
+    const main = nguonGame();
+    expect(main).toContain('}, ngChoi, ns.nguoi, ns.that, coVaCham ? matDuoiNpc : undefined,');
     expect(main).toContain('themVaCham = (o) => vl.themLuoi(...luoiTuMoHinh(o));');
     expect(readFileSync('src/the-gioi/nguoi-qua-lai.ts', 'utf8')).toContain('n.y = matDuoi ? yBamMat(n.y, mat, (y) => matDuoi(n.x, n.z, y), dt) : mat;');
   });

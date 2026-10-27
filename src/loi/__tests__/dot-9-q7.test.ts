@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { CAC_LOAI_XE_TD, KICH_XE_TD, XE_CHI_TU_DONG, laMayCongTrinh, loaiXeTheoDuong, type LoaiXeTD } from '../phuong-tien';
 import { TOC_XE } from '../giao-thong';
 import { thongSoDenDuong } from '../den-duong';
+import { nguonGame } from './nguon-game';
 
 const dem = (f: (r: number) => LoaiXeTD) => { const m = new Map<string, number>(); for (let i = 0; i < 1000; i += 1) { const l = f((i + 0.5) / 1000); m.set(l, (m.get(l) ?? 0) + 1); } return m; };
 
@@ -37,7 +38,7 @@ describe('Đợt 9 Q7 - Z27 xe chở hàng + máy công trình theo loại đư�
   it('xe tự động tấp lề kiểm tra lốp: người lái ra đứng cạnh bánh trước; tuyến qua ruộng xét bằng cùng phép với lớp lúa', () => {
     const x = readFileSync('src/the-gioi/xe-co.ts', 'utf8');
     expect(x).toContain('if (bam(x.ma, luotLop, 71) < 0.1) x.dauLop = 18;');
-    expect(readFileSync('src/main.ts', 'utf8')).toContain('(x, z) => laRuong(x, z, vaoRuong)');
+    expect(nguonGame()).toContain('(x, z) => laRuong(x, z, vaoRuong)');
   });
 });
 

@@ -4,10 +4,11 @@ import { SO_LAN_TU_AN, TRANG_THAI_GOI_Y, bamGoiY, chonThietBi, demLuot, docKhoGo
 import { buocBay } from '../camera';
 import { KHOANG_CAU, duocNoiCau } from '../../../workers/phong/src/loc';
 import { TU_DIEN_EN } from '../tu-dien-en';
+import { nguonGame } from './nguon-game';
 
 const html = readFileSync('tham-quan.html', 'utf8');
 const css = readFileSync('src/tham-quan.css', 'utf8');
-const main = readFileSync('src/main.ts', 'utf8');
+const main = nguonGame();
 const tvTai = readFileSync('src/giao-dien/thuy-van-tai.ts', 'utf8');
 
 describe('H1 (a)(b)(c) - màn tải, hộp thông tin máy, nhãn bản thử', () => {

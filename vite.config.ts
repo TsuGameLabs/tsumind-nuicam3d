@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { chuoiPhienBan } from './src/loi/so-phien-ban';
+import { bangThuGon, tenTraVe, tenTruongNguCanh, thuGonNc } from './src/loi/thu-gon-nc';
 
 // Kích thước (byte, chưa nén) của mọi tệp dữ liệu / mô hình - màn tải dùng để hiện phần trăm THẬT (`src/giao-dien/man-tai.ts`).
 const kichThuoc: Record<string, number> = {};
@@ -43,6 +44,16 @@ export default defineConfig({
     { name: 'nhung-choi', configureServer: (sv: { middlewares: { use: (f: (req: { url?: string }, res: unknown, next: () => void) => void) => void } }) => {
       sv.middlewares.use((req, _res, next) => { if (req.url && /^\/nhung-choi(\.html)?(\?|$)/.test(req.url)) req.url = req.url.replace(/^\/nhung-choi(\.html)?/, '/tham-quan.html'); next(); });
     } },
+    // Phase T2: tên trường ngữ cảnh `nc` (main + src/tro-choi/*) -> tên ngắn lúc dựng - giữ gói khởi động như trước khi tách.
+    {
+      name: 'thu-gon-nc', apply: 'build', enforce: 'pre',
+      transform(ma: string, id: string) {
+        if (!/[\\/]src[\\/](main|tro-choi[\\/][\w-]+)\.ts$/.test(id.split('?')[0])) return null;
+        const dir = resolve(__dirname, 'src/tro-choi');
+        const ten = [...tenTruongNguCanh(readFileSync(resolve(dir, 'ngu-canh.ts'), 'utf8')), ...readdirSync(dir).filter((t) => t.endsWith('.ts')).flatMap((t) => tenTraVe(readFileSync(resolve(dir, t), 'utf8')))];
+        return { code: thuGonNc(ma, bangThuGon(ten)), map: null };
+      },
+    },
     { name: 'giay-phep', apply: 'build', generateBundle() { this.emitFile({ type: 'asset', fileName: 'LICENSES.md', source: readFileSync(resolve(__dirname, 'LICENSES.md'), 'utf8') }); } },
     // Đợt 4 Phase E3: danh mục gói offline - MỌI tệp phát hành (trừ bộ giải mã Basis đang tắt, sw.js, tệp cấu hình Pages) kèm cỡ +
     // mã băm; trang HTML kèm cả đường dẫn "đẹp" (/tham-quan) vì Pages phục vụ trang ở đó và Cache API so khớp theo URL.

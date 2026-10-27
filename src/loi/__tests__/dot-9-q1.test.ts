@@ -7,10 +7,11 @@ import { benConMo, docCan, mucFps, NGUONG_KHOA } from '../bo-cuc';
 import { KHOA_CHAY_MAC_DINH, KC_KHOA_MAX, KC_KHOA_MIN, KHOA_KHOA_CHAY, docKhoaChay, keoKhoaChay, kepKhoaChay } from '../bo-tri-nut';
 import { nenDau, nenKe } from '../../giao-dien/man-tai';
 import { kiemTin } from '../../../workers/phong/src/loc';
+import { nguonGame } from './nguon-game';
 
 const html = readFileSync('tham-quan.html', 'utf8');
 const css = readFileSync('src/tham-quan.css', 'utf8');
-const main = readFileSync('src/main.ts', 'utf8');
+const main = nguonGame();
 const kho = (o: Record<string, string>) => ({ getItem: (k: string) => o[k] ?? null });
 
 describe('Đợt 9 Q1 - Z22 thời gian câu chào', () => {
