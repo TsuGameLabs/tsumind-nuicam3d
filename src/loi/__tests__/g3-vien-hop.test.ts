@@ -22,7 +22,8 @@ describe('G3 - viền hộp không bị chữ cuộn đè', () => {
   });
   it('studio dùng chung thanh cuộn của trò chơi', () => {
     for (const t of ['src/studio/quan-tri.css', 'src/studio/studio.css']) {
-      expect(readFileSync(t, 'utf8').startsWith("@import '../giao-dien/thanh-cuon.css';")).toBe(true);
+      // X1: token chung + bộ con trỏ nhập TRƯỚC (thanh cuộn dùng token).
+      expect(readFileSync(t, 'utf8').startsWith("@import '../chung/thiet-ke.css';\n@import '../chung/con-tro.css';\n@import '../giao-dien/thanh-cuon.css';")).toBe(true);
     }
     expect(readFileSync('ranh-gioi.html', 'utf8')).toContain('/src/studio/studio.css');
   });

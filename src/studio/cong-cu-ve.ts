@@ -74,6 +74,7 @@ export const khoiCongCuVe = (nc: NguCanh) => {
     nc.cc = m;
     for (const b of document.querySelectorAll<HTMLButtonElement>('#cong-cu button[data-cc]')) b.setAttribute('aria-pressed', String(b.dataset.cc === m));
     nc.khung.classList.toggle('dang-ve', m !== 'chon');
+    nc.khung.dataset.cc = m; // X1: con trỏ theo công cụ (cọ ở Địa hình / Rải) - `studio.css`
     if (m !== 'chon' && m !== 'mo-hinh' && nc.chon) { nc.chon = null; nc.dinhChon = -1; nc.cheDoTP = null; nc.veChon(); }
     if (m !== 'mo-hinh') nc.moDangChon = null;
     capNhatGoiY(); nc.veBangTrai();

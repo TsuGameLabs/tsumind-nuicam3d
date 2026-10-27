@@ -32,7 +32,7 @@ describe('chữ song ngữ', () => {
     expect(lienKetVao('vi')).toBe('/tham-quan.html');
   });
   it('trang: tiếng Việt sẵn trong HTML, nút English là liên kết thật (không JS vẫn dùng được), 7 nền tảng + Cài, hộp là dialog', () => {
-    expect(html).toContain('<html lang="vi">');
+    expect(html).toContain('<html lang="vi" data-chu-de="toi">');
     expect(than).toMatch(/id="doi-ngon-ngu" href="\/\?lang=en"/);
     expect([...than.matchAll(/data-nen-tang="([a-z-]+)"/g)].map((m) => m[1])).toEqual([...NEN_TANG]);
     expect([...than.matchAll(/name="nenTang" value="([a-z-]+)"/g)].map((m) => m[1])).toEqual([...NEN_TANG]);
@@ -45,8 +45,8 @@ describe('chữ song ngữ', () => {
     const khung = readFileSync('src/giao-dien/khung.css', 'utf8');
     expect(khung).toMatch(/--bo-hop: 14px/);
     expect(khung).toMatch(/\.khung-hop \{ border: 1px solid var\(--vien-hop\); border-radius: var\(--bo-hop\); background: var\(--nen-khung\)/);
-    expect(readFileSync('src/tham-quan.css', 'utf8')).toMatch(/^@import '\.\/giao-dien\/khung\.css';/);
-    expect(readFileSync('src/gioi-thieu.css', 'utf8')).toMatch(/^@import '\.\/giao-dien\/khung\.css';/);
+    expect(readFileSync('src/tham-quan.css', 'utf8')).toMatch(/^@import '\.\/chung\/thiet-ke\.css';\n@import '\.\/chung\/con-tro\.css';\n@import '\.\/giao-dien\/khung\.css';/);
+    expect(readFileSync('src/gioi-thieu.css', 'utf8')).toMatch(/^@import '\.\/chung\/thiet-ke\.css';\n@import '\.\/chung\/con-tro\.css';\n@import '\.\/giao-dien\/khung\.css';/);
     expect(readFileSync('src/tham-quan.css', 'utf8')).toContain('border-radius: var(--bo-hop);\n  background: var(--nen-khung);');
   });
 });

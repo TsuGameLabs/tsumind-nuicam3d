@@ -22,6 +22,12 @@ import { docGeoJson } from '../loi/nhap-gis';
 import { sangCanh, sangLonLat } from '../loi/toa-do';
 import { PROJ4_VN2000_AN_GIANG, sangVn2000AnGiang } from '../loi/vn2000';
 import { MOI_LOP, vietCauHinhUrl, type CauHinhNhung, type LopNhung } from '../loi/nhung';
+import { apChuDeDaLuu, ganNutChuDe } from '../chung/chu-de';
+
+// X1: chủ đề Sáng / Tối đã nhớ - đặt TRƯỚC khi dựng giao diện (giảm nháy màu).
+apChuDeDaLuu();
+const nutChuDe = document.querySelector<HTMLButtonElement>('#nut-chu-de');
+if (nutChuDe) ganNutChuDe(nutChuDe);
 
 type CongCu = 'chon' | 'dinh' | 'gan';
 interface KetQua<T> { ok: boolean; status: number; data?: T; message?: string }

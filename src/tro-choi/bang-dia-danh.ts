@@ -5,6 +5,7 @@ import { trongVungChoi } from '../loi/ranh-gioi';
 import { dungDichDen } from '../the-gioi/dich-den';
 import { taoTimDuong, KICH_LUOI } from '../loi/tim-duong';
 import { laBam, taoTheoDuong } from '../loi/bam-de-di';
+import { conTroCanh, daKeo, lopConTro, type ConTroCanh } from '../loi/con-tro';
 import { coChuCanhBao, type MucVien } from '../loi/cho-tha';
 import { type Poi } from '../loi/poi';
 import { thongTinDonVi } from '../loi/dia-danh-may-chu';
@@ -145,8 +146,10 @@ export const khoiBangDiaDanh = (nc: NguCanh) => {
     b.pha = 'tim';
     xoaDuongCham();
   };
+  const bamDiDuoc = (): boolean =>
+    nc.gocNhin === 'thu-nhat' && !nc.tour && !nc.coHopMo() && !nc.cheDoAnh && !nc.lap && !nc.du && nc.phuongTien === 'di-bo' && !vl.dangBoi() && !nc.diCung && !nc.diCap;
   const batDauBamDi = (x: number, y: number, z: number): boolean => {
-    if (nc.gocNhin !== 'thu-nhat' || nc.tour || nc.coHopMo() || nc.cheDoAnh || nc.lap || nc.du || nc.phuongTien !== 'di-bo' || vl.dangBoi() || nc.diCung || nc.diCap) return false;
+    if (!bamDiDuoc()) return false;
     const bay = nc.cheDoDC === 'bay';
     if (!trongVungChoi(ranh, x, z)) return false;
     // Lớp nạp trễ (nhà, công trình) chưa được vá vòng ra-đa thì vá ngay (chỉ vật liệu mới).
@@ -171,12 +174,33 @@ export const khoiBangDiaDanh = (nc: NguCanh) => {
     // Phân biệt BẤM với KÉO xoay (`laBam`): chạm hai ngón (thu phóng) không tính; chỉ bấm THẲNG lên cảnh 3D (không trúng nút / HUD).
     const ngonBam = new Map<number, { x: number; y: number; t: number }>();
     let nhieuNgon = false;
+    // X1: con trỏ của cảnh (`loi/con-tro.ts`) - tay nắm / nắm chặt khi kéo / mũi tên + vòng khi bấm-để-đi được. Chỉ chuột; chỉ đổi lớp
+    // khi kết quả đổi (rê chuột không chạm DOM). Trạng thái trò chơi (ngồi xe, mở hộp...) đổi thì lần rê kế tiếp tự cập nhật.
+    let ctDang: ConTroCanh = 'nam'; // `tham-quan.html` đặt sẵn lớp ct-nam cho canvas#canh
+    let keoChuot = false;
+    // Lúc kéo, `dieu-khien.ts` bắt con trỏ (setPointerCapture) về `#vung` -> trình duyệt vẽ con trỏ của `#vung`, nên lớp nắm chặt
+    // đặt lên CẢ `#vung` trong lúc kéo (bỏ ngay khi thả - không để tay nắm tràn sang HUD).
+    const datKeo = (keo: boolean) => { keoChuot = keo; vung.classList.toggle(lopConTro('nam-chat'), keo); datConTro(); };
+    const datConTro = () => {
+      const ct = conTroCanh(keoChuot, bamDiDuoc());
+      if (ct === ctDang) return;
+      khung.classList.remove(lopConTro(ctDang));
+      khung.classList.add(lopConTro(ct));
+      ctDang = ct;
+    };
+    // KHÔNG gọi datConTro() ở đây: getter `nc.gocNhin` đọc biến của main chưa khởi tạo (TDZ) - lần rê chuột đầu tiên tự đặt lớp.
+    vung.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const a = ngonBam.get(e.pointerId);
+      if (a) { if (!keoChuot && daKeo(e.clientX - a.x, e.clientY - a.y)) datKeo(true); } else if (e.target === khung) datConTro();
+    });
     vung.addEventListener('pointerdown', (e) => {
       if (!(e.target instanceof HTMLCanvasElement) || e.target.id !== 'canh' || (e.pointerType === 'mouse' && e.button !== 0)) return;
       ngonBam.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() });
       if (ngonBam.size > 1) nhieuNgon = true;
     });
     const nhaBam = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && keoChuot) datKeo(false);
       const a = ngonBam.get(e.pointerId);
       if (!a) return;
       ngonBam.delete(e.pointerId);
