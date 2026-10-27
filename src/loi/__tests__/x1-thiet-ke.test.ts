@@ -95,7 +95,7 @@ describe('X1 (a) chủ đề Sáng / Tối (studio)', () => {
 describe('X1 (b) bộ con trỏ SVG', () => {
   const { tep, css, ds } = dungConTro() as { tep: Map<string, string>; css: string; ds: Array<{ ten: string; x: number; y: number; duPhong: string; mot: string; hai: string }> };
 
-  it('đủ bộ con trỏ theo kế hoạch, điểm nóng trong ô 32 px, dự phòng là từ khoá CSS', () => {
+  it('đủ bộ con trỏ theo kế hoạch, điểm nóng trong ô 32 px, dự phòng là từ khóa CSS', () => {
     const can = ['mac-dinh', 'chi', 'nam', 'nam-chat', 'di-toi', 'khong', 'chu', 've', 'di-chuyen', 'gian-ngang', 'gian-doc', 'gian-cheo-1', 'gian-cheo-2', 'xoay', 'nho-giot', 'co'];
     expect(ds.map((c) => c.ten).sort()).toEqual([...can].sort());
     const tuKhoa = new Set(['default', 'pointer', 'grab', 'grabbing', 'not-allowed', 'text', 'crosshair', 'move', 'ew-resize', 'ns-resize', 'nwse-resize', 'nesw-resize', 'copy']);
@@ -124,7 +124,7 @@ describe('X1 (b) bộ con trỏ SVG', () => {
     for (const c of ds) expect(css).toContain(`.ct-${c.ten} { cursor: var(--ct-${c.ten}); }`);
   });
 
-  it('không còn từ khoá con trỏ hệ thống rời rạc ở CSS các trang (trừ copy / progress)', () => {
+  it('không còn từ khóa con trỏ hệ thống rời rạc ở CSS các trang (trừ copy / progress)', () => {
     for (const f of ['src/tham-quan.css', 'src/gioi-thieu.css', 'src/studio/studio.css', 'src/studio/quan-tri.css', 'src/studio/ranh-gioi.css']) {
       const sai = [...readFileSync(f, 'utf8').matchAll(/cursor:\s*([a-z-]+)/g)].map((m) => m[1]).filter((k) => !['var', 'copy', 'progress'].includes(k));
       expect(sai, f).toEqual([]);

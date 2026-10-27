@@ -16,6 +16,8 @@ import { chuanHoaMa, docCauHinhBaoMat, dongThuyVan, NHAN_TRANG, TRANG_BAO_MAT, t
 import { veThuyVan } from '../giao-dien/thuy-van';
 import { NEN_TANG, TEN_NEN_TANG, type NenTang } from '../loi/dang-ky';
 import { apChuDeDaLuu, ganNutChuDe } from '../chung/chu-de';
+import { CON_QT, duongCua, khopDuong, NHOM_QT, tieuDeQt, timThe, tuHashCu, type TheQt } from '../loi/dinh-tuyen-studio';
+import { bangChuan, type TuyChonBang } from './bang';
 
 // X1: chủ đề Sáng / Tối đã nhớ - đặt TRƯỚC khi dựng giao diện (giảm nháy màu).
 apChuDeDaLuu();
@@ -63,11 +65,12 @@ const moHop = (tieuDe: string, than: HTMLElement, luu: (form: HTMLFormElement) =
   hoi('#hop-loi').textContent = '';
   const nut = hoi<HTMLButtonElement>('#hop-luu');
   nut.textContent = nhanLuu; nut.disabled = false;
+  nut.className = /^(Xóa|Gỡ|Khóa|Chặn|Bác)/.test(nhanLuu) ? 'nguy' : 'chinh';
   const form = hoi<HTMLFormElement>('#hop-form');
   form.onsubmit = async (e) => {
     e.preventDefault();
     nut.disabled = true;
-    try { await luu(form); hop.close(); } catch (er) { hoi('#hop-loi').textContent = (er as Error).message; } finally { nut.disabled = false; }
+    try { await luu(form); hop.close(); thongBao(nhanLuu === 'Lưu' ? 'Đã lưu.' : `${nhanLuu}: xong.`); } catch (er) { hoi('#hop-loi').textContent = (er as Error).message; } finally { nut.disabled = false; }
   };
   hop.showModal();
   (than.querySelector('input, select, textarea') as HTMLElement | null)?.focus();
@@ -87,17 +90,19 @@ const gtForm = (f: HTMLFormElement, ten: string): string => ((f.elements.namedIt
 const tichForm = (f: HTMLFormElement, ten: string): boolean => Boolean((f.elements.namedItem(ten) as HTMLInputElement | null)?.checked);
 const rongLaNull = (s: string): string | null => (s ? s : null);
 
-const bang = (cot: string[], dong: Array<Array<Node | string>>): HTMLElement => {
-  const tb = tao('table');
-  tb.append(tao('thead', {}, tao('tr', {}, ...cot.map((c) => tao('th', { scope: 'col', textContent: c })))));
-  const than = tao('tbody');
-  for (const d of dong) than.append(tao('tr', {}, ...d.map((x) => tao('td', {}, x))));
-  if (!dong.length) than.append(tao('tr', {}, tao('td', { colSpan: cot.length, lop: 'an', textContent: 'Chưa có dữ liệu.' })));
-  tb.append(than);
-  return tao('div', { lop: 'bang-cuon' }, tb);
-};
+// X2: bảng chuẩn dùng chung (`./bang.ts`): sắp xếp theo cột, lọc khi dài, phân trang.
+const bang = (cot: string[], dong: Array<Array<Node | string>>, tc?: TuyChonBang): HTMLElement => bangChuan(cot, dong, tc);
 const nut = (nhan: string, bam: () => void, lop = '') => { const b = tao('button', { type: 'button', textContent: nhan, lop }); b.addEventListener('click', bam); return b; };
 const xacNhan = (cau: string, lam: () => Promise<void>, nhanLuu = 'Xác nhận') => moHop('Xác nhận', tao('p', { textContent: cau }), async () => { await lam(); }, nhanLuu);
+/** X2: thông báo nổi góc dưới (tự tắt 4 s; lỗi giữ 8 s). */
+const thongBao = (chu: string, loi = false): void => {
+  const t = tao('div', { lop: `toast${loi ? ' loi' : ''}`, textContent: chu });
+  hoi('#toast').append(t);
+  setTimeout(() => t.remove(), loi ? 8000 : 4000);
+};
+/** X2: hàng thẻ KPI (số lớn + nhãn) đầu mỗi khu vực. */
+const kpi = (ds: Array<[nhan: string, gt: number | string, mau?: 'xanh' | 'do' | 'vang']>): HTMLElement =>
+  tao('div', { lop: 'kpi' }, ...ds.map(([nhan, gt, mau]) => tao('div', { lop: `the-kpi${mau ? ` ${mau}` : ''}` }, tao('strong', { textContent: String(gt) }), tao('span', { textContent: nhan }))));
 const coTheSua = () => quyen.sua;
 
 // ---------------------------------------------------------------- Địa danh
@@ -119,6 +124,7 @@ const veDiaDanh = async (khung: HTMLElement) => {
   const ds = await api<DiaDanh[]>('dia-danh');
   const sua = coTheSua();
   khung.append(
+    kpi([['Địa danh', ds.length], ['Đang hiện', ds.filter((d) => d.hienThi).length, 'xanh'], ['Đang ẩn', ds.filter((d) => !d.hienThi).length]]),
     tao('div', { lop: 'hang' }, tao('h2', { textContent: `Địa danh (${ds.length})` }), sua ? nut('Thêm địa danh', () => moHop('Thêm địa danh', formDiaDanh(), async (f) => { await api('dia-danh', 'POST', docFormDiaDanh(f)); await veLai(); })) : null),
     bang(['Tên', 'Loại', 'Tọa độ', 'Hiện', ''], ds.map((d) => [
       d.ten, LOAI_DIA_DANH[d.loai] ?? d.loai, `${d.viDo.toFixed(5)}, ${d.kinhDo.toFixed(5)}`,
@@ -184,6 +190,7 @@ const veDonVi = async (khung: HTMLElement) => {
   const ds = await api<DonVi[]>('don-vi');
   const sua = coTheSua();
   khung.append(
+    kpi([['Cơ quan, đơn vị', ds.length], ['Đang hiện', ds.filter((d) => d.hienThi).length, 'xanh'], ['Nhân sự', ds.reduce((t, d) => t + d.nhanSu.length, 0)]]),
     tao('div', { lop: 'hang' }, tao('h2', { textContent: `Cơ quan, đơn vị (${ds.length})` }), sua ? nut('Thêm đơn vị', () => moHop('Thêm đơn vị', formDonVi(), async (f) => { await api('don-vi', 'POST', docFormDonVi(f)); await veLai(); })) : null),
     bang(['Tên', 'Kiểu', 'Địa chỉ', 'SĐT', 'Nhân sự', 'Hiện', ''], ds.map((d) => [
       d.ten, KIEU_CONG_TRINH[d.kieu ?? ''] ?? d.kieu ?? '', d.diaChi ?? '', d.sdt ?? '', String(d.nhanSu.length),
@@ -300,6 +307,7 @@ const veGiamSat = async (khung: HTMLElement) => {
   ), async (f) => { await api(`thiet-bi/${encodeURIComponent(tb)}/khoa`, 'PUT', { gio: Number(gtForm(f, 'gio')), lyDo: gtForm(f, 'lyDo') }); await veLai(); }, 'Khóa');
   const moKhoa = (tb: string) => xacNhan('Mở khóa thiết bị này ngay?', async () => { await api(`thiet-bi/${encodeURIComponent(tb)}/khoa`, 'PUT', { gio: 0 }); await veLai(); }, 'Mở khóa');
   khung.append(
+    kpi([['Thiết bị bị tố (30 ngày)', tc.length], ['Đang khóa', tc.filter((x) => x.khoaDen).length, 'do'], ['Kháng nghị chờ', kn.filter((x) => x.trangThai === 'cho').length, 'vang']]),
     tao('h2', { textContent: 'Tố cáo 30 ngày qua' }),
     bang(['Thiết bị', 'Lượt / người tố', 'Lý do', 'Gần nhất (UTC)', 'Trạng thái', ''], tc.map((x) => [
       x.ten ?? x.thietBi, `${x.soLuot} / ${x.soNguoi}`, x.lyDo, x.lanCuoi,
@@ -442,7 +450,7 @@ const veBaoMat = async (khung: HTMLElement) => {
       sl.addEventListener('change', () => { bv[k].devtools = sl.value as CheDoDevtools; });
       return sl;
     })(),
-  ]));
+  ]), { sapXep: false });
   // Tra mã truy vết.
   const oMa = tao('input', { placeholder: '#K7Q2-M9XA', maxLength: 14 });
   oMa.setAttribute('aria-label', 'Mã thủy vân');
@@ -554,10 +562,10 @@ const bannerAnNinh = tao('p', { lop: 'canh-bao do', hidden: true });
 bannerAnNinh.setAttribute('role', 'alert');
 const apCanhBao = (tk: ThongKeAnNinh) => {
   const chu = chuCanhBao(tk.canhBao, nhanMucSuKien);
-  bannerAnNinh.replaceChildren(chu, chu ? tao('span', {}, ' ', nut('Xem', () => { dangMo = 'an-ninh'; void veLai(); })) : '');
+  bannerAnNinh.replaceChildren(chu, chu ? tao('span', {}, ' ', nut('Xem', () => { diToi('/an-ninh/su-kien'); })) : '');
   bannerAnNinh.hidden = !chu;
-  const b = hoi('#the').querySelector<HTMLButtonElement>('button[data-ma="an-ninh"]');
-  if (b) b.textContent = tk.canhBao.length ? `An ninh (${tk.canhBao.reduce((t, c) => t + c.so, 0)})` : 'An ninh';
+  const so = hoi('#the').querySelector<HTMLElement>('a[data-ma="an-ninh"] .so');
+  if (so) { const n = tk.canhBao.reduce((t, c) => t + c.so, 0); so.textContent = n ? String(n) : ''; so.hidden = !n; }
 };
 const kiemCanhBao = async () => { try { apCanhBao(await api<ThongKeAnNinh>('an-ninh/thong-ke')); } catch { /* studio vẫn dùng được */ } };
 
@@ -636,7 +644,7 @@ const veDongAnNinh = (dienIp: (ip: string) => void): HTMLElement => {
         x.thietBi ? nut(x.thietBi.slice(0, 8), () => { oTb.value = x.thietBi!; void nap(true); }, 'ma-ngan') : '-', chiTiet,
         quyen.quanTri && x.ip && x.nguon !== 'dang-nhap' ? nut('Chặn IP này', () => dienIp(x.ip!)) : '',
       ];
-    })));
+    }), { co: 0 }));
     them.replaceChildren(tiep ? nut('Xem cũ hơn', () => { void nap(false); }) : tao('span', { lop: 'tam', textContent: ds.length ? 'Hết (giữ 90 ngày).' : '' }));
   };
   const nap = async (moi: boolean) => {
@@ -671,9 +679,16 @@ const veAnNinh = async (khung: HTMLElement) => {
   const tk = await api<ThongKeAnNinh>('an-ninh/thong-ke');
   apCanhBao(tk);
   const ci = veChanIp();
+  // X2: thẻ con `/an-ninh/<con>` = cùng trang, cuộn tới phần đó (AN2-AN4 tách thành trang riêng).
+  const phan = (id: string, ...con: HTMLElement[]) => { const d = tao('div', { lop: 'rong', id: `an-ninh-${id}` }, ...con); return d; };
   khung.append(
     tao('div', { lop: 'hang' }, tao('h2', { textContent: 'An ninh' }), nut('Tải lại', () => { void veLai(); })),
-    veBieuDo(tk), veNguong(tk.nguong), tao('div', { lop: 'rong' }, ...ci.phan), tao('div', { lop: 'rong' }, veDongAnNinh(ci.dien)),
+    theCon('an-ninh'),
+    kpi([
+      ['Bị chặn (60 phút)', tk.dem60.chan ?? 0, 'do'], ['Khách lạ (60 phút)', tk.dem60['khach-la'] ?? 0, 'vang'], ['Nghi vấn (60 phút)', tk.dem60.nghi ?? 0],
+      ['Cảnh báo đang vượt ngưỡng', tk.canhBao.length, tk.canhBao.length ? 'do' : 'xanh'],
+    ]),
+    veBieuDo(tk), phan('nguong', veNguong(tk.nguong)), phan('chan-ip', ...ci.phan), phan('su-kien', veDongAnNinh(ci.dien)),
   );
 };
 
@@ -817,7 +832,7 @@ const veNguoiChoi = async (khung: HTMLElement) => {
         d.taiKhoan ? `${d.tenTaiKhoan ?? ''} (${d.nhaCungCap ?? 'tài khoản'})` : 'Khách',
         `${d.ipCuoi ?? '-'} / ${d.quocGia ?? '-'}`, `${d.heDieuHanh ?? '-'} / ${d.trinhDuyet ?? '-'}`, d.phienBan ?? '-', d.lanCuoi, coNc(d),
         nut('Chi tiết', () => { void veChiTiet(d.ma); }),
-      ])),
+      ]), { co: 0 }),
       tao('div', { lop: 'hang cuoi' },
         nut('Chọn cả trang', () => { for (const d of t.ds) if (!d.xoaLuc) daChon.add(d.ma); veBang(); }),
         Object.assign(nut('‹ Trước', () => { void nap(t.trang - 1); }), { disabled: t.trang <= 1 }),
@@ -930,7 +945,7 @@ const veNhatKy = async (khung: HTMLElement) => {
   const nap = async () => {
     const moi = await api<typeof ds>(`nhat-ky${ds.length ? `?truoc=${ds[ds.length - 1].id}` : ''}`);
     noiVao(ds, moi);
-    vung0.replaceChildren(bang(['Lúc (UTC)', 'Người', 'Hành động', 'Đối tượng', 'Chi tiết'], ds.map((x) => [x.luc, x.nguoi, x.hanhDong, x.doiTuong ?? '', tao('pre', { textContent: x.chiTiet ?? '' })])));
+    vung0.replaceChildren(bang(['Lúc (UTC)', 'Người', 'Hành động', 'Đối tượng', 'Chi tiết'], ds.map((x) => [x.luc, x.nguoi, x.hanhDong, x.doiTuong ?? '', tao('pre', { textContent: x.chiTiet ?? '' })]), { co: 0 }));
     them.replaceChildren(moi.length === 100 ? nut('Xem cũ hơn', () => { void nap(); }) : tao('span', { lop: 'tam', textContent: 'Hết nhật ký.' }));
   };
   khung.append(tao('h2', { textContent: 'Nhật ký quản trị (chỉ thêm, không sửa / xóa được)' }), vung0, them);
@@ -980,39 +995,133 @@ const MUC: Array<{ ma: string; nhan: string; ve: (k: HTMLElement) => Promise<voi
   { ma: 'nguoi-dung', nhan: 'Người dùng', ve: veNguoiDung, duoc: () => quyen.quanTri },
   { ma: 'tai-khoan', nhan: 'Tài khoản studio', ve: veTaiKhoan, duoc: () => quyen.quanTri },
 ];
+// X2: history routing - `/<the>` (+ `/<the>/<con>`), lõi `loi/dinh-tuyen-studio.ts`; máy chủ trả quan-tri.html cho đường đã liệt kê.
 let dangMo = '';
+let dangCon = '';
+const mucCua = (ma: string) => MUC.find((m) => m.ma === ma && m.duoc());
+const theCon = (ma: TheQt): HTMLElement => {
+  const ds = CON_QT[ma] ?? {};
+  const lk = (con: string, nhan: string) => {
+    const a = tao('a', { href: duongCua(ma, con), textContent: nhan });
+    if (con === dangCon) a.setAttribute('aria-current', 'page');
+    return a;
+  };
+  return tao('nav', { lop: 'the-con' }, lk('', 'Tổng quan'), ...Object.entries(ds).map(([c, n]) => lk(c, n)));
+};
 const veLai = async (): Promise<void> => {
-  const muc = MUC.find((m) => m.ma === dangMo && m.duoc()) ?? MUC[0];
+  const muc = mucCua(dangMo) ?? MUC[0];
+  if (muc.ma !== dangMo) dangCon = '';
   dangMo = muc.ma;
-  for (const b of hoi('#the').querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.ma === muc.ma));
+  for (const a of hoi('#the').querySelectorAll<HTMLAnchorElement>('a[data-ma]')) {
+    if (a.dataset.ma === muc.ma) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+  const nhanCon = CON_QT[muc.ma as TheQt]?.[dangCon] ?? '';
+  document.title = tieuDeQt(muc.nhan, nhanCon);
+  hoi('#tieu-de-muc').textContent = [NHOM_QT.find((n) => n.the.includes(muc.ma as TheQt))?.nhan, muc.nhan, nhanCon].filter(Boolean).join(' › ');
   hoi('#canh-bao').hidden = true;
   const khung = tao('div');
   try { await muc.ve(khung); } catch (e) { khung.replaceChildren(tao('p', { lop: 'loi', textContent: (e as Error).message })); }
   hoi('#noi-dung').replaceChildren(khung);
-  try { history.replaceState(null, '', `#${muc.ma}`); } catch { /* trang thử */ }
+  if (dangCon) document.getElementById(`${muc.ma}-${dangCon}`)?.scrollIntoView({ block: 'start' });
+  // Thẻ không có quyền / đường gốc: giữ đường gốc; còn lại đưa thanh địa chỉ về đúng thẻ đang hiện.
+  const t = khopDuong(location.pathname);
+  if (t?.ma && (t.ma !== muc.ma || t.con !== dangCon)) try { history.replaceState(null, '', duongCua(muc.ma, dangCon)); } catch { /* trang thử */ }
+};
+/** Áp đường dẫn hiện tại (lúc mở trang, Back / Forward). Đường lạ (chỉ gặp ở máy dev - Pages trả 404 trước) -> báo 404 trong trang. */
+const theoDuong = async (): Promise<void> => {
+  const t = khopDuong(location.pathname);
+  if (!t) {
+    document.title = tieuDeQt('Không tìm thấy');
+    hoi('#noi-dung').replaceChildren(tao('div', {}, tao('h2', { textContent: 'Không tìm thấy (404)' }), tao('p', { lop: 'tam', textContent: 'Không có mục quản trị ở đường dẫn này.' })));
+    return;
+  }
+  dangMo = t.ma; dangCon = t.con;
+  await veLai();
+};
+const diToi = (duong: string, doiFocus = false): void => {
+  if (duong !== location.pathname) history.pushState(null, '', duong);
+  dongThanhBen();
+  void theoDuong().then(() => { if (doiFocus) hoi('#noi-dung').focus({ preventScroll: true }); });
+  if (!dangCon) scrollTo(0, 0);
+};
+const thanhBen = hoi('#thanh-ben');
+const nutMenu = hoi<HTMLButtonElement>('#nut-menu');
+const HEP = matchMedia('(max-width: 767px)');
+const KHOA_THU_GON = 'nc3d-qt-thu-gon';
+const datThanhBen = (mo: boolean) => {
+  document.body.classList.toggle('thu-gon', !mo);
+  nutMenu.setAttribute('aria-expanded', String(mo));
+};
+const dongThanhBen = () => { if (HEP.matches) datThanhBen(false); };
+nutMenu.addEventListener('click', () => {
+  const mo = document.body.classList.contains('thu-gon');
+  datThanhBen(mo);
+  if (!HEP.matches) try { localStorage.setItem(KHOA_THU_GON, mo ? '0' : '1'); } catch { /* chế độ riêng tư */ }
+});
+const apThanhBen = () => { let thuGon = false; try { thuGon = localStorage.getItem(KHOA_THU_GON) === '1'; } catch { /* */ } datThanhBen(!HEP.matches && !thuGon); };
+apThanhBen();
+HEP.addEventListener('change', apThanhBen);
+// Ngăn kéo (< 768 px): bấm lớp mờ phủ ngoài thanh bên thì đóng.
+hoi('.vung-chinh').addEventListener('click', (e) => { if (e.target === e.currentTarget) dongThanhBen(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && HEP.matches && !document.body.classList.contains('thu-gon')) datThanhBen(false); });
+// Bấm liên kết nội bộ tới thẻ quản trị: đổi đường không nạp lại trang (Ctrl / giữa chuột: để trình duyệt mở tab mới).
+document.addEventListener('click', (e) => {
+  if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null;
+  if (!a || a.target || a.origin !== location.origin || !khopDuong(a.pathname)) return;
+  e.preventDefault();
+  diToi(a.pathname, true);
+});
+addEventListener('popstate', () => { void theoDuong(); });
+
+const ganTim = () => {
+  const o = hoi<HTMLInputElement>('#tim-muc');
+  const ds = MUC.filter((m) => m.duoc());
+  hoi('#ds-muc').replaceChildren(...ds.map((m) => tao('option', { value: m.nhan })));
+  hoi<HTMLFormElement>('#tim').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const m = timThe(ds, o.value);
+    if (!m) { thongBao(`Không có mục "${o.value}".`, true); return; }
+    o.value = ''; o.blur();
+    diToi(duongCua(m.ma), true);
+  });
+  // Phím "/" ở ngoài ô nhập -> ô tìm.
+  addEventListener('keydown', (e) => {
+    const dich = e.target as HTMLElement;
+    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(dich.tagName) && !dich.isContentEditable) { e.preventDefault(); o.focus(); }
+  });
 };
 
 const khoiDong = async () => {
+  // Dấu trang cũ `/#the-gioi` -> `/the-gioi` (không thêm mục lịch sử).
+  const cu = tuHashCu(location.hash);
+  if (cu) try { history.replaceState(null, '', cu); } catch { /* trang thử */ }
   try { toi = await api<Toi>('toi'); } catch (e) {
     const ma = e instanceof LoiApi ? e.ma : 0;
     hoi('#ai').textContent = ma === 401 ? 'Chưa đăng nhập - tải lại trang để qua màn đăng nhập Cloudflare Access.' : (e as Error).message;
+    hoi('#noi-dung').replaceChildren(tao('p', { lop: 'loi', textContent: hoi('#ai').textContent }));
     return;
   }
   quyen = quyenCua(toi.vaiTro);
-  hoi('#ai').textContent = `${toi.email} - ${nhanVaiTroDs(toi.vaiTro)}`;
+  hoi('#ai').textContent = toi.email;
+  hoi('#vai-tro').textContent = nhanVaiTroDs(toi.vaiTro);
+  hoi('#chu-cai').textContent = toi.email.slice(0, 1).toUpperCase();
   const the = hoi('#the');
-  for (const m of MUC.filter((x) => x.duoc())) {
-    const b = tao('button', { type: 'button', textContent: m.nhan, role: 'tab' } as Partial<HTMLButtonElement>);
-    b.dataset.ma = m.ma;
-    b.addEventListener('click', () => { dangMo = m.ma; void veLai(); });
-    the.append(b);
+  for (const n of NHOM_QT) {
+    const ds = n.the.map((ma) => mucCua(ma)).filter((m): m is (typeof MUC)[number] => Boolean(m));
+    if (!ds.length) continue;
+    const nhom = tao('details', { lop: 'nhom', open: true }, tao('summary', { textContent: n.nhan }));
+    for (const m of ds) {
+      const a = tao('a', { href: duongCua(m.ma) }, tao('span', { textContent: m.nhan }), m.ma === 'an-ninh' ? tao('span', { lop: 'so', hidden: true }) : null);
+      a.dataset.ma = m.ma;
+      nhom.append(a);
+    }
+    the.append(nhom);
   }
+  ganTim();
   // Q2: banner đỏ khi vượt ngưỡng an ninh (60 phút) - kiểm ngay + 5 phút một lần.
-  if (quyen.giamSat) { the.before(bannerAnNinh); void kiemCanhBao(); setInterval(() => { void kiemCanhBao(); }, 300_000); }
-  dangMo = location.hash.slice(1);
-  // Dấu trang / nút lùi đổi #mục mà không nạp lại trang.
-  addEventListener('hashchange', () => { const m = location.hash.slice(1); if (m && m !== dangMo) { dangMo = m; void veLai(); } });
-  await veLai();
+  if (quyen.giamSat) { hoi('#canh-bao').before(bannerAnNinh); void kiemCanhBao(); setInterval(() => { void kiemCanhBao(); }, 300_000); }
+  await theoDuong();
 };
 void khoiDong();
 // Kế hoạch B1: thủy vân trên studio (khi quản trị chọn trang "Studio") - cùng cấu hình với trò chơi.

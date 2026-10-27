@@ -10,22 +10,40 @@
     <link rel="stylesheet" href="/src/studio/quan-tri.css" />
   </head>
   <body>
+    <a class="bo-qua" href="#noi-dung">Bỏ qua tới nội dung</a>
     <header class="dau">
-      <div>
-        <h1>Studio Núi Cấm 3D</h1>
-        <p id="ai" class="tam" role="status">Đang kiểm đăng nhập...</p>
-      </div>
-      <nav class="hang">
+      <button type="button" id="nut-menu" class="nut-icon" aria-controls="thanh-ben" aria-expanded="true" title="Thu gọn / mở thanh bên" aria-label="Thanh bên">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" fill="none"/></svg>
+      </button>
+      <a class="logo" href="/" aria-label="Studio Núi Cấm 3D - trang đầu"><img src="/favicon-studio.svg" alt="" width="28" height="28" /><h1>Studio Núi Cấm 3D</h1></a>
+      <form id="tim" class="tim" role="search">
+        <input type="search" id="tim-muc" list="ds-muc" placeholder="Tìm mục quản trị  ( / )" aria-label="Tìm mục quản trị" autocomplete="off" />
+        <datalist id="ds-muc"></datalist>
+      </form>
+      <nav class="hang lien-ket" aria-label="Công cụ studio">
         <a class="nut" href="/studio.html">World Editor</a>
         <a class="nut" href="/ranh-gioi.html" title="Vẽ / sửa / duyệt ranh giới 7 ấp, chia sẻ bản đồ cho web khác">Ranh giới 7 ấp</a>
         <a class="nut" href="/tham-quan.html" target="_blank" rel="noopener">Mở trò chơi</a>
-        <button type="button" id="nut-chu-de" title="Chuyển giao diện Sáng / Tối">Tối</button>
-        <a class="nut" href="/cdn-cgi/access/logout">Đăng xuất</a>
       </nav>
+      <button type="button" id="nut-chu-de" title="Chuyển giao diện Sáng / Tối">Tối</button>
+      <details class="tai-khoan">
+        <summary aria-label="Tài khoản"><span id="chu-cai" class="chu-cai" aria-hidden="true">?</span></summary>
+        <div class="menu-tk">
+          <p id="ai" class="tam" role="status">Đang kiểm đăng nhập...</p>
+          <p id="vai-tro" class="tam"></p>
+          <a class="nut" href="/cdn-cgi/access/logout">Đăng xuất</a>
+        </div>
+      </details>
     </header>
-    <p id="canh-bao" class="canh-bao" hidden></p>
-    <nav id="the" class="the" role="tablist" aria-label="Mục quản trị"></nav>
-    <main id="noi-dung"></main>
+    <div class="than-trang">
+      <nav id="thanh-ben" class="thanh-ben" aria-label="Mục quản trị"><div id="the"></div></nav>
+      <div class="vung-chinh">
+        <p id="tieu-de-muc" class="duong-dan" aria-hidden="true"></p>
+        <p id="canh-bao" class="canh-bao" hidden></p>
+        <main id="noi-dung" tabindex="-1"></main>
+      </div>
+    </div>
+    <div id="toast" class="vung-toast" role="status" aria-live="polite"></div>
     <dialog id="hop">
       <form id="hop-form" method="dialog">
         <h2 id="hop-tieu-de"></h2>

@@ -1,6 +1,6 @@
 /* TỆP SINH bởi tools/tai-nguyen/con-tro.mjs - ĐỪNG SỬA TAY (sửa tools/tai-nguyen/con-tro/*.svg rồi chạy lại). Phase X1.
-   Mỗi con trỏ là một biến `--ct-<tên>` (ảnh + điểm nóng + từ khoá dự phòng); trang dùng `cursor: var(--ct-chi)` hoặc lớp `.ct-<tên>`.
-   Chế độ tương phản cao (forced-colors) -> từ khoá hệ thống (tôn trọng con trỏ to / màu của hệ điều hành). */
+   Mỗi con trỏ là một biến `--ct-<tên>` (ảnh + điểm nóng + từ khóa dự phòng); trang dùng `cursor: var(--ct-chi)` hoặc lớp `.ct-<tên>`.
+   Chế độ tương phản cao (forced-colors) -> từ khóa hệ thống (tôn trọng con trỏ to / màu của hệ điều hành). */
 :root {
   --ct-chi: url("/con-tro/chi.444a0195.svg") 13 3, pointer;
   --ct-chu: url("/con-tro/chu.fa3a4540.svg") 16 16, text;

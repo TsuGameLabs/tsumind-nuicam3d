@@ -41,7 +41,9 @@ describe('nonce CSP', () => {
     expect(canNonce('text/html', null)).toBe(false);
   });
   it('middleware trò chơi + studio: HTML có CSP -> nonce mới mỗi lượt, giữ tiêu đề khác + thân + mã; JSON / không CSP trả NGUYÊN', async () => {
-    for (const tg of [trungGianTroChoi, trungGianStudio]) {
+    const request = new Request('https://studio3d.xanuicam.vn/');
+    for (const tg0 of [trungGianTroChoi, trungGianStudio]) {
+      const tg = (o: { next: (r?: Request) => Promise<Response> }) => tg0({ request, ...o });
       const html = () => new Response('<p>x</p>', { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': CSP, 'strict-transport-security': 'max-age=1', 'x-frame-options': 'DENY' } });
       const a = await tg({ next: async () => html() });
       const b = await tg({ next: async () => html() });
@@ -56,6 +58,15 @@ describe('nonce CSP', () => {
       const khong = new Response('<p/>', { headers: { 'content-type': 'text/html' } });
       expect(await tg({ next: async () => khong })).toBe(khong);
     }
+  });
+  it('X2 middleware studio: đường thẻ quản trị -> phục vụ tệp `/` (quan-tri.html) + nonce; đường khác giữ nguyên', async () => {
+    const goi: string[] = [];
+    const next = async (r?: Request) => { goi.push(r ? new URL(r.url).pathname : '-'); return new Response('<p>qt</p>', { headers: { 'content-type': 'text/html', 'content-security-policy': CSP } }); };
+    for (const d of ['/an-ninh', '/an-ninh/chan-ip', '/nguoi-choi', '/', '/studio', '/api/studio/toi', '/an-ninh/la']) {
+      const r = await trungGianStudio({ request: new Request(`https://studio3d.xanuicam.vn${d}`), next });
+      expect(r.headers.get('content-security-policy')).toMatch(/'nonce-/);
+    }
+    expect(goi).toEqual(['/', '/', '/', '-', '-', '-', '-']);
   });
   it('_routes.json: Function chỉ chạy ở /api/* + đúng các trang HTML (không ở assets / models / data)', () => {
     const kiem = (tep: string, html: string[]) => {
