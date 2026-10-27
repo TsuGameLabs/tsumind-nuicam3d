@@ -181,32 +181,142 @@ body.an-giao-dien #trai, body.an-giao-dien #phai, body.an-giao-dien header.tren,
   text-shadow: -2px 0 0 rgba(15, 23, 42, 0.9), 2px 0 0 rgba(15, 23, 42, 0.9), 0 -2px 0 rgba(15, 23, 42, 0.9), 0 2px 0 rgba(15, 23, 42, 0.9), 0 3px 8px rgba(0, 0, 0, 0.65);
 }
 
-/* E1 (26/10/2026): RIBBON kiểu AutoCAD / SketchUp thay dải công cụ. Thẻ trên, khung nút nhóm có nhãn dưới; nút lớn / nhỏ; thu gọn
-   (Ctrl+F1 / bấm đúp tên thẻ) chỉ còn hàng thẻ. Điện thoại: hàng thẻ và khung nút cuộn ngang (không cuộn cả trang). */
+/* E1 (26/10/2026) + E1b (27/10/2026): RIBBON kiểu Office. >= 768 px: đầu trang là lưới - hàng 1 [lối về | thanh truy cập nhanh + Tệp
+   + thẻ + Tìm lệnh | Xuất bản], hàng 2 khung nút trọn chiều rộng (thu gọn thích ứng `ribbon-xep.ts`, KHÔNG cuộn ngang); 768-1023 px thẻ
+   xuống hàng riêng. < 768 px hoặc cao <= 500 px: hàng thẻ và khung nút cuộn ngang (không cuộn cả trang). Menu / tooltip / tìm lệnh / Backstage nổi `fixed`. */
 .tren { align-items: flex-start; }
 .ribbon { flex: 1 1 32rem; min-width: 0; display: flex; flex-direction: column; }
-.rb-the { display: flex; gap: 0.1rem; overflow-x: auto; border-bottom: 1px solid var(--vien); }
-.rb-the [role="tab"] { flex: none; min-height: 1.7rem; padding: 0.15rem 0.7rem; border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; background: none; color: var(--chu-phu); font-size: 0.85rem; white-space: nowrap; }
+.ribbon kbd { font: 0.7rem/1.3 ui-monospace, monospace; padding: 0 0.3rem; border: 1px solid var(--vien); border-radius: 4px; color: var(--chu-phu); white-space: nowrap; }
+.bt { flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.bt .to { fill: currentColor; stroke: none; }
+.bt-trong { display: inline-block; width: 20px; height: 20px; }
+.rb-dau { display: flex; align-items: flex-end; gap: 0.35rem; min-width: 0; }
+.rb-nhanh { flex: none; display: flex; align-items: center; gap: 0.1rem; padding-right: 0.3rem; margin-bottom: 0.15rem; border-right: 1px solid var(--vien); }
+.rb-ghim { display: contents; }
+.rb-q { min-height: 1.85rem; min-width: 1.85rem; padding: 0.15rem; border-color: transparent; background: none; }
+.rb-q:hover:not(:disabled), .rb-tim-mo:hover { background: var(--nen-3); }
+.rb-tuy-bien { min-width: 1.2rem; }
+.rb-tep { flex: none; min-height: 1.75rem; padding: 0.15rem 0.85rem; border: 1px solid var(--nhan); border-bottom: 0; border-radius: 6px 6px 0 0; background: var(--nhan); color: #fff; font-weight: 600; }
+.rb-the { flex: 0 1 auto; display: flex; gap: 0.1rem; min-width: 0; overflow: hidden; }
+.rb-the [role="tab"] { flex: 0 1 auto; min-width: 2.6rem; min-height: 1.75rem; padding: 0.15rem 0.65rem; overflow: hidden; text-overflow: ellipsis; border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; background: none; color: var(--chu-phu); font-size: 0.85rem; white-space: nowrap; display: block; }
+.rb-the [role="tab"][hidden] { display: none; }
 .rb-the [role="tab"][aria-selected="true"] { background: var(--nen-2); border-color: var(--vien); color: var(--chu); font-weight: 600; }
-.rb-than { background: var(--nen-2); border: 1px solid var(--vien); border-top: 0; border-radius: 0 0 8px 8px; overflow-x: auto; }
+.rb-the .ngu { color: var(--vang); box-shadow: inset 0 2px 0 var(--vang); }
+.rb-tim-mo { flex: none; margin: 0 0 0.15rem auto; min-height: 1.75rem; padding: 0.1rem 0.5rem; gap: 0.35rem; border-color: var(--vien); background: var(--nen); color: var(--chu-phu); font-size: 0.82rem; }
+.rb-than { background: var(--nen-2); border: 1px solid var(--vien); border-radius: 0 0 8px 8px; overflow-x: auto; }
 .ribbon.gon .rb-than { display: none; }
 .ribbon.gon .rb-the [role="tab"][aria-selected="true"] { background: none; border-color: transparent; }
-.rb-khung { display: flex; align-items: stretch; min-height: 4.4rem; }
+.rb-khung { display: flex; align-items: stretch; min-height: 4.9rem; }
 .rb-khung[hidden] { display: none; }
-.rb-nhom { flex: none; display: flex; flex-direction: column; justify-content: space-between; gap: 0.15rem; padding: 0.3rem 0.45rem 0.15rem; border-right: 1px solid var(--vien); }
-.rb-nut { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); gap: 0.2rem; align-items: start; }
-.rb-nut .lon { grid-row: span 2; min-height: 3.1rem; min-width: 3.6rem; font-weight: 600; }
-.rb-nut button { white-space: nowrap; padding: 0.2rem 0.5rem; }
+.rb-nhom { position: relative; flex: none; display: flex; flex-direction: column; justify-content: space-between; gap: 0.1rem; padding: 0.25rem 0.4rem 0.1rem; border-right: 1px solid var(--vien); }
+.rb-nut { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); gap: 0.15rem 0.2rem; align-items: start; }
+.rb-nut button { min-height: 1.75rem; padding: 0.1rem 0.4rem; gap: 0.3rem; border-color: transparent; background: none; white-space: nowrap; font-size: 0.85rem; }
+.rb-nut button:hover, .rb-gon:hover { background: var(--nen-3); border-color: var(--vien); }
+.rb-nut .bt { width: 20px; height: 20px; }
 .rb-nut button[aria-pressed="true"] { background: var(--nhan); border-color: var(--nhan); color: #fff; }
+.rb-nut .lon, .rb-gon { grid-row: span 2; flex-direction: column; min-width: 3.4rem; min-height: 3.55rem; padding: 0.2rem 0.35rem; gap: 0.1rem; font-size: 0.8rem; }
+.rb-nhom:not([data-muc="1"]):not([data-muc="2"]) .rb-nut .lon .bt, .rb-gon .bt { width: 32px; height: 32px; }
+/* Nút tách: thân = việc mặc định, ▾ = menu; nút menu: biểu tượng + chữ + ▾. */
+.rb-dk { display: inline-flex; align-items: stretch; }
+.rb-dk > button { border-radius: 0; }
+.rb-dk > button:first-child { border-radius: 6px 0 0 6px; }
+.rb-dk > button:last-of-type { border-radius: 0 6px 6px 0; }
+.rb-dk > button:only-of-type { border-radius: 6px; }
+.rb-dk .rb-mui { padding: 0.1rem 0.2rem; }
+.rb-dk.lon { flex-direction: column; grid-row: span 2; }
+.rb-dk.lon > .rb-mac { flex-direction: column; min-height: 2.75rem; border-radius: 6px 6px 0 0; padding: 0.2rem 0.35rem 0; gap: 0.1rem; font-size: 0.8rem; min-width: 3.4rem; }
+.rb-dk.lon > .rb-mui { min-height: 0.95rem; padding: 0; border-radius: 0 0 6px 6px; }
+.rb-dk.lon > .rb-mui:only-of-type { flex-direction: column; min-height: 3.55rem; border-radius: 6px; font-size: 0.8rem; padding: 0.2rem 0.35rem; gap: 0.1rem; }
+.rb-nhom:not([data-muc="1"]):not([data-muc="2"]) .rb-dk.lon > button .bt { width: 32px; height: 32px; }
+.caret { font-size: 0.65rem; line-height: 1; opacity: 0.8; }
+.rb-chan { position: relative; display: flex; justify-content: center; align-items: center; min-height: 0.95rem; }
 .rb-nhan { font-size: 0.7rem; color: var(--chu-phu); text-align: center; white-space: nowrap; }
-@media (max-width: 760px) {
-  /* Hàng 1: lối về + hoàn tác / xuất bản (cuộn ngang trong hàng); hàng 2: ribbon trọn chiều rộng. */
+.rb-hop { position: absolute; right: -0.35rem; bottom: -0.05rem; min-height: 0; padding: 0.05rem; border: 0; background: none; color: var(--chu-phu); }
+.rb-hop:hover { color: var(--chu); background: var(--nen-3); }
+/* Mức thu gọn: 1 nút lớn -> nhỏ; 2 chỉ biểu tượng (chữ vẫn đọc được bằng trình đọc màn hình); 3 một nút nhóm sổ ra cả nhóm. */
+.rb-gon { display: none; }
+.rb-nhom[data-muc="1"] .rb-nut .lon, .rb-nhom[data-muc="2"] .rb-nut .lon { grid-row: auto; flex-direction: row; min-width: 0; min-height: 1.75rem; padding: 0.1rem 0.4rem; gap: 0.3rem; font-size: 0.85rem; }
+.rb-nhom[data-muc="1"] .rb-dk.lon > .rb-mac, .rb-nhom[data-muc="2"] .rb-dk.lon > .rb-mac { flex-direction: row; min-height: 1.75rem; min-width: 0; padding: 0.1rem 0.4rem; border-radius: 6px 0 0 6px; font-size: 0.85rem; gap: 0.3rem; }
+.rb-nhom[data-muc="1"] .rb-dk.lon > .rb-mui, .rb-nhom[data-muc="2"] .rb-dk.lon > .rb-mui { padding: 0.1rem 0.2rem; border-radius: 0 6px 6px 0; }
+.rb-nhom[data-muc="1"] .rb-dk.lon > .rb-mui:only-of-type, .rb-nhom[data-muc="2"] .rb-dk.lon > .rb-mui:only-of-type { flex-direction: row; min-height: 1.75rem; gap: 0.3rem; font-size: 0.85rem; border-radius: 6px; padding: 0.1rem 0.4rem; }
+.rb-nhom[data-muc="1"] .rb-dk.lon, .rb-nhom[data-muc="2"] .rb-dk.lon { flex-direction: row; grid-row: auto; }
+.rb-nhom[data-muc="2"] .rb-nut > button > .rb-chu, .rb-nhom[data-muc="2"] .rb-nut > .rb-dk > button > .rb-chu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rb-nhom[data-muc="3"] > .rb-nut { display: none; }
+.rb-nhom[data-muc="3"] > .rb-gon { display: inline-flex; grid-row: auto; }
+.rb-nhom[data-muc="3"].noi > .rb-nut { display: grid; position: fixed; z-index: 60; padding: 0.4rem; background: var(--nen-2); border: 1px solid var(--vien); border-radius: 8px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); }
+/* Menu sổ xuống. */
+.rb-menu { position: fixed; z-index: 70; display: flex; flex-direction: column; min-width: 12rem; max-width: min(22rem, 92vw); overflow-y: auto; padding: 0.25rem; background: var(--nen-2); border: 1px solid var(--vien); border-radius: 8px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); }
+.rb-menu[hidden] { display: none; }
+.rb-menu button { justify-content: flex-start; min-height: 2rem; padding: 0.2rem 0.5rem; gap: 0.5rem; border: 0; border-radius: 5px; background: none; text-align: left; white-space: nowrap; font-size: 0.85rem; }
+.rb-menu button:hover, .rb-menu button:focus-visible { background: var(--nen-3); outline-offset: -2px; }
+.rb-menu .bt { width: 18px; height: 18px; }
+.rb-menu .bt-trong { width: 18px; height: 18px; }
+.rb-menu kbd { margin-left: auto; }
+.rb-menu [role="menuitemcheckbox"]::before { content: ''; flex: none; width: 1rem; text-align: center; color: var(--xanh); font-weight: 700; }
+.rb-menu [role="menuitemcheckbox"][aria-checked="true"]::before { content: '✓'; }
+.rb-menu [role="menuitemcheckbox"] .bt-trong { display: none; }
+.rb-menu button[aria-pressed="true"] { background: var(--nhan); color: #fff; }
+/* Tooltip giàu: tên đậm, mô tả, phím. */
+.rb-goi-y { position: fixed; z-index: 95; display: flex; flex-direction: column; gap: 0.15rem; max-width: 19rem; padding: 0.45rem 0.6rem; background: var(--nen); border: 1px solid var(--vien); border-radius: 6px; font-size: 0.8rem; color: var(--chu-phu); pointer-events: none; box-shadow: 0 6px 20px rgb(0 0 0 / 0.45); }
+.rb-goi-y[hidden] { display: none; }
+.rb-goi-y strong { color: var(--chu); }
+.rb-goi-y kbd { align-self: flex-start; }
+/* Tìm lệnh (Alt+Q). */
+.rb-tim { position: fixed; z-index: 75; width: min(24rem, 92vw); padding: 0.4rem; background: var(--nen-2); border: 1px solid var(--vien); border-radius: 8px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); }
+.rb-tim[hidden] { display: none; }
+.rb-tim input { width: 100%; min-height: 2.1rem; padding: 0.25rem 0.5rem; border-radius: 6px; border: 1px solid var(--vien); background: var(--nen); color: var(--chu); font: inherit; }
+.rb-tim ul { list-style: none; margin: 0.3rem 0 0; padding: 0; max-height: 60vh; overflow-y: auto; }
+.rb-tim li { display: flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.45rem; border-radius: 6px; cursor: pointer; }
+.rb-tim li[aria-selected="true"], .rb-tim li[role="option"]:hover { background: var(--nen-3); }
+.rb-tim li small { margin-left: auto; color: var(--chu-phu); font-size: 0.72rem; white-space: nowrap; }
+.rb-tim li .rb-chu { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Backstage (thẻ Tệp): phủ cả trang, cột lệnh màu nhấn bên trái. */
+.rb-bs { position: fixed; inset: 0; z-index: 90; display: flex; background: var(--nen); }
+.rb-bs[hidden] { display: none; }
+.rb-bs-trai { flex: none; display: flex; flex-direction: column; gap: 0.15rem; width: min(16rem, 42vw); padding: 0.6rem 0.4rem; overflow-y: auto; background: var(--nhan); }
+.rb-bs-trai button { justify-content: flex-start; min-height: 2.6rem; padding: 0.3rem 0.7rem; gap: 0.6rem; border: 0; background: none; color: #fff; text-align: left; }
+.rb-bs-trai button:hover, .rb-bs-trai button:focus-visible, .rb-bs-trai button[aria-pressed="true"] { background: rgb(255 255 255 / 0.18); outline-color: #fff; }
+.rb-bs-trai .rb-bs-ve { margin-bottom: 0.5rem; border-bottom: 1px solid rgb(255 255 255 / 0.35); border-radius: 0; }
+.rb-bs .bt { width: 22px; height: 22px; }
+.rb-bs-phai { flex: 1; min-width: 0; padding: 2rem; overflow-y: auto; }
+.rb-bs-phai h2 { font-size: 1.3rem; margin-bottom: 1rem; }
+/* KeyTips (nhả Alt): chữ vàng dưới thẻ / nút. */
+.ribbon.kt [data-kt] { position: relative; overflow: visible; }
+.ribbon.kt [data-kt]::after { content: attr(data-kt); position: absolute; left: 50%; bottom: -0.1rem; z-index: 5; transform: translateX(-50%); padding: 0 0.25rem; border-radius: 3px; background: var(--vang); color: #0f172a; font: 700 0.7rem/1.25 ui-monospace, monospace; pointer-events: none; }
+@media (min-width: 768px) and (min-height: 501px) {
+  .tren { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'trai dau phai' 'than than than'; align-items: end; gap: 0 0.5rem; padding: 0.3rem 0.5rem 0.4rem; overflow: visible; }
+  .tren-trai { grid-area: trai; flex-wrap: nowrap; align-self: center; }
+  .tren-phai { grid-area: phai; flex-wrap: nowrap; align-self: center; }
+  .ribbon { display: contents; }
+  .rb-dau { grid-area: dau; }
+  .rb-than { grid-area: than; overflow: visible; }
+}
+@media (min-width: 768px) and (max-width: 1023px) and (min-height: 501px) {
+  .tren { grid-template-areas: 'trai . phai' 'dau dau dau' 'than than than'; row-gap: 0.25rem; }
+  .ten-app { display: none; }
+}
+@media (max-width: 1439px) {
+  /* Nhường chỗ cho hàng thẻ (kể cả hai thẻ ngữ cảnh): tên app, lối Ranh giới ấp (còn ở thẻ Tệp), chữ Tìm lệnh ẩn. */
+  .ten-app, .lien-ranh-gioi, .rb-tim-mo .rb-chu, .rb-tim-mo kbd { display: none; }
+  .rb-the [role="tab"] { padding: 0.15rem 0.5rem; }
+}
+@media (max-width: 767px), (max-height: 500px) {
+  /* Điện thoại (cả màn ngang thấp). Hàng 1: lối về + xuất bản (cuộn ngang trong hàng); hàng 2: ribbon trọn chiều rộng, thẻ + khung nút cuộn ngang. */
   .tren { flex-wrap: wrap; }
   .ribbon { order: 3; flex: 1 1 100%; }
+  .rb-dau { overflow-x: auto; }
+  .rb-the { flex: none; overflow: visible; }
+  .rb-the [role="tab"] { flex: none; overflow: visible; }
   .rb-khung { min-height: 0; }
   .rb-nut { grid-template-rows: auto; }
-  .rb-nut .lon { grid-row: auto; min-height: 0; min-width: 0; }
-  .rb-nhan { display: none; }
+  .rb-nut .lon, .rb-dk.lon, .rb-dk.lon > .rb-mac, .rb-dk.lon > .rb-mui:only-of-type { grid-row: auto; flex-direction: row; min-height: 0; min-width: 0; }
+  .rb-nut .bt, .rb-nhom:not([data-muc="1"]):not([data-muc="2"]) .rb-nut .lon .bt, .rb-nhom:not([data-muc="1"]):not([data-muc="2"]) .rb-dk.lon > button .bt { width: 18px; height: 18px; }
+  .rb-dk.lon > .rb-mui { min-height: 0; padding: 0.1rem 0.2rem; }
+  .rb-chan { display: none; }
+  .rb-tim-mo .rb-chu, .rb-tim-mo kbd { display: none; }
+  .rb-bs { flex-direction: column; }
+  .rb-bs-trai { width: auto; flex-direction: row; flex-wrap: wrap; }
+  .rb-bs-phai { padding: 1rem; }
 }
 /* E2b: tay cầm 2D của phần chọn thành phần (ô vuông = dời, vòng = xoay). Gốc ở góc trái trên, dời bằng transform mỗi khung. */
 .gizmo-tp { position: absolute; left: 0; top: 0; z-index: 4; width: 0; height: 0; pointer-events: none; }
