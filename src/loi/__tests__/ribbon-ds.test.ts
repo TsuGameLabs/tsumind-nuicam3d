@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { nguonStudio } from './nguon-studio';
 import { readFileSync } from 'node:fs';
 import { MENU_RIBBON, NHOM_RIBBON, NUT_NHANH, NUT_RIBBON, THE_RIBBON, chuTooltip, dieuKhienNhom, khoaPhim, nhomTheoThe, timLenh } from '../../studio/ribbon-ds';
 import { BIEU_TUONG } from '../../studio/bieu-tuong';
@@ -7,7 +8,7 @@ import { RONG_MAC_DINH } from '../the-gioi-patch';
 
 // E1 (26/10/2026): ribbon World Editor. Nút nào cũng gọi một việc CÓ THẬT của `main.ts` (không mồ côi), mọi công cụ / bảng phụ
 // đều có nút (không sót), một phím tắt chỉ một việc. Bấm thật ở `tools/thu/dot-e1.mjs`.
-const main = readFileSync('src/studio/main.ts', 'utf8');
+const main = nguonStudio();
 const html = readFileSync('studio.html', 'utf8');
 const congCu = /type CongCu = ([^;]+);/.exec(main)![1].match(/'([a-z-]+)'/g)!.map((x) => x.slice(1, -1));
 const phimCc = Object.fromEntries([...(/const congCu: Record<string, CongCu> = \{([^}]+)\}/.exec(main)![1].matchAll(/'?(\w)'?: '([a-z-]+)'/g))].map((m) => [m[2], m[1]]));

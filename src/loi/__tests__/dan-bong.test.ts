@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { nguonStudio } from './nguon-studio';
 import { viTriOp } from '../chon-nhieu';
 import type { ThaoTac } from '../the-gioi-patch';
 import * as DB from '../dan-bong';
@@ -70,7 +70,7 @@ describe('E2c - dán chuẩn hóa', () => {
   });
 
   it('studio: Ctrl + phím KHÔNG qua bảng đổi phím; ribbon Dán vào chế độ đặt; bấm bản đồ khi đang đặt = đặt', () => {
-    const main = readFileSync('src/studio/main.ts', 'utf8');
+    const main = nguonStudio();
     expect(main).toContain('const k = ctrl ? k0 :');
     expect(main).toContain("key: h.ctrl ? h.phim :");
     expect(main).toContain("h.lenh === 'dan') vaoDatDan()");

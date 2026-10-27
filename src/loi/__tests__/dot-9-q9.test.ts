@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { nguonStudio } from './nguon-studio';
 import { readFileSync } from 'node:fs';
 import { chuoiChuan, demTrangThai, phanTrangThai, KIEU_TRANG_THAI } from '../trang-thai-op';
 import { LichSu } from '../../studio/trinh-sua';
@@ -38,7 +39,7 @@ describe('Đợt 9 Q9 - P8 nền tảng studio', () => {
     expect(l.den(500)).toBe(null);
   });
   it('bắt lưới, kéo rộng bảng trái, chỉ số khung hình; Z37 ô soạn ngoài label có kiểu', () => {
-    const m = readFileSync('src/studio/main.ts', 'utf8');
+    const m = nguonStudio();
     expect(m).toContain('gizmo.setTranslationSnap(batLuoi ? 1 : null)');
     expect(m).toContain("'ban-do-3d.studio-rong-trai'");
     expect(m).toContain('lượt vẽ');
