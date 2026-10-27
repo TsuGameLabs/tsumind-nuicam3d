@@ -8,6 +8,7 @@ import { nutNguCanh } from '../bo-tri-nut';
 import { THONG_SO_DEN } from '../goi-xe';
 import { KICH_XE } from '../phuong-tien';
 import { HOAT_ANH_DOT_8 } from '../nhan-vat-that';
+import { nguonGame } from './nguon-game';
 
 /** Tên hoạt ảnh trong một tệp .glb (đọc khối JSON). */
 const hoatAnhGlb = (tep: string): string[] => {
@@ -23,7 +24,7 @@ describe('tăng tốc khi lái (Y19)', () => {
     expect(docNutLai(new Set(['ga']))).toMatchObject({ doc: 1, chay: false });
     expect(docNutLai(new Set(['tang-toc']))).toMatchObject({ doc: 1, chay: true });
     expect(readFileSync('tham-quan.html', 'utf8')).toContain('data-lai="tang-toc"');
-    expect(readFileSync('src/main.ts', 'utf8')).toContain('chay: dk.chay || tangTocCham');
+    expect(nguonGame()).toContain('chay: dk.chay || tangTocCham');
   });
 });
 
@@ -62,13 +63,13 @@ describe('bò / nằm / lặn (Y7)', () => {
     const py = readFileSync('tools/blender/nhan-vat.py', 'utf8');
     expect(py).toContain("pha_chan = t + math.pi if dau == 1 else t       # chan doi dien cung pha voi tay");
     expect(py).toContain("tao_hanh_dong('truon', 28, truon_khuyu)");
-    expect(readFileSync('src/main.ts', 'utf8')).toContain("else if (vl.dangBoi() && lanSau > 0.3) tt = 'lan';");
+    expect(nguonGame()).toContain("else if (vl.dangBoi() && lanSau > 0.3) tt = 'lan';");
   });
 });
 
 describe('dù + mồ hôi (Y17, Y19)', () => {
   it('modal Nhân vật xem trước dù lơ lửng 1 m; động cơ đeo lưng ở sau lưng + nghiêng theo thân', () => {
-    const m = readFileSync('src/main.ts', 'utf8');
+    const m = nguonGame();
     expect(m).toContain('if (xemDu) { nv.position.y += 1;');
     expect(m).toContain("for (const su of ['focus', 'input', 'click']) oDu.addEventListener(su, () => { xemDuNv = true; });");
     const du = readFileSync('src/the-gioi/du.ts', 'utf8');
@@ -76,7 +77,7 @@ describe('dù + mồ hôi (Y17, Y19)', () => {
     expect(du).toContain('phanLuc.nhom.position.set(0, 1.2, 0.27);');
   });
   it('mồ hôi: không nhỏ giọt liên tục (6-12 giây một giọt), lau trán khi đứng', () => {
-    const m = readFileSync('src/main.ts', 'utf8');
+    const m = nguonGame();
     expect(m).toContain('hoiMoHoi = 6 + Math.random() * 6;');
     expect(m).not.toContain('hoiMoHoi = 0.35 + Math.random() * 0.5;');
     expect(m).toContain("cuChiMetDang = lanMet % 2 === 0 ? 'lau-mo-hoi'");

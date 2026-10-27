@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dinhDangMB, MB } from '../dinh-dang-mb';
+import { nguonGame } from './nguon-game';
 
 const so = (s: string) => s.split(' / ').map((x) => Number(x.replace(' MB', '').replace(',', '.')));
 
@@ -32,6 +33,6 @@ describe('G1 - poi.json dự phòng khớp D1 (tools/thu/dong-bo-poi.mjs)', () =
   it('bỏ câu nhắc bộ gõ (im lặng)', async () => {
     const { readFileSync } = await import('node:fs');
     for (const f of ['src/main.ts', 'tham-quan.html', 'src/loi/tu-dien-en.ts']) expect(readFileSync(f, 'utf8')).not.toContain('Bật bộ gõ tiếng Việt');
-    expect(readFileSync('src/main.ts', 'utf8')).not.toContain('nhacBoGo');
+    expect(nguonGame()).not.toContain('nhacBoGo');
   });
 });

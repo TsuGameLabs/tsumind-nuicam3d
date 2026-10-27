@@ -5,6 +5,7 @@ import { diTruPatch } from '../the-gioi-patch';
 import { donViTuMayChu } from '../dia-danh-may-chu';
 import { CO_TOI_DA, khoaHopLe, luuLogo, nhanDienAnh, phucVuTep, type KhoTep } from '../../../workers/api/src/tep';
 import { docDonVi } from '../../../workers/api/src/studio';
+import { nguonGame } from './nguon-game';
 
 const KHOA = `logo/${'a'.repeat(64)}.webp`;
 const png = () => { const b = new Uint8Array(64); b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]); return b; };
@@ -73,6 +74,6 @@ describe('Đợt 9 Q8 - tệp logo (R2)', () => {
   it('migration mới + tuyến Pages chỉ đúng dạng khóa; bảng tên không khuôn viên cắm ở mép đường', () => {
     expect(readFileSync('workers/api/migrations/0010_cong_don_vi.sql', 'utf8')).toContain('ADD COLUMN logo TEXT');
     expect(readFileSync('functions/api/[[path]].js', 'utf8')).toContain('/^tep\\/logo\\/[0-9a-f]{64}\\.(png|jpg|webp)$/');
-    expect((readFileSync('src/main.ts', 'utf8') + readFileSync('src/the-gioi/dung-the-gioi.ts', 'utf8')) /* P2: thế giới tĩnh tách sang dung-the-gioi.ts */).toContain('const cach = g.ngoai / 2 + 0.9;');
+    expect((nguonGame() + readFileSync('src/the-gioi/dung-the-gioi.ts', 'utf8')) /* P2: thế giới tĩnh tách sang dung-the-gioi.ts */).toContain('const cach = g.ngoai / 2 + 0.9;');
   });
 });

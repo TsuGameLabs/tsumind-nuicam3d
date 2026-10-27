@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { BO_LOC, TI_LE, heSoAnToan, khungCat } from '../../giao-dien/che-do-anh';
+import { nguonGame } from './nguon-game';
 
 describe('hệ số dựng lại', () => {
   it('giữ nguyên khi vừa; hạ khi vượt cạnh GPU hoặc trần điểm ảnh iOS; không dưới 1', () => {
@@ -24,7 +25,7 @@ describe('khung cắt', () => {
     for (const b of Object.values(BO_LOC)) expect(b.css).toMatch(/^(none|([a-z-]+\([^)]+\)\s*)+)$/);
   });
   it('module chế độ ảnh nạp TRỄ (không vào gói khởi động); thế giới đóng băng khi mở', () => {
-    const m = readFileSync('src/main.ts', 'utf8');
+    const m = nguonGame();
     expect(m).toContain("import('./giao-dien/che-do-anh')");
     expect(m).not.toMatch(/^import .*che-do-anh/m);
     expect(m).toContain('if (cheDoAnh) { cheDoAnh.khung(dt); cheDoAnh.veKhung(); requestAnimationFrame(vong); return; }');

@@ -15,15 +15,22 @@ export const KENH = 'ban-do-xa';
 export const PHIEN_BAN_GIAO_THUC = 1;
 /** Nguồn được nhúng - PHẢI khớp `frame-ancestors` của `/nhung` trong `public/_headers`. */
 export const NGUON_NHUNG: readonly string[] = ['https://trungtamdieuhanh.xanuicam.vn', 'https://studio3d.xanuicam.vn'];
-export const nguonHopLe = (o: string): boolean => NGUON_NHUNG.includes(o) || /^http:\/\/localhost:\d+$/.test(o);
+/**
+ * OWASP A04 (rà soát R1, sửa ở phase T2 27/10/2026): `http://localhost:*` CHỈ được tin ở MÁY DEV (`import.meta.env.DEV`) - bản phát
+ * hành không nhận tin / không cho 3D từ localhost (trước đây ai chạy trang trên localhost cũng nhúng được bản production). Tham số
+ * `choLocalhost` để phép thử chạy cả hai chế độ.
+ */
+const CHO_LOCALHOST = import.meta.env.DEV;
+const laLocalhost = (o: string): boolean => /^http:\/\/localhost:\d+$/.test(o);
+export const nguonHopLe = (o: string, choLocalhost = CHO_LOCALHOST): boolean => NGUON_NHUNG.includes(o) || (choLocalhost && laLocalhost(o));
 /**
  * Kế hoạch V1 (22/10/2026, phiếu ubnd HG3D-1022-204449): bản đồ 3D KHÔNG còn chia sẻ cho bên nhúng. Khung bị nhúng chỉ có 3D khi nguồn cha
- * XÁC ĐỊNH được là studio / localhost (`location.ancestorOrigins`, Chrome / Safari); không xác định (ubnd đặt `referrerpolicy=no-referrer`
+ * XÁC ĐỊNH được là studio / localhost (localhost: chỉ máy dev) (`location.ancestorOrigins`, Chrome / Safari); không xác định (ubnd đặt `referrerpolicy=no-referrer`
  * -> "null", Firefox không có) = CHỈ 2D (đóng khi lỗi). Mở trực tiếp (không khung - studio "Xem như bản đồ nhúng") vẫn có 3D.
  */
 const NGUON_3D: readonly string[] = ['https://studio3d.xanuicam.vn'];
-export const cho3dTheoNguon = (biNhung: boolean, nguonCha: string | undefined): boolean =>
-  !biNhung || (nguonCha !== undefined && (NGUON_3D.includes(nguonCha) || /^http:\/\/localhost:\d+$/.test(nguonCha)));
+export const cho3dTheoNguon = (biNhung: boolean, nguonCha: string | undefined, choLocalhost = CHO_LOCALHOST): boolean =>
+  !biNhung || (nguonCha !== undefined && (NGUON_3D.includes(nguonCha) || (choLocalhost && laLocalhost(nguonCha))));
 
 export type CheDo = '2d' | '3d';
 /**

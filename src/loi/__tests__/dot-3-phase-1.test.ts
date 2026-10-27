@@ -13,6 +13,7 @@ import { NGUONG_KHOA, docCan } from '../bo-cuc';
 import { NHAN_MU, TI_LE_TRANG_PHUC, muTuDong } from '../nhan-vat';
 import { canGoiYManHinhChinh } from '../../giao-dien/toan-man-hinh';
 import { TU_DIEN_EN } from '../tu-dien-en';
+import { nguonGame } from './nguon-game';
 
 describe('ô chọn tự vẽ', () => {
   it('đổi hộp bao màn hình sang hệ vùng chơi đã quay 90 độ', () => {
@@ -34,7 +35,7 @@ describe('ô chọn tự vẽ', () => {
     expect(datDanhSach({ trai: 10, tren: 330, rong: 160, cao: 36 }, 120, 844, 390).tren).toBeLessThan(330);
   });
   it('mã nguồn: mọi select được nâng cấp trước khi mở cảnh; nhãn trỏ sang nút', () => {
-    const ma = readFileSync('src/main.ts', 'utf8');
+    const ma = nguonGame();
     expect(ma.indexOf('nangCapMoiOChon(document, vung);')).toBeGreaterThan(0);
     expect(ma.indexOf('nangCapMoiOChon(document, vung);')).toBeLessThan(ma.lastIndexOf('xongTai();')); // U1: xongTai = manTai.xong + gỡ thủy vân màn tải
     expect(readFileSync('src/giao-dien/o-chon.ts', 'utf8')).toContain('nhan.htmlFor = nut.id;');
@@ -48,7 +49,7 @@ describe('ô chọn tự vẽ', () => {
     // overscroll-behavior trên MỌI phần tử con biến chữ `overflow: hidden` trong nút thành hộp cuộn nuốt cú vuốt.
     expect(css).not.toMatch(/dialog \* \{[^}]*overscroll-behavior/);
     expect(css).toContain('html, body { overscroll-behavior: none;');
-    expect(readFileSync('src/main.ts', 'utf8')).toContain('ganCuonKhiXoay(vung);');
+    expect(nguonGame()).toContain('ganCuonKhiXoay(vung);');
   });
   it('quán tính tắt dần', async () => {
     const { tatDan } = await import('../../giao-dien/cuon-xoay');

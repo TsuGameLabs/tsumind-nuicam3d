@@ -72,6 +72,8 @@ const cspNhung = khoiNhung.split('\n').find((d) => d.trim().startsWith('Content-
 kiem(/! Content-Security-Policy/.test(khoiNhung) && /! X-Frame-Options/.test(khoiNhung), '/nhung tháo CSP + X-Frame-Options của /* trước khi đặt lại');
 kiem(/frame-ancestors https:\/\/trungtamdieuhanh\.xanuicam\.vn/.test(cspNhung) && !cspNhung.includes("frame-ancestors 'none'") && !cspNhung.includes('*') && !cspNhung.includes("'unsafe-eval'"), '/nhung: frame-ancestors đúng danh sách, không *, không unsafe-eval');
 kiem(csp.includes("frame-ancestors 'none'"), "mọi trang khác: frame-ancestors 'none'");
+// Phase T2 (OWASP A04 của R1): bản phát hành KHÔNG cho localhost nhúng (máy dev tự nhận qua import.meta.env.DEV ở src/loi/nhung.ts).
+kiem(!hd.includes('localhost'), 'dist/_headers: không nguồn localhost trong frame-ancestors (A04)');
 // Kế hoạch P4: /nhung-choi (trò chơi trong khung con của /nhung) - tháo CSP / X-Frame-Options của /* rồi đặt lại; frame-ancestors xét MỌI
 // tổ tiên: 'self' (/nhung) + đúng nguồn của /nhung; không wss; Pages viết lại (200) sang /tham-quan.html.
 {

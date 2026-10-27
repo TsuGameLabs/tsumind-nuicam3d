@@ -7,6 +7,7 @@ import { trongXa, type RanhGioi } from '../ranh-gioi';
 import { docBaoSai, xuLyBaoSai } from '../../../workers/api/src/bao-sai';
 import { TRAN_PHUT } from '../../../workers/api/src/gioi-han';
 import type { CsdlGhi } from '../../../workers/api/src/csdl';
+import { nguonGame } from './nguon-game';
 
 const vuong: RanhGioi = { trangThai: '', nguon: '', giayPhep: '', vong: [[[0, 0], [1000, 0], [1000, 1000], [0, 1000]]] };
 
@@ -54,7 +55,7 @@ describe('chỗ thả nhân vật (Y18)', () => {
     expect(mat(x, z)).toBe(0);
   });
   it('main.ts: denNoi + điểm vào + vị trí đã lưu đều qua choTha / kẹp; bỏ thông báo "quá 100 m"', () => {
-    const m = readFileSync('src/main.ts', 'utf8');
+    const m = nguonGame();
     expect(m).toMatch(/const denNoi = \(x0: number, z0: number\) => \{[\s\S]{0,300}choTha\(ranh, x0, z0/);
     expect(m).toContain('daLuu: kepDiem(viTriLuu)');
     expect(m).toContain('const [vx, vz] = choTha(ranh, bx, bz');
@@ -71,7 +72,7 @@ describe('camera + mũi tên (Y14)', () => {
     expect(muiTenDinhVi(200, 0).tiLe).toBeGreaterThan(muiTenDinhVi(50, 0).tiLe);
   });
   it('mở Nhân vật: nhân vật giữ hướng (không huongLucMo = dk.xoay + PI), camera quay vòng rồi mới mở', () => {
-    const m = readFileSync('src/main.ts', 'utf8');
+    const m = nguonGame();
     expect(m).not.toContain('huongLucMo = dk.xoay + Math.PI');
     expect(m).toContain('huongLucMo = nv.rotation.y;');
     expect(m).toMatch(/xoayMo = \{ tu: dk\.xoay, den: dk\.xoay \+ lech/);
@@ -109,7 +110,7 @@ describe('Báo sai (Y15)', () => {
     const h = readFileSync('tham-quan.html', 'utf8');
     expect(h).toContain('<dialog id="hop-bao-sai"');
     expect(h).toContain('id="nhac-vp-sai">Góp ý</button>');
-    expect(readFileSync('src/main.ts', 'utf8')).toContain("fetch('/api/bao-sai'");
+    expect(nguonGame()).toContain("fetch('/api/bao-sai'");
   });
 });
 

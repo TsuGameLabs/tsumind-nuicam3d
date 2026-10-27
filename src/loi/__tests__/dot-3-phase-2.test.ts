@@ -9,6 +9,7 @@ import { docNutLai } from '../../dieu-khien/dieu-khien';
 import { laGioBatDenXe } from '../thoi-gian';
 import { NOT_COI } from '../../am-thanh/co-ban';
 import { viTriDen } from '../../the-gioi/den-xe';
+import { nguonGame } from './nguon-game';
 
 describe('góc nhìn và chế độ là hai trục', () => {
   it('bản lưu cũ "bay" = bay tự do + góc thứ nhất; gộp lại đọc ngược được', () => {
@@ -21,7 +22,7 @@ describe('góc nhìn và chế độ là hai trục', () => {
   it('HTML: nút chế độ riêng; menu góc nhìn chỉ còn hai mục (không còn "Bay tự do")', () => {
     const html = readFileSync('tham-quan.html', 'utf8');
     expect(html).toContain('id="doi-che-do"');
-    const ma = readFileSync('src/main.ts', 'utf8');
+    const ma = nguonGame();
     expect(ma).toContain('taoMenu<GocNhin>(nutCamera, THU_TU_GOC');
     expect(ma).toContain("taoMenu<CheDoDiChuyen>(hoi('#doi-che-do')");
   });
@@ -53,7 +54,7 @@ describe('thả dù', () => {
   });
   it('mã nguồn: thôi bay sát đất thì đặt thẳng xuống; đang dù thì mục "Bay tự do" khóa và không lên xe được', () => {
     expect(CAO_TOI_THIEU_DU).toBe(3);
-    const ma = readFileSync('src/main.ts', 'utf8');
+    const ma = nguonGame();
     expect(ma).toContain("{ khoa: (ma) => ma === 'bay' && du !== null,");
     expect(ma).toContain("const khongLenXe = () => cheDoDC === 'bay' || du !== null;");
   });
@@ -73,7 +74,7 @@ describe('camera không xuyên tường', () => {
     expect(x).toBeLessThan(3);
   });
   it('mã nguồn: góc thứ ba thả tia từ nhân vật ra chỗ camera (vl.tia)', () => {
-    expect(readFileSync('src/main.ts', 'utf8')).toMatch(/kcCam = (hopNv\.open|xemNv) \? muon : lamMuotKc\(kcCam, kcAnToan\(muon, vl\.tia\(vGoc, vTam, muon\)\), dt\);/);
+    expect(nguonGame()).toMatch(/kcCam = (hopNv\.open|xemNv) \? muon : lamMuotKc\(kcCam, kcAnToan\(muon, vl\.tia\(vGoc, vTam, muon\)\), dt\);/);
     expect(readFileSync('src/loi/vat-ly.ts', 'utf8')).toContain('tia(o, h, xa) {');
   });
 });
@@ -130,7 +131,7 @@ describe('đèn xe', () => {
     expect(viTriDen(hop, true).pha).toHaveLength(1);
   });
   it('MỘT đèn chiếu cho cả cảnh (thêm / bớt đèn làm three.js biên dịch lại mọi shader)', () => {
-    const ma = readFileSync('src/main.ts', 'utf8');
+    const ma = nguonGame();
     expect(ma.match(/taoDenChieu\(/g)).toHaveLength(1);
     expect(readFileSync('src/the-gioi/den-xe.ts', 'utf8')).not.toMatch(/new THREE\.SpotLight[\s\S]*new THREE\.SpotLight/);
   });

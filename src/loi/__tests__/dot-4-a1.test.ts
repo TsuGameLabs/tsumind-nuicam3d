@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { BoGiuPhim, doBoGo, maPhim } from '../ban-phim';
 import { NHAN_DANG } from '../nhan-vat';
 import { TU_DIEN_EN } from '../tu-dien-en';
+import { nguonGame } from './nguon-game';
 
 // Sự kiện kiểu Unikey: gói ký tự (VK_PACKET), không có `code`, keyCode 231.
 const goi = (key: string) => ({ code: '', key, keyCode: 231 });
@@ -122,7 +123,7 @@ describe('Dáng người và Cài đặt dạng thẻ', () => {
     }
   });
   it('mã nguồn: phím tắt đi qua bộ chuẩn hóa (không đọc e.code trực tiếp), có nhả khi ẩn thẻ', () => {
-    const main = readFileSync('src/main.ts', 'utf8');
+    const main = nguonGame();
     const dk = readFileSync('src/dieu-khien/dieu-khien.ts', 'utf8');
     expect(main).not.toMatch(/e\.code === 'Key/);
     expect(dk).toContain("addEventListener('visibilitychange'");

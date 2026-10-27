@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CAC_LOAI_DU, NHAN_LOAI_DU, THONG_SO_DU, TOC_DAP_NHANH, TRAN_DU, buocDu, docLoaiDu, type Du } from '../camera';
 import { TU_DIEN_EN } from '../tu-dien-en';
+import { nguonGame } from './nguon-game';
 
 const phang = () => 0;
 const chay = (du: Du, giay: number, len = false, huong = { x: 0, z: 0 }) => {
@@ -58,7 +59,7 @@ describe('cánh dù ram-air (mô hình, kiểm bằng nguồn - module three.js 
   });
   // Đợt 5 P3 (người dùng 17/10): dáng bay đổi từ NẰM NGANG sang THẲNG ĐỨNG co một chân - kiểm ở dot-5-p3-p4.test.ts.
   it('main.ts: thân bay không còn xoay dọc theo hướng nhìn, chong chóng, dù vẽ sau khi đặt tư thế', () => {
-    const m = readFileSync('src/main.ts', 'utf8');
+    const m = nguonGame();
     expect(m).not.toContain('addScaledVector(vBay, -cauHinhNv.cao * 1.0)');
     // U3 (23/10/2026): thân bay đọc hướng thân (một nguồn sự thật, xoay mượt về `dk.xoay` - `loi/huong-than.ts`), không đọc `dk.xoay` trực tiếp.
     expect(m).toContain('nvThat.nhom.rotation.set(nghiengBay[0], nv.rotation.y, nghiengBay[1]);');

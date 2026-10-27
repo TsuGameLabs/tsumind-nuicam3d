@@ -4,6 +4,7 @@ import { LUOT, TOC_DI_TD, doBanDoDi, lechDongHo, ngauNhienTd, nguoiDuocNhin, tra
 import { TAM_XIN, aiChoXin, gheKhach, maChuXe, ptDiCung, viTriGhe, xuLyXin } from '../di-cung';
 import { kiemTin } from '../../../workers/phong/src/loc';
 import { NHIP_SONG, nenGui } from '../../giao-dien/nhieu-nguoi';
+import { nguonGame } from './nguon-game';
 
 const ra = (): TrangThaiTd => ({ x: 0, z: 0, huong: 0, viec: 'dung', da: 0 });
 const moiNoi = () => true;
@@ -53,7 +54,7 @@ describe('Đợt 9 Q5 - Y16 người tự động tất định', () => {
     expect(nguoiDuocNhin(den, [-1], 4)).toBe(-1);
   });
   it('main + lớp người: truyền đồng hồ chung + phép dò tĩnh (bỏ thân cây quanh người chơi)', () => {
-    const main = readFileSync('src/main.ts', 'utf8');
+    const main = nguonGame();
     expect(main).toContain('(tatDinhNpc.dongHo = nhieuNguoi.dongHo(), tatDinhNpc)');
     expect(main).toContain('vl.tiaTuongTinh(vDoTinh, vHuongTinh, L + 0.3)');
     expect(readFileSync('src/loi/vat-ly.ts', 'utf8')).toContain('(c) => !laTru.has(c.handle)');

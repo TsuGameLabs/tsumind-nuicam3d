@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { GIAY_CHAY, NHAN_DEN, QUANG_GOI, THONG_SO_DEN, batDauGoi, dangPhanh, denKeTiep, huongToiCua, trangThaiDen, tuTheChan, viTriGoi } from '../goi-xe';
 import { TU_DIEN_EN } from '../tu-dien-en';
+import { nguonGame } from './nguon-game';
 
 describe('đèn xe', () => {
   // Đợt 5 P3: "Đèn tự động" thành "Tắt đèn" (người dùng 17/10) - đèn không tự bật theo giờ nữa.
@@ -77,7 +78,7 @@ describe('chân chống xe hai bánh', () => {
     expect(tuTheChan('o-to', 0)).toBe('gac');
   });
   it('main.ts: chân chống + ngoái đầu nối vào IK; HTML có đồng hồ tốc độ + ô hoạt cảnh', () => {
-    const m = readFileSync('src/main.ts', 'utf8');
+    const m = nguonGame();
     expect(m).toContain("ngoi.quayDau = 1.15");
     expect(m).toContain("taoDenChieu(canh, muc !== 'thap')");
     const h = readFileSync('tham-quan.html', 'utf8');

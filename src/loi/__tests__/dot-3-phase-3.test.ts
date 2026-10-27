@@ -8,6 +8,7 @@ import { caoTai, taoDiaHinh, type MoTaDiaHinh } from '../dia-hinh';
 import { CAO_BO_VIA, DOC_TA_LUY, MAU, NANG_MAT, dungHinhDuong, hangDuong, tuyenNganNhat, type DuongVao } from '../hinh-duong';
 import { TEN_DUONG_LEN_NUI, chuanBiDuong, taoChiMucDuong, taoMatDi } from '../mat-duong';
 import { taoVatLy } from '../vat-ly';
+import { nguonGame } from './nguon-game';
 
 const mt = JSON.parse(readFileSync('public/data/dia-hinh.json', 'utf8')) as MoTaDiaHinh;
 const bin = readFileSync('public/data/dia-hinh.bin');
@@ -143,7 +144,7 @@ describe('lưới đường', () => {
 
 describe('xe', () => {
   it('mã nguồn: xe chặn cả khi LÙI; dò tường ở mũi / đuôi; nghiêng theo dốc', () => {
-    const ma = readFileSync('src/main.ts', 'utf8');
+    const ma = nguonGame();
     expect(ma).toContain('const [hx, hz] = lui ? [-fx, -fz] : [fx, fz];');
     expect(ma).toContain('vl.tiaTuong(vGoc, vTam, can, true)');
     expect(ma).toContain('x.nhom.rotation.set(xePitch, huongNv, nghieng + xeRoll);');

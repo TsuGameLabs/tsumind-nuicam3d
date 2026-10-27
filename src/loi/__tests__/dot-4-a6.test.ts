@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { SAT_RANH, VUOT_RANH, kcToiRanh, trongVungChoi, trongXa, vungRanh, type RanhGioi } from '../ranh-gioi';
 import { chuanBiDuong } from '../mat-duong';
+import { nguonGame } from './nguon-game';
 
 const ranh = JSON.parse(readFileSync('public/data/ranh-gioi.json', 'utf8')) as RanhGioi;
 // Hình vuông 1 km thử: tính được bằng tay.
@@ -50,7 +51,7 @@ describe('đường ngoài xã', () => {
     for (const d of ds as Array<{ ngoaiXa?: boolean; viaHe?: number }>) if (d.ngoaiXa) expect(d.viaHe).toBe(0);
   });
   it('main.ts: chặn ở 200 m ngoài ranh (không phải ở ranh), viền 4 mức (đợt 8 P2)', () => {
-    const m = readFileSync('src/main.ts', 'utf8');
+    const m = nguonGame();
     expect(m).toContain("datCanhBaoRanh(vr === 'vuot' ? 3 : mucVienTai(ranh, p.x, p.z))");
     expect(m).toContain("t('Bạn đang bên ngoài địa bàn xã Núi Cấm')");
     expect(readFileSync('tham-quan.html', 'utf8')).toContain('id="vien-do"');

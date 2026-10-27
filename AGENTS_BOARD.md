@@ -7,13 +7,13 @@
 - PR XEP CHONG: #5-#9 merge vao nhanh co so chet, main thieu code. Moi phase PR base MAIN; sau merge kiem git log origin/main. find PR XEP CHONG
 - BYTE QUA DAY: Cloudflare Pages KHONG nen .glb / .bin (chi js/css/html/json/svg/wasm, Brotli ~q4) - do tai dau bang tools/kiem-tra/nen-cloudflare.mjs, dung tin Brotli q11. find BYTE QUA DAY
 - WORKER CSP: worker MapLibre nap tu tep rieng dung CSP cua CHINH tep do (luat /*), khong cua /nhung - _headers co luat /assets/maplibre-gl-worker-*; them nguon mang cho 2D = sua CA HAI khoi. find WORKER CSP
-- NHUNG: /nhung la trang DUY NHAT duoc iframe (frame-ancestors = NGUON_NHUNG src/loi/nhung.ts); them nguon = sua CA HAI roi phat hanh. find NHUNG FRAME-ANCESTORS
+- NHUNG: (T2: localhost CHI may dev) /nhung la trang DUY NHAT duoc iframe (frame-ancestors = NGUON_NHUNG src/loi/nhung.ts); them nguon = sua CA HAI roi phat hanh. find NHUNG FRAME-ANCESTORS
 - TRAI MANG VAO DOI SO CAM: push(...a) / Math.max(...a) tran ngan xep (production khong mo duoc 20/10). Dung src/loi/mang.ts; cong mau-nguy-hiem.mjs. Loi nguoi choi: quan tri > Loi tro choi. find TRAI MANG
 - C3 STUDIO: tuyen /api/studio/* DONG khi thieu bien Access; C4 (go map-3d o ubnd) chi lam >= 7 ngay sau buoc Chuyen giao. find C3 STUDIO
 - PUSH KHONG DEPLOY: Pages ubnd-3d tai thang - phai `wrangler pages deploy dist --project-name ubnd-3d --branch main`. find KHONG DEPLOY
 - CSP THAT CHI CO O PAGES: KTX2 / worker / wasm moi phai thu tren https://<id>.ubnd-3d.pages.dev truoc (16/10 treo production 10 phut). find KTX2
 - DEV SERVER :3010 (doi tu 3008 ngay 17/10 - 3008 la trungtamdieuhanh. cua ubnd). Sua src/ giua luot thu trinh duyet = hong gia. find CONG 3010
 - PHIEN_KHOA dung CHUNG workers/api + workers/phong: xoay thi dat lai CA HAI. find PHIEN_KHOA
-- GOI KHOI DONG 179 / 300 kB gzip (do 27/10 R1); MapLibre 2D 283 / 300 kB moi sat tran: module moi nang -> import() tre. find NGAN SACH
+- GOI KHOI DONG 184 / 300 kB gzip (do 27/10 T2 - plugin thu-gon-nc doi ten truong nc luc build; KHONG truy cap nc dong); MapLibre 2D 283 / 300 kB moi sat tran: module moi nang -> import() tre. find NGAN SACH
 
 > Board = TRẠNG THÁI SỐNG, chỉ ghi CÁI BẪY + từ khoá; bản đầy đủ: `./agents.sh find "<từ khoá>"`.

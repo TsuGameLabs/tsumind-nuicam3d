@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CHU_KY_TRANG, DICH_TROI, GIAY_CAU_VONG, buocTroi, doCauVong, doSangNgay, phaTrang, phanSangTrang } from '../bau-troi';
+import { nguonGame } from './nguon-game';
 
 describe('trăng theo ngày thật', () => {
   it('pha: trăng mới 06/01/2000 = 0, sau nửa chu kỳ = tròn; luôn trong [0, 1)', () => {
@@ -49,7 +50,7 @@ describe('shader + tích hợp', () => {
   it('vòm trời nạp trễ, có mây / sao lấp lánh / ngân hà / trăng có pha / cầu vồng / chói', () => {
     const v = readFileSync('src/the-gioi/vom-troi.ts', 'utf8');
     for (const k of ['float lap =', 'nganHa', 'uPhaTrang', 'uCauVong', 'uChoi', 'fbm(vec3(uvm']) expect(v).toContain(k);
-    const m = readFileSync('src/main.ts', 'utf8');
+    const m = nguonGame();
     expect(m).toContain("void import('./the-gioi/vom-troi')");
     expect(m).not.toMatch(/import \{[^}]*\} from '\.\/the-gioi\/vom-troi'/);
     expect(m).toContain('buocTroi(sTroi, tt, doCauVong(');
@@ -64,6 +65,6 @@ describe('shader + tích hợp', () => {
     const g = readFileSync('src/the-gioi/gio-nuoc.ts', 'utf8');
     expect(g).toContain('opacity: 0.6');
     expect(g).toContain('datTroi(c) {');
-    expect(readFileSync('src/main.ts', 'utf8')).toContain('vlNuoc.datTroi(canh.fog.color);');
+    expect(nguonGame()).toContain('vlNuoc.datTroi(canh.fog.color);');
   });
 });

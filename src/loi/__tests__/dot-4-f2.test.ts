@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { camTai, chonDinhDang, type DiemKhoa } from '../../giao-dien/quay-phim';
+import { nguonGame } from './nguon-game';
 
 const TAM = new THREE.Vector3(10, 5, -20);
 describe('đường camera', () => {
@@ -35,7 +36,7 @@ describe('định dạng ghi', () => {
     expect(chonDinhDang(() => false)).toBeNull();
   });
   it('module nạp trễ; camera phim áp ngay trước khi vẽ; trần 15 s ở mức Thấp', () => {
-    const m = readFileSync('src/main.ts', 'utf8');
+    const m = nguonGame();
     expect(m).toContain("import('./giao-dien/quay-phim')");
     expect(m).toMatch(/quayPhim\?\.ap\(\);[^\n]*\n\s+ve\.render\(canh, may\);/);
     expect(m).toContain("tranGiay: muc === 'thap' ? 15 : 30");

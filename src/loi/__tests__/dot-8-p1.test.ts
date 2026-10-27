@@ -7,6 +7,7 @@ import { THE_NV } from '../nhan-vat-modal';
 import { chonTruc } from '../../giao-dien/cuon-xoay';
 import { kiemTin } from '../../../workers/phong/src/loc';
 import { TU_DIEN_EN } from '../tu-dien-en';
+import { nguonGame } from './nguon-game';
 
 const html = readFileSync('tham-quan.html', 'utf8');
 const css = readFileSync('src/tham-quan.css', 'utf8');
@@ -44,7 +45,7 @@ describe('Đợt 8 P1 - bong bóng câu chào', () => {
     expect(html).not.toContain('Bộ toàn thân (áo dài, Khmer) khóa ô áo và quần');
   });
   it('chọn câu chào hiện bong bóng của chính mình ngay (không chờ phòng)', () => {
-    const m = readFileSync('src/main.ts', 'utf8');
+    const m = nguonGame();
     expect(m).toContain('nhieuNguoi.noiCau(Number(ma), maBong(dangBong, giayBong));');
     expect(m).toContain('const s = veBongBong(chu, dangBong);');
   });
