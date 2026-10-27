@@ -91,6 +91,7 @@ import { khoiBanDoNho } from './ban-do-nho';
 import { khoiDanBong } from './dan-bong';
 import { khoiBanPhim } from './ban-phim';
 import { khoiXuatBan } from './xuat-ban';
+import { khoiBoCuc } from './bo-cuc';
 import { apChuDeDaLuu, ganNutChuDe } from '../chung/chu-de';
 
 // X1: chủ đề Sáng / Tối đã nhớ - đặt TRƯỚC khi dựng giao diện (giảm nháy màu).
@@ -674,24 +675,26 @@ const khoiDong = async (): Promise<void> => {
     datKhuonVien();
     veBangTrai();
   });
-  // Đợt 9 Q9 (P8): bảng trái KÉO ĐỔI RỘNG (16-40 rem), nhớ trên máy này.
+  // Đợt 9 Q9 (P8): bảng thuộc tính KÉO ĐỔI RỘNG (16-40 rem), nhớ trên máy này. X3: bảng nằm bên PHẢI (máy rộng) -> kéo mép trái.
   {
     const trai = hoi('#trai');
     const tay = tao('div', { lop: 'keo-rong', title: 'Kéo để đổi độ rộng bảng' });
     tay.setAttribute('role', 'separator'); tay.setAttribute('aria-orientation', 'vertical');
     trai.append(tay);
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const benPhai = () => matchMedia('(min-width: 901px)').matches;
     const dat = (px: number) => { const w = Math.max(16 * rem, Math.min(40 * rem, px)); trai.style.width = `${w}px`; kn.coGian(); return w; };
     try { const v = Number(kho?.getItem('ban-do-3d.studio-rong-trai')); if (v > 0) dat(v); } catch { /* riêng tư */ }
     let keo: number | null = null;
     tay.addEventListener('pointerdown', (e) => { keo = e.pointerId; tay.setPointerCapture(e.pointerId); tay.classList.add('dang'); });
-    tay.addEventListener('pointermove', (e) => { if (keo === e.pointerId) dat(e.clientX - trai.getBoundingClientRect().left); });
+    tay.addEventListener('pointermove', (e) => { if (keo === e.pointerId) { const r = trai.getBoundingClientRect(); dat(benPhai() ? r.right - e.clientX : e.clientX - r.left); } });
     const tha = (e: PointerEvent) => { if (keo !== e.pointerId) return; keo = null; tay.classList.remove('dang'); try { kho?.setItem('ban-do-3d.studio-rong-trai', String(trai.getBoundingClientRect().width)); } catch { /* riêng tư */ } };
     tay.addEventListener('pointerup', tha); tay.addEventListener('pointercancel', tha);
   }
   if (!quyen.coMay) bao('Chưa nối máy chủ studio - chỉ soạn nháp trên máy này.');
   let nhapXuat: ReturnType<typeof import('./nhap-xuat').taoNhapXuat> | null = null;
-  const { hangCho } = khoiTuLuu(nc);
+  const { hangCho, luuNgay } = khoiTuLuu(nc);
+  khoiBoCuc(nc, luuNgay);
   (window as unknown as Record<string, unknown>).__studio = {
     ds: () => ds, apLenh: (x: ThaoTac[]) => apLenh(x), ve, chon: () => chon?.id ?? null, may, quyDao: dk, canh, caoTai: (x: number, z: number) => cao(x, z),
     duongChon: () => (chon?.kieu === 'duong-sinh' ? chon.id : null), kn, datCongCu, datChon, vanDe: () => vanDe, thayDoi: () => TS.soSanhGoi(gocHt.ds, ds), trungDinh, raManHinh, kv: () => kv, duongHien: () => duongHien,

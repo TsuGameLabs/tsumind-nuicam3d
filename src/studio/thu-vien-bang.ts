@@ -56,13 +56,13 @@ export const khoiThuVienBang = (nc: NguCanh) => {
   const ribbon = dungRibbon(hoi('#cong-cu'), lamRibbon, (g) => nc.phimRieng[g] ?? g, kho, (h) => ('lop' in h ? nc.lop[h.lop as keyof typeof nc.lop] : null));
   // Đợt 9 Q16 (W4.4): nút Cây / Phương tiện = công cụ Mô hình lọc sẵn nhóm.
   for (const b of document.querySelectorAll<HTMLButtonElement>('#cong-cu button[data-nhom]')) b.addEventListener('click', () => { thuVien.datNhom(b.dataset.nhom as 'thuc-vat'); nc.datCongCu('mo-hinh'); });
-  // Thu gọn / mở bảng trái (nhớ trên máy).
+  // Thu gọn / mở bảng thuộc tính (nhớ trên máy). X3: bảng nằm bên phải -> » thu gọn, « mở.
   const trai = hoi('#trai');
   const thuGon = (v: boolean) => { trai.classList.toggle('thu-gon', v); try { kho?.setItem('ban-do-3d.studio-thu-gon', v ? '1' : '0'); } catch { /* riêng tư */ } requestAnimationFrame(() => nc.kn.coGian()); };
-  const nutThuGon = tao('button', { type: 'button', lop: 'nut-thu-gon', title: 'Thu gọn / mở bảng trái', textContent: '«' });
-  nutThuGon.addEventListener('click', () => { thuGon(!trai.classList.contains('thu-gon')); nutThuGon.textContent = trai.classList.contains('thu-gon') ? '»' : '«'; });
+  const nutThuGon = tao('button', { type: 'button', lop: 'nut-thu-gon', title: 'Thu gọn / mở bảng thuộc tính', textContent: '»' });
+  nutThuGon.addEventListener('click', () => { thuGon(!trai.classList.contains('thu-gon')); nutThuGon.textContent = trai.classList.contains('thu-gon') ? '«' : '»'; });
   trai.prepend(nutThuGon);
-  try { if (kho?.getItem('ban-do-3d.studio-thu-gon') === '1') { thuGon(true); nutThuGon.textContent = '»'; } } catch { /* riêng tư */ }
+  try { if (kho?.getItem('ban-do-3d.studio-thu-gon') === '1') { thuGon(true); nutThuGon.textContent = '«'; } } catch { /* riêng tư */ }
   // Kéo thả một ô mẫu từ thư viện vào khung 3D = đặt mô hình tại chỗ thả.
   nc.ve.domElement.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('text/x-mau')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
   nc.ve.domElement.addEventListener('drop', (e) => {

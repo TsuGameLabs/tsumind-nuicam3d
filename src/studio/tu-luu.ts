@@ -67,5 +67,5 @@ export const khoiTuLuu = (nc: NguCanh) => {
     demFps += 1;
     if (now - mocFps > 1000) { const r = nc.ve.info.render; const mem = nc.ve.info.memory; const heap = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory; hoi('#chi-so').textContent = `${Math.round((demFps * 1000) / (now - mocFps))} FPS · ${(r.triangles / 1000).toFixed(0)}k tam giác · ${r.calls} lượt vẽ · ${mem.geometries} hình / ${mem.textures} ảnh${heap ? ` · ${Math.round(heap.usedJSHeapSize / 1048576)} MB` : ''}`; demFps = 0; mocFps = now; }
   });
-  return { hangCho };
+  return { hangCho, luuNgay: tuLuu.luuNgay };
 };
