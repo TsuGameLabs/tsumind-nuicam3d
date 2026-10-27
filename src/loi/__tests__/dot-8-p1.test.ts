@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { nguonStudio } from './nguon-studio';
 import { readFileSync } from 'node:fs';
 import { BONG_MAC_DINH, KIEU_BONG, MAU_BONG, docBong, giaiMaBong, hinhBong, maBong, thoiGianBong } from '../bong-bong';
 import { KICH_CONG_TRINH, trongKhuonVien, viTriBangCong } from '../cong-trinh';
@@ -77,7 +78,7 @@ describe('Đợt 8 P1 - giao diện trò chơi', () => {
     expect(css).toContain('html.giam-hu *');
   });
   it('studio: nhãn mặt đường lấy từ bảng chung (đợt 9 Q10 Z6 thay P1: Đất đỏ và Đường đất cứng là hai mặt riêng)', () => {
-    const st = readFileSync('src/studio/main.ts', 'utf8');
+    const st = nguonStudio();
     expect(st).toContain('NHAN_MAT_DUONG');
     const lm = readFileSync('src/loi/loai-mat.ts', 'utf8');
     expect(lm).toContain("'dat-cung': 'Đường đất cứng'");
