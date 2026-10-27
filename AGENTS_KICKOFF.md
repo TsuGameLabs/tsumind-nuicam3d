@@ -23,7 +23,7 @@ git log --oneline -10
 git status --short
 ```
 
-Rồi đọc: kế hoạch đang chạy `docs/ke-hoach/KE_HOACH_NANG_CAP_26_10.md` mục 0-4 + ĐÚNG phase (thứ tự CHUNG mục 3: H / E / R / X / AN / G4; phase E2c-E5 đọc thêm dòng đó ở `KE_HOACH_BAO_MAT_GIAM_SAT_STUDIO_23_10.md` mục 0-4; phase O / M đọc `KE_HOACH_NANG_CAP_TOAN_DIEN_22_10.md` + `KE_HOACH_THU_HOI_TOI_UU_22_10.md` mục 0-4 + phase đó), `QUYET_DINH.md`.
+Rồi đọc: kế hoạch đang chạy `docs/ke-hoach/KE_HOACH_NANG_CAP_26_10.md` mục 0-4 + ĐÚNG phase (thứ tự CHUNG mục 3: H / E / R / T / X / AN / ND / G4; phase E2c-E5 đọc thêm dòng đó ở `KE_HOACH_BAO_MAT_GIAM_SAT_STUDIO_23_10.md` mục 0-4; phase O / M đọc `KE_HOACH_NANG_CAP_TOAN_DIEN_22_10.md` + `KE_HOACH_THU_HOI_TOI_UU_22_10.md` mục 0-4 + phase đó), `QUYET_DINH.md`.
 ĐỪNG nạp các kế hoạch đợt cũ / `docs/tai-lieu-goc/` trừ khi phase yêu cầu - phần cần đã chép vào kế hoạch.
 
 ## 3. Luật phối hợp

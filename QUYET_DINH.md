@@ -79,3 +79,4 @@ Bảng đầy đủ (Q1-Q14), kiến trúc đích và 38 phase: `KE_HOACH_TONG_T
 | Bấm để đi | 26/10: CHỈ ở Góc nhìn thứ nhất; đi bộ tìm đường A* vòng vật cản, đang bay thì bay thẳng giữ độ cao; lái xe không áp dụng; kéo giữ vẫn xoay camera. |
 | Phạm vi CAD editor | 26/10: khối tham số + đẩy / kéo mặt + nhập số chính xác cho đối tượng tạo trong studio; `.glb` nhập chỉ biến đổi cả khối. |
 | An ninh thời gian thực | 26/10: WebSocket ngủ đông qua Durable Object (workers/phong), lùi về hỏi 15 s; biểu đồ uPlot; bật Telegram, 2 lớp qua Access, xuất PNG / CSV, ước tính ảnh hưởng. |
+| Rà soát R1 | 27/10: chèn T1 (tách `src/studio/main.ts`) + T2 (tách `src/main.ts`, sửa localhost ở CSP production) trước X1; ND1 + ND2 Content Studio (luật / câu hỏi / NPC lên D1, trích luật khi nhắc vi phạm) sau AN4 trước G4; N1 tách N1a (công cụ build) / N1b (three + Rapier không-compat) giữ cuối. `docs/BAO_CAO_RA_SOAT_26_10.md`. |

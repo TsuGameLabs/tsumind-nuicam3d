@@ -14,6 +14,6 @@
 - CSP THAT CHI CO O PAGES: KTX2 / worker / wasm moi phai thu tren https://<id>.ubnd-3d.pages.dev truoc (16/10 treo production 10 phut). find KTX2
 - DEV SERVER :3010 (doi tu 3008 ngay 17/10 - 3008 la trungtamdieuhanh. cua ubnd). Sua src/ giua luot thu trinh duyet = hong gia. find CONG 3010
 - PHIEN_KHOA dung CHUNG workers/api + workers/phong: xoay thi dat lai CA HAI. find PHIEN_KHOA
-- GOI KHOI DONG sat tran 300 kB gzip: module moi nang -> import() tre. find NGAN SACH
+- GOI KHOI DONG 179 / 300 kB gzip (do 27/10 R1); MapLibre 2D 283 / 300 kB moi sat tran: module moi nang -> import() tre. find NGAN SACH
 
 > Board = TRẠNG THÁI SỐNG, chỉ ghi CÁI BẪY + từ khoá; bản đầy đủ: `./agents.sh find "<từ khoá>"`.
