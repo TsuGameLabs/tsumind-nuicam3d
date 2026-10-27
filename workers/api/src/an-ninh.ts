@@ -47,12 +47,16 @@ interface NguCanh {
   ok: (d: unknown, s?: number) => Response; loi: (s: number, m: string) => Response;
   ghiNhatKy: (nguoi: string, hanhDong: string, doiTuong: string | null, chiTiet: unknown) => Lenh;
   than: () => Promise<Record<string, unknown>>;
+  /** AN1: quyền An ninh tách theo hành động (vắng = như trước AN1: xem = giamSat, đổi ngưỡng = quanTri). */
+  anNinh?: { xem: boolean; nguong: boolean };
+  /** AN1: một dòng `kiem_toan` (trước / sau) chạy CÙNG LÔ với thay đổi. */
+  kiemToan?: (hanhDong: string, doiTuong: string | null, truoc: unknown, sau: unknown) => Lenh;
 }
 
 export const xuLyAnNinhQ2 = async (p: string[], m: string, c: NguCanh): Promise<Response | null> => {
   const { db, ok, loi } = c;
   if (p[0] === 'an-ninh' && p.length === 2) {
-    if (!c.giamSat) return loi(403, 'Chỉ Quản trị / Giám sát xem được nhật ký an ninh.');
+    if (!(c.anNinh?.xem ?? c.giamSat)) return loi(403, 'Chỉ Quản trị / Giám sát xem được nhật ký an ninh.');
     if (p[1] === 'dong' && m === 'GET') {
       const l = docLocAnNinh(c.url.searchParams, c.bayGio, c.quanTri);
       const q = sqlDongAnNinh(l);
@@ -71,10 +75,16 @@ export const xuLyAnNinhQ2 = async (p: string[], m: string, c: NguCanh): Promise<
     if (p[1] === 'nguong') {
       if (m === 'GET') return ok(await docNguongDb(db));
       if (m !== 'PUT') return loi(405, 'Phương thức không hợp lệ.');
-      if (!c.quanTri) return loi(403, 'Chỉ Quản trị sửa được ngưỡng cảnh báo.');
-      const n = docNguong(await c.than());
+      if (!(c.anNinh?.nguong ?? c.quanTri)) return loi(403, 'Vai trò của bạn không đổi được ngưỡng cảnh báo.');
+      const tho = await c.than();
+      // AN1: trường lạ -> 400 (lược đồ đóng); giá trị kiểm ở `docNguong`.
+      const la = Object.keys(tho).find((k) => !(k in NGUONG_MAC_DINH));
+      if (la !== undefined) return loi(400, `Trường lạ: ${la.slice(0, 40)}.`);
+      const n = docNguong(tho);
       if (!n) return loi(400, 'Ngưỡng là số nguyên 0..100000 (0 = tắt) cho nghi / khach-la / chan.');
+      const cu = c.kiemToan ? await docNguongDb(db) : null;
       await db.chayLo([
+        ...(c.kiemToan ? [c.kiemToan('sua-nguong-an-ninh', 'nguong_an_ninh', cu, n)] : []),
         { sql: "INSERT INTO cau_hinh (khoa, gia_tri, cap_nhat_luc, sua_boi) VALUES ('nguong_an_ninh', ?1, datetime('now'), ?2) ON CONFLICT (khoa) DO UPDATE SET gia_tri = excluded.gia_tri, cap_nhat_luc = excluded.cap_nhat_luc, sua_boi = excluded.sua_boi", thamSo: [JSON.stringify(n), c.email] },
         c.ghiNhatKy(c.email, 'sua-nguong-an-ninh', 'nguong_an_ninh', n),
       ]);

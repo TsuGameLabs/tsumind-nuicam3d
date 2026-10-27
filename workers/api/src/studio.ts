@@ -47,6 +47,9 @@ import { daKhoiPhong, xuLyNguoiChoiStudio, type PhongNoiBo } from './nguoi-choi'
 import { ghiDangNhapStudio, xuLyAnNinhQ2 } from './an-ninh';
 import { xuLyDangKyStudio } from './dang-ky';
 import { chuLoiVung, kiemVungSua } from '../../../src/loi/vung-sua';
+import { bangNhau, dsNguon, laTuyenAnNinh, nguonHopLe, quyenAnNinh } from '../../../src/loi/bao-ve-studio';
+import { kiemDauVao, maLoiCua, type LuocDo } from '../../../src/loi/kiem-dau-vao';
+import { kiemTranAnNinh, lenhKiemToan, maCsrf, xuLyKiemToan } from './kiem-toan';
 import ranhXaVung from '../../../public/data/ranh-gioi.json';
 import vanhDai from '../../../public/data/vanh-dai.json';
 
@@ -65,9 +68,11 @@ const kiemVung = (p: WorldPatch, cu: WorldPatch | null): string | null => {
 };
 
 // Q1: PHIEN_KHOA (băm IP khi tìm theo IP) + PHONG (Service Binding tới entrypoint `NoiBo` của Worker phòng: ai đang chơi, đá khỏi phòng).
-export interface MoiTruongStudio extends CauHinhAccess { STUDIO_CHU?: string; TEP?: KhoTep; PHIEN_KHOA?: string; PHONG?: PhongNoiBo }
+// AN1: STUDIO_NGUON = nguồn (Origin) thêm ngoài studio3d.xanuicam.vn được phép GHI (mặc định không cần đặt).
+export interface MoiTruongStudio extends CauHinhAccess { STUDIO_CHU?: string; TEP?: KhoTep; PHIEN_KHOA?: string; PHONG?: PhongNoiBo; STUDIO_NGUON?: string }
 
-export const VAI_TRO = ['quan-tri', 'bien-tap', 'tham-dinh', 'xuat-ban', 'giam-sat', 'agent', 'nguoi-xem'] as const;
+// AN1 (migration 0022): ba vai trò An ninh tách theo hành động - Xem / Chặn / Đổi ngưỡng (`src/loi/bao-ve-studio.ts` QUYEN_AN_NINH).
+export const VAI_TRO = ['quan-tri', 'bien-tap', 'tham-dinh', 'xuat-ban', 'giam-sat', 'agent', 'nguoi-xem', 'an-ninh-xem', 'an-ninh-chan', 'an-ninh-nguong'] as const;
 export type VaiTroStudio = (typeof VAI_TRO)[number];
 const SUA: VaiTroStudio[] = ['quan-tri', 'bien-tap'];
 const XUAT_BAN: VaiTroStudio[] = ['quan-tri', 'xuat-ban'];
@@ -81,7 +86,9 @@ export const KHOA_CAU_HINH = ['cskv', 'cau_mau'] as const;
 
 const HDR = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
 const ok = (data: unknown, status = 200) => new Response(JSON.stringify({ status: 'success', data }), { status, headers: HDR });
-const loi = (status: number, message: string) => new Response(JSON.stringify({ status: 'error', message }), { status, headers: HDR });
+// AN1: thân lỗi `{ status, code, message }` - `code` ổn định theo mã HTTP (hoặc riêng: `csrf`, `nguon`); không bao giờ kèm chi tiết nội bộ.
+const loi = (status: number, message: string, code = maLoiCua(status), them: Record<string, string> = {}) => new Response(JSON.stringify({ status: 'error', code, message }), { status, headers: { ...HDR, ...them } });
+const LD_VAI_TRO: LuocDo = { kieu: 'doi-tuong', truong: { vaiTro: { kieu: 'mang', toiDa: 20, batBuoc: true, phanTu: { kieu: 'chon', ds: VAI_TRO, ten: 'Vai trò' }, ten: 'Danh sách vai trò' } } };
 
 class LoiNhap extends Error {}
 const chu = (x: unknown, tran: number, batBuoc = false, ten = 'trường'): string | null => {
@@ -288,18 +295,34 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
 
   const m = req.method;
   if (m !== 'GET' && (req.headers.get('x-studio') !== '1' || !(req.headers.get('content-type') ?? '').startsWith('application/json'))) return loi(403, 'Yêu cầu ghi không hợp lệ.');
+  // AN1 (tài liệu 20261026 mục 5.2): tuyến GHI phải đến từ ĐÚNG nguồn studio VÀ mang mã CSRF của phiên Access hiện tại
+  // (`GET /api/studio/toi` cấp). Khóa ký = PHIEN_KHOA (thiếu thì ACCESS_AUD - vẫn không đoán được từ bên ngoài).
+  const khoaKy = (env.PHIEN_KHOA || env.ACCESS_AUD) as string;
+  const csrf = await maCsrf(khoaKy, ai.email, ai.sub, ai.iat);
+  if (m !== 'GET' && m !== 'HEAD') {
+    if (!nguonHopLe(req.headers.get('origin'), dsNguon(env.STUDIO_NGUON))) return loi(403, 'Nguồn gọi không hợp lệ.', 'nguon');
+    if (!bangNhau(req.headers.get('x-studio-csrf') ?? '', csrf)) return loi(403, 'Phiên làm việc đã đổi - tải lại trang rồi thử lại.', 'csrf');
+  }
   const can = (ds: readonly VaiTroStudio[]): Response | null => (giayChoPhep(vaiTro, ds) ? null : loi(403, 'Vai trò của bạn không làm được thao tác này.'));
   // Đợt 9 Q18 (W7): giới hạn tần suất GHI - 120 lần / phút / người (bảng `gioi_han`, cron dọn).
   if (m !== 'GET' && p0Ghi(url)) {
     const phut = Math.floor(bayGio / 60_000);
     const [r] = await db.tatCa<{ dem: number }>('INSERT INTO gioi_han (khoa, phut, dem) VALUES (?1, ?2, 1) ON CONFLICT (khoa, phut) DO UPDATE SET dem = dem + 1 RETURNING dem', `studio:${ai.email}`, phut);
-    if (r && r.dem > 120) return loi(429, 'Quá nhiều thao tác ghi trong một phút - đợi một chút rồi thử lại.');
+    if (r && r.dem > 120) return loi(429, 'Quá nhiều thao tác ghi trong một phút - đợi một chút rồi thử lại.', 'qua-nhanh', { 'retry-after': String(60 - Math.floor((bayGio % 60_000) / 1000)) });
   }
+  const p0 = url.pathname.slice('/api/studio/'.length).split('/')[0];
+  // AN1: tuyến An ninh - trần riêng theo email + IP (đọc 60 / phút, ghi 10 / phút).
+  if (laTuyenAnNinh(p0)) {
+    const doi = await kiemTranAnNinh(db, req, ai.email, m !== 'GET', khoaKy, bayGio);
+    if (doi !== null) return loi(429, 'Quá nhiều yêu cầu tới khu vực An ninh - đợi một chút rồi thử lại.', 'qua-nhanh', { 'retry-after': String(doi) });
+  }
+  const anNinh = quyenAnNinh(vaiTro);
+  const kiemToan = (hanhDong: string, doiTuong: string | null, truoc: unknown, sau: unknown) => lenhKiemToan(req, ai.email, hanhDong, doiTuong, truoc, sau);
   const than = async (): Promise<Record<string, unknown>> => { try { const v = await req.json(); return v && typeof v === 'object' ? v as Record<string, unknown> : {}; } catch { return {}; } };
   const p = url.pathname.slice('/api/studio/'.length).split('/').map(decodeURIComponent);
 
   try {
-    if (p[0] === 'toi' && m === 'GET') return ok({ email: ai.email, vaiTro, chuSoHuu: laChu, phamVi: vaiTro.includes('quan-tri') ? null : await phamViCua(db, ai.email) });
+    if (p[0] === 'toi' && m === 'GET') return ok({ email: ai.email, vaiTro, chuSoHuu: laChu, phamVi: vaiTro.includes('quan-tri') ? null : await phamViCua(db, ai.email), csrf });
 
     // ---- Địa danh
     if (p[0] === 'dia-danh') {
@@ -412,9 +435,11 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
     // Q1: thẻ Người chơi (danh sách / chi tiết / thao tác thiết bị, ai đang chơi).
     const nc = await xuLyNguoiChoiStudio(p, m, { db, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), giamSat: giayChoPhep(vaiTro, GIAM_SAT), url, muoi: env.PHIEN_KHOA, phong: env.PHONG, ok, loi, ghiNhatKy, than });
     if (nc) return nc;
-    const an = await xuLyAnNinhQ2(p, m, { db, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), giamSat: giayChoPhep(vaiTro, GIAM_SAT), url, bayGio, chuSoHuu: chu0, ok, loi, ghiNhatKy, than });
+    const an = await xuLyAnNinhQ2(p, m, { db, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), giamSat: giayChoPhep(vaiTro, GIAM_SAT), url, bayGio, chuSoHuu: chu0, ok, loi, ghiNhatKy, than, anNinh, kiemToan });
     if (an) return an;
-    const bm = await xuLyBaoMatStudio(p, m, { db, req, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), giamSat: giayChoPhep(vaiTro, GIAM_SAT), ok, loi, ghiNhatKy, than });
+    const kt = await xuLyKiemToan(p, m, { db, xem: anNinh.xem, quanTri: giayChoPhep(vaiTro, QUAN_TRI), url, ok, loi });
+    if (kt) return kt;
+    const bm = await xuLyBaoMatStudio(p, m, { db, req, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), giamSat: giayChoPhep(vaiTro, GIAM_SAT), ok, loi, ghiNhatKy, than, anNinh, kiemToan });
     if (bm) return bm;
     // Kế hoạch G2: đăng ký nhận tin phát hành (`dang-ky.ts`).
     const dk = await xuLyDangKyStudio(p, m, { db, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), ok, loi, ghiNhatKy, than });
@@ -700,10 +725,12 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
       if (m === 'PUT' && p.length === 2) {
         const email = p[1].trim().toLowerCase();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return loi(400, 'Email không hợp lệ.');
-        const vt = (await than()).vaiTro;
-        if (!Array.isArray(vt) || vt.some((v) => !(VAI_TRO as readonly unknown[]).includes(v))) return loi(400, 'Danh sách vai trò không hợp lệ.');
-        const moi = [...new Set(vt as VaiTroStudio[])];
+        const kq = kiemDauVao<{ vaiTro: VaiTroStudio[] }>(LD_VAI_TRO, await than());
+        if (!kq.ok) return loi(400, 'Danh sách vai trò không hợp lệ.');
+        const moi = [...new Set(kq.gt.vaiTro)];
+        const cu = (await db.tatCa<{ v: string }>('SELECT vai_tro AS v FROM studio_vai_tro WHERE email = ?1 ORDER BY vai_tro', email)).map((r) => r.v);
         await db.chayLo([
+          kiemToan('dat-vai-tro', email, { vaiTro: cu }, { vaiTro: moi }),
           { sql: 'DELETE FROM studio_vai_tro WHERE email = ?1', thamSo: [email] },
           ...moi.map((v): Lenh => ({ sql: 'INSERT INTO studio_vai_tro (email, vai_tro, them_boi) VALUES (?1, ?2, ?3)', thamSo: [email, v, ai.email] })),
           ghiNhatKy(ai.email, 'dat-vai-tro', email, { vaiTro: moi }),

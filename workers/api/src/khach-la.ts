@@ -11,6 +11,7 @@
  *  - IP thô KHÔNG bao giờ ra log Worker (không console) - chỉ vào D1 (90 ngày).
  */
 import type { CsdlGhi, Lenh } from './csdl';
+import { kiemDauVao, type LuocDo } from '../../../src/loi/kiem-dau-vao';
 import {
   bienDichChan, chamDiemKhach, chuanHoaCidr, cidrQuaRong, docCidr, docIp, khopChan, maChan, nenGhi, trongCidr, type BoChan, type KetQuaKhach, type QuyTacChan,
 } from '../../../src/loi/khach-la';
@@ -119,11 +120,19 @@ export const donAnNinh = (db: CsdlGhi) => db.chayLo([
 
 interface NguCanhAnNinh {
   db: CsdlGhi; email: string; quanTri: boolean; giamSat: boolean;
+  /** AN1: quyền An ninh tách theo hành động (vắng = như trước AN1: xem = giamSat, chặn = quanTri). */
+  anNinh?: { xem: boolean; chan: boolean };
+  /** AN1: một dòng `kiem_toan` (trước / sau) chạy CÙNG LÔ với thay đổi. */
+  kiemToan?: (hanhDong: string, doiTuong: string | null, truoc: unknown, sau: unknown) => Lenh;
   ok: (d: unknown, s?: number) => Response; loi: (s: number, m: string) => Response;
   ghiNhatKy: (nguoi: string, hanhDong: string, doiTuong: string | null, chiTiet: unknown) => Lenh;
   than: () => Promise<Record<string, unknown>>;
   url: URL;
 }
+
+// AN1: lược đồ thân yêu cầu (trường lạ -> 400). Kiểm sâu (IP / CIDR / quốc gia, hạn) vẫn ở dưới.
+const LD_CHAN: LuocDo = { kieu: 'doi-tuong', truong: { muc: { kieu: 'chu', tran: 64, batBuoc: true, ten: 'IP / mạng / quốc gia' }, gio: { kieu: 'so', min: 0, max: 8760, nguyen: true, ten: 'Hạn chặn (giờ)' }, lyDo: { kieu: 'chu', tran: 200, ten: 'Lý do' } } };
+const LD_HAN: LuocDo = { kieu: 'doi-tuong', truong: { gio: { kieu: 'so', min: 0, max: 8760, nguyen: true, ten: 'Hạn chặn (giờ)' } } };
 
 /** Hạn chặn: số giờ 1..8760 (mặc định 24 - NAT chung cả trường / quán); 0 = vĩnh viễn. */
 export const docGioChan = (x: unknown): number | null => {
@@ -142,16 +151,18 @@ export const docGioChan = (x: unknown): number | null => {
  */
 export const xuLyAnNinhStudio = async (p: string[], m: string, c: NguCanhAnNinh): Promise<Response | null> => {
   const { db, ok, loi } = c;
+  const xem = c.anNinh?.xem ?? c.giamSat; const duocChan = c.anNinh?.chan ?? c.quanTri;
+  const kt = (h: string, d: string | null, truoc: unknown, sau: unknown): Lenh[] => (c.kiemToan ? [c.kiemToan(h, d, truoc, sau)] : []);
   if (p[0] === 'an-ninh' && p.length === 1) {
     if (m !== 'GET') return loi(405, 'Phương thức không hợp lệ.');
-    if (!c.giamSat) return loi(403, 'Chỉ Quản trị / Giám sát xem được nhật ký an ninh.');
+    if (!xem) return loi(403, 'Chỉ Quản trị / Giám sát xem được nhật ký an ninh.');
     const truoc = Number(c.url.searchParams.get('truoc'));
     return ok(await db.tatCa(
       `SELECT id, loai, muc, ip, quoc_gia AS quocGia, thiet_bi_id AS thietBi, tuyen, ua, chi_tiet AS chiTiet, luc FROM su_kien_an_ninh
         ${Number.isInteger(truoc) && truoc > 0 ? 'WHERE id < ?1' : ''} ORDER BY id DESC LIMIT 100`, ...(Number.isInteger(truoc) && truoc > 0 ? [truoc] : [])));
   }
   if (p[0] !== 'chan-ip') return null;
-  if (!c.giamSat) return loi(403, 'Chỉ Quản trị / Giám sát xem được danh sách chặn.');
+  if (!xem) return loi(403, 'Chỉ Quản trị / Giám sát xem được danh sách chặn.');
   if (m === 'GET' && p.length === 1) {
     return ok(await db.tatCa("SELECT ma, cidr, quoc_gia AS quocGia, het_han AS hetHan, ly_do AS lyDo, boi, tao_luc AS taoLuc FROM chan_ip WHERE het_han IS NULL OR het_han > datetime('now', '-7 days') ORDER BY ma DESC LIMIT 500"));
   }
@@ -164,9 +175,11 @@ export const xuLyAnNinhStudio = async (p: string[], m: string, c: NguCanhAnNinh)
     const khop = ds.filter((r) => { const ip = docIp(r.ip); return ip ? trongCidr(ip, cd) : false; });
     return ok({ muc: cidr, soPhien: khop.length, soThietBi: new Set(khop.map((r) => r.tb).filter(Boolean)).size });
   }
-  if (!c.quanTri) return loi(403, 'Chỉ Quản trị chặn / gỡ chặn được.');
+  if (!duocChan) return loi(403, 'Vai trò của bạn không chặn / gỡ chặn được.');
   if (m === 'POST' && p.length === 1) {
-    const t = await c.than();
+    const kq = kiemDauVao<{ muc: string; gio: number | null; lyDo: string | null }>(LD_CHAN, await c.than());
+    if (!kq.ok) return loi(400, kq.message);
+    const t = kq.gt;
     const tho = String(t.muc ?? '').trim();
     const gio = docGioChan(t.gio);
     if (gio === null) return loi(400, 'Hạn chặn là số giờ 0..8760 (0 = vĩnh viễn).');
@@ -182,20 +195,25 @@ export const xuLyAnNinhStudio = async (p: string[], m: string, c: NguCanhAnNinh)
     if (qg === 'VN') return loi(400, 'Không chặn cả Việt Nam - người chơi chính ở đây.');
     const [r] = await db.tatCa<{ ma: number }>(
       `INSERT INTO chan_ip (cidr, quoc_gia, het_han, ly_do, boi) VALUES (?1, ?2, ${gio ? `datetime('now', '+${gio} hours')` : 'NULL'}, ?3, ?4) RETURNING ma`, cidr, qg, lyDo, c.email);
-    await db.chayLo([c.ghiNhatKy(c.email, 'chan-ip', cidr ?? qg, { ma: r.ma, gio, lyDo })]);
+    // Không ghi được nhật ký / kiểm toán thì gỡ lại quy tắc vừa thêm (chặn mà không có dấu vết là không chấp nhận).
+    await db.chayLo([c.ghiNhatKy(c.email, 'chan-ip', cidr ?? qg, { ma: r.ma, gio, lyDo }), ...kt('chan-ip', cidr ?? qg, null, { ma: r.ma, cidr, quocGia: qg, gio, lyDo })])
+      .catch(async (e) => { await db.chayLo([{ sql: 'DELETE FROM chan_ip WHERE ma = ?1', thamSo: [r.ma] }]).catch(() => {}); throw e; });
     xoaBoDemChan();
     return ok({ ma: r.ma, cidr, quocGia: qg, gio }, 201);
   }
   if (m === 'PUT' && p.length === 2) {
     const ma = Number(p[1]);
     if (!Number.isInteger(ma) || ma <= 0) return loi(400, 'Mã quy tắc không hợp lệ.');
-    const gio = docGioChan((await c.than()).gio);
+    const kq = kiemDauVao<{ gio: number | null }>(LD_HAN, await c.than());
+    if (!kq.ok) return loi(400, kq.message);
+    const gio = docGioChan(kq.gt.gio);
     if (gio === null) return loi(400, 'Hạn chặn là số giờ 0..8760 (0 = vĩnh viễn).');
-    const [r] = await db.tatCa<{ cidr: string | null; qg: string | null }>('SELECT cidr, quoc_gia AS qg FROM chan_ip WHERE ma = ?1', ma);
+    const [r] = await db.tatCa<{ cidr: string | null; qg: string | null; hetHan: string | null }>('SELECT cidr, quoc_gia AS qg, het_han AS hetHan FROM chan_ip WHERE ma = ?1', ma);
     if (!r) return loi(404, 'Không có quy tắc này.');
     await db.chayLo([
       { sql: `UPDATE chan_ip SET het_han = ${gio ? `datetime('now', '+${gio} hours')` : 'NULL'} WHERE ma = ?1`, thamSo: [ma] },
       c.ghiNhatKy(c.email, 'sua-han-chan-ip', r.cidr ?? r.qg, { ma, gio }),
+      ...kt('sua-han-chan-ip', r.cidr ?? r.qg, { ma, hetHan: r.hetHan }, { ma, gio }),
     ]);
     xoaBoDemChan();
     return ok({ ma, gio });
@@ -203,9 +221,9 @@ export const xuLyAnNinhStudio = async (p: string[], m: string, c: NguCanhAnNinh)
   if (m === 'DELETE' && p.length === 2) {
     const ma = Number(p[1]);
     if (!Number.isInteger(ma) || ma <= 0) return loi(400, 'Mã quy tắc không hợp lệ.');
-    const [r] = await db.tatCa<{ cidr: string | null; qg: string | null }>('SELECT cidr, quoc_gia AS qg FROM chan_ip WHERE ma = ?1', ma);
+    const [r] = await db.tatCa<{ cidr: string | null; qg: string | null; hetHan: string | null; lyDo: string | null }>('SELECT cidr, quoc_gia AS qg, het_han AS hetHan, ly_do AS lyDo FROM chan_ip WHERE ma = ?1', ma);
     if (!r) return loi(404, 'Không có quy tắc này.');
-    await db.chayLo([{ sql: 'DELETE FROM chan_ip WHERE ma = ?1', thamSo: [ma] }, c.ghiNhatKy(c.email, 'go-chan-ip', r.cidr ?? r.qg, { ma })]);
+    await db.chayLo([{ sql: 'DELETE FROM chan_ip WHERE ma = ?1', thamSo: [ma] }, c.ghiNhatKy(c.email, 'go-chan-ip', r.cidr ?? r.qg, { ma }), ...kt('go-chan-ip', r.cidr ?? r.qg, { ma, ...r }, null)]);
     xoaBoDemChan();
     return ok({ ma });
   }

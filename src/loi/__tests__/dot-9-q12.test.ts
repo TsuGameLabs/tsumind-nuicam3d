@@ -6,6 +6,7 @@ import { xoaBoDemKhoa, type LayKhoa } from '../../../workers/api/src/access';
 import { xuLyStudio, type MoiTruongStudio } from '../../../workers/api/src/studio';
 import { xuLy } from '../../../workers/api/src/xu-ly';
 import { coPython, taoCsdlThat } from './tro-giup/sqlite-python';
+import { themGhi } from './tro-giup/studio-ghi';
 
 const glb = (n = 64): Uint8Array => {
   const b = new Uint8Array(n); const v = new DataView(b.buffer);
@@ -99,7 +100,7 @@ describe.skipIf(!coPython())('Đợt 9 Q12 - tuyến /api/studio/tai-nguyen + /a
     const dau = b64url(JSON.stringify({ alg: 'RS256', kid: 'k1', typ: 'JWT' }));
     const ky = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', khoa.privateKey, new TextEncoder().encode(`${dau}.${tt}`));
     const h = new Headers({ 'cf-access-jwt-assertion': `${dau}.${tt}.${b64url(ky)}` });
-    if (method !== 'GET') { h.set('content-type', 'application/json'); h.set('x-studio', '1'); }
+    if (method !== 'GET') { h.set('content-type', 'application/json'); h.set('x-studio', '1'); await themGhi(h, ENV); }
     const r = await xuLyStudio(new Request(`https://noi-bo/api/studio/${duong}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) }), db, ENV, layKhoa, BAY_GIO);
     return { s: r!.status, b: await r!.json() as { data?: any; message?: string } };
   };

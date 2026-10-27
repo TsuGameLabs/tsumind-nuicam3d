@@ -20,7 +20,7 @@ describe('X2 - định tuyến trang quản trị studio', () => {
       expect(duongCua(t.ma, t.con)).toBe(d);
     }
     expect(DUONG_DAN_THE).toContain('/an-ninh/su-kien');
-    expect(Object.keys(CON_QT['an-ninh']!)).toEqual(['su-kien', 'nguong', 'chan-ip']);
+    expect(Object.keys(CON_QT['an-ninh']!)).toEqual(['su-kien', 'nguong', 'chan-ip', 'kiem-toan']); // AN1: + kiểm toán
   });
   it('/#<the> cũ -> đường dẫn mới; hash lạ bỏ qua', () => {
     expect(tuHashCu('#the-gioi')).toBe('/the-gioi');

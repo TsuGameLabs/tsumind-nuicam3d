@@ -4,6 +4,7 @@ import type { Duong, Nha } from '../the-gioi/duong-nha';
 import type { PhanCach } from '../loi/dai-phan-cach';
 import type { DoanGach, KieuGach, VachKe } from '../loi/vach-gach';
 import { MAT_NEN_THI_CONG, NHAN_MAT_DUONG } from '../loi/loai-mat';
+import { ghiStudio } from '../chung/studio-ghi';
 
 export const kho = ((): Storage | null => { try { return window.localStorage; } catch { return null; } })();
 
@@ -25,7 +26,8 @@ export const NHAN_MAT_NEN: Record<string, string> = Object.fromEntries(MAT_NEN_T
 export interface KetQuaApi<T> { ok: boolean; status: number; data?: T; message?: string }
 export const api = async <T>(duong: string, phuongThuc = 'GET', than?: unknown): Promise<KetQuaApi<T>> => {
   try {
-    const r = await fetch(duong, { method: phuongThuc, credentials: 'same-origin', headers: phuongThuc === 'GET' ? {} : { 'content-type': 'application/json', 'x-studio': '1' }, body: than === undefined ? undefined : JSON.stringify(than) });
+    const tt = than === undefined ? undefined : JSON.stringify(than);
+    const r = phuongThuc === 'GET' ? await fetch(duong, { credentials: 'same-origin' }) : await ghiStudio(duong, phuongThuc, tt);
     const b = await r.json().catch(() => null) as { data?: T; message?: string } | null;
     return { ok: r.ok, status: r.status, data: b?.data, message: b?.message };
   } catch { return { ok: false, status: 0, message: 'Không tới được máy chủ.' }; }

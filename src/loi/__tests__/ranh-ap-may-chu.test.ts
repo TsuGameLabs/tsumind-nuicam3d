@@ -5,6 +5,7 @@ import { xuLyStudio, type MoiTruongStudio } from '../../../workers/api/src/studi
 import { xuLyBanDoCongKhai } from '../../../workers/api/src/ranh-ap';
 import { coPython, taoCsdlThat } from './tro-giup/sqlite-python';
 import { dichDinh, docBanRanh, type BanRanhAp } from '../ranh-ap';
+import { themGhi } from './tro-giup/studio-ghi';
 
 const banGoi = docBanRanh(JSON.parse(readFileSync('public/data/ranh-ap.json', 'utf8')))!;
 
@@ -71,7 +72,7 @@ describe.skipIf(!coPython())('tuyến /api/studio/ranh-ap trên SQLite thật', 
     const dau = b64url(JSON.stringify({ alg: 'RS256', kid: 'k1', typ: 'JWT' }));
     const ky = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', khoa.privateKey, new TextEncoder().encode(`${dau}.${tt}`));
     const h = new Headers({ 'cf-access-jwt-assertion': `${dau}.${tt}.${b64url(ky)}` });
-    if (method !== 'GET') { h.set('content-type', 'application/json'); h.set('x-studio', '1'); }
+    if (method !== 'GET') { h.set('content-type', 'application/json'); h.set('x-studio', '1'); await themGhi(h, ENV); }
     const r = await xuLyStudio(new Request(`https://noi-bo/api/studio/${duong}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) }), db, ENV, layKhoa, BAY_GIO);
     return { s: r!.status, b: await r!.json() as { data?: any; message?: string } };
   };

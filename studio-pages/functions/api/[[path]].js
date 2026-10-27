@@ -3,7 +3,7 @@
  * ở biên và mang header `Cf-Access-Jwt-Assertion`. Hàm này KHÔNG tự kiểm gì - chỉ chuyển ĐÚNG ba nhóm tuyến sang Worker
  * `ban-do-3d-api` (service binding `API`), và Worker kiểm chữ ký JWT + vai trò (`workers/api/src/studio.ts`).
  *
- *   /api/studio/*                      -> Worker (mọi phương thức; chuyển JWT Access, content-type, x-studio)
+ *   /api/studio/*                      -> Worker (mọi phương thức; chuyển JWT Access, content-type, x-studio, AN1: x-studio-csrf + Origin)
  *   GET /api/ban-do-3d/public, /api/the-gioi -> Worker (để "Chơi thử" trong studio xem đúng dữ liệu đang phục vụ)
  *
  * ⛔ Không chuyển cookie (cookie `CF_Authorization` là của Access, Worker không cần), không mở proxy chung.
@@ -18,10 +18,12 @@ export async function onRequest({ request, params, env }) {
   if (duong.startsWith('studio/')) {
     const h = new Headers();
     // Kế hoạch B1: IP / quốc gia / trình duyệt cho mã truy vết của phiên studio (POST /api/studio/truy-vet).
-    for (const k of ['cf-access-jwt-assertion', 'content-type', 'x-studio', 'cf-connecting-ip', 'cf-ipcountry', 'user-agent']) { const v = request.headers.get(k); if (v) h.set(k, v); }
+    for (const k of ['cf-access-jwt-assertion', 'content-type', 'x-studio', 'x-studio-csrf', 'origin', 'cf-connecting-ip', 'cf-ipcountry', 'user-agent']) { const v = request.headers.get(k); if (v) h.set(k, v); }
     if (request.cf?.asn) h.set('x-asn', `AS${request.cf.asn} ${request.cf.asOrganization ?? ''}`.trim());
     const tl = await env.API.fetch(new Request(`https://api.noi-bo/api/${duong}${url.search}`, { method: request.method, headers: h, body: ['GET', 'HEAD'].includes(request.method) ? undefined : await request.text() }));
-    return new Response(tl.body, { status: tl.status, headers: { ...JSON_CT, 'content-type': tl.headers.get('content-type') ?? JSON_CT['content-type'] } });
+    // AN1: 429 phải mang `Retry-After` của Worker tới trình duyệt.
+    const ra = tl.headers.get('retry-after');
+    return new Response(tl.body, { status: tl.status, headers: { ...JSON_CT, 'content-type': tl.headers.get('content-type') ?? JSON_CT['content-type'], ...(ra ? { 'retry-after': ra } : {}) } });
   }
   // Đợt 9 Q8: xem trước logo đã tải (cùng dạng khóa).
   // Đợt 9 Q12: + mô hình / ảnh xem trước của thư viện tài nguyên.
