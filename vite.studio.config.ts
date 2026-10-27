@@ -23,6 +23,8 @@ export default defineConfig({
         copyFileSync(resolve(__dirname, 'studio-pages/_headers'), resolve(ra, '_headers'));
         // 23/10 (nonce CSP): `_routes.json` RIÊNG của studio thay bản của trò chơi chép từ public/ (Function chỉ chạy ở /api/* + trang HTML).
         copyFileSync(resolve(__dirname, 'studio-pages/_routes.json'), resolve(ra, '_routes.json'));
+        // X2: có 404.html thì Pages trả 404 THẬT cho đường lạ (thay lối lùi SPA trả index.html mã 200); đường thẻ quản trị do middleware viết lại.
+        copyFileSync(resolve(__dirname, 'studio-pages/404.html'), resolve(ra, '404.html'));
         // Không service worker ở studio: trang quản trị phải luôn là bản mới nhất, không đọc từ bộ đệm ngoại tuyến của trò chơi.
         rmSync(resolve(ra, 'sw.js'), { force: true });
       },

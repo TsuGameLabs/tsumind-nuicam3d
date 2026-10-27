@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { chuoiPhienBan } from './src/loi/so-phien-ban';
+import { khopDuong } from './src/loi/dinh-tuyen-studio';
 import { bangThuGon, tenTraVe, tenTruongNguCanh, thuGonNc } from './src/loi/thu-gon-nc';
 
 // Kích thước (byte, chưa nén) của mọi tệp dữ liệu / mô hình - màn tải dùng để hiện phần trăm THẬT (`src/giao-dien/man-tai.ts`).
@@ -43,6 +44,11 @@ export default defineConfig({
     // (200) sang /tham-quan.html, `_headers` đặt CSP riêng theo đường; máy dev: viết lại ở đây.
     { name: 'nhung-choi', configureServer: (sv: { middlewares: { use: (f: (req: { url?: string }, res: unknown, next: () => void) => void) => void } }) => {
       sv.middlewares.use((req, _res, next) => { if (req.url && /^\/nhung-choi(\.html)?(\?|$)/.test(req.url)) req.url = req.url.replace(/^\/nhung-choi(\.html)?/, '/tham-quan.html'); next(); });
+    } },
+    // X2 (27/10/2026): history routing trang quản trị studio - đường dẫn thẻ (`/an-ninh`, `/nguoi-choi`...) -> quan-tri.html (máy dev :3010 /
+    // :3011; Pages: `studio-pages/functions/_middleware.js`). Trang gốc `/` của máy dev vẫn là trang giới thiệu trò chơi.
+    { name: 'quan-tri-history', configureServer: (sv: { middlewares: { use: (f: (req: { url?: string }, res: unknown, next: () => void) => void) => void } }) => {
+      sv.middlewares.use((req, _res, next) => { const d = req.url?.split('?')[0] ?? ''; if (d !== '/' && khopDuong(d)?.ma) req.url = `/quan-tri.html${req.url!.slice(d.length)}`; next(); });
     } },
     // Phase T2: tên trường ngữ cảnh `nc` (main + src/tro-choi/*) -> tên ngắn lúc dựng - giữ gói khởi động như trước khi tách.
     {

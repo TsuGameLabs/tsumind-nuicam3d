@@ -1,8 +1,8 @@
 /**
  * BỘ CON TRỎ (kế hoạch 26/10, phase X1). Nguồn `tools/tai-nguyen/con-tro/<ten>.svg` (viewBox 32 x 32, `data-nong="x y"` = điểm nóng,
- * `data-du-phong` = từ khoá CSS khi ảnh không dùng được) -> `public/con-tro/<ten>.<băm>.svg` (32 px) + `<ten>-2x.<băm>.svg` (64 px,
+ * `data-du-phong` = từ khóa CSS khi ảnh không dùng được) -> `public/con-tro/<ten>.<băm>.svg` (32 px) + `<ten>-2x.<băm>.svg` (64 px,
  * `image-set` 2x - SVG con trỏ bị raster ở cỡ gốc, không có bản 64 px là mờ trên màn HiDPI) + `src/chung/con-tro.css` (TỆP SINH).
- *   node tools/tai-nguyen/con-tro.mjs            ghi lại (xoá bản băm cũ)
+ *   node tools/tai-nguyen/con-tro.mjs            ghi lại (xóa bản băm cũ)
  *   node tools/tai-nguyen/con-tro.mjs --check    chỉ so khớp (thoát 1 nếu lệch) - vitest `x1-con-tro` gọi `dungConTro` trực tiếp
  */
 import { createHash } from 'node:crypto';
@@ -43,8 +43,8 @@ export const dungConTro = (thuMuc = NGUON) => {
   }
   const bien = (f) => ds.map((c) => `  --ct-${c.ten}: ${f(c)};`).join('\n');
   const css = `/* TỆP SINH bởi tools/tai-nguyen/con-tro.mjs - ĐỪNG SỬA TAY (sửa tools/tai-nguyen/con-tro/*.svg rồi chạy lại). Phase X1.
-   Mỗi con trỏ là một biến \`--ct-<tên>\` (ảnh + điểm nóng + từ khoá dự phòng); trang dùng \`cursor: var(--ct-chi)\` hoặc lớp \`.ct-<tên>\`.
-   Chế độ tương phản cao (forced-colors) -> từ khoá hệ thống (tôn trọng con trỏ to / màu của hệ điều hành). */
+   Mỗi con trỏ là một biến \`--ct-<tên>\` (ảnh + điểm nóng + từ khóa dự phòng); trang dùng \`cursor: var(--ct-chi)\` hoặc lớp \`.ct-<tên>\`.
+   Chế độ tương phản cao (forced-colors) -> từ khóa hệ thống (tôn trọng con trỏ to / màu của hệ điều hành). */
 :root {
 ${bien((c) => `url("/con-tro/${c.mot}") ${c.x} ${c.y}, ${c.duPhong}`)}
 }
