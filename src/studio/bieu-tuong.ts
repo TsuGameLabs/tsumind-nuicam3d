@@ -72,6 +72,19 @@ export const BIEU_TUONG: Readonly<Record<string, string>> = {
   'tuy-bien': 'M6 9l6 6 6-6',
   'mo-hop': 'M6 6h12v12|M18 18L7 7',
   nhom: 'M4 5h16|M4 12h16|M4 19h16',
+  luu: 'M5 3h11l3 3v15H5z|M8 3v5h7V3|M8 14h8v7H8z',
+};
+
+/**
+ * X3 (27/10/2026): biểu tượng của nút CÓ SẴN trong `studio.html` - dải nút dọc bản đồ (`.dai-nut`, khóa = `data-bang` hoặc `id`) và
+ * nút Xuất bản góc phải (`#nut-xuat-ban`; Hoàn tác / Làm lại do ribbon tự gắn). Nút đổi chữ theo trạng thái (`#che-do-nhin`, `#la-ban`,
+ * `#nut-chu-de`) KHÔNG nằm đây (ghi `textContent` sẽ xóa biểu tượng). Test: mọi khóa có trong studio.html, mọi giá trị có trong BIEU_TUONG.
+ */
+export const BT_NUT_CO_SAN: Readonly<Record<string, string>> = {
+  'phong-to': 'phong-to', 'thu-nho': 'thu-nho', 'mat-dat': 'mat-dat',
+  cay: 'cay-dt', 'goc-nhin': 'goc-nhin', nen: 'nen', 'du-lieu': 'lop', 'van-de': 'van-de', 'thay-doi': 'thay-doi', 'lich-su': 'lich-su',
+  'phien-ban': 'phien-ban', 'nhap-xuat': 'nhap-xuat', phim: 'phim', khac: 'khac',
+  'nut-xuat-ban': 'xuat-ban',
 };
 
 const NS = 'http://www.w3.org/2000/svg';

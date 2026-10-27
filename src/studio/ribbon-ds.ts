@@ -182,7 +182,7 @@ export const NUT_RIBBON: readonly NutRibbon[] = [
   n('xem', 'Bản đồ', 'lop', 'Lớp', 'Lớp dữ liệu (độ mờ, khóa, bắt điểm)', { bang: 'du-lieu' }, 'L', false, 'lop', 'm-lop'),
   ...LOP_MENU.map(([k, nhan]) => n('xem', 'Bản đồ', `lop-${k}`, nhan, `Bật / tắt lớp ${nhan.toLowerCase()}`, { lop: k }, undefined, false, undefined, 'm-lop')),
   n('xem', 'Bản đồ', 'goc-nhin', 'Góc nhìn', 'Góc nhìn đã lưu (Alt+1..9 bay tới)', { bang: 'goc-nhin' }, 'K', false, 'goc-nhin'),
-  n('xem', 'Giao diện', 'thu-gon-trai', 'Bảng trái', 'Thu gọn / mở bảng trái', { lenh: 'thu-gon-trai' }, undefined, false, 'bang-trai'),
+  n('xem', 'Giao diện', 'thu-gon-trai', 'Thuộc tính', 'Thu gọn / mở bảng thuộc tính (bên phải)', { lenh: 'thu-gon-trai' }, undefined, false, 'bang-trai'),
   n('xem', 'Giao diện', 'an-giao-dien', 'Ẩn giao diện', 'Ẩn mọi bảng, chỉ còn bản đồ (Esc hiện lại)', { lenh: 'an-giao-dien' }, undefined, false, 'an-giao-dien'),
   // Xuất bản
   n('xuat-ban', 'Phát hành', 'xuat-ban', 'Xuất bản', 'Gửi duyệt / xuất bản lên trò chơi', { phim: 's', ctrl: true }, 'Ctrl+S', true, 'xuat-ban'),
