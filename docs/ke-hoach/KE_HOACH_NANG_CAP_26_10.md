@@ -68,6 +68,8 @@
 - Nhãn `#nhan-thu` (`tham-quan.html`, CSS `src/tham-quan.css` ~801); hộp thông tin máy ở màn tải: `src/giao-dien/thuy-van-tai.ts` (vẽ canvas).
 
 ## 3. Thứ tự CHUNG (từ 26/10)
+> ĐÃ THAY từ 11/11/2026 bằng `KE_HOACH_NANG_CAP_11_11.md` mục 5 (AN2-AN4 = SEC2-SEC4, ND1+ND2 = ST6, E3 gộp ST2, E7 = ST11). Dòng phase ở mục 4 dưới đây vẫn là nội dung chi tiết.
+
 S1 (xong) -> **H1** -> **H2** -> **H3** -> **E2c** (+ dán bóng mờ) -> **E2d** (địa danh -> toà nhà, tách 26/10) -> **E1b** (ribbon kiểu Office, thêm 26/10) -> **R1** -> **T1** -> **T2** -> **X1** -> **X2** -> **X3** -> **AN1** -> **AN2** ->
 **AN3** -> **AN4** -> **ND1** -> **ND2** -> **G4** -> **E3** -> **E4** -> **E5** -> **E6** -> **E7** -> O3 -> O4 -> O5? -> O6 -> O7 -> M1 -> M2 -> O8 -> N1a -> N1b (tuỳ chọn).
 R1 được phép đề xuất chèn / tách phase sau nó (ghi vào mục 3 + báo người dùng). 27/10 người dùng CHỐT đề xuất R1: chèn T1 + T2 (tách module) trước X1, ND1 + ND2 (Content Studio) sau AN4 trước G4, tách N1 thành N1a / N1b giữ cuối (`docs/BAO_CAO_RA_SOAT_26_10.md` mục 4).
