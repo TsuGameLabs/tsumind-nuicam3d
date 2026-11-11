@@ -3,6 +3,7 @@ import { doDocTuyen } from '../loi/ha-tang-tuyen';
 import { type ThaoTac } from '../loi/the-gioi-patch';
 import { ngoaiPhamVi } from '../loi/phien-ban';
 import * as CN from '../loi/chon-nhieu';
+import { anTheoLoai } from '../loi/loc-chon-studio';
 import * as GT from '../loi/gan-toa';
 import { dienTichChong, diemTuCat } from '../loi/vung-hinh';
 import { dinhDienTich } from '../loi/do-dac';
@@ -68,7 +69,7 @@ export const khoiApThaoTac = (nc: NguCanh) => {
     return td;
   };
   const apDs = (moi: ThaoTac[]) => {
-    nc.ds = nc.anDT.size ? moi.filter((t) => !nc.anDT.has(t.id)) : moi;
+    nc.ds = nc.anDT.size || nc.anLoai.size ? moi.filter((t) => !nc.anDT.has(t.id) && !anTheoLoai(t, nc.anLoai)) : moi;
     TS.luuNhap(kho, moi);
     // Đối tượng ẨN (Outliner) không vẽ / không chọn được - vẽ từ danh sách đã lọc rồi trả lại danh sách thật.
     nc.veDat(); nc.tinhHien(); nc.veDuong(); nc.veNha(); nc.veVung(); nc.veNetDat(); nc.veBienBao(); nc.veHaTang(); nc.veCtts(); nc.veSon(); nc.veRai(); void nc.veThem(); nc.veTrangThai();

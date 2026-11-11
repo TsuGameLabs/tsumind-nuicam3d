@@ -225,6 +225,7 @@ const khoiDong = async (): Promise<void> => {
     get luocDo() { return luocDo; }, set luocDo(v) { luocDo = v; },
     get anDT() { return anDT; },
     get khoaDT() { return khoaDT; },
+    get anLoai() { return anLoai; },
     get luuBo() { return luuBo; },
     get napBanPhat() { return napBanPhat; },
     get bayToiVanDe() { return bayToiVanDe; },
@@ -607,7 +608,7 @@ const khoiDong = async (): Promise<void> => {
 
   // Đợt 9 Q10 (Z5): các tuyến chọn THÊM (Shift) - tô tím; `thongTinTuyen` lấy hình + thuộc tính của một tuyến (vẽ mới / sinh).
   let chonThem: Chon[] = [];
-  const { anDT, khoaDT, luuBo, laTuyen, thongTinTuyen, veChon, veDangVe } = khoiOutliner(nc);
+  const { anDT, khoaDT, anLoai, luuBo, laTuyen, thongTinTuyen, veChon, veDangVe } = khoiOutliner(nc);
 
   // ================================================================ chữ trạng thái
   let henBao = 0;

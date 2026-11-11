@@ -98,7 +98,7 @@ await chay({
     await p.click('#khung canvas.ve', { position: { x: 5, y: 5 }, trial: true }).catch(() => undefined);
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     kiem(await p.evaluate(() => document.querySelector('#bang-trai').textContent.includes('Chưa chọn mẫu')), 'Esc: thôi mẫu đang đặt (còn công cụ Mô hình)');
-    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    await p.keyboard.press('Escape'); await cho(p, () => document.querySelector('#tt-che-do').textContent === 'Chọn');
     kiem((await p.textContent('#tt-che-do')) === 'Chọn', 'Esc lần nữa: về công cụ Chọn', await p.textContent('#tt-che-do'));
     await p.evaluate(() => window.__studio.datCongCu('mo-hinh'));
     await cho(p, () => document.querySelector('#hop-dat-mo-hinh')?.open);
