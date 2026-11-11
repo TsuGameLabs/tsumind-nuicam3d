@@ -3,6 +3,7 @@ import * as CN from '../loi/chon-nhieu';
 import * as BD from '../loi/bien-doi-hinh';
 import * as TS from './trinh-sua';
 import { tao } from './dom';
+import { viecEsc } from '../loi/giao-dien-studio';
 import { kho, type CongCu } from './chung';
 import type { NguCanh } from './ngu-canh';
 
@@ -17,16 +18,15 @@ export const khoiBanPhim = (nc: NguCanh) => {
   const luuPhim = () => { try { kho?.setItem('ban-do-3d.studio-phim', JSON.stringify(phimRieng)); } catch { /* riêng tư */ } };
   addEventListener('keydown', (e) => {
     const el = e.target as HTMLElement;
-    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || nc.hop.open) { if (e.key === 'Escape' && el !== document.body) el.blur(); return; }
+    // ST1: mọi hộp thoại modal đang mở (Đặt mô hình 3D, Nhập mô hình, Xuất bản...) chặn phím tắt - Esc của hộp do trình duyệt đóng.
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || nc.hop.open || document.querySelector('dialog[open]')) { if (e.key === 'Escape' && el !== document.body && !el.closest('dialog')) el.blur(); return; }
     const k0 = e.key.toLowerCase();
+    if (k0 === 'escape' && !e.ctrlKey && !e.metaKey) { escape(); return; }
     // Phím đã đổi: dịch về phím gốc; phím gốc đã nhường cho phím khác thì bỏ qua.
     // Ctrl + phím KHÔNG đi qua bảng đổi phím (đổi phím công cụ sang c / v từng làm Ctrl+C / Ctrl+V câm).
     const ctrl = e.ctrlKey || e.metaKey;
     const goc = ctrl ? undefined : Object.entries(phimRieng).find(([, v]) => v === k0)?.[0];
     const k = ctrl ? k0 : (goc ?? (phimRieng[k0] ? '' : k0));
-    if (nc.datDan && k0 === 'escape') { nc.thoatDatDan(); nc.bao('Thôi dán.'); return; }
-    if (nc.layDiem && k0 === 'escape') { nc.thoiLayDiem(); nc.bao('Thôi lấy điểm.'); return; }
-    if (nc.ganCho && k0 === 'escape') { nc.thoiGan(); nc.bao('Thôi gắn tòa nhà.'); return; }
     // R = xoay bóng 90 độ theo kim đồng hồ (cùng chiều Xoay quanh điểm), Shift+R ngược lại.
     if (nc.datDan && !ctrl && k0 === 'r') { nc.datDan.quay += e.shiftKey ? 1 : -1; nc.veBong(); nc.goiYDan(); return; }
     if (ctrl && k0 === 'd') { e.preventDefault(); const ids = nc.idDangChon(); if (ids.length) { const r = CN.nhanBan(nc.ds, ids); nc.apLenh(r.ds); nc.chonNhieu(r.moi); nc.bao(`Đã nhân bản ${ids.length} đối tượng (lệch 5 m).`); } return; }
@@ -39,20 +39,10 @@ export const khoiBanPhim = (nc: NguCanh) => {
     if (ctrl && k !== 'c' && k !== 'v') return;
     if (nc.kn.cheDo() === 'mat-dat') {
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { e.preventDefault(); phimGiu.add(k); return; }
-      if (k === 'escape' || k === 'g') { nc.kn.datCheDo('3d'); nc.capNhatCheDo(); return; }
+      if (k === 'g') { nc.kn.datCheDo('3d'); nc.capNhatCheDo(); return; }
     }
     if (ctrl && k === 'c') { nc.saoChep(); return; }
     if (ctrl && k === 'v') { e.preventDefault(); nc.dan(); return; }
-    if (k === 'escape' && document.body.classList.contains('an-giao-dien')) { document.body.classList.remove('an-giao-dien'); return; }
-    if (k === 'escape') {
-      if (nc.diChuyen) { nc.diChuyen = null; nc.huy(nc.nhomVe); nc.capNhatGoiY(); return; }
-      if (nc.kv?.dangSua()) { if (nc.kv.phanChon()) nc.kv.chonPhan(null); else nc.kv.thoatSua(); return; }
-      if (nc.cc === 'do' && nc.diemDo.length) { nc.diemDo = []; nc.veDo(); nc.veBangTrai(); return; }
-      if (nc.tpBat()) { if (nc.cheDoTP !== 'mat' && (nc.tpDinh.length || nc.tpCanh.length)) { nc.tpDinh = []; nc.tpCanh = []; nc.veChon(); nc.veBangTrai(); } else nc.datTP(null); return; }
-      nc.tuyChon.veCho = null;
-      if (nc.dangVe.length) nc.huyVe(); else if (nc.chon) nc.datChon(null); else if (nc.bangPhai) nc.moBangPhai(null); else nc.datCongCu('chon');
-      return;
-    }
     if (nc.kv?.dangSua() && (k === 'w' || k === 'e' || k === 'r')) { nc.kv.datTayCam(k === 'w' ? 'translate' : k === 'e' ? 'rotate' : 'scale'); nc.veBangTrai(); return; }
     if (k === 'm') { nc.batDauDiChuyen(); return; }
     if (k === 'x') { nc.doiBatLuoi(); nc.bao(nc.batLuoi ? 'Bắt lưới: BẬT (1 m, 15 độ, 0,1 lần)' : 'Bắt lưới: tắt'); return; }
@@ -86,5 +76,38 @@ export const khoiBanPhim = (nc: NguCanh) => {
     if (bang[k] && k !== '?') { nc.moBangPhai(bang[k]); return; }
     if (bang[e.key]) nc.moBangPhai(bang[e.key]);
   });
+  /** ST1 (d): Esc hủy MỘT việc theo thứ tự chung `viecEsc` (src/loi/giao-dien-studio.ts) - việc đang dở trước, rồi bỏ chọn. */
+  const huyKeoDinh = () => {
+    const k = nc.keo;
+    if (!k) return;
+    nc.keo = null; nc.dk.enabled = true; nc.khung.classList.remove('keo'); nc.huy(nc.nhomVe); nc.veBat(null);
+    if (k.kieu === 'ghim') nc.veGhim(); else { nc.veChon(); nc.veBangTrai(); }
+  };
+  const escape = () => {
+    const v = viecEsc({
+      dangKeo: Boolean(nc.keo) || nc.dangKeoMH(), datDan: Boolean(nc.datDan), layDiem: Boolean(nc.layDiem), ganCho: Boolean(nc.ganCho),
+      matDat: nc.kn.cheDo() === 'mat-dat', anGiaoDien: document.body.classList.contains('an-giao-dien'), diChuyen: Boolean(nc.diChuyen),
+      khuonVien: Boolean(nc.kv?.dangSua()), doDo: nc.cc === 'do' && nc.diemDo.length > 0, thanhPhan: nc.tpBat(), dangVe: nc.dangVe.length > 0,
+      datMau: nc.cc === 'mo-hinh' && Boolean(nc.moDangChon), coChon: Boolean(nc.chon), bangPhai: Boolean(nc.bangPhai), congCuKhacChon: nc.cc !== 'chon',
+    });
+    switch (v) {
+      case 'huy-keo': if (!nc.huyKeoMH()) huyKeoDinh(); nc.bao('Thôi kéo - trả về chỗ cũ.'); break;
+      case 'thoi-dan': nc.thoatDatDan(); nc.bao('Thôi dán.'); break;
+      case 'thoi-lay-diem': nc.thoiLayDiem(); nc.bao('Thôi lấy điểm.'); break;
+      case 'thoi-gan': nc.thoiGan(); nc.bao('Thôi gắn tòa nhà.'); break;
+      case 'thoat-mat-dat': nc.kn.datCheDo('3d'); nc.capNhatCheDo(); break;
+      case 'hien-giao-dien': document.body.classList.remove('an-giao-dien'); break;
+      case 'huy-di-chuyen': nc.diChuyen = null; nc.huy(nc.nhomVe); nc.capNhatGoiY(); break;
+      case 'khuon-vien': if (nc.kv?.phanChon()) nc.kv.chonPhan(null); else nc.kv?.thoatSua(); break;
+      case 'xoa-do': nc.diemDo = []; nc.veDo(); nc.veBangTrai(); break;
+      case 'thanh-phan': if (nc.cheDoTP !== 'mat' && (nc.tpDinh.length || nc.tpCanh.length)) { nc.tpDinh = []; nc.tpCanh = []; nc.veChon(); nc.veBangTrai(); } else nc.datTP(null); break;
+      case 'huy-ve': nc.tuyChon.veCho = null; nc.huyVe(); break;
+      case 'bo-mau': nc.moDangChon = null; nc.veBangTrai(); nc.capNhatGoiY(); nc.bao('Thôi đặt mẫu (Esc lần nữa: về công cụ Chọn).'); break;
+      case 'bo-chon': nc.tuyChon.veCho = null; nc.chonThem = []; nc.datChon(null); break;
+      case 'dong-bang': nc.moBangPhai(null); break;
+      case 've-chon': nc.datCongCu('chon'); break;
+      default: break;
+    }
+  };
   return { phimGiu, PHIM_DOI, phimRieng, luuPhim };
 };

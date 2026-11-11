@@ -20,6 +20,7 @@ import { hoi, nut, oChon, oChu, oSo, oTich, tao } from './dom';
 import { chuoiNhiPhan, lonNhat, nhoNhat, noiVao } from '../loi/mang';
 import { api, kho, NHAN_CAP, NHAN_CAP_CHON, NHAN_LOAI_DD, NHAN_MAT, NHAN_MAT_NEN, NHAN_VUNG, type CongCu, type DiaDanhMay, type DuongHien } from './chung';
 import type { NguCanh } from './ngu-canh';
+import { thuGonKhoi } from './khoi-thu';
 
 export const khoiThanhPhan = (nc: NguCanh) => {
   // ---- E2b: CHẾ ĐỘ THÀNH PHẦN (đỉnh / cạnh / mặt) - các thao tác đều qua hàm THUẦN `bien-doi-hinh.ts`, một bước hoàn tác mỗi lần.
@@ -214,7 +215,8 @@ export const khoiThanhPhan = (nc: NguCanh) => {
         t.loai === 'them' ? oChon('Trục tay cầm', nc.gizmo.space, { world: 'Thế giới', local: 'Cục bộ (theo vật)' }, (x) => { nc.gizmo.setSpace(x); }) : ''),
     );
   };
-  const ghiBang = (ra: Array<Node | string | null | false>) => hoi('#bang-trai').replaceChildren(...ra.filter((x): x is Node | string => x !== null && x !== false));
+  // ST1 (b): khối công cụ ít dùng thành accordion đóng mặc định (nhớ trạng thái) - `khoi-thu.ts`.
+  const ghiBang = (ra: Array<Node | string | null | false>) => { const b = hoi('#bang-trai'); b.replaceChildren(...ra.filter((x): x is Node | string => x !== null && x !== false)); thuGonKhoi(b); };
   const vuongGocChon = () => {
     const t = nc.chon?.kieu === 'tao' ? nc.opCua(nc.chon.id) : undefined;
     if (!t || (t.loai !== 'them-nha' && t.loai !== 'vung')) { nc.bao('Chọn một nhà mới hoặc vùng để vuông góc.'); return; }

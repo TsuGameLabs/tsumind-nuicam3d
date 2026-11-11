@@ -10,11 +10,14 @@ import type { NguCanh } from './ngu-canh';
 export const khoiMoHinhDat = (nc: NguCanh) => {
   // ---- Mô hình đặt thêm + gizmo.
   const vatThe = new Map<string, THREE.Object3D>();
+  let daHuy = false;
   const gizmo = new TransformControls(nc.may, nc.ve.domElement);
   nc.canh.add(gizmo.getHelper());
   gizmo.addEventListener('dragging-changed', (e) => {
     const dangKeo = (e as unknown as { value: boolean }).value;
     nc.dk.enabled = !dangKeo;
+    // ST1 (d): Esc giữa cú kéo tay cầm (`huyTayCam`) - thả không ghi, vật về chỗ theo bản nháp, gắn lại tay cầm.
+    if (!dangKeo && daHuy) { daHuy = false; void veThem().then(() => nc.veChon()); return; }
     if (!dangKeo && nc.chon && vatThe.has(nc.chon.id)) {
       const o = vatThe.get(nc.chon.id)!;
       const mo = (nc.opCua(nc.chon.id) as { mo?: string } | undefined)?.mo ?? '';
@@ -97,5 +100,13 @@ export const khoiMoHinhDat = (nc: NguCanh) => {
     for (const [id, o] of vatThe) if (!con.has(id)) { nc.nhomThem.remove(o); vatThe.delete(id); }
     nc.nhomThem.visible = nc.lop.moHinh;
   };
-  return { vatThe, gizmo, datGizmo, doiBatLuoi, instTheo, veThem };
+  /** ST1 (d): Esc khi đang kéo tay cầm: bỏ cú kéo (vật về chỗ cũ ngay, lúc thả không ghi). Trả `true` khi có cú kéo để hủy. */
+  const huyTayCam = (): boolean => {
+    if (!gizmo.dragging) return false;
+    daHuy = true;
+    gizmo.detach();
+    void veThem();
+    return true;
+  };
+  return { vatThe, gizmo, datGizmo, doiBatLuoi, instTheo, veThem, huyTayCam };
 };

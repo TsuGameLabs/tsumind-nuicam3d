@@ -1,6 +1,6 @@
 /**
  * Dựng RIBBON (kế hoạch E1; E1b kiểu Office 27/10/2026) từ danh sách thuần `ribbon-ds.ts` vào `#cong-cu`. Nút công cụ mang `data-cc`,
- * nút thư viện mang `data-nhom` để các bộ nghe sẵn có của `main.ts` gắn được (dựng TRƯỚC khi `main.ts` gắn - kể cả nút trong menu, đã
+ * (ST1: nút thư viện lọc nhóm đã thành tab trong modal "Đặt mô hình 3D") để bộ nghe của `main.ts` gắn được (dựng TRƯỚC khi `main.ts` gắn - kể cả nút trong menu, đã
  * nằm sẵn trong DOM); bảng phụ / phím / lệnh gọi `lam`. Mọi nút mang `data-r` (mã) + `data-the`.
  * E1b: thẻ Tệp mở BACKSTAGE phủ khung; menu sổ xuống + nút tách (vị trí `fixed` nên không bị khung cuộn cắt); THẺ NGỮ CẢNH
  * (`datNguCanh`); thu gọn THÍCH ỨNG theo `ribbon-xep.ts` (>= 768 px không cuộn ngang; hẹp hơn giữ hàng cuộn ngang); nút mở hộp góc
@@ -128,7 +128,6 @@ export const dungRibbon = (
       if (p) e.append(tao('kbd', { textContent: p }));
     }
     if ('cc' in b.lam) e.dataset.cc = b.lam.cc;
-    else if ('nhom' in b.lam) e.dataset.nhom = b.lam.nhom;
     else {
       if ('bang' in b.lam) { e.dataset.rBang = b.lam.bang; if (kieu !== 'muc') nutBang.push(e); }
       const h = b.lam;
@@ -162,7 +161,6 @@ export const dungRibbon = (
       const thanTach = tao('button', { type: 'button', lop: 'rb-mac' }, bt(), tao('span', { lop: 'rb-chu', textContent: m.nhan }));
       thanTach.dataset.rMac = d.ma;
       if ('cc' in d.lam) thanTach.dataset.cc = d.lam.cc;
-      else if ('nhom' in d.lam) thanTach.dataset.nhom = d.lam.nhom;
       else {
         if ('bang' in d.lam) { thanTach.dataset.rBang = d.lam.bang; nutBang.push(thanTach); }
         thanTach.addEventListener('click', () => chay(d.ma));

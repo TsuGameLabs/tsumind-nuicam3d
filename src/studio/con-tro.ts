@@ -115,7 +115,7 @@ export const khoiConTro = (nc: NguCanh) => {
       nc.veDangVe(); nc.capNhatGoiY(); return;
     }
     if (nc.cc === 'mo-hinh') {
-      if (!nc.moDangChon) { const c = nc.nhat(e.clientX, e.clientY, p); if (c?.kieu === 'tao' && nc.opCua(c.id)?.loai === 'them') nc.datChon(c); else nc.bao('Chọn một mô hình ở bảng trái trước.'); return; }
+      if (!nc.moDangChon) { const c = nc.nhat(e.clientX, e.clientY, p); if (c?.kieu === 'tao' && nc.opCua(c.id)?.loai === 'them') nc.datChon(c); else nc.thuVien.moHopDat(); return; }
       const kq = TS.themMoHinh(nc.ds, nc.moDangChon, p.x, p.z);
       nc.apLenh(kq.ds);
       void nc.veThem().then(() => nc.datChon({ kieu: 'tao', id: kq.id }));

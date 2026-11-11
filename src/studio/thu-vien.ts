@@ -9,6 +9,7 @@
  */
 import { laMaTn, NHAN_NHOM, NHOM_TN, nhomCuaMau, soLanDung, type NhomTn } from '../loi/thu-vien';
 import type { ThaoTac } from '../loi/the-gioi-patch';
+import { tabThuVien } from '../loi/giao-dien-studio';
 import { nut, oChon, oChu, oSo, tao } from './dom';
 
 export interface TaiNguyenMay { ma: string; ten: string; nhom: NhomTn; the: string[]; tep: string; anh: string | null; tamGiac: number; kichThuoc: number; tiLe: number; phienBan: number; nguon: string | null; nguoi: string; capNhatLuc: string; an: number }
@@ -85,7 +86,7 @@ export const taoThuVien = (ng: NguCanhThuVien) => {
     if (r.ok && Array.isArray(r.data)) { may = r.data; ng.khiDanhMuc(may); }
   };
 
-  const oTheMau = (m: MauThuVien): HTMLElement => {
+  const oTheMau = (m: MauThuVien, dong?: () => void): HTMLElement => {
     const dung = soLanDung(ng.ds(), m.ma);
     const src = anhCua(m);
     const img = tao('img', { alt: '', loading: 'lazy', width: 72, height: 72, hidden: !src, ...(src ? { src } : {}) });
@@ -95,10 +96,11 @@ export const taoThuVien = (ng: NguCanhThuVien) => {
       tao('span', { lop: 'tam', textContent: `${(m.tamGiac / 1000).toFixed(m.tamGiac < 10000 ? 1 : 0)}k tg${dung ? ` · ${dung} bản` : ''}` }));
     o.dataset.ma = m.ma;
     o.setAttribute('role', 'button'); o.tabIndex = 0;
-    o.addEventListener('dragstart', (e) => { e.dataTransfer?.setData('text/x-mau', m.ma); e.dataTransfer!.effectAllowed = 'copy'; });
-    o.addEventListener('click', () => { ng.chonMau(ng.dangChon() === m.ma ? null : m.ma); });
-    o.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ng.chonMau(m.ma); } });
-    if (m.may && ng.sua()) o.append(nut('Sửa', () => { suaMa = m.ma; ng.veLai(); }, 'nho', 'Sửa tên / nhóm / thẻ / tỉ lệ, phiên bản mới, ẩn'));
+    // Trong modal: kéo ô = đóng hộp (nền mờ không chặn chỗ thả trên bản đồ) - ô kéo vẫn sống tới khi thả.
+    o.addEventListener('dragstart', (e) => { e.dataTransfer?.setData('text/x-mau', m.ma); e.dataTransfer!.effectAllowed = 'copy'; if (dong) setTimeout(dong, 0); });
+    o.addEventListener('click', () => { if (dong) { dong(); ng.chonMau(m.ma); return; } ng.chonMau(ng.dangChon() === m.ma ? null : m.ma); });
+    o.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dong?.(); ng.chonMau(m.ma); } });
+    if (m.may && ng.sua()) o.append(nut('Sửa', (e?: Event) => { e?.stopPropagation(); dong?.(); suaMa = m.ma; ng.veLai(); }, 'nho', 'Sửa tên / nhóm / thẻ / tỉ lệ, phiên bản mới, ẩn'));
     return o;
   };
 
@@ -129,34 +131,84 @@ export const taoThuVien = (ng: NguCanhThuVien) => {
         nut('Đóng', () => { suaMa = null; ng.veLai(); })));
   };
 
-  /** Bảng trái của công cụ Mô hình. */
-  const bang = (): Array<Node | string> => {
-    const ds = dsMau();
-    const theCo = [...new Set(ds.flatMap((m) => m.the))].sort();
-    const oTim = tao('input', { type: 'search', placeholder: 'Tìm mẫu theo tên / thẻ...', value: tim, lop: 'tim-tn' });
-    oTim.addEventListener('input', () => { tim = oTim.value; const cu = document.querySelector('.luoi-tn'); cu?.replaceWith(luoi()); });
-    const chip = (gt: NhomTn | 'tat-ca', nhan: string) => { const b = nut(nhan, () => { nhom = gt; ng.veLai(); }, 'chip'); b.setAttribute('aria-pressed', String(nhom === gt)); return b; };
-    const luoi = () => {
-      const k2 = tim.trim().toLowerCase();
-      const ds2 = ds.filter((m) => (nhom === 'tat-ca' || m.nhom === nhom) && (!the || m.the.includes(the)) && (!k2 || m.ten.toLowerCase().includes(k2) || m.ma.includes(k2) || m.the.some((t) => t.includes(k2))));
-      return tao('div', { lop: 'luoi-tn' }, ...ds2.map(oTheMau), ds2.length ? '' : tao('p', { lop: 'tam', textContent: 'Không có mẫu nào khớp.' }));
+  /** ST1 (e): lưới mẫu theo nhóm / thẻ / chữ tìm đang lọc (dùng trong modal "Đặt mô hình 3D"). */
+  const luoiMau = (ds: MauThuVien[], dong: () => void) => {
+    const k2 = tim.trim().toLowerCase();
+    const ds2 = ds.filter((m) => (nhom === 'tat-ca' || m.nhom === nhom) && (!the || m.the.includes(the)) && (!k2 || m.ten.toLowerCase().includes(k2) || m.ma.includes(k2) || m.the.some((t) => t.includes(k2))));
+    return tao('div', { lop: 'luoi-tn', role: 'tabpanel' } as Partial<HTMLDivElement>, ...ds2.map((m) => oTheMau(m, dong)), ds2.length ? '' : tao('p', { lop: 'tam', textContent: 'Không có mẫu nào khớp.' }));
+  };
+
+  /**
+   * ST1 (e): MODAL "Đặt mô hình 3D" - MỘT chỗ chọn mẫu (thay thẻ Cây / Phương tiện của ribbon + lưới ở bảng trái): tab nhóm (Tất cả +
+   * nhóm có mẫu, kèm số), tìm, thẻ, lưới ảnh; bấm ô = chọn mẫu rồi đóng (bấm mặt đất để đặt); kéo ô = đóng hộp, thả lên bản đồ để đặt.
+   */
+  let hopDat: HTMLDialogElement | null = null;
+  const moHopDat = (nhomDau?: NhomTn | 'tat-ca') => {
+    if (nhomDau) nhom = nhomDau;
+    hopDat?.remove();
+    const hop = tao('dialog', { lop: 'hop hop-dat-mo-hinh', id: 'hop-dat-mo-hinh' });
+    hop.setAttribute('aria-labelledby', 'hop-dat-tieu-de');
+    hopDat = hop;
+    const dong = () => { if (hop.open) hop.close(); };
+    hop.addEventListener('close', () => { hop.remove(); if (hopDat === hop) hopDat = null; });
+    // Bấm nền mờ ngoài hộp = đóng.
+    hop.addEventListener('click', (e) => { if (e.target === hop) dong(); });
+    const than = tao('div', { lop: 'hop-dat-than' });
+    const ve = () => {
+      const ds = dsMau();
+      const tabs = tabThuVien(ds.map((m) => m.nhom), NHOM_TN);
+      if (!tabs.some((t) => t.ma === nhom)) nhom = 'tat-ca';
+      const hang = tao('div', { lop: 'tab-tn', role: 'tablist', 'aria-label': 'Nhóm mô hình' } as Partial<HTMLDivElement>, ...tabs.map((t) => {
+        const b = tao('button', { type: 'button', role: 'tab', lop: 'tab-tn-nut' } as Partial<HTMLButtonElement>, t.ma === 'tat-ca' ? 'Tất cả' : NHAN_NHOM[t.ma], tao('span', { lop: 'dem', textContent: String(t.so) }));
+        b.dataset.nhom = t.ma;
+        b.setAttribute('aria-selected', String(nhom === t.ma));
+        b.tabIndex = nhom === t.ma ? 0 : -1;
+        b.addEventListener('click', () => { nhom = t.ma; ve(); (than.querySelector('[aria-selected="true"]') as HTMLElement | null)?.focus(); });
+        b.addEventListener('keydown', (e) => {
+          const i = tabs.findIndex((x) => x.ma === nhom);
+          const j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -9;
+          if (j === -9) return;
+          e.preventDefault(); nhom = tabs[(j + tabs.length) % tabs.length].ma; ve(); (than.querySelector('[aria-selected="true"]') as HTMLElement | null)?.focus();
+        });
+        return b;
+      }));
+      const theCo = [...new Set(ds.flatMap((m) => m.the))].sort();
+      const oTim = tao('input', { type: 'search', placeholder: 'Tìm mẫu theo tên / thẻ...', value: tim, lop: 'tim-tn' });
+      oTim.setAttribute('aria-label', 'Tìm mẫu');
+      oTim.addEventListener('input', () => { tim = oTim.value; than.querySelector('.luoi-tn')?.replaceWith(luoiMau(ds, dong)); });
+      than.replaceChildren(hang, oTim,
+        theCo.length ? tao('div', { lop: 'hang chip-the' }, ...theCo.map((t) => { const b = nut(`#${t}`, () => { the = the === t ? null : t; ve(); }, 'chip nho'); b.setAttribute('aria-pressed', String(the === t)); return b; })) : '',
+        luoiMau(ds, dong));
     };
+    ve();
+    hop.append(
+      tao('div', { lop: 'hop-dat-dau' }, tao('h2', { id: 'hop-dat-tieu-de', textContent: 'Đặt mô hình 3D' }), nut('×', dong, 'dong-hop', 'Đóng (Esc)')),
+      than,
+      tao('div', { lop: 'hang hop-dat-chan' },
+        tao('p', { lop: 'tam', textContent: 'Bấm một ô để chọn rồi bấm mặt đất để đặt, hoặc kéo ô thả vào bản đồ.' }),
+        nut('Nhập mô hình...', () => { dong(); moHopNhap(null); }, '', 'GLB / glTF / OBJ + MTL / FBX / DAE - tối ưu ngay trong trình duyệt'),
+        ng.coMay() ? nut('Nạp lại thư viện', () => void napMay().then(ve)) : ''),
+    );
+    document.body.append(hop);
+    hop.showModal();
+    (hop.querySelector('[aria-selected="true"]') as HTMLElement | null)?.focus();
+  };
+
+  /** Bảng trái của công cụ Mô hình: mẫu đang chọn + nút mở modal "Đặt mô hình 3D", bản đã đặt, sửa tài nguyên nhập. */
+  const bang = (): Array<Node | string> => {
     const dang = ng.dangChon();
+    const mau = dang ? dsMau().find((m) => m.ma === dang) : undefined;
     const ban = dang ? (ng.ds().filter((t) => t.loai === 'them' && t.mo === dang) as Array<Extract<ThaoTac, { loai: 'them' }>>) : [];
     const sua = suaMa ? may.find((x) => x.ma === suaMa) : undefined;
     return [
-      tao('div', { lop: 'hang chip-nhom' }, chip('tat-ca', 'Tất cả'), ...NHOM_TN.filter((n) => ds.some((m) => m.nhom === n)).map((n) => chip(n, NHAN_NHOM[n]))),
-      oTim,
-      theCo.length ? tao('div', { lop: 'hang chip-the' }, ...theCo.map((t) => { const b = nut(`#${t}`, () => { the = the === t ? null : t; ng.veLai(); }, 'chip nho'); b.setAttribute('aria-pressed', String(the === t)); return b; })) : '',
-      luoi(),
+      mau ? tao('div', { lop: 'hang mau-dang-chon' }, oTheMau(mau), tao('div', {}, tao('strong', { textContent: mau.ten }), tao('p', { lop: 'tam', textContent: `${NHAN_NHOM[mau.nhom]} · ${mau.tamGiac.toLocaleString('vi-VN')} tam giác` })))
+        : tao('p', { lop: 'tam', textContent: 'Chưa chọn mẫu.' }),
+      tao('div', { lop: 'hang' }, nut(mau ? 'Đổi mẫu...' : 'Chọn mô hình...', () => moHopDat(), 'chinh', 'Mở hộp "Đặt mô hình 3D" (tab theo nhóm)')),
       sua ? bangSua(sua) : '',
       dang ? tao('div', { lop: 'o' },
         tao('h3', { textContent: `Đã đặt "${tenCua(dang)}": ${ban.length} bản` }),
-        ban.length ? tao('ul', { lop: 'ds-ban' }, ...ban.slice(0, 50).map((t) => tao('li', {}, `${t.id} (${Math.round(t.x)}, ${Math.round(t.z)}) `, nut('Bay tới', () => ng.bayToi(t.x, t.z), 'nho'), nut('Sửa', () => ng.chonBan(t.id), 'nho')))) : tao('p', { lop: 'tam', textContent: 'Bấm lên mặt đất (hoặc kéo thả ô mẫu) để đặt.' })) : '',
-      tao('div', { lop: 'hang' },
-        nut('Nhập mô hình...', () => moHopNhap(null), 'chinh', 'GLB / glTF / OBJ + MTL / FBX / DAE - tối ưu ngay trong trình duyệt'),
-        ng.coMay() ? nut('Nạp lại thư viện', () => void napMay().then(ng.veLai)) : ''),
-      tao('p', { lop: 'tam', textContent: ng.coMay() ? 'Kéo thả một ô vào bản đồ để đặt; bấm ô rồi bấm mặt đất cũng được. Mô hình nhập dùng được ngay trong bản nháp sau khi tải lên.' : 'Chưa nối máy chủ studio: chỉ có mẫu dựng sẵn (nhập mô hình cần máy chủ).' }),
+        ban.length ? tao('ul', { lop: 'ds-ban' }, ...ban.slice(0, 50).map((t) => tao('li', {}, `${t.id} (${Math.round(t.x)}, ${Math.round(t.z)}) `, nut('Bay tới', () => ng.bayToi(t.x, t.z), 'nho'), nut('Sửa', () => ng.chonBan(t.id), 'nho')))) : tao('p', { lop: 'tam', textContent: 'Bấm lên mặt đất để đặt. Esc: thôi đặt mẫu này.' })) : '',
+      tao('p', { lop: 'tam', textContent: ng.coMay() ? 'Mô hình nhập dùng được ngay trong bản nháp sau khi tải lên.' : 'Chưa nối máy chủ studio: chỉ có mẫu dựng sẵn (nhập mô hình cần máy chủ).' }),
     ];
   };
 
@@ -219,5 +271,5 @@ export const taoThuVien = (ng: NguCanhThuVien) => {
     hop.showModal();
   };
 
-  return { bang, napMay, dsMay: () => may, tenCua, moHopNhap, dsMau, datNhom: (n: NhomTn | 'tat-ca') => { nhom = n; } };
+  return { bang, napMay, dsMay: () => may, tenCua, moHopNhap, moHopDat, dsMau, dangMoHop: () => Boolean(hopDat?.open) };
 };

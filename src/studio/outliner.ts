@@ -67,6 +67,7 @@ export const khoiOutliner = (nc: NguCanh) => {
     }
     const o = nc.chon?.kieu === 'tao' ? nc.vatThe.get(nc.chon.id) : undefined;
     if (o) nc.gizmo.attach(o); else nc.gizmo.detach();
+    nc.veVien(); // ST1 (c)
     // E2b: tay cầm 2D (dời + vòng xoay) ở tâm các đỉnh chọn.
     nc.tamTP = h && nc.tpBat() ? BD.tamDinh(h, nc.dinhTP()) : null;
     nc.gizmoTP.hidden = !nc.tamTP;

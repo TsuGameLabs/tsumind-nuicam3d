@@ -16,7 +16,6 @@ export type MaThe = 'tep' | 'trang-chu' | 've' | 'sua' | 'dia-hinh' | 'doi-tuong
 export type KhiNgu = 'nha' | 'thanh-phan' | 'mo-hinh';
 export type HanhDongRibbon =
   | { cc: string }
-  | { nhom: 'thuc-vat' | 'phuong-tien' }
   | { bang: string }
   | { phim: string; ctrl?: boolean; shift?: boolean }
   | { nut: string }
@@ -100,7 +99,6 @@ export const MENU_RIBBON: readonly MenuRibbon[] = [
   { ma: 'm-can', nhan: 'Căn', the: 'sua', nhom: 'Căn / phân bố', kieu: 'menu', mo: 'Căn tâm các đối tượng chọn theo một mép', bieuTuong: 'can' },
   { ma: 'm-phan-bo', nhan: 'Phân bố', the: 'sua', nhom: 'Căn / phân bố', kieu: 'menu', mo: 'Phân bố đều (từ 3 đối tượng)', bieuTuong: 'phan-bo' },
   { ma: 'm-tp', nhan: 'Thành phần', the: 'sua', nhom: 'Thành phần', kieu: 'menu', mo: 'Chế độ đỉnh / cạnh / mặt của MỘT hình đang chọn, chèn / xóa đỉnh', bieuTuong: 'thanh-phan', lon: true },
-  { ma: 'm-mo-hinh', nhan: 'Mô hình', the: 'doi-tuong', nhom: 'Thư viện', kieu: 'tach', mo: 'Đặt mô hình 3D - ▾: lọc cây, phương tiện', bieuTuong: 'mo-hinh', lon: true, macDinh: 'mo-hinh' },
   { ma: 'm-lop', nhan: 'Lớp', the: 'xem', nhom: 'Bản đồ', kieu: 'tach', mo: 'Bảng Lớp dữ liệu - ▾: bật / tắt nhanh từng lớp', bieuTuong: 'lop', macDinh: 'lop' },
 ];
 
@@ -164,9 +162,8 @@ export const NUT_RIBBON: readonly NutRibbon[] = [
   n('dia-hinh', 'Địa hình', 'dia-hinh', 'Bút địa hình', 'Nâng / hạ / san địa hình', { cc: 'dia-hinh' }, '6', true, 'dia-hinh'),
   n('dia-hinh', 'Thực vật', 'rai', 'Rải', 'Rải cây / đá theo nét cọ hoặc vùng', { cc: 'rai' }, '0', true, 'rai'),
   // Đối tượng
-  n('doi-tuong', 'Thư viện', 'mo-hinh', 'Mô hình', 'Đặt mô hình 3D', { cc: 'mo-hinh' }, '5', true, 'mo-hinh', 'm-mo-hinh'),
-  n('doi-tuong', 'Thư viện', 'cay', 'Cây', 'Cây / thực vật (thư viện lọc sẵn)', { nhom: 'thuc-vat' }, undefined, false, 'cay', 'm-mo-hinh'),
-  n('doi-tuong', 'Thư viện', 'phuong-tien', 'Phương tiện', 'Phương tiện (thư viện lọc sẵn)', { nhom: 'phuong-tien' }, undefined, false, 'xe', 'm-mo-hinh'),
+  // ST1 (e): Cây / Phương tiện / ... là TAB trong modal "Đặt mô hình 3D" (không còn mục trùng ở ribbon).
+  n('doi-tuong', 'Thư viện', 'mo-hinh', 'Mô hình', 'Đặt mô hình 3D - hộp chọn mẫu, tab theo nhóm (Nhà, Thực vật, Phương tiện...)', { cc: 'mo-hinh' }, '5', true, 'mo-hinh'),
   n('doi-tuong', 'Mặt đường', 'hu-hong', 'Hư hỏng', 'Ổ gà, sụt lún, sạt lở', { cc: 'hu-hong' }, '8', true, 'hu-hong'),
   n('doi-tuong', 'Quản lý', 'outliner', 'Cây đối tượng', 'Cây đối tượng - Outliner', { bang: 'cay' }, 'O', true, 'cay-dt'),
   // Đo đạc

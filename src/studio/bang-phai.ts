@@ -17,6 +17,8 @@ export const khoiBangPhai = (nc: NguCanh) => {
   const moBangPhai = (ten: string | null) => {
     nc.bangPhai = nc.bangPhai === ten ? null : ten;
     hoi('#phai').hidden = !nc.bangPhai;
+    // ST1 (a): mở một bảng phụ thì bảng hiện đầy đủ (bỏ trạng thái thu gọn của tab ngoài mép).
+    if (nc.bangPhai) hoi('#phai').classList.remove('thu-gon');
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-bang]')) b.setAttribute('aria-pressed', String(b.dataset.bang === nc.bangPhai));
     nc.ribbon.datBang(nc.bangPhai);
     nc.veBangPhai();
