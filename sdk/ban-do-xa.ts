@@ -1,7 +1,7 @@
 /**
  * SDK BẢN ĐỒ XÃ NÚI CẤM - giao thức nhúng v1 (kế hoạch M, 20/10/2026). TỆP ĐỘC LẬP, không phụ thuộc gì: bên nhúng (vd repo ubnd,
  * trang `trungtamdieuhanh.xanuicam.vn/bang/dat-dai`) CHÉP NGUYÊN tệp này vào mã của mình - KHÔNG tải script từ 3d.xanuicam.vn (khỏi
- * nới `script-src`). Nguồn gốc: repo `xanuicam/ban-do-3d`, `sdk/ban-do-xa.ts`; đổi phá vỡ = giao thức v2 + tệp mới.
+ * nới `script-src`). Nguồn gốc: repo `TsuGameLabs/ban-do-3d`, `sdk/ban-do-xa.ts`; đổi phá vỡ = giao thức v2 + tệp mới.
  *
  *   const bd = taoBanDoXa(iframe);                 // iframe.src = 'https://3d.xanuicam.vn/nhung' (mở 2D; ?che-do=3d để mở 3D)
  *   const tt = await bd.sanSang;                   // { dsAp, trangThaiRanh: 'TAM' | 'DA_DUYET', ... }

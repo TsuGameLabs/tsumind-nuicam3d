@@ -121,3 +121,9 @@ chung giữa trò chơi và bản đồ nhúng -> xem cổng này trước khi p
 - `renderChunk` (javascript-obfuscator) chạy TRƯỚC khi Rollup thay chỗ giữ mã băm `!~{NNN}~` -> chuỗi đường dẫn vào mảng base64 ->
   `import()` gọi `/assets/bao-ve-!~{005}~.js` (404 -> HTML, lỗi MIME). Sửa: `reservedStrings` trong `LAM_ROI` (vite.config.ts); cổng
   `ve-sinh.mjs <thư mục>` kiểm mọi import tương đối có tệp thật (`build:studio` tự chạy trên `dist-studio`).
+
+## CHUYEN REPO - TsuGameLabs (11/11/2026)
+- Repo Private gói Free KHÔNG có ruleset / nhánh bảo vệ / secret scanning / CodeQL (API trả 403 "Upgrade to GitHub Pro") - không có gì để bật lại sau khi chuyển; gitleaks chạy cục bộ ở SEC5.
+- Chuyển sang Org làm MẤT quyền cộng tác viên trực tiếp cũ (chỉ còn người chuyển). Mời lại bằng tay; auto mode CHẶN agent cấp quyền (`PUT collaborators`).
+- URL cũ `github.com/xanuicam/ban-do-3d` được GitHub chuyển hướng - KHÔNG tạo repo trùng tên dưới `xanuicam` (gãy chuyển hướng im lặng). Remote mới: `https://github.com/TsuGameLabs/ban-do-3d.git`.
+- Pages `ubnd-3d` / `ubnd-3d-studio` tải thẳng, không nối Git - chuyển repo không ảnh hưởng phát hành.
