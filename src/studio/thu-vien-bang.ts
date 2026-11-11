@@ -6,6 +6,7 @@ import { taoThuVien } from './thu-vien';
 import { dungRibbon } from './ribbon';
 import type { HanhDongRibbon, LenhSua, LenhTP } from './ribbon-ds';
 import { anhXemTruoc } from './anh-xem';
+import { khoiThuGonBen } from './thu-gon-ben';
 import * as TS from './trinh-sua';
 import { hoi, nut, tao } from './dom';
 import { api, kho } from './chung';
@@ -36,7 +37,7 @@ export const khoiThuVienBang = (nc: NguCanh) => {
   const lamRibbon = (h: HanhDongRibbon) => {
     if ('bang' in h) nc.moBangPhai(h.bang);
     else if ('phim' in h) dispatchEvent(new KeyboardEvent('keydown', { key: h.ctrl ? h.phim : (nc.phimRieng[h.phim] ?? h.phim), ctrlKey: !!h.ctrl, shiftKey: !!h.shift }));
-    else if ('lenh' in h) { if (h.lenh === 'an-giao-dien') document.body.classList.add('an-giao-dien'); else if (h.lenh === 'dan') nc.vaoDatDan(); else if (h.lenh === 'thu-gon-trai') thuGon(!trai.classList.contains('thu-gon')); else if (h.lenh.startsWith('tp-')) nc.lenhTP(h.lenh as LenhTP); else nc.suaRibbon(h.lenh as LenhSua); }
+    else if ('lenh' in h) { if (h.lenh === 'an-giao-dien') document.body.classList.add('an-giao-dien'); else if (h.lenh === 'dan') nc.vaoDatDan(); else if (h.lenh === 'thu-gon-trai') thuGonBen.doiTrai(); else if (h.lenh.startsWith('tp-')) nc.lenhTP(h.lenh as LenhTP); else nc.suaRibbon(h.lenh as LenhSua); }
     // E1b: menu Đường / Nhà / Hạ tầng = công cụ vẽ kèm tùy chọn; menu Lớp = bật / tắt lớp; nút mở hộp nhóm = khối bảng trái.
     else if ('tuy' in h) {
       if (h.tuy === 'cap') { nc.tuyChon.cap = h.gt as CapDuong; nc.datCongCu('duong'); } else if (h.tuy === 'kieuHt') { nc.tuyChon.kieuHt = h.gt as KieuHt; nc.datCongCu('ha-tang'); } else { nc.tuyChon.kieuNha = h.gt as 'chua'; nc.datCongCu('nha'); }
@@ -54,15 +55,8 @@ export const khoiThuVienBang = (nc: NguCanh) => {
     e.scrollIntoView({ block: 'nearest' }); o?.focus();
   };
   const ribbon = dungRibbon(hoi('#cong-cu'), lamRibbon, (g) => nc.phimRieng[g] ?? g, kho, (h) => ('lop' in h ? nc.lop[h.lop as keyof typeof nc.lop] : null));
-  // Đợt 9 Q16 (W4.4): nút Cây / Phương tiện = công cụ Mô hình lọc sẵn nhóm.
-  for (const b of document.querySelectorAll<HTMLButtonElement>('#cong-cu button[data-nhom]')) b.addEventListener('click', () => { thuVien.datNhom(b.dataset.nhom as 'thuc-vat'); nc.datCongCu('mo-hinh'); });
-  // Thu gọn / mở bảng thuộc tính (nhớ trên máy). X3: bảng nằm bên phải -> » thu gọn, « mở.
-  const trai = hoi('#trai');
-  const thuGon = (v: boolean) => { trai.classList.toggle('thu-gon', v); try { kho?.setItem('ban-do-3d.studio-thu-gon', v ? '1' : '0'); } catch { /* riêng tư */ } requestAnimationFrame(() => nc.kn.coGian()); };
-  const nutThuGon = tao('button', { type: 'button', lop: 'nut-thu-gon', title: 'Thu gọn / mở bảng thuộc tính', textContent: '»' });
-  nutThuGon.addEventListener('click', () => { thuGon(!trai.classList.contains('thu-gon')); nutThuGon.textContent = trai.classList.contains('thu-gon') ? '«' : '»'; });
-  trai.prepend(nutThuGon);
-  try { if (kho?.getItem('ban-do-3d.studio-thu-gon') === '1') { thuGon(true); nutThuGon.textContent = '«'; } } catch { /* riêng tư */ }
+  // ST1 (a): nút "Thu gọn" / "Mở rộng" NGOÀI mép cả hai sidebar (thay nút » / « trong bảng của X3) - `thu-gon-ben.ts`.
+  const thuGonBen = khoiThuGonBen(() => nc.kn.coGian());
   // Kéo thả một ô mẫu từ thư viện vào khung 3D = đặt mô hình tại chỗ thả.
   nc.ve.domElement.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('text/x-mau')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
   nc.ve.domElement.addEventListener('drop', (e) => {

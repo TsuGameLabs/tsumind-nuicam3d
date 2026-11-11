@@ -188,7 +188,7 @@ export interface NguCanh {
   readonly laTuyen: (c: Chon) => boolean;
   readonly thongTinTuyen: (c: Chon) => { id: string; moi: boolean; cap: string; rong: number; ten: string | null; diem: [number, number][]; thuocTinh: { [k: string]: number | boolean | "nhua" | "be-tong" | "be-tong-duc" | "dat-do" | "dat-cung" | "dat-set" | "dat-lay" | "cat" | "da-dam" | "cap-phoi" | "gach" | "thi-cong" | PhanCach | CotDoc | VachKe | "cam-hoa" | "xam-vuong" | "do-the" | "terrazzo" | DoanGach[] | null; }; } | { id: string; moi: boolean; cap: CapDuong; rong: number; ten: string | null; diem: [number, number][]; thuocTinh: Record<string, unknown>; } | null;
   readonly docToiDa: () => number;
-  readonly thuVien: { bang: () => Array<Node | string>; napMay: () => Promise<void>; dsMay: () => TaiNguyenMay[]; tenCua: (ma: string) => string; moHopNhap: (goc: TaiNguyenMay | null) => void; dsMau: () => MauThuVien[]; datNhom: (n: NhomTn | "tat-ca") => void; };
+  readonly thuVien: { bang: () => Array<Node | string>; napMay: () => Promise<void>; dsMay: () => TaiNguyenMay[]; tenCua: (ma: string) => string; moHopNhap: (goc: TaiNguyenMay | null) => void; dsMau: () => MauThuVien[]; moHopDat: (nhomDau?: NhomTn | "tat-ca") => void; dangMoHop: () => boolean; };
   readonly doDac: (h: Diem[], khep: boolean) => HTMLParagraphElement;
   readonly xemVanBan: (t: unknown) => HTMLDetailsElement;
   readonly nutChung: () => HTMLDivElement;
@@ -207,6 +207,9 @@ export interface NguCanh {
   readonly latChon: (kieu: BD.KieuLat) => void;
   readonly khoiLatCoGian: () => HTMLElement;
   readonly moKhoi: (lop: string, ten: string) => void;
+  readonly veVien: () => void;
+  readonly huyKeoMH: () => boolean;
+  readonly dangKeoMH: () => boolean;
   readonly vatThe: Map<string, THREE.Object3D<THREE.Object3DEventMap>>;
   readonly veThem: () => Promise<void>;
   gocXoayDiem: number;

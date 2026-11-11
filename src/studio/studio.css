@@ -164,9 +164,20 @@ button.nho { min-height: 1.6rem; padding: 0.05rem 0.45rem; font-size: 0.78rem; }
 tr.bam-duoc { cursor: var(--ct-chi); }
 tr.bam-duoc:hover td { color: var(--nhan); }
 #trai { position: relative; }
-.nut-thu-gon { position: absolute; top: 0.35rem; right: -0.2rem; min-height: 1.6rem; padding: 0 0.4rem; z-index: 3; }
-#trai.thu-gon { width: 1.8rem !important; min-width: 1.8rem; overflow: hidden; }
-#trai.thu-gon > :not(.nut-thu-gon) { display: none; }
+/* ST1 (a): bảng thu gọn hẳn - tab "Mở rộng" ở mép bản đồ (thu-gon-ben.ts). */
+#trai.thu-gon, #phai.thu-gon { display: none; }
+.tab-ben { position: absolute; z-index: 7; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; min-height: 0; padding: 0.55rem 0.2rem; width: 1.6rem; border: 1px solid var(--vien); border-right: 0; border-radius: 8px 0 0 8px; background: var(--tk-noi); box-shadow: var(--tk-bong-1); font-size: 0.75rem; font-weight: 600; cursor: var(--ct-chi); }
+.tab-ben .tab-chu { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+.tab-ben:hover, .tab-ben:focus-visible { background: var(--nhan); color: #fff; }
+.tab-ben.ngang { flex-direction: row; width: auto; padding: 0.15rem 0.7rem; border: 1px solid var(--vien); border-bottom: 0; border-radius: 8px 8px 0 0; }
+.tab-ben.ngang .tab-chu { writing-mode: horizontal-tb; transform: none; }
+.tab-ben[hidden] { display: none; }
+/* ST1 (b): khối công cụ thu gọn theo ngữ cảnh (khoi-thu.ts). */
+details.khoi-thu > summary { cursor: var(--ct-chi); font-weight: 600; list-style: none; display: flex; align-items: center; gap: 0.4rem; }
+details.khoi-thu > summary::-webkit-details-marker { display: none; }
+details.khoi-thu > summary::before { content: '▸'; color: var(--chu-phu); transition: transform 0.15s; }
+details.khoi-thu[open] > summary::before { transform: rotate(90deg); }
+details.khoi-thu[open] > summary { margin-bottom: 0.4rem; }
 .nhan-lop { min-width: 9rem; font-size: 0.85rem; }
 /* Đợt 9 Q17: tiết diện đo đạc. */
 svg.tiet-dien { width: 100%; height: auto; background: var(--nen-2); border-radius: 6px; margin: 0.3rem 0; }
@@ -176,7 +187,7 @@ svg.tiet-dien { width: 100%; height: auto; background: var(--nen-2); border-radi
 .nhan-doi.them { background: #14532d; } .nhan-doi.xoa { background: #7f1d1d; } .nhan-doi.sua { background: #1e3a8a; }
 pre.truoc-sau { white-space: pre-wrap; word-break: break-all; font-size: 0.72rem; max-height: 12rem; overflow: auto; background: var(--nen-2); padding: 0.4rem; border-radius: 6px; }
 .chi-so.ngoai-tuyen::after { content: ' · NGOẠI TUYẾN'; color: var(--vang); font-weight: 700; }
-body.an-giao-dien #trai, body.an-giao-dien #phai, body.an-giao-dien header.tren, body.an-giao-dien .day-duoi, body.an-giao-dien #ban-do-nho, body.an-giao-dien .dai-nut, body.an-giao-dien .goi-y { display: none !important; }
+body.an-giao-dien #trai, body.an-giao-dien #phai, body.an-giao-dien header.tren, body.an-giao-dien .day-duoi, body.an-giao-dien #ban-do-nho, body.an-giao-dien .dai-nut, body.an-giao-dien .goi-y, body.an-giao-dien .tab-ben { display: none !important; }
 
 /* Ke hoach R4 (22/10/2026): ten xa giap ranh tren vanh dai - cung kieu ban do nhung (chu trang, vien toi + bong), khong bat chuot. */
 .lop-nhan-lan-can { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
@@ -346,8 +357,8 @@ body.an-giao-dien #trai, body.an-giao-dien #phai, body.an-giao-dien header.tren,
   #phai { order: 2; }
   #trai { order: 3; border-right: 0; border-left: 1px solid var(--vien); }
   #trai .keo-rong { right: auto; left: -3px; }
-  #trai .nut-thu-gon { right: auto; left: -0.2rem; }
-  #trai .tt-dau { padding-left: 1.4rem; }
+  /* ST1: dải nút lùi vào để tab Thu gọn / Mở rộng dính mép bản đồ. */
+  .dai-nut { right: 2.1rem; }
 }
 /* Thanh trạng thái một dòng: ô nào thừa thì ẩn theo bề rộng KHUNG BẢN ĐỒ (bảng phụ mở làm khung hẹp lại), báo cắt bằng "...". */
 #khung { container-type: inline-size; }
@@ -359,3 +370,18 @@ body.an-giao-dien #trai, body.an-giao-dien #phai, body.an-giao-dien header.tren,
 @media (max-width: 1599px) { .ten-app { display: none; } }
 @container (max-width: 820px) { .chi-so { display: none; } }
 @container (max-width: 560px) { .tt-che-do { display: none; } }
+/* ST1 (e): modal "Đặt mô hình 3D" - tab nhóm thay thẻ Cây / Phương tiện của ribbon; lưới cao theo hộp, không tràn màn. */
+dialog.hop-dat-mo-hinh[open] { width: min(58rem, calc(100vw - 2rem)); height: min(40rem, calc(100dvh - 2rem)); display: flex; flex-direction: column; gap: 0.5rem; }
+.hop-dat-dau { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.hop-dat-dau h2 { margin: 0; font-size: 1.1rem; }
+.hop-dat-dau .dong-hop { min-width: 2rem; font-size: 1.2rem; }
+.hop-dat-than { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.45rem; }
+.hop-dat-than .luoi-tn { flex: 1; max-height: none; grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr)); align-content: start; }
+.tab-tn { display: flex; gap: 0.15rem; overflow-x: auto; border-bottom: 1px solid var(--vien); scrollbar-width: thin; }
+.tab-tn-nut { flex: none; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2rem; padding: 0.2rem 0.7rem; border: 0; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0; background: transparent; }
+.tab-tn-nut[aria-selected="true"] { border-bottom-color: var(--nhan); color: var(--nhan); font-weight: 600; background: var(--nen-2); }
+.tab-tn-nut .dem { font-size: 0.7rem; padding: 0 0.35rem; border-radius: 999px; background: var(--nen-3); color: var(--chu-phu); }
+.hop-dat-chan { align-items: center; }
+.hop-dat-chan .tam { flex: 1; margin: 0; }
+.mau-dang-chon { align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; }
+.mau-dang-chon .the-tn { width: 5.4rem; flex: none; }

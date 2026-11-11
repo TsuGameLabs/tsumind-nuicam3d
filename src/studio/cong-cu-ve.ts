@@ -55,7 +55,7 @@ export const khoiCongCuVe = (nc: NguCanh) => {
         : `Bấm điểm đầu (bắt vào đầu / đỉnh / thân đường có sẵn để nối thành nút giao)${moTaBat(nc.batCuoi)}.`,
       vung: nc.dangVe.length ? `${nc.dangVe.length} đỉnh - bấm lại đỉnh đầu hoặc Enter để khép; Esc hủy.` : 'Bấm từng đỉnh của vùng.',
       nha: nc.dangVe.length ? `${nc.dangVe.length} đỉnh - bấm lại đỉnh đầu hoặc Enter để xong${nc.tuyChon.tuVuong ? ' (tự vuông góc)' : ''}; Esc hủy.` : 'Bấm từng góc nhà theo ảnh nền.',
-      'mo-hinh': nc.moDangChon ? `Bấm lên mặt đất để đặt "${nc.moDangChon}".` : 'Chọn một mô hình ở bảng trái.',
+      'mo-hinh': nc.moDangChon ? `Bấm lên mặt đất để đặt "${nc.thuVien.tenCua(nc.moDangChon)}" (Esc: thôi).` : 'Chọn mẫu trong hộp "Đặt mô hình 3D" (nút Chọn mô hình... ở bảng thuộc tính).',
       'ha-tang': nc.dangVe.length ? `${NHAN_HT[nc.tuyChon.kieuHt]}: ${nc.dangVe.length} điểm · ${chieuDai(nc.dangVe).toFixed(0)} m - Enter / nhấp đúp để xong; Esc hủy.` : `Bấm điểm đầu của ${NHAN_HT[nc.tuyChon.kieuHt].toLowerCase()} (cầu: bắt hai đầu vào đường hai bên bờ).`,
       'cong-trinh': `Bấm lên mặt đất để đặt nhà ${nc.tuyChon.ct.soTang} tầng ${nc.tuyChon.ct.rong} x ${nc.tuyChon.ct.sau} m.`,
       rai: nc.tuyChon.rai.cheDo === 'net' ? 'Kéo giữ chuột để rải theo nét cọ.' : nc.dangVe.length ? `${nc.dangVe.length} đỉnh - bấm lại đỉnh đầu hoặc Enter để rải trong vùng.` : 'Bấm từng đỉnh của vùng rải.',
@@ -78,6 +78,8 @@ export const khoiCongCuVe = (nc: NguCanh) => {
     if (m !== 'chon' && m !== 'mo-hinh' && nc.chon) { nc.chon = null; nc.dinhChon = -1; nc.cheDoTP = null; nc.veChon(); }
     if (m !== 'mo-hinh') nc.moDangChon = null;
     capNhatGoiY(); nc.veBangTrai();
+    // ST1 (e): vào công cụ Mô hình chưa có mẫu (ribbon / phím 5) = mở hộp "Đặt mô hình 3D".
+    if (m === 'mo-hinh' && !nc.moDangChon && !nc.chon) nc.thuVien.moHopDat();
   };
   for (const b of document.querySelectorAll<HTMLButtonElement>('#cong-cu button[data-cc]')) b.addEventListener('click', () => datCongCu(b.dataset.cc as CongCu));
   const taoRai = (o: { vong?: Diem[]; diem?: Diem[] }) => {

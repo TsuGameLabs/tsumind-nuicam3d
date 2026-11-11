@@ -82,6 +82,7 @@ import { khoiTayCam } from './tay-cam';
 import { khoiNetCo } from './net-co';
 import { khoiBangTrai } from './bang-trai';
 import { khoiKhoiDuong } from './khoi-duong';
+import { khoiKeoMoHinh } from './keo-mo-hinh';
 import { khoiTuongTac } from './tuong-tac';
 import { khoiGanToa } from './gan-toa';
 import { khoiThanhPhan } from './thanh-phan';
@@ -102,6 +103,7 @@ declare const __PHIEN_BAN__: string;
 
 const khoiDong = async (): Promise<void> => {
   // Phase T1: ngữ cảnh cho các module tách ra (xem ngu-canh.ts).
+  let keoMH: ReturnType<typeof khoiKeoMoHinh> | null = null;
   const nc: NguCanh = {
     get quyen() { return quyen; },
     get ds() { return ds; }, set ds(v) { ds = v; },
@@ -274,6 +276,10 @@ const khoiDong = async (): Promise<void> => {
     get latChon() { return latChon; },
     get khoiLatCoGian() { return khoiLatCoGian; },
     get moKhoi() { return moKhoi; },
+    // ST1 (c): viền + kéo mô hình (gán sau - getter an toàn khi gọi sớm).
+    get veVien() { return () => keoMH?.veVien(); },
+    get huyKeoMH() { return () => (keoMH?.huy() ?? false) || huyTayCam(); },
+    get dangKeoMH() { return () => (keoMH?.dangKeo() ?? false) || gizmo.dragging; },
     get vatThe() { return vatThe; },
     get veThem() { return veThem; },
     get gocXoayDiem() { return gocXoayDiem; }, set gocXoayDiem(v) { gocXoayDiem = v; },
@@ -529,7 +535,7 @@ const khoiDong = async (): Promise<void> => {
   let bamMat = (() => { try { return kho?.getItem('ban-do-3d.studio-bam-mat') !== '0'; } catch { return true; } })();
   // Đợt 9 Q9 (P8): BẮT LƯỚI cho tay cầm (phím X bật / tắt): dời theo 1 m, xoay theo 15 độ, co giãn theo 0,1.
   let batLuoi = (() => { try { return kho?.getItem('ban-do-3d.studio-bat-luoi') === '1'; } catch { return false; } })();
-  const { vatThe, gizmo, datGizmo, doiBatLuoi, instTheo, veThem } = khoiMoHinhDat(nc);
+  const { vatThe, gizmo, datGizmo, doiBatLuoi, instTheo, veThem, huyTayCam } = khoiMoHinhDat(nc);
 
   let diaDanh: DiaDanhMay[] = [];
   /** Đợt 9 Q17: lược đồ thuộc tính tùy biến của điểm (quản trị định nghĩa). */
@@ -634,6 +640,7 @@ const khoiDong = async (): Promise<void> => {
   khoiChonKhung(nc);
   khoiTayCam(nc);
   khoiNetCo(nc);
+  keoMH = khoiKeoMoHinh(nc);
   const { doDac, xemVanBan, capNhatCheDo, nutChung } = khoiBangTrai(nc);
   const { khoiTocDo, khoiHeightmap, nutSanNen, khoiCotDoc, khoiVachGach, khoiDatBien, khoiMatCat, khoiSongSong, khoiCongCu } = khoiKhoiDuong(nc);
   let locCay = '';

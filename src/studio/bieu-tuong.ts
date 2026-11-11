@@ -73,6 +73,8 @@ export const BIEU_TUONG: Readonly<Record<string, string>> = {
   'mo-hop': 'M6 6h12v12|M18 18L7 7',
   nhom: 'M4 5h16|M4 12h16|M4 19h16',
   luu: 'M5 3h11l3 3v15H5z|M8 3v5h7V3|M8 14h8v7H8z',
+  // ST1: mũi tên nút Thu gọn / Mở rộng ngoài mép sidebar.
+  'mui-trai': 'M15 5l-7 7 7 7', 'mui-phai': 'M9 5l7 7-7 7', 'mui-len': 'M5 15l7-7 7 7', 'mui-xuong': 'M5 9l7 7 7-7',
 };
 
 /**

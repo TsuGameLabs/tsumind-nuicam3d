@@ -25,7 +25,7 @@ export const khoiChonDoiTuong = (nc: NguCanh) => {
     // Chọn MỘT đối tượng (bấm, Cây đối tượng, tìm) bỏ các đối tượng chọn thêm; Ctrl + bấm bỏ một thì giữ phần còn lại.
     if (!c || !giuThem) nc.chonThem = [];
     // Đợt 9 Q15: bản đang chọn của mẫu dùng instancing phải tách ra vật thể thật.
-    if ((c?.kieu === 'tao' && nc.opCua(c.id)?.loai === 'them') || nc.instTheo.size) void nc.veThem().then(() => { if (!c) return; const o = nc.vatThe.get(c.id); if (o && nc.chon?.id === c.id) nc.gizmo.attach(o); });
+    if ((c?.kieu === 'tao' && nc.opCua(c.id)?.loai === 'them') || nc.instTheo.size) void nc.veThem().then(() => { if (!c) return; const o = nc.vatThe.get(c.id); if (o && nc.chon?.id === c.id) nc.gizmo.attach(o); nc.veVien(); });
     // Đợt 9 Q18: KHÓA MỀM - người khác đang chọn đối tượng này thì nhắc (vẫn cho sửa, tránh hai người ghi đè nhau).
     if (c) { const ai2 = nc.khoaMemCua(c.id); if (ai2) nc.bao(`${ai2} đang sửa đối tượng này (khóa mềm) - phối hợp trước khi sửa.`); if (nc.quyen.coMay) void nc.baoHienDien(); }
     nc.veChon(); nc.veBangTrai();

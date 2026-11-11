@@ -9,6 +9,7 @@ import { ANH, chay, kiem, moi } from './chung.mjs';
 
 const moStudio = async (khung = { width: 1440, height: 900 }) => {
   const p = await moi('/studio.html', { kho: { 'ban-do-3d.da-xem-huong-dan': '1' }, khung, choGame: false });
+  p.setDefaultTimeout(120000); // máy chung tải cao: thao tác chờ trang bận tới 2 phút
   await p.route('**/api/**', (r) => r.fulfill({ status: 404, contentType: 'application/json', body: '{}' }));
   await p.reload();
   await p.waitForFunction(() => window.__studio, null, { timeout: 180000 });
@@ -36,9 +37,9 @@ await chay({
     await p.mouse.move(tay.l + 3, 300); await p.mouse.down(); await p.mouse.move(tay.l - 77, 300, { steps: 4 }); await p.mouse.up();
     const w1 = (await hop(p, '#trai')).w;
     kiem(Math.abs(w1 - w0 - 80) < 12, 'kéo mép trái: bảng rộng thêm ~80 px', `${w0} -> ${w1}`);
-    await p.click('#trai .nut-thu-gon');
-    kiem((await hop(p, '#trai')).w < 40, 'nút » thu gọn bảng thuộc tính');
-    await p.click('#trai .nut-thu-gon');
+    await p.click('#tab-trai');
+    kiem((await hop(p, '#trai')).w < 40, 'nút Thu gọn (ST1: ngoài mép) thu gọn bảng thuộc tính');
+    await p.click('#tab-trai');
   },
   async 'bieu-tuong'() {
     console.log('X3 - BIỂU TƯỢNG: dải nút dọc + thanh truy cập nhanh');

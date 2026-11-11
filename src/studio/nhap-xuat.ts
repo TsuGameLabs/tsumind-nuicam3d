@@ -157,7 +157,7 @@ export const taoNhapXuat = (ng: NguCanhNhapXuat) => {
   const xuatGlb = async () => {
     const { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js');
     const g = new THREE.Group(); g.name = 'xa-nui-cam';
-    for (const n of ng.nhom()) if (n.o && n.o.visible) { const c = n.o.clone(true); c.name = n.ten; g.add(c); }
+    for (const n of ng.nhom()) if (n.o && n.o.visible) { const c = n.o.clone(true); c.name = n.ten; const vien: import('three').Object3D[] = []; c.traverse((x) => { if (x.userData.vienChon) vien.push(x); }); for (const x of vien) x.removeFromParent(); g.add(c); }
     const b = await new GLTFExporter().parseAsync(g, { binary: true, onlyVisible: true }) as ArrayBuffer;
     taiVe(`ban-do-xa-nui-cam-${ngayGio()}.glb`, b, 'model/gltf-binary');
     ng.bao(`Đã xuất GLB (${(b.byteLength / 1048576).toFixed(1)} MB, hệ tọa độ cảnh: mét, Y lên).`);
