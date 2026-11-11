@@ -938,3 +938,91 @@ dialog#xem-anh { padding: 0.1rem; }
   #goi-y-tt { bottom: calc(2.9rem + var(--at-duoi)); max-width: calc(100% - 2rem); }
   #chip-goi-y { font-size: 0.74rem; }
 }
+
+/*
+ * ==== U1 (11/11/2026): HUD + NHÃN NHANH. (a) khối địa danh giữa phía trên: tên trên nền kính SÁNG, thanh vàng có dải sáng quét,
+ * nút "Xem chi tiết" ngay dưới tên có hoa văn; (b) nhãn bản thử căn giữa ở khổ hẹp; (c) HUD góc trên trái không nền, chữ đổ bóng
+ * hai lớp, chấm FPS + chấm MẠNG + ô GIÓ; (d) nhắc vi phạm chỉ còn chữ màu.
+ */
+
+/* ---- (a) Tên địa danh: nền kính SÁNG, chữ TỐI (đọc được trên trời sáng và trên rừng tối) + thanh vàng có dải sáng quét. */
+#dia-danh { flex-direction: column; gap: 0.35rem; }
+#dia-danh h2 {
+  padding: 0.3rem 1.1rem 0.5rem; border-radius: 12px; isolation: isolate;
+  background: rgb(255 255 255 / 0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  color: #16202e; text-shadow: 0 1px 0 rgb(255 255 255 / 0.8);
+  box-shadow: 0 6px 18px rgb(2 6 23 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.6);
+}
+/* Quầng tối của Z15 không còn cần (nền đã sáng hẳn) - nhưng vẫn giữ một viền ngoài mờ cho mép khối. */
+#dia-danh h2::before { inset: -1px; background: none; box-shadow: 0 0 0 1px rgb(2 6 23 / 0.12); border-radius: 13px; }
+/* Thanh vàng dưới tên: dải sáng QUÉT trái -> phải. Dải là lớp nền thứ hai rộng 45%, chạy bằng `background-position` (hợp thành trên
+   GPU, không chạm bố cục); nền vàng là lớp dưới cùng nên dải chỉ làm sáng thêm, không để lọt khe. */
+#dia-danh h2::after {
+  left: 6%; right: 6%; height: 3px; border-radius: 3px; opacity: 1;
+  background:
+    linear-gradient(90deg, transparent, rgb(255 255 255 / 0.95) 45%, rgb(255 255 255 / 0.95) 55%, transparent) -45% 0 / 45% 100% no-repeat,
+    linear-gradient(90deg, rgb(242 184 75 / 0.25), var(--vang) 25%, var(--vang-nhat) 50%, var(--vang) 75%, rgb(242 184 75 / 0.25)) 0 0 / 100% 100% no-repeat;
+  box-shadow: 0 0 10px rgb(242 184 75 / 0.65);
+  animation: dd-quet 2.4s linear infinite;
+}
+@keyframes dd-quet { from { background-position: -45% 0, 0 0; } to { background-position: 145% 0, 0 0; } }
+/* Nút "Xem chi tiết" NGAY DƯỚI tên: nền hoa văn sóng / mây dân gian (cùng hình với token `--hoa-van` nhưng nét TỐI cho nền sáng). */
+#dd-xem {
+  --hoa-van-nut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44' fill='none' stroke='%23231a06' stroke-opacity='.17' stroke-width='1.1'%3E%3Cpath d='M0 15l11-8 11 8 11-8 11 8M0 37l11-8 11 8 11-8 11 8'/%3E%3Ccircle cx='22' cy='22' r='2.6'/%3E%3Ccircle cx='0' cy='22' r='2.6'/%3E%3Ccircle cx='44' cy='22' r='2.6'/%3E%3C/svg%3E");
+  min-height: 2rem; padding: 0.25rem 0.85rem; border: 1px solid rgb(146 94 12 / 0.75); border-radius: 999px;
+  background: var(--hoa-van-nut) 0 0 / 44px, linear-gradient(180deg, #fde9bd, #f2cf8a);
+  color: #2b1d04; font-weight: 700; text-shadow: none;
+  box-shadow: 0 3px 10px rgb(2 6 23 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.65);
+}
+/* Hover / focus: vàng ĐẬM, chữ vẫn tối - #2b1d04 trên #e0a33a đạt ~6,6:1 (yêu cầu >= 4,5:1). */
+#dd-xem:hover, #dd-xem:focus-visible {
+  background: var(--hoa-van-nut) 0 0 / 44px, linear-gradient(180deg, #edb552, #e0a33a);
+  border-color: #6b4208; color: #2b1d04;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.5), 0 4px 14px rgb(146 94 12 / 0.5);
+}
+#dd-xem .bt { color: #5a3c06; }
+@media (prefers-reduced-motion: reduce) { #dia-danh h2::after { animation: none; background-position: 145% 0, 0 0; } }
+/* "Giảm hiệu ứng": bỏ làm mờ nền của tên (nền trắng đặc hơn thay cho kính) - `html.giam-hu *` đã tắt hoạt ảnh dải sáng. */
+html.giam-hu #dia-danh h2 { background: rgb(255 255 255 / 0.9); backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* ---- (b) Nhãn "BẢN THỬ KỸ THUẬT" + phiên bản CĂN GIỮA màn khi khổ hẹp (< 600 px): góc dưới phải bị cần điều khiển / nút cảm ứng
+   chen, hai dòng ngắn nằm giữa đọc rõ hơn. Trên đồng hồ tốc độ + gợi ý thao tác nên đẩy cao hơn một chút. */
+@media (max-width: 599.9px) {
+  #nhan-thu { right: auto; left: 50%; transform: translateX(-50%); align-items: center; text-align: center; letter-spacing: 0.1em; }
+}
+
+/* ---- (c) HUD góc trên trái: KHÔNG nền ô, chữ trắng đổ bóng HAI LỚP (nét sát + quầng rộng) để đọc trên trời sáng lẫn rừng tối. */
+#hud { gap: 0.55rem; flex-wrap: wrap; }
+#hud .hud-o {
+  padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+  text-shadow: 0 1px 1px rgb(2 6 23 / 0.95), 0 0 8px rgb(2 6 23 / 0.75);
+}
+#hud .hud-so, #hud .hud-dv { text-shadow: inherit; }
+#hud .hud-dv { color: rgb(226 232 240 / 0.92); }
+#hud .hud-cao .bt, #hud .hud-gio .bt { color: var(--vang-nhat); filter: drop-shadow(0 1px 1px rgb(2 6 23 / 0.9)); }
+/* Hai chấm đèn: FPS (độ mượt của MÁY) và MẠNG (độ trễ tới phòng) - mục 2.1 của kế hoạch. */
+#hud .hud-den { box-shadow: 0 0 6px currentcolor, 0 1px 2px rgb(2 6 23 / 0.9); }
+#hud .hud-mang .hud-den { background: #4ade80; }
+#hud .hud-mang[data-muc="vua"] .hud-den { background: #facc15; box-shadow: 0 0 6px #facc15, 0 1px 2px rgb(2 6 23 / 0.9); }
+#hud .hud-mang[data-muc="kem"] .hud-den { background: #f87171; box-shadow: 0 0 6px #f87171, 0 1px 2px rgb(2 6 23 / 0.9); }
+#hud .hud-mang[data-muc="mat"] .hud-den { background: #94a3b8; box-shadow: 0 1px 2px rgb(2 6 23 / 0.9); }
+/* Ô GIÓ: biểu tượng + km/h + mũi tên chỉ hướng gió thổi tới (quay bằng biến `--gio-goc`, đặt từ vòng lặp). */
+#hud .hud-gio .hud-mui { width: 0.85rem; height: 0.85rem; fill: var(--vang-nhat); stroke: none; transform: rotate(var(--gio-goc, 0deg)); filter: drop-shadow(0 1px 1px rgb(2 6 23 / 0.9)); }
+#vung.gon #hud { gap: 0.4rem; }
+/* Màn THẤP (điện thoại ngang) từng kẹp HUD ở 9,5 rem cho ba ô có nền; bốn ô không nền cần rộng hơn, quá thì xuống dòng. */
+#vung.thap #hud { max-width: 15rem; }
+
+/* ---- (d) Nhắc vi phạm: KHÔNG nền, KHÔNG viền - chỉ CHỮ MÀU theo mức (`data-muc`, `loi/vi-pham.ts`) + bóng chữ cho nền sáng. */
+#nhac-vp {
+  --vp-mau: #fca5a5;
+  padding: 0.2rem 0.5rem; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: center;
+  text-shadow: 0 1px 2px rgb(2 6 23 / 0.95), 0 0 10px rgb(2 6 23 / 0.7);
+}
+#nhac-vp[data-muc="tin"] { --vp-mau: #93c5fd; }
+#nhac-vp[data-muc="nhac"] { --vp-mau: #fcd34d; }
+#nhac-vp[data-muc="loi"] { --vp-mau: #fca5a5; }
+#nhac-vp h2 { color: var(--vp-mau); font-size: 1.05rem; font-weight: 800; }
+#nhac-vp p { color: #f1f5f9; font-weight: 600; }
+#nhac-vp .hang-nut { justify-content: center; }
+#nhac-vp button { border: 0; background: none; box-shadow: none; padding: 0.2rem 0.4rem; color: var(--vp-mau); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-shadow: inherit; }
+#nhac-vp button:hover, #nhac-vp button:focus-visible { color: #fff; }

@@ -65,11 +65,17 @@ export interface LopDiaDanh {
   nhom: THREE.Group;
   /** Gọi mỗi khung hình: ẩn/hiện nhãn theo khoảng cách tới camera (`tam` mét - theo mức đồ họa). */
   capNhat: (may: THREE.Vector3, tam: number) => void;
+  /** U1 (11/11/2026): bật / tắt CẢ cụm cột màu trong một lượt (đồ họa Thấp tắt - `loi/chat-luong.ts` `hienCotDiaDanh`). */
+  datCot: (hien: boolean) => void;
 }
 
 export const dungDiaDanh = (ds: Poi[]): LopDiaDanh => {
   const nhom = new THREE.Group();
   nhom.name = 'dia-danh';
+  // Cột màu nằm trong nhóm con riêng: đổi mức đồ họa chỉ đặt `visible` MỘT lần, không đi qua từng cột.
+  const cumCot = new THREE.Group();
+  cumCot.name = 'dia-danh-cot';
+  nhom.add(cumCot);
   const nhan: Array<{ s: THREE.Sprite; x: number; z: number }> = [];
   for (const p of ds) {
     const mau = MAU_LOAI[p.loai];
@@ -78,7 +84,7 @@ export const dungDiaDanh = (ds: Poi[]): LopDiaDanh => {
       new THREE.MeshBasicMaterial({ color: mau, transparent: true, opacity: 0.55, fog: false })
     );
     cot.position.set(p.x, p.cao + 30, p.z);
-    nhom.add(cot);
+    cumCot.add(cot);
     const s = veNhan(p.ten, mau);
     s.position.set(p.x, p.cao + 62, p.z);
     nhom.add(s);
@@ -89,5 +95,6 @@ export const dungDiaDanh = (ds: Poi[]): LopDiaDanh => {
     capNhat(may, tam) {
       for (const n of nhan) n.s.visible = Math.hypot(n.x - may.x, n.z - may.z) < tam;
     },
+    datCot(hien) { cumCot.visible = hien; },
   };
 };

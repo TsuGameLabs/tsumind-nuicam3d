@@ -60,6 +60,9 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
   // Đợt 9 Q5: độ lệch đồng hồ so với máy chủ phòng (ms) - mốc gửi lời chào và lúc nhận `chao-mung` (mang giờ máy chủ).
   let lechMs = 0;
   let guiChaoLuc = 0;
+  // U1: ĐỘ TRỄ tới phòng (ms) cho chấm MẠNG trên HUD - vòng gửi `chao` -> nhận `chao-mung`, đo MỘT lần mỗi lần nối (giao thức hiện
+  // tại chưa có nhịp tim hai chiều; MP1 thay bằng đo liên tục). `null` = chưa nối / mất kết nối.
+  let treMs: number | null = null;
   /** Nơi nghe tin đi nhờ xe / vật bị tông (main.ts gắn). */
   const nghe: { xinDi?: (tuId: number) => void; traLoiDi?: (tuId: number, ok: boolean) => void; doVat?: (v: { ma: string; x: number; z: number; vx: number; vz: number; id: number }) => void; biDa?: (l: LyDoBiDa, khoa: { den: string; lyDo: string | null } | null) => void } = {};
   /** Thiết bị đang bị tạm khóa phòng chơi (đợt 4 Phase G3) - API từ chối cấp vé. */
@@ -77,7 +80,7 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
       return r.ok ? ((await r.json()) as { data?: { ve?: string } }).data?.ve ?? null : null;
     } catch { return null; }
   };
-  const dong = () => { try { ws?.close(); } catch { /* bỏ qua */ } ws = null; khac.clear(); };
+  const dong = () => { try { ws?.close(); } catch { /* bỏ qua */ } ws = null; treMs = null; khac.clear(); };
   const ketNoi = (p: string) => {
     if (!url || Date.now() < nghiToi) return;
     dong();
@@ -105,6 +108,7 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
       // `danhSach()`, còn lớp vẽ thì vẽ mọi mục: một hình khối đứng ngay chỗ người chơi.
       if (m.t !== 'chao-mung' && m.t !== 'ten' && m.id === toiId) return;
       if (m.t === 'chao-mung') {
+        if (guiChaoLuc) treMs = Date.now() - guiChaoLuc;
         if (typeof m.tg === 'number' && guiChaoLuc) lechMs = lechDongHo([{ gui: guiChaoLuc, nhan: Date.now(), mayChu: m.tg }]);
         toiId = m.id; khac.delete(m.id); for (const d of m.dang ?? []) if (d.id !== m.id) khac.set(d.id, { id: d.id, ten: d.ten, hinh: d.hinh ?? {}, maNv: d.maNv, x: NaN, z: NaN, h: 0, tt: 'dung', pt: 'di-bo', xt: NaN, zt: NaN, ht: 0, luc: Date.now(), cau: null, ma: d.ma }); }
       else if (m.t === 'ten') tenDuyet = m.ten;
@@ -124,7 +128,7 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
     w.onclose = (e) => {
       // Kết nối CŨ bị phòng thay (4001) đóng sau khi kết nối mới đã mở: không được xóa kết nối mới.
       if (ws !== w) return;
-      ws = null; khac.clear();
+      ws = null; treMs = null; khac.clear();
       // B3: phòng chơi đóng 4003 `chan-ip CB-n` = IP bị chặn -> không thử lại trong phiên này.
       if (e.code === 4003 && e.reason.startsWith('chan-ip ')) { nghiToi = Infinity; hienChan(e.reason); return; }
       // Q1: studio đá khỏi phòng (4009) -> không nối lại trong phiên này; bị khóa thì xin vé một lần để đọc hạn + lý do.
@@ -142,6 +146,8 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
   return {
     khac,
     dangKetNoi: () => ws?.readyState === WebSocket.OPEN,
+    /** U1: độ trễ tới phòng (ms) cho chấm MẠNG; `null` khi chưa nối phòng / mất kết nối. */
+    treMs: () => (ws?.readyState === WebSocket.OPEN ? treMs : null),
     tenCuaToi: () => tenDuyet,
     biKhoa: () => biKhoa,
     /** Người cùng phòng có mã tố cáo (đợt 4 Phase G3). */

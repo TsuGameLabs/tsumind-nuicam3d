@@ -37,6 +37,12 @@ export const tamNhanTrenKhong = (bat: boolean, muc: MucDoHoa): number => (bat &&
 export const KHOA_TEN_TREN_KHONG = 'ban-do-3d.ten-tren-khong';
 
 export const NHAN_MUC: Record<LuaChon, string> = { 'tu-dong': 'Tự động', thap: 'Thấp', vua: 'Vừa', cao: 'Cao' };
+/**
+ * U1 (11/11/2026, yêu cầu nhóm U): đồ họa "Thấp" ẨN CỘT MÀU địa danh (mỗi cột là một trụ trong suốt không kiểm chiều sâu, chắn tầm
+ * nhìn trên máy yếu) và ẨN MÂY trên vòm trời (`heSoMay` nhân vào độ phủ mây - 0 là trời trong). THUẦN.
+ */
+export const hienCotDiaDanh = (muc: MucDoHoa): boolean => muc !== 'thap';
+export const heSoMay = (muc: MucDoHoa): number => (muc === 'thap' ? 0 : 1);
 
 const THU_TU: MucDoHoa[] = ['thap', 'vua', 'cao'];
 

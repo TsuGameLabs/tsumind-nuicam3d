@@ -19,6 +19,11 @@ export const khoiBangDiaDanh = (nc: NguCanh) => {
   // ---- Giao diện: bảng địa danh, danh sách dịch chuyển nhanh, bản đồ nhỏ.
   const hud = hoi('#hud');
   const [hudFpsO, hudFps, hudCao] = [hoi('#hud .hud-fps'), hoi('#hud .hud-fps .hud-so'), hoi('#hud .hud-cao .hud-so')];
+  // U1 (c): chấm MẠNG (độ trễ tới phòng) + ô GIÓ (km/h + mũi tên hướng). `gio` ở đây là GIÓ, không phải giờ (`nc.gio`).
+  const [hudMangO, hudMang] = [hoi('#hud .hud-mang'), hoi('#hud .hud-mang .hud-so')];
+  const [hudGioO, hudGioSo] = [hoi<HTMLElement>('#hud .hud-gio'), hoi('#hud .hud-gio .hud-so')];
+  /** Số đã ghi lên HUD lần trước - chỉ chạm DOM khi đổi. */
+  const hudGhi = { mang: '', mucMang: '', gio: '', gocGio: '' };
   const canhBao = hoi('#canh-bao');
   const vienDo = hoi('#vien-do');
   // Viền ranh giới 4 mức (đợt 8 P2, Y15): <= 50 m ngoài ranh im; 51-100 m xanh dương; 101-150 m vàng; >= 151 m đỏ. Chỉ màu nhấp
@@ -213,5 +218,5 @@ export const khoiBangDiaDanh = (nc: NguCanh) => {
   }
   (window as any).__bamDiToi = (x: number, z: number) => batDauBamDi(x, sanTai(x, z), z);
   (window as any).__bamDi = () => (nc.bamDi ? { pha: nc.bamDi.pha, x: nc.bamDi.x, z: nc.bamDi.z, so: timDuong.soDiem(), do: timDuong.soDo(), mo: timDuong.soMo(), chiSo: theoDuong.chiSo } : null);
-  return { hud, hudFps, hudFpsO, hudCao, datCanhBaoRanh, bang, bangTen, bangLoai, bangMoTa, bangLienKet, bangAnh, bangNhan, veDonVi, moTenDiaDanh, trangThai, banDo, tdLl, tdXz, dhGio, dhBuoi, hudToaDo, dongHoTocEl, dhTocSo, dhTocKim, dhTocDen, dongHoToc, dhTocMin, dhTocBien, dhTocGiu, capNhatGoiY, hop, ds, oTim, dongDaGhe, bao, sanTai, dichDen, timDuong, theoDuong, camBamDi, hetGioTim, vDichCuoi, bayToiRa, huyBamDi, khoiTim };
+  return { hud, hudFps, hudFpsO, hudCao, hudMangO, hudMang, hudGioO, hudGioSo, hudGhi, datCanhBaoRanh, bang, bangTen, bangLoai, bangMoTa, bangLienKet, bangAnh, bangNhan, veDonVi, moTenDiaDanh, trangThai, banDo, tdLl, tdXz, dhGio, dhBuoi, hudToaDo, dongHoTocEl, dhTocSo, dhTocKim, dhTocDen, dongHoToc, dhTocMin, dhTocBien, dhTocGiu, capNhatGoiY, hop, ds, oTim, dongDaGhe, bao, sanTai, dichDen, timDuong, theoDuong, camBamDi, hetGioTim, vDichCuoi, bayToiRa, huyBamDi, khoiTim };
 };

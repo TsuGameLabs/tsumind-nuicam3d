@@ -27,7 +27,7 @@ import { boKhung, cheDoPin, giamHieuUngMacDinh, mucSauDoDau, nenTaiLaiSauMat, ne
 import { nguoiDuocNhin } from './loi/npc-tat-dinh';
 import { heSoTocSauVa, kieuDo, loaiCuaMa } from './loi/pha-huy';
 import { CHO_TRA_LOI, aiChoXin, laXe, ptDiCung, viTriGhe, xuLyXin } from './loi/di-cung';
-import { KHOA_TEN_TREN_KHONG, NHAN_MUC, THAM_SO, doanMuc, hopLe, tamNhanTrenKhong, taoBoThichUng, tiLeDiemAnhThat, type LuaChon, type MucDoHoa, type ThayDoi } from './loi/chat-luong';
+import { KHOA_TEN_TREN_KHONG, NHAN_MUC, THAM_SO, doanMuc, hienCotDiaDanh, hopLe, tamNhanTrenKhong, taoBoThichUng, tiLeDiemAnhThat, type LuaChon, type MucDoHoa, type ThayDoi } from './loi/chat-luong';
 import { datHeSoLod, dungCanh, dungDiaHinh, dungMatNuoc, dungRanhGioi, napAnhVeTinh, taoBoLayMau } from './the-gioi/canh';
 import { dungCay } from './the-gioi/cay';
 import { dungDuong, dungNha, type Duong, type Nha } from './the-gioi/duong-nha';
@@ -420,6 +420,11 @@ const khoiDong = async (): Promise<void> => {
     get hudFps() { return hudFps; },
     get hudFpsO() { return hudFpsO; },
     get hudCao() { return hudCao; },
+    get hudMangO() { return hudMangO; },
+    get hudMang() { return hudMang; },
+    get hudGioO() { return hudGioO; },
+    get hudGioSo() { return hudGioSo; },
+    get hudGhi() { return hudGhi; },
     get datCanhBaoRanh() { return datCanhBaoRanh; },
     get bang() { return bang; },
     get bangTen() { return bangTen; },
@@ -768,6 +773,8 @@ const khoiDong = async (): Promise<void> => {
   let giayDaChay = 0;
   /** Cài đặt cập nhật ô chọn mức + ghi chú (gán khi dựng hộp Cài đặt) - cho lúc mất ngữ cảnh chuyển sang Tự động. */
   let chonMucUi: (() => void) | null = null;
+  /** U1: bật / tắt cụm cột màu địa danh - lớp địa danh dựng SAU `apMuc` (trong `dungTheGioi`) nên gán muộn, gọi lại ngay lúc gán. */
+  let datCotDiaDanh: ((hien: boolean) => void) | null = null;
   const apMuc = (m: MucDoHoa, heSo = 1) => {
     muc = m;
     heSoPhanGiai = heSo;
@@ -776,6 +783,8 @@ const khoiDong = async (): Promise<void> => {
     ve.setPixelRatio(tiLeDiemAnhThat(window.devicePixelRatio, m, heSo));
     datHeSoLod(diaHinh, ts.heSoLod);
     if (canh.fog instanceof THREE.Fog) { canh.fog.far = ts.tamNhin; canh.fog.near = ts.tamNhin * 0.1; }
+    // U1 (f): đồ họa Thấp ẩn cột màu địa danh (mây ẩn trong vòng lặp - `heSoMay`).
+    datCotDiaDanh?.(hienCotDiaDanh(m));
   };
   const apThayDoi = (d: ThayDoi) => {
     apMuc(d.muc, d.heSo);
@@ -812,6 +821,8 @@ const khoiDong = async (): Promise<void> => {
     nhaOsm, luoiNhaOsm, congTrinh, hinhCongTrinh, kichNha, nhaMauTho, nhaMau, ganNha, cay, vaoRuong, thamCo, ruong, thungRac, rac, camRac, dsQuan,
     capTreo, venDuong, luoiVatCan, bangTenDd, poiBang, huongBangTen, diaDanh, khuDanCu, lanCan,
   } = tgw;
+  datCotDiaDanh = diaDanh.datCot;
+  datCotDiaDanh(hienCotDiaDanh(muc));
   const [boNv, boXe] = await choBo;
   const amThanh = taoAmThanh();
   // Thời tiết (đợt 4 Phase A7): mưa chạm đúng bề mặt; vũng nước ở chỗ trũng + lề đường trong vùng chơi.
@@ -1103,7 +1114,7 @@ const khoiDong = async (): Promise<void> => {
   let bamDi: { x: number; y: number; z: number; pha: 'tim' | 'di' | 'bay'; bay: boolean; xa: boolean; lap: number } | null = null;
   let dichMo = 0;
   let hanTim = 0;
-  const { hud, hudFps, hudFpsO, hudCao, datCanhBaoRanh, bang, bangTen, bangLoai, bangMoTa, bangLienKet, bangAnh, bangNhan, veDonVi, moTenDiaDanh, trangThai, banDo, tdLl, tdXz, dhGio, dhBuoi, hudToaDo, dongHoTocEl, dhTocSo, dhTocKim, dhTocDen, dongHoToc, dhTocMin, dhTocBien, dhTocGiu, capNhatGoiY, hop, ds, oTim, dongDaGhe, bao, sanTai, dichDen, timDuong, theoDuong, camBamDi, hetGioTim, vDichCuoi, bayToiRa, huyBamDi, khoiTim } = khoiBangDiaDanh(nc);
+  const { hud, hudFps, hudFpsO, hudCao, hudMangO, hudMang, hudGioO, hudGioSo, hudGhi, datCanhBaoRanh, bang, bangTen, bangLoai, bangMoTa, bangLienKet, bangAnh, bangNhan, veDonVi, moTenDiaDanh, trangThai, banDo, tdLl, tdXz, dhGio, dhBuoi, hudToaDo, dongHoTocEl, dhTocSo, dhTocKim, dhTocDen, dongHoToc, dhTocMin, dhTocBien, dhTocGiu, capNhatGoiY, hop, ds, oTim, dongDaGhe, bao, sanTai, dichDen, timDuong, theoDuong, camBamDi, hetGioTim, vDichCuoi, bayToiRa, huyBamDi, khoiTim } = khoiBangDiaDanh(nc);
   // ---- GÓC NHÌN (thứ ba / thứ nhất, phím V) và CHẾ ĐỘ (đi bộ / bay tự do, phím B) - hai trục riêng từ đợt 3 ngày 14/10/2026.
   // `viTriBay` = vị trí ĐẦU người đang bay: góc nhìn thứ nhất đặt camera ở đó, thứ ba đặt camera sau lưng. Thôi bay thì thả dù
   // (`du`) từ đúng chỗ đó xuống.

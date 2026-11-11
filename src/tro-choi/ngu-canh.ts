@@ -54,7 +54,7 @@ export interface NguCanh {
   phuongTien: import('../loi/phuong-tien').PhuongTien;
   cauHinhNv: import('../loi/nhan-vat-v2').HoSoV2;
   nvThat: import('../the-gioi/mo-hinh').NhanVatThat | null;
-  readonly nhieuNguoi: { khac: Map<number, import('../giao-dien/nhieu-nguoi').NguoiKhac>; dangKetNoi: () => boolean; tenCuaToi: () => string; biKhoa: () => { den: string; lyDo: string | null; } | null; danhSach: () => { id: number; ten: string; ma: string | undefined; }[]; id: () => number; capNhat(dt: number, toi: { x: number; z: number; h: number; tt: string; pt: string; }): void; guiHinh(): void; nghe: { xinDi?: ((tuId: number) => void) | undefined; traLoiDi?: ((tuId: number, ok: boolean) => void) | undefined; doVat?: ((v: { ma: string; x: number; z: number; vx: number; vz: number; id: number; }) => void) | undefined; biDa?: ((l: import('../giao-dien/nhieu-nguoi').LyDoBiDa, khoa: { den: string; lyDo: string | null; } | null) => void) | undefined; }; dongHo: () => number; xinDi(den: number): void; traLoiDi(den: number, ok: boolean): void; guiDoVat(v: { ma: string; x: number; z: number; vx: number; vz: number; }): void; noiCau(i: number, b?: number | undefined): void; };
+  readonly nhieuNguoi: { khac: Map<number, import('../giao-dien/nhieu-nguoi').NguoiKhac>; dangKetNoi: () => boolean; tenCuaToi: () => string; biKhoa: () => { den: string; lyDo: string | null; } | null; danhSach: () => { id: number; ten: string; ma: string | undefined; }[]; id: () => number; capNhat(dt: number, toi: { x: number; z: number; h: number; tt: string; pt: string; }): void; guiHinh(): void; nghe: { xinDi?: ((tuId: number) => void) | undefined; traLoiDi?: ((tuId: number, ok: boolean) => void) | undefined; doVat?: ((v: { ma: string; x: number; z: number; vx: number; vz: number; id: number; }) => void) | undefined; biDa?: ((l: import('../giao-dien/nhieu-nguoi').LyDoBiDa, khoa: { den: string; lyDo: string | null; } | null) => void) | undefined; }; dongHo: () => number; treMs: () => number | null; xinDi(den: number): void; traLoiDi(den: number, ok: boolean): void; guiDoVat(v: { ma: string; x: number; z: number; vx: number; vz: number; }): void; noiCau(i: number, b?: number | undefined): void; };
   diCung: { id: number; ten: string; } | null;
   xinDen: { id: number; luc: number; } | null;
   readonly nutXinDi: HTMLButtonElement;
@@ -219,6 +219,12 @@ export interface NguCanh {
   readonly hudFps: HTMLElement;
   readonly hudFpsO: HTMLElement;
   readonly hudCao: HTMLElement;
+  /** U1: chấm MẠNG + ô GIÓ trên HUD (`hudGhi` = số đã ghi lần trước, chỉ chạm DOM khi đổi). */
+  readonly hudMangO: HTMLElement;
+  readonly hudMang: HTMLElement;
+  readonly hudGioO: HTMLElement;
+  readonly hudGioSo: HTMLElement;
+  readonly hudGhi: { mang: string; mucMang: string; gio: string; gocGio: string; };
   readonly datCanhBaoRanh: (muc: import('../loi/cho-tha').MucVien) => void;
   readonly bang: HTMLElement;
   readonly bangTen: HTMLElement;

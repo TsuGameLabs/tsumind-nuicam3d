@@ -109,7 +109,8 @@ describe('Báo sai (Y15)', () => {
     expect(readFileSync('src/studio/quan-tri.ts', 'utf8')).toContain("{ ma: 'bao-sai', nhan: 'Góp ý cảnh báo', ve: veBaoSai");
     const h = readFileSync('tham-quan.html', 'utf8');
     expect(h).toContain('<dialog id="hop-bao-sai"');
-    expect(h).toContain('id="nhac-vp-sai">Góp ý</button>');
+    // U1 (11/11/2026) đổi chữ nút thành "Góp ý cảnh báo sai" (id + tuyến + bảng giữ nguyên tên cũ).
+    expect(h).toContain('id="nhac-vp-sai">Góp ý cảnh báo sai</button>');
     expect(nguonGame()).toContain("fetch('/api/bao-sai'");
   });
 });
