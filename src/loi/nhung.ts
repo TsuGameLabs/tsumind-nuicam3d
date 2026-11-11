@@ -20,7 +20,8 @@ export const NGUON_NHUNG: readonly string[] = ['https://trungtamdieuhanh.xanuica
  * hành không nhận tin / không cho 3D từ localhost (trước đây ai chạy trang trên localhost cũng nhúng được bản production). Tham số
  * `choLocalhost` để phép thử chạy cả hai chế độ.
  */
-const CHO_LOCALHOST = import.meta.env.DEV;
+// `?.`: tệp này cũng vào Worker api (qua `workers/api/src/ranh-ap.ts`) - ở đó KHÔNG có `import.meta.env` (Worker chết lúc khởi động, 27/10).
+const CHO_LOCALHOST = import.meta.env?.DEV === true;
 const laLocalhost = (o: string): boolean => /^http:\/\/localhost:\d+$/.test(o);
 export const nguonHopLe = (o: string, choLocalhost = CHO_LOCALHOST): boolean => NGUON_NHUNG.includes(o) || (choLocalhost && laLocalhost(o));
 /**

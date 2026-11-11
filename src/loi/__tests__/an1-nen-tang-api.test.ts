@@ -1,6 +1,6 @@
 /** Phase AN1 (27/10/2026): nền tảng API An ninh - Origin + CSRF, trần tần suất, kiểm đầu vào, RBAC tách quyền, nhật ký kiểm toán. */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { xoaBoDemKhoa, type LayKhoa } from '../../../workers/api/src/access';
 import { xuLyStudio, type MoiTruongStudio } from '../../../workers/api/src/studio';
 import { bamIp } from '../../../workers/api/src/gioi-han';
@@ -78,6 +78,10 @@ describe('lõi: nguồn, CSRF, nhóm tuyến, quyền', () => {
   it('thẻ con Kiểm toán có đường dẫn + nằm trong _routes.json của studio (CSP NONCE)', () => {
     expect(DUONG_DAN_THE).toContain('/an-ninh/kiem-toan');
     expect(JSON.parse(readFileSync('studio-pages/_routes.json', 'utf8')).include).toContain('/an-ninh/kiem-toan');
+  });
+  it('lõi src/loi/ không đọc import.meta.env trần (Worker api nhập lõi - ở đó không có import.meta.env, deploy chết 27/10)', () => {
+    const sai = readdirSync('src/loi').filter((f) => f.endsWith('.ts')).filter((f) => /import\.meta\.env\.[A-Z]/.test(readFileSync(`src/loi/${f}`, 'utf8').replace(/^\s*(\/\/|\*).*$/gm, '')));
+    expect(sai).toEqual([]);
   });
   it('migration 0022: ba vai trò An ninh + bảng kiem_toan chỉ thêm', () => {
     const sql = readFileSync('workers/api/migrations/0022_kiem_toan_quyen_an_ninh.sql', 'utf8');
