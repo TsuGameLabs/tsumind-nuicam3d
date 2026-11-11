@@ -118,12 +118,12 @@ describe('giờ trong ngày', () => {
 describe('Phase 2 - bố cục theo thiết bị', () => {
   it('điện thoại cầm dọc: quay, vùng chơi nằm ngang; máy tính bảng và máy tính không quay', async () => {
     const { boCuc } = await import('../bo-cuc');
-    expect(boCuc({ rong: 390, cao: 844, camUng: true, tuXoay: true })).toEqual({ rong: 844, cao: 390, xoay: true, cham: true, gon: true, thap: true });
+    expect(boCuc({ rong: 390, cao: 844, camUng: true, tuXoay: true })).toEqual({ rong: 844, cao: 390, xoay: true, cham: true, gon: true, thap: true, mayTinh: false });
     expect(boCuc({ rong: 844, cao: 390, camUng: true, tuXoay: true })).toMatchObject({ rong: 844, cao: 390, xoay: false, thap: true });
     expect(boCuc({ rong: 390, cao: 844, camUng: true, tuXoay: false })).toMatchObject({ rong: 390, cao: 844, xoay: false, gon: true, thap: false });
     expect(boCuc({ rong: 768, cao: 1024, camUng: true, tuXoay: true })).toMatchObject({ xoay: false, cham: true, gon: true });
     expect(boCuc({ rong: 390, cao: 844, camUng: false, tuXoay: true })).toMatchObject({ xoay: false, cham: false, gon: true });
-    expect(boCuc({ rong: 1920, cao: 1080, camUng: false, tuXoay: true })).toEqual({ rong: 1920, cao: 1080, xoay: false, cham: false, gon: false, thap: false });
+    expect(boCuc({ rong: 1920, cao: 1080, camUng: false, tuXoay: true })).toEqual({ rong: 1920, cao: 1080, xoay: false, cham: false, gon: false, thap: false, mayTinh: true });
   });
   it('đổi trục khi quay: vuốt sang phải màn hình là vuốt LÊN trong trò chơi', async () => {
     const { doiTruc } = await import('../bo-cuc');

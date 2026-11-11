@@ -50,14 +50,13 @@ describe('nút theo ngữ cảnh', () => {
 describe('HTML + CSS', () => {
   const html = readFileSync('tham-quan.html', 'utf8');
   const css = readFileSync('src/tham-quan.css', 'utf8');
-  it('thẻ Nút cảm ứng có nút chỉnh + khôi phục + hình minh họa; thẻ Giao diện có ô làm gọn', () => {
-    for (const id of ['mo-chinh-nut', 'khoi-phuc-nut', 'minh-hoa-nut', 'lam-gon']) expect(html, id).toContain(`id="${id}"`);
+  it('thẻ Nút cảm ứng có nút chỉnh + khôi phục + hình minh họa', () => {
+    for (const id of ['mo-chinh-nut', 'khoi-phuc-nut', 'minh-hoa-nut']) expect(html, id).toContain(`id="${id}"`);
   });
-  it('làm gọn: hai nút ≡ trái / phải có aria-expanded', () => {
-    expect(html).toMatch(/id="gon-trai"[^>]*aria-expanded="false"/);
-    expect(html).toMatch(/id="gon-phai"[^>]*aria-expanded="false"/);
-    expect(css).toContain('#vung.lam-gon:not(.mo-trai) #thanh-duoi > :not(#gon-trai)');
-    expect(css).toContain('#vung.lam-gon:not(.mo-phai) #thanh-tren > :not(#gon-phai)');
+  // U2 (11/11/2026): "làm gọn" (hai nút ≡ + ô tick) đã BỎ - dải nút hai bên LUÔN hiện. Xem `u2-lop-noi.test.ts` mục (d).
+  it('không còn nút ≡ lẫn ô "Làm gọn giao diện"', () => {
+    for (const id of ['gon-trai', 'gon-phai', 'lam-gon']) expect(html, id).not.toContain(`id="${id}"`);
+    expect(css).not.toContain('lam-gon');
   });
   it('cụm nút lái là KHỐI định vị được (kéo cả cụm), #ban-lai phủ cả vùng chơi', () => {
     expect(css).toMatch(/\.ban-lai-trai \{ position: absolute;/);

@@ -76,6 +76,25 @@ a { color: var(--lien-ket); }
 #cot-phai { align-items: flex-end; }
 #lop-duoi { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; min-height: 0; flex: 0 1 auto; }
 
+/*
+ * ---- POPOVER (U2 (e) 11/11/2026): lop noi NEO vao mot o tren canh - bam o gio duoi ban do mo "Thoi gian va thoi tiet". Vi tri do
+ * `loi/lop-noi.ts` (kepLopNoi) tinh roi dat bang `left` / `top` tuyet doi: luon nam trong `visualViewport` + vung an toan, ban
+ * phim ao day khung len thi popover di theo. Than popover la CHINH fieldset cua Cai dat (duoc doi cho qua day khi mo) - mot nguon
+ * o chon, khong nhan doi id.
+ */
+.pop { position: absolute; z-index: 28; box-sizing: border-box; width: min(22rem, calc(100cqw - 1.5rem)); max-height: min(28rem, 80cqh); overflow-y: auto; padding: 0.7rem 0.9rem 0.9rem; border: 1px solid var(--vien-hop); border-radius: var(--bo-hop); background: var(--nen-khung); box-shadow: var(--bong-hop); pointer-events: auto; }
+.pop .pop-dau { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
+.pop h2 { margin: 0; font-size: var(--co-td); }
+.pop .pop-dau button { display: grid; place-items: center; width: 2rem; height: 2rem; flex: none; padding: 0; border: 0; border-radius: var(--bo-nho); background: var(--nen-3); color: var(--chu); cursor: var(--ct-chi); }
+.pop .pop-dau button:hover { background: var(--vien); }
+.pop fieldset { margin: 0; }
+/* Mui nho tro ve o neo (duoi / tren theo `data-ben` cua `kepLopNoi`). */
+.pop::after { content: ""; position: absolute; right: 1.1rem; width: 0.7rem; height: 0.7rem; background: var(--nen-hop); border: 1px solid var(--vien-hop); border-width: 1px 0 0 1px; transform: rotate(45deg); }
+.pop[data-ben="duoi"]::after { top: -0.37rem; }
+.pop[data-ben="tren"]::after { bottom: -0.37rem; transform: rotate(225deg); }
+#dong-ho { cursor: var(--ct-chi); }
+#dong-ho[aria-expanded="true"] { background: var(--chinh-dam); }
+
 /* ---- Menu tha xuong (phuong tien, goc nhin, thoi tiet): mo sang PHAI nut de khong che cac nut ben duoi / ben tren. */
 .o-menu { position: relative; }
 .menu { position: absolute; left: calc(100% + 0.4rem); bottom: 0; z-index: 5; min-width: 12rem; margin: 0; padding: 0.3rem; list-style: none; border-radius: var(--bo); background: var(--nen); box-shadow: var(--bong), var(--vien-sang); }
@@ -167,7 +186,10 @@ dialog:not(:modal) { position: absolute; inset: 0; margin: auto; height: fit-con
 /* Hop "Nhan vat cua ban": phu kin man hinh, trong suot - mot KHUNG XEM nhin thang ra nhan vat trong canh (camera duoc doi tam vao
    giua khung) + bang lua chon. Man ngang: khung ben trai, bang ben phai. Man doc: khung o TREN, bang o duoi. */
 #tao-nhan-vat[open] { display: grid; grid-template-columns: minmax(0, 1fr) min(24rem, 48%); width: 100vw; width: 100cqw; height: 100vh; height: 100cqh; max-width: none; max-height: none; margin: 0; padding: 0; inset: 0; background: transparent; box-shadow: none; overflow: hidden; }
-#tao-nhan-vat::backdrop { background: transparent; }
+/* U2 (b) 11/11/2026 - VUNG NHAN VAT KHONG CON MO: khung `#nv-xem` la mot LO TRONG nhin thang ra nhan vat THAT trong canh, nhung
+   `dialog::backdrop` dung chung dat `backdrop-filter: blur(3px)` nen canh sau lo bi lam mo + toi di (nen `transparent` o day chi
+   bo mau, KHONG bo bo loc). Hop nay phai tat ca hai. */
+#tao-nhan-vat::backdrop { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
 #nv-xem { position: relative; min-width: 0; min-height: 0; margin: 0.6rem; border-radius: var(--bo); box-shadow: inset 0 0 0 2px rgb(248 250 252 / 0.35); cursor: var(--ct-nam); touch-action: none; }
 #nv-xem .tam { position: absolute; left: 0; right: 0; bottom: 0.4rem; margin: 0; text-align: center; text-shadow: 0 1px 3px #000; pointer-events: none; }
 #nv-bang { box-sizing: border-box; min-height: 0; overflow-y: auto; padding: 1rem; background: rgb(15 23 42 / 0.95); box-shadow: var(--vien-sang); touch-action: pan-y; }
@@ -216,10 +238,15 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 .nv-cong-cu { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-bottom: 0.6rem; }
 .nv-cong-cu button { min-height: 2.2rem; min-width: 2.2rem; padding: 0.3rem 0.6rem; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit; cursor: var(--ct-chi); }
 .nv-cong-cu button:disabled { opacity: 0.45; cursor: var(--ct-mac-dinh); }
-#nv-khoa { position: relative; }
-#nv-khoa summary { cursor: var(--ct-chi); padding: 0.35rem 0.4rem; color: var(--chu-phu); }
-#nv-khoa-ds { display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; padding: 0.3rem 0.2rem; }
-#nv-khoa-ds label { display: flex; gap: 0.3rem; align-items: center; }
+/* U2 (c) 11/11/2026 - "KHOA VUNG" KHONG CON CHONG LEN DAY THE: truoc day `<details>` la mot o flex HEP trong `.nv-cong-cu`, mo ra
+   thi danh sach o tick (flex-wrap) tran ra ngoai o va de len day the "Co ban / Mat / Toc...". Nay `#nv-khoa` chiem HANG RIENG
+   (flex-basis 100%) va danh sach la LUOI co so cot theo be rong - moi o tick co cho that, khong tran, khong chong. */
+#nv-khoa { flex: 1 0 100%; min-width: 0; margin-top: 0.1rem; border: 1px solid var(--vien); border-radius: var(--bo-nho); background: rgb(255 255 255 / 0.03); }
+#nv-khoa summary { cursor: var(--ct-chi); padding: 0.35rem 0.55rem; color: var(--chu-phu); }
+#nv-khoa[open] summary { border-bottom: 1px solid var(--vien); color: var(--vang-nhat); }
+#nv-khoa-ds { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.15rem 0.6rem; padding: 0.4rem 0.55rem 0.5rem; }
+#nv-khoa-ds label { display: flex; gap: 0.35rem; align-items: center; min-height: 1.9rem; min-width: 0; }
+#nv-khoa-ds label input { flex: none; }
 .nv-the { display: flex; flex-wrap: nowrap; gap: 0.1rem; overflow-x: auto; scrollbar-width: thin; margin-bottom: 0.7rem; border-bottom: 1px solid var(--vien); }
 .nv-the button { flex: none; padding: 0.45rem 0.5rem; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--chu-phu); font: inherit; cursor: var(--ct-chi); }
 .nv-the button[aria-selected="true"] { color: var(--chu); border-bottom-color: var(--lien-ket); font-weight: 600; }
@@ -383,11 +410,7 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 #tao-nhan-vat input[type="text"] { box-sizing: border-box; width: 100%; min-height: 2.2rem; padding: 0.4rem 0.5rem; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit; }
 
 /* ---- DOT 4 Phase A2: lam gon giao dien (hai nut ba gach) + man chinh vi tri nut cam ung. */
-#gon-trai, #gon-phai { display: none; }
-#vung.lam-gon #gon-trai, #vung.lam-gon #gon-phai { display: inline-flex; }
-#vung.lam-gon:not(.mo-trai) #thanh-duoi > :not(#gon-trai) { display: none !important; }
-#vung.lam-gon:not(.mo-phai) #thanh-tren > :not(#gon-phai) { display: none !important; }
-#vung.lam-gon.mo-trai #gon-trai, #vung.lam-gon.mo-phai #gon-phai { background: var(--chinh); }
+/* U2 (d) 11/11/2026: HAI NUT "≡" DA BO - dai nut hai ben LUON HIEN (nguoi choi khong phai mo moi thay nut nao co). */
 #vung.chinh-nut [data-can], #vung.chinh-nut [data-nut], #vung.chinh-nut #ban-lai { display: block !important; }
 #vung.chinh-nut #ban-lai { position: absolute; inset: 0; pointer-events: none; }
 #vung.chinh-nut .ban-lai-trai, #vung.chinh-nut .ban-lai-phai { pointer-events: auto; outline: 2px dashed rgb(248 250 252 / 0.6); outline-offset: 4px; border-radius: 0.8rem; }
@@ -566,7 +589,7 @@ dialog h2::after, #nv-bang h2::after { content: ""; position: absolute; left: 0;
 .nut { box-shadow: var(--vien-sang), 0 2px 8px rgb(0 0 0 / 0.25); transition: background 0.15s, box-shadow 0.15s, transform 0.12s var(--ra); }
 .nut:hover { box-shadow: 0 0 0 1px rgb(242 184 75 / 0.55), 0 2px 10px rgb(0 0 0 / 0.3), 0 0 12px rgb(242 184 75 / 0.18); }
 .nut:active { transform: translateY(1px); }
-.nut[aria-expanded="true"], #vung.lam-gon.mo-trai #gon-trai, #vung.lam-gon.mo-phai #gon-phai { background: linear-gradient(180deg, rgb(242 184 75 / 0.32), rgb(183 121 31 / 0.4)); box-shadow: 0 0 0 1px rgb(242 184 75 / 0.7), var(--phat-sang); }
+.nut[aria-expanded="true"] { background: linear-gradient(180deg, rgb(242 184 75 / 0.32), rgb(183 121 31 / 0.4)); box-shadow: 0 0 0 1px rgb(242 184 75 / 0.7), var(--phat-sang); }
 .menu { border: 1px solid var(--vien-hop); background: var(--hoa-van) 0 0 / 44px, var(--nen-hop); box-shadow: var(--bong-hop); }
 .menu-td { color: var(--vang-nhat); border-bottom-color: rgb(242 184 75 / 0.3); }
 .menu button[aria-checked="true"]::before, .ds-chon li[aria-selected="true"]::before { background: var(--vang); box-shadow: 0 0 0 1.5px var(--vang), 0 0 8px rgb(242 184 75 / 0.6); }
@@ -663,7 +686,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 
 /* ---- Giam hieu ung: tat chuyen dong, hoa van, lam mo nen (may yeu / tiet kiem pin). */
 html.giam-hu *, html.giam-hu *::before, html.giam-hu *::after { animation: none !important; transition: none !important; }
-html.giam-hu dialog:not(#tao-nhan-vat), html.giam-hu #nv-bang, html.giam-hu .menu, html.giam-hu #hoi-thoai, html.giam-hu #hoi-dap-npc { background: var(--nen-hop) border-box; }
+html.giam-hu dialog:not(#tao-nhan-vat), html.giam-hu #nv-bang, html.giam-hu .menu, html.giam-hu .pop, html.giam-hu #hoi-thoai, html.giam-hu #hoi-dap-npc { background: var(--nen-hop) border-box; }
 html.giam-hu dialog::backdrop, html.giam-hu .nut, html.giam-hu #dd-xem { backdrop-filter: none; -webkit-backdrop-filter: none; }
 @media (prefers-reduced-motion: reduce) { #npc-noi, #dia-danh h2 { animation: none; } }
 
@@ -815,15 +838,22 @@ html.giam-hu dialog::backdrop, html.giam-hu .nut, html.giam-hu #dd-xem { backdro
 #vung.cham #dong-ho-toc { bottom: calc(0.85rem + var(--at-duoi)); }
 
 /* ---- Z33: đang tham quan tự động - nút "Dừng tham quan" LUÔN hiện, kể cả khi dải nút trái đang gom vào ≡. */
-#vung.lam-gon.dang-tour:not(.mo-trai) #thanh-duoi > .o-tour:not(#gon-trai) { display: flex !important; }
-#vung.lam-gon.dang-tour:not(.mo-trai) #thanh-duoi > .o-tour #tour-tien-do { display: none; }
+/* U2 (d): nut "Tham quan tu dong / Dung" nam o GOC DUOI TRAI o moi bo cuc. May tinh: cuoi day nut trai (day da dat o goc duoi
+   trai). Dien thoai (`.gon` - day nut thanh hang o mep TREN): keo rieng o tour xuong goc duoi trai; co can dieu khien (`.cham`)
+   thi dat NGAY TREN can, ne vung an toan. */
+#vung.gon .o-tour { position: absolute; left: calc(var(--cach) + var(--at-trai)); bottom: calc(var(--cach) + var(--at-duoi)); z-index: 3; }
+#vung.gon.cham .o-tour { left: calc(1.1rem + var(--at-trai)); bottom: calc(9.6rem + var(--at-duoi)); }
+#vung.gon .o-tour #tour-tien-do { max-width: min(16rem, 60cqw); }
 
 /* ---- Z35: chế độ gom nút - bản đồ nhỏ lên SÁT GÓC TRÊN PHẢI, ≡ phải nằm BÊN TRÁI bản đồ (hàng nút chừa đúng bề rộng bản đồ). */
 #vung { --rong-bd: 236px; }
 #vung.gon { --rong-bd: 150px; }
 #vung.thap { --rong-bd: 124px; }
-#vung.lam-gon #hang-nut { padding-right: calc(var(--rong-bd) + 0.4rem); }
-#vung.lam-gon #cot-phai { position: absolute; z-index: 2; top: calc(var(--cach) + var(--at-tren)); right: calc(var(--cach) + var(--at-phai)); }
+/* U2 (d) MAY TINH RONG (`.may-tinh` = >= 900 px + con tro chuot, `loi/bo-cuc.ts`): ban do nho + toa do + gio len SAT GOC tren phai,
+   dai nut phai nam TRAI ban do (truoc day nut phai o hang tren, ban do o hang duoi - mat mot hang chieu cao va mat nhin xa nhau). */
+#vung.may-tinh { --rong-bd: 236px; }
+#vung.may-tinh #hang-nut { padding-right: calc(var(--rong-bd) + 0.45rem); }
+#vung.may-tinh #cot-phai { position: absolute; z-index: 2; top: calc(var(--cach) + var(--at-tren)); right: calc(var(--cach) + var(--at-phai)); }
 
 /* ---- Z32: màn tải - nền là ẢNH KẾT XUẤT TỪ CHÍNH TRÒ CHƠI (xoay vòng, mờ chồng, phóng chậm) + lớp tối để chữ đọc rõ; thanh tiến độ
    có ÁNH SÁNG QUÉT liên tục. */

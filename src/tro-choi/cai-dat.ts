@@ -1,5 +1,6 @@
 /** DỊCH CHUYỂN NHANH, hộp CÀI ĐẶT (mức đồ họa, âm thanh, ngôn ngữ), hướng dẫn, chia sẻ vị trí, GIỜ TRONG NGÀY. Tách từ closure `khoiDong` của main.ts (phase T2) - biến dùng chung qua `nc` (ngu-canh.ts). */
 import { NHAN_LOAI } from '../loi/poi';
+import { KC_CAM_MAC_DINH, KC_CAM_MAX, KC_CAM_MIN, kepKcCam } from '../loi/camera';
 import { KHOA_TEN_TREN_KHONG, NHAN_MUC, hopLe, tamNhanTrenKhong, type LuaChon } from '../loi/chat-luong';
 import { taoAmThanh2 } from '../am-thanh/mo-rong';
 import { luuCheDoGio, type CheDoGio } from '../loi/thoi-gian';
@@ -11,8 +12,11 @@ import { boThamSoNgonNgu, luuNgonNgu, t, type NgonNgu } from '../loi/ngon-ngu';
 import type { NguCanh } from './ngu-canh';
 declare const __PHIEN_BAN__: string;
 
+/** Khóa lưu khoảng cách camera trên thiết bị (U2). */
+const KHOA_KC_CAM = 'ban-do-3d.kc-camera';
+
 export const khoiCaiDat = (nc: NguCanh) => {
-  const { gioEp, kho, hoi, luuLuaChon, nhungChoi, mt, poi, boTuDong, apMuc, amThanh, kiosk, choDung, macDinh, vl, KHOA_TU_XOAY, doiCo, moHop, hud, hop, ds, oTim, dongDaGhe, bao, denNoi, ghiViTri } = nc;
+  const { gioEp, kho, hoi, dk, luuLuaChon, nhungChoi, mt, poi, boTuDong, apMuc, amThanh, kiosk, choDung, macDinh, vl, KHOA_TU_XOAY, doiCo, moHop, hud, hop, ds, oTim, dongDaGhe, bao, denNoi, ghiViTri } = nc;
   const veDs = () => {
     const daGhe = docTap(kho, KHOA_DA_GHE);
     const yeuThich = docTap(kho, KHOA_YEU_THICH);
@@ -71,7 +75,7 @@ export const khoiCaiDat = (nc: NguCanh) => {
   const oNhac = hoi<HTMLInputElement>('#nhac-nen');
   const datAmLuong = () => amThanh2.amLuong(Number(hoi<HTMLInputElement>('#am-hieu-ung').value), Number(hoi<HTMLInputElement>('#am-nhac').value));
   for (const id of ['#am-hieu-ung', '#am-nhac']) hoi(id).addEventListener('input', datAmLuong);
-  hoi('#mo-cai-dat').addEventListener('click', () => moHop(hopCaiDat));
+  hoi('#mo-cai-dat').addEventListener('click', () => { nc.dongBoKcCam(); moHop(hopCaiDat); });
   hoi('#dong-cai-dat').addEventListener('click', () => hopCaiDat.close());
   const oSoDo = hoi<HTMLInputElement>('#hien-so-do');
   oSoDo.addEventListener('change', () => { hud.hidden = !oSoDo.checked; });
@@ -82,6 +86,35 @@ export const khoiCaiDat = (nc: NguCanh) => {
     nc.tenTrenKhong = oTenTrenKhong.checked;
     try { kho?.setItem(KHOA_TEN_TREN_KHONG, nc.tenTrenKhong ? '1' : '0'); } catch { /* riêng tư */ }
   });
+  /*
+   * U2 (f) 11/11/2026 - CÀI ĐẶT > ĐIỀU KHIỂN:
+   *  - "Lái xe trên màn cảm ứng" chỉ có nghĩa khi có màn cảm ứng: máy chỉ có chuột (`pointer: fine` và `maxTouchPoints` = 0) thì ẨN
+   *    cả nhãn lẫn ô chọn (trước đây người dùng máy tính vẫn thấy và đổi, không hiểu để làm gì).
+   *  - Thanh "Khoảng cách camera" (mặc định 7 m, 3 - 20 m) đặt khoảng camera góc nhìn thứ ba; lăn chuột chỉ đi trong khoảng này
+   *    (`loi/camera.ts kepKcCam`). Lăn chuột xong thì thanh chạy theo (một nguồn giá trị).
+   */
+  {
+    const chiChuot = window.matchMedia('(pointer: fine)').matches && (navigator.maxTouchPoints ?? 0) === 0;
+    hoi('#o-kieu-lai').hidden = chiChuot;
+  }
+  {
+    const oKc = hoi<HTMLInputElement>('#kc-camera');
+    const nhanKc = hoi('#kc-camera-nhan');
+    const ve = () => { nhanKc.textContent = `${Number(oKc.value).toFixed(1).replace(/\.0$/, '')} m`; };
+    // CHƯA lưu gì thì về MẶC ĐỊNH 7 m - `Number(null)` là 0 nên `kepKcCam` sẽ kẹp xuống 3 m (đo 11/11: thanh mở ra ở 3 m).
+    const doc = () => { try { const v = kho?.getItem(KHOA_KC_CAM); return v ? kepKcCam(Number(v)) : KC_CAM_MAC_DINH; } catch { return KC_CAM_MAC_DINH; } };
+    oKc.min = String(KC_CAM_MIN); oKc.max = String(KC_CAM_MAX);
+    oKc.value = String(doc());
+    ve();
+    dk.khoangCach = Number(oKc.value);
+    oKc.addEventListener('input', () => {
+      ve();
+      dk.khoangCach = kepKcCam(Number(oKc.value));
+      try { kho?.setItem(KHOA_KC_CAM, oKc.value); } catch { /* riêng tư */ }
+    });
+    // Lăn chuột trên cảnh đổi `dk.khoangCach`: đưa thanh về đúng giá trị đó mỗi lần mở Cài đặt.
+    nc.dongBoKcCam = () => { oKc.value = String(kepKcCam(dk.khoangCach).toFixed(1)); ve(); };
+  }
   const oTuXoay = hoi<HTMLInputElement>('#tu-xoay');
   oTuXoay.checked = nc.tuXoay;
   oTuXoay.addEventListener('change', () => {

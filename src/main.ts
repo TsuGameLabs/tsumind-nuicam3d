@@ -86,7 +86,7 @@ import { GIAY_LUOI } from './loi/nhan-vat-that';
 import { ganBoTriNut } from './giao-dien/chinh-nut';
 import { lonNhat, nhoNhat, noiVao } from './loi/mang';
 import { CAC_NUT, NHAN_VIEC, huongMan, nutNguCanh, type MaNut, type ViecNut } from './loi/bo-tri-nut';
-import { benConMo, boCuc, doiTruc, mucFps } from './loi/bo-cuc';
+import { boCuc, doiTruc, mucFps } from './loi/bo-cuc';
 import { chuanBiDuong, taoChiMucDuong, taoMatDi } from './loi/mat-duong';
 import { tuyenNganNhat } from './loi/hinh-duong';
 import { buocXe, nghiengXe, thamSoXe, tronGoc, type TrangThaiXe } from './loi/lai-xe';
@@ -498,6 +498,7 @@ const khoiDong = async (): Promise<void> => {
     get nhanGio() { return nhanGio; },
     get heSoKcNv() { return heSoKcNv; }, set heSoKcNv(v) { heSoKcNv = v; },
     get khungXem() { return khungXem; },
+    get denMatNv() { return denMatNv; },
     get huongLucMo() { return huongLucMo; }, set huongLucMo(v) { huongLucMo = v; },
     get vChuyenDich() { return vChuyenDich; },
     get qChuyenDich() { return qChuyenDich; },
@@ -573,6 +574,8 @@ const khoiDong = async (): Promise<void> => {
     get bienDoBuoc() { return bienDoBuoc; }, set bienDoBuoc(v) { bienDoBuoc = v; },
     get khiBamPhimTat() { return khiBamPhimTat; }, set khiBamPhimTat(v) { khiBamPhimTat = v; },
     get moHop() { return moHop; },
+    get quanLop() { return quanLop; },
+    get dongBoKcCam() { return dongBoKcCam; }, set dongBoKcCam(v) { dongBoKcCam = v; },
     get moDs() { return moDs; },
     get doiXe() { return doiXe; },
     get xuongXe() { return xuongXe; },
@@ -1104,11 +1107,13 @@ const khoiDong = async (): Promise<void> => {
   let truocTrenKhong = false;
   let khiBamPhimTat: (ma: string, e: KeyboardEvent) => void = () => {};
   let khiNhaL = () => {};
+  // U2 (f): do `khoiCaiDat` gán (thanh "Khoảng cách camera").
+  let dongBoKcCam = () => {};
   let khiBamL = () => {};
   const KHOA_TU_XOAY = 'ban-do-3d.tu-xoay';
   let tuXoay = thamSo.get('xoay') !== '0' && (() => { try { return kho?.getItem(KHOA_TU_XOAY) !== '0'; } catch { return true; } })();
   let daVeKhungDau = false;
-  const { nutXinDi, timChuXe, tenKhac, traLoiXin, xuongDiCung, nguoiKhac, muiTen, raDa, vMuiTen, muiTenDap, vDap, may, vung, dk, kichVung, doiCo, moHop } = khoiNhieuNguoi(nc);
+  const { nutXinDi, timChuXe, tenKhac, traLoiXin, xuongDiCung, nguoiKhac, muiTen, raDa, vMuiTen, muiTenDap, vDap, may, vung, dk, kichVung, doiCo, moHop, quanLop } = khoiNhieuNguoi(nc);
 
   let dungTayCam = false;
   let bamDi: { x: number; y: number; z: number; pha: 'tim' | 'di' | 'bay'; bay: boolean; xa: boolean; lap: number } | null = null;
@@ -1188,7 +1193,7 @@ const khoiDong = async (): Promise<void> => {
   let lechXemDich: [number, number] = [0, 0];
   let nvSapMo = false;
   let xoayMo: { tu: number; den: number; ngTu: number; t: number; dai: number } | null = null;
-  const { hopNv, khungXem, vChuyenDich, qChuyenDich, vChoNgoi, lechXem, lechXemTu, giamCdCam, batChuyenCanh, moHopNvNgay, moTaoNv } = khoiNhanVatModal(nc);
+  const { hopNv, khungXem, denMatNv, vChuyenDich, qChuyenDich, vChoNgoi, lechXem, lechXemTu, giamCdCam, batChuyenCanh, moHopNvNgay, moTaoNv } = khoiNhanVatModal(nc);
 
   // ---- Phương tiện: nút mở MENU tám lựa chọn (Phase 7); phím X vẫn đổi vòng (`THU_TU_PT`).
   const nutXe = hoi('#doi-xe');

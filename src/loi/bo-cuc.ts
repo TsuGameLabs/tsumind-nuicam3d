@@ -14,7 +14,11 @@ export interface BoCuc {
   cham: boolean;
   gon: boolean;
   thap: boolean;
+  /** U2 (11/11/2026): MÀN RỘNG có con trỏ chuột - dải nút phải nằm TRÁI bản đồ nhỏ, bản đồ + tọa độ + giờ lên sát góc trên phải. */
+  mayTinh: boolean;
 }
+/** Bề rộng tối thiểu (px CSS) để xếp dải nút phải cạnh bản đồ nhỏ. */
+export const RONG_MAY_TINH = 900;
 /** Cạnh ngắn tối đa của một ĐIỆN THOẠI (px CSS) - máy tính bảng cầm dọc vẫn chơi dọc được nên không quay. */
 export const CANH_NGAN_DIEN_THOAI = 600;
 
@@ -22,7 +26,7 @@ export const boCuc = (v: { rong: number; cao: number; camUng: boolean; tuXoay: b
   const xoay = v.tuXoay && v.camUng && v.cao > v.rong && Math.min(v.rong, v.cao) <= CANH_NGAN_DIEN_THOAI;
   const rong = xoay ? v.cao : v.rong;
   const cao = xoay ? v.rong : v.cao;
-  return { rong, cao, xoay, cham: v.camUng, gon: v.camUng || rong < 768, thap: cao < 480 };
+  return { rong, cao, xoay, cham: v.camUng, gon: v.camUng || rong < 768, thap: cao < 480, mayTinh: rong >= RONG_MAY_TINH && !v.camUng };
 };
 
 /**
@@ -45,10 +49,6 @@ export const docCan = (dx: number, dy: number, nguong = NGUONG_KHOA, coKhoa = 1)
   const k = dai > 1 ? 1 / dai : 1;
   return { ngang: dx * k, doc: -dy * k, khoa: dy < -(nguong - 0.28 * (coKhoa - 1)) && Math.abs(dx) < 0.9 * coKhoa };
 };
-
-/** Đợt 9 Q1 (Z35): bấm ≡ một bên ở chế độ làm gọn - bên đó đảo trạng thái, bên kia luôn thu lại. THUẦN. */
-export const benConMo = (ben: 'trai' | 'phai', dang: { trai: boolean; phai: boolean }): { trai: boolean; phai: boolean } =>
-  ben === 'trai' ? { trai: !dang.trai, phai: false } : { trai: false, phai: !dang.phai };
 
 /**
  * Đợt 9 Q1 (Z16): đèn màu ô FPS trên HUD. U1 (11/11/2026) đặt lại ngưỡng theo kế hoạch mục 2.1: mượt (>= 50), tạm (30-49), giật

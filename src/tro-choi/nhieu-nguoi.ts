@@ -11,6 +11,7 @@ import { type MucDoHoa } from '../loi/chat-luong';
 import { luoiTuMoHinh } from '../the-gioi/va-cham';
 import { taoMenu } from '../giao-dien/menu';
 import { ganCuonKhiXoay } from '../giao-dien/cuon-xoay';
+import { taoQuanLop } from '../giao-dien/quan-lop';
 import { gocNha } from '../loi/khu-dan-cu';
 import { ganDieuKhien } from '../dieu-khien/dieu-khien';
 import { maBong, thoiGianBong } from '../loi/bong-bong';
@@ -21,6 +22,9 @@ import { cauBiDa } from '../giao-dien/nhieu-nguoi';
 import { dungNguoiChoiKhac } from '../the-gioi/nguoi-choi-khac';
 import { t } from '../loi/ngon-ngu';
 import type { NguCanh } from './ngu-canh';
+
+/** Hộp CON: mở từ trong một hộp khác nên ĐẨY lên trên, không đóng hộp dưới (đóng hộp dưới thì chúng đóng theo). */
+const LUAT_XEP = ['hop-bao-sai', 'xem-anh'];
 
 export const khoiNhieuNguoi = (nc: NguCanh) => {
   const { KHOA_TU_XOAY, hoi, kho, ranh, tg, d, ctLop, ve, canh, choVaCham, nhaMau, kichNha, congTrinh, luoiNhaOsm, hinhDuongVl, hinhBacVl, hinhPcVl, hinhHtVl, caoMat, boNv, boXe, themVatDo, thamSo, bx, bz, tuDaLuu, vl, coVaCham, cauMau, nhieuNguoi } = nc;
@@ -155,6 +159,7 @@ export const khoiNhieuNguoi = (nc: NguCanh) => {
   const doiCo = () => {
     const bc = boCuc({ rong: window.innerWidth, cao: window.innerHeight, camUng: window.matchMedia('(pointer: coarse)').matches, tuXoay: nc.tuXoay });
     for (const lop of ['xoay', 'cham', 'gon', 'thap'] as const) vung.classList.toggle(lop, bc[lop]);
+    vung.classList.toggle('may-tinh', bc.mayTinh);
     vung.style.width = bc.xoay ? `${bc.rong}px` : '';
     vung.style.height = bc.xoay ? `${bc.cao}px` : '';
     const w = bc.rong;
@@ -181,14 +186,12 @@ export const khoiNhieuNguoi = (nc: NguCanh) => {
       .then(() => huong?.lock?.('landscape')).catch(() => { /* không khóa được: vẫn quay bằng CSS */ });
   };
   window.addEventListener('pointerup', khoaNgang, { once: true });
-  /** Mở hộp thoại. Vùng chơi đang bị quay thì mở KHÔNG modal: hộp modal thuộc lớp trên cùng của trình duyệt, không quay theo. */
-  const moHop = (h: HTMLDialogElement) => {
-    if (h.open) return;
-    if (vung.classList.contains('xoay')) h.show(); else h.showModal();
-    // Luôn mở từ ĐẦU hộp: trình duyệt dời tiêu điểm tới nút cuối (vd "Đóng") rồi cuộn theo - bản đồ lớn trên điện thoại từng mở ra
-    // đã cuộn xuống đáy, nửa trên bản đồ khuất (lỗi 14/10/2026).
-    h.scrollTop = 0;
-    for (const c of h.querySelectorAll<HTMLElement>('#nv-bang')) c.scrollTop = 0;
-  };
-  return { nutXinDi, timChuXe, tenKhac, traLoiXin, xuongDiCung, nguoiKhac, muiTen, raDa, vMuiTen, muiTenDap, vDap, may, vung, dk, kichVung, doiCo, moHop };
+  /**
+   * U2 (11/11/2026): MỌI hộp thoại đi qua ngăn xếp lớp nổi (`loi/lop-noi.ts` + `giao-dien/quan-lop.ts`) - mở hộp mới thì hộp cũ tự
+   * đóng, bấm nhanh hai nút không ra hai hộp chồng nhau. Hộp con ("Góp ý cảnh báo sai", "Xem ảnh") đăng ký luật `xep`.
+   */
+  const quanLop = taoQuanLop(vung);
+  for (const h of document.querySelectorAll<HTMLDialogElement>('dialog')) quanLop.dangKyHop(h, LUAT_XEP.includes(h.id) ? 'xep' : 'doc-quyen');
+  const moHop = (h: HTMLDialogElement) => quanLop.mo(h);
+  return { nutXinDi, timChuXe, tenKhac, traLoiXin, xuongDiCung, nguoiKhac, muiTen, raDa, vMuiTen, muiTenDap, vDap, may, vung, dk, kichVung, doiCo, moHop, quanLop };
 };

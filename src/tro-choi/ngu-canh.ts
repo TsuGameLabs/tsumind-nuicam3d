@@ -298,6 +298,7 @@ export interface NguCanh {
   readonly nhanGio: HTMLElement;
   heSoKcNv: number;
   readonly khungXem: HTMLElement;
+  readonly denMatNv: import('three').DirectionalLight;
   huongLucMo: number;
   readonly vChuyenDich: import('three').Vector3;
   readonly qChuyenDich: import('three').Quaternion;
@@ -373,6 +374,9 @@ export interface NguCanh {
   bienDoBuoc: number;
   khiBamPhimTat: (ma: string, e: KeyboardEvent) => void;
   readonly moHop: (h: HTMLDialogElement) => void;
+  readonly quanLop: import('../giao-dien/quan-lop').QuanLop;
+  /** U2 (f): đưa thanh "Khoảng cách camera" về đúng `dk.khoangCach` hiện tại (lăn chuột đã đổi nó). */
+  dongBoKcCam: () => void;
   readonly moDs: () => void;
   readonly doiXe: () => void;
   readonly xuongXe: () => void;
