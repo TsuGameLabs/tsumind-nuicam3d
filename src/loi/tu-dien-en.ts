@@ -111,6 +111,12 @@ export const TU_DIEN_EN: Record<string, string> = {
   'km/h': 'km/h', 'L': 'L', 'Đèn cos / pha (giữ: nháy pha)': 'Low / high beam (hold: flash)', 'Đồng hồ tốc độ': 'Speedometer',
   // --- Ranh giới (đợt 4, Phase A6)
   'Góp ý': 'Feedback',
+  // U1 (11/11/2026): HUD - chấm MẠNG + ô GIÓ.
+  'Khung hình mỗi giây - độ mượt của máy này': 'Frames per second - how smoothly this device runs',
+  'Độ trễ tới phòng nhiều người': 'Latency to the multiplayer room', 'Chưa nối phòng nhiều người': 'Not connected to a multiplayer room',
+  'Gió': 'Wind', 'cấp gió': 'force', 'ms': 'ms',
+  'hướng Bắc': 'from the north', 'hướng Đông Bắc': 'from the northeast', 'hướng Đông': 'from the east', 'hướng Đông Nam': 'from the southeast',
+  'hướng Nam': 'from the south', 'hướng Tây Nam': 'from the southwest', 'hướng Tây': 'from the west', 'hướng Tây Bắc': 'from the northwest',
   'Bạn đang đi xe. Chuyển sang Đi bộ rồi mới Bay tự do.': 'You are on a vehicle. Switch to Walking before Free flight.',
   'Để sau': 'Later',
   'Chuyển sang Đi bộ': 'Switch to Walking',

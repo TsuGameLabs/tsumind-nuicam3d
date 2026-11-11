@@ -8,12 +8,29 @@
  *  - TĂNG TỐC (phím Shift / nút "Tăng tốc"): hệ số riêng theo loại xe - xe đạp chỉ nhanh hơn chút (sức người), ô tô nhiều nhất.
  *    Giới hạn theo biển vẫn áp dụng khi tăng tốc (tắt giới hạn thì mới vượt được - và bị nhắc vi phạm như cũ).
  */
-import type { LoaiXe } from './phuong-tien';
+import { CAC_LOAI_XE, type LoaiXe } from './phuong-tien';
+import { thamSoXe } from './lai-xe';
 
-/** Hệ số tăng tốc (nhân tốc độ tối đa thường) theo loại xe. */
-export const HE_SO_TANG_TOC: Record<LoaiXe, number> = {
-  'xe-dap': 1.25, 'xe-dap-dien': 1.2, 'xe-may': 1.6, 'xe-may-dien': 1.4, 'o-to': 1.7, 'xe-dien': 1.15, 'xe-khach': 1.5,
+/**
+ * U1 (11/11/2026, yêu cầu nhóm U): TRẦN TỐC ĐỘ tuyệt đối từng loại xe (km/h) - tốc độ cao nhất đạt được khi GIỮ TĂNG TỐC trên đoạn
+ * đường không bị biển hạn chế (tắt "Giới hạn theo biển"). Đây là MỘT NGUỒN duy nhất: hệ số tăng tốc bên dưới suy ra từ bảng này,
+ * nên đổi trần ở đây là đổi cả hệ số, đồng hồ tốc độ và trần của bộ giữ tốc độ.
+ *   Ô tô 148 km/h (yêu cầu người dùng 11/11). Xe máy / xe khách giữ THẤP HƠN ô tô; xe đạp, xe điện du lịch giữ như cũ.
+ */
+export const TRAN_KMH: Record<LoaiXe, number> = {
+  'xe-dap': 32, 'xe-dap-dien': 42, 'xe-may': 78, 'xe-may-dien': 59, 'o-to': 148, 'xe-dien': 52, 'xe-khach': 82,
 };
+
+/** Trần tốc độ của loại xe (m/giây) - bằng `thamSoXe(loai).tocToiDa * HE_SO_TANG_TOC[loai]`. */
+export const tocDinh = (loai: LoaiXe): number => TRAN_KMH[loai] / 3.6;
+
+/**
+ * Hệ số tăng tốc (nhân tốc độ tối đa thường) theo loại xe - SUY RA từ `TRAN_KMH`: xe đạp chỉ nhanh hơn chút (sức người), ô tô nhiều
+ * nhất. Tính một lần lúc nạp module, không cấp phát trong vòng lặp khung.
+ */
+export const HE_SO_TANG_TOC: Record<LoaiXe, number> = Object.fromEntries(
+  CAC_LOAI_XE.map((l) => [l, Math.round((tocDinh(l) / thamSoXe(l).tocToiDa) * 1000) / 1000]),
+) as Record<LoaiXe, number>;
 
 /** Bước đổi tốc độ giữ (km/h) mỗi lần bấm + / -. */
 export const BUOC_GIU_KMH = 5;

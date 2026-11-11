@@ -50,5 +50,15 @@ export const docCan = (dx: number, dy: number, nguong = NGUONG_KHOA, coKhoa = 1)
 export const benConMo = (ben: 'trai' | 'phai', dang: { trai: boolean; phai: boolean }): { trai: boolean; phai: boolean } =>
   ben === 'trai' ? { trai: !dang.trai, phai: false } : { trai: false, phai: !dang.phai };
 
-/** Đợt 9 Q1 (Z16): đèn màu ô FPS trên HUD - mượt (>= 45), tạm (>= 25), giật. THUẦN. */
-export const mucFps = (fps: number): 'tot' | 'vua' | 'kem' => (fps >= 45 ? 'tot' : fps >= 25 ? 'vua' : 'kem');
+/**
+ * Đợt 9 Q1 (Z16): đèn màu ô FPS trên HUD. U1 (11/11/2026) đặt lại ngưỡng theo kế hoạch mục 2.1: mượt (>= 50), tạm (30-49), giật
+ * (< 30). FPS đo độ mượt của MÁY, không đo mạng - độ trễ mạng có chấm riêng (`mucMang`). THUẦN.
+ */
+export const mucFps = (fps: number): 'tot' | 'vua' | 'kem' => (fps >= 50 ? 'tot' : fps >= 30 ? 'vua' : 'kem');
+
+/**
+ * U1 (11/11/2026, kế hoạch mục 2.1): đèn màu chấm MẠNG trên HUD theo độ trễ tới phòng nhiều người (ms) - tốt (< 80), tạm
+ * (80-200), kém (> 200). `null` = chưa nối phòng / mất kết nối -> 'mat' (chấm xám, không phải lỗi của người chơi). THUẦN.
+ */
+export const mucMang = (treMs: number | null): 'tot' | 'vua' | 'kem' | 'mat' =>
+  (treMs === null || !Number.isFinite(treMs) || treMs < 0 ? 'mat' : treMs < 80 ? 'tot' : treMs <= 200 ? 'vua' : 'kem');

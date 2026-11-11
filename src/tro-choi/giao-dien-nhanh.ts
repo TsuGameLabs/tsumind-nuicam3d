@@ -3,12 +3,11 @@ import { datNutBieuTuong } from '../giao-dien/bieu-tuong';
 import { taoTour, xepTuyen } from '../loi/tour';
 import { NHAN_THOI_TIET, type ThoiTiet } from '../the-gioi/thoi-tiet';
 import { taoMenu } from '../giao-dien/menu';
-import { HE_SO_TANG_TOC, batGiuToc, doiGiuToc, kmh as sangKmh, tranTheoBien } from '../loi/toc-do';
+import { batGiuToc, doiGiuToc, kmh as sangKmh, tocDinh, tranTheoBien } from '../loi/toc-do';
 import { NHAN_DEN, denKeTiep, type CheDoDen } from '../loi/goi-xe';
 import { ganBoTriNut } from '../giao-dien/chinh-nut';
 import { CAC_NUT, NHAN_VIEC, huongMan, nutNguCanh, type MaNut, type ViecNut } from '../loi/bo-tri-nut';
 import { benConMo } from '../loi/bo-cuc';
-import { thamSoXe } from '../loi/lai-xe';
 import { t } from '../loi/ngon-ngu';
 import type { NguCanh } from './ngu-canh';
 
@@ -173,14 +172,14 @@ export const khoiGiaoDienNhanh = (nc: NguCanh) => {
   const datGiuToc = (bat: boolean) => {
     if (!bat) { if (nc.giuToc !== null) { nc.giuToc = null; bao(t('Thôi giữ tốc độ')); } return; }
     if (nc.phuongTien === 'di-bo') return;
-    const tran = Math.min(thamSoXe(nc.phuongTien).tocToiDa * HE_SO_TANG_TOC[nc.phuongTien], tranTheoBien(nc.batGioiHan, nc.gioiHanDang) ?? Infinity);
+    const tran = Math.min(tocDinh(nc.phuongTien), tranTheoBien(nc.batGioiHan, nc.gioiHanDang) ?? Infinity);
     const g = batGiuToc(nc.trangThaiXe.toc, tran);
     if (g === null) { bao(t('Chạy tới rồi mới giữ tốc độ được')); return; }
     nc.giuToc = g; bao(`${t('Giữ tốc độ')} ${Math.round(sangKmh(g))} km/h`);
   };
   const doiNacGiu = (buoc: number) => {
     if (nc.giuToc === null || nc.phuongTien === 'di-bo') return;
-    const tran = Math.min(thamSoXe(nc.phuongTien).tocToiDa * HE_SO_TANG_TOC[nc.phuongTien], tranTheoBien(nc.batGioiHan, nc.gioiHanDang) ?? Infinity);
+    const tran = Math.min(tocDinh(nc.phuongTien), tranTheoBien(nc.batGioiHan, nc.gioiHanDang) ?? Infinity);
     nc.giuToc = doiGiuToc(nc.giuToc, buoc, tran); bao(`${t('Giữ tốc độ')} ${Math.round(sangKmh(nc.giuToc))} km/h`);
   };
   hoi('#dong-ho-toc').addEventListener('click', () => datGiuToc(nc.giuToc === null));

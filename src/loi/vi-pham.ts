@@ -86,13 +86,22 @@ export const taoBoPhatHien = (chiMuc: Pick<ChiMucDuong, 'gan' | 'trongLong'>) =>
   };
 };
 
+/**
+ * U1 (11/11/2026): MỨC của lời nhắc - thẻ nhắc không còn nền / viền, chỉ còn CHỮ MÀU nên mức phải rõ ràng:
+ *   `tin`  xanh dương - mách nước, chưa phải lỗi (chạy chậm hơn tốc độ tối thiểu).
+ *   `nhac` vàng       - sai nhưng chưa nguy hiểm ngay (lấn làn, leo vỉa hè).
+ *   `loi`  đỏ         - nguy hiểm trực tiếp cho người khác (ngược chiều, sai làn, vượt ẩu, quá tốc độ).
+ * THUẦN - lớp giao diện chỉ đọc bảng này để đặt `data-muc`.
+ */
+export type MucNhac = 'tin' | 'nhac' | 'loi';
+
 /** Lời nhắc "làm thế nào cho đúng" - KHÔNG kèm trích dẫn luật (chỉ hiện trích luật khi gói nội dung có văn bản đã thẩm định - Q6). */
-export const LOI_NHAC: Record<LoaiViPham, { tieuDe: string; dung: string }> = {
-  'leo-via-he': { tieuDe: 'Xe đang chạy trên vỉa hè', dung: 'Vỉa hè dành cho người đi bộ. Hãy đưa xe xuống lòng đường, đi sát lề phải.' },
-  'qua-toc-do': { tieuDe: 'Vượt tốc độ cho phép', dung: 'Giảm ga, giữ tốc độ dưới mức tối đa của đoạn đường và quan sát người đi bộ.' },
-  'nguoc-chieu': { tieuDe: 'Đi ngược chiều', dung: 'Đây là đường một chiều. Hãy quay lại đi đúng chiều hoặc chọn đường khác.' },
-  'sai-lan': { tieuDe: 'Đi sai làn đường', dung: 'Xe đang chạy ở làn bên trái (làn của xe ngược chiều). Hãy về làn bên phải tim đường.' },
-  'lan-lan': { tieuDe: 'Lấn làn - đè lên tim đường', dung: 'Thân xe đang đè vạch giữa đường. Hãy đi hẳn trong làn bên phải của mình.' },
-  'vuot-au': { tieuDe: 'Vượt ẩu', dung: 'Chỉ vượt khi phía trước không có xe ngược chiều, đường thẳng, đủ tầm nhìn và không quá tốc độ; vượt xong về làn phải ngay.' },
-  'cham-toi-thieu': { tieuDe: 'Chạy chậm hơn tốc độ tối thiểu', dung: 'Tuyến này có tốc độ tối thiểu. Hãy tăng tốc tới mức cho phép hoặc rời tuyến nếu xe không chạy nhanh được.' },
+export const LOI_NHAC: Record<LoaiViPham, { tieuDe: string; dung: string; muc: MucNhac }> = {
+  'leo-via-he': { tieuDe: 'Xe đang chạy trên vỉa hè', dung: 'Vỉa hè dành cho người đi bộ. Hãy đưa xe xuống lòng đường, đi sát lề phải.', muc: 'nhac' },
+  'qua-toc-do': { tieuDe: 'Vượt tốc độ cho phép', dung: 'Giảm ga, giữ tốc độ dưới mức tối đa của đoạn đường và quan sát người đi bộ.', muc: 'loi' },
+  'nguoc-chieu': { tieuDe: 'Đi ngược chiều', dung: 'Đây là đường một chiều. Hãy quay lại đi đúng chiều hoặc chọn đường khác.', muc: 'loi' },
+  'sai-lan': { tieuDe: 'Đi sai làn đường', dung: 'Xe đang chạy ở làn bên trái (làn của xe ngược chiều). Hãy về làn bên phải tim đường.', muc: 'loi' },
+  'lan-lan': { tieuDe: 'Lấn làn - đè lên tim đường', dung: 'Thân xe đang đè vạch giữa đường. Hãy đi hẳn trong làn bên phải của mình.', muc: 'nhac' },
+  'vuot-au': { tieuDe: 'Vượt ẩu', dung: 'Chỉ vượt khi phía trước không có xe ngược chiều, đường thẳng, đủ tầm nhìn và không quá tốc độ; vượt xong về làn phải ngay.', muc: 'loi' },
+  'cham-toi-thieu': { tieuDe: 'Chạy chậm hơn tốc độ tối thiểu', dung: 'Tuyến này có tốc độ tối thiểu. Hãy tăng tốc tới mức cho phép hoặc rời tuyến nếu xe không chạy nhanh được.', muc: 'tin' },
 };

@@ -13,7 +13,7 @@ export const khoiViPhamNpc = (nc: NguCanh) => {
   const oNhacVp = hoi<HTMLInputElement>('#nhac-vi-pham');
   try { oNhacVp.checked = kho?.getItem('ban-do-3d.nhac-vi-pham') !== '0'; } catch { /* riêng tư */ }
   oNhacVp.addEventListener('change', () => { try { kho?.setItem('ban-do-3d.nhac-vi-pham', oNhacVp.checked ? '1' : '0'); } catch { /* riêng tư */ } });
-  let loiNhacVp: Record<string, { tieuDe: string; dung: string }> = {};
+  let loiNhacVp: Record<string, { tieuDe: string; dung: string; muc: string }> = {};
   void import('../loi/vi-pham').then((m) => { nc.boViPham = m.taoBoPhatHien(matDuong); loiNhacVp = m.LOI_NHAC; });
   const theVp = hoi('#nhac-vp');
   let vpDang: { loai: string; t: number; ten: string | null } | null = null;
@@ -25,6 +25,8 @@ export const khoiViPhamNpc = (nc: NguCanh) => {
     const l = loiNhacVp[v.loai];
     if (!l) return;
     vpDang = v;
+    // U1 (d): thẻ nhắc không còn nền / viền - MÀU CHỮ nói mức (tin xanh dương / nhắc vàng / lỗi đỏ, bảng `LOI_NHAC`).
+    theVp.dataset.muc = l.muc;
     hoi('#nhac-vp-td').textContent = t(l.tieuDe);
     hoi('#nhac-vp-chu').textContent = `${v.tocDoKmh !== undefined ? `${v.tocDoKmh} / ${v.gioiHan} km/h. ` : ''}${t(l.dung)}`;
     theVp.hidden = false;

@@ -15,7 +15,7 @@ import { HE_SO_TOC_MAT } from '../loi/loai-mat';
 import { boKhung, mucSauDoDau } from '../loi/thiet-bi';
 import { heSoTocSauVa, kieuDo, loaiCuaMa } from '../loi/pha-huy';
 import { CHO_TRA_LOI, aiChoXin, laXe, ptDiCung, viTriGhe } from '../loi/di-cung';
-import { THAM_SO, tamNhanTrenKhong } from '../loi/chat-luong';
+import { THAM_SO, heSoMay, tamNhanTrenKhong } from '../loi/chat-luong';
 import { buocMet } from '../am-thanh/mo-rong';
 import { dungNhanVat } from '../the-gioi/nhan-vat';
 import { CAC_LOAI_XE, coBanDap, hieuLuc, laHaiBanh, type LoaiXe, KICH_XE } from '../loi/phuong-tien';
@@ -25,7 +25,7 @@ import { DAI_MOT_LUOT, canMuBaoHiem, trangThaiNv, type TrangThaiNv } from '../lo
 import { NGAN_SACH_NGUOI } from '../loi/dam-dong';
 import { banKinh, trongKhuonVien } from '../loi/cong-trinh';
 import { vatChan, type VatCan } from '../loi/giao-thong';
-import { HE_SO_TANG_TOC, kmh as sangKmh, thoiGiuToc, tranTheoBien } from '../loi/toc-do';
+import { HE_SO_TANG_TOC, kmh as sangKmh, thoiGiuToc, tocDinh, tranTheoBien } from '../loi/toc-do';
 import { TOC_DO_MAC_DINH } from '../loi/vi-pham';
 import { THONG_SO_DEN, dangPhanh, giayLen, huongToiCua, phaLen, trangThaiDen, tuTheChan, viTriGoi, type GoiXe } from '../loi/goi-xe';
 import { anhSangLuc, buocGio, chuGio, laGioBatDenXe } from '../loi/thoi-gian';
@@ -33,7 +33,8 @@ import { gioBuoi, chuToaDo, sangLonLat } from '../loi/toa-do';
 import { datDaiChuAnh } from '../loi/anh-chup';
 import { hinhBong } from '../loi/bong-bong';
 import { boBongBong, datHinhBong } from '../the-gioi/bong-bong';
-import { boCuc, mucFps } from '../loi/bo-cuc';
+import { boCuc, mucFps, mucMang } from '../loi/bo-cuc';
+import { capGio, kmhGio, tenHuongGio, tinhGio, type Gio } from '../loi/gio';
 import { buocXe, nghiengXe, thamSoXe, tronGoc } from '../loi/lai-xe';
 import { TI_LE_NGHIENG_CAMERA, buocLoXo, buocLoXoGoc, deMem, matNguoiLai, matTheoDau, nangCung, nenAnDau, quyGoc } from '../loi/chuyen-canh';
 import { THAN_CAY } from '../loi/cay';
@@ -54,7 +55,7 @@ import { chonThietBi } from '../loi/goi-y-thao-tac';
 import type { NguCanh } from './ngu-canh';
 
 export const khoiVongLap = (nc: NguCanh) => {
-  const { hoi, nhungChoi, kho, manTai, ranh, dlNuoc, mt, anh, dlNha, d, poi, matDuong, nuoc, nguonPoi, dlDuong, boTuDong, khung, ve, canh, bauTroi, bong, troiSao, sTroi, thamVom, vHuongTroi, vMatTroiThat, doDau, apThayDoi, mauMoi, caoMat, heSoHH, luoiVatCan, capTreo, lomHH, vlNuoc, ruong, capNhatChay, rac, camRac, venDuong, lanCan, bangTenDd, poiBang, huongBangTen, diaDanh, cay, khuDanCu, congTrinh, vatLieuUot, ganNha, trongCongTrinh, thamCo, viTriCongTrinh, nhaMauTho, boNv, boXe, amThanh, thoiTiet, xeCo, BAN_KINH_LUA, BAN_KINH_RAC, nutLenCap, mauDuoiNuoc, SO_CO, CAY_GAN, BAN_KINH_VEN_DUONG, xe, denNguoiChoi, denChieu, vaoDang, kqDang, mocTheGioi, tatDong, themVatDo, phatManhVo, lxDau, vDauXe, vDauCam, qXeCam, eXeCam, vMatXe, viTriTruoc, tuTheNgoi, kiosk, diemVao, vl, coVaCham, matDuoiNpc, tatDinhNpc, nhieuNguoi, nutXinDi, timChuXe, tenKhac, traLoiXin, xuongDiCung, nguoiKhac, muiTen, raDa, vMuiTen, muiTenDap, vDap, may, vung, dk, kichVung, doiCo, hudFps, hudFpsO, hudCao, datCanhBaoRanh, bang, bangTen, bangLoai, bangMoTa, bangLienKet, bangAnh, bangNhan, veDonVi, moTenDiaDanh, trangThai, banDo, tdLl, tdXz, dhGio, dhBuoi, hudToaDo, dongHoTocEl, dhTocSo, dhTocKim, dhTocDen, dongHoToc, dhTocMin, dhTocBien, dhTocGiu, capNhatGoiY, hop, bao, sanTai, dichDen, timDuong, theoDuong, camBamDi, hetGioTim, vDichCuoi, bayToiRa, huyBamDi, khoiTim, tuTheLen, viTriBay, nghiengBay, denNoi, ghiViTri, hopCaiDat, capNhatGhiChu, amThanh2, oNhac, datAmLuong, hopHd, oGio, nhanGio, hopNv, khungXem, vChuyenDich, qChuyenDich, vChoNgoi, lechXem, lechXemTu, giamCdCam, batChuyenCanh, moHopNvNgay, oNhacVp, hienViPham, buocNpc, menuXe, xongLap, menuCheDo, thoiDongTacNay, menuDongTac, hinhDay, day, datNutNguCanh, tienDoTour, dungTour, giamChuyenDong, batTour, datGiuToc, datNutTourDu, choKiosk, album, denFlash, vFlash, mayAnh, loeManHinh, bayVaoAlbum, dsCskv, hoiThoai, dlMayChuCskv, hopBanDo, banDoLon, nutYeuThich, nutNghe, coGiong, dungDoc, coHopMo } = nc;
+  const { hoi, nhungChoi, kho, manTai, ranh, dlNuoc, mt, anh, dlNha, d, poi, matDuong, nuoc, nguonPoi, dlDuong, boTuDong, khung, ve, canh, bauTroi, bong, troiSao, sTroi, thamVom, vHuongTroi, vMatTroiThat, doDau, apThayDoi, mauMoi, caoMat, heSoHH, luoiVatCan, capTreo, lomHH, vlNuoc, ruong, capNhatChay, rac, camRac, venDuong, lanCan, bangTenDd, poiBang, huongBangTen, diaDanh, cay, khuDanCu, congTrinh, vatLieuUot, ganNha, trongCongTrinh, thamCo, viTriCongTrinh, nhaMauTho, boNv, boXe, amThanh, thoiTiet, xeCo, BAN_KINH_LUA, BAN_KINH_RAC, nutLenCap, mauDuoiNuoc, SO_CO, CAY_GAN, BAN_KINH_VEN_DUONG, xe, denNguoiChoi, denChieu, vaoDang, kqDang, mocTheGioi, tatDong, themVatDo, phatManhVo, lxDau, vDauXe, vDauCam, qXeCam, eXeCam, vMatXe, viTriTruoc, tuTheNgoi, kiosk, diemVao, vl, coVaCham, matDuoiNpc, tatDinhNpc, nhieuNguoi, nutXinDi, timChuXe, tenKhac, traLoiXin, xuongDiCung, nguoiKhac, muiTen, raDa, vMuiTen, muiTenDap, vDap, may, vung, dk, kichVung, doiCo, hudFps, hudFpsO, hudCao, hudMangO, hudMang, hudGioO, hudGioSo, hudGhi, datCanhBaoRanh, bang, bangTen, bangLoai, bangMoTa, bangLienKet, bangAnh, bangNhan, veDonVi, moTenDiaDanh, trangThai, banDo, tdLl, tdXz, dhGio, dhBuoi, hudToaDo, dongHoTocEl, dhTocSo, dhTocKim, dhTocDen, dongHoToc, dhTocMin, dhTocBien, dhTocGiu, capNhatGoiY, hop, bao, sanTai, dichDen, timDuong, theoDuong, camBamDi, hetGioTim, vDichCuoi, bayToiRa, huyBamDi, khoiTim, tuTheLen, viTriBay, nghiengBay, denNoi, ghiViTri, hopCaiDat, capNhatGhiChu, amThanh2, oNhac, datAmLuong, hopHd, oGio, nhanGio, hopNv, khungXem, vChuyenDich, qChuyenDich, vChoNgoi, lechXem, lechXemTu, giamCdCam, batChuyenCanh, moHopNvNgay, oNhacVp, hienViPham, buocNpc, menuXe, xongLap, menuCheDo, thoiDongTacNay, menuDongTac, hinhDay, day, datNutNguCanh, tienDoTour, dungTour, giamChuyenDong, batTour, datGiuToc, datNutTourDu, choKiosk, album, denFlash, vFlash, mayAnh, loeManHinh, bayVaoAlbum, dsCskv, hoiThoai, dlMayChuCskv, hopBanDo, banDoLon, nutYeuThich, nutNghe, coGiong, dungDoc, coHopMo } = nc;
   const [vBay, vPhai, vLenCam, LEN_TROI, mtBay] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0), new THREE.Matrix4()];
   const [vTam, vGoc, vPhaiVai, vDinhDau] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   const pBayXem = { x: 0, y: 0, z: 0 };
@@ -63,6 +64,8 @@ export const khoiVongLap = (nc: NguCanh) => {
   const [vMuLap, vCanhLap] = [new THREE.Vector3(), new THREE.Vector3()];
   const [vDoNpc, vHuongNpc] = [new THREE.Vector3(), new THREE.Vector3()];
   const vGhiCam = new THREE.Vector3();
+  /** U1: gió hiện thời - MỘT đối tượng dùng lại (`tinhGio` ghi tại chỗ), không cấp phát mỗi lượt đo HUD. */
+  const gioDang: Gio = { huong: 0, toc: 0 };
   const nhatKyTuThe: Array<NonNullable<ReturnType<NhanVatThat['tuThe']>>> = [];
   const dangLaiDo = () => ({ huong: Math.round(nc.trangThaiXe.huong * 1000) / 1000, toc: Math.round(nc.trangThaiXe.toc * 100) / 100, lai: Math.round(nc.trangThaiXe.lai * 1000) / 1000 });
   // E2d: tô sáng tòa nhà của điểm đang hiện bảng (nạp trễ lớp three.js lần đầu cần).
@@ -316,7 +319,7 @@ export const khoiVongLap = (nc: NguCanh) => {
       const tran0 = tranTheoBien(nc.batGioiHan, nc.gioiHanDang);
       // Đợt 9 Q11 (Z2): đi qua ổ gà / sụt lún / sạt lở thì chậm thêm (tra mỗi khung - ổ gà chỉ nửa mét, 4 lần / giây sẽ trượt qua).
       const heSoMat = nc.heSoMatDang * heSoHH(nv.position.x, nv.position.z);
-      const tran = heSoMat < 1 ? Math.min(tran0 ?? Infinity, ts.tocToiDa * HE_SO_TANG_TOC[ptDung as LoaiXe] * heSoMat) : tran0;
+      const tran = heSoMat < 1 ? Math.min(tran0 ?? Infinity, tocDinh(ptDung as LoaiXe) * heSoMat) : tran0;
       nc.trangThaiXe = buocXe(nc.trangThaiXe, {
         ga: tuDo ? vao.doc : 0, lai: tuDo ? -vao.ngang : 0, nhanh: vao.chay, phanhTay: phanhNgay,
         heSoNhanh: HE_SO_TANG_TOC[ptDung as LoaiXe], tran, giu: nc.giuToc,
@@ -1047,7 +1050,9 @@ export const khoiVongLap = (nc: NguCanh) => {
       thamVom.tam.copy(may.position); thamVom.chanTroi.copy(canh.fog.color); thamVom.nen.copy(canh.background); thamVom.matTroi.copy(vMatTroiThat);
       // Trăng: ban đêm đúng hướng nguồn sáng (ánh trăng chiếu cảnh), ban ngày đối diện mặt trời.
       if (vMatTroiThat.y < 0) thamVom.trang.copy(vHuongTroi); else thamVom.trang.copy(vMatTroiThat).negate();
-      thamVom.tg = tgT; thamVom.may = sTroi.may; thamVom.mayToi = sTroi.mayToi; thamVom.choi = sTroi.choi; thamVom.cauVong = sTroi.cauVong;
+      // U1 (f): đồ họa Thấp -> `heSoMay` = 0 = trời trong (mây là lượt vẽ nhiễu fbm trong bộ tô vòm, đắt nhất trên máy yếu).
+      const hsMay = heSoMay(nc.muc);
+      thamVom.tg = tgT; thamVom.may = sTroi.may * hsMay; thamVom.mayToi = sTroi.mayToi * hsMay; thamVom.choi = sTroi.choi; thamVom.cauVong = sTroi.cauVong;
       thamVom.sao = doSaoHien(vMatTroiThat.y); thamVom.sang = doSangNgay(vMatTroiThat.y); thamVom.phaTrang = phaTrang(Date.now());
       nc.vomTroi.dat(thamVom);
       vlNuoc.datTroi(canh.fog.color);
@@ -1282,6 +1287,31 @@ export const khoiVongLap = (nc: NguCanh) => {
       hudFpsO.dataset.muc = mucFps(fps);
       hudCao.textContent = vl.chan().toFixed(0);
       hudFpsO.title = `${fps} ${t('khung/giây')} · ${tt.triangles.toLocaleString('vi')} ${t('tam giác')}`;
+      // U1 (c): chấm MẠNG - độ trễ tới phòng; chưa nối phòng thì chấm xám và "--" (không phải lỗi của người chơi).
+      {
+        const tre = nhieuNguoi.treMs();
+        const mMang = mucMang(tre);
+        const sMang = tre === null ? '--' : String(Math.round(tre));
+        if (sMang !== hudGhi.mang) { hudGhi.mang = sMang; hudMang.textContent = sMang; }
+        if (mMang !== hudGhi.mucMang) {
+          hudGhi.mucMang = mMang;
+          hudMangO.dataset.muc = mMang;
+          hudMangO.title = mMang === 'mat' ? t('Chưa nối phòng nhiều người') : `${t('Độ trễ tới phòng nhiều người')}: ${sMang} ms`;
+        }
+      }
+      // U1 (c): ô GIÓ - tốc độ km/h + mũi tên chỉ hướng gió THỔI TỚI (lõi `loi/gio.ts`; TT1 dùng lại cho mây / cây lắc / dù).
+      {
+        tinhGio((window as any).__tg ?? 0, thoiTiet.dang(), gioDang);
+        const sGio = String(kmhGio(gioDang.toc));
+        // Mũi tên SVG vẽ chỉ LÊN (hướng -Z của cảnh); hướng thổi tới `huong` quay theo chiều kim đồng hồ trên màn.
+        const gocGio = `${Math.round((gioDang.huong * 180) / Math.PI)}deg`;
+        if (sGio !== hudGhi.gio) {
+          hudGhi.gio = sGio;
+          hudGioSo.textContent = sGio;
+          hudGioO.title = `${t('Gió')} ${t(tenHuongGio(gioDang.huong))} ${sGio} km/h · ${t('cấp gió')} ${capGio(gioDang.toc)}`;
+        }
+        if (gocGio !== hudGhi.gocGio) { hudGhi.gocGio = gocGio; hudGioO.style.setProperty('--gio-goc', gocGio); }
+      }
       (window as any).__do = {
         fps, tamGiac: tt.triangles, luotVe: tt.calls, cao: vl.chan(), x: p.x, z: p.z, dungDat: vl.dangDungDat(), boi: vl.dangBoi(),
         coAnh: Boolean(anh), soHo: dlNuoc.ho.length, soPoi: poi.length, nguonPoi, poiGan: gan?.ten ?? null, muc: nc.muc, luaChon: nc.luaChon,

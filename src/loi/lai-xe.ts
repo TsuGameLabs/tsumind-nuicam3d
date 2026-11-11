@@ -7,7 +7,7 @@
 import { HE_SO_TOC, laHaiBanh, type LoaiXe } from './phuong-tien';
 
 export interface ThamSoXe {
-  /** Tốc độ tối đa khi tiến (m/giây); giữ phím Chạy thì nhân `HE_SO_NHANH`. */
+  /** Tốc độ tối đa khi tiến (m/giây); giữ phím Chạy thì nhân `HE_SO_NHANH` (xe thật: `HE_SO_TANG_TOC` suy từ `TRAN_KMH`). */
   tocToiDa: number;
   tocLui: number;
   giaToc: number;
