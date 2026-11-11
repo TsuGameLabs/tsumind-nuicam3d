@@ -3,6 +3,7 @@
 ## LOCKS (chỉ tệp ĐANG sửa - xoá ngay khi xong)
 
 ## Lưu ý đang hiệu lực (<= 8 dòng)
+- NHIEU MAY: khoa lan tren origin (./agents.sh claims / bat-dau / xong); production CHI ./agents.sh phat-hanh tu origin/main sau merge; viec nang qua ./agents.sh chay. Xem docs/LAM_VIEC_SONG_SONG.md. find LAM VIEC SONG SONG
 - WORKER KHONG CO import.meta.env: lo src/loi/ ma Worker api nhap (ranh-ap -> nhung...) doc import.meta.env.X tran = Worker chet luc khoi dong (10021). Dung import.meta.env?.X; vitest an1 chan. Thu: cd workers/api && npx wrangler deploy --dry-run. find WORKER KHONG CO
 - CSP NONCE: Cloudflare Bot Fight Mode chen script noi tuyen vao moi trang HTML (ten mien rieng) - functions/_middleware.js (+ studio-pages) gan nonce tung luot. Trang HTML MOI phai them vao public/_routes.json (studio: studio-pages/_routes.json), khong thi loi CSP quay lai. Khong doi _routes thanh /* (ton han muc Function). X2: duong the quan tri studio = DUONG_DAN_THE (src/loi/dinh-tuyen-studio.ts) - them the moi = sua do + _routes (vitest so). find CSP NONCE
 - PR XEP CHONG: #5-#9 merge vao nhanh co so chet, main thieu code. Moi phase PR base MAIN; sau merge kiem git log origin/main. find PR XEP CHONG

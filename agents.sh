@@ -18,7 +18,7 @@ chen_sau() { # chen_sau <mẫu tiêu đề> <dòng>: chèn ngay dưới tiêu đ
 MAY="${AGENT_MAY:-$(hostname -s)}"
 CHO="$MAY:$(basename "$PWD")"
 KHOA_NANG=/tmp/ban-do-3d-nang.lock   # một hàng đợi việc nặng (vitest / build / Chromium / Blender) cho MỌI terminal trên cùng máy
-LAN_HOP_LE='^(tro-choi|studio|may-chu|tai-nguyen|tai-lieu|deploy-game|deploy-studio|migration|tep-[a-z0-9._-]+)$'
+LAN_HOP_LE='^(tro-choi|studio|api|phong|tai-nguyen|tai-lieu|deploy-game|deploy-studio|tep-[a-z0-9._-]+)$'
 NONG='src/main.ts src/tro-choi/vong-lap.ts src/the-gioi/dung-the-gioi.ts tham-quan.html src/tham-quan.css studio.html src/studio/main.ts src/studio/ngu-canh.ts src/loi/the-gioi-patch.ts src/loi/tu-dien-en.ts package.json public/_routes.json public/_headers studio-pages/_routes.json workers/api/src/index.ts workers/phong/src/index.ts vite.config.ts'
 khoa_chu() { git log -1 --format=%s "refs/remotes/origin/khoa/$1" 2>/dev/null || true; }   # cần `git fetch --prune` trước
 khoa_lay() { # khoa_lay <làn> <phase>: 0 = lấy được (hoặc đã là của chính chỗ này)
@@ -91,7 +91,7 @@ case "${1:-help}" in
   claims) echo "Chỗ này: $CHO"; khoa_ds ;;
   claim)
     [ $# -ge 3 ] || { echo 'Cần: ./agents.sh claim <làn> <phase>' >&2; exit 2; }
-    grep -qE "$LAN_HOP_LE" <<<"$2" || { echo "✗ Làn lạ: $2 (hợp lệ: tro-choi studio may-chu tai-nguyen tai-lieu deploy-game deploy-studio migration tep-<tên>)" >&2; exit 2; }
+    grep -qE "$LAN_HOP_LE" <<<"$2" || { echo "✗ Làn lạ: $2 (hợp lệ: tro-choi studio api phong tai-nguyen tai-lieu deploy-game deploy-studio tep-<tên>; xem docs/LAM_VIEC_SONG_SONG.md mục 2)" >&2; exit 2; }
     if khoa_lay "$2" "$3"; then echo "🔒 Đã giữ làn $2 cho $3 ($CHO)"; else echo "✗ Làn $2 đang bị giữ: $(khoa_chu "$2")" >&2; exit 1; fi ;;
   release)
     [ -n "${2:-}" ] || { echo 'Cần: ./agents.sh release <làn> [--ep]' >&2; exit 2; }

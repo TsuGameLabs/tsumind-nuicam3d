@@ -10,17 +10,24 @@
 ## 0. Cách làm việc (tiết kiệm token / thời gian)
 - MỖI PHASE MỘT PHIÊN, một nhánh MỚI từ `origin/main`, PR base MAIN. Đầu phiên: `AGENTS_KICKOFF.md` mục 2 -> tệp này mục 0-4 + ĐÚNG
   dòng phase ở mục 5 (+ tệp "đọc thêm" nếu dòng ghi). ĐỪNG đọc phase khác, kế hoạch cũ, `docs/tai-lieu-goc/`.
+- NHIỀU MÁY / TERMINAL: `docs/LAM_VIEC_SONG_SONG.md` là luật (làn khoá trên origin, luồng A / B / C, worktree + cổng riêng, merge
+  trước rồi mới deploy từ `main`). Bắt đầu phase bằng `./agents.sh bat-dau <phase> <nhánh> <làn>...`; làn bận thì lấy phase của luồng
+  mình mà làn còn trống, không chen.
 - Rà mã bằng `grep -n` + đọc theo đoạn (các điểm neo đã ghi trong dòng phase); `src/main.ts`, `src/tro-choi/vong-lap.ts`,
   `src/studio/quan-tri.ts` lớn - không đọc cả tệp.
 - Logic mới: hàm THUẦN `src/loi/` + vitest; three.js chỉ dựng hình; không cấp phát trong vòng lặp khung; module nặng `import()` trễ
   (gói khởi động <= 300 kB gzip, mốc 184).
-- Cuối phase (MỘT lượt mỗi bước): bài thử của phase (`tools/thu/dot-<ma>.mjs`, chờ theo `window.__tg`) -> `npm run kiem-tra-phat-hanh`
-  -> commit (stage ĐÚNG đường dẫn, không `git add -A`) -> push -> PR -> phát hành phần bị đụng (mục 3) -> đo bản phục vụ bằng tệp CHỈ
-  có ở bản mới -> ghi mục 6 -> `./agents.sh log '...'` -> tắt tiến trình nền CỦA PHIÊN theo PID (không pkill theo tên) -> unlock ->
-  PHIẾU BÀN GIAO phase kế (`./agents.sh handoff`) -> ĐÓNG PHIÊN.
-- Phase chỉ đụng studio: `build:studio` + deploy studio, KHÔNG deploy Pages trò chơi. Phase chỉ đụng trò chơi: ngược lại.
+- Cuối phase (MỘT lượt mỗi bước, việc nặng qua `./agents.sh chay`): bài thử của phase (`tools/thu/dot-<ma>.mjs`, chờ theo
+  `window.__tg`) -> `git fetch && git rebase origin/main` -> đặt phiên bản (main + 1 MINOR) -> `npm run kiem-tra-phat-hanh` -> ghi mục 6
+  + `./agents.sh log '...'` + PHIẾU BÀN GIAO phase kế -> commit (stage ĐÚNG đường dẫn, không `git add -A`) -> `./agents.sh truoc-merge`
+  -> push -> PR -> merge (người dùng uỷ quyền 11/11) -> `git switch main && git pull --ff-only` -> `./agents.sh phat-hanh game|studio`
+  (production CHỈ từ `main`) -> đo bản phục vụ bằng tệp CHỈ có ở bản mới -> tắt tiến trình nền CỦA PHIÊN theo PID (không pkill theo
+  tên) -> unlock + `./agents.sh xong` (trả làn) -> ĐÓNG PHIÊN.
+- Phase chỉ đụng studio: `phat-hanh studio`, KHÔNG deploy Pages trò chơi. Phase chỉ đụng trò chơi: ngược lại. Bản xem trước từ
+  nhánh: `./agents.sh phat-hanh <game|studio> --xem-truoc`.
 - Đổi `_headers` / Pages Function / `_routes.json` / worker / wasm / bộ nạp: thử bản xem trước Pages TRƯỚC khi lên main.
-- Merge PR, `wrangler d1 migrations apply --remote`, `wrangler deploy` Worker: NGƯỜI DÙNG chạy (auto mode chặn) - ghi lệnh vào PR.
+- Merge PR: agent tự merge (người dùng uỷ quyền 11/11; nếu auto mode chặn thì để người dùng). `wrangler d1 migrations apply
+  --remote`, `wrangler deploy` Worker: NGƯỜI DÙNG chạy từ `main` đã pull (auto mode chặn) - ghi lệnh vào PR.
 - SemVer: mỗi phase tăng MINOR (mốc hiện tại v0.39.0), sửa nóng PATCH.
 
 ## 1. Yêu cầu 11/11 (tóm tắt theo nhóm - mã nhóm dùng ở mục 5)
@@ -145,6 +152,10 @@ K0 -> **GH1** -> **U1** -> **U2** -> **U3** -> **U4** -> **VL1** -> **CAM1** -> 
 **SEC1** -> **MP1** -> **MP2** -> **NPC2** -> **ST1** -> **ST2** -> **ST3** -> **ST4** -> **ST5** -> **ST6** (ND1+ND2) -> **ST7** -> **ST8** -> **ST9** ->
 **CT1** -> **CT2a** -> **CT2b** -> **ST10** -> **ST11** (E7) -> **SEC2** (AN2) -> **SEC3** (AN3) -> **SEC4** (AN4) -> **SEC5** -> **G4** -> E4 -> E5 -> E6 ->
 O3 -> O4 -> O5? -> O6 -> O7 -> M1 -> M2 -> O8 -> N1a -> N1b (tuỳ chọn). (E3 gộp vào ST2; E7 = ST11.)
+Thứ tự trên dùng khi chỉ MỘT máy. NHIỀU máy: luồng A / B / C theo `docs/LAM_VIEC_SONG_SONG.md` mục 3. Phase chéo làn đã TÁCH
+(K1, 11/11): ST4 / ST5 / ST6 / ST10 = phần studio + dữ liệu (luồng B); ST4g / ST5g / ST6g / ST10g = phần trò chơi dựng / đọc dữ
+liệu đó (luồng A, sau khi phần studio đã merge); CT1m / CT2m = mô hình Blender theo video (luồng C, làm trước CT1 / CT2b).
+Một máy thì làm `g` ngay sau phần studio của nó, `m` ngay trước CT1 / CT2b.
 
 | Phase | Nội dung | Kiểm / phát hành |
 |---|---|---|
@@ -180,6 +191,8 @@ O3 -> O4 -> O5? -> O6 -> O7 -> M1 -> M2 -> O8 -> N1a -> N1b (tuỳ chọn). (E3 
 | **CT2b** | CÔNG VIÊN NƯỚC - MÔ HÌNH + HIỆU ỨNG. Blender: máng trượt (ống xoắn, máng thẳng, phễu) theo màu video, toà nhà, mái che, ghế, phao; nước hồ có sóng (shader nước sẵn có + biên độ), vòi phun hạt nhẹ (tắt ở Thấp); va chạm lối đi / bậc. | `dot-ct2b.mjs` -> Pages |
 | **ST10** | TÀI NGUYÊN SINH TỪ MÃ VÀO STUDIO. Kiểm kê mọi thứ trò chơi sinh thủ tục / đặt cứng (nhà OSM, cây, cột điện, đèn đường, thùng rác, biển báo, cổng, hàng rào, ruộng...) -> danh mục loại + "bản thể ảo" xem / chọn / lọc được ở studio (ST2); sửa một bản = "cụ thể hoá" thành patch `sua-*` / `an` (không chép cả thế giới vào D1); trò chơi áp patch như cũ. | vitest + `dot-st10.mjs` -> studio + Pages |
 | **ST11** | TRÌNH DỰNG MÔ HÌNH 3D (gộp E7 - đọc thêm dòng E7 `KE_HOACH_NANG_CAP_26_10.md`; mục 4 ST-M). Modal "Dựng mô hình" (gộp thẻ header "Nhà / Hạ tầng"): khối tham số, đùn / đẩy kéo, CSG, sơn vật liệu PBR + mài mòn, dây LED nhiều màu, nhóm / tách; lưu -> R2 -> mục thư viện theo thẻ (Nhà, Hạ tầng, Trang trí...) trong "Đặt mô hình 3D"; quản trị: "Đổi kiểu dáng" mẫu đang chọn (mở mẫu trong trình dựng, lưu thành phiên bản mới, mọi bản đặt dùng phiên bản đó). Có thể tách ST11a (khối + CSG + lưu) / ST11b (vật liệu + LED + đổi kiểu dáng) nếu phiên quá dài. | vitest + `dot-st11.mjs` -> Worker (R2, người dùng) -> studio + Pages |
+| **ST4g / ST5g / ST6g / ST10g** | (tách K1) Phần TRÒ CHƠI của ST4 / ST5 / ST6 / ST10: dựng `mat-bang`, `vach-ke` (ST4g), `cau-thang`, `nen-mong`, cỏ rải (ST5g), NPC từ gói xuất bản (ST6g), patch cụ thể hoá (ST10g) trong `src/the-gioi/` + va chạm; làn `tro-choi`. Phần studio tương ứng phải merge trước; trước khi có `g`, trò chơi BỎ QUA kiểu patch lạ (kiểm có vitest). | vitest + `dot-<ma>g.mjs` -> Pages |
+| **CT1m / CT2m** | (tách K1) Phần MÔ HÌNH của CT1 / CT2a-b ở làn `tai-nguyen`: trích khung video (ffmpeg bản tĩnh), bảng số đo `docs/tham-khao/*.md`, dựng Blender `tools/blender/` -> `.glb` mã băm + manifest; KHÔNG đụng `src/`. CT1 / CT2b chỉ còn ghép vào trò chơi. | kiểm byte (`nen-cloudflare.mjs`) + ảnh xem trước, không phát hành riêng |
 | **SEC2** | = AN2 (đọc dòng AN2 `KE_HOACH_NANG_CAP_26_10.md` + SPEC MON-05). Thêm: biểu đồ chặn theo mã thiết bị (AN-A). | như AN2 |
 | **SEC3** | = AN3 + SPEC MON-03 / MON-04 (tự phản ứng: đẩy luật lên WAF qua API khi người dùng cấp token phạm vi hẹp - tuỳ chọn). | như AN3 |
 | **SEC4** | = AN4 + SPEC MON-07 (IR playbook), MON-08, DAT-04 (sao lưu D1 Time Travel + xuất định kỳ lên R2), IAM-04 (Access + passkey / Google 2 bước - hướng dẫn). | như AN4 |
@@ -192,3 +205,4 @@ O3 -> O4 -> O5? -> O6 -> O7 -> M1 -> M2 -> O8 -> N1a -> N1b (tuỳ chọn). (E3 
 |---|---|---|
 | K0 | XONG 11/11 (nhánh `k0-ke-hoach-11-11`, chỉ tài liệu) | Kế hoạch này; QUYET_DINH 6 dòng mới; KICKOFF trỏ sang đây. Hai lượt hỏi mục 2. |
 | GH1 | XONG 11/11 (nhánh `gh1-chuyen-repo`, chỉ tài liệu + remote) | Người dùng uỷ quyền toàn bộ; PR #40 merge; `gh api .../transfer` -> `TsuGameLabs/ban-do-3d` PRIVATE; repo Free không có ruleset / secret scanning để khôi phục; cộng tác viên cũ mất quyền - mời lại `nguyentrangtinhsu` bị auto mode chặn (người dùng làm), KHÔNG mời lại `dieuhanhcongviecxanuicam`; remote + CLAUDE / AGENTS / README / sdk sửa tên. |
+| K1 | XONG 11/11 (nhánh `k1-song-song`, công cụ + tài liệu, không phát hành) | `docs/LAM_VIEC_SONG_SONG.md`; `agents.sh` khoá làn nguyên tử trên origin (`bat-dau`, `claim`, `release`, `claims`, `xong`), `cong`, `chay` (flock theo máy), `truoc-merge`, `phat-hanh` (production chỉ từ origin/main); Vite đọc `CONG_DEV` / `CONG_STUDIO`; `.gitattributes` `AGENTS_LOG.md merge=union`; tách ST4g / ST5g / ST6g / ST10g, CT1m / CT2m. Đã thử: 3 máy giành một làn -> đúng 1 thắng; migration trùng số bị chặn; deploy từ nhánh bị chặn; union gộp nhật ký. |

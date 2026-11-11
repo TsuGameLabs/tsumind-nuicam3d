@@ -90,3 +90,4 @@ Bảng đầy đủ (Q1-Q14), kiến trúc đích và 38 phase: `KE_HOACH_TONG_T
 | Cấu hình trường | 11/11: trình dựng FORM ĐẦY ĐỦ (cả trường lõi + bố cục), lược đồ có phiên bản, đổi trường lõi qua xem trước di trú + chặn khi trò chơi còn đọc. |
 | Bấm để đi | 11/11: ĐẢO quyết định H3 - chỉ Góc nhìn thứ BA (phase CAM1). |
 | Tiết kiệm pin | 11/11: Wake Lock khi tải; rảnh 15 phút phủ tối + giảm khung; 30 phút dừng vẽ + nhả Wake Lock (trình duyệt không đổi được độ sáng / khoá máy). |
+| Làm song song (K1) | 11/11: khoá làn TOÀN CỤC = nhánh `khoa/<làn>` trên origin (commit mồ côi, push không force = nguyên tử); làn `tro-choi` / `studio` / `api` / `phong` / `tai-nguyen` / `tai-lieu` / `tep-*`; production CHỈ deploy từ `origin/main` sau merge (`./agents.sh phat-hanh`); phase chéo làn tách phần studio / trò chơi (`g`) / mô hình (`m`). Người dùng uỷ quyền agent tự merge PR. |
