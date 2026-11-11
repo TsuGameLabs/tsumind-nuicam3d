@@ -18,7 +18,8 @@ Không biết mình là agent nào thì là `agent-game`.
 ```bash
 ./agents.sh brief              # LOCKS + lưu ý còn hiệu lực
 ./agents.sh inbox agent-game   # phiếu bàn giao (mã HG3D-...)
-./agents.sh runners            # ai đang chạy vitest / build / Chromium / Blender
+./agents.sh runners            # ai đang chạy vitest / build / Chromium / Blender (máy NÀY)
+./agents.sh claims             # làn nào đang bị máy / terminal KHÁC giữ (khoá trên origin)
 git log --oneline -10
 git status --short
 ```
@@ -27,11 +28,13 @@ Rồi đọc: kế hoạch đang chạy `docs/ke-hoach/KE_HOACH_NANG_CAP_11_11.m
 ĐỪNG nạp các kế hoạch đợt cũ / `docs/tai-lieu-goc/` trừ khi phase yêu cầu - phần cần đã chép vào kế hoạch.
 
 ## 3. Luật phối hợp
+- NHIỀU MÁY / TERMINAL: đọc `docs/LAM_VIEC_SONG_SONG.md` (bảy luật vàng + bảng làn). Bắt đầu phase = `./agents.sh bat-dau`; production
+  chỉ deploy bằng `./agents.sh phat-hanh` từ `main` SAU merge; xong phase `./agents.sh xong`.
 - Agent được giao TỰ lập kế hoạch và TỰ làm hết; không chia việc, không sinh sub-agent.
 - `./agents.sh lock "agent-game · <tệp> · <việc>"` TRƯỚC khi sửa; thấy lock của agent khác thì không đụng tệp đó.
 - Việc đẻ ra cho vùng khác: `./agents.sh handoff <từ> <đến> "<vùng>" "<việc còn lại>"` + báo người dùng.
 - Việc đụng repo ubnd (CMS `/cms/map-3d`, tuyến API): làm Ở REPO UBND theo `CLAUDE.md` bên đó (nhánh + PR, `verify-local.sh`,
   không push thẳng main) và ghi một dòng trỏ sang ở cả hai nhật ký.
-- Cuối phase: cổng xanh -> commit -> push nhánh -> merge `main` -> phát hành (mục Phát hành của CLAUDE.md) -> ghi Tiến độ vào kế
-  hoạch -> `./agents.sh log '...'` -> commit `AGENTS_LOG.md` -> tắt tiến trình nền (`fuser -k 3010/tcp`, Chromium) -> unlock.
+- Cuối phase: theo kế hoạch đang chạy mục 0 (rebase origin/main -> cổng -> nhật ký + tiến độ -> `truoc-merge` -> PR -> merge ->
+  `phat-hanh` từ `main` -> tắt tiến trình nền CỦA PHIÊN theo PID -> unlock + `./agents.sh xong`).
 - `./agents.sh log` / `note`: dùng NHÁY ĐƠN (backtick trong nháy kép bị shell thực thi). `note` không chạy lại (sinh dòng trùng).

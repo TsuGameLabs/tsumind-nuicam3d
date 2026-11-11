@@ -44,11 +44,11 @@ docs/ke-hoach/       kế hoạch từng đợt (đợt mới nhất: KE_HOACH_D
   chồng hai lượt thử (`./agents.sh runners`).
 
 ## Phát hành (đã uỷ quyền agent tự làm khi cổng xanh)
-- Push `main` KHÔNG deploy (Pages `ubnd-3d` kiểu tải thẳng). Phát hành: `npm run kiem-tra-phat-hanh && npx wrangler pages
-  deploy dist --project-name ubnd-3d --branch main`. Thử bản xem trước `--branch <nhanh>` -> `https://<id>.ubnd-3d.pages.dev`
+- Push `main` KHÔNG deploy (Pages `ubnd-3d` kiểu tải thẳng). Phát hành production: `./agents.sh phat-hanh game` (= cổng + `wrangler pages
+  deploy dist --project-name ubnd-3d --branch main`, CHỈ từ đúng `origin/main` sau merge). Xem trước: `phat-hanh game --xem-truoc` -> `https://<id>.ubnd-3d.pages.dev`
   TRƯỚC khi lên main nếu đổi bộ nạp / worker / wasm (CSP thật chỉ có ở Pages - máy dev không có).
 - Đo bản đang phục vụ bằng tệp CHỈ có ở bản mới (`curl -sL -H 'Accept: */*' https://3d.xanuicam.vn/tham-quan`), đừng tin mã 200.
-- Studio: `npm run build:studio && cd studio-pages && npx wrangler pages deploy ../dist-studio --project-name ubnd-3d-studio --branch main`.
+- Studio: `./agents.sh phat-hanh studio` (= `npm run build:studio && cd studio-pages && npx wrangler pages deploy ../dist-studio --project-name ubnd-3d-studio --branch main`).
 - Worker: từ `workers/api` `npx wrangler d1 migrations apply ban-do-3d --remote && npx wrangler deploy`; `workers/phong`
   `npx wrangler deploy`. Bí mật `PHIEN_KHOA` dùng CHUNG hai Worker.
 
@@ -60,5 +60,5 @@ docs/ke-hoach/       kế hoạch từng đợt (đợt mới nhất: KE_HOACH_D
 - Không dữ liệu cá nhân trong repo; ảnh / video người chơi KHÔNG tải lên máy chủ.
 
 ## Điều phối (một repo, có thể nhiều agent)
-Đầu phiên: `./agents.sh brief` -> `./agents.sh inbox agent-game` -> `./agents.sh runners` -> `git log --oneline -10` ->
-`git status --short`. Chi tiết: `AGENTS_KICKOFF.md`. Bẫy đã gặp: `docs/BAY_DA_GAP.md`.
+Đầu phiên: `./agents.sh brief` -> `./agents.sh inbox agent-game` -> `./agents.sh runners` -> `./agents.sh claims` -> `git log --oneline -10` ->
+`git status --short`. Chi tiết: `AGENTS_KICKOFF.md`. Bẫy đã gặp: `docs/BAY_DA_GAP.md`. NHIỀU MÁY / TERMINAL: `docs/LAM_VIEC_SONG_SONG.md`.
