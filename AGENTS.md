@@ -62,3 +62,5 @@ docs/ke-hoach/       kế hoạch từng đợt (đợt mới nhất: KE_HOACH_D
 ## Điều phối (một repo, có thể nhiều agent)
 Đầu phiên: `./agents.sh brief` -> `./agents.sh inbox agent-game` -> `./agents.sh runners` -> `./agents.sh claims` -> `git log --oneline -10` ->
 `git status --short`. Chi tiết: `AGENTS_KICKOFF.md`. Bẫy đã gặp: `docs/BAY_DA_GAP.md`. NHIỀU MÁY / TERMINAL: `docs/LAM_VIEC_SONG_SONG.md`.
+Người dùng gõ `/luong <A|B|C> [phase]` hoặc viết "Làm luồng A ..." = làm ĐÚNG quy trình `.claude/commands/luong.md`
+(`./agents.sh tiep` chọn phase kế / phase dở; không tự chọn phase, không làm lại phase đã XONG).

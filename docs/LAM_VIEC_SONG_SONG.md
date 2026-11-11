@@ -117,3 +117,34 @@ git switch main && git pull --ff-only && ./agents.sh phat-hanh game   # (studio:
 | `phat-hanh` báo máy khác đang deploy | Chờ máy kia xong (khoá `deploy-*` tự trả), chạy lại - bản của bạn ĐÃ chứa code máy kia vì deploy từ `main`. |
 | Board `AGENTS_BOARD.md` xung đột | Board chỉ chứa lock cục bộ + lưu ý: lấy bản `main`, thêm lại dòng của mình. |
 | Cổng 3010 bận | `eval "$(./agents.sh cong)"` (Vite `strictPort` đọc `CONG_DEV`; bài thử đọc `GOC`). |
+
+## 6. Hàng đợi MÁY ĐỌC (`./agents.sh tiep <A|B|C>` đọc khối dưới - đổi thứ tự / làn / phụ thuộc thì SỬA Ở ĐÂY)
+Phase XONG = có dòng `| <phase> | XONG ...` ở mục 6 Tiến độ của kế hoạch (bản trên `origin/main`) - mỗi phase PHẢI ghi đúng
+dạng đó. Phase đang có khoá trên origin = máy / terminal khác đang làm. `CAN` = phải XONG trước. `SAU` = sau khi các luồng hết
+việc (một máy, làn đọc ở kế hoạch cũ).
+<!-- HANG-DOI -->
+```
+LUONG A: U1 U2 U3 U4 VL1 CAM1 AS1 TT1 NPC1 NV1 MP1 MP2 NPC2 ST6g ST4g ST5g CT1 CT2b ST10g G4
+LUONG B: ST1 ST2 ST3 AN-A AN-B SEC1 ST7 ST8 ST9 ST6 ST4 ST5 CT2a ST10 ST11 SEC2 SEC3 SEC4 SEC5 E4 E5 E6
+LUONG C: CT1m CT2m
+SAU: O3 O4 O5 O6 O7 M1 M2 O8 N1a N1b
+CAN: U2<U1 U3<U2 U4<U3 MP2<MP1 NV1<U2 NPC1<U2 ST2<ST1 ST3<ST1 ST9<ST7 SEC1<AN-B ST6g<ST6 ST4g<ST4 ST5g<ST5 ST10g<ST10 CT1<CT1m CT2a<ST4 CT2b<CT2a,CT2m SEC3<SEC2 SEC4<SEC3 SEC5<SEC4 E5<E4 E6<E5
+LAN tro-choi: U1 U2 U3 U4 VL1 CAM1 AS1 TT1 NPC1 NPC2 G4 ST4g ST5g ST6g ST10g CT1
+LAN tro-choi,phong: NV1 MP1 MP2
+LAN tro-choi,tai-nguyen: CT2b
+LAN studio: ST1 ST2 ST3 ST4 ST5 ST10 CT2a E4 E5 E6
+LAN api,studio: AN-A AN-B SEC1 ST6 ST7 ST8 ST9 ST11 SEC3 SEC4
+LAN api,studio,phong: SEC2
+LAN tai-lieu,api: SEC5
+LAN tai-nguyen: CT1m CT2m
+```
+<!-- /HANG-DOI -->
+
+## 7. Câu lệnh cho NGƯỜI DÙNG (mỗi phiên mới)
+- Gõ `/luong A` (hoặc `/luong B`, `/luong C`) - hoặc viết thường "Làm luồng A". Không cần nói phase: agent chạy
+  `./agents.sh tiep A` để biết phase kế (bỏ qua phase XONG, phase máy khác đang giữ, phase chưa đủ `CAN`), hoặc TIẾP TỤC phase dở
+  nếu phiên trước của CHÍNH thư mục này chết giữa chừng (khoá làn còn mang tên chỗ này).
+- Muốn chỉ định: `/luong A U3` - agent vẫn kiểm (đã XONG / đang bị giữ / thiếu `CAN` thì báo, KHÔNG làm lại).
+- Phiếu bàn giao theo LUỒNG: `agent-luong-a`, `agent-luong-b`, `agent-luong-c` (`./agents.sh inbox agent-luong-a`).
+- Hai terminal trên CÙNG máy: terminal thứ hai dùng worktree (`/luong B` sẽ tự thêm `--worktree` khi thư mục hiện tại đang có
+  phase dở của luồng khác).

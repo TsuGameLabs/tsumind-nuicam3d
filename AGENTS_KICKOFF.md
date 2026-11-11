@@ -20,6 +20,7 @@ Không biết mình là agent nào thì là `agent-game`.
 ./agents.sh inbox agent-game   # phiếu bàn giao (mã HG3D-...)
 ./agents.sh runners            # ai đang chạy vitest / build / Chromium / Blender (máy NÀY)
 ./agents.sh claims             # làn nào đang bị máy / terminal KHÁC giữ (khoá trên origin)
+./agents.sh tiep <A|B|C>       # chế độ NHIỀU MÁY: phase kế của luồng (hoặc phase dở) - quy trình .claude/commands/luong.md
 git log --oneline -10
 git status --short
 ```
