@@ -1,6 +1,6 @@
 # CLAUDE.md - trò chơi 3D xã Núi Cấm (`3d.xanuicam.vn`)
 
-Repo ĐỘC LẬP `xanuicam/ban-do-3d` (private), tách hẳn khỏi codebase điều hành `xanuicam/ubnd` (`~/projects/ubnd`).
+Repo ĐỘC LẬP `TsuGameLabs/ban-do-3d` (private; chuyển từ `xanuicam/ban-do-3d` ngày 11/11/2026), tách hẳn khỏi codebase điều hành `xanuicam/ubnd` (`~/projects/ubnd`).
 Mọi mã, tài nguyên, công cụ dựng, kế hoạch và nhật ký của trò chơi nằm Ở ĐÂY. Từ 17/10/2026 (phase C4) hai repo KHÔNG dùng dữ liệu
 / tài nguyên của nhau: nội dung (địa danh, đơn vị, câu nói, gói thế giới) chỉ ở D1 của Worker `ban-do-3d-api`, sửa ở studio
 `studio3d.xanuicam.vn`; không còn cron kéo từ ubnd, không còn lối lùi về `api.xanuicam.vn`, bài thử trình duyệt dùng

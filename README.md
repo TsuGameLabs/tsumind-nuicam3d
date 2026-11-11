@@ -209,7 +209,7 @@ assets/_placeholder/            tài nguyên TẠM (mục 1.3) - hiện trống,
 
 ## Triển khai
 
-Đã có: repo riêng tư `xanuicam/ban-do-3d`; Pages project `ubnd-3d` (kiểu TẢI THẲNG, không nối Git); tên miền `3d.xanuicam.vn`
+Đã có: repo riêng tư `TsuGameLabs/ban-do-3d` (chuyển từ `xanuicam/` 11/11/2026); Pages project `ubnd-3d` (kiểu TẢI THẲNG, không nối Git); tên miền `3d.xanuicam.vn`
 đã gắn vào project. Phát hành một bản mới:
 
 ```bash

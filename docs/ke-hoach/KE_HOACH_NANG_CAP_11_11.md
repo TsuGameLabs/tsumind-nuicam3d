@@ -191,3 +191,4 @@ O3 -> O4 -> O5? -> O6 -> O7 -> M1 -> M2 -> O8 -> N1a -> N1b (tuỳ chọn). (E3 
 | Phase | Trạng thái | Ghi chú |
 |---|---|---|
 | K0 | XONG 11/11 (nhánh `k0-ke-hoach-11-11`, chỉ tài liệu) | Kế hoạch này; QUYET_DINH 6 dòng mới; KICKOFF trỏ sang đây. Hai lượt hỏi mục 2. |
+| GH1 | XONG 11/11 (nhánh `gh1-chuyen-repo`, chỉ tài liệu + remote) | Người dùng uỷ quyền toàn bộ; PR #40 merge; `gh api .../transfer` -> `TsuGameLabs/ban-do-3d` PRIVATE; repo Free không có ruleset / secret scanning để khôi phục; cộng tác viên cũ mất quyền - mời lại `nguyentrangtinhsu` bị auto mode chặn (người dùng làm), KHÔNG mời lại `dieuhanhcongviecxanuicam`; remote + CLAUDE / AGENTS / README / sdk sửa tên. |
