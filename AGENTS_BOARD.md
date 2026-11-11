@@ -3,6 +3,7 @@
 ## LOCKS (chỉ tệp ĐANG sửa - xoá ngay khi xong)
 
 ## Lưu ý đang hiệu lực (<= 8 dòng)
+- DEPLOY CHAN 11/11: wrangler dang dang nhap tai khoan dev.nguyentrangtinhsu@gmail.com (id 9541f44e...) KHONG chua Pages ubnd-3d / ubnd-3d-studio -> phat-hanh bao "Pages project ubnd-3d does not exist". main da co U1 (v0.40.0) nhung production 3d.xanuicam.vn VAN la ban cu. NGUOI DUNG chay `npx wrangler login` bang tai khoan Cloudflare so huu ubnd-3d roi `./agents.sh phat-hanh game`. DUNG tao project moi ten ubnd-3d o tai khoan nay. find DEPLOY CHAN
 - NHIEU MAY: khoa lan tren origin (./agents.sh claims / bat-dau / xong); production CHI ./agents.sh phat-hanh tu origin/main sau merge; viec nang qua ./agents.sh chay. Xem docs/LAM_VIEC_SONG_SONG.md. find LAM VIEC SONG SONG
 - WORKER KHONG CO import.meta.env: lo src/loi/ ma Worker api nhap (ranh-ap -> nhung...) doc import.meta.env.X tran = Worker chet luc khoi dong (10021). Dung import.meta.env?.X; vitest an1 chan. Thu: cd workers/api && npx wrangler deploy --dry-run. find WORKER KHONG CO
 - CSP NONCE: Cloudflare Bot Fight Mode chen script noi tuyen vao moi trang HTML (ten mien rieng) - functions/_middleware.js (+ studio-pages) gan nonce tung luot. Trang HTML MOI phai them vao public/_routes.json (studio: studio-pages/_routes.json), khong thi loi CSP quay lai. Khong doi _routes thanh /* (ton han muc Function). X2: duong the quan tri studio = DUONG_DAN_THE (src/loi/dinh-tuyen-studio.ts) - them the moi = sua do + _routes (vitest so). find CSP NONCE
