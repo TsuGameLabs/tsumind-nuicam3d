@@ -79,7 +79,7 @@ import { GIAY_LUOI } from '../loi/nhan-vat-that';
 import { ganBoTriNut } from '../giao-dien/chinh-nut';
 import { lonNhat, nhoNhat, noiVao } from '../loi/mang';
 import { CAC_NUT, NHAN_VIEC, huongMan, nutNguCanh, type MaNut, type ViecNut } from '../loi/bo-tri-nut';
-import { benConMo, boCuc, doiTruc, mucFps } from '../loi/bo-cuc';
+import { boCuc, doiTruc, mucFps } from '../loi/bo-cuc';
 import { chuanBiDuong, taoChiMucDuong, taoMatDi } from '../loi/mat-duong';
 import { tuyenNganNhat } from '../loi/hinh-duong';
 import { buocXe, nghiengXe, thamSoXe, tronGoc, type TrangThaiXe } from '../loi/lai-xe';

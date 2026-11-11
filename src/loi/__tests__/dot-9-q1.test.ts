@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { BONG_MAC_DINH, docGiayBong, giaiGiayBong, giaiMaBong, maBong, thoiGianBong } from '../bong-bong';
 import { THAM_SO, tamNhanTrenKhong } from '../chat-luong';
-import { benConMo, docCan, mucFps, NGUONG_KHOA } from '../bo-cuc';
+import { docCan, mucFps, NGUONG_KHOA } from '../bo-cuc';
 import { KHOA_CHAY_MAC_DINH, KC_KHOA_MAX, KC_KHOA_MIN, KHOA_KHOA_CHAY, docKhoaChay, keoKhoaChay, kepKhoaChay } from '../bo-tri-nut';
 import { nenDau, nenKe } from '../../giao-dien/man-tai';
 import { kiemTin } from '../../../workers/phong/src/loc';
@@ -94,14 +94,11 @@ describe('Đợt 9 Q1 - bố cục', () => {
     expect(html).toMatch(/<p class="cd-chan">\s*<button[^>]*id="dong-cai-dat">Đóng<\/button>\s*<a id="ve"[^>]*href="\/"/);
     expect(html.slice(html.indexOf('id="thanh-tren"'), html.indexOf('id="hang-thong-tin"'))).not.toContain('id="ve"');
   });
-  it('Z33 / Z34 / Z35: nút Dừng tham quan luôn hiện, nhãn bản thử giữa dưới, ≡ hai bên loại trừ nhau, bản đồ nhỏ sát góc', () => {
-    expect(css).toContain('#vung.lam-gon.dang-tour:not(.mo-trai) #thanh-duoi > .o-tour:not(#gon-trai) { display: flex !important; }');
+  // U2 (11/11/2026) THAY Z33 / Z35: hai nút "≡" và ô "Làm gọn giao diện" đã BỎ (dải nút hai bên luôn hiện) nên `benConMo` không
+  // còn chỗ dùng. Nút "Tham quan tự động / Dừng" xuống góc dưới trái; bản đồ nhỏ sát góc theo cờ `may-tinh`. Xem `u2-lop-noi.test.ts`.
+  it('Z34: nhãn bản thử ở góc dưới phải', () => {
     // G1 (22/10/2026): nhãn bản thử về lại góc dưới phải (hai dòng + số phiên bản) - xem so-phien-ban.test.ts.
     expect(css).toMatch(/\n#nhan-thu \{ position: absolute; right: calc/);
-    expect(benConMo('trai', { trai: false, phai: true })).toEqual({ trai: true, phai: false });
-    expect(benConMo('phai', { trai: true, phai: true })).toEqual({ trai: false, phai: false });
-    expect(css).toContain('#vung.lam-gon #hang-nut { padding-right: calc(var(--rong-bd) + 0.4rem); }');
-    expect(css).toMatch(/#vung\.lam-gon #cot-phai \{ position: absolute;[^}]*top:[^}]*right:/);
   });
   it('Z32: màn tải xoay vòng ảnh nền từ trò chơi + ánh sáng quét', () => {
     expect(nenDau(4, 9)).toBe(1);

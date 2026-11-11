@@ -38,6 +38,7 @@ export const docNutLai = (giu: ReadonlySet<string>): { ngang: number; doc: numbe
 });
 
 import { docCan, doiTruc } from '../loi/bo-cuc';
+import { kepKcCam } from '../loi/camera';
 import { BoGiuPhim, maPhim } from '../loi/ban-phim';
 
 /**
@@ -130,7 +131,8 @@ export const ganDieuKhien = (
     // đứng im khi lăn chuột (lỗi 13/10/2026).
     if (!(e.target instanceof HTMLCanvasElement) || e.target.id !== 'canh') return;
     e.preventDefault();
-    tt.khoangCach = Math.min(400, Math.max(3, tt.khoangCach * (e.deltaY > 0 ? 1.12 : 0.89)));
+    // U2 (f): thu phóng CHỈ trong khoảng của thanh "Khoảng cách camera" (3 - 20 m) - trước đây tới 400 m, nhân vật thành một điểm.
+    tt.khoangCach = kepKcCam(tt.khoangCach * (e.deltaY > 0 ? 1.12 : 0.89));
   }, { passive: false });
 
   // Cần điều khiển ảo (chỉ hiện trên thiết bị cảm ứng - CSS quyết định).

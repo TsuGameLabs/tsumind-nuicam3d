@@ -7,7 +7,6 @@ import { batGiuToc, doiGiuToc, kmh as sangKmh, tocDinh, tranTheoBien } from '../
 import { NHAN_DEN, denKeTiep, type CheDoDen } from '../loi/goi-xe';
 import { ganBoTriNut } from '../giao-dien/chinh-nut';
 import { CAC_NUT, NHAN_VIEC, huongMan, nutNguCanh, type MaNut, type ViecNut } from '../loi/bo-tri-nut';
-import { benConMo } from '../loi/bo-cuc';
 import { t } from '../loi/ngon-ngu';
 import type { NguCanh } from './ngu-canh';
 
@@ -62,21 +61,20 @@ export const khoiGiaoDienNhanh = (nc: NguCanh) => {
   veMinhHoa();
   hoi('#mo-chinh-nut').addEventListener('click', () => { hopCaiDat.close(); boTri.moChinh(() => { moHop(hopCaiDat); veMinhHoa(); }); });
   hoi('#khoi-phuc-nut').addEventListener('click', () => { boTri.khoiPhuc(); veMinhHoa(); bao(t('Đã đưa mọi nút về vị trí mặc định.')); });
-  // Làm gọn: hai nút ≡ mở dải nút bên trái / phải; chạm vào cảnh thì gập lại.
-  const oLamGon = hoi<HTMLInputElement>('#lam-gon');
-  try { oLamGon.checked = kho?.getItem('ban-do-3d.lam-gon') === '1'; } catch { /* riêng tư */ }
-  const datMo = (ben: 'trai' | 'phai', mo: boolean) => { vung.classList.toggle(`mo-${ben}`, mo); hoi(`#gon-${ben}`).setAttribute('aria-expanded', String(mo)); };
-  const apLamGon = () => { vung.classList.toggle('lam-gon', oLamGon.checked); datMo('trai', false); datMo('phai', false); };
-  oLamGon.addEventListener('change', () => { apLamGon(); try { kho?.setItem('ban-do-3d.lam-gon', oLamGon.checked ? '1' : '0'); } catch { /* riêng tư */ } });
-  apLamGon();
-  // Đợt 9 Q1 (Z35): mở ≡ bên này thì ≡ bên kia tự thu (`benConMo`).
-  for (const ben of ['trai', 'phai'] as const) {
-    hoi(`#gon-${ben}`).addEventListener('click', () => {
-      const mo = benConMo(ben, { trai: vung.classList.contains('mo-trai'), phai: vung.classList.contains('mo-phai') });
-      datMo('trai', mo.trai); datMo('phai', mo.phai);
-    });
-  }
-  khung.addEventListener('pointerdown', () => { if (vung.classList.contains('lam-gon')) { datMo('trai', false); datMo('phai', false); } });
+  // U2 (e) 11/11/2026 - Ô GIỜ dưới bản đồ nhỏ -> POPOVER "Thời gian và thời tiết" neo tại ô (vị trí do `loi/lop-noi.ts` kẹp trong
+  // `visualViewport` + vùng an toàn). Thân popover là CHÍNH fieldset của thẻ "Thời gian và thời tiết" trong Cài đặt: mượn sang khi
+  // mở, trả về khi đóng - một nguồn ô chọn (giờ, cách tính giờ, thời tiết), không nhân đôi id.
+  const nutDongHo = hoi<HTMLButtonElement>('#dong-ho');
+  const popTg = hoi('#pop-thoi-gian');
+  const popThan = hoi('#pop-tg-than');
+  const oTheGioi = hoi('#cd-o-the-gioi');
+  const fsTheGioi = oTheGioi.querySelector('fieldset');
+  nc.quanLop.dangKyPop(popTg, () => nutDongHo, {
+    khiMo: () => { if (fsTheGioi) popThan.append(fsTheGioi); nutDongHo.setAttribute('aria-expanded', 'true'); },
+    khiDong: () => { if (fsTheGioi) oTheGioi.append(fsTheGioi); nutDongHo.setAttribute('aria-expanded', 'false'); },
+  });
+  nutDongHo.addEventListener('click', () => { if (nc.quanLop.dangMo(popTg)) nc.quanLop.dong(popTg); else nc.quanLop.mo(popTg); });
+  hoi('#pop-tg-dong').addEventListener('click', () => nc.quanLop.dong(popTg));
   // Nút theo ngữ cảnh: "Thả dù" / "Đáp đất ngay" là HÀNH ĐỘNG một lần, chặn ở pha capture để trình nghe giữ-phím (chạy / nhảy) không nhận.
   const lamViec = (viec: ViecNut) => {
     if (viec === 'den') { datCheDoDen(denKeTiep(nc.cheDoDen)); return; }

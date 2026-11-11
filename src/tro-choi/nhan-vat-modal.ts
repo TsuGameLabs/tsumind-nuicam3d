@@ -14,7 +14,14 @@ import { t } from '../loi/ngon-ngu';
 import type { NguCanh } from './ngu-canh';
 
 export const khoiNhanVatModal = (nc: NguCanh) => {
-  const { hoi, kho, doiNhanVat, nhieuNguoi, may, vung, dk, moHop } = nc;
+  const { hoi, kho, doiNhanVat, nhieuNguoi, canh, may, vung, dk, moHop } = nc;
+  // U2 (b) 11/11/2026 - ĐÈN MẶT CHO XEM TRƯỚC: khung `#nv-xem` nhìn ra nhân vật THẬT trong cảnh, nên lúc trời tối / đứng trong
+  // bóng công trình thì không thấy khuôn mặt (người chơi tưởng vùng nhân vật "bị mờ"). Thêm một đèn hướng DỊU đứng cùng phía
+  // camera, chỉ bật khi hộp mở (`vong-lap.ts`: `denMatNv.intensity`). Thêm vào cảnh NGAY lúc khởi động (cường độ 0) để three
+  // không phải biên dịch lại vật liệu lúc mở hộp (máy yếu sẽ đứng hình một nhịp).
+  const denMatNv = new THREE.DirectionalLight('#fff6e8', 0);
+  denMatNv.castShadow = false;
+  canh.add(denMatNv, denMatNv.target);
   const hopNv = hoi<HTMLDialogElement>('#tao-nhan-vat');
   const datLuaChon = (o: HTMLSelectElement, ds: Array<[string, string]>) => {
     const cu = o.value;
@@ -319,5 +326,5 @@ export const khoiNhanVatModal = (nc: NguCanh) => {
   }
   // Lưu NGAY khi bấm Xong: sự kiện `close` của dialog Chromium phát ở bước vẽ khung kế tiếp (máy yếu / thẻ nền thì trễ cả giây).
   hoi('#xong-nhan-vat').addEventListener('click', () => { luuHoSo(kho, nc.cauHinhNv); hopNv.close(); });
-  return { hopNv, khungXem, vChuyenDich, qChuyenDich, vChoNgoi, lechXem, lechXemTu, giamCdCam, batChuyenCanh, moHopNvNgay, moTaoNv };
+  return { hopNv, khungXem, denMatNv, vChuyenDich, qChuyenDich, vChoNgoi, lechXem, lechXemTu, giamCdCam, batChuyenCanh, moHopNvNgay, moTaoNv };
 };

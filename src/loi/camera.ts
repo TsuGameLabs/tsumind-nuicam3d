@@ -111,6 +111,17 @@ export const buocDu = (
  * CAMERA KHÔNG NHÌN XUYÊN TƯỜNG: `muon` = khoảng cách người chơi đặt (lăn chuột), `cham` = khoảng cách tới vật cản đầu tiên trên
  * tia từ nhân vật tới chỗ camera muốn đứng (null = thoáng). Camera dừng trước vật cản `LE_TUONG` mét. THUẦN.
  */
+/*
+ * U2 (f) 11/11/2026 - KHOẢNG CÁCH CAMERA người chơi chỉnh được (Cài đặt > Điều khiển). Trước đây lăn chuột thu phóng được tới
+ * 400 m: nhân vật thành một điểm, người chơi tưởng mất nhân vật. Nay THANH trong Cài đặt quyết định khoảng mặc định (7 m) và
+ * lăn chuột chỉ đi trong đúng khoảng của thanh (3 - 20 m). Các lượt đặt theo KỊCH BẢN (xem dù, bay, dịch chuyển tới địa danh)
+ * KHÔNG qua hàm này.
+ */
+export const KC_CAM_MIN = 3;
+export const KC_CAM_MAX = 20;
+export const KC_CAM_MAC_DINH = 7;
+export const kepKcCam = (kc: number): number => (Number.isFinite(kc) ? Math.min(KC_CAM_MAX, Math.max(KC_CAM_MIN, kc)) : KC_CAM_MAC_DINH);
+
 export const LE_TUONG = 0.3;
 export const kcAnToan = (muon: number, cham: number | null): number => (cham === null || cham >= muon ? muon : Math.max(0.45, cham - LE_TUONG));
 /** Vào gần (sắp xuyên tường) thì nhảy NGAY; ra xa (đã thoáng) thì lùi dần ~0,4 giây - không giật cục. THUẦN. */

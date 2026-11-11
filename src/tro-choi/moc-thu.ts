@@ -122,6 +122,8 @@ export const khoiMocThu = (nc: NguCanh) => {
   });
   (window as any).__banDoLon = () => ({ k: banDoLon.doPhong() });
   (window as any).__dk = dk;
+  // U2 (11/11/2026): ngăn xếp lớp nổi (hộp thoại + popover) - bài thử `dot-u2.mjs` kiểm không có hai hộp cùng mở.
+  (window as any).__lop = () => nc.quanLop.ngan().map((m) => m.ma);
   // U4 (23/10/2026): đo độ mượt xe NPC theo TỪNG khung (bài thử ghi bằng requestAnimationFrame).
   (window as any).__xeCo = () => xeCo.soDo().gan;
   (window as any).__duongGan = (x: number, z: number) => matDuong.gan(x, z);

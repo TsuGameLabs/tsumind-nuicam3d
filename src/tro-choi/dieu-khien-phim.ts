@@ -5,9 +5,10 @@ import { t } from '../loi/ngon-ngu';
 import type { NguCanh } from './ngu-canh';
 
 export const khoiDieuKhienPhim = (nc: NguCanh) => {
-  const { hoi, vung, moHop, hop, moDs, hopCaiDat, hopHd, hopNv, doiXe, xuongXe, doiCamera, xongLap, menuDongTac, doiCheDo, anGiaoDien, datGiuToc, doiNacGiu, hopBanDo, moBanDo } = nc;
+  const { hoi, vung, moHop, moDs, hopHd, doiXe, xuongXe, doiCamera, xongLap, menuDongTac, doiCheDo, anGiaoDien, datGiuToc, doiNacGiu, hopBanDo, moBanDo } = nc;
   // ---- Phím tắt (mục 7.1). Đang gõ trong ô nhập hoặc đang mở một hộp thoại thì không bắt.
-  const coHopMo = () => hop.open || hopCaiDat.open || hopBanDo.open || hopNv.open || nc.nvSapMo || hopHd.open;
+  // U2 (11/11/2026): MỘT nguồn - ngăn xếp lớp nổi (`nc.quanLop`) biết mọi hộp / popover đang mở, không còn liệt kê từng hộp.
+  const coHopMo = () => nc.quanLop.coMo() || nc.nvSapMo;
   // Mã phím nhận từ `ganDieuKhien` đã chuẩn hóa qua bộ gõ tiếng Việt (Telex gửi "ư" thay cho W...) và chỉ gọi khi phím vừa được
   // bấm (gói lặp của bộ gõ không gọi lại) - đợt 4, Phase A1.
   nc.khiBamPhimTat = (ma, e) => {
