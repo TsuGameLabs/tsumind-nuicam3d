@@ -90,11 +90,12 @@ export default defineConfig({
     // Chú thích HTML là ghi chú nội bộ của người phát triển - không gửi ra trình duyệt người chơi.
     { name: 'bo-chu-thich-html', apply: 'build', transformIndexHtml: (html: string) => html.replace(/<!--(?!\[if)[\s\S]*?-->\s*/g, '') },
   ],
-  server: { port: 3010, strictPort: true },
+  // K1 (11/11/2026): cổng theo terminal / worktree - `eval "$(./agents.sh cong)"` (mặc định 3010).
+  server: { port: Number(process.env.CONG_DEV ?? 3010), strictPort: true },
   // Đợt 9 Q12: phụ thuộc chỉ nạp trễ khi NHẬP mô hình ở studio - tối ưu sẵn lúc khởi động máy dev, kẻo Vite phát hiện giữa chừng và
   // nạp lại trang (mất hộp nhập, bài thử treo).
   optimizeDeps: { include: ['maplibre-gl', 'three/examples/jsm/exporters/GLTFExporter.js', 'meshoptimizer', '@gltf-transform/core', '@gltf-transform/extensions', '@gltf-transform/functions', 'three/examples/jsm/loaders/FBXLoader.js', 'three/examples/jsm/loaders/ColladaLoader.js', 'three/examples/jsm/loaders/OBJLoader.js', 'three/examples/jsm/loaders/MTLLoader.js', 'geotiff', 'proj4', 'rhino3dm/rhino3dm.module.js'] },
-  preview: { port: 3010 },
+  preview: { port: Number(process.env.CONG_DEV ?? 3010) },
   build: {
     sourcemap: false,
     // Studio KHÔNG vào bản phát hành của trò chơi: nó có cấu hình build riêng `vite.studio.config.ts` -> `dist-studio/` (Pages project

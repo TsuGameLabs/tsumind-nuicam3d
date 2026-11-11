@@ -12,8 +12,39 @@ chen_sau() { # chen_sau <mẫu tiêu đề> <dòng>: chèn ngay dưới tiêu đ
   awk -v mau="$mau" -v dong="$dong" '{ print } $0 ~ mau && !xong { print dong; xong = 1 }' "$BOARD" > "$tam" && mv "$tam" "$BOARD"
 }
 
+# ---- ĐIỀU PHỐI NHIỀU MÁY / NHIỀU TERMINAL (K1, 11/11/2026) - hướng dẫn: docs/LAM_VIEC_SONG_SONG.md ----
+# KHOÁ LÀN = nhánh `khoa/<làn>` trên origin trỏ vào MỘT commit mồ côi (cây rỗng) có thông điệp "khoa <làn> | <phase> | <máy:thư mục> | <lúc>".
+# Push KHÔNG force một commit mồ côi vào ref ĐÃ có = bị GitHub từ chối (non-fast-forward) -> lấy khoá là thao tác NGUYÊN TỬ giữa các máy.
+MAY="${AGENT_MAY:-$(hostname -s)}"
+CHO="$MAY:$(basename "$PWD")"
+KHOA_NANG=/tmp/ban-do-3d-nang.lock   # một hàng đợi việc nặng (vitest / build / Chromium / Blender) cho MỌI terminal trên cùng máy
+LAN_HOP_LE='^(tro-choi|studio|may-chu|tai-nguyen|tai-lieu|deploy-game|deploy-studio|migration|tep-[a-z0-9._-]+)$'
+NONG='src/main.ts src/tro-choi/vong-lap.ts src/the-gioi/dung-the-gioi.ts tham-quan.html src/tham-quan.css studio.html src/studio/main.ts src/studio/ngu-canh.ts src/loi/the-gioi-patch.ts src/loi/tu-dien-en.ts package.json public/_routes.json public/_headers studio-pages/_routes.json workers/api/src/index.ts workers/phong/src/index.ts vite.config.ts'
+khoa_chu() { git log -1 --format=%s "refs/remotes/origin/khoa/$1" 2>/dev/null || true; }   # cần `git fetch --prune` trước
+khoa_lay() { # khoa_lay <làn> <phase>: 0 = lấy được (hoặc đã là của chính chỗ này)
+  local c chu
+  git fetch -q --prune origin 2>/dev/null || true
+  chu=$(khoa_chu "$1")
+  if [ -n "$chu" ]; then [ "$(cut -d'|' -f3 <<<"$chu" | xargs)" = "$CHO" ]; return; fi
+  c=$(git commit-tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904 -m "khoa $1 | $2 | $CHO | $(date '+%Y-%m-%d %H:%M')")
+  git push -q origin "$c:refs/heads/khoa/$1" 2>/dev/null
+}
+khoa_tra() { # khoa_tra <làn> [--ep]: chỉ trả khoá CỦA CHÍNH chỗ này, trừ khi --ep (người dùng cho phép gỡ khoá treo)
+  local chu
+  git fetch -q --prune origin 2>/dev/null || true
+  chu=$(khoa_chu "$1"); [ -n "$chu" ] || { echo "  (làn $1 không bị khoá)"; return 0; }
+  if [ "$(cut -d'|' -f3 <<<"$chu" | xargs)" != "$CHO" ] && [ "${2:-}" != --ep ]; then echo "✗ Làn $1 là của chỗ khác: $chu (gỡ khoá treo: release $1 --ep - CHỈ khi người dùng xác nhận)" >&2; return 1; fi
+  git push -q origin --delete "khoa/$1" && echo "  Đã trả làn $1"
+}
+khoa_ds() {
+  git fetch -q --prune origin 2>/dev/null || { echo '(không đọc được khoá trên origin - mất mạng?)'; return 0; }
+  local ds; ds=$(git for-each-ref refs/remotes/origin/khoa --format='%(subject)')
+  [ -n "$ds" ] && printf '%s\n' "$ds" | sed 's/^/  🔒 /' || echo '  ✓ Không làn nào bị khoá trên origin.'
+}
+sach() { [ -z "$(git status --porcelain --untracked-files=no -- . ":!AGENTS_BOARD.md")" ] || { echo '✗ Cây làm việc có thay đổi chưa commit (tệp đã theo dõi) - commit / stash trước.' >&2; exit 1; }; }
+
 case "${1:-help}" in
-  brief) sed -n '/^## LOCKS/,/^> /p' "$BOARD" ;;
+  brief) sed -n '/^## LOCKS/,/^> /p' "$BOARD"; echo; echo "## KHOÁ LÀN trên origin (nhiều máy) - chỗ này: $CHO"; khoa_ds ;;
   status) cat "$BOARD" ;;
   lock)
     [ -n "${2:-}" ] || { echo 'Cần: ./agents.sh lock "agent-X · tệp · việc"' >&2; exit 2; }
@@ -56,13 +87,77 @@ case "${1:-help}" in
     ds=$(ps -eo pid,etime,args | grep -E '[n]ode tools/thu/|[v]itest|[v]ite build|[b]lender|[w]rangler (dev|pages deploy)|chrom(e|ium).*--headless' || true)
     if [ -z "$ds" ]; then echo "✓ Không có tiến trình nặng - được chạy test / build / thử trình duyệt."
     else echo "⏳ ĐANG CHẠY (xếp hàng, đừng chạy chồng - máy không card đồ hoạ):"; printf '%s\n' "$ds" | sed 's/^/  /'; fi
-    ss -ltn 2>/dev/null | grep -q ':3010 ' && echo "ℹ️  Dev server :3010 đang chạy - đừng sửa src/ hoặc public/ giữa lượt thử trình duyệt." || true ;;
+    ss -ltn 2>/dev/null | grep -qE ':30(1[0-9]|2[0-9]|3[01]) ' && echo "ℹ️  Có dev server 3010-3031 đang chạy ($(ss -ltn | grep -oE ':30(1[0-9]|2[0-9]|3[01]) ' | tr -d ' ' | sort -u | tr '\n' ' ')) - đừng sửa src/ hoặc public/ giữa lượt thử trình duyệt." || true ;;
+  claims) echo "Chỗ này: $CHO"; khoa_ds ;;
+  claim)
+    [ $# -ge 3 ] || { echo 'Cần: ./agents.sh claim <làn> <phase>' >&2; exit 2; }
+    grep -qE "$LAN_HOP_LE" <<<"$2" || { echo "✗ Làn lạ: $2 (hợp lệ: tro-choi studio may-chu tai-nguyen tai-lieu deploy-game deploy-studio migration tep-<tên>)" >&2; exit 2; }
+    if khoa_lay "$2" "$3"; then echo "🔒 Đã giữ làn $2 cho $3 ($CHO)"; else echo "✗ Làn $2 đang bị giữ: $(khoa_chu "$2")" >&2; exit 1; fi ;;
+  release)
+    [ -n "${2:-}" ] || { echo 'Cần: ./agents.sh release <làn> [--ep]' >&2; exit 2; }
+    khoa_tra "$2" "${3:-}" ;;
+  bat-dau)
+    # bat-dau <phase> <nhánh> <làn>... [--worktree]: fetch -> giữ ĐỦ các làn (thiếu một là trả hết) -> nhánh MỚI từ origin/main.
+    [ $# -ge 4 ] || { echo 'Cần: ./agents.sh bat-dau <phase> <nhánh> <làn>... [--worktree]' >&2; exit 2; }
+    phase=$2; nhanh=$3; shift 3; wt=0; lans=()
+    for a in "$@"; do if [ "$a" = --worktree ]; then wt=1; else grep -qE "$LAN_HOP_LE" <<<"$a" || { echo "✗ Làn lạ: $a" >&2; exit 2; }; lans+=("$a"); fi; done
+    [ ${#lans[@]} -gt 0 ] || { echo '✗ Cần ít nhất một làn' >&2; exit 2; }
+    git fetch -q --prune origin
+    if [ $wt -eq 1 ]; then dir="$(dirname "$PWD")/$(basename "$PWD")-$phase"; CHO="$MAY:$(basename "$dir")"; [ ! -e "$dir" ] || { echo "✗ $dir đã tồn tại" >&2; exit 1; }; else sach; fi
+    da=()
+    for l in "${lans[@]}"; do
+      if khoa_lay "$l" "$phase"; then da+=("$l"); echo "🔒 $l"
+      else echo "✗ Làn $l đang bị giữ: $(khoa_chu "$l") - chọn phase làn khác (docs/LAM_VIEC_SONG_SONG.md mục 3)" >&2; for x in "${da[@]}"; do khoa_tra "$x" >/dev/null; done; exit 1; fi
+    done
+    if [ $wt -eq 1 ]; then git worktree add -q -b "$nhanh" "$dir" origin/main; echo "✓ Worktree $dir (nhánh $nhanh từ origin/main). Tiếp: cd $dir && npm ci && eval \"\$(./agents.sh cong)\""
+    else git switch -q -c "$nhanh" origin/main; echo "✓ Nhánh $nhanh từ origin/main $(git rev-parse --short origin/main)"; fi ;;
+  xong)
+    # Trả MỌI làn do chỗ này giữ (cuối phase, SAU khi merge + phát hành).
+    git fetch -q --prune origin
+    git for-each-ref refs/remotes/origin/khoa --format='%(refname:lstrip=4)|%(subject)' | while IFS='|' read -r lan _ _ chu _; do
+      [ "$(xargs <<<"$chu")" = "$CHO" ] && khoa_tra "$lan"; done; echo "✓ Đã trả các làn của $CHO" ;;
+  cong)
+    # In lệnh export cổng dev rảnh (game p, studio p+1) cho terminal / worktree này: eval "$(./agents.sh cong)"
+    for p in $(seq 3010 2 3030); do
+      if ! ss -ltn 2>/dev/null | grep -qE ":($p|$((p + 1))) "; then echo "export CONG_DEV=$p CONG_STUDIO=$((p + 1)) GOC=http://localhost:$p"; exit 0; fi
+    done; echo '✗ Hết cổng 3010-3031' >&2; exit 1 ;;
+  chay)
+    # chay <lệnh...>: việc nặng xếp hàng theo MÁY (mọi terminal / worktree dùng chung /tmp/ban-do-3d-nang.lock).
+    [ $# -ge 2 ] || { echo 'Cần: ./agents.sh chay <lệnh...>' >&2; exit 2; }
+    shift; flock -n "$KHOA_NANG" true 2>/dev/null || echo "⏳ Terminal khác đang chạy việc nặng - chờ lượt..."
+    exec flock -w 7200 "$KHOA_NANG" "$@" ;;
+  truoc-merge)
+    # Kiểm TRƯỚC khi merge PR: chứa origin/main mới nhất, migration không trùng số, phiên bản > main, báo tệp NÓNG đã đụng.
+    git fetch -q --prune origin; sach; loi=0
+    nh=$(git branch --show-current); [ "$nh" != main ] || { echo '✗ Đang ở main - chạy trên nhánh phase' >&2; exit 1; }
+    git merge-base --is-ancestor origin/main HEAD || { echo '✗ Nhánh CHƯA chứa origin/main mới nhất: git rebase origin/main (sửa xung đột) -> chạy lại cổng -> truoc-merge' >&2; loi=1; }
+    trung=$(ls workers/api/migrations/*.sql 2>/dev/null | xargs -n1 basename | cut -c1-4 | sort | uniq -d)
+    [ -z "$trung" ] || { echo "✗ Migration TRÙNG số: $trung - đổi tên tệp của nhánh này sang số kế tiếp + sửa MA_BAM.txt (D1 chỉ apply SAU merge nên đổi được)" >&2; loi=1; }
+    [ "$(ls workers/api/migrations/*.sql | wc -l)" = "$(grep -c '\.sql' workers/api/migrations/MA_BAM.txt)" ] || { echo '✗ Số dòng MA_BAM.txt khác số tệp .sql' >&2; loi=1; }
+    vm=$(git show origin/main:package.json | node -pe 'JSON.parse(require("fs").readFileSync(0)).version'); vn=$(node -p 'require("./package.json").version')
+    if [ "$vm" = "$vn" ]; then echo "ℹ️  Phiên bản giữ $vn (chỉ hợp lệ với phase tài liệu)"; else node -e 'const [a,b]=process.argv.slice(1).map(v=>v.split(".").map(Number));process.exit(b[0]>a[0]||b[0]==a[0]&&(b[1]>a[1]||b[1]==a[1]&&b[2]>a[2])?0:1)' "$vm" "$vn" || { echo "✗ Phiên bản $vn không lớn hơn main $vm - đặt lại SAU khi rebase" >&2; loi=1; }; fi
+    nong=$(git diff --name-only origin/main...HEAD | grep -xF -f <(tr ' ' '\n' <<<"$NONG") || true)
+    [ -z "$nong" ] || { echo 'ℹ️  Tệp NÓNG đã đụng (máy khác dễ xung đột - merge sớm):'; sed 's/^/     /' <<<"$nong"; }
+    [ $loi -eq 0 ] && echo "✓ Sẵn sàng merge $nh (nhớ: cổng xanh SAU rebase). Rồi: gh pr merge -> ./agents.sh phat-hanh <game|studio>" || exit 1 ;;
+  phat-hanh)
+    # phat-hanh <game|studio> [--xem-truoc]: production CHỈ từ đúng origin/main (sau merge) để máy này không đè bản của máy khác.
+    case "${2:-}" in game|studio) ;; *) echo 'Cần: ./agents.sh phat-hanh <game|studio> [--xem-truoc]' >&2; exit 2;; esac
+    dich=$2; git fetch -q --prune origin; sach
+    if [ "${3:-}" = --xem-truoc ]; then nb=$(git branch --show-current | tr -c 'a-z0-9-\n' '-')
+    else nb=main; [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo '✗ Production chỉ deploy từ ĐÚNG origin/main: git switch main && git pull --ff-only (merge PR trước)' >&2; exit 1; }; fi
+    khoa_lay "deploy-$dich" "$(git rev-parse --short HEAD)" || { echo "✗ Máy khác đang deploy $dich: $(khoa_chu "deploy-$dich") - chờ rồi chạy lại" >&2; exit 1; }
+    trap 'khoa_tra "deploy-$dich" >/dev/null' EXIT
+    if [ "$dich" = game ]; then flock -w 7200 "$KHOA_NANG" npm run kiem-tra-phat-hanh && npx wrangler pages deploy dist --project-name ubnd-3d --branch "$nb"
+    else flock -w 7200 "$KHOA_NANG" npm run build:studio && (cd studio-pages && npx wrangler pages deploy ../dist-studio --project-name ubnd-3d-studio --branch "$nb"); fi ;;
   *)
     cat <<'EOF'
 ./agents.sh brief | status | runners
 ./agents.sh lock "agent-X · tệp · việc"     |  unlock "<mẫu hẹp>"
 ./agents.sh log '<nội dung>'                 |  note '<cảnh báo>'   |  find '<từ khoá>'
 ./agents.sh handoff <từ> <đến> "<vùng>" "<việc>"  |  inbox <agent>  |  handoff-done <mã>
+NHIỀU MÁY (docs/LAM_VIEC_SONG_SONG.md):
+./agents.sh bat-dau <phase> <nhánh> <làn>... [--worktree]  |  claims  |  claim <làn> <phase>  |  release <làn> [--ep]  |  xong
+./agents.sh cong   (eval "$(./agents.sh cong)")  |  chay <lệnh nặng...>  |  truoc-merge  |  phat-hanh <game|studio> [--xem-truoc]
 EOF
     ;;
 esac

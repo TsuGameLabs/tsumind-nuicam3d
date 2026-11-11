@@ -1,0 +1,2 @@
+# K1 (11/11/2026): nhật ký append-only - hai máy cùng thêm dòng cuối tệp thì git GỘP cả hai (không xung đột).
+AGENTS_LOG.md merge=union

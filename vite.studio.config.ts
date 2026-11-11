@@ -30,7 +30,7 @@ export default defineConfig({
       },
     },
   ],
-  server: { port: 3011, strictPort: true },
+  server: { port: Number(process.env.CONG_STUDIO ?? 3011), strictPort: true },
   build: {
     outDir: ra,
     emptyOutDir: true,
