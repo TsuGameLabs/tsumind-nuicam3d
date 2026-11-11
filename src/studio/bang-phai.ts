@@ -11,6 +11,7 @@ import { hoi, nut, oChon, oChu, oSo, oTich, tao, taiVe } from './dom';
 import { metMoiDiemAnh } from '../ban-do/khung-nhin';
 import { api, kho, MAU_VUNG, NHAN_CAP, NHAN_CAP_CHON, NHAN_VUNG } from './chung';
 import type { NguCanh } from './ngu-canh';
+import { khoiCayLoai } from './cay-loai';
 
 export const khoiBangPhai = (nc: NguCanh) => {
   // ================================================================ bảng phải
@@ -143,6 +144,7 @@ export const khoiBangPhai = (nc: NguCanh) => {
         o('diaDanh', 'Địa danh'), o('donVi', 'Cơ quan, đơn vị'), o('net', 'Nét địa hình'),
         o('haTang', 'Hạ tầng + hư hỏng'), o('nuoc', 'Hồ (chọn để chỉnh mực nước)'), o('ranh', 'Ranh giới xã (TẠM, chưa duyệt)'),
         o('luoi', 'Lưới ô 256 m (đơn vị lưu gói)'), o('congTrinh', 'Công trình (trụ sở, trường, chợ, chùa, cổng chào)'),
+        khoiCayLoai(nc), // ST2 (a)
         tao('h3', { textContent: 'Độ mờ + khóa lớp' }),
         ...(([['nha', 'Nhà + công trình'], ['duong', 'Đường'], ['vung', 'Vùng'], ['moHinh', 'Mô hình đặt thêm'], ['haTang', 'Hạ tầng']] as const).map(([k, nhan]) => {
           const nhomL = (): THREE.Object3D[] => (k === 'nha' ? [nc.nhaLuoi, nc.nhomCtts] : k === 'duong' ? [nc.luoiDuong] : k === 'vung' ? [nc.nhomVung] : k === 'moHinh' ? [nc.nhomThem] : [nc.nhomHt]).filter((x): x is THREE.Object3D => Boolean(x));
@@ -203,7 +205,7 @@ export const khoiBangPhai = (nc: NguCanh) => {
       }
       t.replaceChildren(tao('p', { lop: 'tam', textContent: `${nc.lichSu.soBuoc} bước (tối đa 200). Bấm để quay về bước đó.` }), ul);
     } else if (nc.bangPhai === 'phim') {
-      const dong = [['V / 1-9', 'Chọn / Điểm / Đường / Vùng / Nhà / Mô hình / Địa hình / Hạ tầng / Hư hỏng / Công trình'], ['Shift + bấm / Shift + kéo', 'Chọn thêm / chọn khung'], ['Ctrl+D', 'Nhân bản phần đang chọn'], ['Ctrl+C / Ctrl+V', 'Chép / dán (nhiều đối tượng; dán tại con trỏ, con trỏ ngoài bản đồ thì giữa khung nhìn)'], ['O / K', 'Bảng Cây đối tượng / Góc nhìn'], ['Alt + 1..9', 'Gọi góc nhìn đã lưu'], ['Kéo trái', 'Dời bản đồ'], ['Kéo phải / Ctrl + kéo', 'Xoay, nghiêng'], ['Cuộn', 'Phóng theo con trỏ'], ['Mũi tên', 'Dời (Shift: xoay)'], ['+ / -', 'Phóng to / thu nhỏ'], ['N', 'Về hướng Bắc'], ['D', 'Đổi 2D / 3D'], ['G', 'Nhìn mặt đất (W/A/S/D đi, Esc thoát)'], ['Enter / nhấp đúp', 'Vẽ xong'], ['Backspace', 'Bỏ điểm vừa vẽ'], ['Esc', 'Hủy vẽ / bỏ chọn / đóng bảng'], ['Delete', 'Xóa đỉnh đang chọn hoặc đối tượng'], ['Q', 'Vuông góc nhà / vùng'], ['F', 'Bay tới đối tượng đang chọn'], ['W / E / R', 'Di chuyển / xoay / co giãn mô hình'], ['Ctrl+Z / Ctrl+Shift+Z', 'Hoàn tác / làm lại'], ['X', 'Bật / tắt bắt lưới (1 m, 15 độ)'], ['H', 'Bảng Lịch sử'], ['Ctrl+S', 'Xuất bản'], ['Ctrl+F hoặc /', 'Tìm kiếm'], ['B L I C ?', 'Bảng Nền / Lớp / Vấn đề / Thay đổi / Phím']];
+      const dong = [['V / 1-9', 'Chọn / Điểm / Đường / Vùng / Nhà / Mô hình / Địa hình / Hạ tầng / Hư hỏng / Công trình'], ['Kéo trái (công cụ Chọn)', 'Chọn khung (Shift: thêm, Ctrl: bỏ)'], ['Shift + bấm / Ctrl + bấm', 'Chọn thêm / bỏ chọn một (cả nút đường)'], ['Ctrl+A', 'Chọn mọi nút của hình đang sửa'], ['Ctrl+D', 'Nhân bản phần đang chọn'], ['Ctrl+C / Ctrl+V', 'Chép / dán (nhiều đối tượng; dán tại con trỏ, con trỏ ngoài bản đồ thì giữa khung nhìn)'], ['O / K', 'Bảng Cây đối tượng / Góc nhìn'], ['Alt + 1..9', 'Gọi góc nhìn đã lưu'], ['Kéo giữa / Space + kéo trái', 'Dời bản đồ (kéo trái cũng dời ở công cụ khác)'], ['Kéo phải (Ctrl + kéo ở công cụ khác)', 'Xoay, nghiêng'], ['Cuộn', 'Phóng theo con trỏ'], ['Mũi tên', 'Dời (Shift: xoay)'], ['+ / -', 'Phóng to / thu nhỏ'], ['N', 'Về hướng Bắc'], ['D', 'Đổi 2D / 3D'], ['G', 'Nhìn mặt đất (W/A/S/D đi, Esc thoát)'], ['Enter / nhấp đúp', 'Vẽ xong'], ['Backspace', 'Bỏ điểm vừa vẽ'], ['Esc', 'Hủy vẽ / bỏ chọn / đóng bảng'], ['Delete', 'Xóa đỉnh đang chọn hoặc đối tượng'], ['Q', 'Vuông góc nhà / vùng'], ['F', 'Bay tới đối tượng đang chọn'], ['W / E / R', 'Di chuyển / xoay / co giãn mô hình'], ['Ctrl+Z / Ctrl+Shift+Z', 'Hoàn tác / làm lại'], ['X', 'Bật / tắt bắt lưới (1 m, 15 độ)'], ['H', 'Bảng Lịch sử'], ['Ctrl+S', 'Xuất bản'], ['Ctrl+F hoặc /', 'Tìm kiếm'], ['B L I C ?', 'Bảng Nền / Lớp / Vấn đề / Thay đổi / Phím']];
       const doi = tao('div', { lop: 'o' }, tao('h3', { textContent: 'Đổi phím (nhớ trên máy này)' }),
         tao('table', { lop: 'bang' }, ...nc.PHIM_DOI.map(([goc, nhan]) => {
           const i = tao('input', { value: nc.phimRieng[goc] ?? goc, maxLength: 1, size: 2, title: `Phím cho "${nhan}" (mặc định ${goc})` });

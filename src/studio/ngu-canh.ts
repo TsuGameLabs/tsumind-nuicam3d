@@ -156,6 +156,8 @@ export interface NguCanh {
   luocDo: Array<{ khoa: string; nhan: string; kieu: string }>;
   readonly anDT: Set<string>;
   readonly khoaDT: Set<string>;
+  /** ST2: khóa loại ẩn trong studio (`them`, `them:thung-rac`...) - nhớ trên máy, không vào gói. */
+  readonly anLoai: Set<string>;
   readonly luuBo: () => void;
   readonly napBanPhat: () => void;
   readonly bayToiVanDe: (v: VanDe) => void;

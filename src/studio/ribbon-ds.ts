@@ -150,7 +150,7 @@ export const NUT_RIBBON: readonly NutRibbon[] = [
   n('sua', 'Căn / phân bố', 'can-nam', 'Căn nam', 'Căn tâm các đối tượng chọn theo mép nam', { lenh: 'sua-can-nam' }, undefined, false, undefined, 'm-can'),
   n('sua', 'Căn / phân bố', 'phan-bo-x', 'Phân bố đông-tây', 'Phân bố đều (từ 3 đối tượng) theo đông-tây', { lenh: 'sua-phan-bo-x' }, undefined, false, undefined, 'm-phan-bo'),
   n('sua', 'Căn / phân bố', 'phan-bo-z', 'Phân bố bắc-nam', 'Phân bố đều (từ 3 đối tượng) theo bắc-nam', { lenh: 'sua-phan-bo-z' }, undefined, false, undefined, 'm-phan-bo'),
-  tp('tp-dinh', 'Đỉnh', 'Chế độ ĐỈNH của hình đang chọn: Shift + bấm / Shift + kéo khung chọn nhiều, kéo tay cầm để dời / xoay', 'tp-dinh', '1', 'dinh', 'm-tp'),
+  tp('tp-dinh', 'Đỉnh', 'Chế độ ĐỈNH của hình đang chọn: Shift + bấm / kéo khung chọn nhiều (Ctrl bỏ, Ctrl+A tất cả), kéo tay cầm để dời / xoay', 'tp-dinh', '1', 'dinh', 'm-tp'),
   tp('tp-canh', 'Cạnh', 'Chế độ CẠNH: bấm chấm giữa cạnh để chọn (Shift: chọn thêm), biến đổi theo hai đầu cạnh', 'tp-canh', '2', 'canh', 'm-tp'),
   tp('tp-mat', 'Mặt', 'Chế độ MẶT (nhà / vùng): bấm trong hình chọn cả mặt bằng', 'tp-mat', '3', 'mat-tp', 'm-tp'),
   tp('tp-chen', 'Chèn đỉnh', 'Chèn đỉnh giữa các cạnh chọn (chế độ Cạnh) hoặc giữa các đỉnh chọn liền nhau', 'tp-chen', undefined, 'chen-dinh', 'm-tp'),

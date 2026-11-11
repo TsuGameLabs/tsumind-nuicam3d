@@ -14,8 +14,8 @@ import type { NguCanh } from './ngu-canh';
 export const khoiOutliner = (nc: NguCanh) => {
   // ---- Đợt 9 Q16 (W4.3 khóa / ẩn / cô lập; Outliner): chỉ ở studio, nhớ trên máy - không vào gói thế giới.
   const docBo = (k: string) => { try { return new Set<string>(JSON.parse(kho?.getItem(k) ?? '[]') as string[]); } catch { return new Set<string>(); } };
-  const anDT = docBo('ban-do-3d.studio-an'); const khoaDT = docBo('ban-do-3d.studio-khoa');
-  const luuBo = () => { try { kho?.setItem('ban-do-3d.studio-an', JSON.stringify([...anDT])); kho?.setItem('ban-do-3d.studio-khoa', JSON.stringify([...khoaDT])); } catch { /* riêng tư */ } };
+  const anDT = docBo('ban-do-3d.studio-an'); const khoaDT = docBo('ban-do-3d.studio-khoa'); const anLoai = docBo('ban-do-3d.studio-an-loai');
+  const luuBo = () => { try { kho?.setItem('ban-do-3d.studio-an', JSON.stringify([...anDT])); kho?.setItem('ban-do-3d.studio-khoa', JSON.stringify([...khoaDT])); kho?.setItem('ban-do-3d.studio-an-loai', JSON.stringify([...anLoai])); } catch { /* riêng tư */ } };
   const laTuyen = (c: Chon): boolean => Boolean(c) && (c!.kieu === 'duong-sinh' || (c!.kieu === 'tao' && nc.opCua(c!.id)?.loai === 'them-duong'));
   const thongTinTuyen = (c: Chon) => {
     if (!c) return null;
@@ -84,5 +84,5 @@ export const khoiOutliner = (nc: NguCanh) => {
     const pd = new THREE.Points(new THREE.BufferGeometry().setFromPoints(nc.dangVe.map(([x, z]) => new THREE.Vector3(x, nc.cao(x, z) + 2, z))), new THREE.PointsMaterial({ size: 9, sizeAttenuation: false, color: mau, depthTest: false }));
     pd.renderOrder = 30; nc.nhomVe.add(pd);
   };
-  return { anDT, khoaDT, luuBo, laTuyen, thongTinTuyen, veChon, veDangVe };
+  return { anDT, khoaDT, anLoai, luuBo, laTuyen, thongTinTuyen, veChon, veDangVe };
 };

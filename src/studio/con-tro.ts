@@ -3,6 +3,7 @@ import { MAC_DINH_HH, NHAN_HH } from '../loi/hu-hong';
 import * as THREE from 'three';
 import { type ThaoTac } from '../loi/the-gioi-patch';
 import * as BD from '../loi/bien-doi-hinh';
+import * as L from '../loi/loc-chon-studio';
 import { mauNha } from '../loi/dung-cong-trinh';
 import { chuToaDo, sangLonLat } from '../loi/toa-do';
 import { type Diem } from '../loi/kiem-the-gioi';
@@ -170,12 +171,23 @@ export const khoiConTro = (nc: NguCanh) => {
       // E2b: chế độ thành phần - Shift + bấm = thêm / bỏ đỉnh (cạnh); bấm thường = chọn nó (giữ phần chọn nếu đã có) rồi kéo CẢ NHÓM.
       const h = [...nc.hinhChon()!];
       if (nc.cheDoTP === 'mat' || (nc.cheDoTP === 'dinh') !== (td.kieu === 'dinh')) { nc.dk.enabled = true; nc.ve.domElement.releasePointerCapture(e.pointerId); nc.khung.classList.remove('keo'); return; }
-      if (nc.cheDoTP === 'dinh') { if (e.shiftKey || !nc.tpDinh.includes(td.i)) nc.tpDinh = BD.doiChon(nc.tpDinh, td.i, e.shiftKey); }
-      else if (e.shiftKey || !nc.tpCanh.includes(td.i)) nc.tpCanh = BD.doiChon(nc.tpCanh, td.i, e.shiftKey);
+      // ST2 (c): Ctrl + bấm = bỏ nút (cạnh) khỏi phần chọn; Shift + bấm = thêm / bỏ; bấm thường giữ nhóm nếu nút đã chọn.
+      const phim = { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey };
+      const coPhim = phim.shift || phim.ctrl;
+      if (nc.cheDoTP === 'dinh') { if (coPhim || !nc.tpDinh.includes(td.i)) nc.tpDinh = L.chonNut(nc.tpDinh, td.i, phim); }
+      else if (coPhim || !nc.tpCanh.includes(td.i)) nc.tpCanh = L.chonNut(nc.tpCanh, td.i, phim);
       nc.veChon(); nc.veBangTrai();
       const p0 = nc.diemDat(e.clientX, e.clientY);
-      if (e.shiftKey || !p0) { nc.dk.enabled = true; nc.khung.classList.remove('keo'); return; }
+      if (coPhim || !p0) { nc.dk.enabled = true; nc.khung.classList.remove('keo'); return; }
       nc.keo = { kieu: 'nhom', i: td.i, hinh: h, chiSo: nc.dinhTP(), tu: [p0.x, p0.z] };
+    } else if (td && td.kieu === 'dinh' && (e.shiftKey || e.ctrlKey || e.metaKey) && nc.coTP()) {
+      // ST2 (c): Shift / Ctrl + bấm nút khi chưa ở chế độ thành phần = vào chế độ Đỉnh, nút đang chọn (nếu có) + nút này.
+      const cu = nc.dinhChon >= 0 ? [nc.dinhChon] : [];
+      nc.datTP('dinh');
+      nc.tpDinh = L.chonNut(cu, td.i, { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey });
+      nc.veChon(); nc.veBangTrai();
+      nc.dk.enabled = true; nc.khung.classList.remove('keo');
+      return;
     } else if (td) {
       const h = [...nc.hinhChon()!];
       if (td.kieu === 'giua') { const a = h[td.i]; const b = h[(td.i + 1) % h.length]; h.splice(td.i + 1, 0, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]); nc.keo = { kieu: 'giua', i: td.i + 1, hinh: h }; }

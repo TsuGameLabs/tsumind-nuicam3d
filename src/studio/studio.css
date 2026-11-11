@@ -159,6 +159,19 @@ button.nho { min-height: 1.6rem; padding: 0.05rem 0.45rem; font-size: 0.78rem; }
 .ten-cay { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: var(--ct-chi); }
 #phai-than details > summary { cursor: var(--ct-chi); font-weight: 600; margin: 0.35rem 0 0.2rem; }
 .khung-chon { position: absolute; border: 1px dashed var(--nhan); background: color-mix(in srgb, var(--nhan) 12%, transparent); pointer-events: none; z-index: 5; }
+.khung-chon.bot { border-color: #f43f5e; background: color-mix(in srgb, #f43f5e 12%, transparent); }
+/* ST2 (a): cây loại đối tượng ở bảng Lớp. */
+.cay-loai { margin: 0.5rem 0; }
+.nhanh-loai { border-bottom: 1px solid var(--tk-vien-nhat); padding: 0.1rem 0; }
+.dong-loai { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; font-size: 0.82rem; }
+.dong-loai.cap-1 { padding-left: 1.2rem; }
+.dong-loai.an .ten-loai { opacity: 0.45; }
+.ten-loai { flex: 1; min-width: 6rem; text-align: left; background: none; border: 0; color: inherit; padding: 0.15rem 0; cursor: var(--ct-chi); font: inherit; }
+.ten-loai[aria-expanded="true"] { color: var(--nhan); font-weight: 600; }
+.ds-vi-tri { list-style: none; margin: 0 0 0.3rem 1.2rem; padding: 0; max-height: 14rem; overflow: auto; font-size: 0.78rem; }
+.ds-vi-tri button { text-align: left; }
+/* ST2 (d): đối tượng trong vùng. */
+.trong-vung .ds-cay { max-height: 16rem; overflow: auto; }
 .khoi-truot label.truot { display: grid; grid-template-columns: 9rem 1fr 3rem; align-items: center; gap: 0.4rem; margin-bottom: 0.2rem; font-size: 0.82rem; }
 .khoi-truot input[type=range] { width: 100%; }
 tr.bam-duoc { cursor: var(--ct-chi); }

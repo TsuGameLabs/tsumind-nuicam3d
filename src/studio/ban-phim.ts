@@ -1,5 +1,6 @@
 /** BÀN PHÍM: phím tắt của World Editor (bảng đổi phím riêng, giữ phím, lối tắt công cụ / thành phần / dán). Tách từ closure `khoiDong` của main.ts (phase T1) - biến dùng chung qua `nc` (ngu-canh.ts). */
 import * as CN from '../loi/chon-nhieu';
+import * as L from '../loi/loc-chon-studio';
 import * as BD from '../loi/bien-doi-hinh';
 import * as TS from './trinh-sua';
 import { tao } from './dom';
@@ -35,7 +36,14 @@ export const khoiBanPhim = (nc: NguCanh) => {
     if (ctrl && k === 'y') { e.preventDefault(); nc.lamLai(); return; }
     if (ctrl && k === 's') { e.preventDefault(); nc.moXuatBan(); return; }
     if ((ctrl && k === 'f') || k === '/') { e.preventDefault(); nc.oTim.focus(); return; }
-    if (ctrl && k === 'a' && nc.tpBat() && nc.cheDoTP === 'dinh') { e.preventDefault(); nc.tpDinh = nc.hinhChon()!.map((_, i) => i); nc.veChon(); nc.veBangTrai(); return; }
+    // ST2 (c): Ctrl+A khi đang sửa MỘT hình (tuyến đường, hạ tầng, nhà, vùng vẽ mới) = chọn MỌI nút (tự vào chế độ Đỉnh).
+    if (ctrl && k === 'a' && nc.coTP()) {
+      e.preventDefault();
+      if (!nc.tpBat() || nc.cheDoTP !== 'dinh') nc.datTP('dinh');
+      nc.tpDinh = L.tatCaNut(nc.hinhChon()?.length ?? 0); nc.veChon(); nc.veBangTrai();
+      nc.bao(`Đã chọn ${nc.tpDinh.length} nút - kéo một nút để dời cả nhóm; Ctrl + bấm nút để bỏ, Shift + bấm để thêm.`);
+      return;
+    }
     if (ctrl && k !== 'c' && k !== 'v') return;
     if (nc.kn.cheDo() === 'mat-dat') {
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { e.preventDefault(); phimGiu.add(k); return; }
@@ -53,6 +61,9 @@ export const khoiBanPhim = (nc: NguCanh) => {
       e.preventDefault();
       if (nc.tpBat()) { nc.xoaTP(); return; }
       if (nc.xoaDoanChon() || nc.xoaDinhChon()) return;
+      // ST2 (b): chọn nhiều (khung / Shift) -> Delete xóa cả nhóm, một bước hoàn tác.
+      const ids = nc.idDangChon();
+      if (nc.chonThem.length && ids.length > 1) { let r = nc.ds; for (const id of ids) r = TS.xoaDoiTuong(r, id); nc.apLenh(r); nc.chonThem = []; nc.datChon(null); nc.bao(`Đã xóa ${ids.length} đối tượng (Ctrl+Z để hoàn tác).`); return; }
       if (nc.chon.kieu === 'tao' || nc.chon.kieu === 'nha-sinh' || nc.chon.kieu === 'duong-sinh') { nc.apLenh(TS.xoaDoiTuong(nc.ds, nc.chon.id)); nc.datChon(null); }
       return;
     }

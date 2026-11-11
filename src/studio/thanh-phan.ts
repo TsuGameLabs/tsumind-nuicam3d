@@ -21,6 +21,9 @@ import { chuoiNhiPhan, lonNhat, nhoNhat, noiVao } from '../loi/mang';
 import { api, kho, NHAN_CAP, NHAN_CAP_CHON, NHAN_LOAI_DD, NHAN_MAT, NHAN_MAT_NEN, NHAN_VUNG, type CongCu, type DiaDanhMay, type DuongHien } from './chung';
 import type { NguCanh } from './ngu-canh';
 import { thuGonKhoi } from './khoi-thu';
+import { khoiTrongVung } from './trong-vung';
+import * as L from '../loi/loc-chon-studio';
+import { KICH_CONG_TRINH } from '../loi/cong-trinh';
 
 export const khoiThanhPhan = (nc: NguCanh) => {
   // ---- E2b: CHẾ ĐỘ THÀNH PHẦN (đỉnh / cạnh / mặt) - các thao tác đều qua hàm THUẦN `bien-doi-hinh.ts`, một bước hoàn tác mỗi lần.
@@ -35,7 +38,7 @@ export const khoiThanhPhan = (nc: NguCanh) => {
     else if (m === 'canh' && cu === 'dinh') { const s2 = new Set(nc.tpDinh); nc.tpCanh = Array.from({ length: BD.soCanh(n, khep) }, (_, i) => i).filter((i) => s2.has(i) && s2.has((i + 1) % n)); }
     else if (m === 'mat') nc.tpDinh = Array.from({ length: n }, (_, i) => i);
     else if (m !== cu) { nc.tpDinh = []; nc.tpCanh = []; }
-    nc.bao(m ? `Chế độ ${BD.NHAN_TP[m].toUpperCase()}: ${m === 'mat' ? 'cả mặt đang chọn - kéo tay cầm để dời / xoay' : `bấm ${m === 'dinh' ? 'đỉnh' : 'chấm giữa cạnh'}, Shift + bấm / Shift + kéo khung chọn nhiều`}; Esc thoát.` : 'Đã thoát chế độ thành phần.');
+    nc.bao(m ? `Chế độ ${BD.NHAN_TP[m].toUpperCase()}: ${m === 'mat' ? 'cả mặt đang chọn - kéo tay cầm để dời / xoay' : `bấm ${m === 'dinh' ? 'đỉnh' : 'chấm giữa cạnh'}, Shift + bấm / kéo khung chọn nhiều, Ctrl + bấm bỏ, Ctrl+A tất cả`}; Esc thoát.` : 'Đã thoát chế độ thành phần.');
     nc.veChon(); nc.veBangTrai();
   };
   /** Áp một phép thuần lên các đỉnh chọn của hình đang chọn. */
@@ -96,7 +99,7 @@ export const khoiThanhPhan = (nc: NguCanh) => {
         nut('Lật bắc-nam', () => bienDoiTP((h, i, k) => BD.latDinh(h, i, 'bac-nam', k), 'lật bắc-nam'), 'nho')) : '',
       dang ? tao('div', { lop: 'hang' }, nut('Chèn đỉnh giữa', chenTP, 'nho'), nut('Xóa đỉnh chọn', xoaTP, 'nho nguy'),
         nc.cheDoTP === 'dinh' ? nut('Chọn hết (Ctrl+A)', () => { nc.tpDinh = nc.hinhChon()!.map((_, i) => i); nc.veChon(); nc.veBangTrai(); }, 'nho') : '') : '',
-      tao('p', { lop: 'tam', textContent: dang ? 'Shift + bấm: thêm / bỏ; Shift + kéo khung: chọn trong khung; kéo đỉnh chọn hoặc ô vuông = dời, kéo vòng = xoay quanh tâm (X bắt lưới). Hình khép bị tự cắt thì bị chặn.' : 'Công cụ Chọn + một hình: phím 1 / 2 / 3 = đỉnh / cạnh / mặt (ngoài đó vẫn là công cụ vẽ).' }));
+      tao('p', { lop: 'tam', textContent: dang ? 'Shift + bấm: thêm / bỏ; Ctrl + bấm: bỏ; Ctrl+A: mọi nút; kéo khung: chọn trong khung (Shift thêm, Ctrl bỏ); kéo đỉnh chọn hoặc ô vuông = dời, kéo vòng = xoay quanh tâm (X bắt lưới). Hình khép bị tự cắt thì bị chặn.' : 'Công cụ Chọn + một hình: phím 1 / 2 / 3 = đỉnh / cạnh / mặt (ngoài đó vẫn là công cụ vẽ).' }));
   };
   /** E2a: lệnh thẻ Sửa của ribbon. */
   const suaRibbon = (l: LenhSua) => {
@@ -106,7 +109,7 @@ export const khoiThanhPhan = (nc: NguCanh) => {
     if (l === 'sua-lat-duong' || l === 'sua-xoay-diem') { nc.batDauLayDiem(l === 'sua-lat-duong' ? 'lat' : 'xoay'); return; }
     if (l === 'sua-day-mat') { nc.moKhoi('day-mat', 'đẩy mặt (chọn một nhà mới / vùng / công trình tham số)'); return; }
     const ids = nc.idDangChon();
-    if (!ids.length) { nc.bao('Chọn đối tượng trước (bấm; Shift + bấm / Shift + kéo khung để chọn nhiều).'); return; }
+    if (!ids.length) { nc.bao('Chọn đối tượng trước (bấm; Shift + bấm / kéo khung để chọn nhiều).'); return; }
     if (l === 'sua-lat-dong-tay') nc.latChon('dong-tay');
     else if (l === 'sua-lat-bac-nam') nc.latChon('bac-nam');
     else if (l === 'sua-co-gian') nc.moKhoi('bien-doi', 'co giãn');
@@ -159,7 +162,7 @@ export const khoiThanhPhan = (nc: NguCanh) => {
         nut('Ẩn các đối tượng này', () => { for (const id of ids) nc.anDT.add(id); nc.luuBo(); nc.datChon(null); nc.apDs(nc.ds); }),
         nut('Khóa', () => { for (const id of ids) nc.khoaDT.add(id); nc.luuBo(); nc.datChon(null); }),
         nut('Bỏ chọn tất cả', () => { nc.chonThem = []; nc.datChon(null); })),
-      tao('p', { lop: 'tam', textContent: 'Shift + bấm: chọn thêm; Shift + kéo trên bản đồ: chọn khung; Ctrl + bấm: bỏ chọn một.' }),
+      tao('p', { lop: 'tam', textContent: 'Shift + bấm: chọn thêm; kéo trên nền: chọn khung (Shift thêm, Ctrl bỏ); Ctrl + bấm: bỏ chọn một; Delete: xóa cả nhóm.' }),
     ];
   };
   /** Khối THUỘC TÍNH CHUNG (Inspector) cho một thao tác tạo: tên, nhóm, thẻ, thanh trượt dời / xoay / cao / tỉ lệ (bóng mờ bản gốc khi kéo), mảng. */
@@ -352,7 +355,7 @@ export const khoiThanhPhan = (nc: NguCanh) => {
       const td = TS.soSanhGoi(nc.gocHt.ds, nc.ds);
       ghiBang([
         tao('h2', { textContent: 'Chưa chọn đối tượng' }),
-        tao('p', { lop: 'tam', textContent: 'Bấm vào đường, nhà, vùng, mô hình hoặc ghim địa danh để sửa. Kéo chuột trái để dời bản đồ, chuột phải để xoay, cuộn để phóng.' }),
+        tao('p', { lop: 'tam', textContent: 'Bấm vào đường, nhà, vùng, mô hình hoặc ghim địa danh để sửa. Kéo chuột trái để chọn khung (bắt đầu trên mô hình = dời mô hình); kéo chuột giữa (hoặc Space + kéo trái) để dời bản đồ, chuột phải để xoay, cuộn để phóng.' }),
         tao('table', { lop: 'bang' }, ...[
           ['Đường', `${nc.duongHien.length} (${nc.duongHien.filter((x) => x.moi).length} vẽ mới)`],
           ['Nhà', `${nc.nhaHien.length} (${nc.nhaHien.filter((x) => x.moi).length} vẽ mới)`],
@@ -406,7 +409,10 @@ export const khoiThanhPhan = (nc: NguCanh) => {
       return;
     }
     if (c.kieu === 'cong-trinh') {
-      ghiBang([nc.kv ? nc.kv.bang(c.id) : tao('p', { lop: 'tam', textContent: 'Đang nạp mô hình công trình...' }), nc.kv?.dangSua() ? null : nc.nutChung()]);
+      // ST2 (d): khuôn viên -> đối tượng tạo đặt bên trong.
+      const vt = nc.kv?.vtCua(c.id);
+      const trong = vt && !nc.kv?.dangSua() ? khoiTrongVung(nc, L.vongKhuonVien(vt, KICH_CONG_TRINH[vt.mau].rong, KICH_CONG_TRINH[vt.mau].sau)) : null;
+      ghiBang([nc.kv ? nc.kv.bang(c.id) : tao('p', { lop: 'tam', textContent: 'Đang nạp mô hình công trình...' }), trong, nc.kv?.dangSua() ? null : nc.nutChung()]);
       return;
     }
     if (c.kieu === 'duong-sinh') {
@@ -627,6 +633,7 @@ export const khoiThanhPhan = (nc: NguCanh) => {
         oSo('Độ đổi (m)', t.doi, (v) => ghi({ doi: Math.max(-50, Math.min(50, v)) }), { min: -50, max: 50 })), tao('div', { lop: 'hang' }, xoaNut));
     }
     if (t.loai !== 'chen-dinh') ra.push(khoiChung(t));
+    { const v = L.vongChua(t); if (v) ra.push(khoiTrongVung(nc, v, t.id)); } // ST2 (d)
     if (TS.hinhCua(t)) ra.push(khoiTP());
     { const m = nc.khoiMat(t); if (m) ra.push(m); }
     if (TS.hinhCua(t) && !nc.tpBat()) ra.push(tao('p', { lop: 'tam', textContent: nc.dinhChon >= 0 ? `Đỉnh ${nc.dinhChon + 1} đang chọn - Delete để xóa đỉnh.` : nc.doanChon >= 0 ? `Đoạn ${nc.doanChon + 1} đang chọn - Delete để xóa đoạn (tuyến tách thành hai).` : `Kéo đỉnh trắng để sửa; kéo chấm xám giữa cạnh để thêm đỉnh; bấm một đỉnh rồi Delete để xóa đỉnh${t.loai === 'them-duong' || t.loai === 'ha-tang' ? '; bấm chấm xám để chọn đoạn' : ''}.` }));
