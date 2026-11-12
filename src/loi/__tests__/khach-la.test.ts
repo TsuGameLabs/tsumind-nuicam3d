@@ -140,9 +140,9 @@ describe('Pages Function + migration + tiêu đề', () => {
     for (const tep of ['public/_headers', 'studio-pages/_headers']) {
       const s = readFileSync(tep, 'utf8');
       expect(s, tep).toContain('Cross-Origin-Opener-Policy: same-origin');
-      expect(s, tep).toMatch(/\/models\/\*\n(?: .*\n)*?  Cross-Origin-Resource-Policy: same-site/);
+      // SEC1: CORP `same-site` ở luật /* phủ cả /models/* và /data/* (khai một lần - Pages nối giá trị trùng, xem sec1-bien-tieu-de).
+      expect(s, tep).toMatch(/^\/\*\n(?: .*\n)*?  Cross-Origin-Resource-Policy: same-site/m);
     }
-    expect(readFileSync('public/_headers', 'utf8')).toMatch(/\/data\/\*\n  Cross-Origin-Resource-Policy: same-site/);
   });
 });
 

@@ -3,6 +3,14 @@
 Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs/VERSIONING.md` mục 3). Nhật ký kỹ thuật từng phase
 (trước 12/11/2026 và về sau) ở `AGENTS_LOG.md`; số phiên bản trong `package.json`.
 
+## 13/11/2026
+
+- Bảo mật tầng biên (v0.59.0): trình duyệt luôn dùng HTTPS cho trò chơi và studio (HSTS 2 năm, sẵn sàng danh sách preload),
+  trang tắt hẳn quyền camera, micro, vị trí, cảm biến, USB / Bluetooth... (chỉ giữ toàn màn hình và giữ màn sáng), tài nguyên
+  của trò chơi không nhúng được vào trang web khác. Có kênh báo cáo lỗ hổng chuẩn tại `/.well-known/security.txt`.
+- Studio > An ninh > **Báo cáo CSP**: trình duyệt của người chơi (một phần lượt tải) và của studio gửi về các lần chính sách
+  nội dung chặn mã lạ, cùng các chỗ cần dọn trước khi bật Trusted Types; gom theo kiểu, không lưu IP.
+
 ## 12/11/2026
 
 - Đường dẫn an toàn hơn: "Chép liên kết vị trí" tạo liên kết có mã ngẫu nhiên và chữ ký của máy chủ (không làm giả được),

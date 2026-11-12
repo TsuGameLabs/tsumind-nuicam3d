@@ -23,6 +23,7 @@ import { donDangNhapStudio } from './an-ninh';
 import { donKiemToan } from './kiem-toan';
 import { donChanTb, kiemChanTb, xuLyMaThietBi, type MoiTruongChan } from './chan-thiet-bi';
 import { donLienKet, kiemKyTuyen, xuLyUrlKy } from './url-ky';
+import { donBaoCaoCsp, xuLyBaoCaoCsp } from './bao-cao-csp';
 
 interface Env extends MoiTruong, MoiTruongStudio, MoiTruongChan { DB: D1Database }
 
@@ -38,6 +39,11 @@ export default {
     try {
       if (env.DB) {
         const db = boc(env.DB);
+        // Phase SEC1: báo cáo CSP / Trusted Types (Reporting API) - TRƯỚC bộ chấm khách lạ: trình duyệt gửi báo cáo từ tầng mạng, thiếu
+        // Sec-Fetch / Accept-Language như terminal -> bị coi là khách lạ + ghi sự kiện rác. Tuyến có trần riêng trong isolate, chỉ ghi
+        // dạng đã làm gọn (`bao-cao-csp.ts`).
+        const bc = await xuLyBaoCaoCsp(req, db);
+        if (bc) return bc;
         // Kế hoạch B3: IP / quốc gia bị chặn -> 403 mọi tuyến (trừ studio); phần mềm / terminal ở tuyến GHI -> 403 (`khach-la.ts`).
         const tb = env.PHIEN_KHOA ? await docCookie(req.headers.get('cookie'), env.PHIEN_KHOA) : null;
         const kl = await kiemKhach(req, db, hoan, tb);
@@ -96,6 +102,8 @@ export default {
     ctx.waitUntil(donChanTb(boc(env.DB)).catch(() => {}));
     // Phase AN-B: link ký / vé thao tác hết hạn quá 90 ngày.
     ctx.waitUntil(donLienKet(boc(env.DB)).catch(() => {}));
+    // Phase SEC1: kiểu vi phạm CSP không lặp lại quá 30 ngày.
+    ctx.waitUntil(donBaoCaoCsp(boc(env.DB)).catch(() => {}));
     // Đợt 9 Q18 (W7): sao lưu D1 -> R2 một lần mỗi ngày, giữ 30 bản.
     ctx.waitUntil(saoLuuHangNgay(boc(env.DB), env.TEP).catch(() => null));
   },
