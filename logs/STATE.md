@@ -6,8 +6,7 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
-- [ ] Phiếu `logs/handover/20261112-02_*.md` mục 5 "Còn lại": chép R2 `ban-do-3d-tep` sang tài khoản tsudev,
-  gỡ tài nguyên ở tài khoản cũ khi chủ project đồng ý (rồi xóa `GOC_CU`), token tsudev hết hạn 19/11/2026.
+- [ ] Token Cloudflare tsudev (`~/.config/tsudev/cloudflare.env`) hết hạn 19/11/2026 - người dùng gia hạn trên dashboard.
 - [ ] Phase kế của từng luồng: `./agents.sh tiep <A|B|C>`.
 
 ## Đang thực hiện
@@ -21,6 +20,7 @@
 - 12/11/2026 - Phiếu 20261112-02 (PR #59, v0.51.0, đã phát hành game + studio): toàn bộ hạ tầng sang tài khoản Cloudflare
   tsudev - D1 mới (nhập lượt cuối lúc đóng băng, lệch 0), Worker `phong` qua `phong-ban-do-3d.tsudev.com`, Pages
   `tsudev-ban-do-3d(-studio)` trên `ban-do-3d.tsudev.com` / `studio-ban-do-3d.tsudev.com` (Access mới); tên miền cũ 301.
+  Gỡ thế hệ tên miền cũ khỏi mã (PR #62, v0.52.0); Worker / D1 / R2 ở tài khoản cũ đã xóa (bản lưu `~/backup-ban-do-3d-20261112/`).
 - 12/11/2026 - Luồng A phase U2 -> AS1 (v0.43.0 -> v0.50.0, đã phát hành game từng phase): U2 ngăn xếp lớp nổi + popover giờ,
   U3 máy trạng thái điều khiển (chữa lỗi đơ khi gọi xe + xe tự tăng tốc), U4 menu ngữ cảnh + giữ khung cuối + tiết kiệm pin,
   VL1 va chạm mô hình gộp + thùng rác vật động + gỡ kẹt xe, CAM1 góc nhìn (đảo H3, vai phải, chống "bơm" camera, tour bay vòng), AS1 ánh sáng (bóng tiếp xúc, chói theo góc nhìn, đèn mình không soi mình).
