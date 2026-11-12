@@ -44,7 +44,7 @@ khoa_ds() {
 sach() { [ -z "$(git status --porcelain --untracked-files=no -- . ":!AGENTS_BOARD.md")" ] || { echo '✗ Cây làm việc có thay đổi chưa commit (tệp đã theo dõi) - commit / stash trước.' >&2; exit 1; }; }
 
 # Tên Pages project đang phục vụ: MỘT nguồn src/loi/ten-mien.ts (DU_AN_DANG_PHUC_VU).
-du_an() { node -e "import('./src/loi/ten-mien.ts').then((m) => console.log(m.DU_AN_DANG_PHUC_VU['$1']))"; }
+du_an() { (cd "$(git rev-parse --show-toplevel)" && node -e "import('./src/loi/ten-mien.ts').then((m) => console.log(m.DU_AN_DANG_PHUC_VU['$1']))"); }
 case "${1:-help}" in
   brief) sed -n '/^## LOCKS/,/^> /p' "$BOARD"; echo; echo "## KHOÁ LÀN trên origin (nhiều máy) - chỗ này: $CHO"; khoa_ds ;;
   status) cat "$BOARD" ;;
