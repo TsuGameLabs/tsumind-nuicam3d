@@ -104,7 +104,7 @@ export const maDangChan = async (db: CsdlGhi, ma: string, bayGio: number) => {
  * Ghi MỘT vi phạm + áp bậc. Mã: upsert `chan_thiet_bi` (chỉ KÉO DÀI hạn, không rút ngắn hạn đang có). IP: thêm quy tắc `chan_ip`
  * (`boi = 'tu-dong'`) - Worker api + phòng chơi đã đọc bảng đó. `ch.bat = false` -> chỉ ghi vi phạm, không chặn.
  */
-export const apViPham = async (db: CsdlGhi, v: { ma: string | null; ip: string | null; loai: 'api' | 'trang' | 'ip'; dem: number }, ch: CauHinhChan, bayGio: number) => {
+export const apViPham = async (db: CsdlGhi, v: { ma: string | null; ip: string | null; loai: 'api' | 'trang' | 'ip'; dem: number; lyDo?: string }, ch: CauHinhChan, bayGio: number) => {
   const theoIp = v.loai === 'ip';
   const [lich] = await db.tatCa<{ lan: number; bac3: number }>(
     theoIp
@@ -119,11 +119,11 @@ export const apViPham = async (db: CsdlGhi, v: { ma: string | null; ip: string |
       sql: `INSERT INTO chan_thiet_bi (ma_tb, muc, het_han, chi_quan_tri, ly_do, boi, tao_luc, cap_nhat_luc) VALUES (?1, ?2, ?3, ?4, ?5, 'tu-dong', ?6, ?6)
             ON CONFLICT (ma_tb) DO UPDATE SET muc = excluded.muc, het_han = MAX(chan_thiet_bi.het_han, excluded.het_han), chi_quan_tri = excluded.chi_quan_tri,
               ly_do = excluded.ly_do, boi = 'tu-dong', cap_nhat_luc = excluded.cap_nhat_luc, mo_boi = NULL, mo_ly_do = NULL, mo_luc = NULL`,
-      thamSo: [v.ma, bac.muc, lucD1(den), bac.chiQuanTri ? 1 : 0, `Vượt ${v.dem} ${v.loai === 'trang' ? 'lượt tải trang' : 'request'} / phút`, lucD1(bayGio)],
+      thamSo: [v.ma, bac.muc, lucD1(den), bac.chiQuanTri ? 1 : 0, v.lyDo ?? `Vượt ${v.dem} ${v.loai === 'trang' ? 'lượt tải trang' : 'request'} / phút`, lucD1(bayGio)],
     });
   }
   if (ch.bat && theoIp && v.ip) {
-    lenh.push({ sql: 'INSERT INTO chan_ip (cidr, quoc_gia, het_han, ly_do, boi) VALUES (?1, NULL, ?2, ?3, ?4)', thamSo: [v.ip, lucD1(den), `Tự động: vượt ${v.dem} request / phút (bậc ${bac.muc})`, 'tu-dong'] });
+    lenh.push({ sql: 'INSERT INTO chan_ip (cidr, quoc_gia, het_han, ly_do, boi) VALUES (?1, NULL, ?2, ?3, ?4)', thamSo: [v.ip, lucD1(den), `Tự động: ${v.lyDo ?? `vượt ${v.dem} request / phút`} (bậc ${bac.muc})`, 'tu-dong'] });
   }
   await db.chayLo(lenh);
   // Quy tắc IP mới: `kiemKhach` của isolate này đọc lại ngay (isolate khác <= 60 s, trong lúc đó vẫn bị 403 ở đây lần đầu).

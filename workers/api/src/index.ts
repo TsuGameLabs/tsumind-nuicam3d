@@ -22,6 +22,7 @@ import { donTruyCap } from './truy-cap';
 import { donDangNhapStudio } from './an-ninh';
 import { donKiemToan } from './kiem-toan';
 import { donChanTb, kiemChanTb, xuLyMaThietBi, type MoiTruongChan } from './chan-thiet-bi';
+import { donLienKet, kiemKyTuyen, xuLyUrlKy } from './url-ky';
 
 interface Env extends MoiTruong, MoiTruongStudio, MoiTruongChan { DB: D1Database }
 
@@ -46,6 +47,9 @@ export default {
         if (ctb) return ctb;
         const mtb = await xuLyMaThietBi(req, db, env, hoan);
         if (mtb) return mtb;
+        // Phase AN-B: chữ ký tuyến động (`x-ky`) + link chia sẻ ký + cấp chữ ký (`url-ky.ts`).
+        const uk = (await kiemKyTuyen(req, db, env, hoan)) ?? (await xuLyUrlKy(req, db, env, hoan));
+        if (uk) return uk;
         // Đợt 9 Q8: ảnh đã tải lên (logo cơ quan) - công khai, chỉ đọc, R2.
         const tep = await phucVuTep(req, env.TEP);
         if (tep) return tep;
@@ -90,6 +94,8 @@ export default {
     ctx.waitUntil(donTruyCap(boc(env.DB)).catch(() => {}));
     // Phase AN-A: vi phạm tần suất (kèm IP thô) 90 ngày; dòng chặn thiết bị hết hạn quá 90 ngày.
     ctx.waitUntil(donChanTb(boc(env.DB)).catch(() => {}));
+    // Phase AN-B: link ký / vé thao tác hết hạn quá 90 ngày.
+    ctx.waitUntil(donLienKet(boc(env.DB)).catch(() => {}));
     // Đợt 9 Q18 (W7): sao lưu D1 -> R2 một lần mỗi ngày, giữ 30 bản.
     ctx.waitUntil(saoLuuHangNgay(boc(env.DB), env.TEP).catch(() => null));
   },

@@ -3,6 +3,7 @@
  * kiểu) và xin mã truy vết. Tệp NHẸ - nằm trong gói khởi động của trang chơi vì màn tải dùng; lớp B1 (`thuy-van.ts`) vẫn nạp trễ.
  */
 import { boCucThuyVan, coChuThuyVan, type CauHinhThuyVan, type TrangBaoMat } from '../loi/thuy-van';
+import { bocFetchKy, type TuyenKy } from '../loi/url-ky';
 
 /**
  * Vẽ thủy vân lên một ngữ cảnh 2D cỡ `w` x `h` (điểm ảnh của ngữ cảnh). `heSo` = điểm ảnh / px CSS (cỡ chữ nhân theo).
@@ -116,6 +117,24 @@ const xinMaThietBi = (): Promise<boolean> => (maThietBi ??= fetch('/api/ma-thiet
   }
   return r.ok;
 }).catch(() => false));
+
+/** AN-B: bộ chữ ký tuyến động (`GET /api/ky`) - xin SAU mã thiết bị vì chữ ký gắn với cookie `__Host-tb`. Lỗi / máy dev -> null. */
+const xinKy = (): Promise<{ conLai: number; ky: Partial<Record<TuyenKy, string>> } | null> => xinMaThietBi()
+  .then(() => fetch('/api/ky', { credentials: 'same-origin', headers: { accept: 'application/json' } }))
+  .then((r) => (r.ok ? r.json() as Promise<{ data?: { conLai?: number; ky?: Partial<Record<TuyenKy, string>> } }> : null))
+  .then((j) => (j?.data?.ky ? { conLai: Number(j.data.conLai) || 0, ky: j.data.ky } : null))
+  .catch(() => null);
+
+let daCaiKy = false;
+/**
+ * AN-B: bọc `window.fetch` MỘT lần mỗi trang - lượt gọi `/api/the-gioi`, `/api/tai-nguyen`, `/api/ban-do-3d/public` tự mang header `x-ky`
+ * (lõi `src/loi/url-ky.ts bocFetchKy`). Gọi ĐẦU trang (trước lượt tải dữ liệu đầu tiên) - mọi chỗ gọi `fetch` giữ nguyên.
+ */
+export const caiKyYeuCau = (): void => {
+  if (daCaiKy || typeof window === 'undefined' || typeof window.fetch !== 'function') return;
+  daCaiKy = true;
+  window.fetch = bocFetchKy(window.fetch.bind(window), () => window.location.origin, xinKy, () => performance.now());
+};
 
 /** Mã truy vết của trang công khai (Pages Function -> Worker). Lỗi / máy dev không có Worker -> null. Có mã thiết bị thì máy chủ trả
  * MÃ THIẾT BỊ (AN-A) - cùng mã với trang chặn và danh sách chặn ở studio. */
