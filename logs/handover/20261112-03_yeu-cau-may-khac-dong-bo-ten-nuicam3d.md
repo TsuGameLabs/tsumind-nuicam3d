@@ -77,8 +77,8 @@ Toàn bộ tên CÔNG KHAI của project thống nhất theo trò chơi **Núi C
 ### Máy `tsudev-FMVNP5NE` - 12/11/2026 (phiếu vẫn MỞ cho máy khác, nếu còn)
 
 - Đường dẫn mới: `~/projects/tsugamelabs/tsudev-nuicam3d` (cũ: `~/projects/ban-do-3d`). Symlink chuyển tiếp
-  `~/projects/ban-do-3d -> tsugamelabs/tsudev-nuicam3d` đã tạo (chỉ để phiên Claude đang chạy không gãy - gỡ sau khi
-  mọi phiên / công cụ chuyển sang đường dẫn mới).
+  `~/projects/ban-do-3d -> tsugamelabs/tsudev-nuicam3d` đã tạo lúc chuyển rồi GỠ ngay trong phiên (12/11/2026,
+  chủ project yêu cầu): `~/projects/` giờ CHỈ còn `tsugamelabs/tsudev-nuicam3d`, không còn đường dẫn cũ.
 - Remote: `https://github.com/TsuGameLabs/tsudev-nuicam3d.git` (`git fetch --prune` + `git pull --ff-only` sạch).
 
 | Bước | Kết quả |
@@ -92,10 +92,10 @@ Toàn bộ tên CÔNG KHAI của project thống nhất theo trò chơi **Núi C
 | 7. `npm ci` | XONG ở đường dẫn mới - `tsudev-nuicam3d@0.56.0`, 219 gói |
 | 8. Kiểm | `git remote -v` đúng repo mới · `./agents.sh brief` + `claims` chạy · `node tools/kiem-tra/dau-vet.mjs` ✓ · `npx vitest run src/loi/__tests__/ten-mien.test.ts` 4/4 ✓ · `curl -sI https://nuicam3d.tsudev.com/` -> `200` (thêm: studio -> `302` = Access, đúng) |
 
-- Lưu ý cho phiên sau: `agents.sh` lấy tên chỗ từ `basename "$PWD"`, mà phiên Claude này vào repo qua symlink cũ nên
-  `claims` còn in `tsudev-FMVNP5NE:ban-do-3d`. Mở phiên MỚI tại `~/projects/tsugamelabs/tsudev-nuicam3d` là thành
-  `tsudev-FMVNP5NE:tsudev-nuicam3d`. Khoá làn `tai-lieu` của phiếu này giữ dưới tên chỗ cũ - trả bằng `./agents.sh xong`
-  ở CÙNG đường dẫn (qua symlink) hoặc `./agents.sh release tai-lieu --ep`.
+- Tên chỗ của `agents.sh` (`basename "$PWD"`): lúc còn symlink, phiên vào repo qua đường dẫn cũ nên `claims` in
+  `tsudev-FMVNP5NE:ban-do-3d`; gỡ symlink xong shell về đường dẫn thật và `claims` in đúng
+  `tsudev-FMVNP5NE:tsudev-nuicam3d`. Khoá làn của phiếu này đã trả xong (`./agents.sh xong`), không còn khoá treo
+  dưới tên chỗ cũ. Máy khác: nếu giữ symlink chuyển tiếp thì nhớ trả làn ở CÙNG đường dẫn đã giữ.
 - Thêm (ngoài phiếu, cần để commit): máy này CHƯA CÀI `gitleaks` nên hook `.githooks/pre-commit` chặn. Đã cài
   `gitleaks` 8.30.1 vào `~/.local/bin` theo ĐÚNG phiên bản + sha256 ghim trong `.github/workflows/standards.yml`
   (`sha256sum -c` đạt). Không dùng `--no-verify`. Máy khác nhận phiếu này nên kiểm `command -v gitleaks` trước.
