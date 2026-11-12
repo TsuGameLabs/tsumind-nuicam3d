@@ -18,6 +18,10 @@
 
 ## Đã hoàn thành (mới nhất trên cùng)
 
+- 13/11/2026 - Luồng B phase AN-B (v0.58.0): URL ký - link chia sẻ vị trí ký (mã 128 bit + chữ ký + hạn 7 ngày, thu hồi ở
+  studio An ninh > Liên kết ký), gói thế giới / danh mục / địa danh cần header `x-ky` (10 phút, gắn mã thiết bị), vé thao tác
+  một lần cho SEC3 / SEC4. CHỜ NGƯỜI DÙNG: `cd workers/api && npx wrangler d1 migrations apply ban-do-3d --remote && npx wrangler
+  deploy` (áp 0023 + 0024; tới lúc đó trang mới chạy như cũ - `/api/ky` không có thì không gửi chữ ký).
 - 12/11/2026 - Luồng B phase AN-A (PR #73, v0.57.0, đã phát hành game + studio): mã thiết bị `#XXXX-XXXX` + chặn leo thang
   15 phút -> 1 giờ -> 7 ngày -> 30 ngày, trang chặn, studio An ninh > Chặn thiết bị. CHỜ NGƯỜI DÙNG: `cd workers/api && npx wrangler d1
   migrations apply ban-do-3d --remote && npx wrangler deploy` (tới lúc đó `/api/ma-thiet-bi` trả 405, trò chơi vẫn chạy bình thường).

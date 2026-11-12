@@ -616,6 +616,9 @@ const veChanThietBi = (): HTMLElement[] => {
     const heSo = so('Theo IP khi vượt (lần ngưỡng)', ch.heSoIp, 2, 1000);
     const lan3 = so('Số lần / 24 giờ lên bậc 3', ch.lanBac3, 2, 100);
     const rui = so('Điểm rủi ro coi là cao (0-100)', ch.nguongRuiRo, 1, 100);
+    // AN-B: chữ ký URL của tuyến động (gói thế giới, danh mục, địa danh).
+    const kyBat = tao('input', { type: 'checkbox', checked: ch.kyBatBuoc, disabled: dis });
+    const kySai = so('Chữ ký sai / phút thì tính vi phạm', ch.kySaiPhut, 3, 1000);
     const phut = ch.phut.map((p, i) => so(`Bậc ${i + 1} (phút)`, p, 1, 527040));
     const kq = tao('span', { lop: 'tam' });
     cauHinh.replaceChildren(
@@ -623,8 +626,9 @@ const veChanThietBi = (): HTMLElement[] => {
       tao('p', { lop: 'tam', textContent: `Hiện tại: bậc 1 ${nhanThoiHan(ch.phut[0])}, tái phạm trong 24 giờ ${nhanThoiHan(ch.phut[1])}, từ lần thứ ${ch.lanBac3} trong 24 giờ ${nhanThoiHan(ch.phut[2])}, tái phạm sau bậc 3 ${nhanThoiHan(ch.phut[3])} (chỉ Quản trị mở sớm). Đếm theo mã thiết bị; theo IP chỉ khi một IP vượt ${ch.heSoIp} lần ngưỡng.` }),
       tao('div', { lop: 'hang' }, tao('label', {}, bat, ' Bật chặn tự động (tắt: chỉ ghi vi phạm)'), api0.l, trang.l, heSo.l, lan3.l, rui.l),
       tao('div', { lop: 'hang' }, ...phut.map((x) => x.l)),
+      tao('div', { lop: 'hang' }, tao('label', {}, kyBat, ' Bắt buộc chữ ký URL (tắt: yêu cầu THIẾU chữ ký vẫn được trả; chữ ký SAI luôn bị từ chối)'), kySai.l),
       quyen.anNinhNguong ? tao('div', { lop: 'hang' }, nut('Lưu ngưỡng chặn', () => {
-        const moi: CauHinhChan = { bat: bat.checked, apiPhut: Number(api0.i.value), trangPhut: Number(trang.i.value), heSoIp: Number(heSo.i.value), phut: phut.map((x) => Number(x.i.value)) as CauHinhChan['phut'], lanBac3: Number(lan3.i.value), nguongRuiRo: Number(rui.i.value) };
+        const moi: CauHinhChan = { bat: bat.checked, apiPhut: Number(api0.i.value), trangPhut: Number(trang.i.value), heSoIp: Number(heSo.i.value), phut: phut.map((x) => Number(x.i.value)) as CauHinhChan['phut'], lanBac3: Number(lan3.i.value), nguongRuiRo: Number(rui.i.value), kyBatBuoc: kyBat.checked, kySaiPhut: Number(kySai.i.value) };
         void api<CauHinhChan>('chan-thiet-bi/cau-hinh', 'PUT', moi).then((c) => { veCauHinh(c); kq.textContent = 'Đã lưu. Worker áp dụng trong tối đa 60 giây.'; }, (e: Error) => { kq.textContent = e.message; });
       }, 'chinh'), nut('Mặc định', () => veCauHinh(CHAN_MAC_DINH)), kq) : tao('p', { lop: 'tam', textContent: 'Vai trò của bạn không đổi được ngưỡng chặn.' }),
     );
@@ -801,6 +805,41 @@ const veKiemToan = (): HTMLElement => {
   );
 };
 
+// ---------------------------------------------------------------- Phase AN-B: liên kết ký
+interface DongLienKet { ma: string; loai: string; duLieu: string; maTb: string | null; boi: string | null; hetHan: string; taoLuc: string; luotMo: number; dungLuc: string | null; thuHoiLuc: string | null; thuHoiBoi: string | null; thuHoiLyDo: string | null; conHan: boolean }
+const veLienKet = (): HTMLElement[] => {
+  const vung = tao('div');
+  const bao = tao('p', { lop: 'tam' });
+  bao.setAttribute('role', 'status');
+  const moTa = (d: DongLienKet): string => {
+    try {
+      const o = JSON.parse(d.duLieu) as Record<string, unknown>;
+      return d.loai === 'vi-tri' ? `x ${String(o.x)}, z ${String(o.z)}` : `${String(o.hanhDong)}${o.doiTuong ? ` - ${String(o.doiTuong)}` : ''}`;
+    } catch { return ''; }
+  };
+  const trangThai = (d: DongLienKet): string => (d.thuHoiLuc ? `Đã thu hồi (${d.thuHoiBoi === 'thiet-bi' ? 'người tạo' : d.thuHoiBoi ?? ''}${d.thuHoiLyDo ? `: ${d.thuHoiLyDo}` : ''})` : d.dungLuc ? `Đã dùng ${d.dungLuc}` : d.conHan ? 'Còn hiệu lực' : 'Hết hạn');
+  const thuHoi = (d: DongLienKet) => moHop(`Thu hồi liên kết ${d.ma.slice(0, 8)}...`, tao('div', {},
+    tao('p', { lop: 'tam', textContent: 'Người mở liên kết này sau khi thu hồi sẽ bắt đầu ở chỗ mặc định. Lý do ghi vào nhật ký kiểm toán.' }),
+    o('Lý do thu hồi', 'lyDo', '', { required: true, minLength: 3, maxLength: 200 })),
+  async (f) => { await api(`lien-ket/${d.ma}/thu-hoi`, 'POST', { lyDo: gtForm(f, 'lyDo') }); bao.textContent = 'Đã thu hồi.'; await nap(); }, 'Thu hồi');
+  const nap = async () => {
+    try {
+      const ds = await api<DongLienKet[]>('lien-ket');
+      vung.replaceChildren(ds.length ? bang(['Mã', 'Loại', 'Nội dung', 'Tạo (UTC)', 'Hết hạn (UTC)', 'Lượt mở', 'Thiết bị / bởi', 'Trạng thái', ''], ds.map((d) => [
+        `${d.ma.slice(0, 8)}...`, d.loai === 'vi-tri' ? 'Vị trí / mời phòng' : 'Thao tác một lần', moTa(d), d.taoLuc, d.hetHan, String(d.luotMo),
+        d.maTb ? `#${d.maTb.slice(0, 4)}-${d.maTb.slice(4)}` : d.boi ?? '-', trangThai(d),
+        quyen.anNinhChan && d.conHan ? nut('Thu hồi', () => thuHoi(d)) : '',
+      ])) : tao('p', { lop: 'tam', textContent: 'Chưa có liên kết nào.' }));
+    } catch (e) { vung.replaceChildren(tao('p', { lop: 'loi', textContent: (e as Error).message })); }
+  };
+  void nap();
+  return [
+    tao('h2', { textContent: 'Liên kết ký' }),
+    tao('p', { lop: 'tam', textContent: 'Liên kết chia sẻ vị trí của người chơi (cũng là liên kết mời vào phòng chơi ở chỗ đó) và vé thao tác một lần của studio: mã ngẫu nhiên 128 bit + chữ ký máy chủ + hạn, không làm giả được. Thu hồi = liên kết ngừng hoạt động ngay. Gói thế giới / danh mục / địa danh của trò chơi cũng chỉ trả cho yêu cầu mang chữ ký 10 phút (bật / tắt ở "Chặn tự động" phía trên).' }),
+    bao, vung,
+  ];
+};
+
 const veAnNinh = async (khung: HTMLElement) => {
   const tk = await api<ThongKeAnNinh>('an-ninh/thong-ke');
   apCanhBao(tk);
@@ -814,7 +853,7 @@ const veAnNinh = async (khung: HTMLElement) => {
       ['Bị chặn (60 phút)', tk.dem60.chan ?? 0, 'do'], ['Khách lạ (60 phút)', tk.dem60['khach-la'] ?? 0, 'vang'], ['Nghi vấn (60 phút)', tk.dem60.nghi ?? 0],
       ['Cảnh báo đang vượt ngưỡng', tk.canhBao.length, tk.canhBao.length ? 'do' : 'xanh'],
     ]),
-    veBieuDo(tk), phan('nguong', veNguong(tk.nguong)), phan('chan-ip', ...ci.phan), phan('chan-thiet-bi', ...veChanThietBi()), phan('su-kien', veDongAnNinh(ci.dien)), phan('kiem-toan', veKiemToan()),
+    veBieuDo(tk), phan('nguong', veNguong(tk.nguong)), phan('chan-ip', ...ci.phan), phan('chan-thiet-bi', ...veChanThietBi()), phan('lien-ket', ...veLienKet()), phan('su-kien', veDongAnNinh(ci.dien)), phan('kiem-toan', veKiemToan()),
   );
 };
 

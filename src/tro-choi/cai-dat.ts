@@ -7,6 +7,7 @@ import { luuCheDoGio, type CheDoGio } from '../loi/thoi-gian';
 import { sangLonLat } from '../loi/toa-do';
 import { ganTheTab } from '../giao-dien/the-tab';
 import { taoLienKet } from '../loi/chia-se';
+import { xinLienKetKy } from '../loi/url-ky';
 import { KHOA_DA_GHE, KHOA_YEU_THICH, danhHieu, docTap, doiYeuThich, locDiaDanh, xoaTatCa } from '../loi/so-tay';
 import { boThamSoNgonNgu, luuNgonNgu, t, type NgonNgu } from '../loi/ngon-ngu';
 import type { NguCanh } from './ngu-canh';
@@ -139,11 +140,16 @@ export const khoiCaiDat = (nc: NguCanh) => {
   hoi('#mo-huong-dan').addEventListener('click', () => { hopCaiDat.close(); moHop(hopHd); });
   hoi('#dong-huong-dan').addEventListener('click', () => hopHd.close());
   const chepLienKet = (x: number, z: number) => {
-    const lk = taoLienKet(window.location.origin, x, z);
+    // AN-B: link KÝ do máy chủ cấp (mã 128 bit + chữ ký + hạn 7 ngày, thu hồi được; phòng chơi theo ô nên cũng là link mời phòng ở đó).
+    // Máy chủ không trả lời (ngoại tuyến / máy dev) -> link tọa độ cũ `?x=&z=` (không chứa gì bí mật).
+    const lk = xinLienKetKy(window.fetch.bind(window), window.location.origin, x, z).then((u) => u ?? taoLienKet(window.location.origin, x, z));
+    // ClipboardItem nhận PROMISE: giữ "cử chỉ người dùng" qua lượt chờ máy chủ (Safari chặn writeText sau await).
+    const ghi = typeof ClipboardItem === 'function' && navigator.clipboard?.write
+      ? navigator.clipboard.write([new ClipboardItem({ 'text/plain': lk.then((u) => new Blob([u], { type: 'text/plain' })) })])
+      : lk.then((u) => navigator.clipboard?.writeText(u) ?? Promise.reject(new Error('khong co bang tam')));
     // Không có quyền bảng tạm (trang không an toàn / trình duyệt chặn) thì hiện liên kết để người dùng tự chép.
-    (navigator.clipboard?.writeText(lk) ?? Promise.reject(new Error('khong co bang tam')))
-      .then(() => bao(t('Đã chép liên kết vị trí.')))
-      .catch(() => window.prompt(t('Liên kết tới vị trí này:'), lk));
+    ghi.then(() => bao(t('Đã chép liên kết vị trí (hiệu lực 7 ngày).')))
+      .catch(() => { void lk.then((u) => window.prompt(t('Liên kết tới vị trí này:'), u)); });
   };
   // Kế hoạch G1: dòng 2 của nhãn bản thử = số phiên bản; giữ lâu (cảm ứng) hoặc bấm phải (chuột) = chép chuỗi phiên bản.
   {

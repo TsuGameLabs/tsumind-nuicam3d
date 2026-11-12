@@ -128,7 +128,7 @@ describe('Worker POST /api/dang-ky-phat-hanh', () => {
   });
   it('có giới hạn tần suất; Pages Function chuyển ĐÚNG tuyến này', () => {
     expect(TRAN_PHUT['/api/dang-ky-phat-hanh']).toEqual({ ip: 5 });
-    expect(readFileSync('functions/api/[[path]].js', 'utf8')).toMatch(/TUYEN_DANH_TINH = new Set\(\[[^\]]*'dang-ky-phat-hanh', 'ma-thiet-bi'\]\)/);
+    expect(readFileSync('functions/api/[[path]].js', 'utf8')).toMatch(/TUYEN_DANH_TINH = new Set\(\[[^\]]*'dang-ky-phat-hanh', 'ma-thiet-bi', 'ky', 'lien-ket'\]\)/);
   });
   it('migration mới có dòng mã băm', () => {
     expect(readFileSync('workers/api/migrations/MA_BAM.txt', 'utf8')).toMatch(/^[0-9a-f]{64} {2}0021_dang_ky_phat_hanh\.sql$/m);

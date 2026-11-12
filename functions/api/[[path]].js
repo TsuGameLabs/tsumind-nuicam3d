@@ -24,6 +24,9 @@
  * Đợt 4 E1 thêm nhóm tuyến danh tính (`TUYEN_DANH_TINH`) - chỉ tới Worker riêng của trò chơi, không bao giờ tới máy chủ khác.
  * 12/11/2026 (phase AN-A) thêm POST /api/ma-thiet-bi (mã thiết bị, nhóm danh tính). `dauHieu` chuyển thêm ĐÚNG MỘT cookie `__Host-tb`
  * (mã thiết bị đã ký, không dữ liệu cá nhân) cho MỌI tuyến - Worker đếm request theo mã và chặn leo thang; cookie khác KHÔNG chuyển.
+ * 12/11/2026 (phase AN-B) thêm GET /api/ky (chữ ký tuyến động), POST /api/lien-ket + GET / DELETE /api/lien-ket/<token> (link chia sẻ
+ * ký) vào nhóm danh tính. `dauHieu` chuyển thêm ĐÚNG MỘT header `x-ky` (chữ ký `src/loi/url-ky.ts`, đúng dạng) - Worker từ chối
+ * `/api/the-gioi`, `/api/tai-nguyen`, `/api/ban-do-3d/public` thiếu / sai chữ ký; 403 kèm `x-ky` (lý do) được trả lại cho trang.
  *
  * ⛔ KHÔNG mở rộng thành proxy chung cho `/api/*`: trang này công khai và không có đăng nhập - mọi tuyến khác của máy chủ
  * không có lý do gì đi qua đây. Không chuyển cookie, không chuyển header của người gọi.
@@ -32,7 +35,10 @@ const JSON_CT = { 'content-type': 'application/json; charset=utf-8' };
 // E2 thêm điểm / cửa hàng / gói nội dung - cùng cách chuyển (cookie thiết bị).
 // Kế hoạch M: API bản đồ công khai v1 (ranh 7 ấp, ranh xã) - đọc, cho trang nhúng /nhung và web khác trong NGUON_NHUNG.
 const TUYEN_BAN_DO = new Set(['ban-do/v1/ap', 'ban-do/v1/ap/canh', 'ban-do/v1/xa']);
-const TUYEN_DANH_TINH = new Set(['toi', 'thiet-bi', 'dang-nhap/google', 'dang-nhap/google/ve', 'dang-xuat', 'su-kien', 'diem', 'xep-hang', 'cua-hang', 'mua', 'noi-dung', 'tin-hieu', 've-phong', 'to-cao', 'khang-nghi', 'bao-sai', 'bao-loi', 'truy-vet', 'dang-ky-phat-hanh', 'ma-thiet-bi']);
+const TUYEN_DANH_TINH = new Set(['toi', 'thiet-bi', 'dang-nhap/google', 'dang-nhap/google/ve', 'dang-xuat', 'su-kien', 'diem', 'xep-hang', 'cua-hang', 'mua', 'noi-dung', 'tin-hieu', 've-phong', 'to-cao', 'khang-nghi', 'bao-sai', 'bao-loi', 'truy-vet', 'dang-ky-phat-hanh', 'ma-thiet-bi', 'ky', 'lien-ket']);
+// AN-B: link chia sẻ ký `lien-ket/<token>` (token đúng dạng `src/loi/url-ky.ts`).
+const LIEN_KET_TOKEN = /^lien-ket\/[0-9A-HJKMNP-TV-Z]{26}\.[0-9a-z]{6,11}\.[A-Za-z0-9_-]{22}$/;
+const DANG_KY = /^[0-9a-z]{6,11}\.[A-Za-z0-9_-]{32}$/;
 
 // Kế hoạch B3: header chẩn đoán gắn vào mọi lượt gọi Worker (xem đầu tệp).
 const DAU_HIEU = ['cf-connecting-ip', 'cf-ipcountry', 'user-agent', 'sec-fetch-site', 'sec-fetch-mode', 'accept-language'];
@@ -44,7 +50,15 @@ const dauHieu = (request, h = new Headers()) => {
   // AN-A: chỉ cookie mã thiết bị (tuyến danh tính chuyển nguyên `cookie` ở dưới, ghi đè dòng này).
   const tb = /(?:^|;\s*)(__Host-tb=[0-9A-Z]{8}\.[A-Za-z0-9_-]{22,64})(?:;|$)/.exec(request.headers.get('cookie') ?? '');
   if (tb) h.set('cookie', tb[1]);
+  // AN-B: chữ ký tuyến động - chỉ khi đúng dạng.
+  const ky = request.headers.get('x-ky');
+  if (ky && DANG_KY.test(ky)) h.set('x-ky', ky);
   return h;
+};
+/** AN-B: 403 vì chữ ký -> trả lại lý do (`x-ky`) để trang xin chữ ký mới; 403 chặn thiết bị -> `x-chan-tb`. */
+const traLai = (tl, them) => {
+  for (const k of ['x-ky', 'x-chan-tb', 'retry-after']) { const v = tl.headers.get(k); if (v) them[k] = v; }
+  return them;
 };
 
 /** Worker trả `x-nguon: d1` mới coi là có dữ liệu; báo trống / lỗi / chưa có binding -> null (503 cho trang). */
@@ -52,7 +66,8 @@ const quaWorker = async (env, kem, request) => {
   if (!env?.API) return null;
   try {
     const tl = await env.API.fetch(new Request(`https://api.noi-bo/api/ban-do-3d/public${kem}`, { headers: dauHieu(request, new Headers({ accept: 'application/json' })) }));
-    return tl.ok && tl.headers.get('x-nguon') === 'd1' ? tl : null;
+    // AN-B: 403 (chữ ký / chặn thiết bị) trả lại cho trang - không đổi thành 503.
+    return (tl.ok && tl.headers.get('x-nguon') === 'd1') || tl.status === 403 ? tl : null;
   } catch {
     return null;
   }
@@ -69,7 +84,7 @@ export async function onRequest({ request, params, env }) {
   }
   // Đợt 4 Phase E1: tuyến DANH TÍNH của Worker riêng - chuyển nguyên phương thức, thân, cookie `tb` (HttpOnly, chỉ của máy chủ trò chơi),
   // Origin (Worker kiểm chống CSRF) và User-Agent; trả nguyên Set-Cookie / Location. Đúng danh sách dưới đây, không hơn.
-  if (TUYEN_DANH_TINH.has(duong)) {
+  if (TUYEN_DANH_TINH.has(duong) || LIEN_KET_TOKEN.test(duong)) {
     if (!env?.API) return new Response(JSON.stringify({ message: 'Máy chủ tài khoản chưa sẵn sàng.' }), { status: 503, headers: JSON_CT });
     const h = dauHieu(request);
     // cf-connecting-ip: Worker BĂM nó cho giới hạn tần suất (G2); B3 kiểm danh sách chặn.
@@ -80,7 +95,7 @@ export async function onRequest({ request, params, env }) {
     if (['truy-vet', 'toi', 'thiet-bi', 've-phong'].includes(duong) && request.cf?.asn) h.set('x-asn', `AS${request.cf.asn} ${request.cf.asOrganization ?? ''}`.trim());
     const tl = await env.API.fetch(new Request(`https://api.noi-bo/api/${duong}${new URL(request.url).search}`, { method: request.method, headers: h, body: ['GET', 'HEAD'].includes(request.method) ? undefined : await request.text() }));
     const ra = new Headers({ 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
-    for (const k of ['content-type', 'set-cookie', 'location', 'x-chan', 'x-chan-tb', 'retry-after']) { const v = tl.headers.get(k); if (v) ra.set(k, v); }
+    for (const k of ['content-type', 'set-cookie', 'location', 'x-chan', 'x-chan-tb', 'retry-after', 'x-ky']) { const v = tl.headers.get(k); if (v) ra.set(k, v); }
     return new Response(tl.body, { status: tl.status, headers: ra });
   }
   // Kế hoạch B1: cấu hình thủy vân - chỉ GET, không tham số, không header của người gọi.
@@ -94,7 +109,7 @@ export async function onRequest({ request, params, env }) {
     if (!env?.API) return new Response(JSON.stringify({ message: 'Chưa có gói thế giới.' }), { status: 404, headers: JSON_CT });
     try {
       const tl = await env.API.fetch(new Request('https://api.noi-bo/api/the-gioi', { headers: dauHieu(request, new Headers({ accept: 'application/json' })) }));
-      return new Response(tl.body, { status: tl.status, headers: { ...JSON_CT, 'cache-control': tl.headers.get('cache-control') ?? 'no-store', 'x-content-type-options': 'nosniff' } });
+      return new Response(tl.body, { status: tl.status, headers: traLai(tl, { ...JSON_CT, 'cache-control': tl.headers.get('cache-control') ?? 'no-store', 'x-content-type-options': 'nosniff' }) });
     } catch {
       return new Response(JSON.stringify({ message: 'Chưa có gói thế giới.' }), { status: 404, headers: JSON_CT });
     }
@@ -116,7 +131,7 @@ export async function onRequest({ request, params, env }) {
     if (!env?.API) return new Response(JSON.stringify({ status: 'success', data: [] }), { status: 200, headers: JSON_CT });
     try {
       const tl = await env.API.fetch(new Request('https://api.noi-bo/api/tai-nguyen', { headers: dauHieu(request, new Headers({ accept: 'application/json' })) }));
-      return new Response(tl.body, { status: tl.status, headers: { ...JSON_CT, 'cache-control': tl.headers.get('cache-control') ?? 'no-store', 'x-content-type-options': 'nosniff' } });
+      return new Response(tl.body, { status: tl.status, headers: traLai(tl, { ...JSON_CT, 'cache-control': tl.headers.get('cache-control') ?? 'no-store', 'x-content-type-options': 'nosniff' }) });
     } catch {
       return new Response(JSON.stringify({ status: 'success', data: [] }), { status: 200, headers: JSON_CT });
     }
@@ -126,6 +141,7 @@ export async function onRequest({ request, params, env }) {
   }
   const kem = new URL(request.url).searchParams.get('kem') === 'don-vi' ? '?kem=don-vi' : '';
   const w = await quaWorker(env, kem, request);
+  if (w?.status === 403) return new Response(w.body, { status: 403, headers: traLai(w, { ...JSON_CT, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }) });
   if (w) return new Response(w.body, { status: 200, headers: { ...JSON_CT, 'cache-control': 'public, max-age=60, s-maxage=300', 'x-content-type-options': 'nosniff', 'x-nguon': 'd1' } });
   // Không có máy chủ nào khác để lùi: trang tự dùng danh sách tạm trong gói (`poi.json`).
   return new Response(JSON.stringify({ message: 'Máy chủ địa danh chưa sẵn sàng.' }), { status: 503, headers: { ...JSON_CT, 'cache-control': 'no-store' } });

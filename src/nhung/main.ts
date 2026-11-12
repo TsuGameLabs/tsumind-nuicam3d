@@ -26,6 +26,10 @@ import { NHAN_KET_QUA, taoChiMuc, type ChiMucTim, type MucTim } from '../loi/tim
 import type { DiemNhanDd } from '../ban-do/nhan-dia-danh';
 import { docSuKienChoi, DUONG_CHOI, goiChoi } from '../loi/choi-nhung';
 import { sangCanh } from '../loi/toa-do';
+import { caiKyYeuCau } from '../giao-dien/ve-thuy-van';
+
+// AN-B: chữ ký URL cho tuyến động (gói thế giới, địa danh) - trước lượt tải đầu tiên.
+caiKyYeuCau();
 
 declare const __PHIEN_BAN__: string;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;

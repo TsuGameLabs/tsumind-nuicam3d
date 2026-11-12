@@ -68,10 +68,11 @@ export const nhom = {
       kiem((await ff.json())?.data?.ma === ja?.data?.ma, 'Firefox cùng máy cùng mạng /24 -> cùng mã');
       const tt0 = Date.now();
       const st = [];
-      for (let i = 0; i < 320; i += 1) st.push((await fetch(`${GOC}/api/tai-nguyen`, { headers: h({ cookie }) })).status);
+      // AN-B: /api/tai-nguyen nay cần chữ ký `x-ky` - bắn vào tuyến KHÔNG ký để chỉ đo ngưỡng request.
+      for (let i = 0; i < 320; i += 1) st.push((await fetch(`${GOC}/api/suc-khoe`, { headers: h({ cookie }) })).status);
       const dau403 = st.indexOf(403);
       kiem(dau403 === 300 && st.slice(300).every((s) => s === 403) && st.slice(0, 300).every((s) => s !== 403), 'request thứ 301 trong một phút -> 403, mọi request sau 403', `đầu 403 ở #${dau403 + 1}; ${((Date.now() - tt0) / 1000).toFixed(1)} s`);
-      const r = await fetch(`${GOC}/api/tai-nguyen`, { headers: h({ cookie }) });
+      const r = await fetch(`${GOC}/api/suc-khoe`, { headers: h({ cookie }) });
       const jr = await r.json().catch(() => ({}));
       kiem(r.headers.get('x-chan-tb') === ja?.data?.ma && jr?.chanTb?.muc === 1 && Math.abs(Date.parse(jr.chanTb.den) - Date.now() - 15 * 60_000) < 120_000, '403 mang mã thiết bị, bậc 1, mở lại sau ~15 phút', JSON.stringify(jr?.chanTb));
       const lai = await fetch(`${GOC}/api/ma-thiet-bi`, { method: 'POST', headers: h({ 'cf-connecting-ip': '203.0.113.200' }), body: JSON.stringify({ tinHieu, rui: {} }) });

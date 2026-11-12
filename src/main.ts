@@ -152,6 +152,10 @@ import { khoiCanhSat } from './tro-choi/canh-sat';
 import { khoiDieuKhienPhim } from './tro-choi/dieu-khien-phim';
 import { khoiVongLap } from './tro-choi/vong-lap';
 import { PHONG_WSS } from './loi/ten-mien';
+import { caiKyYeuCau } from './giao-dien/ve-thuy-van';
+import { docThamSoLk, moLienKetKy } from './loi/url-ky';
+// AN-B: chữ ký URL cho tuyến động - TRƯỚC lượt tải dữ liệu đầu tiên.
+caiKyYeuCau();
 declare const __KICH_THUOC__: Record<string, number>;
 declare const __PHIEN_BAN__: string;
 // Màn tải: phần trăm theo byte thật của dữ liệu + mô hình (ảnh vệ tinh nạp bằng thẻ img nên không tính).
@@ -1103,7 +1107,11 @@ const khoiDong = async (): Promise<void> => {
   const macDinh = diemMacDinh(cacMoc, trongXaTai);
   // Đợt 8 P2 (Y18): vị trí đã lưu / liên kết NGOÀI xã (đã tự đi ra) -> kẹp về ranh giới gần nhất thay vì về trụ sở.
   const kepDiem = <T extends { x: number; z: number }>(q: T | null): T | null => { if (!q) return null; const [x, z] = kepVaoXa(ranh, q.x, q.z); return { ...q, x, z }; };
-  const diemVao = chonDiemVao({ lienKet: kepDiem(docLienKet(window.location.search)), daLuu: kepDiem(viTriLuu), ...cacMoc }, trongXaTai);
+  // AN-B: link chia sẻ KÝ `?lk=` (máy chủ kiểm chữ ký + hạn + thu hồi) thắng link tọa độ cũ `?x=&z=` (vẫn đọc - link đã chia sẻ trước).
+  const lkKy = kiosk ? null : docThamSoLk(window.location.search);
+  const tuLk = lkKy ? await moLienKetKy(window.fetch.bind(window), lkKy) : null;
+  if (tuLk === 'khong-dung') window.setTimeout(() => bao(t('Liên kết vị trí đã hết hạn hoặc bị thu hồi - bạn bắt đầu ở chỗ mặc định.')), 1500);
+  const diemVao = chonDiemVao({ lienKet: kepDiem(tuLk && typeof tuLk === 'object' ? tuLk : docLienKet(window.location.search)), daLuu: kepDiem(viTriLuu), ...cacMoc }, trongXaTai);
   const [bx, bz] = [diemVao.x, diemVao.z];
   const tuDaLuu = diemVao.nguon === 'da-luu' ? viTriLuu : null;
   manTai.chu([t('Đang khởi động...')]);

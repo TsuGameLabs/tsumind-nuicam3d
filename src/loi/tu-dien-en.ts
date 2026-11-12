@@ -64,6 +64,8 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Trang không yêu cầu đăng ký. Nhân vật, cài đặt, vị trí gần nhất và sổ tay địa danh chỉ lưu trên thiết bị này, không gửi về máy chủ.':
     'No sign-up is required. Your character, settings, last position and place notebook are stored only on this device and are never sent to a server.',
   'Đã chép liên kết vị trí.': 'Location link copied.', 'Liên kết tới vị trí này:': 'Link to this location:',
+  'Đã chép liên kết vị trí (hiệu lực 7 ngày).': 'Location link copied (valid for 7 days).',
+  'Liên kết vị trí đã hết hạn hoặc bị thu hồi - bạn bắt đầu ở chỗ mặc định.': 'This location link has expired or was revoked - you start at the default spot.',
   'Xóa nhân vật, cài đặt, vị trí và sổ tay địa danh đã lưu trên thiết bị này?': 'Delete the character, settings, position and place notebook stored on this device?',
   'Vị trí địa lý đang được xây dựng và phát triển': 'Geographic positions are under construction and development',
   // --- Nhân vật

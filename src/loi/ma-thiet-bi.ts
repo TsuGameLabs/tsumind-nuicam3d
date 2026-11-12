@@ -133,9 +133,13 @@ export interface CauHinhChan {
   lanBac3: number;
   /** Điểm rủi ro coi là cao (0..100). */
   nguongRuiRo: number;
+  /** AN-B: tuyến động (`src/loi/url-ky.ts TUYEN_KY`) THIẾU chữ ký -> 403 (tắt: cho qua, chữ ký SAI vẫn luôn 403). */
+  kyBatBuoc: boolean;
+  /** AN-B: số chữ ký sai / phút / mã (hoặc / IP) thì tính một vi phạm (leo bậc như request API). */
+  kySaiPhut: number;
 }
 export const CHAN_MAC_DINH: CauHinhChan = {
-  bat: true, apiPhut: 300, trangPhut: 30, heSoIp: 10, phut: [15, 60, 7 * 24 * 60, 30 * 24 * 60], lanBac3: 4, nguongRuiRo: 60,
+  bat: true, apiPhut: 300, trangPhut: 30, heSoIp: 10, phut: [15, 60, 7 * 24 * 60, 30 * 24 * 60], lanBac3: 4, nguongRuiRo: 60, kyBatBuoc: true, kySaiPhut: 20,
 };
 const nguyen = (v: unknown, a: number, b: number, md: number): number => (typeof v === 'number' && Number.isInteger(v) && v >= a && v <= b ? v : md);
 
@@ -153,6 +157,8 @@ export const docCauHinhChan = (tho: unknown): CauHinhChan => {
     phut: (tang ? p : [...md.phut]) as CauHinhChan['phut'],
     lanBac3: nguyen(o.lanBac3, 2, 100, md.lanBac3),
     nguongRuiRo: nguyen(o.nguongRuiRo, 1, 100, md.nguongRuiRo),
+    kyBatBuoc: typeof o.kyBatBuoc === 'boolean' ? o.kyBatBuoc : md.kyBatBuoc,
+    kySaiPhut: nguyen(o.kySaiPhut, 3, 1000, md.kySaiPhut),
   };
 };
 

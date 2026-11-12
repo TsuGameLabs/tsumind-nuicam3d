@@ -20,6 +20,7 @@ export const NHAN_LOAI_SU_KIEN: Record<string, string> = {
   'chan-thiet-bi': 'Mã thiết bị vượt ngưỡng - chặn tự động',
   'chan-ip-tu-dong': 'IP vượt ngưỡng xa (CGNAT) - chặn tự động',
   'rui-ro-cao': 'Thiết bị có dấu hiệu tự động hóa (điểm rủi ro cao)',
+  'ky-sai': 'Chữ ký URL thiếu / sai lặp lại - chặn tự động',
 };
 
 const NHAN_LY_DO: Record<string, string> = {
