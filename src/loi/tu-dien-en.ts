@@ -92,6 +92,8 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Sắp xếp nút cảm ứng': 'Arrange touch buttons', 'Mặc định': 'Defaults',
   // --- U4 (11/11/2026): menu ngữ cảnh (chuột phải / chạm giữ) + lớp "Chạm để tiếp tục" khi quay lại từ app khác.
   'Gọi taxi tới đây': 'Call a taxi here', 'Xuống xe, đi bộ': 'Get off and walk',
+  // --- CAM1 (11/11/2026): lắc đầu khi chạy ở góc nhìn thứ nhất.
+  'Lắc đầu nhẹ khi chạy (góc nhìn thứ nhất)': 'Slight head bob when running (first person)',
   // --- VL1 (11/11/2026): gỡ kẹt xe.
   'Đã gỡ xe ra khỏi chỗ kẹt - lùi lại rồi đi tiếp.': 'Pulled the vehicle out - back up, then carry on.',
   'Chạm để tiếp tục': 'Tap to continue', 'Đang lên xe - xong rồi mới đổi được': 'Boarding - you can change once it finishes',

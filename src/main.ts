@@ -90,6 +90,7 @@ import { CAC_NUT, NHAN_VIEC, huongMan, nutNguCanh, type MaNut, type ViecNut } fr
 import { boCuc, doiTruc, mucFps } from './loi/bo-cuc';
 import { khoiLuongXe } from './loi/manh-vo';
 import { taoTrangThaiKet } from './loi/go-ket';
+import { taoBoKcCam } from './loi/camera';
 import { ganMenuNguCanh } from './giao-dien/menu-ngu-canh';
 import { type TrangThaiDK } from './loi/trang-thai-dieu-khien';
 import { chuanBiDuong, taoChiMucDuong, taoMatDi } from './loi/mat-duong';
@@ -646,6 +647,11 @@ const khoiDong = async (): Promise<void> => {
     get thungVo() { return thungVo; },
     get ketXe() { return ketXe; },
     get choLuiTuDo() { return choLuiTuDo; }, set choLuiTuDo(v) { choLuiTuDo = v; },
+    get tourBay() { return tourBay; }, set tourBay(v) { tourBay = v; },
+    get boKc() { return boKc; },
+    get hienTamNgam() { return hienTamNgam; }, set hienTamNgam(v) { hienTamNgam = v; },
+    get tamNgam() { return tamNgam; },
+    get oLacDau() { return oLacDau; },
     get choHop() { return choHop; },
     get choTru() { return choTru; },
     get luoiNhaOsm() { return luoiNhaOsm; },
@@ -851,6 +857,11 @@ const khoiDong = async (): Promise<void> => {
   const thungVo = new Set<number>();
   const ketXe = taoTrangThaiKet();
   let choLuiTuDo = false;
+  let tourBay: { x: number; z: number; caoChan: number; caoDinh: number; bk: number; t: number } | null = null;
+  const boKc = taoBoKcCam(7);
+  let hienTamNgam = false;
+  const tamNgam = hoi('#tam-ngam');
+  const oLacDau = hoi<HTMLInputElement>('#lac-dau');
   const tgw = await dungTheGioi({ d, mt, ranh, tg, tgMod, dlNuoc, dlDuongTho, dlPoi, dlMayChu, thuLop, baoLop, cb, canh, anh, dlNha, dlCapTreo, muc, mauMoi, vaCham: (o) => { if (themVaCham) themVaCham(o); else choVaCham.push(o); },
     vaChamHop: (h) => { if (themVaChamHop) themVaChamHop(h); else choHop.push(h); },
     vaChamTru: (t) => { if (themVaChamTru) themVaChamTru(t); else choTru.push(t); } });

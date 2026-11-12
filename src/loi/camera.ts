@@ -127,6 +127,100 @@ export const kcAnToan = (muon: number, cham: number | null): number => (cham ===
 /** Vào gần (sắp xuyên tường) thì nhảy NGAY; ra xa (đã thoáng) thì lùi dần ~0,4 giây - không giật cục. THUẦN. */
 export const lamMuotKc = (dang: number, dich: number, dt: number): number => (dich < dang ? dich : dang + (dich - dang) * Math.min(1, dt * 4));
 
+/*
+ * ---- CAM1 (11/11/2026) CAMERA KHÔNG "BƠM" XA-GẦN (kế hoạch mục 4 "Camera"). Người dùng: đi dưới tán cây / cạnh mái hiên thì
+ * camera giật vào giật ra liên tục. Gốc: mỗi khung thả MỘT tia từ nhân vật ra chỗ camera; tia trúng một cành mảnh là camera nhảy
+ * sát người, khung sau tia lọt qua khe là camera lùi ra - thành dao động. Ba việc chữa:
+ *   1. CẦU QUÉT thay một tia: lấy khoảng cách NHỎ NHẤT của một chùm tia lệch quanh trục (bán kính `BAN_KINH_CAU`) - vật mảnh chỉ
+ *      trúng một tia nên không còn quyết định một mình, mà mái hiên thật thì trúng cả chùm.
+ *   2. TRỄ HAI CHIỀU: vào gần nhanh (`GIAY_VAO`) nhưng KHÔNG tức thời, ra xa chậm (`GIAY_RA`) - hết giật cục.
+ *   3. GIỮ CHỖ: chỉ cho lùi ra khi đã thoáng liên tục `GIU_RA` giây. Đây là thứ thật sự cắt dao động: một khung lọt khe không đủ
+ *      để camera lùi.
+ * Dùng cho CẢ lượt xoay tay (người chơi kéo chuột) - trước đây chỉ làm mượt khi đi.
+ */
+/** Bán kính chùm tia quét (m) - xấp xỉ một quả cầu quét quanh trục camera. */
+export const BAN_KINH_CAU = 0.35;
+/** Hằng thời gian vào gần / ra xa (giây) và thời gian phải THOÁNG liên tục trước khi được lùi ra. */
+export const GIAY_VAO = 0.08;
+export const GIAY_RA = 0.45;
+export const GIU_RA = 0.3;
+/** Camera không bao giờ lại gần hơn mức này (m) - sát hơn là nhìn vào trong áo. */
+export const KC_TOI_THIEU = 1.1;
+
+/** Lệch chùm tia quanh trục nhìn (đơn vị bán kính cầu): tâm + bốn hướng. THUẦN. */
+export const LECH_CAU: ReadonlyArray<readonly [number, number]> = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
+
+export interface BoKcCam {
+  /** Khoảng cách camera đang dùng (m). */
+  kc: number;
+  /** Số giây đã liên tục THOÁNG tới khoảng muốn. */
+  thoang: number;
+}
+export const taoBoKcCam = (kc: number): BoKcCam => ({ kc, thoang: 0 });
+
+/**
+ * Một bước của bộ chống bơm. `muon` = khoảng người chơi đặt; `cham` = khoảng tới vật cản gần nhất của CHÙM tia (null = thoáng).
+ * Ghi tại chỗ vào `bo` và trả khoảng cách phải dùng. THUẦN.
+ */
+export const buocKcCam = (bo: BoKcCam, muon: number, cham: number | null, dt: number): number => {
+  const an = Math.max(KC_TOI_THIEU, kcAnToan(muon, cham));
+  if (an < bo.kc - 1e-4) {
+    // Bị chắn: vào gần nhanh (nhưng vẫn qua lò xo, không nhảy cóc) và đặt lại đồng hồ thoáng.
+    bo.thoang = 0;
+    bo.kc += (an - bo.kc) * Math.min(1, dt / GIAY_VAO);
+    return bo.kc;
+  }
+  // Đã thoáng hơn chỗ đang đứng: phải thoáng LIÊN TỤC `GIU_RA` giây mới được lùi ra - đây là chỗ cắt dao động.
+  bo.thoang += dt;
+  if (bo.thoang < GIU_RA) return bo.kc;
+  bo.kc += (an - bo.kc) * Math.min(1, dt / GIAY_RA);
+  return bo.kc;
+};
+
+/*
+ * ---- CAM1 (b) GÓC NHÌN THỨ BA KIỂU TPS: camera lệch sang VAI PHẢI `LECH_VAI` mét (nhân vật không che giữa màn hình, ngắm thẳng
+ * về phía trước), FOV `FOV_TPS`. Góc nhìn thứ nhất rộng hơn (`FOV_FPS`) cho cảm giác thật của tầm mắt người.
+ */
+export const LECH_VAI = 0.6;
+export const FOV_TPS = 60;
+export const FOV_FPS = 75;
+
+/** Vectơ "sang phải" của camera (vuông góc trục nhìn, nằm ngang) từ góc xoay. THUẦN. */
+export const phaiCua = (xoay: number): { x: number; z: number } => ({ x: Math.cos(xoay), z: -Math.sin(xoay) });
+
+/*
+ * ---- CAM1 (d) TOUR BAY VÒNG: camera bay vòng quanh địa danh ở độ cao >= đỉnh công trình + `BAY_CAO_THEM` m, bán kính theo bao
+ * của địa danh. Đường bay đã ở trên mọi mái nên KHÔNG cần dò va chạm camera (trước đây tour đứng dưới đất, camera liên tục bị
+ * tường / cây chắn làm hình giật).
+ */
+export const BAY_CAO_THEM = 25;
+export const BAY_BK_TOI_THIEU = 30;
+export const BAY_BK_TOI_DA = 90;
+/** Một vòng bay mất ngần này giây. */
+export const BAY_CHU_KY = 24;
+
+/** Bán kính vòng bay theo bao của địa danh (m) - rộng gấp 2,4 lần bao, kẹp trong 30 - 90 m. THUẦN. */
+export const bkVongBay = (banKinhBao: number): number =>
+  Math.min(BAY_BK_TOI_DA, Math.max(BAY_BK_TOI_THIEU, (Number.isFinite(banKinhBao) ? banKinhBao : 0) * 2.4));
+
+/**
+ * Tư thế camera của tour ở thời điểm `t` giây: đứng trên vòng bán kính `bk` quanh `tam`, cao `caoDinh + BAY_CAO_THEM`, NHÌN vào
+ * giữa thân công trình (giữa `caoChan` và `caoDinh`) cho thấy cả mái lẫn sân. Ghi tại chỗ vào `ra`. THUẦN.
+ */
+export interface TuTheBay { x: number; y: number; z: number; nx: number; ny: number; nz: number }
+export const tuTheVongBay = (
+  tam: { x: number; z: number }, caoChan: number, caoDinh: number, bk: number, t: number, ra: TuTheBay,
+): TuTheBay => {
+  const g = (t / BAY_CHU_KY) * Math.PI * 2;
+  ra.x = tam.x + Math.cos(g) * bk;
+  ra.z = tam.z + Math.sin(g) * bk;
+  ra.y = caoDinh + BAY_CAO_THEM;
+  ra.nx = tam.x;
+  ra.ny = (caoChan + caoDinh) / 2;
+  ra.nz = tam.z;
+  return ra;
+};
+
 /**
  * BAY LÙI ở góc nhìn thứ nhất: camera nằm ngay đầu nhân vật nên lùi lại thì thân người lấp đầy màn hình (người dùng báo 14/10:
  * chỉ thấy đầu gối và mông, quần áo nhấp nháy). Hệ số `lui` 0..1 kéo camera ra sau thấy TOÀN THÂN khi đang lùi, về lại khi thôi.
@@ -135,4 +229,17 @@ export const KC_BAY_LUI = 5.5;
 export const buocLui = (lui: number, doc: number, dt: number): number => {
   const dich = doc < -0.1 ? 1 : 0;
   return lui + (dich - lui) * Math.min(1, dt * 3);
+};
+
+/*
+ * ---- CAM1 (b) LẮC ĐẦU NHẸ KHI CHẠY (góc nhìn thứ nhất). Bước chân thật làm tầm mắt nhún lên xuống và nghiêng rất nhẹ; không có
+ * nó thì đi bộ ở ngôi thứ nhất trông như trượt trên băng. Tắt được trong Cài đặt (người dễ say chuyển động).
+ */
+export const LAC_BIEN_DO = 0.016;
+export const LAC_NHIP = 8.4;
+/** Độ nhún (rad, cộng vào góc ngẩng) và độ nghiêng (rad, cộng vào roll) theo đồng hồ `t` giây và tốc độ đi `toc` (0..1). THUẦN. */
+export const lacDau = (t: number, toc: number, bat: boolean): { nhun: number; nghieng: number } => {
+  if (!bat || toc <= 0.01) return { nhun: 0, nghieng: 0 };
+  const k = Math.min(1, toc);
+  return { nhun: Math.sin(t * LAC_NHIP) * LAC_BIEN_DO * k, nghieng: Math.sin(t * LAC_NHIP * 0.5) * LAC_BIEN_DO * 0.9 * k };
 };

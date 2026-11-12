@@ -45,6 +45,14 @@ export interface NguCanh {
   readonly ketXe: import('../loi/go-ket').TrangThaiKet;
   /** VL1 (c): đang trong lượt cho lùi / xoay tại chỗ tự do sau khi gỡ kẹt. */
   choLuiTuDo: boolean;
+  /** CAM1 (d): vòng bay của tour quanh địa danh đang xem (`null` = chưa có điểm nào). */
+  tourBay: { x: number; z: number; caoChan: number; caoDinh: number; bk: number; t: number } | null;
+  /** CAM1 (c): bộ chống "bơm" khoảng cách camera (`loi/camera.ts`). */
+  readonly boKc: import('../loi/camera').BoKcCam;
+  /** CAM1 (b): tâm ngắm đang hiện (chỉ đổi DOM khi đổi). */
+  hienTamNgam: boolean;
+  readonly tamNgam: HTMLElement;
+  readonly oLacDau: HTMLInputElement;
   /** VL1: thêm hộp / trụ va chạm tĩnh cho mô hình đặt từ studio (bản gộp `InstancedMesh`). */
   themVaChamHop: ((h: { x: number; y: number; z: number; nuaX: number; nuaY: number; nuaZ: number; huong: number }) => void) | null;
   themVaChamTru: ((t: { x: number; y: number; z: number; r: number; cao: number }) => void) | null;

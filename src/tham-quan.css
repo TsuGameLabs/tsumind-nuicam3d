@@ -76,6 +76,10 @@ a { color: var(--lien-ket); }
 #cot-phai { align-items: flex-end; }
 #lop-duoi { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; min-height: 0; flex: 0 1 auto; }
 
+/* ---- CAM1 (b) 11/11/2026: TAM NGAM nho giua man - chi hien khi GIU CHUOT PHAI o goc nhin thu BA (ngam thang phia truoc). */
+#tam-ngam { position: absolute; left: 50%; top: 50%; width: 1.6rem; height: 1.6rem; margin: -0.8rem 0 0 -0.8rem; pointer-events: none; opacity: 0.8; }
+#tam-ngam svg { width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.9)); }
+
 /*
  * ---- POPOVER (U2 (e) 11/11/2026): lop noi NEO vao mot o tren canh - bam o gio duoi ban do mo "Thoi gian va thoi tiet". Vi tri do
  * `loi/lop-noi.ts` (kepLopNoi) tinh roi dat bang `left` / `top` tuyet doi: luon nam trong `visualViewport` + vung an toan, ban

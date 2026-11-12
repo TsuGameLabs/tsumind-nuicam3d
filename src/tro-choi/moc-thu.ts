@@ -133,6 +133,10 @@ export const khoiMocThu = (nc: NguCanh) => {
   (window as any).__ranhThu = (giay: number) => nc.benDiDong.apRanh(giay);
   // VL1: thùng rác (vật động), bộ gỡ kẹt, mảnh vỡ, địa danh - cho bài thử `dot-vl1.mjs`.
   (window as any).__vatDong = () => vl.soVatDong();
+  // CAM1: camera + vòng bay của tour cho bài thử `dot-cam1.mjs`.
+  (window as any).__may = () => may;
+  (window as any).__bamDi = () => (nc.bamDi ? { pha: nc.bamDi.pha, x: nc.bamDi.x, z: nc.bamDi.z } : null);
+  (window as any).__tourBay = () => (nc.tourBay ? { ...nc.tourBay } : null);
   (window as any).__hatThungThu = (i: number, vx: number, vy: number, vz: number) => vl.hatVatDong(nc.maThung[i] ?? -1, vx, vy, vz, 1);
   (window as any).__doVatDongThu = (i: number, ra: { x: number; y: number; z: number; qx: number; qy: number; qz: number; qw: number }) => vl.doVatDong(nc.maThung[i] ?? -1, ra);
   (window as any).__thungRac = () => nc.thungRac.map((t) => ({ x: t.x, z: t.z }));

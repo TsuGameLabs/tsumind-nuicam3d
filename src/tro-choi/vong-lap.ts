@@ -41,7 +41,8 @@ import { buocXe, nghiengXe, thamSoXe, tronGoc } from '../loi/lai-xe';
 import { TI_LE_NGHIENG_CAMERA, buocLoXo, buocLoXoGoc, deMem, matNguoiLai, matTheoDau, nangCung, nenAnDau, quyGoc } from '../loi/chuyen-canh';
 import { THAN_CAY } from '../loi/cay';
 import { SO_TRU } from '../loi/vat-ly';
-import { KC_BAY_LUI, buocBay, buocDu, TOC_BAY, TOC_BAY_NHANH, buocLui, huongNhin, kcAnToan, lamMuotKc, type GocNhin } from '../loi/camera';
+import { KC_BAY_LUI, LECH_VAI, TOC_BAY, TOC_BAY_NHANH, bkVongBay, buocBay, buocDu, buocKcCam, buocLui, huongNhin, kcAnToan, lamMuotKc, phaiCua, type GocNhin, type TuTheBay } from '../loi/camera';
+import { datCameraThuBa, lapVongBay, sauKhungCamera } from '../the-gioi/goc-nhin';
 import { danhDauBong, doSaoHien } from '../the-gioi/mat-troi';
 import { buocTroi, doCauVong, doSangNgay, huongMatTroiThat, phaTrang } from '../loi/bau-troi';
 import { datGio, gioTheoThoiTiet, heSoGioCao } from '../the-gioi/gio-nuoc';
@@ -68,6 +69,10 @@ export const khoiVongLap = (nc: NguCanh) => {
   const vGhiCam = new THREE.Vector3();
   // U2 (b): vectơ tạm cho đèn mặt của khung xem trước nhân vật (không cấp phát trong vòng lặp khung).
   const vLenMat = new THREE.Vector3();
+  // CAM1 (c): gốc tia của chùm cầu quét (dùng lại - không cấp phát mỗi khung).
+  const vQuet = new THREE.Vector3();
+  // CAM1 (d): tư thế camera của tour bay vòng.
+  const tuTheBay: TuTheBay = { x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0 };
   /** U1: gió hiện thời - MỘT đối tượng dùng lại (`tinhGio` ghi tại chỗ), không cấp phát mỗi lượt đo HUD. */
   const gioDang: Gio = { huong: 0, toc: 0 };
   const nhatKyTuThe: Array<NonNullable<ReturnType<NhanVatThat['tuThe']>>> = [];
@@ -93,16 +98,12 @@ export const khoiVongLap = (nc: NguCanh) => {
     // T2: nhân vật / hồ sơ chỉ đổi theo thao tác giao diện (không đổi giữa một khung) - đọc getter MỘT lần mỗi khung.
     const nv = nc.nv, nvThat = nc.nvThat, cauHinhNv = nc.cauHinhNv;
     // O2: khóa 30 khung/giây khi pin yếu - bỏ khung TRƯỚC khi tính bước thời gian (khung sau nhận đủ dt).
-    // U4 (c): trần khung hình lấy mức NGẶT hơn giữa trần pin (O2) và trần rảnh (`loi/ranh-roi.ts`).
     const tranKhung = nc.tranFpsRanh > 0 ? (nc.khoaFps > 0 ? Math.min(nc.khoaFps, nc.tranFpsRanh) : nc.tranFpsRanh) : nc.khoaFps;
     if (boKhung(bayGio, nc.truoc, tranKhung)) { requestAnimationFrame(vong); return; }
     if (nc.manDen) { nc.truoc = -1; requestAnimationFrame(vong); return; }
     const dt = nc.truoc < 0 ? 0 : Math.min(0.1, Math.max(0, (bayGio - nc.truoc) / 1000));
     nc.truoc = bayGio;
-    /*
-     * U4 (c) TIẾT KIỆM PIN KHI RẢNH (`loi/ranh-roi.ts`): 15 phút phủ tối dần + hạ trần khung hình; 30 phút DỪNG VẼ hẳn và nhả Wake
-     * Lock để hệ điều hành tự khóa màn theo cài đặt của máy (trình duyệt không được phép tự khóa / tự giảm độ sáng).
-     */
+    // U4 (c): rảnh 15 phút phủ tối + hạ trần khung hình, 30 phút DỪNG VẼ + nhả Wake Lock (`loi/ranh-roi.ts`).
     const phaRoi = nc.benDiDong.apRanh(dt);
     nc.tranFpsRanh = phaRoi.tranFps;
     if (phaRoi.dungVe) { requestAnimationFrame(vong); return; }
@@ -121,11 +122,8 @@ export const khoiVongLap = (nc: NguCanh) => {
     const vao = tayCam.coDung
       ? { ngang: tayCam.ngang || dk.ngang, doc: tayCam.doc || dk.doc, chay: tayCam.chay || dk.chay || nc.tangTocCham, nhay: tayCam.nhay || dk.nhay }
       : { ngang: dk.ngang, doc: dk.doc, chay: dk.chay || nc.tangTocCham, nhay: dk.nhay };
-    /*
-     * U3 (11/11/2026) - MÁY TRẠNG THÁI ĐIỀU KHIỂN (`loi/trang-thai-dieu-khien.ts`). MỘT nguồn cho "ai đang nắm nhân vật". Mỗi
-     * lượt CHUYỂN trạng thái nhả sạch đầu vào đang giữ (`dk.nhaHet`): đó là gốc của hai lỗi người dùng báo - gọi xe rồi bấm di
-     * chuyển thì đơ, và khóa chạy + gọi xe thì xe tự tăng tốc chạy thẳng mãi (khóa chạy ép ga đầy mỗi khung).
-     */
+    // U3: MÁY TRẠNG THÁI ĐIỀU KHIỂN (`loi/trang-thai-dieu-khien.ts`) - một nguồn cho "ai đang nắm nhân vật"; mỗi lượt BÀN GIAO
+    // nhả sạch đầu vào đang giữ (gốc hai lỗi: gọi xe rồi bấm di chuyển thì đơ, khóa chạy + gọi xe thì xe tự tăng tốc).
     const ttDk = suyTrangThai({
       diCap: nc.diCap !== null,
       bay: (!nc.tour && nc.cheDoDC === 'bay') || nc.du !== null,
@@ -141,12 +139,11 @@ export const khoiVongLap = (nc: NguCanh) => {
       const lop = lopTheoTrangThai(ttDk);
       for (const l of LOP_DK) vung.classList.toggle(l, lop[l]);
     }
-    // Hoạt cảnh (chờ xe / lên xe / cáp treo): trò chơi đang đưa nhân vật đi - đầu vào của người chơi KHÔNG được đụng vào.
+    // Hoạt cảnh (chờ xe / lên xe / cáp treo): trò chơi đang đưa nhân vật đi - đầu vào của người chơi bị chặn.
     if (chanDauVao(ttDk)) { vao.ngang = 0; vao.doc = 0; vao.chay = false; vao.nhay = false; }
     // Chạy tự động (khóa ở cần điều khiển): chạy thẳng theo hướng camera, vẫn bẻ lái được bằng cách kéo xoay góc nhìn.
     else if (dk.tuChay && !tayCam.coDung) { vao.ngang = 0; vao.doc = 1; vao.chay = true; }
-    // Khóa chạy chỉ có nghĩa khi đi bộ trên mặt đất.
-    if (dk.tuChay && !giuKhoaChay(ttDk)) dk.tuChay = false;
+    if (dk.tuChay && !giuKhoaChay(ttDk)) dk.tuChay = false; // U3: khóa chạy chỉ sống khi đi bộ trên mặt đất
     dk.xoay -= tayCam.xoayNgang * dt * 2.2;
     dk.ngang90 = Math.min(1.35, Math.max(-1, dk.ngang90 + tayCam.xoayDoc * dt * 1.4));
     // U5: hoạt cảnh lắp chong chóng - phím đi / cần điều khiển / nhảy = bỏ qua. H2: thứ nhất - mắt theo dòng thời gian (cúi nhìn tay).
@@ -178,7 +175,7 @@ export const khoiVongLap = (nc: NguCanh) => {
     if (dk.tuChay && !dung && !bay && !tayCam.coDung) { const k = huongKhoaChay(dk.xoay); huong = { x: k.x, z: k.z }; }
     // H3: BẤM ĐỂ ĐI - phím / cần / nhảy / chạy tự động chạm vào là hủy; đổi góc nhìn, lên xe, mở hộp, đổi đi bộ <-> bay cũng hủy.
     if (nc.bamDi) {
-      if (nenHuy(vao.ngang, vao.doc, vao.nhay) || dk.tuChay || goc !== 'thu-nhat' || dung || nc.goiXe || nc.lap || nc.phuongTien !== 'di-bo' || nc.bamDi.bay !== bay || vl.dangBoi()) huyBamDi();
+        if (nenHuy(vao.ngang, vao.doc, vao.nhay) || dk.tuChay || goc !== 'thu-ba' || dung || nc.goiXe || nc.lap || nc.phuongTien !== 'di-bo' || nc.bamDi.bay !== bay || vl.dangBoi()) huyBamDi();
       else if (nc.bamDi.pha === 'tim') {
         // Tìm đường trải nhiều khung: tối đa 2 ms mỗi khung.
         nc.hanTim = performance.now() + 2;
@@ -206,15 +203,12 @@ export const khoiVongLap = (nc: NguCanh) => {
       }
     }
     /*
-     * GỌI XE (đợt 4 Phase A5): xe chạy tới; tới nơi thì người tự đi tới cửa rồi lên.
-     * U3 (11/11/2026): BỎ lối "người chơi tự đi / nhảy = lên luôn". Đó chính là lỗi ĐƠ: bấm di chuyển khi xe còn đang chạy tới thì
-     * `phuongTien` thành ô tô ngay giữa hoạt cảnh - người đứng một chỗ, xe ở chỗ khác, không xoay được. Nay `cho-xe` / `len-xe`
-     * CHẶN đầu vào (máy trạng thái ở trên), muốn thôi gọi xe thì chọn "Đi bộ" (menu / nút Xuống xe) - cả hai đặt `goiXe = null`.
-     * Vào nước hoặc bật bay tự do vẫn hủy lượt gọi: lúc đó nhân vật không thể đi tới cửa xe nữa.
+     * GỌI XE (đợt 4 Phase A5). U3 BỎ lối "người chơi tự đi = lên luôn" - đó là lỗi ĐƠ (phương tiện đổi giữa hoạt cảnh, người
+     * một chỗ xe chỗ khác). Nay `cho-xe` / `len-xe` chặn đầu vào; muốn thôi thì chọn "Đi bộ". Vào nước / bay vẫn hủy lượt gọi.
      */
     if (nc.goiXe) {
       nc.goiXe.t += dt;
-      // Ngồi vào xe: đặt xe + người đúng chỗ đỗ, đổi sang lái; camera chuyển mượt nốt phần còn lại (đợt 9 Q2).
+      // Ngồi vào xe: đặt xe + người đúng chỗ đỗ, đổi sang lái (đợt 9 Q2).
       const ngoiVao = (g: GoiXe) => {
         denNoi(g.den[0], g.den[1]); nc.trangThaiXe = { ...nc.trangThaiXe, huong: g.huong, toc: 0 }; nc.phuongTien = g.loai; nc.goiXe = null; menuXe.dongBo();
         if (g.pha === 'len') batChuyenCanh(2, 0);
@@ -300,9 +294,17 @@ export const khoiVongLap = (nc: NguCanh) => {
     if (nc.tour) {
       const kq = nc.tour.buoc(dt);
       if (kq === 'het') { dungTour(); if (nc.tourCuaKiosk) batTour(); }
-      else if (kq) { denNoi(kq.x + 5, kq.z); dk.khoangCach = 16; dk.ngang90 = 0.3; }
+      else if (kq) {
+        /*
+         * CAM1 (d): tour nay BAY VÒNG trên công trình chứ không đứng dưới đất (trước đây camera liên tục bị tường / cây chắn làm
+         * hình giật). Độ cao = đỉnh công trình + 25 m, bán kính theo bao địa danh (`loi/camera.ts`); nhân vật vẫn dịch tới chỗ đó
+         * để khi dừng tour là đứng ngay tại địa danh.
+         */
+        denNoi(kq.x + 5, kq.z);
+        nc.tourBay = lapVongBay(kq, caoMat, (x, z, y) => vl.matDuoi(x, z, y), viTriCongTrinh);
+      }
       if (nc.tour) {
-        if (!giamChuyenDong) dk.xoay += dt * 0.28;
+        if (nc.tourBay && !giamChuyenDong) nc.tourBay.t += dt;
         const v = nc.tour.viTri();
         tienDoTour.textContent = `${t('Điểm')} ${v.so} / ${v.tong}`;
       }
@@ -421,8 +423,7 @@ export const khoiVongLap = (nc: NguCanh) => {
           nc.trangThaiXe.toc = muc === 2 ? -nc.trangThaiXe.toc * 0.2 : 0;
           nc.biChanTruoc = true;
         }
-        // VL1 (c) GỠ KẸT XE (`loi/go-ket.ts`): đạp ga mà xe không nhích và mũi đang chạm vật cản liên tục 1 giây -> đẩy xe ra theo
-        // PHÁP TUYẾN tiếp xúc 0,45 m rồi cho lùi / xoay tại chỗ tự do 1,6 giây. Trước VL1 phải dùng "Thoát kẹt" (dịch chuyển).
+        // VL1 (c) GỠ KẸT XE (`loi/go-ket.ts`): kẹt liên tục 1 giây -> đẩy ra theo pháp tuyến + cho lùi / xoay tại chỗ 1,6 giây.
         const go = buocGoKet(nc.ketXe, { ga: vao.doc, toc: nc.trangThaiXe.toc, cham: nc.biChanTruoc }, dt);
         nc.choLuiTuDo = go.choLui;
         if (go.day > 0 && va) {
@@ -933,18 +934,14 @@ export const khoiVongLap = (nc: NguCanh) => {
       }
       may.lookAt(may.position.x + f.x, may.position.y + f.y, may.position.z + f.z);
     } else if (goc === 'thu-ba') {
-      // Góc thứ ba, KHÔNG NHÌN XUYÊN TƯỜNG: thả tia từ nhân vật ra chỗ camera muốn đứng; chạm nhà / cây / sườn đồi thì camera
-      // trượt sát vào trước vật đó (vẫn xoay 360 độ được), thoáng thì lùi dần về khoảng cũ.
-      vTam.set(Math.sin(dk.xoay) * Math.cos(dk.ngang90), Math.sin(dk.ngang90), Math.cos(dk.xoay) * Math.cos(dk.ngang90));
-      // Đang treo dù: nhắm cao lên giữa người và cánh, lùi xa ít nhất 15 m - thấy trọn cánh dù và dây (đợt 4 Phase A4).
+      // Góc thứ ba: camera lệch VAI PHẢI + cầu quét + chống "bơm" (`the-gioi/goc-nhin.ts datCameraThuBa`).
       const nangDu = nc.du && (nc.du.loai ?? 'luon') !== 'phan-luc' ? 3.2 : nc.nangNhinMat;
-      vGoc.set(p.x, p.y + 0.6 + nangDu, p.z);
-      const muon = nc.du && nangDu > 0 ? Math.max(dk.khoangCach, 15) : dk.khoangCach;
-      nc.kcCam = xemNv ? muon : lamMuotKc(nc.kcCam, kcAnToan(muon, vl.tia(vGoc, vTam, muon)), dt);
-      const cx = vGoc.x + vTam.x * nc.kcCam;
-      const cz = vGoc.z + vTam.z * nc.kcCam;
-      may.position.set(cx, Math.max(sanTai(cx, cz) + 0.6, vGoc.y + vTam.y * nc.kcCam), cz);
-      may.lookAt(p.x, p.y + 0.5 + nangDu, p.z);
+      nc.kcCam = datCameraThuBa({
+        may, p, nangDu, xoay: dk.xoay, ngang90: dk.ngang90, xemNv, dt, bo: nc.boKc,
+        muon: nc.du && nangDu > 0 ? Math.max(dk.khoangCach, 15) : dk.khoangCach,
+        lechVai: nc.du || xemNv ? 0 : LECH_VAI,
+        tia: (o, h, xa) => vl.tia(o, h, xa), sanTai, vGoc, vTam, vQuet,
+      });
       // Đợt 8 P3 (Y1): camera bị tường ép sát người (< 1,1 m tới thân) thì thân mờ dần (lưới chấm) - không nhìn xuyên vào trong áo.
       if (nvThat) nvThat.doMo(xemNv ? 1 : (Math.hypot(may.position.x - p.x, may.position.y - (p.y + 0.2), may.position.z - p.z) - 0.5) / 0.6);
     } else {
@@ -1087,7 +1084,6 @@ export const khoiVongLap = (nc: NguCanh) => {
       const duoi = mucCam !== null && may.position.y < mucCam - 0.05;
       if (duoi && canh.fog instanceof THREE.Fog) { canh.fog.color.copy(mauDuoiNuoc); canh.fog.near = 0.5; canh.fog.far = 22; if (canh.background instanceof THREE.Color) canh.background.copy(mauDuoiNuoc); }
     }
-    // VL1 (b): thùng rác là VẬT ĐỘNG - đồng bộ hình với thế giới vật lý (`the-gioi/rac.ts dongBoVatLy`).
     rac.dongBoVatLy(nc.maThung, p.x, p.z, (m, ra) => vl.doVatDong(m, ra), nc.thungVo);
     diaDanh.capNhat(may.position, tamNhanTrenKhong(nc.tenTrenKhong, nc.muc));
     // Cây mô hình thật quanh NGƯỜI CHƠI (không phải quanh camera - camera bay xa thì không cần): Thấp 0, Vừa 70 m, Cao 130 m.
@@ -1235,11 +1231,17 @@ export const khoiVongLap = (nc: NguCanh) => {
     }
     trangThai.hidden = !vl.dangBoi();
 
+    // CAM1 (b) (d): lắc đầu khi chạy + tour bay vòng + FOV + tâm ngắm (`the-gioi/goc-nhin.ts sauKhungCamera`).
+    sauKhungCamera({
+      may, goc, tour: Boolean(nc.tour), diBoDat: ptDung === 'di-bo' && !bay && !vl.dangBoi(),
+      dangDi, chay: vao.chay, lacBat: nc.oLacDau.checked, tg: (window as any).__tg as number, tourBay: nc.tourBay, tuTheBay,
+      tamNgam: nc.tamNgam, hienTam: dk.giuPhai && goc === 'thu-ba' && !nc.tour && !xemNv && !dung,
+      datHienTam: (v) => { nc.hienTamNgam = v; },
+    });
     nc.quayPhim?.ap(); // camera phim (F2) đè lên camera trò chơi khi đang ghi
     ve.render(canh, may);
     nc.quayPhim?.sauVe(); // B1: chép khung + thủy vân sang canvas ghi phim (cùng tác vụ với lượt vẽ - bộ đệm WebGL còn nguyên)
-    // U4 (b): chụp KHUNG CUỐI (ảnh nhỏ) ngay trong tác vụ vẽ - quay lại từ app khác thì có nền để không thấy màn trắng.
-    nc.benDiDong.sauKhiVe();
+    nc.benDiDong.sauKhiVe(); // U4 (b): chụp KHUNG CUỐI ngay trong tác vụ vẽ (quay lại từ app khác không thấy màn trắng)
     nc.daVeKhungDau = true;
     // Checkin: hết nửa đầu động tác giơ máy thì chụp; ảnh vào Album (không tải về).
     if (nc.checkinCon > 0) {

@@ -18,6 +18,11 @@
 
 ## Đã hoàn thành (mới nhất trên cùng)
 
+- 12/11/2026 - Luồng A phase U2 -> CAM1 (v0.43.0 -> v0.49.0, đã phát hành game từng phase): U2 ngăn xếp lớp nổi + popover giờ,
+  U3 máy trạng thái điều khiển (chữa lỗi đơ khi gọi xe + xe tự tăng tốc), U4 menu ngữ cảnh + giữ khung cuối + tiết kiệm pin,
+  VL1 va chạm mô hình gộp + thùng rác vật động + gỡ kẹt xe, CAM1 góc nhìn (đảo H3, vai phải, chống "bơm" camera, tour bay vòng).
+  Chi tiết từng phase: `docs/ke-hoach/KE_HOACH_NANG_CAP_11_11.md` mục 6.
+
 - 12/11/2026 - Phiếu 20261112-01 bước 4-5 (PR #53, #54, v0.48.0, đã phát hành game + studio): tên miền một nguồn
   `src/loi/ten-mien.ts`, nhận diện tsudev, cổng `dau-vet.mjs`; tài liệu gốc cũ chuyển ra `~/projects/luu-tru/tsudev-ban-do-3d-tai-lieu-cu/`.
 - 12/11/2026 - Phiếu 20261112-01 bước 2-3: đổi tên repo thành `TsuGameLabs/tsudev-ban-do-3d`, áp bộ quy ước tsudev v3.5.0.
