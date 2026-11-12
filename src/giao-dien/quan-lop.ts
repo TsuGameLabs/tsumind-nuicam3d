@@ -19,7 +19,7 @@ export interface QuanLop {
   /** Đăng ký hộp thoại. Gọi lại với cùng phần tử là vô hại (trả bản đã đăng ký). */
   dangKyHop: (h: HTMLDialogElement, luat?: LuatLop) => void;
   /** Đăng ký popover: phần tử ẩn / hiện bằng `hidden`, vị trí do `kepLopNoi` đặt. `khiMo` / `khiDong` để mượn - trả nội dung. */
-  dangKyPop: (el: HTMLElement, neo: () => HTMLElement, ts?: { luat?: LuatLop; khiMo?: () => void; khiDong?: () => void }) => void;
+  dangKyPop: (el: HTMLElement, neo: () => HTMLElement, ts?: { luat?: LuatLop; canh?: 'phai' | 'trai'; khiMo?: () => void; khiDong?: () => void }) => void;
   mo: (el: HTMLElement) => void;
   /** Chuyển hộp theo chủ ý (Cài đặt -> Hướng dẫn): không tính là "bấm nhanh". */
   doi: (cu: HTMLElement, moi: HTMLElement) => void;
@@ -61,6 +61,7 @@ export const taoQuanLop = (vung: HTMLElement): QuanLop => {
   const lop = new Map<string, Lop>();
   const el2ma = new WeakMap<HTMLElement, string>();
   const popNeo = new Map<string, () => HTMLElement>();
+  const popCanh = new Map<string, 'phai' | 'trai'>();
   let dangLam = false;
 
   const ma = (el: HTMLElement): string => {
@@ -82,7 +83,7 @@ export const taoQuanLop = (vung: HTMLElement): QuanLop => {
     const el = document.getElementById(m);
     const neo = popNeo.get(m)?.();
     if (!el || !neo) return;
-    const v = kepLopNoi(oNeo(neo), { rong: el.offsetWidth, cao: el.offsetHeight }, khungNhin(), le());
+    const v = kepLopNoi(oNeo(neo), { rong: el.offsetWidth, cao: el.offsetHeight }, khungNhin(), le(), 8, popCanh.get(m) ?? 'phai');
     el.style.left = `${Math.round(v.x)}px`;
     el.style.top = `${Math.round(v.y)}px`;
     el.dataset.ben = v.duoi ? 'duoi' : 'tren';
@@ -122,6 +123,7 @@ export const taoQuanLop = (vung: HTMLElement): QuanLop => {
       if (lop.has(el.id)) return;
       el2ma.set(el, el.id);
       popNeo.set(el.id, neo);
+      if (ts.canh) popCanh.set(el.id, ts.canh);
       lop.set(el.id, {
         ma: el.id, kieu: 'popover', luat: ts.luat ?? 'doc-quyen',
         mo: () => {

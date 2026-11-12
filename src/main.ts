@@ -56,6 +56,7 @@ import { coMenuMo, taoMenu } from './giao-dien/menu';
 import { nangCapMoiOChon } from './giao-dien/o-chon';
 import { ganCuonKhiXoay } from './giao-dien/cuon-xoay';
 import { batGiuManHinh } from './giao-dien/toan-man-hinh';
+import { ganBenDiDong } from './giao-dien/ben-di-dong';
 import { KICH_XE } from './loi/phuong-tien';
 import { HE_SO_TANG_TOC, batGiuToc, doiGiuToc, kmh as sangKmh, thoiGiuToc, tranTheoBien } from './loi/toc-do';
 import { TOC_DO_MAC_DINH } from './loi/vi-pham';
@@ -87,6 +88,7 @@ import { ganBoTriNut } from './giao-dien/chinh-nut';
 import { lonNhat, nhoNhat, noiVao } from './loi/mang';
 import { CAC_NUT, NHAN_VIEC, huongMan, nutNguCanh, type MaNut, type ViecNut } from './loi/bo-tri-nut';
 import { boCuc, doiTruc, mucFps } from './loi/bo-cuc';
+import { ganMenuNguCanh } from './giao-dien/menu-ngu-canh';
 import { type TrangThaiDK } from './loi/trang-thai-dieu-khien';
 import { chuanBiDuong, taoChiMucDuong, taoMatDi } from './loi/mat-duong';
 import { tuyenNganNhat } from './loi/hinh-duong';
@@ -538,6 +540,7 @@ const khoiDong = async (): Promise<void> => {
     get datNutTourDu() { return datNutTourDu; },
     get choKiosk() { return choKiosk; },
     get giayRoi() { return giayRoi; }, set giayRoi(v) { giayRoi = v; },
+    get tranFpsRanh() { return tranFpsRanh; }, set tranFpsRanh(v) { tranFpsRanh = v; },
     get tourCuaKiosk() { return tourCuaKiosk; }, set tourCuaKiosk(v) { tourCuaKiosk = v; },
     get chupAnh() { return chupAnh; }, set chupAnh(v) { chupAnh = v; },
     get thuyVan() { return thuyVan; }, set thuyVan(v) { thuyVan = v; },
@@ -576,6 +579,8 @@ const khoiDong = async (): Promise<void> => {
     get khiBamPhimTat() { return khiBamPhimTat; }, set khiBamPhimTat(v) { khiBamPhimTat = v; },
     get moHop() { return moHop; },
     get quanLop() { return quanLop; },
+    get benDiDong() { return benDiDong; },
+    get menuNC() { return menuNC; },
     get dongBoKcCam() { return dongBoKcCam; }, set dongBoKcCam(v) { dongBoKcCam = v; },
     get ttDieuKhien() { return ttDieuKhien; }, set ttDieuKhien(v) { ttDieuKhien = v; },
     get henPassing() { return henPassing; }, set henPassing(v) { henPassing = v; },
@@ -1134,6 +1139,13 @@ const khoiDong = async (): Promise<void> => {
   let daVeKhungDau = false;
   const { nutXinDi, timChuXe, tenKhac, traLoiXin, xuongDiCung, nguoiKhac, muiTen, raDa, vMuiTen, muiTenDap, vDap, may, vung, dk, kichVung, doiCo, moHop, quanLop } = khoiNhieuNguoi(nc);
 
+  /*
+   * U4 (b) (c) DI ĐỘNG BỀN (`giao-dien/ben-di-dong.ts`). Wake Lock xin NGAY ở đây - trước U4 chỉ xin sau khi tải xong nên màn tắt
+   * giữa lúc tải (người dùng báo). `giuMan` nhả được để rảnh 30 phút thì hệ điều hành tự khóa màn.
+   */
+  const giuMan = batGiuManHinh();
+  const benDiDong = ganBenDiDong(vung, khung as HTMLCanvasElement, giuMan, doiCo, t);
+
   let dungTayCam = false;
   let bamDi: { x: number; y: number; z: number; pha: 'tim' | 'di' | 'bay'; bay: boolean; xa: boolean; lap: number } | null = null;
   let dichMo = 0;
@@ -1249,6 +1261,7 @@ const khoiDong = async (): Promise<void> => {
   let tangTocCham = false;
   let lopBay: boolean | null = null;
   let giayRoi = 0;
+  let tranFpsRanh = 0;
   let tourCuaKiosk = false;
   const { datNutNguCanh, anGiaoDien, tienDoTour, dungTour, giamChuyenDong, batTour, datGiuToc, doiNacGiu, datNutTourDu, choKiosk } = khoiGiaoDienNhanh(nc);
 
@@ -1264,6 +1277,26 @@ const khoiDong = async (): Promise<void> => {
   let cskvDangNoi: (typeof dsCskv)[number] | null = null;
   const { album, denFlash, vFlash, mayAnh, loeManHinh, bayVaoAlbum } = khoiChupQuay(nc);
   const { dsCskv, hoiThoai, dlMayChuCskv, hopBanDo, banDoLon, moBanDo, nutYeuThich, nutNghe, coGiong, dungDoc } = khoiCanhSat(nc);
+
+  /*
+   * U4 (a) MENU NGỮ CẢNH: chuột phải (PC, bấm một lần) / chạm giữ 500 ms -> menu nổi tại điểm bấm. Cây mục do
+   * `loi/menu-ngu-canh.ts` sinh theo TRẠNG THÁI điều khiển (U3), vị trí do ngăn xếp lớp nổi (U2) kẹp trong khung nhìn.
+   */
+  const menuNC = ganMenuNguCanh(vung, quanLop, () => ({
+    tt: ttDieuKhien,
+    xe: THU_TU_PT.filter((x) => x !== 'di-bo').map((ma) => ({ ma, nhan: t(NHAN_PT[ma]) })),
+    dangTour: tour !== null,
+    coTour: poi.length > 0,
+  }), (ma, maCon) => {
+    if (ma === 'chon-xe' && maCon) chonXe(maCon as PhuongTien);
+    else if (ma === 'goi-taxi') chonXe('o-to');
+    else if (ma === 'di-bo') { if (cheDoDC === 'bay' || du) doiCheDo(); else xuongXe(); }
+    else if (ma === 'bay') doiCheDo();
+    else if (ma === 'chup-anh') hoi<HTMLButtonElement>('#chup-anh').click();
+    else if (ma === 'tour') { if (tour) dungTour(); else batTour(); }
+    else if (ma === 'ban-do') moBanDo();
+    else if (ma === 'cai-dat') hoi<HTMLButtonElement>('#mo-cai-dat').click();
+  }, t, bao);
 
   // Phase T2: hai HÀM KHAI BÁO (được nâng - phía trên gọi tới) giữ ở main, ngoài các khối tách ra module.
   /** Hủy SẠCH (lên xe / gọi xe / động tác / dịch chuyển / tạo nhân vật trong lúc lắp): không bay, cất chong chóng, trả góc nhìn. */
@@ -1306,7 +1339,6 @@ const khoiDong = async (): Promise<void> => {
   if (boNv) await Promise.all([boNv.nap('nam'), boNv.nap('nu')]);
   // Mọi ô chọn đã có đủ lựa chọn: đổi sang ô chọn tự vẽ (quay theo vùng chơi trên điện thoại cầm dọc).
   nangCapMoiOChon(document, vung);
-  batGiuManHinh();
   // G1 (22/10/2026): IM LẶNG - bỏ lời nhắc "Thêm vào Màn hình chính" trong trò chơi; nút "Cài như ứng dụng" ở trang giới thiệu (G2).
   // Chế độ an toàn / lớp studio hỏng: nói cho người chơi biết vì sao thiếu đồ vật (đã báo đội phát triển).
   if (anToan) window.setTimeout(() => bao(t('Chế độ an toàn: tạm ẩn các thay đổi mới của bản đồ do gặp lỗi. Đội phát triển đã được báo.')), 1500);

@@ -10,18 +10,37 @@
  */
 type KhoaSang = { release: () => Promise<void>; released?: boolean };
 
-export const batGiuManHinh = (): void => {
+/** U4 (c): cần NHẢ được khóa khi rảnh 30 phút (để hệ điều hành tự khóa màn) rồi XIN lại khi người chơi quay lại. */
+export interface GiuManHinh {
+  xin: () => void;
+  nha: () => void;
+  dangGiu: () => boolean;
+}
+
+export const batGiuManHinh = (): GiuManHinh => {
   const wl = (navigator as Navigator & { wakeLock?: { request: (k: 'screen') => Promise<KhoaSang> } }).wakeLock;
-  if (!wl) return;
   let khoa: KhoaSang | null = null;
+  let muon = true;
   const xin = () => {
-    if (document.visibilityState !== 'visible' || (khoa && !khoa.released)) return;
-    wl.request('screen').then((k) => { khoa = k; }).catch(() => { /* bị từ chối (tiết kiệm pin...): bỏ qua */ });
+    if (!wl || !muon || document.visibilityState !== 'visible' || (khoa && !khoa.released)) return;
+    wl.request('screen').then((k) => { khoa = k; if (!muon) void k.release().catch(() => undefined); }).catch(() => { /* bị từ chối (tiết kiệm pin...): bỏ qua */ });
+  };
+  const nha = () => {
+    muon = false;
+    const k = khoa;
+    khoa = null;
+    if (k && !k.released) void k.release().catch(() => undefined);
+  };
+  const giu: GiuManHinh = {
+    xin: () => { muon = true; xin(); },
+    nha,
+    dangGiu: () => muon && Boolean(khoa) && khoa?.released !== true,
   };
   xin();
   document.addEventListener('visibilitychange', xin);
   // Vài trình duyệt chỉ cho xin khi có thao tác của người dùng.
   window.addEventListener('pointerup', xin, { passive: true });
+  return giu;
 };
 
 /** iPhone / iPad dùng Safari (hoặc trình duyệt khác trên iOS - cùng nhân WebKit) và CHƯA mở từ Màn hình chính. THUẦN theo tham số. */

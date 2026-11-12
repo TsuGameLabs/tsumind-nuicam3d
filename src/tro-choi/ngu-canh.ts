@@ -339,6 +339,8 @@ export interface NguCanh {
   readonly datNutTourDu: () => void;
   readonly choKiosk: number;
   giayRoi: number;
+  /** U4 (c): trần khung hình do pha rảnh áp (0 = không hạn chế). */
+  tranFpsRanh: number;
   tourCuaKiosk: boolean;
   chupAnh: boolean;
   thuyVan: import('../giao-dien/thuy-van').LopThuyVan | null;
@@ -377,6 +379,8 @@ export interface NguCanh {
   khiBamPhimTat: (ma: string, e: KeyboardEvent) => void;
   readonly moHop: (h: HTMLDialogElement) => void;
   readonly quanLop: import('../giao-dien/quan-lop').QuanLop;
+  readonly benDiDong: import('../giao-dien/ben-di-dong').BenDiDong;
+  readonly menuNC: import('../giao-dien/menu-ngu-canh').MenuNguCanh;
   /** U3 (g): mốc `performance.now()` hết lượt nháy pha (Passing); <= 0 = không nháy. */
   henPassing: number;
   /** U3 (g): số khung còn phải vẽ nháy pha (máy yếu: 0,4 giây thật có thể lọt giữa hai khung). */
