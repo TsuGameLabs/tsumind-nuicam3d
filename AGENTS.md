@@ -128,7 +128,7 @@ npm run kiem-tra-phat-hanh      # CỔNG DUY NHẤT trước phát hành: tsc + 
 | Pages project game / studio còn tên cũ | Studio PHẢI có Access trước khi có bản deploy đầu; Access cần vùng tên miền cùng tài khoản | Người dùng tạo project mới + Access, rồi đổi `DU_AN_GAME` / `DU_AN_STUDIO` trong `agents.sh` |
 | Tên địa danh công khai "UBND xã ..." / "Ủy ban nhân dân ..." (trụ sở xã) trong dữ liệu, lõi tìm trụ sở, bài thử; từ cấm đặt tên `ubnd` ở `workers/phong/src/loc.ts` | Trụ sở xã là một ĐỊA ĐIỂM trên bản đồ (OSM / studio), không phải dữ liệu tổ chức; từ cấm chống mạo danh | Giữ; cổng `dau-vet.mjs` chỉ chặn tên miền / project / nhắc hệ thống cũ |
 | Giao diện game dùng màu riêng, không token tsudev; chưa có bộ chọn Sáng / Ấm / Tối | Trò chơi 3D có HUD riêng; trang giới thiệu dùng chân trang tsudev | Chuyển dần khi làm lại giao diện |
-| CI GitHub Actions có thể không chạy (billing của org) | `kiem-tra-phat-hanh` + hook pre-commit là cổng thật | Đo lại mỗi đợt; workflow vẫn giữ trong repo |
+| CI GitHub Actions chỉ chạy quy ước + gitleaks + kiểu + vitest (không build / ngân sách / thẻ chia sẻ) | Build cần dữ liệu địa hình + thời gian dài; đo 12/11/2026: Actions ở org `TsuGameLabs` CHẠY ĐƯỢC (PR #53 đạt) | `kiem-tra-phat-hanh` trên máy vẫn là cổng phát hành; thêm job build khi cần |
 
 ### B.5. Việc riêng của repo cần biết trước khi sửa
 
