@@ -1,24 +1,61 @@
-# CLAUDE.md - trò chơi 3D xã Núi Cấm (`3d.xanuicam.vn`)
+# AGENTS.md - tsudev-ban-do-3d
 
-Repo ĐỘC LẬP `TsuGameLabs/ban-do-3d` (private; chuyển từ `xanuicam/ban-do-3d` ngày 11/11/2026), tách hẳn khỏi codebase điều hành `xanuicam/ubnd` (`~/projects/ubnd`).
-Mọi mã, tài nguyên, công cụ dựng, kế hoạch và nhật ký của trò chơi nằm Ở ĐÂY. Từ 17/10/2026 (phase C4) hai repo KHÔNG dùng dữ liệu
-/ tài nguyên của nhau: nội dung (địa danh, đơn vị, câu nói, gói thế giới) chỉ ở D1 của Worker `ban-do-3d-api`, sửa ở studio
-`studio3d.xanuicam.vn`; không còn cron kéo từ ubnd, không còn lối lùi về `api.xanuicam.vn`, bài thử trình duyệt dùng
-`playwright-core` của chính repo này. ĐỪNG nối lại sang ubnd.
+> **ĐỌC FILE NÀY ĐẦU TIÊN trong mọi phiên làm việc mới.**
 
-> Tệp này là NGỮ CẢNH TĨNH, nạp đầu mọi phiên. Đừng sửa giữa phiên. `AGENTS.md` là BẢN SAO cho công cụ agent khác - sửa tệp
-> này rồi chạy `node tools/kiem-tra/dong-bo-agents-md.mjs --apply` (cổng phát hành chạy `--check`).
+## Phần A - Quy ước chung của hệ sinh thái (KHÔNG SỬA Ở ĐÂY)
 
-## Stack
+Toàn bộ quy ước chung nằm trong bản sao chỉ-đọc tại
+[`.standards/AGENTS.md`](.standards/AGENTS.md). `MUST` đọc file đó trước.
+
+Bản quy ước repo này đang dùng: xem [`.standards-version`](.standards-version).
+
+| Cần gì | Đọc file nào |
+| --- | --- |
+| Điểm vào, nguyên tắc chung | `.standards/AGENTS.md` |
+| Quy trình phiên, khóa file, bàn giao | `.standards/docs/AGENT_PROTOCOL.md` |
+| Bảo mật bắt buộc | `.standards/docs/SECURITY_BASELINE.md` |
+| Quy tắc `.gitignore` | `.standards/docs/GITIGNORE_POLICY.md` |
+| Nhánh, commit, PR, phát hành | `.standards/docs/GIT_WORKFLOW.md` |
+| Đăng nhập, đăng ký, xác minh tài khoản | `.standards/docs/AUTH_AND_ACCOUNT.md` |
+| Giao diện và token | `.standards/docs/DESIGN_SYSTEM.md` |
+| Logo, favicon, icon ứng dụng | `.standards/docs/BRAND_ASSETS.md` |
+| tsudev.com, siêu dữ liệu, chân trang | `.standards/docs/ECOSYSTEM_IDENTITY.md` |
+| Cấu trúc thư mục | `.standards/docs/PROJECT_STRUCTURE.md` |
+| Hạ tầng 0 đồng | `.standards/docs/FREE_TIER_STACK.md` |
+| Kiểm thử và chất lượng mã | `.standards/docs/TESTING_QUALITY.md` |
+| Khả năng truy cập | `.standards/docs/ACCESSIBILITY.md` |
+| Phiên bản và CHANGELOG | `.standards/docs/VERSIONING.md` |
+
+`MUST NOT` sửa bất kỳ file nào trong `.standards/`. Cần đổi quy ước thì mở đề
+xuất tại repo `tsudev-standards` theo `.standards/docs/SYNC.md` mục 1.
+
+## Phần B - Riêng của repo này
+
+### B.1. Repo này là gì
+
+- **Sản phẩm**: Bản đồ 3D Núi Cấm - trò chơi khám phá thế giới 3D dựng từ địa hình thật (DEM, OpenStreetMap, ảnh vệ
+  tinh), chạy trong trình duyệt, có studio World Editor để sửa thế giới. Repo private `TsuGameLabs/tsudev-ban-do-3d`
+  (đổi tên từ `TsuGameLabs/ban-do-3d` ngày 12/11/2026; KHÔNG BAO GIỜ tạo lại repo tên cũ - GitHub bỏ chuyển hướng).
+- **Loại**: website (game web + studio quản trị + Worker máy chủ).
+- **Hạng sản phẩm**: A - có studio đăng nhập (xem B.4 về danh tính). **Mức phân loại dữ liệu cao nhất**: D2 (nhật ký
+  truy cập theo thiết bị: IP, quốc gia, nhà mạng - hiện ở trang Riêng tư của trò chơi).
+- **Tên miền**: MỘT nguồn `src/loi/ten-mien.ts` (mọi nơi khác đọc từ đó, cổng `tools/kiem-tra/dau-vet.mjs` chặn chuỗi rải).
+- **Người liên hệ khi có sự cố**: chủ project tsudev.
+- Từ 17/10/2026 trò chơi KHÔNG dùng dữ liệu / tài nguyên của hệ thống khác: nội dung (địa danh, đơn vị, câu nói, gói thế
+  giới) chỉ ở D1 của Worker `ban-do-3d-api`, sửa ở studio. Không cron kéo từ nơi khác, bài thử trình duyệt dùng
+  `playwright-core` của chính repo này. ĐỪNG nối sang hệ thống khác.
+
+**Stack**
 - three.js 0.170 · Rapier 0.14 (WASM) · TypeScript 5.6 thuần (KHÔNG React trong game) · Vite 5 · Vitest. Gói khởi động gzip
   trần 300 kB (`tools/kiem-tra/ngan-sach.mjs`) - mỗi kB là thời gian tải trên điện thoại yếu; module mới nặng thì `import()` trễ.
-- Hai trang: `index.html` (giới thiệu tĩnh) + `tham-quan.html` (trò chơi). STUDIO là bản build RIÊNG (`npm run build:studio` ->
-  `dist-studio/`: `quan-tri.html` ở `/` + `studio.html` World Editor), Pages project `ubnd-3d-studio` sau Cloudflare Access; tuyến
-  `/api/studio/*` của Worker kiểm JWT Access + vai trò D1, THIẾU cấu hình là 503 (đóng khi lỗi). Dựng: `docs/HUONG_DAN_STUDIO_C3.md`.
+- Hai trang: `index.html` (giới thiệu tĩnh) + `tham-quan.html` (trò chơi), thêm `nhung.html` (bản đồ nhúng cho khách ngoài).
+  STUDIO là bản build RIÊNG (`npm run build:studio` -> `dist-studio/`: `quan-tri.html` ở `/` + `studio.html` World Editor),
+  Pages project riêng sau Cloudflare Access; tuyến `/api/studio/*` của Worker kiểm JWT Access + vai trò D1, THIẾU cấu hình là
+  503 (đóng khi lỗi). Dựng: `docs/HUONG_DAN_STUDIO_C3.md`.
 - Máy chủ: `workers/api` (Worker + D1 `ban-do-3d` + cron) · `workers/phong` (phòng nhiều người, Durable Objects) · Pages
   Function `functions/api/[[path]].js` (CHỈ chuyển các tuyến đã liệt kê - không mở thành proxy chung).
 
-## Cấu trúc thư mục
+**Cấu trúc thư mục**
 ```
 src/main.ts          vòng lặp + nối các lớp (lớn - đọc theo đoạn, grep trước)
 src/loi/             LÕI THUẦN (không three.js / DOM) + __tests__/ - logic mới đặt ở đây để test được
@@ -32,35 +69,77 @@ studio-pages/        wrangler.toml + Pages Function + _headers của studio (dep
 public/              data/ (địa hình, OSM), models/ (.glb có mã băm + manifest), sw.js, _headers (CSP)
 tools/               geo/ (DEM, OSM, vệ tinh) · blender/ (dựng mô hình) · tai-nguyen/ · kiem-tra/ (cổng) · thu/ (thử trình duyệt)
 workers/             api/ + phong/ (wrangler riêng từng thư mục)
-docs/ke-hoach/       kế hoạch từng đợt (đợt mới nhất: KE_HOACH_DOT_5.md) · docs/tai-lieu-goc/ bản nháp người dùng (không commit)
+docs/ke-hoach/       kế hoạch từng đợt · docs/tai-lieu-goc/ bản nháp người dùng (không commit)
+logs/                STATE.md, LOCKS.md, handover/ theo bộ quy ước (xem B.4 về điều phối nhiều máy)
 ```
 
-## Chạy và kiểm
-- `npm run dev` -> http://localhost:3010 (ĐỔI từ 3008 ngày 17/10/2026: 3008 là app `trungtamdieuhanh.` của ubnd).
-- `npm run type-check` · `npm test` · `npm run kiem-tra-phat-hanh` (tsc + vitest + build + ngân sách + vệ sinh bản build +
-  đồng bộ AGENTS.md) = cổng DUY NHẤT trước phát hành (không có CI - GitHub Actions không chạy được vì billing).
-- Thử trình duyệt: `CHROME=~/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome node tools/thu/<bai>.mjs` (cần dev server). Máy không card đồ hoạ: 1-3 khung/giây - chờ theo `window.__tg` (đồng hồ trò
-  chơi), không theo đồng hồ thật. KHÔNG sửa `src/` / `public/` khi bài thử đang chạy (Vite nạp lại trang = hỏng giả); KHÔNG chạy
-  chồng hai lượt thử (`./agents.sh runners`).
+### B.2. Chạy trong 5 phút
 
-## Phát hành (đã uỷ quyền agent tự làm khi cổng xanh)
-- Push `main` KHÔNG deploy (Pages `ubnd-3d` kiểu tải thẳng). Phát hành production: `./agents.sh phat-hanh game` (= cổng + `wrangler pages
-  deploy dist --project-name ubnd-3d --branch main`, CHỈ từ đúng `origin/main` sau merge). Xem trước: `phat-hanh game --xem-truoc` -> `https://<id>.ubnd-3d.pages.dev`
-  TRƯỚC khi lên main nếu đổi bộ nạp / worker / wasm (CSP thật chỉ có ở Pages - máy dev không có).
-- Đo bản đang phục vụ bằng tệp CHỈ có ở bản mới (`curl -sL -H 'Accept: */*' https://3d.xanuicam.vn/tham-quan`), đừng tin mã 200.
-- Studio: `./agents.sh phat-hanh studio` (= `npm run build:studio && cd studio-pages && npx wrangler pages deploy ../dist-studio --project-name ubnd-3d-studio --branch main`).
+```bash
+npm ci && npm run prepare       # cài + bật hook pre-commit (gitleaks + check-standards)
+npm run dev                     # http://localhost:3010 (3008 là cổng của app khác trên máy dùng chung)
+npm run type-check && npm test
+npm run kiem-tra-phat-hanh      # CỔNG DUY NHẤT trước phát hành: tsc + vitest + build + ngân sách + vệ sinh + dấu vết
+./scripts/check-standards.sh && ./scripts/sync-standards.sh --check
+```
+
+- Thử trình duyệt: `CHROME=~/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome node tools/thu/<bai>.mjs` (cần dev
+  server). Máy không card đồ hoạ: 1-3 khung/giây - chờ theo `window.__tg` (đồng hồ trò chơi), không theo đồng hồ thật. KHÔNG
+  sửa `src/` / `public/` khi bài thử đang chạy (Vite nạp lại trang = hỏng giả); KHÔNG chạy chồng hai lượt thử
+  (`./agents.sh runners`).
+
+**Phát hành (đã uỷ quyền agent tự làm khi cổng xanh)**
+- Push `main` KHÔNG deploy (Pages kiểu tải thẳng). Production: `./agents.sh phat-hanh game` (= cổng + `wrangler pages deploy`
+  CHỈ từ đúng `origin/main` sau merge). Xem trước: `phat-hanh game --xem-truoc` -> `https://<id>.<du-an>.pages.dev` TRƯỚC khi
+  lên main nếu đổi bộ nạp / worker / wasm (CSP thật chỉ có ở Pages - máy dev không có).
+- Đo bản đang phục vụ bằng tệp CHỈ có ở bản mới (`curl -sL -H 'Accept: */*' <gốc trò chơi>/tham-quan`), đừng tin mã 200.
+- Studio: `./agents.sh phat-hanh studio`. Tên Pages project của game / studio: `agents.sh` (biến `DU_AN_GAME`, `DU_AN_STUDIO`).
 - Worker: từ `workers/api` `npx wrangler d1 migrations apply ban-do-3d --remote && npx wrangler deploy`; `workers/phong`
-  `npx wrangler deploy`. Bí mật `PHIEN_KHOA` dùng CHUNG hai Worker.
+  `npx wrangler deploy` - NGƯỜI DÙNG chạy. Bí mật `PHIEN_KHOA` dùng CHUNG hai Worker.
 
-## Luật
-- Gạch nối CHỈ ASCII `-` (không em/en dash) ở mọi nơi. Conventional Commits; tiêu đề <= 95 ký tự.
+### B.3. Ranh giới sở hữu file
+
+Điều phối nhiều máy / terminal bằng LÀN (khoá toàn cục trên origin): bảng làn ở `docs/LAM_VIEC_SONG_SONG.md` mục 2.
+
+| Vùng | Chủ sở hữu |
+| --- | --- |
+| `src/tro-choi/`, `src/the-gioi/`, `src/giao-dien/`, `src/dieu-khien/`, `src/am-thanh/`, `src/main.ts`, trang HTML game, `public/` | làn `tro-choi` |
+| `src/studio/`, `studio.html`, `quan-tri.html`, `studio-pages/`, `vite.studio.config.ts` | làn `studio` |
+| `workers/api/`, `functions/`, `public/_headers`, `public/_routes.json` | làn `api` |
+| `workers/phong/` | làn `phong` |
+| `tools/blender/`, `tools/tai-nguyen/`, `public/models/` | làn `tai-nguyen` |
+| `docs/`, `tools/kiem-tra/`, `agents.sh`, `logs/` | làn `tai-lieu` |
+| `.standards/`, `scripts/*-standards.sh`, `.standards-version` | `tsudev-org/tsudev-standards` - chỉ đồng bộ |
+| `.githooks/pre-commit`, `.github/workflows/standards.yml` | mẫu từ `TsuGameLabs/tsudev-game-kit` (khung/) - phần riêng repo ghi chú trong tệp |
+| `public/favicon*`, `public/apple-touch-icon.png`, `public/android-chrome-*`, `public/og-image.png`, `public/site.webmanifest` | sinh bởi `tsudev-game-kit/tools/sinh-thuong-hieu.mjs` - không sửa tay |
+
+### B.4. Điểm lệch chuẩn đã biết
+
+| Lệch ở đâu | Vì sao | Kế hoạch |
+| --- | --- | --- |
+| Repo ở org `TsuGameLabs`, không ở `tsudev-org` (`.standards/AGENTS.md` mục 4) | Chủ project chọn org riêng cho mảng game (12/11/2026) | Giữ; ghi nhận ở `tsudev-game-kit/README.md` |
+| Điều phối dùng `agents.sh` + `AGENTS_LOG.md` / `AGENTS_BOARD.md` / `AGENTS_KICKOFF.md` (khoá làn trên origin) song song `logs/` | Nhiều máy chạy phase song song; khoá theo tệp trong `logs/LOCKS.md` không nguyên tử giữa các máy | `logs/STATE.md` tóm tắt + trỏ; chuyển hẳn khi `tsudev-standards` có giao thức nhiều máy |
+| Kế hoạch / nhật ký cũ (`docs/ke-hoach/*`, `AGENTS_LOG.md`, `QUYET_DINH.md`) còn ngày `YYYY-MM-DD` và nhắc hệ thống cũ | Hồ sơ lịch sử, không phải văn bản hiển thị | Giữ nguyên (cổng dấu vết miễn trừ đúng các tệp hồ sơ, danh sách trong `tools/kiem-tra/dau-vet.mjs`) |
+| Migration D1 đã áp dụng còn chuỗi cũ / gạch dài | Migration BẤT BIẾN (mã băm `MA_BAM.txt`) | Giữ; thay đổi chỉ bằng migration mới |
+| Tên miền production còn ở tên miền cũ, chạy song song tên miền tsudev | Chuyển đổi kiểu song song (phiếu 20261112-01 mục 2 bước 5); DNS vùng `tsudev.com` ở tài khoản Cloudflare khác | Danh sách gốc cũ CHỈ ở `src/loi/ten-mien.ts` (`GOC_CU`); người dùng trỏ DNS + gắn tên miền rồi gỡ |
+| Studio dùng Cloudflare Access (OTP) + vai trò D1, chưa dùng danh tính tsudev (`AUTH_AND_ACCOUNT.md`) | Danh tính tsudev chưa có cổng cho Pages / Worker ngoài | Giữ Access (không hạ bảo mật); chuyển khi danh tính tsudev có SSO cho sản phẩm hạng A |
+| Worker phòng nhiều người còn ở tên miền `workers.dev` của tài khoản Cloudflare hiện tại | Tên tài khoản quyết định tên `workers.dev`; chuyển tài khoản (Q3) chưa làm | Gắn tuyến riêng dưới tên miền tsudev khi chuyển tài khoản; một chỗ: `PHONG_WSS` ở `src/loi/ten-mien.ts` |
+| Pages project game / studio còn tên cũ | Studio PHẢI có Access trước khi có bản deploy đầu; Access cần vùng tên miền cùng tài khoản | Người dùng tạo project mới + Access, rồi đổi `DU_AN_GAME` / `DU_AN_STUDIO` trong `agents.sh` |
+| Giao diện game dùng màu riêng, không token tsudev; chưa có bộ chọn Sáng / Ấm / Tối | Trò chơi 3D có HUD riêng; trang giới thiệu dùng chân trang tsudev | Chuyển dần khi làm lại giao diện |
+| CI GitHub Actions có thể không chạy (billing của org) | `kiem-tra-phat-hanh` + hook pre-commit là cổng thật | Đo lại mỗi đợt; workflow vẫn giữ trong repo |
+
+### B.5. Việc riêng của repo cần biết trước khi sửa
+
+- Gạch nối CHỈ ASCII `-` (không em/en dash) ở mọi nơi. Conventional Commits; tiêu đề <= 95 ký tự. Ngày hiển thị `DD/MM/YYYY`.
 - Migration D1 BẤT BIẾN: tệp mới `000N_...sql` + dòng mã băm trong `workers/api/migrations/MA_BAM.txt`.
-- CSP: không `unsafe-eval`, không nới CSP để chữa lỗi (KTX2 từng làm treo production 16/10). Không console / sourcemap ở bản build.
+- CSP: không `unsafe-eval`, không nới CSP để chữa lỗi (KTX2 từng làm treo production 16/10/2026). Không console / sourcemap ở
+  bản build.
 - Logic mới: hàm THUẦN trong `src/loi/` + test vitest; lớp three.js chỉ dựng hình. Không cấp phát trong vòng lặp khung hình.
 - Không dữ liệu cá nhân trong repo; ảnh / video người chơi KHÔNG tải lên máy chủ.
-
-## Điều phối (một repo, có thể nhiều agent)
-Đầu phiên: `./agents.sh brief` -> `./agents.sh inbox agent-game` -> `./agents.sh runners` -> `./agents.sh claims` -> `git log --oneline -10` ->
-`git status --short`. Chi tiết: `AGENTS_KICKOFF.md`. Bẫy đã gặp: `docs/BAY_DA_GAP.md`. NHIỀU MÁY / TERMINAL: `docs/LAM_VIEC_SONG_SONG.md`.
-Người dùng gõ `/luong <A|B|C> [phase]` hoặc viết "Làm luồng A ..." = làm ĐÚNG quy trình `.claude/commands/luong.md`
-(`./agents.sh tiep` chọn phase kế / phase dở; không tự chọn phase, không làm lại phase đã XONG).
+- Tên miền / nguồn được phép: CHỈ sửa ở `src/loi/ten-mien.ts`. Khách nhúng ngoài (`/nhung`) khai trong `NGUON_NHUNG_NGOAI`
+  ở tệp đó - không gắn cứng tên tổ chức trong mã.
+- Đầu phiên: `./agents.sh brief` -> `./agents.sh inbox agent-game` -> `./agents.sh runners` -> `./agents.sh claims` ->
+  `git log --oneline -10` -> `git status --short`. Chi tiết: `AGENTS_KICKOFF.md`. Bẫy đã gặp: `docs/BAY_DA_GAP.md`. NHIỀU MÁY /
+  TERMINAL: `docs/LAM_VIEC_SONG_SONG.md`. Người dùng gõ `/luong <A|B|C> [phase]` hoặc viết "Làm luồng A ..." = làm ĐÚNG quy
+  trình `.claude/commands/luong.md` (`./agents.sh tiep` chọn phase kế / phase dở; không tự chọn phase, không làm lại phase đã XONG).
+- GitHub: trước `gh` / push chạy `gh api user -q .login` (tài khoản `gh` dùng chung giữa các phiên).

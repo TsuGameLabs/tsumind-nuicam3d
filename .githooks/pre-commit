@@ -1,0 +1,16 @@
+#!/usr/bin/env sh
+# Hook pre-commit của tsudev-ban-do-3d (bật: npm run prepare -> git config core.hooksPath .githooks).
+# Repo private ở org gói Free KHÔNG có secret scanning / push protection phía GitHub: hook này + CI là lớp chặn.
+# Không bỏ qua bằng --no-verify. Mẫu: TsuGameLabs/tsudev-game-kit (khung/.githooks/pre-commit); bước 3 là riêng repo này.
+set -eu
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --ignore-gitleaks-allow --no-banner --redact -v . \
+    || { echo "pre-commit: gitleaks chặn commit (xem trên)."; exit 1; }
+else
+  echo "pre-commit: CHƯA CÀI gitleaks - cài trước khi commit (xem SECURITY.md)."; exit 1
+fi
+tam=$(mktemp)
+./scripts/check-standards.sh >"$tam" 2>&1 || { cat "$tam"; rm -f "$tam"; exit 1; }
+rm -f "$tam"
+# Dấu vết hệ thống cũ / tên miền rải ngoài src/loi/ten-mien.ts (phiếu 20261112-01 bước 5).
+if [ -f tools/kiem-tra/dau-vet.mjs ]; then node tools/kiem-tra/dau-vet.mjs; fi

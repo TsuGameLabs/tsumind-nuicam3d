@@ -1,0 +1,34 @@
+# STATE.md - Trạng thái project
+
+> Agent đọc file này ở đầu mỗi phiên và cập nhật ở cuối mỗi phiên.
+> Quy trình: `.standards/docs/AGENT_PROTOCOL.md`. Repo này điều phối NHIỀU MÁY bằng `./agents.sh` (khoá làn trên origin):
+> hàng đợi phase = `docs/ke-hoach/KE_HOACH_NANG_CAP_11_11.md` mục 5-6, nhật ký chi tiết = `AGENTS_LOG.md` (AGENTS.md B.4).
+
+## Hàng đợi task (làm từ trên xuống)
+
+- [ ] Phiếu `logs/handover/20261112-01_*.md`: chuyển đổi tên miền / Pages / Access sang tsudev - phần NGƯỜI DÙNG (mục 7).
+- [ ] Phase kế của từng luồng: `./agents.sh tiep <A|B|C>`.
+
+## Đang thực hiện
+
+| Task | Agent | Bắt đầu |
+| --- | --- | --- |
+| Xem `./agents.sh claims` (khoá làn trên origin) | | |
+
+## Đã hoàn thành (mới nhất trên cùng)
+
+- 12/11/2026 - Phiếu 20261112-01 bước 2-3: đổi tên repo thành `TsuGameLabs/tsudev-ban-do-3d`, áp bộ quy ước tsudev v3.5.0.
+- 12/11/2026 - ST3 (studio dựng 3D bằng bộ dựng trò chơi + đặt chồng), v0.46.0.
+
+## Quyết định quan trọng
+
+- 12/11/2026 - Phiếu 20261112-01 Q1-Q4 (agent chọn theo uỷ quyền của chủ project, ghi ở mục 7 phiếu): tên miền
+  `ban-do-3d.tsudev.com` + `studio-ban-do-3d.tsudev.com`; khách nhúng ngoài khai qua cấu hình (không cắt); giữ tài khoản
+  Cloudflare hiện tại tới khi chủ project chuyển; giữ lịch sử git.
+- Quyết định sản phẩm trước đây: `QUYET_DINH.md`.
+
+## Sự cố bảo mật
+
+> Ghi theo `.standards/docs/SECURITY_BASELINE.md` mục 9. Để trống nếu chưa có.
+
+- (chưa có)
