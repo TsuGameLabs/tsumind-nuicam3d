@@ -1,6 +1,6 @@
 # Phiếu 20261112-02 - Chuyển hạ tầng Cloudflare của ban-do-3d sang tài khoản tsudev
 
-- Trạng thái: XONG phần repo 12/11/2026 (còn R2, gỡ tài nguyên cũ - mục 5)
+- Trạng thái: XONG 12/11/2026 (chỉ còn gia hạn token - mục 5)
 - Người gửi: phiên tsugamelabs (giữ `tsudev-game-kit`), 12/11/2026
 - Người nhận: phiên đang giữ repo `tsudev-ban-do-3d`
 - Liên quan: phiếu 20261112-01 (Q3), `docs/CHUYEN_TEN_MIEN_TSUDEV.md`
@@ -82,10 +82,13 @@ lúc nào có thể đóng băng ghi (hoặc chấp nhận xuất lại ngay tr�
   tên miền game trả 404).
 - Bước 10: project cũ (trò chơi + studio) deploy bản CHỈ có `_redirects` 301 -> mọi đường dẫn (kể cả `/nhung`, `/api`, query)
   về tên miền mới; D1 cũ không còn nhận ghi. Phiên ubnd xác nhận không còn nhúng / gọi bản đồ 3D.
-- Còn lại:
-  - R2 `ban-do-3d-tep` (25 tệp: logo studio + bản sao lưu ngày) CHƯA chép - chờ chủ project (đọc tài khoản cũ bị chặn).
-    Tới lúc chép, logo tải lên trước đây không hiện.
-  - `STUDIO_CHU`: chủ project tự đặt 12/11/2026 - XONG.
-  - Gỡ Worker / D1 / R2 / project cũ ở tài khoản cũ khi chủ project đồng ý (giữ bản xuất D1 ở `~/backup-ban-do-3d-20261112/`),
-    rồi xóa `GOC_CU` + phần tử [1] của `DU_AN_PAGES`.
-  - Token tsudev hết hạn 19/11/2026: gia hạn trước lần phát hành sau đó.
+- Bước 10 (gỡ cũ, chủ project giao 12/11/2026):
+  - R2: phiên tsugamelabs chép 25/25; phiên này đối chiếu lại kích thước + etag - lệch 0.
+  - PR #62 (v0.52.0): gỡ thế hệ tên miền cũ khỏi `src/loi/ten-mien.ts`; đã phát hành game `2b7284c3`, studio `5fc32b32`, Worker
+    phong `55b7af3a`, api `5fe22a18`. WebSocket từ origin cũ: 403.
+  - Xuất D1 cũ thêm lần nữa sau khi bật 301 (`d1-ban-do-3d-ubnd-sau-301.sql`): khớp từng dòng bản xuất cuối - không mất ghi.
+  - Tài khoản cũ: đã xóa Worker `ban-do-3d-api`, `ban-do-3d-phong`, D1 `ban-do-3d`, R2 `ban-do-3d-tep`. GIỮ hai Pages project cũ
+    (chỉ `_redirects` 301) và ứng dụng Access cũ che studio cũ.
+  - Bản lưu: `~/backup-ban-do-3d-20261112/` (4 bản xuất D1 + `r2/` 25 tệp).
+- Còn lại (NGƯỜI DÙNG): token tsudev hết hạn 19/11/2026 - token không có quyền tự sửa, gia hạn trên dashboard (API Tokens ->
+  sửa TTL) hoặc tạo token mới cùng quyền rồi thay trong `~/.config/tsudev/cloudflare.env`.
