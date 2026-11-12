@@ -43,6 +43,7 @@ import { dsThaoTac, laVongPhamVi, ngoaiPhamVi, soSanhPhienBan } from '../../../s
 import type { WorldPatch } from '../../../src/loi/the-gioi-patch';
 import { xuLyRanhApStudio } from './ranh-ap';
 import { xuLyBaoMatStudio } from './bao-mat';
+import { xuLyChanTbStudio } from './chan-thiet-bi';
 import { daKhoiPhong, xuLyNguoiChoiStudio, type PhongNoiBo } from './nguoi-choi';
 import { ghiDangNhapStudio, xuLyAnNinhQ2 } from './an-ninh';
 import { xuLyDangKyStudio } from './dang-ky';
@@ -439,6 +440,9 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
     if (an) return an;
     const kt = await xuLyKiemToan(p, m, { db, xem: anNinh.xem, quanTri: giayChoPhep(vaiTro, QUAN_TRI), url, ok, loi });
     if (kt) return kt;
+    // Phase AN-A: chặn theo mã thiết bị (danh sách, chặn tay, mở khóa có lý do, ngưỡng tự động).
+    const ctb = await xuLyChanTbStudio(p, m, { db, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), bayGio, anNinh, kiemToan, ok, loi, ghiNhatKy, than });
+    if (ctb) return ctb;
     const bm = await xuLyBaoMatStudio(p, m, { db, req, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), giamSat: giayChoPhep(vaiTro, GIAM_SAT), ok, loi, ghiNhatKy, than, anNinh, kiemToan });
     if (bm) return bm;
     // Kế hoạch G2: đăng ký nhận tin phát hành (`dang-ky.ts`).

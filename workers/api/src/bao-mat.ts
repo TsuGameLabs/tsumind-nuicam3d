@@ -15,6 +15,7 @@ import { NGUON_DUOC, docCookie } from './danh-tinh';
 import { chuanHoaMa, docCauHinhBaoMat, taoMaTruyVet, tachTrinhDuyet, TRANG_BAO_MAT, type CauHinhBaoMat, type TrangBaoMat } from '../../../src/loi/thuy-van';
 import { tomTrinhDuyet } from '../../../src/loi/bao-loi';
 import { coCoAnNinh, ipCua, xuLyAnNinhStudio } from './khach-la';
+import { maCuaYeuCau, type MoiTruongChan } from './chan-thiet-bi';
 
 const HDR = { 'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff' };
 const json = (b: unknown, status = 200, them: Record<string, string> = {}) =>
@@ -31,7 +32,7 @@ export const docBaoMat = async (db: CsdlGhi): Promise<CauHinhBaoMat> => {
 const maMoi = (): string => taoMaTruyVet(crypto.getRandomValues(new Uint8Array(5)));
 
 /** Ghi một mã mới (thử lại khi trùng - 40 bit, gần như không bao giờ). */
-export const ghiTruyVet = async (db: CsdlGhi, req: Request, v: { thietBi: string | null; taiKhoan: string | null; trang: TrangBaoMat }): Promise<string> => {
+export const ghiTruyVet = async (db: CsdlGhi, req: Request, v: { thietBi: string | null; taiKhoan: string | null; trang: TrangBaoMat; maTb?: string | null }): Promise<string> => {
   const ua = (req.headers.get('user-agent') ?? '').slice(0, 300);
   const { trinhDuyet, heDieuHanh } = tachTrinhDuyet(tomTrinhDuyet(ua));
   const ip = (req.headers.get('cf-connecting-ip') ?? '').slice(0, 64) || null;
@@ -40,7 +41,7 @@ export const ghiTruyVet = async (db: CsdlGhi, req: Request, v: { thietBi: string
   for (let lan = 0; ; lan += 1) {
     const ma = maMoi();
     try {
-      await db.chayLo([{ sql: 'INSERT INTO truy_vet (ma, thiet_bi_id, tai_khoan_id, ip, quoc_gia, asn, ua, he_dieu_hanh, trinh_duyet, trang) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)', thamSo: [ma, v.thietBi, v.taiKhoan, ip, qg, asn, ua, heDieuHanh, trinhDuyet, v.trang] }]);
+      await db.chayLo([{ sql: 'INSERT INTO truy_vet (ma, thiet_bi_id, tai_khoan_id, ip, quoc_gia, asn, ua, he_dieu_hanh, trinh_duyet, trang, ma_tb) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)', thamSo: [ma, v.thietBi, v.taiKhoan, ip, qg, asn, ua, heDieuHanh, trinhDuyet, v.trang, v.maTb ?? null] }]);
       return ma;
     } catch (e) { if (lan >= 3) throw e; }
   }
@@ -48,7 +49,7 @@ export const ghiTruyVet = async (db: CsdlGhi, req: Request, v: { thietBi: string
 
 const docTrang = (x: unknown): TrangBaoMat => (TRANG_BAO_MAT.includes(x as TrangBaoMat) ? x as TrangBaoMat : 'tro-choi');
 
-export const xuLyBaoMat = async (req: Request, db: CsdlGhi, env: { PHIEN_KHOA?: string }): Promise<Response | null> => {
+export const xuLyBaoMat = async (req: Request, db: CsdlGhi, env: { PHIEN_KHOA?: string } & MoiTruongChan): Promise<Response | null> => {
   const p = new URL(req.url).pathname;
   if (p === '/api/cau-hinh-bao-mat') {
     if (req.method !== 'GET') return json('Phương thức không hợp lệ.', 405);
@@ -70,8 +71,11 @@ export const xuLyBaoMat = async (req: Request, db: CsdlGhi, env: { PHIEN_KHOA?: 
   }
   // B3: thiết bị HOẶC IP từng gọi máy chủ bằng phần mềm / terminal (hoặc bị chặn) 7 ngày qua cũng bật thủy vân Tự động.
   if (!tuDong) tuDong = await coCoAnNinh(db, tb, ipCua(req));
-  const ma = await ghiTruyVet(db, req, { thietBi: tb, taiKhoan: tk, trang: docTrang(tho.trang) });
-  return json({ ma, tuDong }, 201);
+  // AN-A: thủy vân hiện MÃ THIẾT BỊ (cookie `__Host-tb`, cấp ở /api/ma-thiet-bi) - cùng mã với trang chặn / danh sách chặn của studio.
+  // Chưa có (bản trang cũ, máy chủ chưa có khóa) -> mã phiên như B1.
+  const maTb = await maCuaYeuCau(req, env);
+  const ma = await ghiTruyVet(db, req, { thietBi: tb, taiKhoan: tk, trang: docTrang(tho.trang), maTb });
+  return json({ ma: maTb ?? ma, tuDong, thietBi: Boolean(maTb) }, 201);
 };
 
 /** Cron: mã truy vết (kèm IP thô) quá 90 ngày. */
@@ -118,7 +122,7 @@ export const xuLyBaoMatStudio = async (p: string[], m: string, c: NguCanhStudio)
               v.he_dieu_hanh AS heDieuHanh, v.trinh_duyet AS trinhDuyet, v.trang, v.tao_luc AS taoLuc,
               (SELECT COUNT(*) FROM truy_vet x WHERE x.thiet_bi_id = v.thiet_bi_id) AS soPhien
          FROM truy_vet v LEFT JOIN thiet_bi t ON t.id = v.thiet_bi_id LEFT JOIN tai_khoan k ON k.id = COALESCE(v.tai_khoan_id, t.tai_khoan_id)
-        WHERE v.ma = ?1`, ma);
+        WHERE v.ma = ?1 OR v.ma_tb = ?1 ORDER BY v.tao_luc DESC LIMIT 1`, ma);
     if (!r) return loi(404, `Không có mã ${ma} (mã quá 90 ngày đã bị xóa).`);
     await db.chayLo([c.ghiNhatKy(c.email, 'tra-ma-truy-vet', ma, undefined)]);
     return ok(r);

@@ -8,6 +8,7 @@ import type { CsdlGhi } from './csdl';
 /** Trần mỗi phút theo tuyến. */
 export const TRAN_PHUT: Record<string, { thietBi?: number; ip: number }> = {
   '/api/thiet-bi': { ip: 12 },
+  '/api/ma-thiet-bi': { ip: 30 },
   '/api/su-kien': { thietBi: 30, ip: 120 },
   '/api/mua': { thietBi: 10, ip: 40 },
   '/api/tin-hieu': { ip: 10 },

@@ -6,10 +6,62 @@
  *
  * Chỉ chạy cho các đường dẫn HTML liệt kê trong `public/_routes.json` (+ /api/*) - ảnh, mô hình, assets KHÔNG gọi Function (hạn mức
  * 100.000 lượt / ngày miễn phí). Phản hồi không phải HTML / không có CSP thì trả nguyên.
+ *
+ * Phase AN-A (12/11/2026): mỗi lượt tải TRANG (không phải /api/*) hỏi Worker `GET /api/kiem-trang` qua service binding - Worker đếm lượt
+ * tải trang theo mã thiết bị (cookie `__Host-tb`) / IP và trả 403 `chanTb` khi đang bị chặn -> trả TRANG CHẶN thân thiện (mã thiết bị,
+ * thời hạn, cách khiếu nại; lõi `src/loi/ma-thiet-bi.ts` `dongChan`). Worker lỗi / chưa có binding -> cho qua (không khóa người chơi
+ * vì máy chủ lỗi).
  */
 import { canNonce, taoNonce, themNonce } from '../src/loi/csp-nonce';
+import { dongChan } from '../src/loi/ma-thiet-bi';
 
-export async function onRequest({ next }) {
+const DAU_HIEU = ['cf-connecting-ip', 'cf-ipcountry', 'user-agent', 'sec-fetch-site', 'sec-fetch-mode', 'accept-language'];
+const COOKIE_MA = /(?:^|;\s*)(__Host-tb=[0-9A-Z]{8}\.[A-Za-z0-9_-]{22,64})(?:;|$)/;
+
+const thoat = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/** Hỏi Worker; trả `chanTb` khi bị chặn, null khi được đi tiếp / lỗi. */
+const kiemTrang = async (request, env) => {
+  if (!env?.API) return null;
+  const h = new Headers({ accept: 'application/json', 'x-khach': '1' });
+  for (const k of DAU_HIEU) { const v = request.headers.get(k); if (v) h.set(k, v); }
+  const tb = COOKIE_MA.exec(request.headers.get('cookie') ?? '');
+  if (tb) h.set('cookie', tb[1]);
+  try {
+    const tl = await env.API.fetch(new Request('https://api.noi-bo/api/kiem-trang', { headers: h }));
+    if (tl.status !== 403) return null;
+    const j = await tl.json();
+    return j?.chanTb ?? null;
+  } catch { return null; }
+};
+
+export const trangChan = (chanTb) => {
+  const { tieuDe, dong } = dongChan(chanTb);
+  const nonce = taoNonce();
+  const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>${thoat(tieuDe)} - Núi Cấm 3D</title><style nonce="${nonce}">
+:root{color-scheme:light dark;--nen:#f8fafc;--chu:#0f172a;--phu:#475569;--vien:#cbd5e1;--nhan:#b45309}
+@media (prefers-color-scheme:dark){:root{--nen:#0b1220;--chu:#f1f5f9;--phu:#94a3b8;--vien:#334155;--nhan:#fbbf24}}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;background:var(--nen);color:var(--chu);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:34rem;margin:1rem;padding:1.5rem;border:1px solid var(--vien);border-radius:12px}
+h1{margin:0 0 .75rem;font-size:1.35rem;color:var(--nhan)}p{margin:.5rem 0}p.ma{font:600 1.1rem ui-monospace,monospace;letter-spacing:.05em}
+p.phu{color:var(--phu);font-size:.9rem}
+</style></head><body><main role="alert"><h1>${thoat(tieuDe)}</h1>${dong.map((d) => `<p${d.startsWith('Mã thiết bị') ? ' class="ma"' : d.startsWith('Nếu bạn') ? ' class="phu"' : ''}>${thoat(d)}</p>`).join('')}</main></body></html>`;
+  return new Response(html, {
+    status: 403,
+    headers: {
+      'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY',
+      'content-security-policy': `default-src 'none'; style-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+      ...(chanTb?.den ? { 'retry-after': String(Math.max(1, Math.ceil((Date.parse(chanTb.den) - Date.now()) / 1000))) } : {}),
+    },
+  });
+};
+
+export async function onRequest({ request, env, next }) {
+  if (request.method === 'GET' && !new URL(request.url).pathname.startsWith('/api/')) {
+    const chan = await kiemTrang(request, env);
+    if (chan) return trangChan(chan);
+  }
   const res = await next();
   const csp = res.headers.get('content-security-policy');
   if (!canNonce(res.headers.get('content-type'), csp)) return res;

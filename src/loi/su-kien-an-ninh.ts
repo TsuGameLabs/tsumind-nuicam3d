@@ -17,6 +17,9 @@ export const NHAN_LOAI_SU_KIEN: Record<string, string> = {
   'tan-suat': 'Vượt giới hạn tần suất',
   'phong-khach-la': 'Phần mềm nối phòng chơi (đã từ chối)',
   'phong-nguon-la': 'Phòng chơi: trang nguồn lạ (đã từ chối)',
+  'chan-thiet-bi': 'Mã thiết bị vượt ngưỡng - chặn tự động',
+  'chan-ip-tu-dong': 'IP vượt ngưỡng xa (CGNAT) - chặn tự động',
+  'rui-ro-cao': 'Thiết bị có dấu hiệu tự động hóa (điểm rủi ro cao)',
 };
 
 const NHAN_LY_DO: Record<string, string> = {
