@@ -385,6 +385,38 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 .ban-lai-phai .tang-toc { right: 0; bottom: 6.9rem; width: 3.6rem; height: 3rem; font-size: 0.72rem; line-height: 1.05; background-color: rgb(180 83 9 / 0.85); }
 #vung.cham.dang-lai.lai-nut [data-nut="coi"] { bottom: calc(8.6rem + var(--at-duoi)); width: 3.4rem; height: 3.4rem; }
 
+/*
+ * ---- U3 (11/11/2026) DIEU KHIEN CAM UNG.
+ * (b) Chu duoi bieu tuong cach >= 6 px (truoc 0,12rem ~ 1,9 px - chu dinh vao hinh); co chu theo co nut (`scale` cua bo tri phong
+ *     ca nut nen chu di theo).
+ * (c) DO DAM MAC DINH 0,55 (nguoi dung: nut phai trong mo vua, dung che canh). Nut da chinh rieng thi `kieuNut` ghi `opacity`
+ *     noi tuyen, thang bien nay.
+ * (d) Bieu tuong CON = ken xe (`giao-dien/bieu-tuong.ts`).
+ * (e) Mui ten lai = tam giac bo goc co KHOET DUOI - cung hinh mui ten dinh vi, quay theo huong bang `--quay`.
+ * (g) Cum ba nut den (Den / Cos-Pha / Passing) khi LAI tren man cam ung.
+ */
+#vung { --mo-nut: 0.55; }
+#vung.cham [data-can], #vung.cham [data-nut], #vung.cham #ban-lai .ban-lai-trai, #vung.cham #ban-lai .ban-lai-phai { opacity: var(--mo-nut); }
+#vung.cham [data-nut].an, #vung.cham [data-nut].dang-giu { opacity: 1; }
+#vung.chinh-nut [data-can], #vung.chinh-nut [data-nut], #vung.chinh-nut .ban-lai-trai, #vung.chinh-nut .ban-lai-phai { opacity: 1; }
+.bt-mui { fill: currentColor; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; transform: rotate(var(--quay, 0deg)); }
+#ban-lai .bt-mui { width: 1.9rem; height: 1.9rem; }
+/* Cum ba nut den: hang ngang o mep phai, TREN nut Chay nhanh / Coi. Nhan chu nho duoi bieu tuong. */
+#den-xe-nut { display: none; }
+#vung.cham.dang-lai #den-xe-nut { position: absolute; right: calc(1.1rem + var(--at-phai)); bottom: calc(11.9rem + var(--at-duoi)); display: flex; gap: 0.45rem; opacity: var(--mo-nut); }
+#vung.cham.dang-lai.lai-nut #den-xe-nut { bottom: calc(12.7rem + var(--at-duoi)); }
+#den-xe-nut button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem; width: 3.5rem; height: 3.5rem; padding: 0; border: 2px solid rgb(248 250 252 / 0.5); border-radius: 0.8rem; background: rgb(15 23 42 / 0.6); color: var(--chu); font: inherit; touch-action: none; }
+#den-xe-nut button .bt { width: 1.45rem; height: 1.45rem; }
+#den-xe-nut button .nhan-nut { font-size: 0.58rem; line-height: 1; font-weight: 700; }
+#den-xe-nut button .tia { opacity: 0.35; }
+#den-xe-nut button[data-den-nut="bat"][aria-pressed="true"] { background: rgb(180 83 9 / 0.8); }
+#den-xe-nut button[data-den-nut="bat"][aria-pressed="true"] .tia, #den-xe-nut button[data-den="pha"] .tia { opacity: 1; }
+#den-xe-nut button[data-den="pha"][data-den-nut="cos-pha"] { background: rgb(37 99 235 / 0.7); }
+#den-xe-nut button:active { background: var(--chinh); opacity: 1; }
+#vung.an-gd #den-xe-nut, #vung.tao-nv #den-xe-nut, #vung.che-do-anh #den-xe-nut, #vung.chinh-nut #den-xe-nut { display: none !important; }
+/* (a) Dang CHO XE / LEN XE: tro choi dang dua nhan vat toi xe - lam mo cum dieu khien va KHONG bat cham (dau vao da bi chan o loi). */
+#vung.cho-xe [data-can], #vung.cho-xe [data-nut], #vung.cho-xe #ban-lai, #vung.cho-xe #den-xe-nut { opacity: 0.25; pointer-events: none; }
+
 /* Goi y phim khi lai tren may co ban phim: mot hang doc MO sat mep trai, giua chieu cao - khong che duong, khong bat chuot. */
 #vung.dang-lai:not(.cham) #goi-y-phim { display: flex; position: absolute; right: calc(0.6rem + var(--at-phai)); top: 50%; transform: translateY(-40%); align-items: flex-end; flex-direction: column; gap: 0.3rem; margin: 0; padding: 0; list-style: none; opacity: 0.5; pointer-events: none; font-size: 0.78rem; }
 #vung.dang-lai.an-gd #goi-y-phim, #vung.dang-lai.thap #goi-y-phim { display: none; }
@@ -750,10 +782,10 @@ html.giam-hu dialog::backdrop, html.giam-hu .nut, html.giam-hu #dd-xem { backdro
 
 /* ---- Z16: biểu tượng nút cảm ứng (`giao-dien/bieu-tuong.ts`) + hoạt ảnh khi chạm (`.an` / `.dang-giu`). */
 [data-nut] .bt-nut { display: block; margin: 0 auto; width: 1.65rem; height: 1.65rem; stroke-width: 1.9; overflow: visible; }
-[data-nut] .nhan-nut { display: block; margin-top: 0.12rem; font-size: 0.6rem; line-height: 1.05; font-weight: 700; letter-spacing: 0.01em; }
+[data-nut] .nhan-nut { display: block; margin-top: 0.5rem; font-size: 0.6rem; line-height: 1.05; font-weight: 700; letter-spacing: 0.01em; }
 #vung.cham.dang-lai [data-nut="chay"] .nhan-nut { font-size: 0.56rem; }
 #vung.cham.dang-lai.lai-nut [data-nut="coi"] .nhan-nut { display: none; }
-#ban-lai .ban-lai-phai button { flex-direction: column; gap: 0.15rem; font-size: 0.66rem; }
+#ban-lai .ban-lai-phai button { flex-direction: column; gap: 0.5rem; font-size: 0.66rem; }
 #ban-lai .ban-lai-phai .bt-nut { width: 1.7rem; height: 1.7rem; overflow: visible; }
 #ban-lai .ban-lai-phai .tang-toc .bt-nut { width: 1.35rem; height: 1.35rem; }
 #ban-lai .ban-lai-phai .nhan-nut { display: block; }

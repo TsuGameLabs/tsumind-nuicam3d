@@ -13,7 +13,8 @@ const HINH: Record<MaBieuTuong, string> = {
   chay: NGUOI_CHAY,
   'chay-nhanh': `${NGUOI_CHAY}<path class="vet" d="M1.5 8.5h3M1 12h2.5M2 15.5h2"/>`,
   nhay: '<g class="nguoi"><circle cx="12" cy="3.6" r="2"/><path d="M12 7v6M7 5.2l5 2.4 5-2.4M12 13l-3.5 4M12 13l3.5 4"/></g><path class="dat" d="M5 21h14"/>',
-  coi: '<g class="loa"><path d="M3 9.5v5h3.2l5.8 4V5.5l-5.8 4z"/></g><path class="song" d="M15.4 9.2a3.8 3.8 0 0 1 0 5.6M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/>',
+  // U3 (d): CÒI là KÈN XE (loa kèn xoắn + bầu bóp + sóng âm), không phải loa âm lượng - người dùng báo nhìn ra nút tắt tiếng.
+  coi: '<g class="loa"><path d="M3.2 10.6h3.1l5.4-3.9v10.6l-5.4-3.9H3.2z" transform="rotate(-12 8 12)"/><path d="M12.5 7.2c2.6 0 4 1.9 4 4.8s-1.4 4.8-4 4.8"/></g><path class="song" d="M18.6 8.6a5.2 5.2 0 0 1 0 6.8M21.3 6.2a9 9 0 0 1 0 11.6"/>',
   'tha-du': '<g class="du"><path d="M3 11.5a9 7.5 0 0 1 18 0zM3 11.5l9 6.5 9-6.5M12 11.5V18"/><path d="M10.6 18h2.8v3.2h-2.8z"/></g>',
   'dap-dat': '<g class="mui"><path d="M12 2.5v11M7.5 9.2 12 13.7l4.5-4.5"/></g><path d="M4 19.5h16M7 22h10"/>',
   den: '<path class="bong-den" d="M10.5 5.2C5.8 5.2 3.4 8.4 3.4 12s2.4 6.8 7.1 6.8z"/><path class="tia tia-pha" d="M13.5 7.6h7M13.5 12h7M13.5 16.4h7"/><path class="tia tia-cos" d="m13.5 8.2 7 2.2M13.5 12.4l7 2.2M13.5 16.6l7 2.2"/><path class="gach" d="m3 3 18 18"/>',

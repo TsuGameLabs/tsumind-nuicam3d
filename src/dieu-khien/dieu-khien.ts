@@ -24,6 +24,12 @@ export interface TrangThaiDieuKhien {
   phanh: boolean;
   /** Đang giữ phím L (đợt 4 Phase A5): bấm nhanh đổi đèn, giữ là nháy pha. */
   giuDen: boolean;
+  /**
+   * U3 (11/11/2026): NHẢ HẾT đầu vào đang giữ - phím, cần điều khiển, cụm nút lái, còi, khóa chạy. Máy trạng thái điều khiển
+   * (`loi/trang-thai-dieu-khien.ts`) gọi ở MỌI lượt chuyển trạng thái: tập nút đang giữ nằm trong closure của bộ đọc, nếu chỉ gán
+   * `ngang = 0` từ ngoài thì khung sau bộ đọc ghi lại giá trị cũ (gốc lỗi "xe tự tăng tốc không dừng").
+   */
+  nhaHet: () => void;
 }
 
 /**
@@ -39,6 +45,7 @@ export const docNutLai = (giu: ReadonlySet<string>): { ngang: number; doc: numbe
 
 import { docCan, doiTruc } from '../loi/bo-cuc';
 import { kepKcCam } from '../loi/camera';
+import { xoaDauVao } from '../loi/trang-thai-dieu-khien';
 import { BoGiuPhim, maPhim } from '../loi/ban-phim';
 
 /**
@@ -63,7 +70,12 @@ export const ganDieuKhien = (
   khiThayBoGo?: () => void,
   khiNhaPhim?: (ma: string) => void,
 ): TrangThaiDieuKhien => {
-  const tt: TrangThaiDieuKhien = { ngang: 0, doc: 0, chay: false, nhay: false, xoay: 0, ngang90: 0.35, khoangCach: 9, tuChay: false, lucKeo: -1e9, truon: false, coi: false, phanh: false, giuDen: false };
+  const nhaTat: Array<() => void> = [];
+  const tt: TrangThaiDieuKhien = {
+    ngang: 0, doc: 0, chay: false, nhay: false, xoay: 0, ngang90: 0.35, khoangCach: 9, tuChay: false, lucKeo: -1e9,
+    truon: false, coi: false, phanh: false, giuDen: false,
+    nhaHet: () => { xoaDauVao(tt); phim.xoaHet(); for (const f of nhaTat) f(); },
+  };
   const phim = new BoGiuPhim();
   let nutCoi = false;
   let daNhacBoGo = false;
@@ -166,6 +178,8 @@ export const ganDieuKhien = (
     const o6 = () => (can.getBoundingClientRect().width / 2) * 0.6;
     can.addEventListener('pointerup', nha);
     can.addEventListener('pointercancel', nha);
+    // U3: `nhaHet` phải nhả cả NGÓN đang đặt trên cần (không thì khung sau `dat` ghi lại hướng cũ) và tắt dấu khóa.
+    nhaTat.push(() => { id = null; sapKhoa = false; num.style.transform = ''; veKhoa(); });
   }
   for (const nut of document.querySelectorAll<HTMLElement>('[data-nut]')) {
     const ten = nut.dataset.nut as 'nhay' | 'chay' | 'coi';
@@ -187,6 +201,9 @@ export const ganDieuKhien = (
   // Cụm nút lái (mũi tên + chân ga / phanh): mỗi nút nhớ ngón đang giữ; nhiều ngón cùng lúc được (ga + bẻ lái).
   const giu = new Set<string>();
   const apNutLai = () => { const v = docNutLai(giu); tt.ngang = v.ngang; tt.doc = v.doc; tt.chay = v.chay; tt.phanh = v.phanh; };
+  // U3: tập nút lái đang giữ là NGUỒN ghi lại `ngang / doc / chay / phanh` mỗi lượt chạm - `nhaHet` phải xóa chính tập này.
+  nhaTat.push(() => { if (!giu.size) return; giu.clear(); for (const n of document.querySelectorAll('[data-lai].dang-giu')) n.classList.remove('dang-giu'); });
+  nhaTat.push(() => { nutCoi = false; for (const n of document.querySelectorAll('[data-nut].dang-giu, [data-nut].an')) n.classList.remove('dang-giu', 'an'); });
   for (const nut of document.querySelectorAll<HTMLElement>('[data-lai]')) {
     const ten = nut.dataset.lai as string;
     nut.addEventListener('pointerdown', (e) => { e.preventDefault(); nut.setPointerCapture(e.pointerId); giu.add(ten); nut.classList.add('dang-giu'); apNutLai(); });

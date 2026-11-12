@@ -4,7 +4,8 @@ import { taoTour, xepTuyen } from '../loi/tour';
 import { NHAN_THOI_TIET, type ThoiTiet } from '../the-gioi/thoi-tiet';
 import { taoMenu } from '../giao-dien/menu';
 import { batGiuToc, doiGiuToc, kmh as sangKmh, tocDinh, tranTheoBien } from '../loi/toc-do';
-import { NHAN_DEN, denKeTiep, type CheDoDen } from '../loi/goi-xe';
+import { NHAN_DEN, type CheDoDen } from '../loi/goi-xe';
+import { GIAY_PASSING, batTatDen, doiCosPha } from '../loi/trang-thai-dieu-khien';
 import { ganBoTriNut } from '../giao-dien/chinh-nut';
 import { CAC_NUT, NHAN_VIEC, huongMan, nutNguCanh, type MaNut, type ViecNut } from '../loi/bo-tri-nut';
 import { t } from '../loi/ngon-ngu';
@@ -77,7 +78,7 @@ export const khoiGiaoDienNhanh = (nc: NguCanh) => {
   hoi('#pop-tg-dong').addEventListener('click', () => nc.quanLop.dong(popTg));
   // Nút theo ngữ cảnh: "Thả dù" / "Đáp đất ngay" là HÀNH ĐỘNG một lần, chặn ở pha capture để trình nghe giữ-phím (chạy / nhảy) không nhận.
   const lamViec = (viec: ViecNut) => {
-    if (viec === 'den') { datCheDoDen(denKeTiep(nc.cheDoDen)); return; }
+    if (viec === 'den') { batTat(); return; }
     if (viec === 'tha-du') { roiBay(true); menuCheDo.dongBo(); menuXe.dongBo(); }
     else if (viec === 'dap-dat') {
       if (nc.cheDoDC === 'bay') { roiBay(true); menuCheDo.dongBo(); menuXe.dongBo(); }
@@ -154,18 +155,47 @@ export const khoiGiaoDienNhanh = (nc: NguCanh) => {
   };
   nutTour.addEventListener('click', () => { if (nc.du) { lamViec('dap-dat'); return; } if (nc.tour) dungTour(); else batTour(); });
   // Đang treo dù: nút tham quan thành "Đáp đất ngay" (đợt 4 Phase A4) - đổi nhãn khi trạng thái dù đổi.
-  // Đợt 5 P3 - ĐÈN NHẠY: đổi đèn NGAY lúc NHẤN phím L (bản cũ đổi lúc NHẢ để đo giữ 300 ms - chậm 0,1-0,3 giây, máy yếu tới 1 giây).
-  // Giữ L >= 300 ms là nháy pha: lúc nhả trả lại chế độ trước khi nhấn (lượt đổi ở lúc nhấn bị hủy, không hiện thông báo lần hai).
+  /*
+   * ĐÈN XE - U3 (11/11/2026) TÁCH BA VIỆC (trước đây một phím L xoay vòng tắt -> cos -> pha, giữ L là nháy pha: muốn từ pha về tắt
+   * phải bấm thêm một lượt, và "nháy pha" trùng với "đổi đèn" nên hay ra sai chế độ):
+   *   L = BẬT / TẮT đèn (bật về cos, như xe thật)          -> `batTatDen`
+   *   K = đổi COS / PHA (đèn đang tắt thì nhắc bật trước)  -> `doiCosPha`
+   *   J hoặc nút "Passing" = nháy pha 0,4 giây, KỂ CẢ khi đèn đang tắt (xin đường)
+   */
   const datCheDoDen = (c: CheDoDen, baoChu = true) => {
     nc.cheDoDen = c; khoaNguCanh = '';
     try { kho?.setItem('ban-do-3d.den-xe', c); } catch { /* riêng tư */ }
     if (baoChu) bao(t(NHAN_DEN[c]));
   };
-  nc.khiBamL = () => { if (nc.phuongTien === 'di-bo') { nc.denTruocGiu = null; return; } nc.denTruocGiu = nc.cheDoDen; datCheDoDen(denKeTiep(nc.cheDoDen)); };
-  nc.khiNhaL = () => {
-    if (nc.giuDenTu >= 0 && performance.now() - nc.giuDenTu >= 300 && nc.denTruocGiu) datCheDoDen(nc.denTruocGiu, false);
-    nc.giuDenTu = -1; nc.denTruocGiu = null;
+  const coXe = () => nc.phuongTien !== 'di-bo';
+  const batTat = () => { if (coXe()) datCheDoDen(batTatDen(nc.cheDoDen)); };
+  const cosPha = () => {
+    if (!coXe()) return;
+    if (nc.cheDoDen === 'tat') { bao(t('Bật đèn trước (phím L)')); return; }
+    datCheDoDen(doiCosPha(nc.cheDoDen));
   };
+  const passing = () => { if (!coXe()) return; nc.henPassing = performance.now() + GIAY_PASSING * 1000; nc.passingKhung = 1; };
+  nc.khiBamL = batTat;
+  nc.khiNhaL = () => { nc.giuDenTu = -1; nc.denTruocGiu = null; };
+  nc.khiBamK = cosPha;
+  nc.khiBamJ = passing;
+  // Màn cảm ứng khi LÁI: cụm ba nút đèn riêng (`#den-xe-nut`) - không chen vào cụm Chạy / Nhảy / Còi vốn đã chật.
+  for (const nut of vung.querySelectorAll<HTMLElement>('[data-den-nut]')) {
+    const viec = nut.dataset.denNut;
+    nut.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (viec === 'bat') batTat(); else if (viec === 'cos-pha') cosPha(); else passing();
+    });
+  }
+  // Nhãn / dáng cụm đèn theo chế độ đang dùng (đọc ở vòng lặp qua `nc.cheDoDen`).
+  nc.veNutDen = () => {
+    for (const nut of vung.querySelectorAll<HTMLElement>('[data-den-nut]')) nut.dataset.den = nc.cheDoDen;
+    const bat = vung.querySelector<HTMLElement>('[data-den-nut="bat"]');
+    if (bat) bat.setAttribute('aria-pressed', String(nc.cheDoDen !== 'tat'));
+    const cp = vung.querySelector<HTMLElement>('[data-den-nut="cos-pha"] .nhan-nut');
+    if (cp) cp.textContent = nc.cheDoDen === 'pha' ? t('Pha') : t('Cos');
+  };
+  nc.veNutDen();
   // Giữ tốc độ: bật / tắt, đổi nấc (phím C, = / -, chạm đồng hồ tốc độ, nút + / -).
   const datGiuToc = (bat: boolean) => {
     if (!bat) { if (nc.giuToc !== null) { nc.giuToc = null; bao(t('Thôi giữ tốc độ')); } return; }

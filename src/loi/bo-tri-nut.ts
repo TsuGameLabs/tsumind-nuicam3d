@@ -21,6 +21,8 @@ export const KHOA_BO_TRI = 'ban-do-3d.bo-tri-nut';
 export const CO_MIN = 0.6;
 export const CO_MAX = 1.6;
 export const MO_MIN = 0.3;
+/** U3 (c): độ đậm MẶC ĐỊNH của nút cảm ứng - trong mờ vừa (người dùng: nút không được che cảnh). */
+export const MO_MAC_DINH = 0.55;
 const LE = 0.03;
 
 const kep = (v: number, a: number, b: number) => Math.min(b, Math.max(a, Number.isFinite(v) ? v : a));

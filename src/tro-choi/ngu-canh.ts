@@ -146,6 +146,8 @@ export interface NguCanh {
   readonly BAN_KINH_RAC: Record<import('../loi/chat-luong').MucDoHoa, number>;
   quanCho: { nhom: import('three').Group<import('three').Object3DEventMap>; soNguoi: () => number; ghe(x: number, z: number): boolean; capNhat(dt: number, t: number, tam: import('three').Vector3, maxThat: number): void; } | null;
   diCap: { k: number; } | null;
+  /** U3: trạng thái điều khiển của khung TRƯỚC (`loi/trang-thai-dieu-khien.ts`) - đổi là nhả sạch đầu vào. */
+  ttDieuKhien: import('../loi/trang-thai-dieu-khien').TrangThaiDK;
   readonly nutLenCap: HTMLElement;
   lanSau: number;
   henVang: number;
@@ -375,6 +377,19 @@ export interface NguCanh {
   khiBamPhimTat: (ma: string, e: KeyboardEvent) => void;
   readonly moHop: (h: HTMLDialogElement) => void;
   readonly quanLop: import('../giao-dien/quan-lop').QuanLop;
+  /** U3 (g): mốc `performance.now()` hết lượt nháy pha (Passing); <= 0 = không nháy. */
+  henPassing: number;
+  /** U3 (g): số khung còn phải vẽ nháy pha (máy yếu: 0,4 giây thật có thể lọt giữa hai khung). */
+  passingKhung: number;
+  /** U3 (g): số khung ĐÃ vẽ nháy pha (bài thử đọc qua `__do.passingDem` - máy yếu không kịp bắt một khung). */
+  passingDem: number;
+  /** U3 (g): phím K đổi cos / pha, phím J nháy pha. */
+  khiBamK: () => void;
+  khiBamJ: () => void;
+  /** U3 (g): vẽ lại cụm ba nút đèn theo chế độ đang dùng. */
+  veNutDen: () => void;
+  /** U3 (g): chế độ đèn đã vẽ ở khung trước (chỉ vẽ lại khi đổi). */
+  denDaVe: import('../loi/goi-xe').CheDoDen | null;
   /** U2 (f): đưa thanh "Khoảng cách camera" về đúng `dk.khoangCach` hiện tại (lăn chuột đã đổi nó). */
   dongBoKcCam: () => void;
   readonly moDs: () => void;

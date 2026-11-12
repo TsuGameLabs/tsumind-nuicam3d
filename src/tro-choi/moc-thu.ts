@@ -124,6 +124,8 @@ export const khoiMocThu = (nc: NguCanh) => {
   (window as any).__dk = dk;
   // U2 (11/11/2026): ngăn xếp lớp nổi (hộp thoại + popover) - bài thử `dot-u2.mjs` kiểm không có hai hộp cùng mở.
   (window as any).__lop = () => nc.quanLop.ngan().map((m) => m.ma);
+  // U3: chọn phương tiện đúng đường của menu (có hoạt cảnh gọi xe) + vị trí nhân vật cho bài thử `dot-u3.mjs`.
+  (window as any).__chonXe = (ma: PhuongTien) => chonXe(ma);
   // U4 (23/10/2026): đo độ mượt xe NPC theo TỪNG khung (bài thử ghi bằng requestAnimationFrame).
   (window as any).__xeCo = () => xeCo.soDo().gan;
   (window as any).__duongGan = (x: number, z: number) => matDuong.gan(x, z);
@@ -166,7 +168,7 @@ export const khoiMocThu = (nc: NguCanh) => {
   (window as any).__viTriNv = () => { const q = vl.viTri(); return { x: q.x, z: q.z, huong: nc.nv.rotation.y, chan: vl.chan(), dat: caoTai(d, q.x, q.z) }; };
   // Lối cho phép thử tự động và cho gỡ lỗi: dịch chuyển tới một tọa độ cảnh.
   (window as any).__den = (x: number, z: number) => denNoi(x, z);
-  (window as any).__vl = { matDuoi: (x: number, z: number, tu: number) => vl.matDuoi(x, z, tu), camTai: (x: number, z: number) => vl.camTai(x, z, vl.chan()), tiaTuong: (o: THREE.Vector3Like, h: THREE.Vector3Like, xa: number) => vl.tiaTuong(o, h, xa), tia: (o: THREE.Vector3Like, h: THREE.Vector3Like, xa: number) => vl.tia(o, h, xa), chan: () => vl.chan(), dat: () => { const q = vl.viTri(); return caoTai(d, q.x, q.z); }, dungDat: () => vl.dangDungDat(), nhatKy,
+  (window as any).__vl = { viTri: () => { const q = vl.viTri(); return { x: q.x, z: q.z }; }, matDuoi: (x: number, z: number, tu: number) => vl.matDuoi(x, z, tu), camTai: (x: number, z: number) => vl.camTai(x, z, vl.chan()), tiaTuong: (o: THREE.Vector3Like, h: THREE.Vector3Like, xa: number) => vl.tiaTuong(o, h, xa), tia: (o: THREE.Vector3Like, h: THREE.Vector3Like, xa: number) => vl.tia(o, h, xa), chan: () => vl.chan(), dat: () => { const q = vl.viTri(); return caoTai(d, q.x, q.z); }, dungDat: () => vl.dangDungDat(), nhatKy,
     // Đợt 8 P2: đặt THẲNG (bỏ qua kẹp ranh / né nhà của denNoi) - chỉ để phép thử đứng ngoài xã như khi tự đi ra.
     datThang: (x: number, z: number) => { nc.trongLanCuoi = { x, z }; vl.dichChuyen(x, caoTai(d, x, z), z); } };
 };
