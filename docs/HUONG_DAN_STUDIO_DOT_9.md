@@ -1,6 +1,6 @@
 # Hướng dẫn World Editor (studio) - đợt 9
 
-Trang: `https://studio-ban-do-3d.tsudev.com/studio.html` (trong lúc chuyển: tên miền cũ trong `GOC_CU` của `src/loi/ten-mien.ts`) (đăng nhập Cloudflare Access bằng email được cấp). Trang quản trị: `/` (cùng tên
+Trang: `https://studio-nuicam3d.tsudev.com/studio.html` (trong lúc chuyển: tên miền cũ trong `GOC_CU` của `src/loi/ten-mien.ts`) (đăng nhập Cloudflare Access bằng email được cấp). Trang quản trị: `/` (cùng tên
 miền). Mọi thay đổi trên bản đồ là BẢN NHÁP trên máy bạn cho tới khi Gửi duyệt / Xuất bản. Tài liệu kỹ thuật: `docs/KIEN_TRUC_DOT_9.md`.
 
 ## 1. Bố cục

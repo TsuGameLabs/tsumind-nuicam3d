@@ -7,11 +7,11 @@
  * mã không nhận origin cũ nữa.
  */
 
-export const GOC_TRO_CHOI = 'https://ban-do-3d.tsudev.com';
-export const GOC_STUDIO = 'https://studio-ban-do-3d.tsudev.com';
+export const GOC_TRO_CHOI = 'https://nuicam3d.tsudev.com';
+export const GOC_STUDIO = 'https://studio-nuicam3d.tsudev.com';
 
 /** Pages project (bản xem trước `<id>.<du-an>.pages.dev` cũng là nguồn hợp lệ). Phần tử đầu = project chính. */
-export const DU_AN_PAGES = { troChoi: ['tsudev-ban-do-3d'], studio: ['tsudev-ban-do-3d-studio'] } as const;
+export const DU_AN_PAGES = { troChoi: ['tsudev-nuicam3d'], studio: ['tsudev-nuicam3d-studio'] } as const;
 
 /**
  * Pages project ĐANG phục vụ production (`./agents.sh phat-hanh` deploy vào đây) - tài khoản Cloudflare tsudev từ phiếu 20261112-02.
@@ -29,7 +29,7 @@ export const NGUON_STUDIO: readonly string[] = [GOC_STUDIO];
 export const NGUON_NHUNG_NGOAI: readonly string[] = [];
 
 /** Máy chủ phòng nhiều người: Worker `ban-do-3d-phong` ở tài khoản Cloudflare tsudev, Custom Domain (`workers/phong/wrangler.toml`). */
-export const PHONG_WSS = 'wss://phong-ban-do-3d.tsudev.com';
+export const PHONG_WSS = 'wss://phong-nuicam3d.tsudev.com';
 
 const thoat = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const xemTruoc = (dsDuAn: readonly string[]): RegExp => new RegExp(`^https://([a-z0-9-]{1,63}\\.)?(${dsDuAn.map(thoat).join('|')})\\.pages\\.dev$`);

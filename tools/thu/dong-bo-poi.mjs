@@ -12,7 +12,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { taoCanh } from '../geo/reproject.mjs';
 
-const NGUON = process.env.NGUON ?? 'https://ban-do-3d.tsudev.com/api/ban-do-3d/public';
+const NGUON = process.env.NGUON ?? 'https://nuicam3d.tsudev.com/api/ban-do-3d/public';
 const chiKiem = process.argv.includes('--kiem');
 const tep = new URL('../../public/data/poi.json', import.meta.url);
 // Khớp `LoaiPoi` (src/loi/poi.ts).

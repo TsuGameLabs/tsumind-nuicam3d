@@ -258,7 +258,7 @@ storybook-static/
 .wrangler/
 .output/
 
-# =================== Riêng của repo tsudev-ban-do-3d ===================
+# =================== Riêng của repo tsudev-nuicam3d ===================
 .vite/
 # DEM tho tai ve (hang chuc MB) - sinh lai bang `npm run geo`
 data/dem/

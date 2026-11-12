@@ -2,7 +2,7 @@
 #   ./agents.sh phat-hanh studio
 # (Pages lay `functions/` theo thu muc dang dung - functions cua tro choi o goc repo KHONG duoc dung cho studio.)
 # ⛔ Ten mien studio PHAI dung sau Cloudflare Access (ca ten mien rieng LAN *.<du-an-studio>.pages.dev) - xem docs/HUONG_DAN_STUDIO_C3.md.
-name = "tsudev-ban-do-3d-studio"
+name = "tsudev-nuicam3d-studio"
 pages_build_output_dir = "../dist-studio"
 compatibility_date = "2026-09-01"
 

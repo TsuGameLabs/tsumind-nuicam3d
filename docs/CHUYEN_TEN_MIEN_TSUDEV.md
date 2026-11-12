@@ -1,5 +1,9 @@
 # Chuyển tên miền + tài khoản Cloudflare sang tsudev (phiếu 20261112-01 bước 5, phiếu 20261112-02)
 
+> **12/11/2026 tối - đổi slug sang `nuicam3d`**: gốc hiện hành là `https://nuicam3d.tsudev.com`, studio
+> `https://studio-nuicam3d.tsudev.com`, phòng `wss://phong-nuicam3d.tsudev.com`, Pages `tsudev-nuicam3d(-studio)` (cùng tài
+> khoản tsudev, cùng ứng dụng Access). Thế hệ `ban-do-3d.tsudev.com` chỉ còn trả 301. Phần dưới là hồ sơ lần chuyển trước.
+
 Mọi tên miền / tên project chỉ ở `src/loi/ten-mien.ts`:
 
 | | Mới (duy nhất) | Cũ (chỉ trả 301, ngoài mã) |

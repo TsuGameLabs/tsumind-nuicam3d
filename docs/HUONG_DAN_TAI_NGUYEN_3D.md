@@ -192,7 +192,7 @@ giao quyền + giao kèm tệp nguồn (`.blend` / `.max`).
 
 ## 8. KIỂM KÊ - mọi tệp mô hình 3D đang có (20/10/2026)
 
-Thư mục gốc: `~/projects/tsugamelabs/tsudev-ban-do-3d`. Mỗi mã có HAI tệp: **thô** (sửa / thay ở đây) và **phát hành** (sinh tự động - đừng sửa tay).
+Thư mục gốc: `~/projects/tsugamelabs/tsudev-nuicam3d`. Mỗi mã có HAI tệp: **thô** (sửa / thay ở đây) và **phát hành** (sinh tự động - đừng sửa tay).
 Ngoài các tệp dưới đây repo KHÔNG có `.fbx / .obj / .blend / .dae / .gltf` nào (mô hình dựng bằng kịch bản Python ở `tools/blender/`),
 trừ tệp mẫu thử bộ nhập `tools/thu/mau/khoi-1m.3dm` (khối 1 m, 7,8 KB). Mô hình người dùng nhập qua studio nằm ở R2 (`ban-do-3d-tep`,
 khóa `mo-hinh/<sha256>.glb`) - xem danh sách ở World Editor -> Mô hình -> Thư viện.
@@ -248,47 +248,47 @@ non-la, ponytail01, shoes02, short02, short03 (nam) / short01 (nữ), short04, x
 
 Bản THÔ (thay ở đây - đường A):
 ```
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/can-cau.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/cay-rung.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/cho.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/chua-khmer.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/chua.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/cong-an.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/cong-chao.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/dua.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/may-cay.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/may-ui.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/may-xuc.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/nha-cap-4.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/nha-pho-ghe.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/nha-pho.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/nha-ton.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/nhan-vat-nam.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/nhan-vat-nu.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/o-to.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/quan.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/thot-not.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/tram-y-te.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/tre.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/tru-so.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/truong-hoc.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/van-phong-ap.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/xe-ben.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/xe-dap-dien.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/xe-dap.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/xe-dien.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/xe-khach.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/xe-may-dien.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/xe-may.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/xe-tai.glb
-~/projects/tsugamelabs/tsudev-ban-do-3d/tai-nguyen-goc/models/xoai.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/can-cau.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/cay-rung.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/cho.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/chua-khmer.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/chua.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/cong-an.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/cong-chao.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/dua.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/may-cay.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/may-ui.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/may-xuc.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/nha-cap-4.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/nha-pho-ghe.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/nha-pho.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/nha-ton.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/nhan-vat-nam.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/nhan-vat-nu.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/o-to.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/quan.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/thot-not.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/tram-y-te.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/tre.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/tru-so.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/truong-hoc.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/van-phong-ap.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/xe-ben.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/xe-dap-dien.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/xe-dap.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/xe-dien.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/xe-khach.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/xe-may-dien.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/xe-may.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/xe-tai.glb
+~/projects/tsugamelabs/tsudev-nuicam3d/tai-nguyen-goc/models/xoai.glb
 ```
 
 Bản PHÁT HÀNH (đã nén Meshopt - xem / tham khảo; muốn sửa thì sửa bản thô): `public/models/<mã>.<hash8>.glb`, ánh xạ mã -> tệp ở
-`~/projects/tsugamelabs/tsudev-ban-do-3d/public/models/manifest.json`. Bản phát hành đã nén `EXT_meshopt_compression` + lượng tử hóa:
+`~/projects/tsugamelabs/tsudev-nuicam3d/public/models/manifest.json`. Bản phát hành đã nén `EXT_meshopt_compression` + lượng tử hóa:
 nhiều phần mềm dựng hình KHÔNG mở được - muốn mở / sửa thì LUÔN dùng bản thô.
 
-Kịch bản dựng (sửa hình dáng tham số, chạy lại ra tệp): `~/projects/tsugamelabs/tsudev-ban-do-3d/tools/blender/` - `chung.py` (quy ước,
+Kịch bản dựng (sửa hình dáng tham số, chạy lại ra tệp): `~/projects/tsugamelabs/tsudev-nuicam3d/tools/blender/` - `chung.py` (quy ước,
 màu), `nhan-vat.py`, `xe.py`, `cong-trinh.py`, `nha.py`, `nha-pho.py`, `thot-not.py`. Cây `dua` / `xoai` / `tre` / `cay-rung` (T1, 26/10/2026): `tools/tai-nguyen/nguon/cay/tao-cay.py` (Python + numpy, ghi thẳng .glb, không cần Blender).
 
 ---

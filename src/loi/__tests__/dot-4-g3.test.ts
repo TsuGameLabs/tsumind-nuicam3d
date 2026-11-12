@@ -49,7 +49,7 @@ describe('tố cáo -> tạm khóa', () => {
     };
     return { db, tc, khoa, kn };
   };
-  const goi = async (db: CsdlGhi, duong: string, tb: string, body?: unknown, method = 'POST') => xuLyToCao(new Request(`https://ban-do-3d.tsudev.com${duong}`, { method, body: body ? JSON.stringify(body) : undefined, headers: { origin: 'https://ban-do-3d.tsudev.com', cookie: `tb=${await kyCookie(tb, BI)}` } }), db, { PHIEN_KHOA: BI });
+  const goi = async (db: CsdlGhi, duong: string, tb: string, body?: unknown, method = 'POST') => xuLyToCao(new Request(`https://nuicam3d.tsudev.com${duong}`, { method, body: body ? JSON.stringify(body) : undefined, headers: { origin: 'https://nuicam3d.tsudev.com', cookie: `tb=${await kyCookie(tb, BI)}` } }), db, { PHIEN_KHOA: BI });
   const TB = (n: number) => `thietbi-${String(n).padStart(8, '0')}`;
   it(`>= ${NGUONG_KHOA} người KHÁC NHAU tố cáo thì khóa; một người tố nhiều lần chỉ tính một; không tự tố cáo`, async () => {
     const { db, khoa } = csdl();
