@@ -6,7 +6,7 @@
 - **Ủy quyền**: chủ project yêu cầu trực tiếp (chat 12/11/2026): "chuyển / chuẩn hoá repo vào `~/projects/tsugamelabs/`
   để thống nhất các dự án trò chơi của tsudev, đồng thời tách biệt mọi mã nguồn / tài nguyên / dữ liệu / thông tin
   khỏi UBND xã Núi Cấm - các trò chơi nay là sản phẩm riêng của hệ sinh thái tsudev.com".
-- **Trạng thái**: MỞ
+- **Trạng thái**: XONG phần agent (12/11/2026) - còn phần NGƯỜI DÙNG ở mục 7
 - **Nhánh git**: phiên nhận tự tạo nhánh (ví dụ `chore/tsudev-chuan-hoa`) SAU KHI xong việc dở trên `st3-luong-b`
 
 > Phiên gửi KHÔNG sửa gì trong repo này ngoài việc tạo phiếu này (đúng `AGENTS.md` mục 3: repo đang có phiên khác).
@@ -168,3 +168,41 @@ Làm theo thứ tự. Mỗi bước là một PR / một lần phát hành riên
 - Bước 0 - phần 2 (Q1-Q4) và bước 1-6: CHƯA làm - đang chờ chủ project trả lời Q1-Q4 và cho phép bắt đầu (đổi tên repo /
   chuyển thư mục là việc khó đảo ngược; bước 1 phải làm từ một phiên KHÔNG mở tại `~/projects/ban-do-3d`).
 - `frame-ancestors` / tên miền production: chưa đụng (chờ Q2 + báo phiên ubnd).
+
+### Cập nhật 12/11/2026 - chủ project cho phép làm hết ("đồng ý cho phép bạn tiếp tục thực hiện tất cả các bước")
+
+**Quyết định Q1-Q4** (agent chọn theo uỷ quyền tự quyết của chủ project, ưu tiên không phá thứ đang chạy):
+- Q1: `ban-do-3d.tsudev.com` + `studio-ban-do-3d.tsudev.com` (đúng đề xuất).
+- Q2: (b) giữ ubnd như KHÁCH NHÚNG NGOÀI qua cấu hình `NGUON_NHUNG_NGOAI` (`src/loi/ten-mien.ts`); `frame-ancestors` production
+  giữ nguyên nguồn ubnd. Đã báo phiên `ubnd-10` (SendMessage) + phiếu `~/projects/ubnd/logs/handover/20261112-01_*.md`.
+  Rà 12/11: phía ubnd đã tự dựng bản đồ 2D riêng (`BanDo2D.tsx`), không thấy iframe `/nhung` đang dùng.
+  **ubnd ĐÃ XÁC NHẬN 12/11** (phiên `ubnd-10`): đồng ý Q2; giữ chuỗi tên miền cũ phía họ tới khi tên miền mới chạy thật; chưa
+  bỏ bản đồ 3D -> giữ ubnd trong `NGUON_NHUNG_NGOAI`.
+- Q3: giữ tài khoản Cloudflare hiện tại (vùng `tsudev.com` ở tài khoản KHÁC - cặp nameserver khác; agent không đọc được zone).
+- Q4: giữ lịch sử git (không force-push).
+
+**Kết quả từng bước**
+- Bước 0: XONG (ST3 merge + phát hành trước đó).
+- Bước 1: chuyển thư mục -> `~/projects/tsugamelabs/tsudev-ban-do-3d` + symlink chuyển tiếp + chép bộ nhớ Claude (làm cuối phiên,
+  xem dòng cuối mục này). Đường dẫn tuyệt đối trong `docs/HUONG_DAN_TAI_NGUYEN_3D.md` đã sửa; `AGENTS_LOG.md`,
+  `docs/HUONG_DAN_STUDIO_C3.md` là hồ sơ - giữ. `agents.sh`, `CLAUDE.md` không có đường dẫn tuyệt đối.
+- Bước 2: XONG - repo `TsuGameLabs/tsudev-ban-do-3d`, mô tả `| tsudev.com`, homepage `https://tsudev.com`, topics
+  `tsudev game threejs webgl vietnamese`, `git remote` đã đổi.
+- Bước 3: XONG (PR #52) - `.standards` v3.5.0, `AGENTS.md` Phần A/B, `CLAUDE.md` = `@AGENTS.md`, `logs/STATE.md` + `LOCKS.md`,
+  `CHANGELOG.md`, `SECURITY.md`, hook pre-commit (gitleaks + check-standards + dấu vết), CI `standards.yml`. Actions ở org
+  `TsuGameLabs` CHẠY ĐƯỢC (PR #53 đạt). gitleaks toàn lịch sử (339 commit): không rò rỉ. Điều phối nhiều máy (`agents.sh`,
+  `AGENTS_LOG.md`) giữ - điểm lệch B.4.
+- Bước 4: XONG (PR #53) - `<head>` ba trang theo `ECOSYSTEM_IDENTITY.md` 2.2, bộ favicon / android-chrome / og-image từ
+  `sinh-thuong-hieu.mjs` (chạy vào thư mục tạm rồi chép sang `public/`), chân trang tsudev ở trang giới thiệu, README 2.1.
+  Studio dùng Access + vai trò D1 - điểm lệch B.4 (không hạ bảo mật).
+- Bước 5: XONG phần mã (PR #53, #54, v0.48.0, phát hành game `281a1f47` + studio `afca209a`; đo `3d.xanuicam.vn` phục vụ bản mới
+  bằng `og-image.png` + `tsudev-logo-64.webp` + canonical mới). Tên miền một nguồn, chạy song song hai thế hệ; cổng
+  `tools/kiem-tra/dau-vet.mjs`. Tài liệu gốc nhắc UBND (ignore) chuyển ra `~/projects/luu-tru/tsudev-ban-do-3d-tai-lieu-cu/`;
+  giữ lại ở gốc repo: spec SEC + video cáp treo / công viên nước (kế hoạch hiện hành còn dùng).
+  `git grep -iE "ubnd|xanuicam"` ngoài miễn trừ: chỉ tên địa danh công khai "UBND xã" + từ cấm đặt tên (B.4).
+- Bước 6: danh mục `tsudev-game-kit/danh-muc.json` đã đúng `repo` / `thu_muc` / `ten_mien` - nhắn phiên `projects-78` sửa
+  `ghi_chu` (repo của phiên đó). Gỡ symlink + bộ nhớ cũ: làm ở phiên MỚI mở tại thư mục mới (phiên này đang đứng trong đường dẫn cũ).
+
+**CÒN LẠI - việc NGƯỜI DÙNG** (agent không có quyền vùng `tsudev.com` / Zero Trust / D1 remote): `docs/CHUYEN_TEN_MIEN_TSUDEV.md`
+- DNS + Pages project mới + Access studio + đổi `DU_AN_DANG_PHUC_VU` + redirect URI Google + deploy hai Worker + 301 tên miền
+cũ + rà dữ liệu D1 / chính sách Access của nhóm người quản trị cũ.

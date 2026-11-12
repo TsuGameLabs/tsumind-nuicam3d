@@ -6,7 +6,8 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
-- [ ] Phiếu `logs/handover/20261112-01_*.md`: chuyển đổi tên miền / Pages / Access sang tsudev - phần NGƯỜI DÙNG (mục 7).
+- [ ] Phiếu `logs/handover/20261112-01_*.md`: phần NGƯỜI DÙNG - `docs/CHUYEN_TEN_MIEN_TSUDEV.md` (DNS, Pages project mới, Access,
+  redirect URI Google, deploy hai Worker, chuyển hướng tên miền cũ, rà D1 / Access).
 - [ ] Phase kế của từng luồng: `./agents.sh tiep <A|B|C>`.
 
 ## Đang thực hiện
@@ -17,6 +18,8 @@
 
 ## Đã hoàn thành (mới nhất trên cùng)
 
+- 12/11/2026 - Phiếu 20261112-01 bước 4-5 (PR #53, #54, v0.48.0, đã phát hành game + studio): tên miền một nguồn
+  `src/loi/ten-mien.ts`, nhận diện tsudev, cổng `dau-vet.mjs`; tài liệu gốc cũ chuyển ra `~/projects/luu-tru/tsudev-ban-do-3d-tai-lieu-cu/`.
 - 12/11/2026 - Phiếu 20261112-01 bước 2-3: đổi tên repo thành `TsuGameLabs/tsudev-ban-do-3d`, áp bộ quy ước tsudev v3.5.0.
 - 12/11/2026 - ST3 (studio dựng 3D bằng bộ dựng trò chơi + đặt chồng), v0.46.0.
 
