@@ -3,27 +3,23 @@
  * phòng, Pages Function, `vite.config.ts` (thẻ `<head>`, `_headers`) đều đọc từ đây. Cổng `tools/kiem-tra/dau-vet.mjs` chặn chuỗi tên
  * miền / tổ chức cũ rải ở nơi khác. THUẦN: không DOM, không `import.meta.env` (tệp vào cả Worker).
  *
- * Chuyển đổi song song: tên miền tsudev là gốc CHÍNH (canonical, liên kết mới); tên miền cũ trong `GOC_CU` vẫn được NHẬN (CORS,
- * Origin, frame) tới khi DNS mới chạy và bản cũ chỉ còn chuyển hướng - lúc đó xóa `GOC_CU` + dòng tương ứng của `DU_AN_PAGES`.
+ * Từ phiếu 20261112-02 (12/11/2026) chỉ còn MỘT thế hệ tên miền (tsudev); tên miền cũ chỉ còn chuyển hướng 301 ở phía Cloudflare,
+ * mã không nhận origin cũ nữa.
  */
 
 export const GOC_TRO_CHOI = 'https://ban-do-3d.tsudev.com';
 export const GOC_STUDIO = 'https://studio-ban-do-3d.tsudev.com';
 
-/** Tên miền CŨ - chỉ để chuyển tiếp (AGENTS.md B.4). KHÔNG dùng làm gốc cho liên kết mới. */
-export const GOC_CU = { troChoi: 'https://3d.xanuicam.vn', studio: 'https://studio3d.xanuicam.vn' } as const;
-
 /** Pages project (bản xem trước `<id>.<du-an>.pages.dev` cũng là nguồn hợp lệ). Phần tử đầu = project chính. */
-export const DU_AN_PAGES = { troChoi: ['tsudev-ban-do-3d', 'ubnd-3d'], studio: ['tsudev-ban-do-3d-studio', 'ubnd-3d-studio'] } as const;
+export const DU_AN_PAGES = { troChoi: ['tsudev-ban-do-3d'], studio: ['tsudev-ban-do-3d-studio'] } as const;
 
 /**
  * Pages project ĐANG phục vụ production (`./agents.sh phat-hanh` deploy vào đây) - tài khoản Cloudflare tsudev từ phiếu 20261112-02.
- * Project cũ (phần tử [1]) chỉ còn chuyển hướng 301 về gốc mới.
  */
 export const DU_AN_DANG_PHUC_VU = { troChoi: DU_AN_PAGES.troChoi[0], studio: DU_AN_PAGES.studio[0] } as const;
 
-export const NGUON_TRO_CHOI: readonly string[] = [GOC_TRO_CHOI, GOC_CU.troChoi];
-export const NGUON_STUDIO: readonly string[] = [GOC_STUDIO, GOC_CU.studio];
+export const NGUON_TRO_CHOI: readonly string[] = [GOC_TRO_CHOI];
+export const NGUON_STUDIO: readonly string[] = [GOC_STUDIO];
 
 /**
  * KHÁCH NHÚNG NGOÀI của `/nhung` (Q2 = giữ khách ngoài khai qua cấu hình, không chia sẻ dữ liệu / tài khoản). Thêm / bớt khách = sửa
@@ -42,10 +38,6 @@ export const XEM_TRUOC_STUDIO = xemTruoc(DU_AN_PAGES.studio);
 /** Origin được gọi API trò chơi (cookie thiết bị, báo lỗi, đăng ký...): gốc trò chơi + bản xem trước + localhost. */
 export const laNguonTroChoi = (o: string | null | undefined): boolean =>
   !!o && (NGUON_TRO_CHOI.includes(o) || XEM_TRUOC_TRO_CHOI.test(o) || /^http:\/\/localhost(:\d+)?$/.test(o));
-
-/** Gốc trò chơi CÙNG THẾ HỆ với một origin (cũ -> cũ, còn lại -> mới) - liên kết / chuyển hướng không nhảy sang tên miền chưa chạy. */
-export const gocTroChoiCho = (o: string | null | undefined): string =>
-  o === GOC_CU.studio || o === GOC_CU.troChoi ? GOC_CU.troChoi : GOC_TRO_CHOI;
 
 /** Nguồn được đặt `/nhung` trong iframe = khách ngoài + studio (khớp `NGUON_NHUNG` của `src/loi/nhung.ts`). */
 const KHUNG_NHUNG: readonly string[] = [...NGUON_NHUNG_NGOAI, ...NGUON_STUDIO];
