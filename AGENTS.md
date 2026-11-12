@@ -111,7 +111,7 @@ npm run kiem-tra-phat-hanh      # CỔNG DUY NHẤT trước phát hành: tsc + 
 | `docs/`, `tools/kiem-tra/`, `agents.sh`, `logs/` | làn `tai-lieu` |
 | `.standards/`, `scripts/*-standards.sh`, `.standards-version` | `tsudev-org/tsudev-standards` - chỉ đồng bộ |
 | `.githooks/pre-commit`, `.github/workflows/standards.yml` | mẫu từ `TsuGameLabs/tsudev-game-kit` (khung/) - phần riêng repo ghi chú trong tệp |
-| `public/favicon.ico`, `public/favicon-*x*.png`, `public/apple-touch-icon.png`, `public/android-chrome-*`, `public/og-image.png`, `public/tsudev-logo-64.webp` | sinh bởi `tsudev-game-kit/tools/sinh-thuong-hieu.mjs` (đích `<thu_muc>/web/` -> chép vào `public/`) - không sửa tay |
+| `public/favicon.ico`, `public/favicon-*x*.png`, `public/apple-touch-icon.png`, `public/android-chrome-*`, `public/og-image.png`, `public/tsudev-logo-64.webp` | sinh bởi `tsudev-game-kit/tools/sinh-thuong-hieu.mjs ban-do-3d --dich public` - không sửa tay. Kiểm: thêm `--check` (chỉ báo thiếu `site.webmanifest` - đúng, repo dùng `manifest.webmanifest`). Sinh lại: chạy KHÔNG `--check` rồi xóa `public/site.webmanifest` (giữ `manifest.webmanifest`) |
 | `public/manifest.webmanifest` | của repo (PWA toàn màn hình nằm ngang) - tên + bộ icon theo tsudev |
 
 ### B.4. Điểm lệch chuẩn đã biết
