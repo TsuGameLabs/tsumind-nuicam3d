@@ -1,7 +1,7 @@
 /**
  * THỬ TRANG NHÚNG /nhung (kế hoạch M, 20/10/2026) qua trang chủ giả `tools/thu/nhung/chu.html` - KHÁC NGUỒN (chủ localhost:3010,
  * khung 127.0.0.1:3010) giống khách nhúng ngoài nhúng trang trò chơi. Thử: sẵn sàng + khung sạch (N1), mặc định 2D MapLibre +
- * nền OpenFreeMap (N2), 7 nhãn ấp, lệnh SDK (chọn / bay tới / tô màu chia lớp / 2D <-> 3D / chụp ảnh / lớp), rê chuột, bấm nhãn -> sự
+ * nền OpenFreeMap (N2), 7 nhãn ấp, lệnh postMessage (chọn / bay tới / tô màu chia lớp / 2D <-> 3D / chụp ảnh / lớp), rê chuột, bấm nhãn -> sự
  * kiện về trang chủ; nhóm `cap-nhat` (3D): sửa ở studio áp tại chỗ. Kế hoạch P1: lăn / Ctrl + lăn / chụm hai ngón phóng BẢN ĐỒ, trang
  * chủ không cuộn / phóng (`nhung`, `3d-cu-chi`, `cham`), 3D bấm ấp không gửi chonAp, nút Lớp viền / nền ấp (`lop`), `hop-tac=1` kiểu cũ.
  * Kế hoạch R1: `gioi-han` (3D không thu / kéo ra khỏi vùng địa hình), `cham` (hai ngón khóa ý định), `la-ban` (kéo / bấm / nút xoay).
@@ -479,7 +479,7 @@ await chay({
       await f.waitForTimeout(1200);
       kiem(await f.isVisible('#the-dd') && (await f.textContent('#the-dd-ten')) === 'Chùa Vạn Linh', `${cd}: Enter -> bay tới + mở thẻ`);
       await f.click('#dong-the-dd');
-      // Tọa độ + tên ấp qua lệnh SDK timKiem.
+      // Tọa độ + tên ấp qua lệnh timKiem.
       const td = await p.evaluate(() => window.__chu.bd.timKiem('10.4700, 105.0300'));
       kiem(td[0]?.loai === 'toa-do', `${cd}: lệnh timKiem tọa độ -> kết quả "Tọa độ"`, JSON.stringify(td[0]));
       const ap = await p.evaluate(() => window.__chu.bd.timKiem('tan dinh'));

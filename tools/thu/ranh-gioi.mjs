@@ -1,6 +1,6 @@
 /**
  * THỬ TRANG RANH GIỚI ẤP của studio (kế hoạch M, 20/10/2026) ở máy dev (không máy chủ studio -> chế độ sửa + xuất tệp):
- * 7 ấp 0 lỗi, kéo ĐỈNH CHUNG (dời ở cả hai ấp, vẫn 0 lỗi hở / chồng), hoàn tác, gán vùng, bảng Chia sẻ (xem trước + mã nhúng).
+ * 7 ấp 0 lỗi, kéo ĐỈNH CHUNG (dời ở cả hai ấp, vẫn 0 lỗi hở / chồng), hoàn tác, gán vùng.
  *   npm run dev   rồi   CHROME=... node tools/thu/ranh-gioi.mjs
  */
 import { br, chay, GOC, kiem, ANH } from './chung.mjs';
@@ -82,12 +82,7 @@ await chay({
     if (kq.loi) console.log(JSON.stringify(await p.evaluate(() => window.__rg.vanDe())));
     void dt0;
 
-    // Chia sẻ.
-    await p.click('#nut-chia-se');
-    kiem(await p.isVisible('#phai iframe.xem-truoc'), 'Chia sẻ: có khung xem trước');
-    const ma = await p.textContent('#phai-than');
-    kiem(ma.includes('https://ban-do-3d.tsudev.com/nhung') && ma.includes('taoBanDoXa') && ma.includes('/api/ban-do/v1/ap'), 'Chia sẻ: mã iframe + React SDK + API');
-    if (ANH) await p.screenshot({ path: `${ANH}/ranh-gioi-chia-se.png` });
+    kiem(!(await p.$('#nut-chia-se')), 'không còn bảng Chia sẻ / mã nhúng (12/11/2026)');
     kiem(loiJs === 0, 'không lỗi JS');
     await ctx.close();
   },

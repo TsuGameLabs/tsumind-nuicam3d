@@ -1,7 +1,6 @@
 /**
  * GIAO THỨC NHÚNG v1 (kế hoạch M, 20/10/2026) - THUẦN. Trang `/nhung` của trò chơi chạy trong iframe của studio (từ 12/11/2026
  * không khách nhúng ngoài - `NGUON_NHUNG_NGOAI` rỗng, `src/loi/ten-mien.ts`); hai bên nói chuyện bằng `postMessage` với phong bì `{ kenh: 'ban-do-xa', v: 1 }`.
- * Bản SDK cho bên nhúng: `sdk/ban-do-xa.ts` (cùng kiểu dữ liệu, không phụ thuộc gì).
  *
  * Bên nhúng -> bản đồ: `Lenh`. Bản đồ -> bên nhúng: `SuKien`. Mọi tin đến đều qua `docLenh` (dữ liệu KHÔNG tin cậy: sai dạng là
  * bỏ, không ném lỗi), và chỉ nhận từ nguồn trong `NGUON_NHUNG` (kiểm `event.origin` ở trang nhúng).

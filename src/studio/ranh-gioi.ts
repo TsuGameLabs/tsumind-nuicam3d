@@ -19,10 +19,8 @@ import {
   themDinh, thongKe, thongTinAp, trung, xoaDinh, type BanRanhAp, type Diem, type MaAp, type VanDeRanh,
 } from '../loi/ranh-ap';
 import { docGeoJson } from '../loi/nhap-gis';
-import { GOC_TRO_CHOI } from '../loi/ten-mien';
 import { sangCanh, sangLonLat } from '../loi/toa-do';
 import { PROJ4_VN2000_AN_GIANG, sangVn2000AnGiang } from '../loi/vn2000';
-import { MOI_LOP, vietCauHinhUrl, type CauHinhNhung, type LopNhung } from '../loi/nhung';
 import { apChuDeDaLuu, ganNutChuDe } from '../chung/chu-de';
 import { ghiStudio } from '../chung/studio-ghi';
 
@@ -35,8 +33,6 @@ type CongCu = 'chon' | 'dinh' | 'gan';
 interface KetQua<T> { ok: boolean; status: number; data?: T; message?: string }
 interface DongBan { id: number; bam: string; trangThai: 'nhap' | 'cho-duyet' | 'da-duyet' | 'tra-lai'; congBo: number; ghiChu: string; soLoi: number; soCanhBao: number; taoBoi: string; taoLuc: string; xuLyBoi: string | null; lyDo: string | null; canCu: string | null }
 
-/** Gốc trang nhúng cùng thế hệ tên miền với studio đang mở (`src/loi/ten-mien.ts`). */
-const GOC_NHUNG = GOC_TRO_CHOI;
 const KHOA_NHAP = 'ranh-ap.nhap';
 const api = async <T>(duong: string, phuongThuc = 'GET', than?: unknown): Promise<KetQua<T>> => {
   try {
@@ -271,7 +267,7 @@ const khoiDong = async () => {
     if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); void luuBan(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (k === 'v') datCongCu('chon'); else if (k === 'e') datCongCu('dinh'); else if (k === 'a') datCongCu('gan');
-    else if (k === 'escape') { if (veVung.length) { veVung = []; veTay(); } else if (!hoi('#phai').hidden) hoi('#phai').hidden = true; else chonAp(null); }
+    else if (k === 'escape') { if (veVung.length) { veVung = []; veTay(); } else chonAp(null); }
     else if (k === 'enter' && cc === 'gan') ketThucVe();
     else if (k === 'backspace' && cc === 'gan' && veVung.length) { veVung.pop(); veTay(); }
     else if ((k === 'delete' || k === 'backspace') && cc === 'dinh') xoaDinhChon();
@@ -417,51 +413,6 @@ const khoiDong = async () => {
   });
   hoi('#xuat-noi-bo').addEventListener('click', () => taiVe(`ranh-gioi-ap-noi-bo-${ngay}.json`, JSON.stringify(b), 'application/json'));
 
-  // ---- Chia sẻ: dựng mã nhúng + xem trước.
-  const cauHinh: CauHinhNhung = { cheDo: '2d', ap: null, lop: { 'ranh-ap': true, 'vien-ap': true, 'nen-ap': true, 'nhan-ap': true, 'ranh-xa': true, duong: true, nha: true, 'lan-can': true }, nen: 'sang', nut: true, cuChi: 'nhung', choi: true };
-  // `ranh-ap` = viền + nền (bí danh v1); ranh xã luôn hiện (kế hoạch P1.2) - không còn là công tắc.
-  // Kế hoạch P5 (22/10/2026): + Xã lân cận (R3), + Thả nhân vật (P4) - đồng bộ với khung nhúng.
-  const NHAN_LOP: Partial<Record<LopNhung, string>> = { 'vien-ap': 'Viền ranh ấp', 'nen-ap': 'Màu nền ấp', 'nhan-ap': 'Tên ấp', duong: 'Đường', nha: 'Nhà, công trình', 'lan-can': 'Xã lân cận' };
-  /** Quyền iframe con cần cho chế độ chơi: toàn màn hình, tay cầm, âm thanh, con quay (điện thoại xoay ngang). */
-  const CHO_PHEP = 'fullscreen; gamepad; autoplay; gyroscope; accelerometer';
-  const veChiaSe = () => {
-    const url = `${GOC_NHUNG}/nhung${vietCauHinhUrl(cauHinh)}`;
-    const iframe = `<iframe src="${url}" title="Bản đồ địa hình xã Núi Cấm theo ấp" width="100%" height="520" style="border:0;border-radius:12px" allow="${CHO_PHEP}" loading="lazy" referrerpolicy="no-referrer"></iframe>`;
-    const tuyChon = { cheDo: cauHinh.cheDo, ...(cauHinh.ap && { ap: cauHinh.ap }), ...(!cauHinh.lop['vien-ap'] && { vienAp: false }), ...(!cauHinh.lop['nen-ap'] && { nenAp: false }), ...(!cauHinh.lop['lan-can'] && { lanCan: false }), ...(cauHinh.choi === false && { choi: false }) };
-    const react = [
-      "import { taoBanDoXa, urlNhung } from './ban-do-xa'; // chép từ repo ban-do-3d: sdk/ban-do-xa.ts",
-      '',
-      'export function BanDoXa({ soLieu, onChonAp }: { soLieu?: Record<string, number>; onChonAp?: (ma: string | null) => void }) {',
-      '  const ref = useRef<HTMLIFrameElement>(null);',
-      '  const bd = useRef<ReturnType<typeof taoBanDoXa>>();',
-      '  useEffect(() => {',
-      '    const b = taoBanDoXa(ref.current!); bd.current = b;',
-      "    const bo = b.on('chonAp', (e) => onChonAp?.(e.ma));",
-      '    return () => { bo(); b.huy(); };',
-      '  }, []);',
-      "  useEffect(() => { if (soLieu) void bd.current?.toMau(soLieu, { tieuDe: 'Số liệu theo ấp' }); }, [soLieu]);",
-      `  return <iframe ref={ref} src={urlNhung(${JSON.stringify(tuyChon)})} title="Bản đồ xã Núi Cấm" allow="${CHO_PHEP}" style={{ width: '100%', height: 520, border: 0 }} />;`,
-      '}',
-    ].join('\n');
-    const curl = `curl -s ${GOC_NHUNG}/api/ban-do/v1/ap            # GeoJSON WGS84 7 ấp (thuộc tính ma, ten, so, dienTichHa, trangThai)\ncurl -s '${GOC_NHUNG}/api/ban-do/v1/ap?crs=vn2000'  # VN-2000 An Giang (mét)\ncurl -s ${GOC_NHUNG}/api/ban-do/v1/xa            # ranh xã`;
-    const khoiMa = (tieuDe: string, ma: string) => tao('div', { lop: 'khoi-ma' }, tao('div', { lop: 'hang' }, tao('strong', { textContent: tieuDe }), nut('Chép', () => { void navigator.clipboard?.writeText(ma).then(() => nhac('Đã chép.'), () => nhac('Trình duyệt chặn chép - bôi đen rồi Ctrl+C.')); })), tao('pre', { textContent: ma }));
-    const chonCd = tao('select', {}, tao('option', { value: '2d', textContent: '2D (bản đồ nền thế giới - mặc định)', selected: cauHinh.cheDo === '2d' }), tao('option', { value: '3d', textContent: '3D (địa hình, ảnh vệ tinh)', selected: cauHinh.cheDo === '3d' }));
-    chonCd.addEventListener('change', () => { cauHinh.cheDo = chonCd.value as '2d' | '3d'; veChiaSe(); });
-    const chonAp0 = tao('select', {}, tao('option', { value: '', textContent: 'Toàn xã', selected: !cauHinh.ap }), ...DANH_MUC_AP.map((a) => tao('option', { value: a.ma, textContent: `Ấp ${a.ten}`, selected: cauHinh.ap === a.ma })));
-    chonAp0.addEventListener('change', () => { cauHinh.ap = (chonAp0.value || null) as MaAp | null; veChiaSe(); });
-    const tich = (nhan: string, gt: boolean, doi: (v: boolean) => void) => { const i = tao('input', { type: 'checkbox', checked: gt }); i.addEventListener('change', () => { doi(i.checked); veChiaSe(); }); return tao('label', { lop: 'tich' }, i, ` ${nhan}`); };
-    hoi('#phai-than').replaceChildren(
-      tao('p', { lop: 'tam', textContent: `Bản đồ nhúng chạy ở ${GOC_NHUNG.replace('https://', '')}/nhung, chỉ được đặt trong iframe của các nguồn đã cho phép. Từ 22/10/2026 (kế hoạch V) bên nhúng CHỈ có 2D - 3D chỉ mở trực tiếp hoặc trong khung của studio. 3D có đủ công trình / mô hình / hạ tầng của World Editor (bỏ người, xe chạy), nhãn địa danh, ô tìm kiếm, vành đai + xã lân cận; nút "Thả nhân vật" vào chính trò chơi trong khung. Trạng thái ranh (TẠM / đã duyệt) gửi qua sự kiện sanSang - trang chủ tự quyết hiện hay không.` }),
-      tao('label', {}, 'Chế độ mở đầu ', chonCd), tao('label', {}, 'Mở tại ', chonAp0),
-      tao('div', { lop: 'hang' }, ...MOI_LOP.filter((l) => NHAN_LOP[l]).map((l) => tich(NHAN_LOP[l]!, cauHinh.lop[l], (v) => { cauHinh.lop[l] = v; }))),
-      tao('div', { lop: 'hang' }, tich('Nền tối', cauHinh.nen === 'toi', (v) => { cauHinh.nen = v ? 'toi' : 'sang'; }), tich('Hiện nút', cauHinh.nut, (v) => { cauHinh.nut = v; }), tich('Cho thả nhân vật (chơi)', cauHinh.choi !== false, (v) => { cauHinh.choi = v; }), tich('Phóng chỉ khi giữ Ctrl (kiểu cũ)', cauHinh.cuChi === 'hop-tac', (v) => { cauHinh.cuChi = v ? 'hop-tac' : 'nhung'; })),
-      tao('iframe', { lop: 'xem-truoc', src: url, title: 'Xem trước bản nhúng', loading: 'lazy' } as Partial<HTMLIFrameElement>),
-      khoiMa('Mã iframe (HTML)', iframe), khoiMa('React + SDK', react), khoiMa('API dữ liệu (GeoJSON)', curl),
-      tao('p', { lop: 'tam', textContent: 'Giao thức postMessage v1 (chỉ THÊM, không đổi lệnh cũ): lệnh datCheDo, bayToiAp, chonAp, toMau, xoaMau, datLop (lop / vienAp / nenAp / lanCan), xemToanXa, chupAnh, timKiem, thaNhanVat, veBanDo; sự kiện sanSang, chonAp (chỉ 2D), reChuot, cheDo, lop, chonDiaDanh, choi, loi. Thêm khách nhúng mới = sửa NGUON_NHUNG_NGOAI (src/loi/ten-mien.ts) rồi phát hành - frame-ancestors của /nhung VÀ /nhung-choi sinh từ đó lúc build.' }),
-    );
-  };
-  hoi('#nut-chia-se').addEventListener('click', () => { const p = hoi('#phai'); p.hidden = !p.hidden; if (!p.hidden) veChiaSe(); kn.coGian(); });
-  hoi('#phai-dong').addEventListener('click', () => { hoi('#phai').hidden = true; kn.coGian(); });
 
   // ---- Chạy.
   new ResizeObserver(() => kn.coGian()).observe(khung);

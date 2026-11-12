@@ -11,23 +11,48 @@
       #nhat-ky { font: 12px monospace; white-space: pre-wrap; }
     </style>
   </head>
-  <!-- Bai thu tools/thu/nhung.mjs: trang CHU o http://localhost:3010, khung o http://127.0.0.1:3010 (KHAC nguon - dung nhu
-       khach nhung ngoai nhung trang tro choi). Cung la VI DU tich hop cho ben nhung. -->
+  <!-- Bai thu tools/thu/nhung.mjs: trang CHU o http://localhost:3010, khung o http://127.0.0.1:3010 (KHAC nguon). Noi chuyen
+       THANG bang postMessage v1 (src/loi/nhung.ts) - tu 12/11/2026 khong con SDK / khach nhung ngoai; chi studio nhung /nhung. -->
   <body>
     <h1>Bảng đất đai (giả)</h1>
     <iframe id="bd" title="Bản đồ địa hình xã Núi Cấm theo ấp" allow="fullscreen"></iframe>
     <div id="nhat-ky"></div>
     <div class="the">(nội dung dài để thử cuộn trang qua bản đồ)</div>
     <script type="module">
-      import { taoBanDoXa, urlNhung } from '/sdk/ban-do-xa.ts';
       const q = new URLSearchParams(location.search);
       const GOC = q.get('goc') ?? 'http://127.0.0.1:3010';
       const f = document.getElementById('bd');
-      f.src = urlNhung({ goc: GOC, cheDo: q.get('che-do') === '3d' ? '3d' : '2d', hopTac: q.get('hop-tac') === '1' }).replace('/nhung', '/nhung.html');
-      const bd = taoBanDoXa(f, GOC, 120000);
+      const tham = new URLSearchParams();
+      if (q.get('che-do') === '3d') tham.set('che-do', '3d');
+      if (q.get('hop-tac') === '1') tham.set('hop-tac', '1');
+      f.src = `${GOC}/nhung.html${tham.size ? `?${tham}` : ''}`;
       const ghi = (s) => { document.getElementById('nhat-ky').textContent += s + '\n'; };
+      const cho = new Map();
+      let id = 0, san = null;
+      const gui = (lenh, them = {}) => new Promise((xong, hong) => {
+        id += 1; const so = id;
+        const hen = setTimeout(() => { cho.delete(so); hong(new Error(`Bản đồ không trả lời lệnh ${lenh}.`)); }, 120000);
+        cho.set(so, { xong, hong, hen });
+        f.contentWindow.postMessage({ kenh: 'ban-do-xa', v: 1, id: so, lenh, ...them }, GOC);
+      });
+      const bd = {
+        datCheDo: (cheDo) => gui('datCheDo', { cheDo }), bayToiAp: (ma) => gui('bayToiAp', { ma }), chonAp: (ma) => gui('chonAp', { ma }),
+        toMau: (giaTri, thang = {}) => gui('toMau', { giaTri, thang: { mau: ['#fde7e1', '#b9381c'], ...thang } }), xoaMau: () => gui('xoaMau'),
+        datLop: (lop) => gui('datLop', { lop }), datRanhAp: (l) => gui('datLop', l), xemToanXa: () => gui('xemToanXa'),
+        chupAnh: async () => String(await gui('chupAnh')),
+        timKiem: async (tu) => { try { return JSON.parse(String((await gui('timKiem', { q: tu })) ?? '[]')); } catch { return []; } },
+      };
       window.__chu = { bd, su: [] };
-      for (const su of ['sanSang', 'chonAp', 'reChuot', 'cheDo', 'lop', 'loi', 'chonDiaDanh', 'choi']) bd.on(su, (e) => { window.__chu.su.push({ su, ...e }); ghi(`${su} ${JSON.stringify(e)}`); });
+      addEventListener('message', (e) => {
+        const d = e.data;
+        if (e.origin !== GOC || e.source !== f.contentWindow || !d || d.kenh !== 'ban-do-xa' || d.v !== 1 || typeof d.su !== 'string') return;
+        if (d.su === 'traLoi') { const c = cho.get(d.id); if (!c) return; cho.delete(d.id); clearTimeout(c.hen); d.ok ? c.xong(d.duLieu) : c.hong(new Error(d.loi ?? 'Lỗi bản đồ.')); return; }
+        const { kenh, v, su, ...than } = d;
+        if (su === 'sanSang') { if (san && JSON.stringify(san) === JSON.stringify(than)) return; san = than; }
+        window.__chu.su.push({ su, ...than }); ghi(`${su} ${JSON.stringify(than)}`);
+      });
+      const chao = () => { if (!san) f.contentWindow.postMessage({ kenh: 'ban-do-xa', v: 1, lenh: 'chao' }, GOC); };
+      f.addEventListener('load', chao); setInterval(chao, 1500);
     </script>
   </body>
 </html>
