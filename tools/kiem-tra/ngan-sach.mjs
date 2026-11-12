@@ -2,6 +2,7 @@
  * NGÂN SÁCH PHÁT HÀNH (đợt 4, Phase R5; tài liệu tài nguyên v2 mục 10, 14). Chạy SAU `vite build` (trong `npm run kiem-tra-phat-hanh`).
  * GitHub Actions không chạy được (billing) - đây là cổng ở máy, thoát 1 nếu vượt ngân sách. In bảng số đo để so lần sau.
  */
+import { NGUON_NHUNG_NGOAI } from '../../src/loi/ten-mien.ts';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
@@ -70,7 +71,7 @@ const hd = readFileSync('dist/_headers', 'utf8');
 const khoiNhung = hd.split(/\n(?=\/)/).find((k) => k.startsWith('/nhung\n')) ?? '';
 const cspNhung = khoiNhung.split('\n').find((d) => d.trim().startsWith('Content-Security-Policy:')) ?? '';
 kiem(/! Content-Security-Policy/.test(khoiNhung) && /! X-Frame-Options/.test(khoiNhung), '/nhung tháo CSP + X-Frame-Options của /* trước khi đặt lại');
-kiem(/frame-ancestors https:\/\/trungtamdieuhanh\.xanuicam\.vn/.test(cspNhung) && !cspNhung.includes("frame-ancestors 'none'") && !cspNhung.includes('*') && !cspNhung.includes("'unsafe-eval'"), '/nhung: frame-ancestors đúng danh sách, không *, không unsafe-eval');
+kiem(NGUON_NHUNG_NGOAI.every((n) => cspNhung.includes(n)) && cspNhung.includes('frame-ancestors ') && !/__[A-Z_]+__/.test(hd) && !cspNhung.includes("frame-ancestors 'none'") && !cspNhung.includes('*') && !cspNhung.includes("'unsafe-eval'"), '/nhung: frame-ancestors đúng danh sách, không *, không unsafe-eval');
 kiem(csp.includes("frame-ancestors 'none'"), "mọi trang khác: frame-ancestors 'none'");
 // Phase T2 (OWASP A04 của R1): bản phát hành KHÔNG cho localhost nhúng (máy dev tự nhận qua import.meta.env.DEV ở src/loi/nhung.ts).
 kiem(!hd.includes('localhost'), 'dist/_headers: không nguồn localhost trong frame-ancestors (A04)');

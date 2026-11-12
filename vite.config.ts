@@ -6,6 +6,7 @@ import { execSync } from 'node:child_process';
 import { chuoiPhienBan } from './src/loi/so-phien-ban';
 import { khopDuong } from './src/loi/dinh-tuyen-studio';
 import { bangThuGon, tenTraVe, tenTruongNguCanh, thuGonNc } from './src/loi/thu-gon-nc';
+import { thayChoGiu } from './src/loi/ten-mien';
 
 // Kích thước (byte, chưa nén) của mọi tệp dữ liệu / mô hình - màn tải dùng để hiện phần trăm THẬT (`src/giao-dien/man-tai.ts`).
 const kichThuoc: Record<string, number> = {};
@@ -89,6 +90,11 @@ export default defineConfig({
     } },
     // Chú thích HTML là ghi chú nội bộ của người phát triển - không gửi ra trình duyệt người chơi.
     { name: 'bo-chu-thich-html', apply: 'build', transformIndexHtml: (html: string) => html.replace(/<!--(?!\[if)[\s\S]*?-->\s*/g, '') },
+    // Phiếu 20261112-01: tên miền CHỈ ở src/loi/ten-mien.ts - thẻ <head> (canonical, og:*) và `_headers` (CSP) mang chỗ giữ __TEN__.
+    { name: 'ten-mien', transformIndexHtml: (html: string) => thayChoGiu(html), writeBundle(o: { dir?: string }) {
+      const p = resolve(o.dir ?? resolve(__dirname, 'dist'), '_headers');
+      try { writeFileSync(p, thayChoGiu(readFileSync(p, 'utf8'))); } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; }
+    } },
   ],
   // K1 (11/11/2026): cổng theo terminal / worktree - `eval "$(./agents.sh cong)"` (mặc định 3010).
   server: { port: Number(process.env.CONG_DEV ?? 3010), strictPort: true },
@@ -99,7 +105,7 @@ export default defineConfig({
   build: {
     sourcemap: false,
     // Studio KHÔNG vào bản phát hành của trò chơi: nó có cấu hình build riêng `vite.studio.config.ts` -> `dist-studio/` (Pages project
-    // `ubnd-3d-studio` sau Cloudflare Access - đợt 4 C3). Máy dev vẫn mở được http://localhost:3010/studio.html và /quan-tri.html.
+    // studio sau Cloudflare Access - đợt 4 C3). Máy dev vẫn mở được http://localhost:3010/studio.html và /quan-tri.html.
     // Kế hoạch M (20/10/2026): trang NHÚNG `/nhung` - bản đồ địa hình theo 7 ấp cho web cùng hệ thống (iframe).
     // Kế hoạch P2 (22/10/2026): mô-đun nhân vật dùng chung giữa trò chơi (nạp tĩnh) và `mo-hinh` (nạp trễ, cả bản đồ nhúng dùng) -> chunk
     // RIÊNG. Không thì Rollup gom chúng vào chunk ĐIỂM VÀO `tham-quan`, và trang nhúng nạp `mo-hinh` = chạy cả main.ts của trò chơi (hỏng,

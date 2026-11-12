@@ -19,6 +19,7 @@ import {
   themDinh, thongKe, thongTinAp, trung, xoaDinh, type BanRanhAp, type Diem, type MaAp, type VanDeRanh,
 } from '../loi/ranh-ap';
 import { docGeoJson } from '../loi/nhap-gis';
+import { gocTroChoiCho } from '../loi/ten-mien';
 import { sangCanh, sangLonLat } from '../loi/toa-do';
 import { PROJ4_VN2000_AN_GIANG, sangVn2000AnGiang } from '../loi/vn2000';
 import { MOI_LOP, vietCauHinhUrl, type CauHinhNhung, type LopNhung } from '../loi/nhung';
@@ -34,7 +35,8 @@ type CongCu = 'chon' | 'dinh' | 'gan';
 interface KetQua<T> { ok: boolean; status: number; data?: T; message?: string }
 interface DongBan { id: number; bam: string; trangThai: 'nhap' | 'cho-duyet' | 'da-duyet' | 'tra-lai'; congBo: number; ghiChu: string; soLoi: number; soCanhBao: number; taoBoi: string; taoLuc: string; xuLyBoi: string | null; lyDo: string | null; canCu: string | null }
 
-const GOC_NHUNG = 'https://3d.xanuicam.vn';
+/** Gốc trang nhúng cùng thế hệ tên miền với studio đang mở (`src/loi/ten-mien.ts`). */
+const GOC_NHUNG = gocTroChoiCho(typeof location === 'undefined' ? '' : location.origin);
 const KHOA_NHAP = 'ranh-ap.nhap';
 const api = async <T>(duong: string, phuongThuc = 'GET', than?: unknown): Promise<KetQua<T>> => {
   try {
@@ -449,13 +451,13 @@ const khoiDong = async () => {
     chonAp0.addEventListener('change', () => { cauHinh.ap = (chonAp0.value || null) as MaAp | null; veChiaSe(); });
     const tich = (nhan: string, gt: boolean, doi: (v: boolean) => void) => { const i = tao('input', { type: 'checkbox', checked: gt }); i.addEventListener('change', () => { doi(i.checked); veChiaSe(); }); return tao('label', { lop: 'tich' }, i, ` ${nhan}`); };
     hoi('#phai-than').replaceChildren(
-      tao('p', { lop: 'tam', textContent: 'Bản đồ nhúng chạy ở 3d.xanuicam.vn/nhung, chỉ được đặt trong iframe của các nguồn đã cho phép. Từ 22/10/2026 (kế hoạch V) bên nhúng CHỈ có 2D - 3D chỉ mở trực tiếp hoặc trong khung của studio. 3D có đủ công trình / mô hình / hạ tầng của World Editor (bỏ người, xe chạy), nhãn địa danh, ô tìm kiếm, vành đai + xã lân cận; nút "Thả nhân vật" vào chính trò chơi trong khung. Trạng thái ranh (TẠM / đã duyệt) gửi qua sự kiện sanSang - trang chủ tự quyết hiện hay không.' }),
+      tao('p', { lop: 'tam', textContent: `Bản đồ nhúng chạy ở ${GOC_NHUNG.replace('https://', '')}/nhung, chỉ được đặt trong iframe của các nguồn đã cho phép. Từ 22/10/2026 (kế hoạch V) bên nhúng CHỈ có 2D - 3D chỉ mở trực tiếp hoặc trong khung của studio. 3D có đủ công trình / mô hình / hạ tầng của World Editor (bỏ người, xe chạy), nhãn địa danh, ô tìm kiếm, vành đai + xã lân cận; nút "Thả nhân vật" vào chính trò chơi trong khung. Trạng thái ranh (TẠM / đã duyệt) gửi qua sự kiện sanSang - trang chủ tự quyết hiện hay không.` }),
       tao('label', {}, 'Chế độ mở đầu ', chonCd), tao('label', {}, 'Mở tại ', chonAp0),
       tao('div', { lop: 'hang' }, ...MOI_LOP.filter((l) => NHAN_LOP[l]).map((l) => tich(NHAN_LOP[l]!, cauHinh.lop[l], (v) => { cauHinh.lop[l] = v; }))),
       tao('div', { lop: 'hang' }, tich('Nền tối', cauHinh.nen === 'toi', (v) => { cauHinh.nen = v ? 'toi' : 'sang'; }), tich('Hiện nút', cauHinh.nut, (v) => { cauHinh.nut = v; }), tich('Cho thả nhân vật (chơi)', cauHinh.choi !== false, (v) => { cauHinh.choi = v; }), tich('Phóng chỉ khi giữ Ctrl (kiểu cũ)', cauHinh.cuChi === 'hop-tac', (v) => { cauHinh.cuChi = v ? 'hop-tac' : 'nhung'; })),
       tao('iframe', { lop: 'xem-truoc', src: url, title: 'Xem trước bản nhúng', loading: 'lazy' } as Partial<HTMLIFrameElement>),
       khoiMa('Mã iframe (HTML)', iframe), khoiMa('React + SDK', react), khoiMa('API dữ liệu (GeoJSON)', curl),
-      tao('p', { lop: 'tam', textContent: 'Giao thức postMessage v1 (chỉ THÊM, không đổi lệnh cũ): lệnh datCheDo, bayToiAp, chonAp, toMau, xoaMau, datLop (lop / vienAp / nenAp / lanCan), xemToanXa, chupAnh, timKiem, thaNhanVat, veBanDo; sự kiện sanSang, chonAp (chỉ 2D), reChuot, cheDo, lop, chonDiaDanh, choi, loi. Thêm nguồn nhúng mới = sửa NGUON_NHUNG (src/loi/nhung.ts) + frame-ancestors của /nhung VÀ /nhung-choi (public/_headers) rồi phát hành.' }),
+      tao('p', { lop: 'tam', textContent: 'Giao thức postMessage v1 (chỉ THÊM, không đổi lệnh cũ): lệnh datCheDo, bayToiAp, chonAp, toMau, xoaMau, datLop (lop / vienAp / nenAp / lanCan), xemToanXa, chupAnh, timKiem, thaNhanVat, veBanDo; sự kiện sanSang, chonAp (chỉ 2D), reChuot, cheDo, lop, chonDiaDanh, choi, loi. Thêm khách nhúng mới = sửa NGUON_NHUNG_NGOAI (src/loi/ten-mien.ts) rồi phát hành - frame-ancestors của /nhung VÀ /nhung-choi sinh từ đó lúc build.' }),
     );
   };
   hoi('#nut-chia-se').addEventListener('click', () => { const p = hoi('#phai'); p.hidden = !p.hidden; if (!p.hidden) veChiaSe(); kn.coGian(); });

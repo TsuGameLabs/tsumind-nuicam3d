@@ -1,13 +1,14 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
-import { copyFileSync, rmSync } from 'node:fs';
+import { copyFileSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { thayChoGiu } from './src/loi/ten-mien';
 import goc from './vite.config';
 
 /**
- * BẢN BUILD CỦA STUDIO (đợt 4, Phase C3) -> `dist-studio/`, Pages project `ubnd-3d-studio` (đứng sau Cloudflare Access).
+ * BẢN BUILD CỦA STUDIO (đợt 4, Phase C3) -> `dist-studio/`, Pages project studio (đứng sau Cloudflare Access).
  * Các trang: `ranh-gioi.html` (Ranh giới 7 ấp + chia sẻ bản đồ - kế hoạch M), `quan-tri.html` (nội dung, chuyển giao, giám sát, người dùng - phục vụ ở `/`), `studio.html` (World Editor),
  * `tham-quan.html` (trò chơi, để "Chơi thử" bản nháp cùng origin). Mã studio KHÔNG BAO GIỜ vào bản build của trò chơi (`dist/`).
- *   npm run build:studio   rồi   cd studio-pages && npx wrangler pages deploy ../dist-studio --project-name ubnd-3d-studio --branch main
+ *   npm run build:studio   rồi   cd studio-pages && ./agents.sh phat-hanh studio
  */
 const ra = resolve(__dirname, 'dist-studio');
 const g = goc as Record<string, any>;
@@ -20,7 +21,8 @@ export default defineConfig({
     {
       name: 'studio-hoan-tat', apply: 'build', closeBundle() {
         copyFileSync(resolve(ra, 'quan-tri.html'), resolve(ra, 'index.html'));
-        copyFileSync(resolve(__dirname, 'studio-pages/_headers'), resolve(ra, '_headers'));
+        // Phiếu 20261112-01: tên miền trong CSP (frame-src) thay từ src/loi/ten-mien.ts.
+        writeFileSync(resolve(ra, '_headers'), thayChoGiu(readFileSync(resolve(__dirname, 'studio-pages/_headers'), 'utf8')));
         // 23/10 (nonce CSP): `_routes.json` RIÊNG của studio thay bản của trò chơi chép từ public/ (Function chỉ chạy ở /api/* + trang HTML).
         copyFileSync(resolve(__dirname, 'studio-pages/_routes.json'), resolve(ra, '_routes.json'));
         // X2: có 404.html thì Pages trả 404 THẬT cho đường lạ (thay lối lùi SPA trả index.html mã 200); đường thẻ quản trị do middleware viết lại.

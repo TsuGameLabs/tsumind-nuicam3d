@@ -1,6 +1,6 @@
 /**
- * ĐỊA DANH TỪ MÁY CHỦ (Giai đoạn 2, mục 9): danh sách chính thức do cán bộ quản lý ở `quantri./cms/map-3d` của hệ thống UBND,
- * đọc qua `GET /api/ban-do-3d/public` (Pages Function của trang này chuyển tiếp sang `api.xanuicam.vn`).
+ * ĐỊA DANH TỪ MÁY CHỦ (Giai đoạn 2, mục 9): danh sách chính thức sửa ở studio (D1 của Worker `ban-do-3d-api`, từ 17/10/2026),
+ * đọc qua `GET /api/ban-do-3d/public` (Pages Function của trang này chuyển tới Worker).
  *
  * Từ đợt 13/10/2026 (Phase 2) câu trả lời còn mang CƠ QUAN, ĐƠN VỊ của `quantri./cms/ban-do` (`?kem=don-vi`).
  *
@@ -63,12 +63,13 @@ export const BAN_KINH_GOP = 30;
 /** Địa danh nhập tay nằm trong tầm này của một đơn vị VÀ trùng tên thì nhường cho đơn vị (dữ liệu `/cms/ban-do` là nguồn chính). */
 export const BAN_KINH_TRUNG = 400;
 
-const laUbnd = (ten: string): boolean => /(^|[^a-z])ubnd([^a-z]|$)/.test(ten) || ten.includes('uy ban nhan dan');
-/** Hai tên chỉ cùng một nơi: tên này nằm trọn trong tên kia (không dấu), hoặc cả hai đều là trụ sở UBND. */
+/** Tên trụ sở xã như dữ liệu địa danh công khai (OSM / studio) viết: "UBND ..." / "Ủy ban nhân dân ..." (AGENTS.md B.4). */
+const laTruSoXa = (ten: string): boolean => /(^|[^a-z])ubnd([^a-z]|$)/.test(ten) || ten.includes('uy ban nhan dan');
+/** Hai tên chỉ cùng một nơi: tên này nằm trọn trong tên kia (không dấu), hoặc cả hai đều là trụ sở xã. */
 export const trungTen = (a: string, b: string): boolean => {
   const [x, y] = [boDau(a).replace(/\s+/g, ' ').trim(), boDau(b).replace(/\s+/g, ' ').trim()];
   if (!x || !y) return false;
-  return x.includes(y) || y.includes(x) || (laUbnd(x) && laUbnd(y));
+  return x.includes(y) || y.includes(x) || (laTruSoXa(x) && laTruSoXa(y));
 };
 
 /**

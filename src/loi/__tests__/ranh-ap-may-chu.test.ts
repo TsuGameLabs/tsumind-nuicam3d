@@ -1,3 +1,5 @@
+import { NGUON_NHUNG_NGOAI } from '../ten-mien';
+const KHACH_NGOAI = NGUON_NHUNG_NGOAI[0];
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { xoaBoDemKhoa, type LayKhoa } from '../../../workers/api/src/access';
@@ -36,9 +38,9 @@ describe('API bản đồ công khai v1 - không CSDL (lùi về bản TẠM tro
     expect((await goi('ap', {}, 'POST'))!.status).toBe(405);
   });
   it('CORS chỉ cho nguồn trong danh sách', async () => {
-    expect((await goi('ap', { origin: 'https://trungtamdieuhanh.xanuicam.vn' }))!.headers.get('access-control-allow-origin')).toBe('https://trungtamdieuhanh.xanuicam.vn');
+    expect((await goi('ap', { origin: KHACH_NGOAI }))!.headers.get('access-control-allow-origin')).toBe(KHACH_NGOAI);
     expect((await goi('ap', { origin: 'https://la.example' }))!.headers.get('access-control-allow-origin')).toBeNull();
-    expect((await goi('ap', { origin: 'https://trungtamdieuhanh.xanuicam.vn' }, 'OPTIONS'))!.status).toBe(204);
+    expect((await goi('ap', { origin: KHACH_NGOAI }, 'OPTIONS'))!.status).toBe(204);
   });
   it('Pages Function chuyển đúng ba đường, không mở proxy chung', () => {
     const f = readFileSync('functions/api/[[path]].js', 'utf8');
@@ -47,7 +49,7 @@ describe('API bản đồ công khai v1 - không CSDL (lùi về bản TẠM tro
   });
 });
 
-const NHOM = 'xanuicam.cloudflareaccess.com';
+const NHOM = 'tsudev.cloudflareaccess.com';
 const AUD = 'aud-studio-thu';
 const BAY_GIO = Date.UTC(2026, 9, 20, 8);
 const giay = Math.floor(BAY_GIO / 1000);

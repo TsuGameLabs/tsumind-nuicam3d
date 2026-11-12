@@ -1,6 +1,6 @@
 /**
  * ĐỢT 4 - PHASE E2: Outbox -> sổ cái máy chủ. CHỈ chạy trên bản phát hành / xem trước (cần Worker + D1):
- *   GOC=https://<id>.ubnd-3d.pages.dev node tools/thu/dot4-e2.mjs
+ *   GOC=https://<id>.<du-an-game>.pages.dev node tools/thu/dot4-e2.mjs
  * Kích một lần nhắc vi phạm (ghi sự kiện vào Outbox), mở thẻ Tài khoản (gửi Outbox + tải điểm) -> ý thức giao thông -3 do MÁY CHỦ tính;
  * gửi lại cùng sự kiện không trừ thêm.
  */

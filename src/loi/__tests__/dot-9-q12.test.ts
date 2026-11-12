@@ -76,7 +76,7 @@ describe('Đợt 9 Q12 - kho tệp mô hình (R2)', () => {
 });
 
 // Tuyến studio trên SQLite thật (đủ migration). Mỗi câu SQL là một tiến trình python3 - trần 60 giây.
-const NHOM = 'xanuicam.cloudflareaccess.com';
+const NHOM = 'tsudev.cloudflareaccess.com';
 const AUD = 'aud-studio-thu';
 const BAY_GIO = Date.UTC(2026, 9, 20, 8);
 const giay = Math.floor(BAY_GIO / 1000);

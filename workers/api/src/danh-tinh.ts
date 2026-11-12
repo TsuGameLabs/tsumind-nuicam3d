@@ -1,6 +1,6 @@
 /**
  * DANH TÍNH (đợt 4, Phase E1): khách mặc định = THIẾT BỊ (mã ngẫu nhiên 128 bit + tên thiết bị, Q7); đăng nhập Google tùy chọn gắn
- * thiết bị vào TÀI KHOẢN. Phiên = cookie `tb` HttpOnly + Secure + SameSite=Lax trên `3d.xanuicam.vn`, giá trị `<mã>.<HMAC-SHA256>`
+ * thiết bị vào TÀI KHOẢN. Phiên = cookie `tb` HttpOnly + Secure + SameSite=Lax trên gốc trò chơi (`src/loi/ten-mien.ts`), giá trị `<mã>.<HMAC-SHA256>`
  * (khóa `PHIEN_KHOA` - `wrangler secret put`), không có gì để JS của trang đọc được.
  *
  *   GET   /api/toi                         -> { thietBi: {ma, ten} | null, taiKhoan: {ten, nhaCungCap} | null, google: bool }
@@ -13,13 +13,17 @@
  * Tên đi qua CÙNG bộ lọc với phòng chơi (`workers/phong/src/loc.ts`).
  */
 import { TU_CHAN, boDau } from '../../phong/src/loc';
+import { GOC_TRO_CHOI, NGUON_TRO_CHOI, laNguonTroChoi } from '../../../src/loi/ten-mien';
 import type { CsdlGhi } from './csdl';
 import { docTruyCap, lenhTruyCap } from './truy-cap';
 
 export interface MoiTruong { PHIEN_KHOA?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string }
 
-export const NGUON_DUOC = [/^https:\/\/3d\.xanuicam\.vn$/, /^https:\/\/([a-z0-9-]+\.)?ubnd-3d\.pages\.dev$/, /^http:\/\/localhost(:\d+)?$/];
-const GOC_TRO_CHOI = 'https://3d.xanuicam.vn';
+/** Origin được gọi API trò chơi - danh sách ở `src/loi/ten-mien.ts`. */
+export const NGUON_DUOC = [{ test: (o: string): boolean => laNguonTroChoi(o) }];
+/** Gốc trò chơi của CHÍNH yêu cầu: header `x-goc` do Pages Function đặt (người gọi không đặt được - Function dựng Headers mới); cũ -> cũ,
+ * mới -> mới. redirect_uri Google phải đăng ký cả hai gốc trong lúc chuyển. */
+const gocCua = (req: Request): string => { const o = req.headers.get('x-goc') ?? ''; return NGUON_TRO_CHOI.includes(o) ? o : GOC_TRO_CHOI; };
 
 // Vòng lặp từng byte, không trải mảng vào đối số (tràn ngăn xếp với mảng lớn - tools/kiem-tra/mau-nguy-hiem.mjs).
 const b64url = (b: ArrayBuffer | Uint8Array): string => btoa(Array.from(new Uint8Array(b), (x) => String.fromCharCode(x)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -100,12 +104,12 @@ export const xuLyDanhTinh = async (req: Request, db: CsdlGhi, env: MoiTruong, la
   }
   if (p === '/api/dang-nhap/google' && req.method === 'GET') {
     if (!coGoogle) return loi(503, 'Đăng nhập Google chưa được cấu hình.');
-    if (!ma) return chuyen(`${GOC_TRO_CHOI}/tham-quan.html?dang-nhap=can-thiet-bi`);
+    if (!ma) return chuyen(`${gocCua(req)}/tham-quan.html?dang-nhap=can-thiet-bi`);
     const state = ngauNhien(24);
     const verifier = ngauNhien(48);
     const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
     await db.chayLo([{ sql: 'INSERT INTO dang_nhap_tam (state, verifier, thiet_bi_id) VALUES (?1, ?2, ?3)', thamSo: [state, verifier, ma] }]);
-    const q = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID!, redirect_uri: `${GOC_TRO_CHOI}/api/dang-nhap/google/ve`, response_type: 'code', scope: 'openid profile', state, code_challenge: challenge, code_challenge_method: 'S256', prompt: 'select_account' });
+    const q = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID!, redirect_uri: `${gocCua(req)}/api/dang-nhap/google/ve`, response_type: 'code', scope: 'openid profile', state, code_challenge: challenge, code_challenge_method: 'S256', prompt: 'select_account' });
     return chuyen(`https://accounts.google.com/o/oauth2/v2/auth?${q}`);
   }
   if (p === '/api/dang-nhap/google/ve' && req.method === 'GET') {
@@ -114,23 +118,23 @@ export const xuLyDanhTinh = async (req: Request, db: CsdlGhi, env: MoiTruong, la
     const [t] = await db.tatCa<{ verifier: string; tb: string; luc: string }>("SELECT verifier, thiet_bi_id AS tb, tao_luc AS luc FROM dang_nhap_tam WHERE state = ?1 AND tao_luc > datetime('now', '-10 minutes')", state);
     await db.chayLo([{ sql: 'DELETE FROM dang_nhap_tam WHERE state = ?1 OR tao_luc < datetime(\'now\', \'-10 minutes\')', thamSo: [state] }]);
     // state phải khớp VÀ thuộc đúng thiết bị đang gọi (chặn nhét mã ủy quyền của người khác vào phiên mình).
-    if (!t || !code || t.tb !== ma) return chuyen(`${GOC_TRO_CHOI}/tham-quan.html?dang-nhap=loi`);
+    if (!t || !code || t.tb !== ma) return chuyen(`${gocCua(req)}/tham-quan.html?dang-nhap=loi`);
     const tl = await layGoogle('https://oauth2.googleapis.com/token', {
       method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID!, client_secret: env.GOOGLE_CLIENT_SECRET!, redirect_uri: `${GOC_TRO_CHOI}/api/dang-nhap/google/ve`, grant_type: 'authorization_code', code_verifier: t.verifier }),
+      body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID!, client_secret: env.GOOGLE_CLIENT_SECRET!, redirect_uri: `${gocCua(req)}/api/dang-nhap/google/ve`, grant_type: 'authorization_code', code_verifier: t.verifier }),
     });
-    if (!tl.ok) return chuyen(`${GOC_TRO_CHOI}/tham-quan.html?dang-nhap=loi`);
+    if (!tl.ok) return chuyen(`${gocCua(req)}/tham-quan.html?dang-nhap=loi`);
     const { id_token: idt } = await tl.json() as { id_token?: string };
     // id_token nhận TRỰC TIẾP từ máy chủ token của Google qua TLS (luồng mã ủy quyền có client secret) - OIDC cho phép tin phần thân.
     let claim: { sub?: string; name?: string; aud?: string; iss?: string } = {};
     try { claim = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob((idt ?? '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)))); } catch { /* hỏng */ }
-    if (!claim.sub || claim.aud !== env.GOOGLE_CLIENT_ID || !/^(https:\/\/)?accounts\.google\.com$/.test(claim.iss ?? '')) return chuyen(`${GOC_TRO_CHOI}/tham-quan.html?dang-nhap=loi`);
+    if (!claim.sub || claim.aud !== env.GOOGLE_CLIENT_ID || !/^(https:\/\/)?accounts\.google\.com$/.test(claim.iss ?? '')) return chuyen(`${gocCua(req)}/tham-quan.html?dang-nhap=loi`);
     const tk = `google:${claim.sub}`;
     await db.chayLo([
       { sql: "INSERT INTO tai_khoan (id, nha_cung_cap, ma_ngoai, ten) VALUES (?1, 'google', ?2, ?3) ON CONFLICT (id) DO UPDATE SET ten = excluded.ten", thamSo: [tk, claim.sub, (claim.name ?? '').slice(0, 60)] },
       { sql: 'UPDATE thiet_bi SET tai_khoan_id = ?2 WHERE id = ?1', thamSo: [ma, tk] },
     ]);
-    return chuyen(`${GOC_TRO_CHOI}/tham-quan.html?dang-nhap=ok`);
+    return chuyen(`${gocCua(req)}/tham-quan.html?dang-nhap=ok`);
   }
   return loi(405, 'Phương thức không hợp lệ.');
 };

@@ -98,7 +98,7 @@ describe('Pages Function + migration', () => {
 });
 
 const KHOA = 'k'.repeat(40);
-const NHOM = 'xanuicam.cloudflareaccess.com'; const AUD = 'aud-b1';
+const NHOM = 'tsudev.cloudflareaccess.com'; const AUD = 'aud-b1';
 const BAY_GIO = Date.UTC(2026, 9, 23, 8); const giay = Math.floor(BAY_GIO / 1000);
 const b64url = (b: ArrayBuffer | Uint8Array | string): string => { const u = typeof b === 'string' ? new TextEncoder().encode(b) : new Uint8Array(b); return btoa(Array.from(u, (x) => String.fromCharCode(x)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 
@@ -140,13 +140,13 @@ describe.skipIf(!coPython())('tuyến Worker B1 trên SQLite thật (đủ migra
   it('POST /api/truy-vet: chặn nguồn lạ; khách không cookie; thiết bị có tín hiệu DevTools -> tuDong', async () => {
     expect((await congKhai('truy-vet', { method: 'POST', origin: 'https://la.vn', body: {} })).r.status).toBe(403);
     expect((await congKhai('truy-vet', { method: 'GET' })).r.status).toBe(405);
-    const khach = await congKhai('truy-vet', { method: 'POST', origin: 'https://3d.xanuicam.vn', body: { trang: 'nhung' } });
+    const khach = await congKhai('truy-vet', { method: 'POST', origin: 'https://ban-do-3d.tsudev.com', body: { trang: 'nhung' } });
     expect(khach.r.status).toBe(201);
     expect(laMaTruyVet(khach.b.data.ma)).toBe(true);
     expect(khach.b.data.tuDong).toBe(false);
-    const sach = await congKhai('truy-vet', { method: 'POST', origin: 'https://3d.xanuicam.vn', tb: 'tb-sach-0000000001', body: { trang: 'tro-choi' } });
+    const sach = await congKhai('truy-vet', { method: 'POST', origin: 'https://ban-do-3d.tsudev.com', tb: 'tb-sach-0000000001', body: { trang: 'tro-choi' } });
     expect(sach.b.data.tuDong).toBe(false);
-    const co = await congKhai('truy-vet', { method: 'POST', origin: 'https://3d.xanuicam.vn', tb: 'tb-co-000000000001', body: { trang: 'la' } });
+    const co = await congKhai('truy-vet', { method: 'POST', origin: 'https://ban-do-3d.tsudev.com', tb: 'tb-co-000000000001', body: { trang: 'la' } });
     expect(co.b.data.tuDong).toBe(true);
     const [dong] = await db.tatCa<Record<string, string>>('SELECT * FROM truy_vet WHERE ma = ?1', co.b.data.ma);
     expect(dong).toMatchObject({ thiet_bi_id: 'tb-co-000000000001', ip: '203.0.113.7', quoc_gia: 'VN', asn: 'AS7552 Viettel', trinh_duyet: 'Safari 17', he_dieu_hanh: 'iOS', trang: 'tro-choi' });

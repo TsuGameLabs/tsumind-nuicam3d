@@ -1,6 +1,6 @@
 /**
  * ĐỢT 9 Q5 - phép thử HAI NGƯỜI CHƠI thật qua phòng chơi (Worker `phong` đã phát hành). Chạy trên bản xem trước Pages (vé phòng +
- * CSP thật): `GOC=https://<id>.ubnd-3d.pages.dev CHROME=... node tools/thu/dot9-q5.mjs`. Kiểm: hai máy thấy nhau, đo cùng độ lệch
+ * CSP thật): `GOC=https://<id>.<du-an-game>.pages.dev CHROME=... node tools/thu/dot9-q5.mjs`. Kiểm: hai máy thấy nhau, đo cùng độ lệch
  * đồng hồ với máy chủ (đồng hồ chung của người tự động tất định); đi nhờ xe: B xin -> A thấy lời xin -> Chấp nhận -> B ngồi ghế khách, A chạy thì B đi
  * theo; B bấm E thì xuống.
  */

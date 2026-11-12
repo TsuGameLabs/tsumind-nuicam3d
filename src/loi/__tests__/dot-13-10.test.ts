@@ -549,7 +549,7 @@ describe('Phase 7 - giao diện: menu thả xuống, biểu tượng nội tuy�
     const than = css.slice(css.indexOf('}', css.indexOf(':root')) + 1);
     for (const bien of ['--nen', '--chu', '--chinh', '--bo', '--bong']) expect(css).toContain(`${bien}:`);
     expect(than).not.toMatch(/#0f172a|#1e293b|#334155|#1d4ed8/);
-    // Chú thích CSS không được chứa chuỗi đóng sớm (bẫy đã gặp ở kho ubnd): số lần mở = số lần đóng.
+    // Chú thích CSS không được chứa chuỗi đóng sớm (bẫy đã gặp trước đây): số lần mở = số lần đóng.
     expect(css.match(/\/\*/g)?.length).toBe(css.match(/\*\//g)?.length);
   });
 });

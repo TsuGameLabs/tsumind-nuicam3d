@@ -1,6 +1,6 @@
 /**
- * Pages Function của 3d.xanuicam.vn: chuyển ĐÚNG các tuyến đã liệt kê sang Worker riêng của trò chơi (D1). Từ 17/10/2026 (phase C4)
- * trò chơi là project độc lập - KHÔNG còn lối lùi về máy chủ UBND.
+ * Pages Function của trang trò chơi: chuyển ĐÚNG các tuyến đã liệt kê sang Worker riêng của trò chơi (D1). Từ 17/10/2026 (phase C4)
+ * trò chơi là project độc lập - KHÔNG còn lối lùi về máy chủ của hệ thống khác.
  *
  *   GET /api/ban-do-3d/public               ->  Worker ban-do-3d-api (D1); trống / lỗi -> 503, trang lùi về poi.json trong gói
  *   GET /api/ban-do-3d/public?kem=don-vi    ->  cùng tuyến, kèm cơ quan / đơn vị (bản trang từ 13/10/2026)
@@ -21,7 +21,7 @@
  * Accept-Language, điểm bot Cloudflare nếu gói có) + `x-khach: 1` -> Worker kiểm danh sách chặn IP và chấm điểm phần mềm / terminal.
  * Chỉ là header CHẨN ĐOÁN - không cookie, không thân; Worker không dùng chúng để chọn dữ liệu trả về.
  * 26/10/2026 (kế hoạch G2) thêm POST /api/dang-ky-phat-hanh (biểu mẫu nhận tin ở trang giới thiệu) vào nhóm danh tính.
- * Đợt 4 E1 thêm nhóm tuyến danh tính (`TUYEN_DANH_TINH`) - chỉ tới Worker riêng của trò chơi, không bao giờ tới máy chủ UBND.
+ * Đợt 4 E1 thêm nhóm tuyến danh tính (`TUYEN_DANH_TINH`) - chỉ tới Worker riêng của trò chơi, không bao giờ tới máy chủ khác.
  *
  * ⛔ KHÔNG mở rộng thành proxy chung cho `/api/*`: trang này công khai và không có đăng nhập - mọi tuyến khác của máy chủ
  * không có lý do gì đi qua đây. Không chuyển cookie, không chuyển header của người gọi.
@@ -69,6 +69,8 @@ export async function onRequest({ request, params, env }) {
     const h = dauHieu(request);
     // cf-connecting-ip: Worker BĂM nó cho giới hạn tần suất (G2); B3 kiểm danh sách chặn.
     for (const k of ['cookie', 'origin', 'content-type']) { const v = request.headers.get(k); if (v) h.set(k, v); }
+    // Phiếu 20261112-01: gốc trang đang phục vụ (tên miền cũ / mới chạy song song) - Worker chỉ tin nếu nằm trong src/loi/ten-mien.ts.
+    h.set('x-goc', new URL(request.url).origin);
     // Q1: tuyến ghi truy cập (mở trò chơi / tạo thiết bị / xin vé phòng) cũng cần nhà mạng cho bảng Người chơi của studio.
     if (['truy-vet', 'toi', 'thiet-bi', 've-phong'].includes(duong) && request.cf?.asn) h.set('x-asn', `AS${request.cf.asn} ${request.cf.asOrganization ?? ''}`.trim());
     const tl = await env.API.fetch(new Request(`https://api.noi-bo/api/${duong}${new URL(request.url).search}`, { method: request.method, headers: h, body: ['GET', 'HEAD'].includes(request.method) ? undefined : await request.text() }));

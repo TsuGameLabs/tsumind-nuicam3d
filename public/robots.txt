@@ -14,7 +14,7 @@ User-agent: Slackbot
 User-agent: Slackbot-LinkExpanding
 Allow: /$
 Allow: /tham-quan
-Allow: /og-nui-cam-3d.
+Allow: /og-image.png
 Disallow: /
 
 User-agent: *

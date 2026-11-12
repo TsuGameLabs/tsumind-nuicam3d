@@ -1,5 +1,5 @@
 /**
- * KIỂM JWT CỦA CLOUDFLARE ACCESS (đợt 4, Phase C3). Studio (`ubnd-3d-studio`) đứng sau Access: mọi lượt tới đã qua đăng nhập OTP
+ * KIỂM JWT CỦA CLOUDFLARE ACCESS (đợt 4, Phase C3). Studio (studio) đứng sau Access: mọi lượt tới đã qua đăng nhập OTP
  * email ở biên, và Access gắn header `Cf-Access-Jwt-Assertion` (RS256). Worker KHÔNG tin header đó trần - kiểm chữ ký bằng khóa công
  * khai của chính nhóm Access (`https://<nhom>/cdn-cgi/access/certs`), rồi `iss`, `aud`, `exp`, `nbf`.
  *

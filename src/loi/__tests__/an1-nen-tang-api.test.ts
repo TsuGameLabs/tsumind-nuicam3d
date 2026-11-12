@@ -48,10 +48,12 @@ describe('lõi: kiểm đầu vào theo lược đồ', () => {
 
 describe('lõi: nguồn, CSRF, nhóm tuyến, quyền', () => {
   it('Origin: chỉ studio + bản xem trước Pages của đúng project; thêm qua STUDIO_NGUON', () => {
-    const ds = dsNguon('https://thu.xanuicam.vn, http://localhost:3010 rac');
-    expect(ds).toEqual(['https://studio3d.xanuicam.vn', 'https://thu.xanuicam.vn']);
-    for (const o of ['https://studio3d.xanuicam.vn', 'HTTPS://STUDIO3D.XANUICAM.VN', 'https://3148479a.ubnd-3d-studio.pages.dev', 'https://thu.xanuicam.vn']) expect(nguonHopLe(o, ds), o).toBe(true);
-    for (const o of [null, '', 'null', 'http://studio3d.xanuicam.vn', 'https://studio3d.xanuicam.vn.evil.vn', 'https://evil.pages.dev', 'https://a.ubnd-3d-studio.pages.dev.evil.vn', 'https://a.b.ubnd-3d-studio.pages.dev', 'https://3d.xanuicam.vn']) expect(nguonHopLe(o, ds), String(o)).toBe(false);
+    const ds = dsNguon('https://thu.example.com, http://localhost:3010 rac');
+    expect(ds[0]).toBe('https://studio-ban-do-3d.tsudev.com');
+    expect(ds.at(-1)).toBe('https://thu.example.com');
+    expect(ds).not.toContain('http://localhost:3010');
+    for (const o of ['https://studio-ban-do-3d.tsudev.com', 'HTTPS://STUDIO-BAN-DO-3D.TSUDEV.COM', 'https://3148479a.tsudev-ban-do-3d-studio.pages.dev', 'https://thu.example.com']) expect(nguonHopLe(o, ds), o).toBe(true);
+    for (const o of [null, '', 'null', 'http://studio-ban-do-3d.tsudev.com', 'https://studio-ban-do-3d.tsudev.com.evil.vn', 'https://evil.pages.dev', 'https://a.tsudev-ban-do-3d-studio.pages.dev.evil.vn', 'https://a.b.tsudev-ban-do-3d-studio.pages.dev', 'https://ban-do-3d.tsudev.com']) expect(nguonHopLe(o, ds), String(o)).toBe(false);
   });
   it('so sánh hằng thời gian; giây tới đầu phút kế', () => {
     expect(bangNhau('abc', 'abc')).toBe(true);
@@ -118,7 +120,7 @@ describe('máy khách: ghiStudio lấy mã từ /toi, phiên đổi thì lấy l
   });
 });
 
-const NHOM = 'xanuicam.cloudflareaccess.com';
+const NHOM = 'tsudev.cloudflareaccess.com';
 const AUD = 'aud-an1';
 const ENV: MoiTruongStudio = { ACCESS_TEAM_DOMAIN: NHOM, ACCESS_AUD: AUD, STUDIO_CHU: 'chu@xa.vn', PHIEN_KHOA: 'khoa-thu-an1' };
 const BAY_GIO = Date.UTC(2026, 9, 27, 8, 0, 20);
@@ -135,7 +137,7 @@ const ky = async (email: string, iat = giay - 60): Promise<string> => {
   const tt = b64url(JSON.stringify({ iss: `https://${NHOM}`, aud: [AUD], email, sub: `sub-${email}`, iat, exp: giay + 600, nbf: giay - 10 }));
   return `${dau}.${tt}.${b64url(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', khoa.privateKey, new TextEncoder().encode(`${dau}.${tt}`)))}`;
 };
-const ORIGIN = 'https://studio3d.xanuicam.vn';
+const ORIGIN = 'https://studio-ban-do-3d.tsudev.com';
 
 describe.skipIf(!coPython())('Worker studio trên SQLite thật (đủ migration 0001-0022)', { timeout: 60_000 }, () => {
   let db: ReturnType<typeof taoCsdlThat>;
@@ -172,7 +174,7 @@ describe.skipIf(!coPython())('Worker studio trên SQLite thật (đủ migration
     expect((await goi('chu@xa.vn', 'nguoi-dung/xem@xa.vn', { method: 'PUT', body: than, csrf: 'x'.repeat(43) })).b).toMatchObject({ code: 'csrf' });
     // Mã của phiên cũ (iat khác) không dùng được cho phiên mới.
     expect((await goi('chu@xa.vn', 'nguoi-dung/xem@xa.vn', { method: 'PUT', body: than, iat: giay - 30, csrf: t.b.data.csrf })).b).toMatchObject({ code: 'csrf' });
-    expect((await goi('chu@xa.vn', 'nguoi-dung/xem@xa.vn', { method: 'PUT', body: than, origin: 'https://abc123.ubnd-3d-studio.pages.dev' })).s).toBe(200);
+    expect((await goi('chu@xa.vn', 'nguoi-dung/xem@xa.vn', { method: 'PUT', body: than, origin: 'https://abc123.tsudev-ban-do-3d-studio.pages.dev' })).s).toBe(200);
   });
 
   it('thân lỗi luôn có code; đầu vào có trường lạ -> 400 dau-vao-khong-hop-le', async () => {
@@ -253,7 +255,7 @@ describe('Pages Function studio chuyển Origin + X-Studio-Csrf tới Worker và
     const { onRequest } = await import('../../../studio-pages/functions/api/[[path]].js');
     const nhan: Request[] = [];
     const env = { API: { fetch: async (q: Request) => { nhan.push(q); return new Response('{"status":"error","code":"qua-nhanh"}', { status: 429, headers: { 'content-type': 'application/json', 'retry-after': '12' } }); } } };
-    const req = new Request('https://studio3d.xanuicam.vn/api/studio/chan-ip', { method: 'POST', headers: { origin: ORIGIN, 'x-studio-csrf': 'ma', 'x-studio': '1', 'content-type': 'application/json' }, body: '{}' });
+    const req = new Request('https://studio-ban-do-3d.tsudev.com/api/studio/chan-ip', { method: 'POST', headers: { origin: ORIGIN, 'x-studio-csrf': 'ma', 'x-studio': '1', 'content-type': 'application/json' }, body: '{}' });
     const r = await onRequest({ request: req, params: { path: ['studio', 'chan-ip'] }, env });
     expect(r.status).toBe(429);
     expect(r.headers.get('retry-after')).toBe('12');

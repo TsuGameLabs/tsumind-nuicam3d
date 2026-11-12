@@ -2,7 +2,7 @@
  * VỊ TRÍ GHI NHỚ + ĐIỂM VÀO (đợt 13/10/2026, Phase 1) - phần THUẦN. Mỗi vài giây và lúc rời trang, vị trí / hướng / phương tiện /
  * góc nhìn của người chơi được ghi vào localStorage CỦA THIẾT BỊ (không gửi đi đâu - mục 11.4); lần sau vào đứng lại đúng chỗ đó.
  *
- * Thứ tự ưu tiên lúc vào: liên kết chia sẻ `?x=&z=` -> vị trí đã lưu -> trụ sở UBND xã (tìm trong dữ liệu theo TÊN) -> cổng khu du
+ * Thứ tự ưu tiên lúc vào: liên kết chia sẻ `?x=&z=` -> vị trí đã lưu -> trụ sở xã (tìm trong dữ liệu theo TÊN) -> cổng khu du
  * lịch -> tâm xã. Mọi ứng viên đều phải nằm TRONG xã: dữ liệu đã lưu là thứ người dùng sửa tay được, ranh giới có thể đã đổi.
  */
 import { THU_TU_CAMERA, type CheDoCamera } from './camera';
@@ -53,7 +53,7 @@ export const luuViTri = (kho: Pick<Storage, 'setItem'> | null, v: ViTriLuu): voi
 };
 
 /**
- * Trụ sở UBND xã trong danh sách địa danh, tìm theo TÊN (không dấu, không phân biệt hoa thường): "UBND ..." hoặc "Ủy ban nhân
+ * Trụ sở xã trong danh sách địa danh, tìm theo TÊN (không dấu, không phân biệt hoa thường): "UBND ..." hoặc "Ủy ban nhân
  * dân ...". Nhiều dòng khớp thì ưu tiên dòng có "xã Núi Cấm", rồi tên ngắn nhất (trụ sở chính, không phải bộ phận trực thuộc).
  */
 export const timTruSo = <T extends Pick<Poi, 'ten'>>(ds: T[]): T | null => {
@@ -70,7 +70,7 @@ export type Diem = { x: number; z: number };
 /** Đứng lệch khỏi cột mốc `lech` mét về phía đông (không đứng trong cột); chỗ lệch ra ngoài xã thì đứng ngay tại mốc. */
 const canhMoc = (p: Diem, trongXa: (x: number, z: number) => boolean, lech = 12): Diem => (trongXa(p.x + lech, p.z) ? { x: p.x + lech, z: p.z } : { x: p.x, z: p.z });
 
-/** Điểm MẶC ĐỊNH (chưa từng vào / nút "Thoát kẹt"): trụ sở UBND -> cổng khu du lịch -> tâm xã. */
+/** Điểm MẶC ĐỊNH (chưa từng vào / nút "Thoát kẹt"): trụ sở xã -> cổng khu du lịch -> tâm xã. */
 export const diemMacDinh = (
   v: { truSo: Diem | null; cong: Diem | null; tam: [number, number] }, trongXa: (x: number, z: number) => boolean,
 ): Diem & { nguon: NguonDiemVao } => {

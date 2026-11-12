@@ -53,8 +53,8 @@ describe('tay cầm', () => {
 
 describe('chia sẻ vị trí', () => {
   it('tạo rồi đọc lại đúng; số lẻ làm tròn', () => {
-    const lk = taoLienKet('https://3d.xanuicam.vn', 1234.6, -987.2);
-    expect(lk).toBe('https://3d.xanuicam.vn/tham-quan.html?x=1235&z=-987');
+    const lk = taoLienKet('https://ban-do-3d.tsudev.com', 1234.6, -987.2);
+    expect(lk).toBe('https://ban-do-3d.tsudev.com/tham-quan.html?x=1235&z=-987');
     expect(docLienKet(new URL(lk).search)).toEqual({ x: 1235, z: -987 });
   });
   it('URL lạ không được nhận', () => {

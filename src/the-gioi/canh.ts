@@ -172,7 +172,7 @@ const themChiTietGan = (vl: THREE.MeshLambertMaterial): void => {
         float kcGan = distance(vTheGioi, cameraPosition);
         float gan = 1.0 - smoothstep(60.0, 260.0, kcGan);
         // Mái tôn / sân bê tông trên ảnh vệ tinh là điểm ảnh gần TRẮNG; phóng to thành mặt đất dưới chân thì cả khoảnh sân trắng
-        // bệch (đo 13/10/2026 tại trụ sở UBND: 192, 208, 225). Ở gần, điểm ảnh sáng mà ít màu được kéo về màu nền sân.
+        // bệch (đo 13/10/2026 tại trụ sở xã: 192, 208, 225). Ở gần, điểm ảnh sáng mà ít màu được kéo về màu nền sân.
         float sangDat = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
         float lonNhat = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
         float itMau = 1.0 - smoothstep(0.35, 0.55, (lonNhat - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b))) / max(lonNhat, 0.001));

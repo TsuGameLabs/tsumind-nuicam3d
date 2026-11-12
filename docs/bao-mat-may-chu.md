@@ -83,7 +83,7 @@
 
 | Mục | Trạng thái | Ở đâu |
 |---|---|---|
-| Worker gọi ra ngoài | Chỉ hai đích CỐ ĐỊNH trong mã: `api.xanuicam.vn/api/ban-do-3d/public` (cron, tới C4) và `oauth2.googleapis.com/token`; không có URL nào lấy từ người dùng | `dong-bo.ts`, `danh-tinh.ts` |
+| Worker gọi ra ngoài | Chỉ hai đích CỐ ĐỊNH trong mã: máy chủ nguồn cũ (cron, tới C4 - đã gỡ) và `oauth2.googleapis.com/token`; không có URL nào lấy từ người dùng | `dong-bo.ts`, `danh-tinh.ts` |
 
 ## Giới hạn tần suất (bổ sung)
 

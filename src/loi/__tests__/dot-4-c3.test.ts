@@ -1,4 +1,5 @@
 /** Đợt 4, Phase C3: studio - JWT Cloudflare Access, vai trò, chuyển giao, CRUD nội dung, gói thế giới, giám sát (SQLite THẬT). */
+import { DU_AN_PAGES } from '../ten-mien';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { kiemJwtAccess, nhomHopLe, xoaBoDemKhoa, type LayKhoa } from '../../../workers/api/src/access';
@@ -7,7 +8,7 @@ import { xuLy } from '../../../workers/api/src/xu-ly';
 import { coPython, taoCsdlThat } from './tro-giup/sqlite-python';
 import { themGhi } from './tro-giup/studio-ghi';
 
-const NHOM = 'xanuicam.cloudflareaccess.com';
+const NHOM = 'tsudev.cloudflareaccess.com';
 const AUD = 'aud-studio-thu';
 const ENV: MoiTruongStudio = { ACCESS_TEAM_DOMAIN: NHOM, ACCESS_AUD: AUD, STUDIO_CHU: 'chu@xa.vn' };
 const BAY_GIO = Date.UTC(2026, 9, 17, 8);
@@ -59,7 +60,7 @@ describe('JWT Cloudflare Access', () => {
     expect(await kiemJwtAccess(tot, { ...ENV, ACCESS_TEAM_DOMAIN: 'evil.example.com' }, layKhoa, BAY_GIO)).toBeNull();
   });
   it('tên nhóm chỉ nhận <ten>.cloudflareaccess.com (không trỏ khóa sang máy chủ lạ)', () => {
-    expect(nhomHopLe('xanuicam.cloudflareaccess.com')).toBe(true);
+    expect(nhomHopLe('tsudev.cloudflareaccess.com')).toBe(true);
     for (const d of ['cloudflareaccess.com.evil.vn', 'a.b.cloudflareaccess.com', 'x.cloudflareaccess.com/', undefined]) expect(nhomHopLe(d)).toBe(false);
   });
 });
@@ -210,7 +211,7 @@ describe('ranh giới hai Pages Function + giao diện', () => {
     const { onRequest } = await import('../../../functions/api/[[path]].js');
     let goi = 0;
     const env = { API: { fetch: async () => { goi += 1; return new Response('{}'); } } };
-    const r = await onRequest({ request: new Request('https://3d.xanuicam.vn/api/studio/toi', { headers: { 'cf-access-jwt-assertion': 'x' } }), params: { path: ['studio', 'toi'] }, env });
+    const r = await onRequest({ request: new Request('https://ban-do-3d.tsudev.com/api/studio/toi', { headers: { 'cf-access-jwt-assertion': 'x' } }), params: { path: ['studio', 'toi'] }, env });
     expect(r.status).toBe(404);
     expect(goi).toBe(0);
   });
@@ -219,7 +220,7 @@ describe('ranh giới hai Pages Function + giao diện', () => {
     const { onRequest } = await import('../../../studio-pages/functions/api/[[path]].js');
     const nhan: Request[] = [];
     const env = { API: { fetch: async (q: Request) => { nhan.push(q); return new Response('{"status":"success","data":1}', { headers: { 'content-type': 'application/json' } }); } } };
-    const req = new Request('https://studio3d.xanuicam.vn/api/studio/dia-danh?x=1', { method: 'POST', headers: { 'cf-access-jwt-assertion': 'jwt', 'x-studio': '1', 'content-type': 'application/json', cookie: 'CF_Authorization=bi-mat' }, body: '{"ten":"A"}' });
+    const req = new Request('https://studio-ban-do-3d.tsudev.com/api/studio/dia-danh?x=1', { method: 'POST', headers: { 'cf-access-jwt-assertion': 'jwt', 'x-studio': '1', 'content-type': 'application/json', cookie: 'CF_Authorization=bi-mat' }, body: '{"ten":"A"}' });
     expect((await onRequest({ request: req, params: { path: ['studio', 'dia-danh'] }, env })).status).toBe(200);
     expect(nhan[0].url).toBe('https://api.noi-bo/api/studio/dia-danh?x=1');
     expect(nhan[0].headers.get('cf-access-jwt-assertion')).toBe('jwt');
@@ -243,7 +244,7 @@ describe('ranh giới hai Pages Function + giao diện', () => {
     expect(input).toContain('tham-quan.html');
     expect(input).not.toMatch(/studio|quan-tri/);
     expect(readFileSync('vite.studio.config.ts', 'utf8')).toMatch(/dist-studio/);
-    expect(readFileSync('studio-pages/wrangler.toml', 'utf8')).toMatch(/^name = "ubnd-3d-studio"$/m);
+    expect(readFileSync('studio-pages/wrangler.toml', 'utf8')).toMatch(new RegExp(`^name = "(${DU_AN_PAGES.studio.join('|')})"$`, 'm'));
     expect(readFileSync('studio-pages/_headers', 'utf8')).toMatch(/X-Robots-Tag: noindex/);
   });
 });

@@ -1,5 +1,9 @@
 # Hướng dẫn dựng studio trò chơi 3D (Phase C3) - việc của người dùng, từng bước
 
+> ⚠️ **HỒ SƠ (12/11/2026)**: hướng dẫn này ghi cách dựng studio lần đầu trên tên miền / Pages project CŨ. Trò chơi nay thuộc hệ
+> sinh thái tsudev - tên miền, tên project và cách chuyển: `docs/CHUYEN_TEN_MIEN_TSUDEV.md` + `src/loi/ten-mien.ts`. Phần cấu
+> hình Access / biến Worker / vai trò D1 vẫn đúng, chỉ thay tên miền.
+
 > **TRẠNG THÁI 17/10/2026: ĐÃ XONG HẾT.** Studio chạy ở `studio3d.xanuicam.vn` (Access nhóm `nuicam`), dữ liệu đã chuyển giao
 > (39 địa danh, 23 đơn vị), trang `quantri./cms/map-3d` đã gỡ khỏi ubnd (PR #1072). Mục "Chuyển giao" của studio nay là "Sao lưu".
 > Tệp này giữ lại để dựng lại studio khi cần (ví dụ đổi tên miền, tài khoản Cloudflare mới).

@@ -1,5 +1,5 @@
 /**
- * Pages Function của STUDIO (`ubnd-3d-studio`, đợt 4 Phase C3). Studio đứng sau Cloudflare Access: mọi lượt tới đây đã qua đăng nhập
+ * Pages Function của STUDIO (studio, đợt 4 Phase C3). Studio đứng sau Cloudflare Access: mọi lượt tới đây đã qua đăng nhập
  * ở biên và mang header `Cf-Access-Jwt-Assertion`. Hàm này KHÔNG tự kiểm gì - chỉ chuyển ĐÚNG ba nhóm tuyến sang Worker
  * `ban-do-3d-api` (service binding `API`), và Worker kiểm chữ ký JWT + vai trò (`workers/api/src/studio.ts`).
  *

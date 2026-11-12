@@ -148,6 +148,7 @@ import { khoiChupQuay } from './tro-choi/chup-quay';
 import { khoiCanhSat } from './tro-choi/canh-sat';
 import { khoiDieuKhienPhim } from './tro-choi/dieu-khien-phim';
 import { khoiVongLap } from './tro-choi/vong-lap';
+import { PHONG_WSS } from './loi/ten-mien';
 declare const __KICH_THUOC__: Record<string, number>;
 declare const __PHIEN_BAN__: string;
 // Màn tải: phần trăm theo byte thật của dữ liệu + mô hình (ảnh vệ tinh nạp bằng thẻ img nên không tính).
@@ -1064,7 +1065,7 @@ const khoiDong = async (): Promise<void> => {
     dungNvThat();
   };
 
-  // ĐIỂM VÀO (Phase 1 đợt 13/10): liên kết chia sẻ `?x=&z=` -> vị trí thiết bị này đã lưu -> trụ sở UBND xã -> cổng khu du lịch.
+  // ĐIỂM VÀO (Phase 1 đợt 13/10): liên kết chia sẻ `?x=&z=` -> vị trí thiết bị này đã lưu -> trụ sở xã -> cổng khu du lịch.
   // Số từ URL và từ localStorage đều không tin được nên `chonDiemVao` kiểm lại từng ứng viên có nằm trong xã không.
   // Màn hình công cộng (`?kiosk=1`) không đọc, không ghi vị trí: người sau luôn bắt đầu ở trụ sở.
   const thamSo = new URLSearchParams(window.location.search);
@@ -1123,7 +1124,7 @@ const khoiDong = async (): Promise<void> => {
   // ---- NHIỀU NGƯỜI CHƠI (Phase 16): phòng chơi Durable Objects (`workers/phong`); kiosk thì không nối. Câu mẫu: máy chủ CMS hoặc mặc định.
   // Máy dev (localhost) không tự nối máy chủ thật - máy chủ từ chối nguồn lạ và mỗi lượt thử lại tốn hạn mức; `?nhieu=1` thì nối.
   const laMayDev = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
-  const PHONG_URL = kiosk || nhungChoi || thamSo.get('nhieu') === '0' || (laMayDev && thamSo.get('nhieu') !== '1') ? null : 'wss://ban-do-3d-phong.dieuhanhcongviecxanuicam.workers.dev';
+  const PHONG_URL = kiosk || nhungChoi || thamSo.get('nhieu') === '0' || (laMayDev && thamSo.get('nhieu') !== '1') ? null : PHONG_WSS;
   const cauMau = (): string[] => {
     return noiDungMayChu.cauMau ?? CAU_MAU_MAC_DINH;
   };

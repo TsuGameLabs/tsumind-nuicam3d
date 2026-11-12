@@ -5,6 +5,10 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 
 ## 12/11/2026
 
+- Nhận diện tsudev: tiêu đề trang, thẻ chia sẻ, canonical, bộ biểu tượng và ảnh chia sẻ mới; chân trang tsudev ở trang
+  giới thiệu. Lời "liên hệ" trong trang Riêng tư và màn bị chặn nay trỏ tsudev.com.
+- Tên miền `ban-do-3d.tsudev.com` (trò chơi) và `studio-ban-do-3d.tsudev.com` (studio) chạy song song tên miền cũ trong lúc
+  chuyển; mọi tên miền gom về một tệp cấu hình, có cổng kiểm chặn dấu vết hệ thống cũ.
 - Trò chơi trở thành sản phẩm của hệ sinh thái [tsudev](https://tsudev.com): repo đổi tên thành
   `TsuGameLabs/tsudev-ban-do-3d`, áp bộ quy ước tsudev v3.5.0 (cổng kiểm quy ước, hook quét bí mật trước commit, CI).
 - Studio dựng sông, kênh, vùng ruộng, ổ voi, biển báo bằng chính bộ dựng của trò chơi; đặt mô hình chồng lên nhau.

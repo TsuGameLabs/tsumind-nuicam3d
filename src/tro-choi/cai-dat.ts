@@ -165,7 +165,7 @@ export const khoiCaiDat = (nc: NguCanh) => {
       .then(() => bao(t('Đã chép tọa độ.')))
       .catch(() => window.prompt(t('Tọa độ chỗ bạn đứng:'), chu));
   });
-  // Thoát kẹt (mục 7.2): về điểm MẶC ĐỊNH (trụ sở UBND / cổng khu du lịch) - không về điểm vào, vì điểm vào có thể chính là chỗ
+  // Thoát kẹt (mục 7.2): về điểm MẶC ĐỊNH (trụ sở xã / cổng khu du lịch) - không về điểm vào, vì điểm vào có thể chính là chỗ
   // đang kẹt mà thiết bị đã ghi nhớ.
   hoi('#thoat-ket').addEventListener('click', () => { denNoi(macDinh.x, macDinh.z); hopCaiDat.close(); });
   hoi('#xoa-du-lieu').addEventListener('click', () => {

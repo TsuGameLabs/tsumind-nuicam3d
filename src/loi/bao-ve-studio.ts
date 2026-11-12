@@ -3,9 +3,11 @@
  * và trần tần suất của chúng, quyền An ninh tách theo hành động. Worker (`workers/api/src/studio.ts`) và vitest dùng chung.
  */
 
-/** Nguồn mặc định của studio. Bản xem trước Pages (`<id>.ubnd-3d-studio.pages.dev`) cũng qua Access + cùng Worker. */
-export const NGUON_STUDIO = ['https://studio3d.xanuicam.vn'] as const;
-const XEM_TRUOC = /^https:\/\/[a-z0-9-]{1,63}\.ubnd-3d-studio\.pages\.dev$/;
+import { NGUON_STUDIO, XEM_TRUOC_STUDIO } from './ten-mien';
+
+/** Nguồn mặc định của studio (`src/loi/ten-mien.ts`). Bản xem trước Pages (`<id>.<du-an-studio>.pages.dev`) cũng qua Access + cùng Worker. */
+export { NGUON_STUDIO };
+const XEM_TRUOC = XEM_TRUOC_STUDIO;
 
 /** `them` = biến `STUDIO_NGUON` (danh sách cách nhau bởi dấu phẩy / khoảng trắng) - chỉ nhận `https://<host>` không đường dẫn. */
 export const dsNguon = (them: string | undefined): string[] => [

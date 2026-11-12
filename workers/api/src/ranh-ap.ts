@@ -1,7 +1,7 @@
 /**
  * RANH GIỚI ẤP - phần Worker (kế hoạch M, 20/10/2026). Hai nhóm tuyến:
  *
- * CÔNG KHAI (chỉ đọc, qua Pages Function của 3d.xanuicam.vn - trang nhúng gọi cùng origin; web khác trong `NGUON_NHUNG` gọi CORS):
+ * CÔNG KHAI (chỉ đọc, qua Pages Function của trang trò chơi - trang nhúng gọi cùng origin; web khác trong `NGUON_NHUNG` gọi CORS):
  *   GET /api/ban-do/v1/ap                 -> GeoJSON FeatureCollection 7 ấp, WGS84 (EPSG:4326, RFC 7946)
  *   GET /api/ban-do/v1/ap?crs=vn2000      -> cùng, tọa độ VN-2000 An Giang (mét; `crs` trong properties)
  *   GET /api/ban-do/v1/ap/canh            -> { bam, ban: BanRanhAp } tọa độ CẢNH - cho trang nhúng / studio
@@ -33,7 +33,7 @@ export const banCongBo = async (db: CsdlDoc | null): Promise<{ bam: string; ban:
   const ban = r ? docBanRanh(JSON.parse(r.noiDung)) : null;
   if (r && ban) {
     const duyet = r.trangThai === 'da-duyet';
-    return { bam: r.bam.slice(0, 16), nguonDuLieu: 'd1', ban: { ...ban, trangThai: duyet ? 'DA_DUYET' : 'TAM', ghiChu: duyet ? `Đã duyệt. Căn cứ: ${r.canCu ?? ''}` : 'Ranh giới TẠM - CHƯA được UBND xã duyệt; không có giá trị pháp lý.' } };
+    return { bam: r.bam.slice(0, 16), nguonDuLieu: 'd1', ban: { ...ban, trangThai: duyet ? 'DA_DUYET' : 'TAM', ghiChu: duyet ? `Đã duyệt. Căn cứ: ${r.canCu ?? ''}` : 'Ranh giới TẠM - CHƯA được cơ quan có thẩm quyền duyệt; không có giá trị pháp lý.' } };
   }
   return { bam: 'goi-osm', nguonDuLieu: 'goi', ban: BAN_TAM };
 };

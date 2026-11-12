@@ -1,6 +1,6 @@
 /**
  * ĐỢT 4 - PHASE E1: tài khoản khách = thiết bị. CHỈ chạy trên bản phát hành / xem trước (cần Worker + cookie HttpOnly):
- *   GOC=https://<id>.ubnd-3d.pages.dev node tools/thu/dot4-e1.mjs
+ *   GOC=https://<id>.<du-an-game>.pages.dev node tools/thu/dot4-e1.mjs
  */
 import { chay, kiem, moi, moThe, doLai } from './chung.mjs';
 

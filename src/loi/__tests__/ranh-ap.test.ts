@@ -24,7 +24,7 @@ const ban = (): BanRanhAp => ({
 const xaThu: Diem[] = [[0, 0], [200, 0], [200, 100], [0, 100]];
 const chiLoi = (b: BanRanhAp) => kiemRanh(b, xaThu).filter((v) => v.muc === 'loi' && v.loai !== 'thieu-ap');
 
-describe('maAp - khớp cột ẤP của Google Sheet bên ubnd', () => {
+describe('maAp - khớp cột ẤP của bảng tính bên ngoài', () => {
   it('nhận mọi cách viết', () => {
     expect(maAp('Ấp An Hòa')).toBe('an-hoa');
     expect(maAp('AN HOÀ')).toBe('an-hoa');
@@ -315,9 +315,9 @@ describe('SDK bên nhúng (sdk/ban-do-xa.ts) khớp lõi', async () => {
     for (const x of ['Ấp An Hòa', 'AN HOÀ', 'Ấp Vồ Đầu', 'tan-dinh', '7', 3, 'Toàn xã', '', 'xyz', null]) expect(sdk.maAp(x)).toBe(maLoi(x));
   });
   it('urlNhung', () => {
-    expect(sdk.urlNhung()).toBe('https://3d.xanuicam.vn/nhung');
-    expect(sdk.urlNhung({ cheDo: '2d' })).toBe('https://3d.xanuicam.vn/nhung');
-    expect(sdk.urlNhung({ cheDo: '3d', ap: 'Ấp An Lợi', lop: ['ranh-ap', 'nhan-ap'], nut: false })).toBe('https://3d.xanuicam.vn/nhung?che-do=3d&ap=an-loi&lop=ranh-ap%2Cnhan-ap&nut=0');
+    expect(sdk.urlNhung()).toBe('https://ban-do-3d.tsudev.com/nhung');
+    expect(sdk.urlNhung({ cheDo: '2d' })).toBe('https://ban-do-3d.tsudev.com/nhung');
+    expect(sdk.urlNhung({ cheDo: '3d', ap: 'Ấp An Lợi', lop: ['ranh-ap', 'nhan-ap'], nut: false })).toBe('https://ban-do-3d.tsudev.com/nhung?che-do=3d&ap=an-loi&lop=ranh-ap%2Cnhan-ap&nut=0');
     // Cùng luật với khung: URL SDK dựng ra khung đọc lại đúng chế độ.
     for (const c of ['2d', '3d'] as const) expect(docCauHinhUrl(new URL(sdk.urlNhung({ cheDo: c })).searchParams).cheDo).toBe(c);
     const k = docCauHinhUrl(new URL(sdk.urlNhung({ hopTac: true, nenAp: false })).searchParams);

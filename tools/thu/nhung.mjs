@@ -1,6 +1,6 @@
 /**
  * THỬ TRANG NHÚNG /nhung (kế hoạch M, 20/10/2026) qua trang chủ giả `tools/thu/nhung/chu.html` - KHÁC NGUỒN (chủ localhost:3010,
- * khung 127.0.0.1:3010) giống trungtamdieuhanh.xanuicam.vn nhúng 3d.xanuicam.vn. Thử: sẵn sàng + khung sạch (N1), mặc định 2D MapLibre +
+ * khung 127.0.0.1:3010) giống khách nhúng ngoài nhúng trang trò chơi. Thử: sẵn sàng + khung sạch (N1), mặc định 2D MapLibre +
  * nền OpenFreeMap (N2), 7 nhãn ấp, lệnh SDK (chọn / bay tới / tô màu chia lớp / 2D <-> 3D / chụp ảnh / lớp), rê chuột, bấm nhãn -> sự
  * kiện về trang chủ; nhóm `cap-nhat` (3D): sửa ở studio áp tại chỗ. Kế hoạch P1: lăn / Ctrl + lăn / chụm hai ngón phóng BẢN ĐỒ, trang
  * chủ không cuộn / phóng (`nhung`, `3d-cu-chi`, `cham`), 3D bấm ấp không gửi chonAp, nút Lớp viền / nền ấp (`lop`), `hop-tac=1` kiểu cũ.

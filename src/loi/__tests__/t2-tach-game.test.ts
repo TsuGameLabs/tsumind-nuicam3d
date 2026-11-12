@@ -1,3 +1,5 @@
+import { NGUON_NHUNG_NGOAI } from '../ten-mien';
+const KHACH_NGOAI = NGUON_NHUNG_NGOAI[0];
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { bangThuGon, tenNgan, tenTraVe, tenTruongNguCanh, thuGonNc } from '../thu-gon-nc';
@@ -85,8 +87,8 @@ describe('T2 - OWASP A04: localhost chỉ ở máy dev', () => {
   it('bản phát hành (choLocalhost = false) không nhận tin / không cho 3D từ localhost; máy dev vẫn được', () => {
     expect(nguonHopLe('http://localhost:3010', false)).toBe(false);
     expect(cho3dTheoNguon(true, 'http://localhost:3010', false)).toBe(false);
-    expect(nguonHopLe('https://trungtamdieuhanh.xanuicam.vn', false)).toBe(true);
-    expect(cho3dTheoNguon(true, 'https://studio3d.xanuicam.vn', false)).toBe(true);
+    expect(nguonHopLe(KHACH_NGOAI, false)).toBe(true);
+    expect(cho3dTheoNguon(true, 'https://studio-ban-do-3d.tsudev.com', false)).toBe(true);
     expect(nguonHopLe('http://localhost:3010', true)).toBe(true);
     expect(cho3dTheoNguon(true, 'http://localhost:3010', true)).toBe(true);
   });

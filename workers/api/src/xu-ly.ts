@@ -8,7 +8,7 @@
  *   GET /api/suc-khoe                      -> { status, data: { ok, luocDo } }
  *   GET /api/tai-nguyen                    -> danh mục mô hình người dùng nhập (đợt 9 Q12)
  *   GET /api/the-gioi                      -> { status, data: { bam, patch } } gói WorldPatch mới nhất (đợt 4 D1); chưa có -> 404
- * Tên tuyến `/api/ban-do-3d/public` giữ từ thời dữ liệu nằm ở máy chủ UBND (bản trang cũ trong bộ đệm ngoại tuyến vẫn gọi nó).
+ * Tên tuyến `/api/ban-do-3d/public` giữ từ thời dữ liệu nằm ở hệ thống nguồn cũ (bản trang cũ trong bộ đệm ngoại tuyến vẫn gọi nó).
  * Từ 17/10/2026 (phase C4) D1 là nguồn DUY NHẤT, sửa ở studio; không còn máy chủ nào khác để lùi về.
  *
  * D1 chỉ chứa BẢN CÔNG KHAI: SĐT / nhân sự nhập ở studio là để hiện công khai (studio cảnh báo ngay trên form).

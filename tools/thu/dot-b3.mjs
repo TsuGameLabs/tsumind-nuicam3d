@@ -5,7 +5,7 @@
  *   troChoi - /api/toi 403 chặn IP -> màn "Kết nối bị chặn" + mã + hạn, trò chơi dừng vẽ
  *   phong   - phòng chơi đóng 4003 `chan-ip` -> cùng màn, KHÔNG nối lại
  *   studio  - thẻ An ninh (Q2; trước ở Bảo mật): danh sách chặn, xem trước số thiết bị dùng IP, xác nhận, chặn -> danh sách mới, gỡ
- *   that    - CHỈ khi MAY_CHU_THAT=https://3d.xanuicam.vn (sau khi deploy Worker): gọi THẬT như terminal -> tuyến ghi 403 KHACH-LA,
+ *   that    - CHỈ khi MAY_CHU_THAT=<gốc trò chơi> (sau khi deploy Worker): gọi THẬT như terminal -> tuyến ghi 403 KHACH-LA,
  *             tuyến đọc vẫn 200; tiêu đề COOP / CORP. Không chạy mặc định (đừng tạo sự kiện an ninh thật mỗi lần thử).
  */
 import { chay, kiem, moi, br, GOC, ANH, DA_QUA_MAN_DAU, sanSang } from './chung.mjs';
@@ -97,7 +97,7 @@ export const nhom = {
 
   async that() {
     const goc = process.env.MAY_CHU_THAT;
-    if (!goc) { console.log('THẬT - bỏ qua (đặt MAY_CHU_THAT=https://3d.xanuicam.vn sau khi deploy Worker)'); return; }
+    if (!goc) { console.log('THẬT - bỏ qua (đặt MAY_CHU_THAT=<gốc trò chơi> sau khi deploy Worker)'); return; }
     console.log(`THẬT - ${goc}`);
     // Node fetch = UA "node", không Origin / Sec-Fetch / Accept-Language: đúng kiểu một kịch bản terminal.
     const ghi = await fetch(`${goc}/api/su-kien`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"suKien":[]}' });

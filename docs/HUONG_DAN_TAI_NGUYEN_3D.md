@@ -1,4 +1,4 @@
-# Hướng dẫn tài nguyên mô hình 3D - trò chơi xã Núi Cấm (`3d.xanuicam.vn/tham-quan` + `studio3d.xanuicam.vn/studio`)
+# Hướng dẫn tài nguyên mô hình 3D - trò chơi xã Núi Cấm (`<gốc trò chơi>/tham-quan` + `<gốc studio>/studio` - `src/loi/ten-mien.ts`)
 
 > Viết 20/10/2026 từ mã và tệp THẬT của repo (số tam giác, tên lưới, mốc, hoạt ảnh đọc thẳng từ từng `.glb` bằng glTF-Transform).
 > Mục đích: để người dùng dựng / mua / đặt làm bộ mô hình đẹp, chuyên nghiệp thay cho các mô hình cơ bản hiện có, mà KHÔNG làm vỡ trò chơi.
@@ -184,9 +184,9 @@ giao quyền + giao kèm tệp nguồn (`.blend` / `.max`).
 
 | Trang | Nạp | Ghi chú |
 |---|---|---|
-| `3d.xanuicam.vn/tham-quan` (trò chơi) | Mọi mô hình dựng sẵn + mô hình người dùng đã xuất bản (`/api/tai-nguyen` -> `/api/tep/mo-hinh/<sha256>.glb` từ R2) | Bộ đệm ngoại tuyến (`public/sw.js`): `.glb` có hash -> vĩnh viễn; `manifest.json` hỏi mạng trước |
-| `studio3d.xanuicam.vn/studio` (World Editor) | Như trò chơi + bản ẩn của thư viện | Ảnh xem trước thư viện chụp từ chính `.glb` (`chupMau`) |
-| `3d.xanuicam.vn/nhung`, `studio3d.../ranh-gioi.html` | KHÔNG nạp mô hình (chỉ địa hình + ranh ấp) | Giữ gói nhúng nhẹ |
+| `<gốc trò chơi>/tham-quan` (trò chơi) | Mọi mô hình dựng sẵn + mô hình người dùng đã xuất bản (`/api/tai-nguyen` -> `/api/tep/mo-hinh/<sha256>.glb` từ R2) | Bộ đệm ngoại tuyến (`public/sw.js`): `.glb` có hash -> vĩnh viễn; `manifest.json` hỏi mạng trước |
+| `<gốc studio>/studio` (World Editor) | Như trò chơi + bản ẩn của thư viện | Ảnh xem trước thư viện chụp từ chính `.glb` (`chupMau`) |
+| `<gốc trò chơi>/nhung`, `<gốc studio>/ranh-gioi.html` | KHÔNG nạp mô hình (chỉ địa hình + ranh ấp) | Giữ gói nhúng nhẹ |
 
 ---
 

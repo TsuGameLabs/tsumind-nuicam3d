@@ -1,6 +1,6 @@
 /**
  * ĐỢT 4 - PHASE E3: chế độ máy bay. CHỈ chạy trên bản phát hành / xem trước (cần service worker + danh mục offline của bản build):
- *   GOC=https://<id>.ubnd-3d.pages.dev node tools/thu/dot4-e3.mjs
+ *   GOC=https://<id>.<du-an-game>.pages.dev node tools/thu/dot4-e3.mjs
  */
 import { chay, kiem, moi, moThe, sanSang, doLai } from './chung.mjs';
 

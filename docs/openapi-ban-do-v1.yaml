@@ -3,8 +3,8 @@ info:
   title: API bản đồ xã Núi Cấm - v1 (công khai, chỉ đọc)
   version: 1.0.0
   description: |
-    Kế hoạch M (20/10/2026). Dữ liệu ranh giới 7 ấp + ranh xã cho các web CÙNG HỆ THỐNG của UBND xã (hiện: trungtamdieuhanh.xanuicam.vn).
-    Phục vụ qua Pages Function của 3d.xanuicam.vn -> Worker `ban-do-3d-api` (D1). Chỉ GET / OPTIONS.
+    Kế hoạch M (20/10/2026). Dữ liệu ranh giới 7 ấp + ranh xã cho khách nhúng ngoài đã khai (`NGUON_NHUNG_NGOAI`, `src/loi/ten-mien.ts`).
+    Phục vụ qua Pages Function của trang trò chơi -> Worker `ban-do-3d-api` (D1). Chỉ GET / OPTIONS.
 
     - `trangThai` LUÔN đi kèm (FeatureCollection.properties và từng Feature): `TAM` = chưa được UBND xã duyệt (bên dùng PHẢI ghi rõ
       "ranh giới tạm, chỉ để tham khảo"), `DA_DUYET` = đã duyệt (kèm căn cứ trong `ghiChu`).
@@ -14,7 +14,7 @@ info:
     - ETag = mã băm bản đang phục vụ + hệ tọa độ; gửi `If-None-Match` để nhận 304. Bộ đệm: `max-age=60, s-maxage=120`.
     - Đổi phá vỡ (bỏ / đổi tên thuộc tính, đổi đơn vị) = `/api/ban-do/v2`, v1 giữ nguyên.
 servers:
-  - url: https://3d.xanuicam.vn
+  - url: https://ban-do-3d.tsudev.com
 paths:
   /api/ban-do/v1/ap:
     get:
@@ -76,7 +76,7 @@ components:
                   ma: { $ref: '#/components/schemas/MaAp' }
                   ten: { type: string, example: 'An Hòa' }
                   tenDayDu: { type: string, example: 'Ấp An Hòa' }
-                  so: { type: integer, minimum: 1, maximum: 7, description: 'Thứ tự - khớp ap_so_lieu.thu_tu của ubnd' }
+                  so: { type: integer, minimum: 1, maximum: 7, description: 'Thứ tự hành chính công khai của ấp (1..7)' }
                   dienTichHa: { type: number }
                   trangThai: { type: string, enum: [TAM, DA_DUYET] }
               geometry:

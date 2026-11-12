@@ -1,7 +1,7 @@
-# MAY CHU RIENG CUA TRO CHOI 3D (dot 4, Phase C1): Worker + D1 thay `api.xanuicam.vn/api/ban-do-3d/public`. Goi MIEN PHI (0 dong):
+# MAY CHU RIENG CUA TRO CHOI 3D (dot 4, Phase C1): Worker + D1 rieng cua tro choi (thay may chu nguon cu tu 17/10/2026). Goi MIEN PHI (0 dong):
 # D1 5 GB, 5 trieu luot doc / ngay; Worker 100.000 luot / ngay.
 # Trien khai (tu thu muc nay): npx wrangler d1 migrations apply ban-do-3d --remote && npx wrangler deploy
-# KHONG mo workers.dev: chi Pages Function cua 3d.xanuicam.vn goi toi qua service binding `API` (wrangler.toml o goc repo).
+# KHONG mo workers.dev: chi Pages Function cua trang tro choi goi toi qua service binding `API` (wrangler.toml o goc repo).
 name = "ban-do-3d-api"
 main = "src/index.ts"
 compatibility_date = "2026-09-01"
@@ -14,7 +14,7 @@ database_name = "ban-do-3d"
 database_id = "465adca6-714d-4b10-80d2-3c6de45456ec"
 migrations_dir = "migrations"
 
-# Dot 4 Phase C2: dong bo ban cong khai tu may chu UBND moi 15 phut (cron mien phi). Tat: cau_hinh.dong_bo_tu_ubnd = '0'.
+# Cron 15 phut (mien phi): chi don bo dem gioi han tan suat (dong bo tu nguon cu da bo tu 17/10/2026).
 [triggers]
 crons = ["*/15 * * * *"]
 

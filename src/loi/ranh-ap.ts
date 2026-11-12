@@ -7,7 +7,7 @@
  * vùng" cộng vào một ấp đồng thời trừ khỏi các ấp khác. Nhờ vậy ranh chung không bao giờ tách thành hai đường lệch nhau (hở / chồng).
  * `kiemRanh` là cổng cuối: hở, chồng, ra ngoài xã, tự cắt.
  *
- * Danh mục khớp bảng `ap_so_lieu` của ubnd (`thu_tu` 1..7). `maAp` nhận mọi cách viết tên ấp trong Google Sheet ("Ấp An Hòa",
+ * Danh mục 7 ấp theo thứ tự hành chính công khai (`thu_tu` 1..7). `maAp` nhận mọi cách viết tên ấp trong Google Sheet ("Ấp An Hòa",
  * "AN HOÀ", "an hoa", "1") -> mã ổn định.
  */
 import pc from 'polygon-clipping';

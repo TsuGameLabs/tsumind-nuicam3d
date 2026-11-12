@@ -86,7 +86,7 @@ await chay({
     await p.click('#nut-chia-se');
     kiem(await p.isVisible('#phai iframe.xem-truoc'), 'Chia sẻ: có khung xem trước');
     const ma = await p.textContent('#phai-than');
-    kiem(ma.includes('https://3d.xanuicam.vn/nhung') && ma.includes('taoBanDoXa') && ma.includes('/api/ban-do/v1/ap'), 'Chia sẻ: mã iframe + React SDK + API');
+    kiem(ma.includes('https://ban-do-3d.tsudev.com/nhung') && ma.includes('taoBanDoXa') && ma.includes('/api/ban-do/v1/ap'), 'Chia sẻ: mã iframe + React SDK + API');
     if (ANH) await p.screenshot({ path: `${ANH}/ranh-gioi-chia-se.png` });
     kiem(loiJs === 0, 'không lỗi JS');
     await ctx.close();
