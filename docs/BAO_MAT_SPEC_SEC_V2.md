@@ -229,7 +229,13 @@ hàng tháng - đây là quyết định của chủ hệ, không phải của s
 
 | Ngày | Bản | Nơi | Kết quả |
 | --- | --- | --- | --- |
-| 13/11/2026 | v0.59.0 | bản xem trước Pages | xem mục 5.1 (ghi khi phát hành) |
+| 13/11/2026 | v0.59.0 | bản xem trước Pages (nhánh `sec1-luong-b`) | Mozilla Observatory **A+ (135 điểm, 12/12 mục đạt)**; `dot-sec1.mjs bien trinh-duyet` 30/30 |
 
 ### 5.1 Ghi chú đo
-- `tools/thu/dot-sec1.mjs <gốc>` kiểm tiêu đề thật trên Pages (tiêu đề tĩnh chỉ có ở Pages - máy dev không có).
+- `BIEN=<gốc> tools/thu/dot-sec1.mjs bien trinh-duyet` kiểm tiêu đề thật trên Pages (tiêu đề tĩnh chỉ có ở Pages - máy dev không có):
+  `/`, `/tham-quan`, `/nhung` đủ HSTS / CORP / COOP / Permissions-Policy / CSP nonce; lấy mẫu báo cáo 6/60 lượt; security.txt
+  `text/plain`; preflight studio có CORS, nguồn lạ không; trình duyệt: fullscreen + wake lock được, camera + vị trí tắt, không tài
+  nguyên nào bị CORP / CSP chặn, trò chơi chạy.
+- Tới khi người dùng deploy Worker (migration 0025), POST báo cáo trên production nhận 403 từ Worker cũ (coi là khách lạ ghi) - báo
+  cáo mất, trò chơi không ảnh hưởng.
+- securityheaders.com: chạy tay sau khi lên production (trang đó chặn công cụ tự động).
