@@ -2,15 +2,15 @@
 
 Mọi tên miền / tên project chỉ ở `src/loi/ten-mien.ts`:
 
-| | Mới (gốc chính) | Cũ (chỉ chuyển hướng - `GOC_CU`) |
+| | Mới (duy nhất) | Cũ (chỉ trả 301, ngoài mã) |
 | --- | --- | --- |
 | Trò chơi | `https://ban-do-3d.tsudev.com` | tên miền game cũ |
 | Studio | `https://studio-ban-do-3d.tsudev.com` | tên miền studio cũ |
 | Phòng nhiều người | `wss://phong-ban-do-3d.tsudev.com` (Custom Domain của Worker `ban-do-3d-phong`) | `workers.dev` của tài khoản cũ |
 | Pages project | `tsudev-ban-do-3d`, `tsudev-ban-do-3d-studio` (`DU_AN_DANG_PHUC_VU`) | project cũ ở tài khoản cũ |
 
-Thẻ `canonical` / `og:*` trỏ tên miền mới; Worker, Pages Function, CSP (`frame-ancestors`, `frame-src`), CORS và Origin nhận
-CẢ HAI thế hệ tới khi xóa `GOC_CU`.
+Từ 12/11/2026 việc chuyển ĐÃ XONG (phiếu 20261112-02 mục 5): mã chỉ nhận tên miền tsudev; tên miền cũ trả 301 nhờ hai Pages
+project cũ chỉ chứa `_redirects`. Các bước dưới là hồ sơ.
 
 ## Tài khoản Cloudflare (phiếu 20261112-02)
 
@@ -31,8 +31,8 @@ tài khoản Cloudflare giữ vùng `tsudev.com`. Mọi lệnh wrangler chạy v
    `ban-do-3d.tsudev.com`, `studio-ban-do-3d.tsudev.com` vào project mới. Đo bằng tệp CHỈ có ở bản mới, đừng tin mã 200.
 6. Bản cũ chỉ chuyển hướng: deploy vào project cũ một thư mục chỉ có `_redirects` (`/* <gốc mới>/:splat 301`) - nếu không,
    bản cũ vẫn ghi vào D1 cũ. Khách nhúng ngoài (`NGUON_NHUNG_NGOAI`) phải nhận origin mới TRƯỚC bước này.
-7. Khi chủ project đồng ý: gỡ Worker / D1 / R2 / project cũ ở tài khoản cũ (giữ bản xuất D1), xóa `GOC_CU` + phần tử [1] của
-   `DU_AN_PAGES`.
+7. Gỡ Worker / D1 / R2 ở tài khoản cũ (giữ bản xuất D1), xóa thế hệ tên miền cũ khỏi `src/loi/ten-mien.ts`. Hai Pages
+   project cũ giữ lại làm chuyển hướng 301.
 
 Mất khi chuyển (chấp nhận): phiên đăng nhập người chơi (`PHIEN_KHOA` mới), IP băm cũ, phòng chơi đang mở và bộ đếm của
 Durable Object (`SoDanh`) - Durable Object không chuyển dữ liệu giữa tài khoản.

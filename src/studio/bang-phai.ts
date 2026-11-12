@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { diTruPatch, type ThaoTac } from '../loi/the-gioi-patch';
 import { soSanhPhienBan } from '../loi/phien-ban';
-import { gocTroChoiCho, NGUON_STUDIO } from '../loi/ten-mien';
+import { GOC_TRO_CHOI, NGUON_STUDIO } from '../loi/ten-mien';
 import * as CN from '../loi/chon-nhieu';
 import { kiemDeXuat } from '../loi/vung-the-gioi';
 import { nhapCsvCauHoi, xuatCsvCauHoi, type CauHoi } from '../loi/noi-dung';
@@ -192,7 +192,7 @@ export const khoiBangPhai = (nc: NguCanh) => {
           nut('Nạp bản đang phát hành', () => nc.napBanPhat(), '', 'Bỏ nháp, bắt đầu lại từ bản đang phát hành'),
           nut('Chơi thử bản nháp', () => window.open(`/tham-quan.html?nhap=1&x=${Math.round(nc.dk.target.x)}&z=${Math.round(nc.dk.target.z)}`, '_blank', 'noopener')),
           // Kế hoạch P5 (22/10/2026): xem đúng như trang tích hợp thấy - bản đồ nhúng 3D (bản ĐÃ XUẤT BẢN; nháp chỉ có trên máy này).
-          nut('Xem như bản đồ nhúng', () => { const goc = NGUON_STUDIO.includes(window.location.origin) ? `${gocTroChoiCho(window.location.origin)}/nhung` : '/nhung.html'; window.open(`${goc}?che-do=3d`, '_blank', 'noopener'); }, '', 'Mở bản đồ nhúng 3D (như khách nhúng thấy) với gói thế giới đã xuất bản')),
+          nut('Xem như bản đồ nhúng', () => { const goc = NGUON_STUDIO.includes(window.location.origin) ? `${GOC_TRO_CHOI}/nhung` : '/nhung.html'; window.open(`${goc}?che-do=3d`, '_blank', 'noopener'); }, '', 'Mở bản đồ nhúng 3D (như khách nhúng thấy) với gói thế giới đã xuất bản')),
       );
     } else if (nc.bangPhai === 'lich-su') {
       // Đợt 9 Q9 (P8): 200 bước gần nhất - bấm một bước để quay về đúng trạng thái đó (vẫn làm lại được tới bước mới nhất).

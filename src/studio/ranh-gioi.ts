@@ -19,7 +19,7 @@ import {
   themDinh, thongKe, thongTinAp, trung, xoaDinh, type BanRanhAp, type Diem, type MaAp, type VanDeRanh,
 } from '../loi/ranh-ap';
 import { docGeoJson } from '../loi/nhap-gis';
-import { gocTroChoiCho } from '../loi/ten-mien';
+import { GOC_TRO_CHOI } from '../loi/ten-mien';
 import { sangCanh, sangLonLat } from '../loi/toa-do';
 import { PROJ4_VN2000_AN_GIANG, sangVn2000AnGiang } from '../loi/vn2000';
 import { MOI_LOP, vietCauHinhUrl, type CauHinhNhung, type LopNhung } from '../loi/nhung';
@@ -36,7 +36,7 @@ interface KetQua<T> { ok: boolean; status: number; data?: T; message?: string }
 interface DongBan { id: number; bam: string; trangThai: 'nhap' | 'cho-duyet' | 'da-duyet' | 'tra-lai'; congBo: number; ghiChu: string; soLoi: number; soCanhBao: number; taoBoi: string; taoLuc: string; xuLyBoi: string | null; lyDo: string | null; canCu: string | null }
 
 /** Gốc trang nhúng cùng thế hệ tên miền với studio đang mở (`src/loi/ten-mien.ts`). */
-const GOC_NHUNG = gocTroChoiCho(typeof location === 'undefined' ? '' : location.origin);
+const GOC_NHUNG = GOC_TRO_CHOI;
 const KHOA_NHAP = 'ranh-ap.nhap';
 const api = async <T>(duong: string, phuongThuc = 'GET', than?: unknown): Promise<KetQua<T>> => {
   try {
