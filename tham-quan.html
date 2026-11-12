@@ -221,15 +221,15 @@
           <label class="dong"><input type="checkbox" id="cho-di-cung" /> Cho người khác tự lên xe của tôi (tắt: hỏi Chấp nhận / Từ chối)</label>
           <label class="dong"><input type="checkbox" id="nhac-vi-pham" checked /> Nhắc nhở khi vi phạm giao thông (leo vỉa hè, quá tốc độ, ngược chiều) - chỉ nhắc, không phạt</label>
           <label class="dong"><input type="checkbox" id="gioi-han-toc" checked /> Lái xe: tự giới hạn theo biển tốc độ của đoạn đường (giữ ga là đứng ở mức tối đa, không bị nhắc vượt tốc độ)</label>
-          <p class="tam">Bàn phím: W A S D hoặc mũi tên để đi, Shift chạy (lái xe: tăng tốc theo loại xe), phím cách nhảy (lái xe: phanh; bay: lên), C trườn (lái xe: giữ tốc độ, = / - đổi 5 km/h; bay: xuống), B bay / thả dù, X phương tiện (đổi nhanh), V góc nhìn, E xuống xe, Q còi, L đèn tắt / cos / pha (giữ: nháy pha), G động tác, T câu chào, M bản đồ, F ẩn giao diện, H hướng dẫn.</p>
+          <p class="tam">Bàn phím: W A S D hoặc mũi tên để đi, Shift chạy (lái xe: tăng tốc theo loại xe), phím cách nhảy (lái xe: phanh; bay: lên), C trườn (lái xe: giữ tốc độ, = / - đổi 5 km/h; bay: xuống), B bay / thả dù, X phương tiện (đổi nhanh), V góc nhìn, E xuống xe, Q còi, L bật / tắt đèn, K đổi cos / pha, J nháy pha xin đường, G động tác, T câu chào, M bản đồ, F ẩn giao diện, H hướng dẫn.</p>
         </fieldset>
           <fieldset>
           <legend>Nút cảm ứng</legend>
-          <p class="tam">Đổi vị trí, cỡ và độ mờ của cần điều khiển, nút Chạy / Nhảy / Còi và cụm nút lái. Màn ngang và màn dọc lưu riêng. Hình dưới vẽ theo kiểu lái đang chọn ở trên.</p>
+          <p class="tam">Chế độ "Sắp xếp": kéo từng nút tới chỗ bạn muốn, chọn một nút rồi đổi cỡ và độ đậm (mặc định 0,55 - trong mờ vừa). Lưu riêng cho thiết bị này, màn ngang và màn dọc riêng. Hình dưới vẽ theo kiểu lái đang chọn ở trên.</p>
           <svg id="minh-hoa-nut" viewBox="0 0 240 120" role="img" aria-label="Hình minh họa vị trí các nút trên màn hình"></svg>
           <p class="hang-nut">
-            <button type="button" class="nut-chinh" id="mo-chinh-nut">Chỉnh vị trí và cỡ nút</button>
-            <button type="button" id="khoi-phuc-nut">Khôi phục mặc định</button>
+            <button type="button" class="nut-chinh" id="mo-chinh-nut">Sắp xếp nút cảm ứng</button>
+            <button type="button" id="khoi-phuc-nut">Mặc định</button>
           </p>
         </fieldset>
           </section>
@@ -443,20 +443,25 @@
       <button type="button" data-nut="chay" aria-label="Chạy">Chạy</button>
       <button type="button" data-nut="nhay" aria-label="Nhảy">Nhảy</button>
       <button type="button" data-nut="coi" aria-label="Bóp còi">Còi</button>
+      <div id="den-xe-nut" aria-label="Đèn xe">
+        <button type="button" data-den-nut="bat" aria-pressed="false" aria-label="Bật / tắt đèn (phím L)" title="Bật / tắt đèn (phím L)"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 15.5a5.5 5.5 0 0 1 0-7h4.5a6 6 0 0 1 0 7z"/><path class="tia" d="M19 9.5h3M19 12h3.5M19 14.5h3"/></svg><span class="nhan-nut">Đèn</span></button>
+        <button type="button" data-den-nut="cos-pha" aria-label="Đổi cos / pha (phím K)" title="Đổi cos / pha (phím K)"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 15.5a5.5 5.5 0 0 1 0-7h4.5a6 6 0 0 1 0 7z"/><path class="tia" d="M19 10.2h3.5M19 13.8h3.5"/></svg><span class="nhan-nut">Cos</span></button>
+        <button type="button" data-den-nut="passing" aria-label="Nháy pha xin đường (phím J)" title="Nháy pha xin đường (phím J)"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 15.5a5.5 5.5 0 0 1 0-7h4.5a6 6 0 0 1 0 7z"/><path class="tia" d="M18 8.5l4-1.5M18.5 12h4M18 15.5l4 1.5"/></svg><span class="nhan-nut">Passing</span></button>
+      </div>
       <div id="bay-len-xuong" aria-label="Độ cao khi bay">
         <button type="button" data-bay="len" aria-label="Bay lên" title="Bay lên (giữ)"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 15 6-6 6 6"/></svg></button>
         <button type="button" data-bay="xuong" aria-label="Hạ xuống" title="Hạ xuống sát mặt đất (giữ)"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
       </div>
       <div id="ban-lai" aria-hidden="true">
         <div class="ban-lai-trai">
-          <button type="button" data-lai="tien" aria-label="Tiến"><svg class="bt" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
-          <button type="button" data-lai="trai" aria-label="Rẽ trái"><svg class="bt" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
-          <button type="button" data-lai="phai" aria-label="Rẽ phải"><svg class="bt" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
-          <button type="button" data-lai="lui" aria-label="Lùi"><svg class="bt" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+          <button type="button" data-lai="tien" aria-label="Tiến"><svg class="bt bt-mui" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="--quay: 0deg"><path d="M12 3.2 20.4 20.4 12 16.2 3.6 20.4Z"/></svg></button>
+          <button type="button" data-lai="trai" aria-label="Rẽ trái"><svg class="bt bt-mui" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="--quay: -90deg"><path d="M12 3.2 20.4 20.4 12 16.2 3.6 20.4Z"/></svg></button>
+          <button type="button" data-lai="phai" aria-label="Rẽ phải"><svg class="bt bt-mui" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="--quay: 90deg"><path d="M12 3.2 20.4 20.4 12 16.2 3.6 20.4Z"/></svg></button>
+          <button type="button" data-lai="lui" aria-label="Lùi"><svg class="bt bt-mui" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="--quay: 180deg"><path d="M12 3.2 20.4 20.4 12 16.2 3.6 20.4Z"/></svg></button>
         </div>
         <div class="ban-lai-phai">
-          <button type="button" data-lai="phanh" class="chan-phanh" aria-label="Chân phanh"><span>Phanh</span></button>
-          <button type="button" data-lai="ga" class="chan-ga" aria-label="Chân ga"><span>Ga</span></button>
+          <button type="button" data-lai="phanh" class="chan-phanh" aria-label="Chân phanh"><svg class="bt-nut" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v4M12 16.5v4M3.5 12h4M16.5 12h4"/></svg><span class="nhan-nut">Phanh</span></button>
+          <button type="button" data-lai="ga" class="chan-ga" aria-label="Chân ga"><svg class="bt-nut" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 19.5V9.2l9-4.7v15z"/><path d="M14 8.5h4.5v11H14"/></svg><span class="nhan-nut">Ga</span></button>
           <button type="button" data-lai="tang-toc" class="tang-toc" aria-label="Tăng tốc"><span>Tăng tốc</span></button>
         </div>
       </div>
@@ -481,7 +486,9 @@
         <li><kbd>A</kbd><kbd>D</kbd><span>Bẻ lái</span></li>
         <li><kbd>Shift</kbd><span>Tăng tốc</span></li>
         <li><kbd>C</kbd><span>Giữ tốc độ (= / - đổi)</span></li>
-        <li><kbd>L</kbd><span>Đèn tắt / cos / pha (giữ: nháy pha)</span></li>
+        <li><kbd>L</kbd><span>Bật / tắt đèn</span></li>
+        <li><kbd>K</kbd><span>Đổi cos / pha</span></li>
+        <li><kbd>J</kbd><span>Nháy pha xin đường</span></li>
         <li><kbd>Cách</kbd><span>Phanh tay</span></li>
         <li><kbd>Q</kbd><span>Còi</span></li>
         <li><kbd>E</kbd><span>Xuống xe</span></li>

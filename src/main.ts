@@ -87,6 +87,7 @@ import { ganBoTriNut } from './giao-dien/chinh-nut';
 import { lonNhat, nhoNhat, noiVao } from './loi/mang';
 import { CAC_NUT, NHAN_VIEC, huongMan, nutNguCanh, type MaNut, type ViecNut } from './loi/bo-tri-nut';
 import { boCuc, doiTruc, mucFps } from './loi/bo-cuc';
+import { type TrangThaiDK } from './loi/trang-thai-dieu-khien';
 import { chuanBiDuong, taoChiMucDuong, taoMatDi } from './loi/mat-duong';
 import { tuyenNganNhat } from './loi/hinh-duong';
 import { buocXe, nghiengXe, thamSoXe, tronGoc, type TrangThaiXe } from './loi/lai-xe';
@@ -576,6 +577,14 @@ const khoiDong = async (): Promise<void> => {
     get moHop() { return moHop; },
     get quanLop() { return quanLop; },
     get dongBoKcCam() { return dongBoKcCam; }, set dongBoKcCam(v) { dongBoKcCam = v; },
+    get ttDieuKhien() { return ttDieuKhien; }, set ttDieuKhien(v) { ttDieuKhien = v; },
+    get henPassing() { return henPassing; }, set henPassing(v) { henPassing = v; },
+    get passingKhung() { return passingKhung; }, set passingKhung(v) { passingKhung = v; },
+    get passingDem() { return passingDem; }, set passingDem(v) { passingDem = v; },
+    get khiBamK() { return khiBamK; }, set khiBamK(v) { khiBamK = v; },
+    get khiBamJ() { return khiBamJ; }, set khiBamJ(v) { khiBamJ = v; },
+    get veNutDen() { return veNutDen; }, set veNutDen(v) { veNutDen = v; },
+    get denDaVe() { return denDaVe; }, set denDaVe(v) { denDaVe = v; },
     get moDs() { return moDs; },
     get doiXe() { return doiXe; },
     get xuongXe() { return xuongXe; },
@@ -1109,6 +1118,16 @@ const khoiDong = async (): Promise<void> => {
   let khiNhaL = () => {};
   // U2 (f): do `khoiCaiDat` gán (thanh "Khoảng cách camera").
   let dongBoKcCam = () => {};
+  // U3: trạng thái điều khiển khung trước (`loi/trang-thai-dieu-khien.ts`).
+  let ttDieuKhien: TrangThaiDK = 'di-bo';
+  // U3 (g): nháy pha (Passing) - mốc hết lượt; phím K / J; vẽ lại cụm nút đèn.
+  let henPassing = 0;
+  let passingKhung = 0;
+  let passingDem = 0;
+  let khiBamK = () => {};
+  let khiBamJ = () => {};
+  let veNutDen = () => {};
+  let denDaVe: CheDoDen | null = null;
   let khiBamL = () => {};
   const KHOA_TU_XOAY = 'ban-do-3d.tu-xoay';
   let tuXoay = thamSo.get('xoay') !== '0' && (() => { try { return kho?.getItem(KHOA_TU_XOAY) !== '0'; } catch { return true; } })();

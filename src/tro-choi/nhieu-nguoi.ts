@@ -150,7 +150,7 @@ export const khoiNhieuNguoi = (nc: NguCanh) => {
   ganCuonKhiXoay(vung);
   // Phím L (đợt 4 Phase A5): bấm nhanh (< 300 ms) đổi đèn, giữ là nháy pha - đo bằng SỰ KIỆN nhấn / nhả, không đo theo khung
   // hình (máy 1-3 khung/giây thì cả nhấn lẫn nhả lọt giữa hai khung).
-  const dk = ganDieuKhien(vung, () => vung.classList.contains('xoay'), (ma, e) => { if (ma === 'KeyL') { nc.giuDenTu = performance.now(); nc.khiBamL(); } nc.khiBamPhimTat(ma, e); }, undefined, (ma) => { if (ma === 'KeyL') nc.khiNhaL(); });
+  const dk = ganDieuKhien(vung, () => vung.classList.contains('xoay'), (ma, e) => { if (ma === 'KeyL') { nc.giuDenTu = performance.now(); nc.khiBamL(); } else if (ma === 'KeyK') nc.khiBamK(); else if (ma === 'KeyJ') nc.khiBamJ(); nc.khiBamPhimTat(ma, e); }, undefined, (ma) => { if (ma === 'KeyL') nc.khiNhaL(); });
   // Nhìn về phía TÂY (núi Cấm) lúc bắt đầu: camera đứng phía đông của nhân vật.
   dk.xoay = tuDaLuu ? tuDaLuu.xoay : Math.PI / 2;
   if (tuDaLuu) nc.nv.rotation.y = tuDaLuu.huong;

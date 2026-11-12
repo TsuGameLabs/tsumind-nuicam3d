@@ -83,6 +83,15 @@ export const TU_DIEN_EN: Record<string, string> = {
     'Dragging and resizing each button on phones and tablets is coming in the next update.',
   'Bạn đang chơi với tư cách khách. Đăng nhập bằng Google (tùy chọn, không bắt buộc) để lưu điểm theo tài khoản sẽ có ở bản cập nhật sau.':
     'You are playing as a guest. Optional Google sign-in to keep points with your account is coming in a later update.',
+  // --- U3 (11/11/2026): đèn xe tách BẬT/TẮT - COS/PHA - PASSING; cụm nút đèn trên màn cảm ứng.
+  'Bật / tắt đèn': 'Headlights on / off', 'Bật / tắt đèn (phím L)': 'Headlights on / off (L key)',
+  'Đổi cos / pha': 'Low / high beam', 'Đổi cos / pha (phím K)': 'Low / high beam (K key)',
+  'Nháy pha xin đường': 'Flash high beam', 'Nháy pha xin đường (phím J)': 'Flash high beam (J key)',
+  'Bật đèn trước (phím L)': 'Turn the headlights on first (L key)',
+  'Đèn xe': 'Headlights', 'Đèn': 'Lights', 'Cos': 'Low', 'Pha': 'High', 'Passing': 'Flash',
+  'Sắp xếp nút cảm ứng': 'Arrange touch buttons', 'Mặc định': 'Defaults',
+  'Chế độ "Sắp xếp": kéo từng nút tới chỗ bạn muốn, chọn một nút rồi đổi cỡ và độ đậm (mặc định 0,55 - trong mờ vừa). Lưu riêng cho thiết bị này, màn ngang và màn dọc riêng. Hình dưới vẽ theo kiểu lái đang chọn ở trên.':
+    'Arrange mode: drag each button where you want it, pick a button then change its size and opacity (default 0.55 - gently translucent). Saved for this device only, landscape and portrait separately. The picture below follows the driving style chosen above.',
   // --- Nút cảm ứng (đợt 4, Phase A2; U2 11/11/2026 bỏ phần "làm gọn" / nút ≡)
   'Thả dù': 'Open parachute', 'Đáp đất ngay': 'Land now', 'Nút Chạy': 'Run button', 'Nút Nhảy': 'Jump button', 'Nút Còi': 'Horn button',
   'Cụm mũi tên lái': 'Steering arrows', 'Chân ga, chân phanh': 'Throttle and brake pedals',
@@ -108,7 +117,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   // --- Phương tiện (đợt 4, Phase A5)
   'Đèn cos/pha': 'Low / high beam', 'Đèn tự động': 'Lights: auto', 'Đèn cos': 'Low beam', 'Đèn pha': 'High beam',
   'Hoạt cảnh gọi xe: xe chạy tới, nhân vật đi lại lên xe': 'Vehicle arrival scene: it drives up and your character walks over and gets on',
-  'km/h': 'km/h', 'L': 'L', 'Đèn cos / pha (giữ: nháy pha)': 'Low / high beam (hold: flash)', 'Đồng hồ tốc độ': 'Speedometer',
+  'km/h': 'km/h', 'L': 'L', 'K': 'K', 'J': 'J', 'Đèn cos / pha (giữ: nháy pha)': 'Low / high beam (hold: flash)', 'Đồng hồ tốc độ': 'Speedometer',
   // --- Ranh giới (đợt 4, Phase A6)
   'Góp ý': 'Feedback',
   // U1 (11/11/2026): HUD - chấm MẠNG + ô GIÓ.
@@ -461,7 +470,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   "Khẩu độ (mờ hậu cảnh)": "Aperture (background blur)",
   "Tắt đèn": "Lights off",
   "Lái xe: tự giới hạn theo biển tốc độ của đoạn đường (giữ ga là đứng ở mức tối đa, không bị nhắc vượt tốc độ)": "Driving: automatically cap speed at the road's posted limit (hold the throttle to sit at the limit, no speeding warnings)",
-  "Bàn phím: W A S D hoặc mũi tên để đi, Shift chạy (lái xe: tăng tốc theo loại xe), phím cách nhảy (lái xe: phanh; bay: lên), C trườn (lái xe: giữ tốc độ, = / - đổi 5 km/h; bay: xuống), B bay / thả dù, X phương tiện (đổi nhanh), V góc nhìn, E xuống xe, Q còi, L đèn tắt / cos / pha (giữ: nháy pha), G động tác, T câu chào, M bản đồ, F ẩn giao diện, H hướng dẫn.": "Keyboard: W A S D or arrow keys to move, Shift to run (driving: boost by vehicle type), Space to jump (driving: brake; flying: up), C to crawl (driving: cruise control, = / - change by 5 km/h; flying: down), B fly / parachute, X vehicle (quick switch), V view, E get off, Q horn, L lights off / low / high (hold: flash high beam), G gestures, T greetings, M map, F hide interface, H help.",
+  "Bàn phím: W A S D hoặc mũi tên để đi, Shift chạy (lái xe: tăng tốc theo loại xe), phím cách nhảy (lái xe: phanh; bay: lên), C trườn (lái xe: giữ tốc độ, = / - đổi 5 km/h; bay: xuống), B bay / thả dù, X phương tiện (đổi nhanh), V góc nhìn, E xuống xe, Q còi, L bật / tắt đèn, K đổi cos / pha, J nháy pha xin đường, G động tác, T câu chào, M bản đồ, F ẩn giao diện, H hướng dẫn.": "Keyboard: W A S D or arrow keys to move, Shift to run (driving: boost by vehicle type), Space to jump (driving: brake; flying: up), C to crawl (driving: cruise control, = / - change by 5 km/h; flying: down), B fly / parachute, X vehicle (quick switch), V view, E get off, Q horn, L headlights on / off, K low / high beam, J flash the high beam, G gestures, T greetings, M map, F hide interface, H help.",
   "Đổi vị trí, cỡ và độ mờ của cần điều khiển, nút Chạy / Nhảy / Còi và cụm nút lái. Màn ngang và màn dọc lưu riêng. Hình dưới vẽ theo kiểu lái đang chọn ở trên.": "Change the position, size and opacity of the joystick, the Run / Jump / Horn buttons and the driving cluster. Landscape and portrait are saved separately. The picture below follows the driving style selected above.",
   "Tăng tốc": "Boost",
   "C": "C",

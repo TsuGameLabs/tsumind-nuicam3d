@@ -5,6 +5,7 @@ import { trongVungChoi, vungRanh } from '../loi/ranh-gioi';
 import { muiTenDinhVi } from '../loi/mui-ten-dinh-vi';
 import { khoangHo, mucVaCham } from '../loi/ne-vat-can';
 import { buocBayToi, buocTheoDuong, datLaiTheoDuong, nenHuy, xoayTheoHuong } from '../loi/bam-de-di';
+import { LOP_DK, canNhaDauVao, chanDauVao, giuKhoaChay, huongKhoaChay, lopTheoTrangThai, suyTrangThai } from '../loi/trang-thai-dieu-khien';
 import { trenKhong as dangTrenKhong } from '../loi/vong-ra-da';
 import { HO_BAY_MIN, banKinhVongDap, buocSanBay, kepChanBay, muiTenRia } from '../loi/dap-dat';
 import { mucVienTai } from '../loi/cho-tha';
@@ -110,8 +111,32 @@ export const khoiVongLap = (nc: NguCanh) => {
     const vao = tayCam.coDung
       ? { ngang: tayCam.ngang || dk.ngang, doc: tayCam.doc || dk.doc, chay: tayCam.chay || dk.chay || nc.tangTocCham, nhay: tayCam.nhay || dk.nhay }
       : { ngang: dk.ngang, doc: dk.doc, chay: dk.chay || nc.tangTocCham, nhay: dk.nhay };
+    /*
+     * U3 (11/11/2026) - MÁY TRẠNG THÁI ĐIỀU KHIỂN (`loi/trang-thai-dieu-khien.ts`). MỘT nguồn cho "ai đang nắm nhân vật". Mỗi
+     * lượt CHUYỂN trạng thái nhả sạch đầu vào đang giữ (`dk.nhaHet`): đó là gốc của hai lỗi người dùng báo - gọi xe rồi bấm di
+     * chuyển thì đơ, và khóa chạy + gọi xe thì xe tự tăng tốc chạy thẳng mãi (khóa chạy ép ga đầy mỗi khung).
+     */
+    const ttDk = suyTrangThai({
+      diCap: nc.diCap !== null,
+      bay: (!nc.tour && nc.cheDoDC === 'bay') || nc.du !== null,
+      goiXe: nc.goiXe?.pha ?? null,
+      trenXe: nc.phuongTien !== 'di-bo' || nc.diCung !== null,
+      tuChay: dk.tuChay,
+    });
+    if (ttDk !== nc.ttDieuKhien) {
+      const banGiao = canNhaDauVao(nc.ttDieuKhien, ttDk);
+      nc.ttDieuKhien = ttDk;
+      // Chỉ lượt BÀN GIAO quyền điều khiển mới nhả sạch: `di-bo` <-> `chay-khoa` là thao tác của chính người chơi.
+      if (banGiao) { dk.nhaHet(); vao.ngang = 0; vao.doc = 0; vao.chay = false; vao.nhay = false; }
+      const lop = lopTheoTrangThai(ttDk);
+      for (const l of LOP_DK) vung.classList.toggle(l, lop[l]);
+    }
+    // Hoạt cảnh (chờ xe / lên xe / cáp treo): trò chơi đang đưa nhân vật đi - đầu vào của người chơi KHÔNG được đụng vào.
+    if (chanDauVao(ttDk)) { vao.ngang = 0; vao.doc = 0; vao.chay = false; vao.nhay = false; }
     // Chạy tự động (khóa ở cần điều khiển): chạy thẳng theo hướng camera, vẫn bẻ lái được bằng cách kéo xoay góc nhìn.
-    if (dk.tuChay && !tayCam.coDung) { vao.ngang = 0; vao.doc = 1; vao.chay = true; }
+    else if (dk.tuChay && !tayCam.coDung) { vao.ngang = 0; vao.doc = 1; vao.chay = true; }
+    // Khóa chạy chỉ có nghĩa khi đi bộ trên mặt đất.
+    if (dk.tuChay && !giuKhoaChay(ttDk)) dk.tuChay = false;
     dk.xoay -= tayCam.xoayNgang * dt * 2.2;
     dk.ngang90 = Math.min(1.35, Math.max(-1, dk.ngang90 + tayCam.xoayDoc * dt * 1.4));
     // U5: hoạt cảnh lắp chong chóng - phím đi / cần điều khiển / nhảy = bỏ qua. H2: thứ nhất - mắt theo dòng thời gian (cúi nhìn tay).
@@ -138,6 +163,9 @@ export const khoiVongLap = (nc: NguCanh) => {
     nhanGio.textContent = chuGio(nc.gio);
     // Đang bay tự do thì phím đi điều khiển CAMERA, nhân vật đứng yên.
     let huong = dung || bay ? { x: 0, z: 0 } : { x: vao.ngang * cos - vao.doc * sin, z: -vao.ngang * sin - vao.doc * cos };
+    // U3 (f) KHÓA CHẠY: hướng đi bám góc camera MỖI KHUNG - chạm-kéo xoay góc nhìn là nhân vật vòng theo (hướng thân cũng đọc từ
+    // `huong` nên đi theo). Đặt lại ở đây để không lệ thuộc `vao` (bấm-để-đi / tay cầm có thể đã ghi vào `huong`).
+    if (dk.tuChay && !dung && !bay && !tayCam.coDung) { const k = huongKhoaChay(dk.xoay); huong = { x: k.x, z: k.z }; }
     // H3: BẤM ĐỂ ĐI - phím / cần / nhảy / chạy tự động chạm vào là hủy; đổi góc nhìn, lên xe, mở hộp, đổi đi bộ <-> bay cũng hủy.
     if (nc.bamDi) {
       if (nenHuy(vao.ngang, vao.doc, vao.nhay) || dk.tuChay || goc !== 'thu-nhat' || dung || nc.goiXe || nc.lap || nc.phuongTien !== 'di-bo' || nc.bamDi.bay !== bay || vl.dangBoi()) huyBamDi();
@@ -167,19 +195,23 @@ export const khoiVongLap = (nc: NguCanh) => {
         }
       }
     }
-    // GỌI XE (đợt 4 Phase A5): xe chạy tới; tới nơi thì người tự đi tới cửa rồi lên. Người chơi tự đi / nhảy = lên luôn (bỏ qua).
+    /*
+     * GỌI XE (đợt 4 Phase A5): xe chạy tới; tới nơi thì người tự đi tới cửa rồi lên.
+     * U3 (11/11/2026): BỎ lối "người chơi tự đi / nhảy = lên luôn". Đó chính là lỗi ĐƠ: bấm di chuyển khi xe còn đang chạy tới thì
+     * `phuongTien` thành ô tô ngay giữa hoạt cảnh - người đứng một chỗ, xe ở chỗ khác, không xoay được. Nay `cho-xe` / `len-xe`
+     * CHẶN đầu vào (máy trạng thái ở trên), muốn thôi gọi xe thì chọn "Đi bộ" (menu / nút Xuống xe) - cả hai đặt `goiXe = null`.
+     * Vào nước hoặc bật bay tự do vẫn hủy lượt gọi: lúc đó nhân vật không thể đi tới cửa xe nữa.
+     */
     if (nc.goiXe) {
       nc.goiXe.t += dt;
-      const tuDi = Math.hypot(huong.x, huong.z) > 0.05 || vao.nhay;
       // Ngồi vào xe: đặt xe + người đúng chỗ đỗ, đổi sang lái; camera chuyển mượt nốt phần còn lại (đợt 9 Q2).
       const ngoiVao = (g: GoiXe) => {
         denNoi(g.den[0], g.den[1]); nc.trangThaiXe = { ...nc.trangThaiXe, huong: g.huong, toc: 0 }; nc.phuongTien = g.loai; nc.goiXe = null; menuXe.dongBo();
         if (g.pha === 'len') batChuyenCanh(2, 0);
         nc.xoayLen = null;
       };
-      if (tuDi || bay || vl.dangBoi()) {
-        if (!bay && !vl.dangBoi() && nc.goiXe.pha === 'len') ngoiVao(nc.goiXe);
-        else { if (!bay && !vl.dangBoi()) nc.phuongTien = nc.goiXe.loai; nc.goiXe = null; nc.xoayLen = null; menuXe.dongBo(); }
+      if (bay || vl.dangBoi()) {
+        nc.goiXe = null; nc.xoayLen = null; menuXe.dongBo();
       } else if (nc.goiXe.pha === 'len') {
         nc.goiXe.tLen = (nc.goiXe.tLen ?? 0) + dt;
         if (nc.goiXe.tLen >= giayLen(nc.goiXe.loai)) ngoiVao(nc.goiXe);
@@ -984,7 +1016,12 @@ export const khoiVongLap = (nc: NguCanh) => {
     const batDenXe = laGioBatDenXe(nc.gio);
     xeCo.datDen(batDenXe);
     // Đèn xe người chơi (đợt 4 Phase A5): chế độ tự động / cos / pha (phím L bấm nhanh), giữ L = nháy pha; đèn PHANH sáng cả ngày.
-    const den = trangThaiDen(nc.cheDoDen, nc.giuDenTu >= 0 && performance.now() - nc.giuDenTu >= 300);
+    // U3 (g): nháy pha = nút "Passing" / phím J, kéo dài `GIAY_PASSING` (0,4 giây) kể cả khi đèn đang tắt. Máy yếu chỉ vẽ 1-3
+    // khung/giây nên 0,4 giây thật có thể LỌT GIỮA hai khung: `passingKhung` bảo đảm nháy được vẽ ít nhất MỘT khung.
+    const nhayPha = performance.now() < nc.henPassing || nc.passingKhung > 0;
+    if (nc.passingKhung > 0) nc.passingKhung -= 1;
+    if (nhayPha) nc.passingDem += 1;
+    const den = trangThaiDen(nc.cheDoDen, nhayPha);
     // Trời tối mà đèn xe người chơi còn tắt: nhắc MỘT lần mỗi lượt lên xe.
     if (!dangLai) nc.daNhacDen = false;
     else if (batDenXe && nc.cheDoDen === 'tat' && !nc.daNhacDen && !bay) { nc.daNhacDen = true; bao(t('Trời tối - bật đèn xe bằng phím L hoặc nút Đèn')); }
@@ -1015,14 +1052,12 @@ export const khoiVongLap = (nc: NguCanh) => {
     // CÒI (phím Q / nút Còi): chỉ khi đang ngồi xe. Xe đạp là chuông.
     amThanh.datCoi(dangLai && dk.coi && !dung && !bay ? (coBanDap(ptDung) ? 'chuong' : laHaiBanh(ptDung) ? 'xe-may' : 'o-to') : nc.coiNpc && performance.now() < nc.coiNpc.den ? nc.coiNpc.loai : null);
     // Giao diện khi lái: nút Còi thay Nhảy, "Chạy" -> "Chạy nhanh", nút "Đi bộ" (xuống xe), gợi ý phím ở mép trái.
-    const laiGd = dangLai && !bay;
-    if (laiGd !== nc.laiGiaoDien) {
-      nc.laiGiaoDien = laiGd;
-      vung.classList.toggle('dang-lai', laiGd);
-      hoi('#xuong-xe').hidden = !laiGd;
-    }
+    // U3: lớp `dang-lai` / `dang-bay` / `cho-xe` do MÁY TRẠNG THÁI đặt (ở đầu khung) - đây chỉ còn phần phụ thuộc giao diện.
+    const laiGd = ttDk === 'lai';
+    if (laiGd !== nc.laiGiaoDien) { nc.laiGiaoDien = laiGd; hoi('#xuong-xe').hidden = !laiGd; }
     datNutNguCanh(laiGd);
-    if (bay !== nc.lopBay) { nc.lopBay = bay; vung.classList.toggle('dang-bay', bay); if (!bay) { nc.bayLenCham = false; nc.bayXuongCham = false; } }
+    if (nc.cheDoDen !== nc.denDaVe) { nc.denDaVe = nc.cheDoDen; nc.veNutDen(); }
+    if (bay !== nc.lopBay) { nc.lopBay = bay; if (!bay) { nc.bayLenCham = false; nc.bayXuongCham = false; } }
     datNutTourDu();
     if (tayCam.coDung) nc.dungTayCam = true; else if (dk.doc || dk.ngang) nc.dungTayCam = false;
     capNhatGoiY(laiGd ? 'lai' : bay ? 'bay' : 'di-bo', chonThietBi({ tayCam: nc.dungTayCam, camUng: vung.classList.contains('cham') }));
@@ -1320,6 +1355,8 @@ export const khoiVongLap = (nc: NguCanh) => {
         if (gocGio !== hudGhi.gocGio) { hudGhi.gocGio = gocGio; hudGioO.style.setProperty('--gio-goc', gocGio); }
       }
       (window as any).__do = {
+        // U3: trạng thái điều khiển + đèn xe cho bài thử `dot-u3.mjs`.
+        ttDk, pt: ptDung, toc: nc.trangThaiXe.toc, denCheDo: nc.cheDoDen, denBat: den.bat, denPha: den.pha, passingDem: nc.passingDem,
         fps, tamGiac: tt.triangles, luotVe: tt.calls, cao: vl.chan(), x: p.x, z: p.z, dungDat: vl.dangDungDat(), boi: vl.dangBoi(),
         coAnh: Boolean(anh), soHo: dlNuoc.ho.length, soPoi: poi.length, nguonPoi, poiGan: gan?.ten ?? null, muc: nc.muc, luaChon: nc.luaChon,
         kiosk, mauMoi, nvThat: Boolean(nvThat), camera: bay ? 'bay' : goc, goc, cheDoDC: nc.cheDoDC, du: nc.du ? { x: Math.round(nc.du.x * 10) / 10, y: Math.round(nc.du.y * 10) / 10, z: Math.round(nc.du.z * 10) / 10, t: Math.round(nc.du.t * 10) / 10 } : null, kcCam: Math.round(nc.kcCam * 100) / 100, kcMuon: dk.khoangCach, truon, denXe: laGioBatDenXe(nc.gio), coi: ptDung !== 'di-bo' && dk.coi ? (coBanDap(ptDung) ? 'chuong' : laHaiBanh(ptDung) ? 'xe-may' : 'o-to') : null, laiGd: vung.classList.contains('dang-lai'), mayY: may.position.y, may: may.position.toArray().map(Math.round), diemVao: diemVao.nguon, anGd: vung.classList.contains('an-gd'), boCuc: ['xoay', 'cham', 'gon', 'thap'].filter((l) => vung.classList.contains(l)).join(' '), tuChay: dk.tuChay, kichVung: [kichVung.rong, kichVung.cao], ngonNgu: document.documentElement.lang,

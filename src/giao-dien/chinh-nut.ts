@@ -6,7 +6,7 @@
 import { doiTruc } from '../loi/bo-cuc';
 import {
   CAC_NUT, CO_KHOA_MAX, CO_KHOA_MIN, KC_KHOA_MAX, KC_KHOA_MIN, NHAN_NUT, docBoTri, docKhoaChay, doiNut, huongMan, keoKhoaChay, kepKhoaChay,
-  kepViTri, kieuNut, luuBoTri, luuKhoaChay, type BoTri, type HoSoBoTri, type KhoaChay, type MaNut, type ViTriNut,
+  MO_MAC_DINH, kepViTri, kieuNut, luuBoTri, luuKhoaChay, type BoTri, type HoSoBoTri, type KhoaChay, type MaNut, type ViTriNut,
 } from '../loi/bo-tri-nut';
 
 const CHON: Record<MaNut, string> = {
@@ -53,7 +53,7 @@ export const ganBoTriNut = (vung: HTMLElement, kho: Storage | null, dich: (s: st
     let x = el.offsetWidth / 2;
     let y = el.offsetHeight / 2;
     for (let n: HTMLElement | null = el; n && n !== vung; n = n.offsetParent as HTMLElement | null) { x += n.offsetLeft; y += n.offsetTop; }
-    return kepViTri({ cx: x / Math.max(1, vung.offsetWidth), cy: y / Math.max(1, vung.offsetHeight), co: 1, mo: 1 });
+    return kepViTri({ cx: x / Math.max(1, vung.offsetWidth), cy: y / Math.max(1, vung.offsetHeight), co: 1, mo: MO_MAC_DINH });
   };
 
   let bang: HTMLElement | null = null;
@@ -105,7 +105,7 @@ export const ganBoTriNut = (vung: HTMLElement, kho: Storage | null, dich: (s: st
       const el = phanTu(chon);
       const v = el ? tamHienTai(chon, el, nhap) : null;
       oCo.value = String(v?.co ?? 1);
-      oMo.value = String(v?.mo ?? 1);
+      oMo.value = String(v?.mo ?? MO_MAC_DINH);
       oKhoa.hidden = chon !== 'can';
       veKhoa();
     };
