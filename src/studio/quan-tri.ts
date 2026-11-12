@@ -12,6 +12,7 @@ import {
 } from '../loi/an-ninh';
 import { BO_LOC, CO_TRANG, NHAN_BO_LOC, NHAN_CHON, soTrang, taoCsv, thamSoLoc, thoiLuong, TRAN_XUAT, type BoLoc, type KhoaChon, type LocNguoiChoi } from '../loi/nguoi-choi';
 import { NHAN_DEVTOOLS, TEN_LOP, type CheDoDevtools } from '../loi/bao-ve';
+import { CHAN_MAC_DINH, NHAN_BAC, nhanThoiHan, type CauHinhChan } from '../loi/ma-thiet-bi';
 import { chuanHoaMa, docCauHinhBaoMat, dongThuyVan, NHAN_TRANG, TRANG_BAO_MAT, type CauHinhBaoMat, type TrangBaoMat } from '../loi/thuy-van';
 import { veThuyVan } from '../giao-dien/thuy-van';
 import { NEN_TANG, TEN_NEN_TANG, type NenTang } from '../loi/dang-ky';
@@ -548,6 +549,98 @@ const veChanIp = (): { phan: HTMLElement[]; dien: (ip: string) => void } => {
   return { phan, dien };
 };
 
+// AN-A: chặn theo MÃ THIẾT BỊ (leo thang tự động 15 phút -> 1 giờ -> 7 ngày -> 30 ngày) + chặn tay + mở khóa có lý do (kiểm toán).
+interface DongChanTb { ma: string; muc: number; hetHan: string; chiQuanTri: number; lyDo: string | null; boi: string; taoLuc: string; capNhatLuc: string; moBoi: string | null; moLyDo: string | null; moLuc: string | null }
+interface ChiTietChanTb { ma: string; chan: DongChanTb | null; viPham: Array<{ id: number; loai: string; dem: number; muc: number; ip: string | null; luc: string }>; phien: Array<{ maPhien: string; ip: string | null; quocGia: string | null; trinhDuyet: string | null; heDieuHanh: string | null; trang: string; taoLuc: string }> }
+const NHAN_VI_PHAM: Record<string, string> = { api: 'Request API', trang: 'Tải trang', ip: 'Theo IP', tay: 'Chặn tay' };
+const veChanThietBi = (): HTMLElement[] => {
+  const vung = tao('div');
+  const bao = tao('p', { lop: 'tam' });
+  bao.setAttribute('role', 'status');
+  const conHan = (d: DongChanTb) => Date.parse(`${d.hetHan.replace(' ', 'T')}Z`) > Date.now();
+  const hienMa = (ma: string) => `#${ma.slice(0, 4)}-${ma.slice(4)}`;
+  const moKhoa = (d: DongChanTb) => moHop(`Mở chặn ${hienMa(d.ma)}`, tao('div', {},
+    tao('p', { lop: 'tam', textContent: `${NHAN_BAC[d.muc] ?? `Bậc ${d.muc}`} - hết hạn ${d.hetHan} UTC. Lý do mở ghi vào nhật ký kiểm toán.` }),
+    o('Lý do mở khóa', 'lyDo', '', { required: true, minLength: 3, maxLength: 200 })),
+  async (f) => { await api(`chan-thiet-bi/${d.ma}/mo`, 'POST', { lyDo: gtForm(f, 'lyDo') }); bao.textContent = `Đã mở chặn ${hienMa(d.ma)}. Worker áp dụng trong tối đa 30 giây.`; await nap(); }, 'Mở chặn');
+  const xem = async (ma: string) => {
+    try {
+      const x = await api<ChiTietChanTb>(`chan-thiet-bi/${encodeURIComponent(ma)}`);
+      moHop(`Mã thiết bị ${hienMa(x.ma)}`, tao('div', {},
+        tao('p', { textContent: x.chan ? `${NHAN_BAC[x.chan.muc] ?? ''} - ${conHan(x.chan) ? `chặn tới ${x.chan.hetHan} UTC` : 'đã hết hạn / đã mở'}${x.chan.moBoi ? ` (mở bởi ${x.chan.moBoi}: ${x.chan.moLyDo ?? ''})` : ''}` : 'Chưa từng bị chặn.' }),
+        tao('h3', { textContent: 'Vi phạm (50 gần nhất)' }),
+        x.viPham.length ? bang(['Lúc (UTC)', 'Loại', 'Số / phút', 'Bậc', 'IP'], x.viPham.map((v) => [v.luc, NHAN_VI_PHAM[v.loai] ?? v.loai, String(v.dem), String(v.muc), v.ip ?? '-'])) : tao('p', { lop: 'tam', textContent: 'Không có.' }),
+        tao('h3', { textContent: 'Phiên chơi (20 gần nhất)' }),
+        x.phien.length ? bang(['Lúc (UTC)', 'Trang', 'Trình duyệt', 'HĐH', 'Quốc gia', 'IP'], x.phien.map((p) => [p.taoLuc, p.trang, p.trinhDuyet ?? '', p.heDieuHanh ?? '', p.quocGia ?? '', p.ip ?? '-'])) : tao('p', { lop: 'tam', textContent: 'Không có.' })),
+      async () => {}, 'Đóng');
+    } catch (e) { bao.textContent = (e as Error).message; }
+  };
+  const nap = async () => {
+    try {
+      const ds = await api<DongChanTb[]>('chan-thiet-bi');
+      vung.replaceChildren(ds.length ? bang(['Mã thiết bị', 'Bậc', 'Hết hạn (UTC)', 'Lý do', 'Bởi', ''], ds.map((d) => [
+        hienMa(d.ma), NHAN_BAC[d.muc] ?? String(d.muc), `${d.hetHan}${conHan(d) ? '' : d.moBoi ? ' (đã mở)' : ' (đã hết)'}`, d.lyDo ?? '', d.boi === 'tu-dong' ? 'Tự động' : d.boi,
+        tao('span', { lop: 'hang' }, nut('Chi tiết', () => { void xem(d.ma); }),
+          quyen.anNinhChan && conHan(d) && (!d.chiQuanTri || quyen.quanTri) ? nut('Mở chặn', () => moKhoa(d)) : null),
+      ])) : tao('p', { lop: 'tam', textContent: 'Không có thiết bị nào bị chặn trong 7 ngày qua.' }));
+    } catch (e) { vung.replaceChildren(tao('p', { lop: 'loi', textContent: (e as Error).message })); }
+  };
+  // Chặn tay.
+  const oMa = tao('input', { placeholder: '#K7Q2-M9XA', maxLength: 12 });
+  oMa.setAttribute('aria-label', 'Mã thiết bị cần chặn');
+  const oGio = tao('input', { type: 'number', min: '1', max: '8760', value: '24' });
+  oGio.setAttribute('aria-label', 'Hạn chặn (giờ)');
+  const oLyDo = tao('input', { placeholder: 'Lý do (bắt buộc, vào kiểm toán)', maxLength: 200 });
+  oLyDo.setAttribute('aria-label', 'Lý do chặn');
+  const chanTay = async () => {
+    const ma = chuanHoaMa(oMa.value);
+    if (!ma) { bao.textContent = 'Mã thiết bị gồm 8 ký tự (vd #K7Q2-M9XA).'; return; }
+    if (!window.confirm(`Chặn ${hienMa(ma)} trong ${oGio.value} giờ?`)) return;
+    try {
+      await api('chan-thiet-bi', 'POST', { ma, gio: Number(oGio.value), lyDo: oLyDo.value });
+      bao.textContent = `Đã chặn ${hienMa(ma)}. Worker áp dụng trong tối đa 30 giây.`;
+      oMa.value = ''; oLyDo.value = '';
+      await nap();
+    } catch (e) { bao.textContent = (e as Error).message; }
+  };
+  const oTra = tao('input', { placeholder: 'Tra mã #XXXX-XXXX', maxLength: 12 });
+  oTra.setAttribute('aria-label', 'Tra mã thiết bị');
+  // Ngưỡng tự động.
+  const cauHinh = tao('div', { lop: 'o' });
+  const veCauHinh = (ch: CauHinhChan) => {
+    const dis = !quyen.anNinhNguong;
+    const so = (nhan: string, gt: number, min: number, max: number) => { const i = tao('input', { type: 'number', min: String(min), max: String(max), value: String(gt), disabled: dis }); i.setAttribute('aria-label', nhan); return { i, l: tao('label', {}, nhan, i) }; };
+    const bat = tao('input', { type: 'checkbox', checked: ch.bat, disabled: dis });
+    const api0 = so('Request API / phút / mã', ch.apiPhut, 30, 100000);
+    const trang = so('Lượt tải trang / phút / mã', ch.trangPhut, 5, 10000);
+    const heSo = so('Theo IP khi vượt (lần ngưỡng)', ch.heSoIp, 2, 1000);
+    const lan3 = so('Số lần / 24 giờ lên bậc 3', ch.lanBac3, 2, 100);
+    const rui = so('Điểm rủi ro coi là cao (0-100)', ch.nguongRuiRo, 1, 100);
+    const phut = ch.phut.map((p, i) => so(`Bậc ${i + 1} (phút)`, p, 1, 527040));
+    const kq = tao('span', { lop: 'tam' });
+    cauHinh.replaceChildren(
+      tao('h3', { textContent: 'Chặn tự động' }),
+      tao('p', { lop: 'tam', textContent: `Hiện tại: bậc 1 ${nhanThoiHan(ch.phut[0])}, tái phạm trong 24 giờ ${nhanThoiHan(ch.phut[1])}, từ lần thứ ${ch.lanBac3} trong 24 giờ ${nhanThoiHan(ch.phut[2])}, tái phạm sau bậc 3 ${nhanThoiHan(ch.phut[3])} (chỉ Quản trị mở sớm). Đếm theo mã thiết bị; theo IP chỉ khi một IP vượt ${ch.heSoIp} lần ngưỡng.` }),
+      tao('div', { lop: 'hang' }, tao('label', {}, bat, ' Bật chặn tự động (tắt: chỉ ghi vi phạm)'), api0.l, trang.l, heSo.l, lan3.l, rui.l),
+      tao('div', { lop: 'hang' }, ...phut.map((x) => x.l)),
+      quyen.anNinhNguong ? tao('div', { lop: 'hang' }, nut('Lưu ngưỡng chặn', () => {
+        const moi: CauHinhChan = { bat: bat.checked, apiPhut: Number(api0.i.value), trangPhut: Number(trang.i.value), heSoIp: Number(heSo.i.value), phut: phut.map((x) => Number(x.i.value)) as CauHinhChan['phut'], lanBac3: Number(lan3.i.value), nguongRuiRo: Number(rui.i.value) };
+        void api<CauHinhChan>('chan-thiet-bi/cau-hinh', 'PUT', moi).then((c) => { veCauHinh(c); kq.textContent = 'Đã lưu. Worker áp dụng trong tối đa 60 giây.'; }, (e: Error) => { kq.textContent = e.message; });
+      }, 'chinh'), nut('Mặc định', () => veCauHinh(CHAN_MAC_DINH)), kq) : tao('p', { lop: 'tam', textContent: 'Vai trò của bạn không đổi được ngưỡng chặn.' }),
+    );
+  };
+  void api<CauHinhChan>('chan-thiet-bi/cau-hinh').then(veCauHinh, (e: Error) => { cauHinh.replaceChildren(tao('p', { lop: 'loi', textContent: e.message })); });
+  void nap();
+  return [
+    tao('h2', { textContent: 'Chặn theo mã thiết bị' }),
+    tao('p', { lop: 'tam', textContent: 'Mã thiết bị (#XXXX-XXXX) là mã máy chủ tính từ đặc điểm phần cứng chung giữa các trình duyệt + mạng đang dùng - cùng mã hiện trên thủy vân và trang chặn của người chơi. Thiết bị gửi quá nhiều request / lượt tải trang bị chặn tự động theo bậc. Người chơi khiếu nại kèm mã: tra ở đây, mở chặn kèm lý do.' }),
+    cauHinh,
+    tao('div', { lop: 'hang' }, oTra, nut('Tra', () => { const m = chuanHoaMa(oTra.value); if (m) void xem(m); else bao.textContent = 'Mã thiết bị gồm 8 ký tự.'; })),
+    quyen.anNinhChan ? tao('div', { lop: 'hang' }, oMa, tao('label', {}, 'Giờ', oGio), oLyDo, nut('Chặn', () => { void chanTay(); }, 'chinh')) : tao('p', { lop: 'tam', textContent: 'Vai trò của bạn không chặn / mở chặn được.' }),
+    bao, vung,
+  ];
+};
+
 // ---------------------------------------------------------------- An ninh (kế hoạch Q2)
 // Gộp 4 nguồn ở máy chủ (`/api/studio/an-ninh/dong`, lõi `src/loi/an-ninh.ts`): sự kiện máy chủ, tín hiệu máy khách, đăng nhập studio
 // (chỉ Quản trị thấy - IP của cán bộ), thao tác an ninh của cán bộ. Biểu đồ SVG tự vẽ, không thư viện. Banner đỏ đầu trang khi 60 phút
@@ -674,7 +767,7 @@ const veDongAnNinh = (dienIp: (ip: string) => void): HTMLElement => {
 
 // AN1: NHẬT KÝ KIỂM TOÁN (chỉ đọc - API không có tuyến sửa / xóa). IP / trình duyệt của người thao tác chỉ Quản trị thấy (máy chủ che).
 interface DongKiemToan { id: number; luc: string; email: string; hanhDong: string; doiTuong: string | null; truoc: string | null; sau: string | null; ip: string | null; ua: string | null }
-const NHAN_KIEM_TOAN: Record<string, string> = { 'chan-ip': 'Chặn', 'sua-han-chan-ip': 'Sửa hạn chặn', 'go-chan-ip': 'Gỡ chặn', 'sua-nguong-an-ninh': 'Đổi ngưỡng', 'dat-vai-tro': 'Đặt vai trò' };
+const NHAN_KIEM_TOAN: Record<string, string> = { 'chan-ip': 'Chặn', 'sua-han-chan-ip': 'Sửa hạn chặn', 'go-chan-ip': 'Gỡ chặn', 'sua-nguong-an-ninh': 'Đổi ngưỡng', 'dat-vai-tro': 'Đặt vai trò', 'chan-thiet-bi': 'Chặn thiết bị', 'mo-chan-thiet-bi': 'Mở chặn thiết bị', 'sua-chan-tu-dong': 'Đổi ngưỡng chặn tự động' };
 const veKiemToan = (): HTMLElement => {
   const vung = tao('div');
   const them = tao('p');
@@ -721,7 +814,7 @@ const veAnNinh = async (khung: HTMLElement) => {
       ['Bị chặn (60 phút)', tk.dem60.chan ?? 0, 'do'], ['Khách lạ (60 phút)', tk.dem60['khach-la'] ?? 0, 'vang'], ['Nghi vấn (60 phút)', tk.dem60.nghi ?? 0],
       ['Cảnh báo đang vượt ngưỡng', tk.canhBao.length, tk.canhBao.length ? 'do' : 'xanh'],
     ]),
-    veBieuDo(tk), phan('nguong', veNguong(tk.nguong)), phan('chan-ip', ...ci.phan), phan('su-kien', veDongAnNinh(ci.dien)), phan('kiem-toan', veKiemToan()),
+    veBieuDo(tk), phan('nguong', veNguong(tk.nguong)), phan('chan-ip', ...ci.phan), phan('chan-thiet-bi', ...veChanThietBi()), phan('su-kien', veDongAnNinh(ci.dien)), phan('kiem-toan', veKiemToan()),
   );
 };
 

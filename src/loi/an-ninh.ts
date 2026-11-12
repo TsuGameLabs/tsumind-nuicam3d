@@ -14,6 +14,7 @@ export const MUC_AN_NINH: readonly MucSuKien[] = ['thong-tin', 'nghi', 'khach-la
 export const THAO_TAC_AN_NINH = [
   'khoa-thiet-bi', 'mo-khoa-thiet-bi', 'da-khoi-phong', 'xoa-thiet-bi', 'chan-ip', 'go-chan-ip', 'sua-han-chan-ip',
   'dat-vai-tro', 'sua-cau-hinh-bao-mat', 'sua-nguong-an-ninh', 'tra-ma-truy-vet', 'xuat-csv-nguoi-choi',
+  'chan-thiet-bi', 'mo-chan-thiet-bi', 'sua-chan-tu-dong',
 ] as const;
 
 export interface CotTro { luc: string; nguon: NguonAnNinh; id: number }
@@ -171,6 +172,7 @@ const NHAN_THAO_TAC: Record<(typeof THAO_TAC_AN_NINH)[number], string> = {
   'khoa-thiet-bi': 'Khóa thiết bị', 'mo-khoa-thiet-bi': 'Mở khóa thiết bị', 'da-khoi-phong': 'Đá khỏi phòng', 'xoa-thiet-bi': 'Xóa thiết bị',
   'chan-ip': 'Chặn IP / quốc gia', 'go-chan-ip': 'Gỡ chặn IP', 'sua-han-chan-ip': 'Sửa hạn chặn IP', 'dat-vai-tro': 'Đặt vai trò studio',
   'sua-cau-hinh-bao-mat': 'Sửa cấu hình bảo mật', 'sua-nguong-an-ninh': 'Sửa ngưỡng cảnh báo', 'tra-ma-truy-vet': 'Tra mã thủy vân', 'xuat-csv-nguoi-choi': 'Xuất CSV người chơi',
+  'chan-thiet-bi': 'Chặn mã thiết bị', 'mo-chan-thiet-bi': 'Mở chặn mã thiết bị', 'sua-chan-tu-dong': 'Sửa ngưỡng chặn tự động',
 };
 /** Nhãn loại theo nguồn (sự kiện máy chủ: bảng Q0 `nhanLoai`). Loại lạ hiện nguyên mã. */
 export const nhanLoaiTheoNguon = (nguon: string, loai: string, nhanSuKien: (l: string) => string): string => {

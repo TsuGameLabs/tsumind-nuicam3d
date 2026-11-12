@@ -79,10 +79,10 @@ export const khoiTaiKhoanOffline = (nc: NguCanh) => {
     const oTb = hoi<HTMLInputElement>('#tk-ten-thiet-bi');
     const nutGg = hoi<HTMLButtonElement>('#tk-google');
     const nutRa = hoi<HTMLButtonElement>('#tk-dang-xuat');
-    // B3: 403 có `x-chan` = IP / quốc gia bị chặn ở studio -> màn "Kết nối bị chặn" (module nạp trễ).
+    // B3: 403 có `x-chan` = IP / quốc gia bị chặn ở studio -> màn "Kết nối bị chặn" (module nạp trễ). AN-A: `x-chan-tb` = mã thiết bị.
     const goi = (duong: string, init: RequestInit = {}) => fetch(duong, { credentials: 'same-origin', ...init, headers: { 'content-type': 'application/json', ...(init.headers ?? {}) } })
       .then(async (r) => {
-        if (r.status === 403 && r.headers.get('x-chan')) { const j: unknown = await r.json().catch(() => null); void import('../giao-dien/ket-noi-bi-chan').then((m) => { const tt = m.docThongTinChan(j); if (tt) m.hienKetNoiBiChan(tt, t); }); return null; }
+        if (r.status === 403 && (r.headers.get('x-chan') || r.headers.get('x-chan-tb'))) { const j: unknown = await r.json().catch(() => null); void import('../giao-dien/ket-noi-bi-chan').then((m) => { const tt = m.docThongTinChan(j); if (tt) m.hienKetNoiBiChan(tt, t); }); return null; }
         return r.ok ? ((await r.json()) as { data?: any }).data ?? null : null;
       }).catch(() => null);
     const tenMacDinh = () => { const u = navigator.userAgent; return /iPhone|Android.*Mobile/.test(u) ? 'Điện thoại' : /iPad|Tablet|Android/.test(u) ? 'Máy tính bảng' : 'Máy tính'; };

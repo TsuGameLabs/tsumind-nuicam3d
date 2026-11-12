@@ -22,6 +22,8 @@
  * Chỉ là header CHẨN ĐOÁN - không cookie, không thân; Worker không dùng chúng để chọn dữ liệu trả về.
  * 26/10/2026 (kế hoạch G2) thêm POST /api/dang-ky-phat-hanh (biểu mẫu nhận tin ở trang giới thiệu) vào nhóm danh tính.
  * Đợt 4 E1 thêm nhóm tuyến danh tính (`TUYEN_DANH_TINH`) - chỉ tới Worker riêng của trò chơi, không bao giờ tới máy chủ khác.
+ * 12/11/2026 (phase AN-A) thêm POST /api/ma-thiet-bi (mã thiết bị, nhóm danh tính). `dauHieu` chuyển thêm ĐÚNG MỘT cookie `__Host-tb`
+ * (mã thiết bị đã ký, không dữ liệu cá nhân) cho MỌI tuyến - Worker đếm request theo mã và chặn leo thang; cookie khác KHÔNG chuyển.
  *
  * ⛔ KHÔNG mở rộng thành proxy chung cho `/api/*`: trang này công khai và không có đăng nhập - mọi tuyến khác của máy chủ
  * không có lý do gì đi qua đây. Không chuyển cookie, không chuyển header của người gọi.
@@ -30,7 +32,7 @@ const JSON_CT = { 'content-type': 'application/json; charset=utf-8' };
 // E2 thêm điểm / cửa hàng / gói nội dung - cùng cách chuyển (cookie thiết bị).
 // Kế hoạch M: API bản đồ công khai v1 (ranh 7 ấp, ranh xã) - đọc, cho trang nhúng /nhung và web khác trong NGUON_NHUNG.
 const TUYEN_BAN_DO = new Set(['ban-do/v1/ap', 'ban-do/v1/ap/canh', 'ban-do/v1/xa']);
-const TUYEN_DANH_TINH = new Set(['toi', 'thiet-bi', 'dang-nhap/google', 'dang-nhap/google/ve', 'dang-xuat', 'su-kien', 'diem', 'xep-hang', 'cua-hang', 'mua', 'noi-dung', 'tin-hieu', 've-phong', 'to-cao', 'khang-nghi', 'bao-sai', 'bao-loi', 'truy-vet', 'dang-ky-phat-hanh']);
+const TUYEN_DANH_TINH = new Set(['toi', 'thiet-bi', 'dang-nhap/google', 'dang-nhap/google/ve', 'dang-xuat', 'su-kien', 'diem', 'xep-hang', 'cua-hang', 'mua', 'noi-dung', 'tin-hieu', 've-phong', 'to-cao', 'khang-nghi', 'bao-sai', 'bao-loi', 'truy-vet', 'dang-ky-phat-hanh', 'ma-thiet-bi']);
 
 // Kế hoạch B3: header chẩn đoán gắn vào mọi lượt gọi Worker (xem đầu tệp).
 const DAU_HIEU = ['cf-connecting-ip', 'cf-ipcountry', 'user-agent', 'sec-fetch-site', 'sec-fetch-mode', 'accept-language'];
@@ -39,6 +41,9 @@ const dauHieu = (request, h = new Headers()) => {
   const bot = request.cf?.botManagement?.score;
   if (typeof bot === 'number') h.set('x-diem-bot', String(bot));
   h.set('x-khach', '1');
+  // AN-A: chỉ cookie mã thiết bị (tuyến danh tính chuyển nguyên `cookie` ở dưới, ghi đè dòng này).
+  const tb = /(?:^|;\s*)(__Host-tb=[0-9A-Z]{8}\.[A-Za-z0-9_-]{22,64})(?:;|$)/.exec(request.headers.get('cookie') ?? '');
+  if (tb) h.set('cookie', tb[1]);
   return h;
 };
 
@@ -75,7 +80,7 @@ export async function onRequest({ request, params, env }) {
     if (['truy-vet', 'toi', 'thiet-bi', 've-phong'].includes(duong) && request.cf?.asn) h.set('x-asn', `AS${request.cf.asn} ${request.cf.asOrganization ?? ''}`.trim());
     const tl = await env.API.fetch(new Request(`https://api.noi-bo/api/${duong}${new URL(request.url).search}`, { method: request.method, headers: h, body: ['GET', 'HEAD'].includes(request.method) ? undefined : await request.text() }));
     const ra = new Headers({ 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
-    for (const k of ['content-type', 'set-cookie', 'location', 'x-chan']) { const v = tl.headers.get(k); if (v) ra.set(k, v); }
+    for (const k of ['content-type', 'set-cookie', 'location', 'x-chan', 'x-chan-tb', 'retry-after']) { const v = tl.headers.get(k); if (v) ra.set(k, v); }
     return new Response(tl.body, { status: tl.status, headers: ra });
   }
   // Kế hoạch B1: cấu hình thủy vân - chỉ GET, không tham số, không header của người gọi.

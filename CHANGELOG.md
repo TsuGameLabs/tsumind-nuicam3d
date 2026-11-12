@@ -5,6 +5,10 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 
 ## 12/11/2026
 
+- Chống lạm dụng máy chủ: mỗi thiết bị có một mã thiết bị (#XXXX-XXXX, hiện trên thủy vân). Thiết bị gửi quá nhiều yêu cầu
+  (mặc định 300 yêu cầu hoặc 30 lượt tải trang mỗi phút) bị tạm chặn theo bậc 15 phút, 1 giờ, 7 ngày, 30 ngày, kèm trang báo
+  chặn ghi rõ mã và giờ mở lại. Quản trị xem danh sách chặn, chỉnh ngưỡng và mở chặn (bắt buộc ghi lý do) ở studio > An ninh.
+  Trang giới thiệu có mục giải thích mã thiết bị và cách khiếu nại khi bị chặn nhầm.
 - Ảnh chia sẻ và biểu tượng trang mang tên mới "Núi Cấm 3D".
 - Trò chơi đổi tên thành **Núi Cấm 3D**: địa chỉ mới https://nuicam3d.tsudev.com (studio: studio-nuicam3d.tsudev.com).
   Địa chỉ cũ tự chuyển hướng; cài đặt và tiến độ trên máy người chơi được giữ nguyên.

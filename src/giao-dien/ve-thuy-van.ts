@@ -75,7 +75,50 @@ export const giuLop = (el: HTMLElement, cha: Node, ve: () => void, o: { nghi?: (
 export type KetQuaMa = { ma: string; tuDong: boolean } | null;
 const docData = async (r: Response) => { if (!r.ok) throw new Error(String(r.status)); return ((await r.json()) as { data?: unknown }).data; };
 
-/** Mã truy vết của trang công khai (Pages Function -> Worker). Lỗi / máy dev không có Worker -> null. */
+/**
+ * AN-A (12/11/2026): tín hiệu CHUNG giữa các trình duyệt để máy chủ tính MÃ THIẾT BỊ (`src/loi/ma-thiet-bi.ts` - máy chủ chuẩn hóa lại,
+ * không tin máy khách). GPU đọc bằng ngữ cảnh WebGL 1x1 tạm rồi nhả ngay (màn tải chạy trước bộ dựng hình). Không gửi gì định danh
+ * người (không danh sách phông, không canvas hash).
+ */
+const docTinHieu = () => {
+  let gpu = '';
+  try {
+    const cv = document.createElement('canvas'); cv.width = 1; cv.height = 1;
+    const gl = cv.getContext('webgl', { failIfMajorPerformanceCaveat: false, powerPreference: 'low-power' });
+    if (gl) {
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '');
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+  } catch { /* không WebGL */ }
+  const nav = navigator as Navigator & { deviceMemory?: number; userAgentData?: { platform?: string } };
+  let muiGio = '';
+  try { muiGio = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { /* trình duyệt cũ */ }
+  return {
+    tinHieu: {
+      gpu, rong: screen.width, cao: screen.height, dpr: devicePixelRatio || 1, luong: nav.hardwareConcurrency || 0, ram: nav.deviceMemory || 0,
+      muiGio, nenTang: nav.userAgentData?.platform || nav.platform || '', ngonNgu: nav.language || '',
+    },
+    rui: { webdriver: nav.webdriver === true, headless: /HeadlessChrome/.test(nav.userAgent) },
+  };
+};
+
+let maThietBi: Promise<boolean> | null = null;
+/**
+ * Xin mã thiết bị MỘT lần mỗi trang (cookie `__Host-tb` do máy chủ đặt - JS không đọc được). Máy chủ báo đang bị chặn -> màn "Kết nối bị
+ * chặn" (module nạp trễ, như chặn IP của B3) kèm mã thiết bị + giờ tự mở.
+ */
+const xinMaThietBi = (): Promise<boolean> => (maThietBi ??= fetch('/api/ma-thiet-bi', {
+  method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(docTinHieu()),
+}).then((r) => {
+  if (r.status === 403 && r.headers.get('x-chan-tb')) {
+    void r.json().then((j: unknown) => import('./ket-noi-bi-chan').then((m) => { const tt = m.docThongTinChan(j); if (tt) m.hienKetNoiBiChan(tt); })).catch(() => {});
+  }
+  return r.ok;
+}).catch(() => false));
+
+/** Mã truy vết của trang công khai (Pages Function -> Worker). Lỗi / máy dev không có Worker -> null. Có mã thiết bị thì máy chủ trả
+ * MÃ THIẾT BỊ (AN-A) - cùng mã với trang chặn và danh sách chặn ở studio. */
 export const xinMaCongKhai = (trang: TrangBaoMat): Promise<KetQuaMa> =>
-  fetch('/api/truy-vet', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ trang }) })
+  xinMaThietBi().then(() => fetch('/api/truy-vet', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ trang }) }))
     .then(docData).then((d) => d as KetQuaMa).catch(() => null);

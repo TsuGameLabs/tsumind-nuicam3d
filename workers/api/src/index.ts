@@ -21,8 +21,9 @@ import { donAnNinh, ghiSuKien, ipCua, kiemKhach, quocGiaCua } from './khach-la';
 import { donTruyCap } from './truy-cap';
 import { donDangNhapStudio } from './an-ninh';
 import { donKiemToan } from './kiem-toan';
+import { donChanTb, kiemChanTb, xuLyMaThietBi, type MoiTruongChan } from './chan-thiet-bi';
 
-interface Env extends MoiTruong, MoiTruongStudio { DB: D1Database }
+interface Env extends MoiTruong, MoiTruongStudio, MoiTruongChan { DB: D1Database }
 
 const boc = (d: D1Database): CsdlGhi => ({
   tatCa: async <T>(sql: string, ...thamSo: unknown[]) => (await d.prepare(sql).bind(...thamSo).all<T>()).results,
@@ -40,6 +41,11 @@ export default {
         const tb = env.PHIEN_KHOA ? await docCookie(req.headers.get('cookie'), env.PHIEN_KHOA) : null;
         const kl = await kiemKhach(req, db, hoan, tb);
         if (kl) return kl;
+        // Phase AN-A: mã thiết bị bị chặn / vượt ngưỡng request (API) hoặc lượt tải trang -> 403 `chanTb` (`chan-thiet-bi.ts`).
+        const ctb = await kiemChanTb(req, db, env, hoan);
+        if (ctb) return ctb;
+        const mtb = await xuLyMaThietBi(req, db, env, hoan);
+        if (mtb) return mtb;
         // Đợt 9 Q8: ảnh đã tải lên (logo cơ quan) - công khai, chỉ đọc, R2.
         const tep = await phucVuTep(req, env.TEP);
         if (tep) return tep;
@@ -82,6 +88,8 @@ export default {
     ctx.waitUntil(donKiemToan(boc(env.DB)).catch(() => {}));
     // Kế hoạch Q1: lịch sử truy cập - IP thô 90 ngày (giữ bản băm), dòng 365 ngày.
     ctx.waitUntil(donTruyCap(boc(env.DB)).catch(() => {}));
+    // Phase AN-A: vi phạm tần suất (kèm IP thô) 90 ngày; dòng chặn thiết bị hết hạn quá 90 ngày.
+    ctx.waitUntil(donChanTb(boc(env.DB)).catch(() => {}));
     // Đợt 9 Q18 (W7): sao lưu D1 -> R2 một lần mỗi ngày, giữ 30 bản.
     ctx.waitUntil(saoLuuHangNgay(boc(env.DB), env.TEP).catch(() => null));
   },
