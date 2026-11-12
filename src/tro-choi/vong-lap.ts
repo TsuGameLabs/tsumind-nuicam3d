@@ -42,7 +42,7 @@ import { TI_LE_NGHIENG_CAMERA, buocLoXo, buocLoXoGoc, deMem, matNguoiLai, matThe
 import { THAN_CAY } from '../loi/cay';
 import { SO_TRU } from '../loi/vat-ly';
 import { KC_BAY_LUI, LECH_VAI, TOC_BAY, TOC_BAY_NHANH, bkVongBay, buocBay, buocDu, buocKcCam, buocLui, huongNhin, kcAnToan, lamMuotKc, phaiCua, type GocNhin, type TuTheBay } from '../loi/camera';
-import { datCameraThuBa, lapVongBay, sauKhungCamera } from '../the-gioi/goc-nhin';
+import { datCameraThuBa, datChoiDenXe, lapVongBay, sauKhungCamera } from '../the-gioi/goc-nhin';
 import { danhDauBong, doSaoHien } from '../the-gioi/mat-troi';
 import { buocTroi, doCauVong, doSangNgay, huongMatTroiThat, phaTrang } from '../loi/bau-troi';
 import { datGio, gioTheoThoiTiet, heSoGioCao } from '../the-gioi/gio-nuoc';
@@ -139,7 +139,7 @@ export const khoiVongLap = (nc: NguCanh) => {
       const lop = lopTheoTrangThai(ttDk);
       for (const l of LOP_DK) vung.classList.toggle(l, lop[l]);
     }
-    // Hoạt cảnh (chờ xe / lên xe / cáp treo): trò chơi đang đưa nhân vật đi - đầu vào của người chơi bị chặn.
+    // Hoạt cảnh (chờ xe / lên xe / cáp treo): trò chơi đang đưa nhân vật đi - chặn đầu vào.
     if (chanDauVao(ttDk)) { vao.ngang = 0; vao.doc = 0; vao.chay = false; vao.nhay = false; }
     // Chạy tự động (khóa ở cần điều khiển): chạy thẳng theo hướng camera, vẫn bẻ lái được bằng cách kéo xoay góc nhìn.
     else if (dk.tuChay && !tayCam.coDung) { vao.ngang = 0; vao.doc = 1; vao.chay = true; }
@@ -294,15 +294,9 @@ export const khoiVongLap = (nc: NguCanh) => {
     if (nc.tour) {
       const kq = nc.tour.buoc(dt);
       if (kq === 'het') { dungTour(); if (nc.tourCuaKiosk) batTour(); }
-      else if (kq) {
-        /*
-         * CAM1 (d): tour nay BAY VÒNG trên công trình chứ không đứng dưới đất (trước đây camera liên tục bị tường / cây chắn làm
-         * hình giật). Độ cao = đỉnh công trình + 25 m, bán kính theo bao địa danh (`loi/camera.ts`); nhân vật vẫn dịch tới chỗ đó
-         * để khi dừng tour là đứng ngay tại địa danh.
-         */
-        denNoi(kq.x + 5, kq.z);
-        nc.tourBay = lapVongBay(kq, caoMat, (x, z, y) => vl.matDuoi(x, z, y), viTriCongTrinh);
-      }
+      // CAM1 (d): tour BAY VÒNG trên công trình (đỉnh + 25 m) chứ không đứng dưới đất; nhân vật vẫn dịch tới để lúc dừng là
+      // đứng ngay tại địa danh.
+      else if (kq) { denNoi(kq.x + 5, kq.z); nc.tourBay = lapVongBay(kq, caoMat, (x, z, y) => vl.matDuoi(x, z, y), viTriCongTrinh); }
       if (nc.tour) {
         if (nc.tourBay && !giamChuyenDong) nc.tourBay.t += dt;
         const v = nc.tour.viTri();
@@ -934,10 +928,9 @@ export const khoiVongLap = (nc: NguCanh) => {
       }
       may.lookAt(may.position.x + f.x, may.position.y + f.y, may.position.z + f.z);
     } else if (goc === 'thu-ba') {
-      // Góc thứ ba: camera lệch VAI PHẢI + cầu quét + chống "bơm" (`the-gioi/goc-nhin.ts datCameraThuBa`).
+      // Góc thứ ba: camera lệch VAI PHẢI + cầu quét + chống "bơm" (`the-gioi/goc-nhin.ts`).
       const nangDu = nc.du && (nc.du.loai ?? 'luon') !== 'phan-luc' ? 3.2 : nc.nangNhinMat;
-      nc.kcCam = datCameraThuBa({
-        may, p, nangDu, xoay: dk.xoay, ngang90: dk.ngang90, xemNv, dt, bo: nc.boKc,
+      nc.kcCam = datCameraThuBa({ may, p, nangDu, xoay: dk.xoay, ngang90: dk.ngang90, xemNv, dt, bo: nc.boKc,
         muon: nc.du && nangDu > 0 ? Math.max(dk.khoangCach, 15) : dk.khoangCach,
         lechVai: nc.du || xemNv ? 0 : LECH_VAI,
         tia: (o, h, xa) => vl.tia(o, h, xa), sanTai, vGoc, vTam, vQuet,
@@ -1047,6 +1040,12 @@ export const khoiVongLap = (nc: NguCanh) => {
     const coDenChieu = den.bat && dangLai && nc.muc !== 'thap' && !bay;
     denChieu.den.shadow.autoUpdate = coDenChieu;
     denChieu.dat(coDenChieu ? xe[ptDung as LoaiXe].nhom : null, dangLai ? denNguoiChoi[ptDung as LoaiXe].mui : null, THONG_SO_DEN[den.pha ? 'pha' : 'cos']);
+    // AS1 (b) (c): chói đèn pha theo góc nhìn; ngôi thứ nhất không tự lóa (`the-gioi/goc-nhin.ts`).
+    datChoiDenXe({ den: denNguoiChoi, cacLoai: CAC_LOAI_XE, dangDi: ptDung, boQua: nc.goiXe?.loai ?? null,
+      bat: den.bat, pha: den.pha, thuNhat: goc === 'thu-nhat',
+      p: { x: p.x, z: p.z }, cam: { x: may.position.x, z: may.position.z }, huongXe: nc.trangThaiXe.huong });
+    // AS1 (a) BÓNG TIẾP XÚC dưới chân (mức Thấp tắt bản đồ bóng nên không có nó vật như trôi).
+    if (dung || xemNv) nc.bongCham.an(); else nc.bongCham.dat(p.x, caoMat(p.x, p.z), p.z, Math.max(0, vl.chan() - caoMat(p.x, p.z)), dangLai ? KICH_XE[ptDung as LoaiXe].rong * 0.62 : 0.36);
     // Đồng hồ tốc độ khi lái (mọi góc nhìn).
     // Đợt 5 P3: xe đạp (sức người) không có đồng hồ tốc độ.
     const coDongHo = dangLai && ptDung !== 'xe-dap';
@@ -1231,9 +1230,8 @@ export const khoiVongLap = (nc: NguCanh) => {
     }
     trangThai.hidden = !vl.dangBoi();
 
-    // CAM1 (b) (d): lắc đầu khi chạy + tour bay vòng + FOV + tâm ngắm (`the-gioi/goc-nhin.ts sauKhungCamera`).
-    sauKhungCamera({
-      may, goc, tour: Boolean(nc.tour), diBoDat: ptDung === 'di-bo' && !bay && !vl.dangBoi(),
+    // CAM1 (b) (d): lắc đầu khi chạy + tour bay vòng + FOV + tâm ngắm (`the-gioi/goc-nhin.ts`).
+    sauKhungCamera({ may, goc, tour: Boolean(nc.tour), diBoDat: ptDung === 'di-bo' && !bay && !vl.dangBoi(),
       dangDi, chay: vao.chay, lacBat: nc.oLacDau.checked, tg: (window as any).__tg as number, tourBay: nc.tourBay, tuTheBay,
       tamNgam: nc.tamNgam, hienTam: dk.giuPhai && goc === 'thu-ba' && !nc.tour && !xemNv && !dung,
       datHienTam: (v) => { nc.hienTamNgam = v; },

@@ -4,6 +4,7 @@
  */
 import { tuyenCotDoc, type CotDoc } from '../loi/bien-bao';
 import * as THREE from 'three';
+import { LOP_XE_MINH } from '../loi/anh-sang';
 import { CAO_TRU, diemTrenCap, dungDiemTua, nhip, viTriCabin, datDoc, type DiemTua } from '../loi/cap-treo';
 import { chonDenGan, huongCanRaDuong, tamVungSang, thongSoDenDuong, type ThongSoDenDuong } from '../loi/den-duong';
 import { noiVao } from '../loi/mang';
@@ -269,6 +270,7 @@ export const dungVenDuong = (
   const that = Array.from({ length: soThat }, (_, i) => {
     // Mép nón MỀM HẲN (penumbra 1) - không còn đường cắt sáng / tối gắt ngang mặt đường (Z28).
     const l = new THREE.SpotLight('#ffd7a0', 0, 30, 1.0, 1, 2);
+    l.layers.enable(LOP_XE_MINH); // AS1 (c): đèn đường vẫn soi thân xe người chơi (xe nằm ở lớp riêng)
     l.castShadow = coBong && i === 0;
     if (l.castShadow) { l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.0008; l.shadow.normalBias = 0.05; l.shadow.camera.near = 0.5; l.shadow.autoUpdate = false; }
     nhom.add(l, l.target);

@@ -6,9 +6,10 @@
  * làm three.js biên dịch lại mọi shader (giật hình lúc lên xe).
  * Hướng mũi xe là -Z, gốc ở mặt đất (quy ước của `mo-hinh-xe.ts` / `nhan-vat.ts`).
  */
+import { DEN_CHIEU, TI_LE_DEN_HAU, TI_LE_DEN_PHA } from '../loi/anh-sang';
 import * as THREE from 'three';
 
-export interface DenXe { dat: (bat: boolean, phanh?: boolean) => void; /** Giữa mũi xe, hệ riêng của xe - chỗ đặt đèn chiếu. */ mui: THREE.Vector3 }
+export interface DenXe { dat: (bat: boolean, phanh?: boolean) => void; /** AS1 (b): độ chói 0..1 theo góc nhìn + đang bật pha. */ choi: (muc: number, phaXa: boolean) => void; /** Giữa mũi xe, hệ riêng của xe - chỗ đặt đèn chiếu. */ mui: THREE.Vector3 }
 
 const anhQuang = (() => {
   let tx: THREE.Texture | null = null;
@@ -53,8 +54,9 @@ export const viTriDen = (hop: { min: { x: number; y: number; z: number }; max: {
   const rong = hop.max.x - hop.min.x;
   const cao = hop.max.y - hop.min.y;
   const cx = (hop.min.x + hop.max.x) / 2;
-  const yPha = hop.min.y + cao * (haiBanh ? 0.6 : 0.42);
-  const yHau = hop.min.y + cao * (haiBanh ? 0.55 : 0.45);
+  // AS1 (b): ô tô hạ đèn pha xuống 0,3 chiều cao - đèn thật nằm thấp sát gầm, dưới nắp ca-pô (trước đây 0,42 trông như đèn xe tải).
+  const yPha = hop.min.y + cao * (haiBanh ? TI_LE_DEN_PHA.haiBanh : TI_LE_DEN_PHA.oTo);
+  const yHau = hop.min.y + cao * (haiBanh ? TI_LE_DEN_HAU.haiBanh : TI_LE_DEN_HAU.oTo);
   const xs = haiBanh ? [cx] : [cx - rong * 0.34, cx + rong * 0.34];
   return {
     pha: xs.map((x) => ({ x, y: yPha, z: hop.min.z - 0.01 })),
@@ -89,6 +91,8 @@ export const ganDenXe = (xe: THREE.Object3D, haiBanh: boolean): DenXe => {
   }
   xe.add(nhom);
   let dang = '';
+  let choiDang = -1;
+  let quangPhaBat = false;
   const quangHau = quangs.slice(pha.length);
   const quangPha = quangs.slice(0, pha.length);
   return {
@@ -98,8 +102,24 @@ export const ganDenXe = (xe: THREE.Object3D, haiBanh: boolean): DenXe => {
       dang = khoa;
       for (const m of pha) m.material = bat ? VL.phaBat : VL.phaTat;
       for (const m of hau) m.material = phanh ? VL.hauPhanh : bat ? VL.hauBat : VL.hauTat;
+      quangPhaBat = bat;
+      // `dat` đặt lại `visible` nên phải cho `choi` tính lại ở khung sau, không thì chói kẹt ở trạng thái cũ.
+      choiDang = -1;
       for (const q of quangPha) q.visible = bat;
       for (const q of quangHau) { q.visible = bat || phanh; q.scale.setScalar(phanh ? 0.95 : 0.45); }
+    },
+    /**
+     * AS1 (b) (c): độ CHÓI của đèn pha theo GÓC NHÌN (`loi/anh-sang.ts doChoi`) - nhìn thẳng vào đèn mới lóa, đứng chéo thì không;
+     * pha lóa hơn cos. `0` tắt hẳn (ngôi thứ nhất trên CHÍNH xe này: không tự lóa vào mắt mình).
+     */
+    choi(muc: number, phaXa: boolean) {
+      if (muc === choiDang) return;
+      choiDang = muc;
+      for (const q of quangPha) {
+        q.visible = muc > 0.001 && quangPhaBat;
+        q.scale.setScalar((phaXa ? 1.15 : 0.9) * (0.45 + 0.9 * muc));
+        (q.material as THREE.SpriteMaterial).opacity = Math.min(1, 0.25 + muc);
+      }
     },
     mui: new THREE.Vector3((hop.min.x + hop.max.x) / 2, vt.pha[0].y, vt.pha[0].z),
   };
@@ -124,7 +144,7 @@ export const taoDenChieu = (canh: THREE.Scene, bong = false) => {
   const v = new THREE.Vector3();
   return {
     den,
-    dat(xe: THREE.Object3D | null, mui: THREE.Vector3 | null, ts: { cuongDo: number; tam: number; goc: number; nhinXa: number } = { cuongDo: 60, tam: 48, goc: 0.5, nhinXa: 16 }) {
+    dat(xe: THREE.Object3D | null, mui: THREE.Vector3 | null, ts: { cuongDo: number; tam: number; goc: number; nhinXa: number; chuc: number } = DEN_CHIEU.cos) {
       if (!xe || !mui) { den.intensity = 0; return; }
       den.intensity = ts.cuongDo;
       den.distance = ts.tam;
@@ -132,7 +152,8 @@ export const taoDenChieu = (canh: THREE.Scene, bong = false) => {
       // Mép chùm mềm hơn khi chùm rộng (pha) - vệt sáng không có viền cứng.
       den.penumbra = ts.goc > 0.55 ? 0.65 : 0.5;
       den.position.copy(xe.localToWorld(v.copy(mui)));
-      den.target.position.copy(xe.localToWorld(v.set(mui.x, 0, mui.z - ts.nhinXa)));
+      // AS1 (b): cos CHÚC XUỐNG mặt đường (đích thấp hơn đèn `chuc` m ở cuối tầm nhìn); pha chúc ít hơn nên soi xa.
+      den.target.position.copy(xe.localToWorld(v.set(mui.x, mui.y - ts.chuc, mui.z - ts.nhinXa)));
     },
   };
 };

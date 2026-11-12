@@ -52,6 +52,8 @@ export interface NguCanh {
   /** CAM1 (b): tâm ngắm đang hiện (chỉ đổi DOM khi đổi). */
   hienTamNgam: boolean;
   readonly tamNgam: HTMLElement;
+  /** AS1 (a): bóng tiếp xúc dưới chân người / gầm xe. */
+  readonly bongCham: import('../the-gioi/bong-cham').BongCham;
   readonly oLacDau: HTMLInputElement;
   /** VL1: thêm hộp / trụ va chạm tĩnh cho mô hình đặt từ studio (bản gộp `InstancedMesh`). */
   themVaChamHop: ((h: { x: number; y: number; z: number; nuaX: number; nuaY: number; nuaZ: number; huong: number }) => void) | null;

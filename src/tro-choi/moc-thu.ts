@@ -135,6 +135,30 @@ export const khoiMocThu = (nc: NguCanh) => {
   (window as any).__vatDong = () => vl.soVatDong();
   // CAM1: camera + vòng bay của tour cho bài thử `dot-cam1.mjs`.
   (window as any).__may = () => may;
+  (window as any).__THREE = THREE;
+  /*
+   * AS1: đèn của CHÍNH xe người chơi. Cảnh có nhiều nhóm `den-xe` (mỗi loại xe người chơi + xe NPC) nên bài thử KHÔNG được
+   * dùng `getObjectByName('den-xe')` - sẽ bắt nhầm xe khác.
+   */
+  (window as any).__denMinh = () => {
+    const pt = nc.phuongTien;
+    if (pt === 'di-bo') return null;
+    const nhom = nc.xe[pt as import('../loi/phuong-tien').LoaiXe]?.nhom?.getObjectByName('den-xe');
+    const sprite = (nhom?.children ?? []).filter((o) => (o as THREE.Sprite).isSprite) as THREE.Sprite[];
+    let than: THREE.Object3D | null = null;
+    nc.xe[pt as import('../loi/phuong-tien').LoaiXe]?.nhom?.traverse((o) => {
+      if (!than && (o as THREE.Mesh).isMesh && !nhom?.children.includes(o)) than = o;
+    });
+    const d = nc.denChieu.den;
+    return {
+      // Nửa ĐẦU là quầng đèn PHA, nửa sau là đèn HẬU (`ganDenXe` dựng theo thứ tự đó) - bài thử chỉ đo quầng pha.
+      quang: sprite.slice(0, Math.ceil(sprite.length / 2)).map((q) => ({ hien: q.visible, co: Number(q.scale.x.toFixed(3)), mo: Number((q.material as THREE.SpriteMaterial).opacity.toFixed(3)) })),
+      quangHau: sprite.slice(Math.ceil(sprite.length / 2)).map((q) => ({ hien: q.visible })),
+      chieu: { cd: d.intensity, tam: d.distance, goc: d.angle, vtY: Number(d.position.y.toFixed(2)), dichY: Number(d.target.position.y.toFixed(2)) },
+      lop: { than: (than as THREE.Object3D | null)?.layers.mask ?? null, den: d.layers.mask },
+      huongXe: nc.trangThaiXe.huong,
+    };
+  };
   (window as any).__bamDi = () => (nc.bamDi ? { pha: nc.bamDi.pha, x: nc.bamDi.x, z: nc.bamDi.z } : null);
   (window as any).__tourBay = () => (nc.tourBay ? { ...nc.tourBay } : null);
   (window as any).__hatThungThu = (i: number, vx: number, vy: number, vz: number) => vl.hatVatDong(nc.maThung[i] ?? -1, vx, vy, vz, 1);

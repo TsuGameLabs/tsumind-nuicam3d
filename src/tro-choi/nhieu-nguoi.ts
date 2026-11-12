@@ -12,6 +12,7 @@ import { luoiTuMoHinh } from '../the-gioi/va-cham';
 import { taoMenu } from '../giao-dien/menu';
 import { ganCuonKhiXoay } from '../giao-dien/cuon-xoay';
 import { taoQuanLop } from '../giao-dien/quan-lop';
+import { LOP_XE_MINH } from '../loi/anh-sang';
 import { gocNha } from '../loi/khu-dan-cu';
 import { ganDieuKhien } from '../dieu-khien/dieu-khien';
 import { maBong, thoiGianBong } from '../loi/bong-bong';
@@ -159,6 +160,7 @@ export const khoiNhieuNguoi = (nc: NguCanh) => {
   }
 
   const may = new THREE.PerspectiveCamera(60, 1, 0.3, 30000);
+  may.layers.enable(LOP_XE_MINH); // AS1 (c): camera phải thấy lớp riêng của thân xe người chơi
   const vung = hoi('#vung');
   ganCuonKhiXoay(vung);
   // Phím L (đợt 4 Phase A5): bấm nhanh (< 300 ms) đổi đèn, giữ là nháy pha - đo bằng SỰ KIỆN nhấn / nhả, không đo theo khung

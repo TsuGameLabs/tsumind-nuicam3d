@@ -4,6 +4,7 @@
  */
 import type * as THREE from 'three';
 import { BAN_KINH_CAU, FOV_FPS, FOV_TPS, LECH_CAU, bkVongBay, buocKcCam, lacDau, phaiCua, tuTheVongBay, type TuTheBay } from '../loi/camera';
+import { doChoi } from '../loi/anh-sang';
 import { banKinh, type MauCongTrinh } from '../loi/cong-trinh';
 
 /**
@@ -120,4 +121,40 @@ export const lapVongBay = (
     return kc < 45 && (!g || kc < g.kc) ? { bk: banKinh(c.mau), kc } : g;
   }, null);
   return { x: q.x, z: q.z, caoChan, caoDinh: dinh, bk: bkVongBay(gan?.bk ?? 0), t: 0 };
+};
+
+export interface ChoiDenXe {
+  /** Đèn của từng loại xe người chơi (`denNguoiChoi`). */
+  den: Record<string, { choi: (muc: number, phaXa: boolean) => void }>;
+  cacLoai: readonly string[];
+  /** Loại đang đi; `null` lúc đang có hoạt cảnh gọi xe loại đó. */
+  dangDi: string;
+  boQua: string | null;
+  bat: boolean;
+  pha: boolean;
+  thuNhat: boolean;
+  /** Chỗ nhân vật và chỗ camera (để tính góc nhìn so với trục đèn) + hướng mũi xe. */
+  p: { x: number; z: number };
+  cam: { x: number; z: number };
+  huongXe: number;
+}
+
+/**
+ * AS1 (b) (c): CHÓI đèn pha theo GÓC NHÌN - nhìn thẳng vào mặt đèn mới lóa, đứng chéo thì gần như không; pha lóa hơn cos.
+ * Ngôi thứ NHẤT trên CHÍNH xe mình: tắt hẳn chói (không tự lóa vào mắt mình).
+ */
+export const datChoiDenXe = (s: ChoiDenXe): void => {
+  for (const k of s.cacLoai) {
+    if (k === s.boQua) continue;
+    const d = s.den[k];
+    if (!d) continue;
+    if (k !== s.dangDi || !s.bat) { d.choi(0, false); continue; }
+    if (s.thuNhat) { d.choi(0, s.pha); continue; }
+    const hx = -Math.sin(s.huongXe);
+    const hz = -Math.cos(s.huongXe);
+    const dx = s.p.x - s.cam.x;
+    const dz = s.p.z - s.cam.z;
+    const L = Math.hypot(dx, dz) || 1;
+    d.choi(doChoi(-((dx / L) * hx + (dz / L) * hz), s.pha), s.pha);
+  }
 };
