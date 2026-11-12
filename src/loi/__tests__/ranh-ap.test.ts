@@ -306,24 +306,8 @@ describe('giao thức nhúng v1', () => {
   });
 });
 
-describe('SDK bên nhúng (sdk/ban-do-xa.ts) khớp lõi', async () => {
-  const sdk = await import('../../../sdk/ban-do-xa');
-  const { maAp: maLoi, DANH_MUC_AP: dmLoi } = await import('../ranh-ap');
+describe('tia chạm địa hình', async () => {
   const { giaoTiaDiaHinh } = await import('../tia-dia-hinh');
-  it('cùng danh mục, cùng luật chuẩn hóa tên ấp', () => {
-    expect(sdk.DANH_MUC_AP.map((a) => [a.ma, a.ten, a.so])).toEqual(dmLoi.map((a) => [a.ma, a.ten, a.so]));
-    for (const x of ['Ấp An Hòa', 'AN HOÀ', 'Ấp Vồ Đầu', 'tan-dinh', '7', 3, 'Toàn xã', '', 'xyz', null]) expect(sdk.maAp(x)).toBe(maLoi(x));
-  });
-  it('urlNhung', () => {
-    expect(sdk.urlNhung()).toBe('https://ban-do-3d.tsudev.com/nhung');
-    expect(sdk.urlNhung({ cheDo: '2d' })).toBe('https://ban-do-3d.tsudev.com/nhung');
-    expect(sdk.urlNhung({ cheDo: '3d', ap: 'Ấp An Lợi', lop: ['ranh-ap', 'nhan-ap'], nut: false })).toBe('https://ban-do-3d.tsudev.com/nhung?che-do=3d&ap=an-loi&lop=ranh-ap%2Cnhan-ap&nut=0');
-    // Cùng luật với khung: URL SDK dựng ra khung đọc lại đúng chế độ.
-    for (const c of ['2d', '3d'] as const) expect(docCauHinhUrl(new URL(sdk.urlNhung({ cheDo: c })).searchParams).cheDo).toBe(c);
-    const k = docCauHinhUrl(new URL(sdk.urlNhung({ hopTac: true, nenAp: false })).searchParams);
-    expect(k).toMatchObject({ cuChi: 'hop-tac', lop: { 'vien-ap': true, 'nen-ap': false } });
-    expect(docCauHinhUrl(new URL(sdk.urlNhung({ cuonTuDo: true, vienAp: false })).searchParams)).toMatchObject({ cuChi: 'tu-do', lop: { 'vien-ap': false, 'nen-ap': true } });
-  });
   it('tia chạm địa hình: mặt phẳng + đồi', () => {
     const ra = { x: 0, y: 0, z: 0 };
     expect(giaoTiaDiaHinh(0, 100, 0, 1, -1, 0, () => 0, ra)).toBe(true);

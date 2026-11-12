@@ -4,21 +4,29 @@
  *   NHUNG=https://<id>.<du-an-game>.pages.dev CHROME=... node tools/thu/nhung-that.mjs      (mặc định NHUNG=https://ban-do-3d.tsudev.com)
  */
 import { GOC_STUDIO } from '../../src/loi/ten-mien.ts';
-import { readFileSync } from 'node:fs';
-import { transformSync } from 'esbuild';
 import { br, chay, kiem, ANH } from './chung.mjs';
 
 const NHUNG = process.env.NHUNG ?? 'https://ban-do-3d.tsudev.com';
-const sdk = transformSync(readFileSync(new URL('../../sdk/ban-do-xa.ts', import.meta.url), 'utf8'), { loader: 'ts', format: 'esm' }).code;
+// Trang chủ GIẢ (studio) nói chuyện thẳng bằng postMessage v1 (src/loi/nhung.ts) - không còn SDK bên nhúng từ 12/11/2026.
 const chu = (goc) => `<!doctype html><html lang="vi"><meta charset="utf-8"><body style="margin:0">
-<iframe id="bd" title="Bản đồ" allow="fullscreen" style="width:1000px;height:560px;border:0"></iframe>
+<iframe id="bd" title="Bản đồ" allow="fullscreen" style="width:1000px;height:560px;border:0" src="${goc}/nhung"></iframe>
 <script type="module">
-${sdk.replace(/^export /gm, '')}
-const f = document.getElementById('bd');
-f.src = urlNhung({ goc: ${JSON.stringify(goc)} });
-const bd = taoBanDoXa(f, ${JSON.stringify(goc)}, 120000);
-window.__chu = { bd, su: [] };
-for (const su of ['sanSang', 'chonAp', 'loi']) bd.on(su, (e) => window.__chu.su.push({ su, ...e }));
+const GOC = ${JSON.stringify(goc)}, f = document.getElementById('bd'), cho = new Map();
+let id = 0, san = false;
+const gui = (lenh, them = {}) => new Promise((xong, hong) => { id += 1; cho.set(id, { xong, hong }); f.contentWindow.postMessage({ kenh: 'ban-do-xa', v: 1, id, lenh, ...them }, GOC); });
+window.__chu = { su: [], bd: {
+  toMau: (giaTri, thang) => gui('toMau', { giaTri, thang: { mau: ['#fde7e1', '#b9381c'], ...thang } }),
+  chonAp: (ma) => gui('chonAp', { ma }), datCheDo: (cheDo) => gui('datCheDo', { cheDo }), chupAnh: () => gui('chupAnh'),
+} };
+addEventListener('message', (e) => {
+  const d = e.data;
+  if (e.origin !== GOC || e.source !== f.contentWindow || !d || d.kenh !== 'ban-do-xa' || d.v !== 1) return;
+  if (d.su === 'traLoi') { const c = cho.get(d.id); cho.delete(d.id); if (c) (d.ok ? c.xong(d.duLieu) : c.hong(new Error(d.loi))); return; }
+  if (d.su === 'sanSang') { if (san) return; san = true; }
+  window.__chu.su.push(d);
+});
+const chao = () => { if (!san) f.contentWindow.postMessage({ kenh: 'ban-do-xa', v: 1, lenh: 'chao' }, GOC); };
+f.addEventListener('load', chao); setInterval(chao, 1500);
 </script></body></html>`;
 
 const moTrang = async (nguon) => {
@@ -39,10 +47,10 @@ await chay({
     if (ok) {
       const ss = await p.evaluate(() => window.__chu.su.find((x) => x.su === 'sanSang'));
       kiem(ss.dsAp.length === 7, 'đủ 7 ấp qua API thật', ss.trangThaiRanh);
-      await p.evaluate(() => window.__chu.bd.toMau({ 'Ấp An Hòa': 12, 'An Lợi': 3 }, { tieuDe: 'Thử' }));
-      await p.evaluate(() => window.__chu.bd.chonAp('Ấp Vồ Đầu'));
+      await p.evaluate(() => window.__chu.bd.toMau({ 'an-hoa': 12, 'an-loi': 3 }, { tieuDe: 'Thử' }));
+      await p.evaluate(() => window.__chu.bd.chonAp('vo-dau'));
       const f = p.frames().find((x) => x.url().includes('/nhung'));
-      kiem(await f.getAttribute('#khung', 'data-chon') === 'vo-dau', 'lệnh SDK qua khác nguồn thật');
+      kiem(await f.getAttribute('#khung', 'data-chon') === 'vo-dau', 'lệnh postMessage qua khác nguồn thật');
       kiem((await f.locator('#dau-tam, .ghi-cong').count()) === 0, 'khung sạch (không dải TẠM / ghi nguồn)');
       // N2: 2D MapLibre dưới CSP THẬT - worker cùng nguồn chạy (có ô vector đã giải mã -> nhãn nền), ô OpenFreeMap qua connect-src.
       kiem(await f.getAttribute('#khung', 'data-che-do') === '2d' && (await f.locator('#lop-2d .maplibregl-canvas').count()) === 1, 'mở mặc định 2D (MapLibre)');

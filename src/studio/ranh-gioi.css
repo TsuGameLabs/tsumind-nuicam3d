@@ -20,10 +20,6 @@
 .ds-van-de li:hover { background: var(--nen-3); }
 .van-de-loi { color: var(--do); } .van-de-canh-bao { color: var(--vang); }
 .ds-ban-ranh .dong-ban { padding: 0.4rem 0; border-bottom: 1px solid var(--vien); }
-#phai { width: 30rem; max-width: 92vw; }
-.khoi-ma pre { max-height: 14rem; overflow: auto; padding: 0.5rem; border-radius: 6px; background: var(--nen-2); font: 12px/1.45 ui-monospace, monospace; white-space: pre-wrap; word-break: break-all; }
-.khoi-ma .hang { justify-content: space-between; }
-.xem-truoc { width: 100%; height: 300px; border: 0; border-radius: 8px; background: #000; margin: 0.5rem 0; }
 .tich { display: inline-flex; align-items: center; gap: 0.2rem; font-size: 0.85rem; }
 /* Thắng `label input:not(...)...` của studio.css (độ ưu tiên 0,3,2). */
 label.nut > input[type="file"][hidden] { display: none; }

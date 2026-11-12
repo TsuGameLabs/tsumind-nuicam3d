@@ -5,6 +5,8 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 
 ## 12/11/2026
 
+- Studio bỏ mục "Chia sẻ bản đồ" (mã nhúng cho web khác) và bỏ bộ thư viện nhúng dành cho bên ngoài - bản đồ chỉ dùng trong hệ
+  thống của trò chơi.
 - Bản đồ nhúng chỉ còn dùng được trong studio của trò chơi: không website bên ngoài nào được nhúng bản đồ hay gọi dữ liệu
   ranh giới nữa.
 - Kết thúc giai đoạn chạy song song: trò chơi và studio chỉ nhận địa chỉ tsudev; địa chỉ cũ vẫn tự chuyển hướng.
