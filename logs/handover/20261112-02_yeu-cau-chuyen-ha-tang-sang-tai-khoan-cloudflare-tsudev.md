@@ -1,6 +1,6 @@
 # Phiếu 20261112-02 - Chuyển hạ tầng Cloudflare của ban-do-3d sang tài khoản tsudev
 
-- Trạng thái: XONG phần repo 12/11/2026 (còn R2, `STUDIO_CHU`, gỡ tài nguyên cũ - mục 5)
+- Trạng thái: XONG phần repo 12/11/2026 (còn R2, gỡ tài nguyên cũ - mục 5)
 - Người gửi: phiên tsugamelabs (giữ `tsudev-game-kit`), 12/11/2026
 - Người nhận: phiên đang giữ repo `tsudev-ban-do-3d`
 - Liên quan: phiếu 20261112-01 (Q3), `docs/CHUYEN_TEN_MIEN_TSUDEV.md`
@@ -85,7 +85,7 @@ lúc nào có thể đóng băng ghi (hoặc chấp nhận xuất lại ngay tr�
 - Còn lại:
   - R2 `ban-do-3d-tep` (25 tệp: logo studio + bản sao lưu ngày) CHƯA chép - chờ chủ project (đọc tài khoản cũ bị chặn).
     Tới lúc chép, logo tải lên trước đây không hiện.
-  - `STUDIO_CHU` chưa đặt (cần chủ project đồng ý gửi email lên Cloudflare); studio vào được nhờ vai trò quản trị có trong D1.
+  - `STUDIO_CHU`: chủ project tự đặt 12/11/2026 - XONG.
   - Gỡ Worker / D1 / R2 / project cũ ở tài khoản cũ khi chủ project đồng ý (giữ bản xuất D1 ở `~/backup-ban-do-3d-20261112/`),
     rồi xóa `GOC_CU` + phần tử [1] của `DU_AN_PAGES`.
   - Token tsudev hết hạn 19/11/2026: gia hạn trước lần phát hành sau đó.

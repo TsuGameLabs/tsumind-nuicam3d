@@ -6,7 +6,7 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
-- [ ] Phiếu `logs/handover/20261112-02_*.md` mục 5 "Còn lại": chép R2 `ban-do-3d-tep` sang tài khoản tsudev, secret `STUDIO_CHU`,
+- [ ] Phiếu `logs/handover/20261112-02_*.md` mục 5 "Còn lại": chép R2 `ban-do-3d-tep` sang tài khoản tsudev,
   gỡ tài nguyên ở tài khoản cũ khi chủ project đồng ý (rồi xóa `GOC_CU`), token tsudev hết hạn 19/11/2026.
 - [ ] Phase kế của từng luồng: `./agents.sh tiep <A|B|C>`.
 
