@@ -93,9 +93,12 @@ npm run kiem-tra-phat-hanh      # CỔNG DUY NHẤT trước phát hành: tsc + 
   CHỈ từ đúng `origin/main` sau merge). Xem trước: `phat-hanh game --xem-truoc` -> `https://<id>.<du-an>.pages.dev` TRƯỚC khi
   lên main nếu đổi bộ nạp / worker / wasm (CSP thật chỉ có ở Pages - máy dev không có).
 - Đo bản đang phục vụ bằng tệp CHỈ có ở bản mới (`curl -sL -H 'Accept: */*' <gốc trò chơi>/tham-quan`), đừng tin mã 200.
-- Studio: `./agents.sh phat-hanh studio`. Tên Pages project của game / studio: `agents.sh` (biến `DU_AN_GAME`, `DU_AN_STUDIO`).
+- Studio: `./agents.sh phat-hanh studio`. Tên Pages project của game / studio: `DU_AN_DANG_PHUC_VU` ở `src/loi/ten-mien.ts`.
+- TÀI KHOẢN CLOUDFLARE: mọi hạ tầng (Pages, Worker, D1, R2, Access) ở tài khoản tsudev (phiếu 20261112-02). Lệnh wrangler
+  PHẢI chạy với `set -a; . ~/.config/tsudev/cloudflare.env; set +a` (`phat-hanh` tự nạp) - phiên `wrangler login` trên máy là
+  tài khoản khác, KHÔNG đăng nhập lại.
 - Worker: từ `workers/api` `npx wrangler d1 migrations apply ban-do-3d --remote && npx wrangler deploy`; `workers/phong`
-  `npx wrangler deploy` - NGƯỜI DÙNG chạy. Bí mật `PHIEN_KHOA` dùng CHUNG hai Worker.
+  `npx wrangler deploy` (deploy `phong` TRƯỚC `api`). Bí mật `PHIEN_KHOA` dùng CHUNG hai Worker.
 
 ### B.3. Ranh giới sở hữu file
 
@@ -124,8 +127,7 @@ npm run kiem-tra-phat-hanh      # CỔNG DUY NHẤT trước phát hành: tsc + 
 | Migration D1 đã áp dụng còn chuỗi cũ / gạch dài | Migration BẤT BIẾN (mã băm `MA_BAM.txt`) | Giữ; thay đổi chỉ bằng migration mới |
 | Tên miền production còn ở tên miền cũ, chạy song song tên miền tsudev | Chuyển đổi kiểu song song (phiếu 20261112-01 mục 2 bước 5); DNS vùng `tsudev.com` ở tài khoản Cloudflare khác | Danh sách gốc cũ CHỈ ở `src/loi/ten-mien.ts` (`GOC_CU`); người dùng trỏ DNS + gắn tên miền rồi gỡ |
 | Studio dùng Cloudflare Access (OTP) + vai trò D1, chưa dùng danh tính tsudev (`AUTH_AND_ACCOUNT.md`) | Danh tính tsudev chưa có cổng cho Pages / Worker ngoài | Giữ Access (không hạ bảo mật); chuyển khi danh tính tsudev có SSO cho sản phẩm hạng A |
-| Worker phòng nhiều người còn ở tên miền `workers.dev` của tài khoản Cloudflare hiện tại | Tên tài khoản quyết định tên `workers.dev`; chuyển tài khoản (Q3) chưa làm | Gắn tuyến riêng dưới tên miền tsudev khi chuyển tài khoản; một chỗ: `PHONG_WSS` ở `src/loi/ten-mien.ts` |
-| Pages project game / studio còn tên cũ | Studio PHẢI có Access trước khi có bản deploy đầu; Access cần vùng tên miền cùng tài khoản | Người dùng tạo project mới + Access, rồi đổi `DU_AN_GAME` / `DU_AN_STUDIO` trong `agents.sh` |
+| Project cũ (tài khoản Cloudflare cũ) còn tồn tại, chỉ chuyển hướng 301 | Phiếu 20261112-02: hạ tầng đã sang tài khoản tsudev; khách nhúng cũ cần thời gian đổi `iframe.src` | Gỡ project / Worker / D1 cũ khi chủ project đồng ý (giữ bản xuất D1); rồi xóa `GOC_CU` + phần tử [1] của `DU_AN_PAGES` |
 | Tên địa danh công khai "UBND xã ..." / "Ủy ban nhân dân ..." (trụ sở xã) trong dữ liệu, lõi tìm trụ sở, bài thử; từ cấm đặt tên `ubnd` ở `workers/phong/src/loc.ts` | Trụ sở xã là một ĐỊA ĐIỂM trên bản đồ (OSM / studio), không phải dữ liệu tổ chức; từ cấm chống mạo danh | Giữ; cổng `dau-vet.mjs` chỉ chặn tên miền / project / nhắc hệ thống cũ |
 | Giao diện game dùng màu riêng, không token tsudev; chưa có bộ chọn Sáng / Ấm / Tối | Trò chơi 3D có HUD riêng; trang giới thiệu dùng chân trang tsudev | Chuyển dần khi làm lại giao diện |
 | CI GitHub Actions chỉ chạy quy ước + gitleaks + kiểu + vitest (không build / ngân sách / thẻ chia sẻ) | Build cần dữ liệu địa hình + thời gian dài; đo 12/11/2026: Actions ở org `TsuGameLabs` CHẠY ĐƯỢC (PR #53 đạt) | `kiem-tra-phat-hanh` trên máy vẫn là cổng phát hành; thêm job build khi cần |

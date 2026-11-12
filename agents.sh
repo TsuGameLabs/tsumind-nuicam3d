@@ -45,6 +45,9 @@ sach() { [ -z "$(git status --porcelain --untracked-files=no -- . ":!AGENTS_BOAR
 
 # Tên Pages project đang phục vụ: MỘT nguồn src/loi/ten-mien.ts (DU_AN_DANG_PHUC_VU).
 du_an() { (cd "$(git rev-parse --show-toplevel)" && node -e "import('./src/loi/ten-mien.ts').then((m) => console.log(m.DU_AN_DANG_PHUC_VU['$1']))"); }
+# Hạ tầng ở tài khoản Cloudflare tsudev (phiếu 20261112-02); wrangler OAuth trên máy có thể là tài khoản khác -> LUÔN nạp token tsudev.
+CF_TSUDEV="${CF_TSUDEV:-$HOME/.config/tsudev/cloudflare.env}"
+tai_khoan_tsudev() { [ -r "$CF_TSUDEV" ] || { echo "✗ Thiếu $CF_TSUDEV (CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID của tài khoản tsudev) - AGENTS.md B.2" >&2; exit 1; }; set -a; . "$CF_TSUDEV"; set +a; }
 case "${1:-help}" in
   brief) sed -n '/^## LOCKS/,/^> /p' "$BOARD"; echo; echo "## KHOÁ LÀN trên origin (nhiều máy) - chỗ này: $CHO"; khoa_ds ;;
   status) cat "$BOARD" ;;
@@ -155,6 +158,7 @@ case "${1:-help}" in
     dich=$2; git fetch -q --prune origin; sach
     if [ "${3:-}" = --xem-truoc ]; then nb=$(git branch --show-current | tr -c 'a-z0-9-\n' '-')
     else nb=main; [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo '✗ Production chỉ deploy từ ĐÚNG origin/main: git switch main && git pull --ff-only (merge PR trước)' >&2; exit 1; }; fi
+    tai_khoan_tsudev
     khoa_lay "deploy-$dich" "$(git rev-parse --short HEAD)" || { echo "✗ Máy khác đang deploy $dich: $(khoa_chu "deploy-$dich") - chờ rồi chạy lại" >&2; exit 1; }
     trap 'khoa_tra "deploy-$dich" >/dev/null' EXIT
     if [ "$dich" = game ]; then flock -w 7200 "$KHOA_NANG" npm run kiem-tra-phat-hanh && npx wrangler pages deploy dist --project-name "$(du_an troChoi)" --branch "$nb"

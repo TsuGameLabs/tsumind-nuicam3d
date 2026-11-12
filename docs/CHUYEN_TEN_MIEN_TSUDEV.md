@@ -1,45 +1,44 @@
-# Chuyển tên miền sang tsudev - việc của người dùng (phiếu 20261112-01 bước 5)
+# Chuyển tên miền + tài khoản Cloudflare sang tsudev (phiếu 20261112-01 bước 5, phiếu 20261112-02)
 
-Mã nguồn đã sẵn sàng chạy SONG SONG hai thế hệ tên miền. Mọi tên miền / tên project chỉ ở `src/loi/ten-mien.ts`:
+Mọi tên miền / tên project chỉ ở `src/loi/ten-mien.ts`:
 
-| | Mới (gốc chính) | Cũ (chỉ chuyển tiếp - `GOC_CU`) |
+| | Mới (gốc chính) | Cũ (chỉ chuyển hướng - `GOC_CU`) |
 | --- | --- | --- |
 | Trò chơi | `https://ban-do-3d.tsudev.com` | tên miền game cũ |
 | Studio | `https://studio-ban-do-3d.tsudev.com` | tên miền studio cũ |
-| Pages project | `tsudev-ban-do-3d`, `tsudev-ban-do-3d-studio` | project cũ (`DU_AN_DANG_PHUC_VU` hiện trỏ vào đây) |
+| Phòng nhiều người | `wss://phong-ban-do-3d.tsudev.com` (Custom Domain của Worker `ban-do-3d-phong`) | `workers.dev` của tài khoản cũ |
+| Pages project | `tsudev-ban-do-3d`, `tsudev-ban-do-3d-studio` (`DU_AN_DANG_PHUC_VU`) | project cũ ở tài khoản cũ |
 
-Từ bản phát hành 12/11/2026: thẻ `canonical` / `og:*` trỏ tên miền mới; Worker, Pages Function, CSP (`frame-ancestors`,
-`frame-src`), CORS và Origin nhận CẢ HAI thế hệ; đăng nhập Google chuyển hướng về đúng tên miền người chơi đang dùng.
+Thẻ `canonical` / `og:*` trỏ tên miền mới; Worker, Pages Function, CSP (`frame-ancestors`, `frame-src`), CORS và Origin nhận
+CẢ HAI thế hệ tới khi xóa `GOC_CU`.
 
-## Các bước (theo thứ tự - không bỏ bước 3 cho studio)
+## Tài khoản Cloudflare (phiếu 20261112-02)
 
-Vùng `tsudev.com` nằm ở tài khoản Cloudflare KHÁC tài khoản đang giữ Pages / Worker / D1 của trò chơi (khác cặp nameserver),
-nên các bước dưới cần bạn thao tác trên dashboard.
+Toàn bộ hạ tầng (Pages, Worker `ban-do-3d-api` + `ban-do-3d-phong`, D1 `ban-do-3d`, R2 `ban-do-3d-tep`, Access của studio) ở
+tài khoản Cloudflare giữ vùng `tsudev.com`. Mọi lệnh wrangler chạy với `set -a; . ~/.config/tsudev/cloudflare.env; set +a`
+(`./agents.sh phat-hanh` tự nạp). Phiên `wrangler login` trên máy là tài khoản khác - KHÔNG đăng nhập lại.
 
-1. **Trò chơi - Pages project mới** (tài khoản đang giữ D1): `npx wrangler pages project create tsudev-ban-do-3d
-   --production-branch main`, rồi trong dashboard project mới: bản deploy đầu qua `wrangler.toml` ở gốc repo tự gắn
-   service binding `API` -> Worker `ban-do-3d-api` (kiểm lại ở Settings -> Bindings).
-2. **Tên miền trò chơi**: project `tsudev-ban-do-3d` -> Custom domains -> `ban-do-3d.tsudev.com`; ở tài khoản giữ vùng
-   `tsudev.com` thêm `CNAME ban-do-3d -> tsudev-ban-do-3d.pages.dev` (Cloudflare chỉ dẫn đúng bản ghi khi gắn).
-3. **Studio - Access TRƯỚC, deploy SAU**: tạo project `tsudev-ban-do-3d-studio`, rồi Zero Trust -> Access -> Applications ->
-   ứng dụng studio ĐANG CÓ -> thêm tên miền `studio-ban-do-3d.tsudev.com`, `tsudev-ban-do-3d-studio.pages.dev` và
-   `*.tsudev-ban-do-3d-studio.pages.dev` vào CÙNG ứng dụng (giữ nguyên AUD -> Worker không phải đổi `ACCESS_AUD`, vốn chỉ nhận
-   một giá trị - `workers/api/src/access.ts`). Access cho tên miền riêng chỉ làm được khi vùng `tsudev.com` cùng tài khoản với
-   Zero Trust - nếu không, chuyển vùng hoặc chuyển cả project sang tài khoản tsudev (Q3).
-4. **Đổi project đang phục vụ**: sửa `DU_AN_DANG_PHUC_VU` trong `src/loi/ten-mien.ts` sang phần tử đầu của `DU_AN_PAGES` +
-   `name` trong `wrangler.toml` / `studio-pages/wrangler.toml` (cổng `tools/kiem-tra/dau-vet.mjs` biết hai dòng này) -> PR ->
-   `./agents.sh phat-hanh game` + `phat-hanh studio`. Đo bằng tệp CHỈ có ở bản mới, đừng tin mã 200.
-5. **Đăng nhập Google** (nếu bật): Google Cloud Console -> OAuth client -> thêm Redirect URI
-   `https://ban-do-3d.tsudev.com/api/dang-nhap/google/ve` (giữ URI cũ tới bước 7).
-6. **Worker**: `cd workers/api && npx wrangler deploy` và `cd workers/phong && npx wrangler deploy` (nguồn được phép mới).
-7. **Bản cũ chỉ chuyển hướng**: project cũ -> Bulk Redirects / `_redirects` 301 về tên miền mới một thời gian (nếu phía khách
-   nhúng đồng ý), rồi gỡ tên miền cũ khỏi project cũ. Cuối cùng xóa `GOC_CU` và phần tử cũ của `DU_AN_PAGES` trong
-   `src/loi/ten-mien.ts` (cổng dấu vết sẽ đòi xóa các dòng miễn trừ tương ứng).
-8. **Khách nhúng ngoài**: `NGUON_NHUNG_NGOAI` hiện giữ khách nhúng cũ (Q2 = giữ như khách ngoài). Khách đổi `iframe.src` sang
-   `https://ban-do-3d.tsudev.com/nhung` (hoặc truyền `goc` cho SDK) trước bước 7.
+## Thứ tự chuyển
+
+1. Phía tài khoản (phiên giữ `tsudev-game-kit`): tạo D1 + R2 + 2 Pages project + ứng dụng Access studio
+   (`studio-ban-do-3d.tsudev.com`, `tsudev-ban-do-3d-studio.pages.dev`, `*.tsudev-ban-do-3d-studio.pages.dev`), nhập thử D1.
+2. Repo: `database_id` mới, `PHONG_WSS`, Custom Domain Worker phòng, `DU_AN_DANG_PHUC_VU` + `name` hai `wrangler.toml` (PR).
+3. Deploy Worker ở tài khoản mới: `workers/phong` TRƯỚC, rồi `workers/api`; đặt secret `PHIEN_KHOA` (sinh mới, CHUNG hai
+   Worker), `STUDIO_CHU`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`. Kiểm `npx wrangler d1 migrations list ban-do-3d --remote` không
+   còn migration chờ.
+4. ĐÓNG BĂNG ghi: xuất D1 cũ lần cuối, nhập đè vào D1 mới, đối chiếu số dòng từng bảng (+ chép lại R2 nếu đổi).
+5. Merge PR -> `./agents.sh phat-hanh game` + `phat-hanh studio` (Access đã có từ bước 1). Gắn tên miền
+   `ban-do-3d.tsudev.com`, `studio-ban-do-3d.tsudev.com` vào project mới. Đo bằng tệp CHỈ có ở bản mới, đừng tin mã 200.
+6. Bản cũ chỉ chuyển hướng: deploy vào project cũ một thư mục chỉ có `_redirects` (`/* <gốc mới>/:splat 301`) - nếu không,
+   bản cũ vẫn ghi vào D1 cũ. Khách nhúng ngoài (`NGUON_NHUNG_NGOAI`) phải nhận origin mới TRƯỚC bước này.
+7. Khi chủ project đồng ý: gỡ Worker / D1 / R2 / project cũ ở tài khoản cũ (giữ bản xuất D1), xóa `GOC_CU` + phần tử [1] của
+   `DU_AN_PAGES`.
+
+Mất khi chuyển (chấp nhận): phiên đăng nhập người chơi (`PHIEN_KHOA` mới), IP băm cũ, phòng chơi đang mở và bộ đếm của
+Durable Object (`SoDanh`) - Durable Object không chuyển dữ liệu giữa tài khoản.
 
 ## Dữ liệu D1 + Cloudflare Access (rà khi chuyển)
 
 - Tài khoản studio / nhật ký kiểm toán có email người quản trị cũ: rà ở trang Người dùng của studio, gỡ người không còn quản
   trị. Không xóa thẳng bằng SQL - nhật ký kiểm toán là hồ sơ; cần xóa hàng loạt thì viết migration mới `000N_...sql` + mã băm.
-- Chính sách Access của nhóm người quản trị cũ -> thay bằng danh sách email / danh tính tsudev.
+- Chính sách Access mới chỉ gồm email chủ project chỉ định.
