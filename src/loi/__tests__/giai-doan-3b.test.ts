@@ -130,7 +130,8 @@ describe('hai ngôn ngữ', () => {
     const { NHAN_DANG, NHAN_GIOI_TINH, NHAN_TOC, NHAN_TRANG_PHUC } = await import('../nhan-vat');
     const { NHAN_PT } = await import('../phuong-tien');
     const { NHAN_LOAI } = await import('../poi');
-    const tat = [NHAN_CAMERA, NHAN_MUC, NHAN_DANG, NHAN_GIOI_TINH, NHAN_TOC, NHAN_TRANG_PHUC, NHAN_PT, NHAN_LOAI].flatMap((b) => Object.values(b));
+    const { NHAN_KIEU_BAN_DO } = await import('../ban-do-kieu');
+    const tat = [NHAN_CAMERA, NHAN_MUC, NHAN_DANG, NHAN_GIOI_TINH, NHAN_TOC, NHAN_TRANG_PHUC, NHAN_PT, NHAN_LOAI, NHAN_KIEU_BAN_DO].flatMap((b) => Object.values(b));
     expect(tat.filter((x) => !(x in TU_DIEN_EN))).toEqual([]);
   });
 });

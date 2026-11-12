@@ -402,6 +402,7 @@
         <div id="ban-do-lon-khung">
         <canvas id="ban-do-lon-anh" width="1180" height="650" aria-label="Bản đồ lớn - bấm một điểm trong xã để dịch chuyển tới đó"></canvas>
         <p id="bd-toa-do" aria-live="polite" hidden></p>
+        <div id="ban-do-lon-kieu" role="group" aria-label="Kiểu bản đồ"></div>
         <div id="ban-do-lon-nut">
           <button type="button" id="bd-phong-to" title="Phóng to (phím +)" aria-label="Phóng to"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
           <button type="button" id="bd-thu-nho" title="Thu nhỏ (phím -)" aria-label="Thu nhỏ"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg></button>
@@ -413,8 +414,10 @@
         <div class="ban-do-lon-chan">
         <form id="bd-di-toi" class="bd-di-toi" novalidate>
           <label for="bd-o-toa-do">Đi tới tọa độ</label>
-          <input id="bd-o-toa-do" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="10.48172, 104.99001" />
-          <button type="submit">Đi tới</button>
+          <span class="bd-o-boc">
+            <input id="bd-o-toa-do" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="10.48172, 104.99001" />
+            <button type="submit" id="bd-di" title="Đi tới" aria-label="Đi tới"><svg class="bt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h12M11 6l6 6-6 6"/></svg></button>
+          </span>
         </form>
         <p class="tam">Kéo để di chuyển, lăn chuột hoặc chụm hai ngón để phóng to và kéo cùng lúc. Rê chuột hoặc chạm giữ để xem tọa độ. Bấm một điểm trong ranh giới để dịch chuyển tới đó.</p>
         <button type="button" class="nut-chinh" id="dong-ban-do-lon">Đóng</button>

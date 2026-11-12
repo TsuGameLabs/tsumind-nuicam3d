@@ -115,6 +115,8 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Cỡ': 'Size', 'Độ mờ': 'Opacity', 'Nút này về mặc định': 'Reset this button', 'Tất cả về mặc định': 'Reset all', 'Hủy': 'Cancel', 'Lưu': 'Save', 'Đang chọn': 'Selected',
   // --- Tọa độ, đồng hồ, bản đồ lớn (đợt 4, Phase A3)
   'Đi tới tọa độ': 'Go to coordinates', 'Đi tới': 'Go',
+  // --- TT1 (c): kiểu nền bản đồ lớn
+  'Kiểu bản đồ': 'Map style', 'Vệ tinh': 'Satellite', 'Địa hình': 'Terrain', 'Đường sá': 'Roads',
   'Kéo để di chuyển, lăn chuột hoặc chụm hai ngón để phóng to và kéo cùng lúc. Rê chuột hoặc chạm giữ để xem tọa độ. Bấm một điểm trong ranh giới để dịch chuyển tới đó.':
     'Drag to move; scroll or pinch to zoom and pan at once. Hover or touch and hold to see coordinates. Click a point inside the boundary to go there.',
   'Tọa độ chỗ bạn đứng - bấm để chép': 'Your coordinates - click to copy', '10.48172, 104.99001': '10.48172, 104.99001',

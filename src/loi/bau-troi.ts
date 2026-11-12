@@ -19,18 +19,24 @@ export const phaTrang = (ms: number): number => {
 export const phanSangTrang = (pha: number): number => (1 - Math.cos(pha * 2 * Math.PI)) / 2;
 
 export interface TrangThaiTroi {
-  /** Độ phủ mây 0..1. */ may: number;
+  /** Độ phủ mây 0..1 - CHỈ làm mờ mặt trời / sao / trăng (trời càng phủ càng tối), không phải lớp mây vẽ ra. */ may: number;
+  /** TT1 (a): độ đậm LỚP MÂY vẽ bằng nhiễu fbm trên vòm 0..1 - sương mù / mưa = 0 (xem `duc`). */ lopMay: number;
   /** Mây tối (mưa) 0..1. */ mayToi: number;
   /** Chói quanh mặt trời (nắng gắt) 0..1. */ choi: number;
+  /** TT1 (a): độ ĐỤC 0..1 - vòm trời phẳng dần về màu chân trời (màu sương), để núi xa và trời cùng một màu. */ duc: number;
   /** Độ đậm cầu vồng 0..1. */ cauVong: number;
 }
 
-/** Bảng đích theo thời tiết: trời quang có nhiều mây tầng trôi (người dùng 18/10), nắng gắt ít mây + chói, mưa u ám. */
+/**
+ * Bảng đích theo thời tiết: trời quang có nhiều mây tầng trôi (người dùng 18/10), nắng gắt ít mây + chói, mưa u ám.
+ * TT1 (a): sương mù / mưa KHÔNG còn lớp mây fbm (`lopMay` = 0) mà dùng `duc` - lớp mây vẽ trên nền trời ĐÃ pha màu sương làm
+ * màu cộng dồn, nhìn ra vệt mây đen trong khi núi xa đã trắng mờ (lỗi "màu núi / trời" người dùng báo 11/11).
+ */
 export const DICH_TROI: Record<ThoiTietTroi, Omit<TrangThaiTroi, 'cauVong'>> = {
-  quang: { may: 0.5, mayToi: 0.05, choi: 0.08 },
-  'nang-gat': { may: 0.16, mayToi: 0, choi: 0.75 },
-  'suong-mu': { may: 0.85, mayToi: 0.35, choi: 0 },
-  mua: { may: 1, mayToi: 0.85, choi: 0 },
+  quang: { may: 0.5, lopMay: 0.5, mayToi: 0.05, choi: 0.08, duc: 0 },
+  'nang-gat': { may: 0.16, lopMay: 0.16, mayToi: 0, choi: 0.75, duc: 0.05 },
+  'suong-mu': { may: 0.85, lopMay: 0, mayToi: 0.35, choi: 0, duc: 0.94 },
+  mua: { may: 1, lopMay: 0, mayToi: 0.85, choi: 0, duc: 0.72 },
 };
 
 /** Cầu vồng kéo dài bao lâu sau khi tạnh (giây). */
@@ -53,7 +59,9 @@ export const buocTroi = (s: TrangThaiTroi, tt: ThoiTietTroi, cauVong: number, dt
   const d = DICH_TROI[tt];
   const a = Math.min(1, dt * k);
   s.may += (d.may - s.may) * a;
+  s.lopMay += (d.lopMay - s.lopMay) * a;
   s.mayToi += (d.mayToi - s.mayToi) * a;
+  s.duc += (d.duc - s.duc) * a;
   s.choi += (d.choi - s.choi) * a;
   s.cauVong += (cauVong - s.cauVong) * Math.min(1, dt * 0.5);
 };

@@ -26,7 +26,8 @@ export const khoiMocThu = (nc: NguCanh) => {
   (window as any).__ve = ve;
   (window as any).__gio = () => ({ heCao: nc.heCaoCuoi });
   // U1 (f): `mayVom` = độ phủ mây ĐÃ nhân `heSoMay(muc)` (đồ họa Thấp = 0), khác `may` của thời tiết chưa nhân mức.
-  (window as any).__troi = () => ({ vom: Boolean(nc.vomTroi), ...sTroi, mayVom: nc.thamVom.may, lucTanh: nc.lucTanh, pha: phaTrang(Date.now()) });
+  // TT1: `lopMayVom` = lớp mây fbm thật sự vẽ trên vòm (sương mù / mưa = 0), `duc` = độ phẳng về màu sương, `mayThap` = số cụm mây thấp đang thấy.
+  (window as any).__troi = () => ({ vom: Boolean(nc.vomTroi), ...sTroi, mayVom: nc.thamVom.may, lopMayVom: nc.thamVom.lopMay, ducVom: nc.thamVom.duc, mayThap: nc.mayThap.so(), lucTanh: nc.lucTanh, pha: phaTrang(Date.now()) });
   (window as any).__thoiTiet = (uot?: number, nang?: number) => { if (uot !== undefined) nc.doUot = uot; if (nang !== undefined) nc.phoiNang = nang; let tia = 0; canh.traverse((o) => { if ((o as THREE.LineSegments).isLineSegments && (o as THREE.LineSegments).geometry.attributes.color) { const a = (o as THREE.LineSegments).geometry.attributes.position.array; for (let i = 1; i < a.length; i += 30) if (a[i] > -1e4) tia += 1; } }); let vung = false; canh.traverse((o) => { if ((o as THREE.InstancedMesh).isInstancedMesh && ((o as THREE.InstancedMesh).material as THREE.Material).transparent && (o as THREE.InstancedMesh).geometry.type === 'CircleGeometry') vung = o.visible; }); return { uot: nc.doUot, nang: nc.phoiNang, tia, vung, cuChi: nc.cuChiMetDang }; };
   (window as any).__ranh = { vung: (x: number, z: number) => vungRanh(ranh, x, z), kc: (x: number, z: number) => kcToiRanh(ranh, x, z), vong: ranh.vong[0] };
   (window as any).__caoMat = caoMat;
