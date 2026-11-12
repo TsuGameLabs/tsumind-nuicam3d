@@ -30,6 +30,8 @@ export interface TrangThaiDieuKhien {
    * `ngang = 0` từ ngoài thì khung sau bộ đọc ghi lại giá trị cũ (gốc lỗi "xe tự tăng tốc không dừng").
    */
   nhaHet: () => void;
+  /** CAM1 (b): đang GIỮ chuột phải trên cảnh - góc thứ ba hiện tâm ngắm nhỏ (ngắm thẳng phía trước). */
+  giuPhai: boolean;
 }
 
 /**
@@ -73,7 +75,7 @@ export const ganDieuKhien = (
   const nhaTat: Array<() => void> = [];
   const tt: TrangThaiDieuKhien = {
     ngang: 0, doc: 0, chay: false, nhay: false, xoay: 0, ngang90: 0.35, khoangCach: 9, tuChay: false, lucKeo: -1e9,
-    truon: false, coi: false, phanh: false, giuDen: false,
+    truon: false, coi: false, phanh: false, giuDen: false, giuPhai: false,
     nhaHet: () => { xoaDauVao(tt); phim.xoaHet(); for (const f of nhaTat) f(); },
   };
   const phim = new BoGiuPhim();
@@ -120,6 +122,9 @@ export const ganDieuKhien = (
   let dangKeo: number | null = null;
   let px = 0;
   let py = 0;
+  // CAM1 (b): giữ chuột phải trên cảnh = đang ngắm (tâm ngắm nhỏ hiện ra); nhả / mất con trỏ là thôi.
+  vung.addEventListener('pointerdown', (e) => { if (e.button === 2 && e.target instanceof HTMLCanvasElement && e.target.id === 'canh') tt.giuPhai = true; });
+  for (const ten of ['pointerup', 'pointercancel', 'pointerleave', 'blur'] as const) vung.addEventListener(ten, () => { tt.giuPhai = false; });
   vung.addEventListener('pointerdown', (e) => {
     // CHỈ bắt kéo khi bấm THẲNG lên cảnh 3D. `setPointerCapture` chuyển mọi sự kiện sau đó về `vung`, nên bắt cả khi bấm lên
     // một nút của giao diện thì nút đó không bao giờ nhận được `click` (lỗi thật: Cài đặt / Địa danh / Thoát bấm không ăn).
@@ -203,7 +208,7 @@ export const ganDieuKhien = (
   const apNutLai = () => { const v = docNutLai(giu); tt.ngang = v.ngang; tt.doc = v.doc; tt.chay = v.chay; tt.phanh = v.phanh; };
   // U3: tập nút lái đang giữ là NGUỒN ghi lại `ngang / doc / chay / phanh` mỗi lượt chạm - `nhaHet` phải xóa chính tập này.
   nhaTat.push(() => { if (!giu.size) return; giu.clear(); for (const n of document.querySelectorAll('[data-lai].dang-giu')) n.classList.remove('dang-giu'); });
-  nhaTat.push(() => { nutCoi = false; for (const n of document.querySelectorAll('[data-nut].dang-giu, [data-nut].an')) n.classList.remove('dang-giu', 'an'); });
+  nhaTat.push(() => { tt.giuPhai = false; nutCoi = false; for (const n of document.querySelectorAll('[data-nut].dang-giu, [data-nut].an')) n.classList.remove('dang-giu', 'an'); });
   for (const nut of document.querySelectorAll<HTMLElement>('[data-lai]')) {
     const ten = nut.dataset.lai as string;
     nut.addEventListener('pointerdown', (e) => { e.preventDefault(); nut.setPointerCapture(e.pointerId); giu.add(ten); nut.classList.add('dang-giu'); apNutLai(); });

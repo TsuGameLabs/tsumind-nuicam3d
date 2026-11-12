@@ -74,7 +74,9 @@ describe('camera không xuyên tường', () => {
     expect(x).toBeLessThan(3);
   });
   it('mã nguồn: góc thứ ba thả tia từ nhân vật ra chỗ camera (vl.tia)', () => {
-    expect(nguonGame()).toMatch(/kcCam = (hopNv\.open|xemNv) \? muon : lamMuotKc\(kcCam, kcAnToan\(muon, vl\.tia\(vGoc, vTam, muon\)\), dt\);/);
+    // CAM1 (11/11/2026): góc thứ ba nay dùng CHÙM tia (cầu quét) + `buocKcCam` chống "bơm" xa-gần, và phép đặt camera đã dọn
+    // sang `the-gioi/goc-nhin.ts`. Xem `cam1-goc-nhin.test.ts`.
+    expect(readFileSync('src/the-gioi/goc-nhin.ts', 'utf8')).toMatch(/const kc = s\.xemNv \? s\.muon : buocKcCam\(s\.bo, s\.muon, cham, s\.dt\);/);
     expect(readFileSync('src/loi/vat-ly.ts', 'utf8')).toContain('tia(o, h, xa) {');
   });
 });

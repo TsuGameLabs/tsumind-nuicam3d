@@ -1,5 +1,5 @@
 /**
- * BẤM / CHẠM ĐỂ ĐI (H3, 26/10/2026) - LÕI THUẦN. Chỉ ở Góc nhìn thứ nhất (chốt 26/10):
+ * BẤM / CHẠM ĐỂ ĐI (H3, 26/10/2026) - LÕI THUẦN. CAM1 (11/11/2026) ĐẢO: chỉ ở Góc nhìn thứ BA (trước là thứ nhất):
  *   - `laBam`: phân biệt BẤM với KÉO xoay camera - một ngón / chuột trái, dời < `DOI_TOI_DA` px CSS và giữ < `GIU_TOI_DA` ms;
  *   - `buocTheoDuong`: đi theo các điểm của `loi/tim-duong.ts` bằng CHÍNH bộ điều khiển đi bộ (trả hướng thế giới như phím đi);
  *     tới gần điểm cuối thì chậm dần; không nhích lại gần điểm kế quá `GIAY_KET` giây -> kẹt (dừng, báo nhẹ);

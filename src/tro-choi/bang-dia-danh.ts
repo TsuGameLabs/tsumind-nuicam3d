@@ -151,8 +151,10 @@ export const khoiBangDiaDanh = (nc: NguCanh) => {
     b.pha = 'tim';
     xoaDuongCham();
   };
+  // CAM1 (a) 11/11/2026 - ĐẢO H3: bấm / chạm để đi CHỈ ở Góc nhìn thứ BA. Ở thứ nhất người chơi không thấy chân mình nên bấm
+  // xuống đất là đoán mò; ở thứ ba thấy rõ chỗ sẽ tới (xem QUYET_DINH.md).
   const bamDiDuoc = (): boolean =>
-    nc.gocNhin === 'thu-nhat' && !nc.tour && !nc.coHopMo() && !nc.cheDoAnh && !nc.lap && !nc.du && nc.phuongTien === 'di-bo' && !vl.dangBoi() && !nc.diCung && !nc.diCap;
+    nc.gocNhin === 'thu-ba' && !nc.tour && !nc.coHopMo() && !nc.cheDoAnh && !nc.lap && !nc.du && nc.phuongTien === 'di-bo' && !vl.dangBoi() && !nc.diCung && !nc.diCap;
   const batDauBamDi = (x: number, y: number, z: number): boolean => {
     if (!bamDiDuoc()) return false;
     const bay = nc.cheDoDC === 'bay';
