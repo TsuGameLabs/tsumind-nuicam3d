@@ -11,7 +11,7 @@ import { DOI_TOI_DA, GIU_TOI_DA, laBam } from '../loi/bam-de-di';
 import type { QuanLop } from './quan-lop';
 
 export interface MenuNguCanh {
-  /** Mở tại điểm (toạ độ MÀN HÌNH của sự kiện). */
+  /** Mở tại điểm (tọa độ MÀN HÌNH của sự kiện). */
   mo: (x: number, y: number) => void;
   dong: () => void;
   dangMo: () => boolean;
@@ -95,7 +95,7 @@ export const ganMenuNguCanh = (
     ds = cayMenuNguCanh(tinhHinh());
     chon = -1;
     moCon = null;
-    // Ô neo 0 x 0 đặt tại điểm bấm, tính theo hệ của vùng chơi (điện thoại cầm dọc quay 90 độ: dùng offset chứ không dùng toạ độ màn).
+    // Ô neo 0 x 0 đặt tại điểm bấm, tính theo hệ của vùng chơi (điện thoại cầm dọc quay 90 độ: dùng offset chứ không dùng tọa độ màn).
     const o = vung.getBoundingClientRect();
     neo.style.left = `${x - o.left}px`;
     neo.style.top = `${y - o.top}px`;
