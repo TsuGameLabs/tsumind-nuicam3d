@@ -66,7 +66,7 @@ Thiết bị hoặc IP có sự kiện mức `nghi` / `khach-la` / `chan` 7 ngà
 | Bot Fight Mode | Security -> Bots | Thách thức bot đã biết ở biên. Kèm "JavaScript Detections" chèn `<script>` nội tuyến vào HTML - CSP `script-src 'self'` CHẶN nó (1 lỗi console mỗi trang, trang vẫn chạy - BAY_DA_GAP "CF CHALLENGE INLINE"). KHÔNG nới CSP. Muốn hết lỗi console: tắt riêng "JavaScript Detections" (Bot Fight Mode vẫn chạy). Nonce / hash không khả thi: trang là tệp tĩnh, nội dung script của Cloudflare đổi theo phiên. |
 | WAF Managed Rules (Free Managed Ruleset) | Security -> WAF -> Managed rules | Bật mặc định ở gói miễn phí - kiểm còn bật. |
 | WAF Custom rules | Security -> WAF -> Custom rules | 5 quy tắc miễn phí - dành cho sự cố (mục 3.3). |
-| HSTS preload | SSL/TLS -> Edge Certificates -> HSTS | `_headers` đã gửi `max-age=31536000; includeSubDomains`. Preload (hstspreload.org) cần thêm `preload` + áp cho CẢ `xanuicam.vn` và mọi tên miền con - quyết định của chủ tên miền (ảnh hưởng hệ thống ubnd), KHÔNG tự thêm. |
+| HSTS preload | SSL/TLS -> Edge Certificates -> HSTS | `_headers` đã gửi `max-age=31536000; includeSubDomains`. Preload (hstspreload.org) cần thêm `preload` + áp cho CẢ tên miền gốc và mọi tên miền con - quyết định của chủ tên miền (ảnh hưởng mọi tên miền con), KHÔNG tự thêm. |
 | Always Use HTTPS, TLS tối thiểu 1.2 | SSL/TLS -> Edge Certificates | |
 | Cloudflare Access cho studio | Zero Trust -> Access | Đã có (C3); rà danh sách email định kỳ. |
 
@@ -74,8 +74,8 @@ Thiết bị hoặc IP có sự kiện mức `nghi` / `khach-la` / `chan` 7 ngà
 
 - `Cross-Origin-Opener-Policy: same-origin` ở mọi trang trò chơi + studio (cửa sổ khác nguồn không giữ tham chiếu `window.opener`).
   `/nhung` trong iframe không bị ảnh hưởng (COOP chỉ áp cho cửa sổ cấp cao nhất).
-- `Cross-Origin-Resource-Policy: same-site` ở `/models/*` (trò chơi + studio) và `/data/*` (trò chơi): trang ngoài `*.xanuicam.vn` không
-  nhúng / đọc thẳng mô hình, địa hình. `same-site` để studio và trang chủ ubnd cùng tên miền vẫn dùng được.
+- `Cross-Origin-Resource-Policy: same-site` ở `/models/*` (trò chơi + studio) và `/data/*` (trò chơi): trang ngoài cùng site (tên miền gốc) không
+  nhúng / đọc thẳng mô hình, địa hình. `same-site` để studio cùng tên miền gốc vẫn dùng được.
 - Studio `_headers` có đủ: CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, HSTS, noindex, COOP, CORP.
 
 ### 5.1 Nonce cho script Cloudflare chèn (23/10/2026, v0.21.1)

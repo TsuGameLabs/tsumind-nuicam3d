@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Điều phối agent cho repo trò chơi 3D (bản rút gọn của agents.sh ở repo ubnd - CHỈ những lệnh repo này cần).
+# Điều phối agent cho repo trò chơi 3D (bản rút gọn của agents.sh ở repo điều hành gốc - CHỈ những lệnh repo này cần).
 # Trạng thái sống: AGENTS_BOARD.md · nhật ký append-only: AGENTS_LOG.md · quy trình: AGENTS_KICKOFF.md.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -43,6 +43,8 @@ khoa_ds() {
 }
 sach() { [ -z "$(git status --porcelain --untracked-files=no -- . ":!AGENTS_BOARD.md")" ] || { echo '✗ Cây làm việc có thay đổi chưa commit (tệp đã theo dõi) - commit / stash trước.' >&2; exit 1; }; }
 
+# Tên Pages project đang phục vụ: MỘT nguồn src/loi/ten-mien.ts (DU_AN_DANG_PHUC_VU).
+du_an() { node -e "import('./src/loi/ten-mien.ts').then((m) => console.log(m.DU_AN_DANG_PHUC_VU['$1']))"; }
 case "${1:-help}" in
   brief) sed -n '/^## LOCKS/,/^> /p' "$BOARD"; echo; echo "## KHOÁ LÀN trên origin (nhiều máy) - chỗ này: $CHO"; khoa_ds ;;
   status) cat "$BOARD" ;;
@@ -155,8 +157,8 @@ case "${1:-help}" in
     else nb=main; [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo '✗ Production chỉ deploy từ ĐÚNG origin/main: git switch main && git pull --ff-only (merge PR trước)' >&2; exit 1; }; fi
     khoa_lay "deploy-$dich" "$(git rev-parse --short HEAD)" || { echo "✗ Máy khác đang deploy $dich: $(khoa_chu "deploy-$dich") - chờ rồi chạy lại" >&2; exit 1; }
     trap 'khoa_tra "deploy-$dich" >/dev/null' EXIT
-    if [ "$dich" = game ]; then flock -w 7200 "$KHOA_NANG" npm run kiem-tra-phat-hanh && npx wrangler pages deploy dist --project-name ubnd-3d --branch "$nb"
-    else flock -w 7200 "$KHOA_NANG" npm run build:studio && (cd studio-pages && npx wrangler pages deploy ../dist-studio --project-name ubnd-3d-studio --branch "$nb"); fi ;;
+    if [ "$dich" = game ]; then flock -w 7200 "$KHOA_NANG" npm run kiem-tra-phat-hanh && npx wrangler pages deploy dist --project-name "$(du_an troChoi)" --branch "$nb"
+    else flock -w 7200 "$KHOA_NANG" npm run build:studio && (cd studio-pages && npx wrangler pages deploy ../dist-studio --project-name "$(du_an studio)" --branch "$nb"); fi ;;
   *)
     cat <<'EOF'
 ./agents.sh brief | status | runners

@@ -1,6 +1,6 @@
 /**
  * ĐỢT 9 Q4 - phép thử trình duyệt (thiết bị + tải, Z26). Chạy trên BẢN XEM TRƯỚC Pages (CSP thật + `/offline-manifest.json` chỉ có
- * ở bản dựng): `GOC=https://<id>.ubnd-3d.pages.dev CHROME=... node tools/thu/dot9-q4.mjs`. Kiểm: tự tải ngầm gói offline khi "Wi-Fi"
+ * ở bản dựng): `GOC=https://<id>.<du-an-game>.pages.dev CHROME=... node tools/thu/dot9-q4.mjs`. Kiểm: tự tải ngầm gói offline khi "Wi-Fi"
  * (giả lập `navigator.connection`), KHÔNG tải khi 4G; lượt chạm đầu trên Android vào toàn màn hình + khóa ngang; đoán mức đồ họa
  * theo GPU; nền tối chống chớp.
  */

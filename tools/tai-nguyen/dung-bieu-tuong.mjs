@@ -1,11 +1,13 @@
 /**
+ * ⚠️ Từ 12/11/2026 biểu tượng / favicon / og-image của TRÒ CHƠI theo bộ nhận diện tsudev (`tsudev-game-kit/tools/sinh-thuong-hieu.mjs`) -
+ * công cụ này CHỈ còn dùng cho favicon STUDIO; chạy vào thư mục nháp rồi chép đúng hai tệp favicon-studio*.
  * BIỂU TƯỢNG "Núi Cấm 3D" (U2 23/10/2026, đổi theo bộ nhận diện L1 cùng ngày): dấu logo `dau-logo.mjs` (hình xã cắt theo ranh giới từ
  * ảnh vệ tinh + viền trắng + quầng sáng + bóng).
  *   node tools/tai-nguyen/dung-bieu-tuong.mjs [thư-mục-ra = public]
- * TRÒ CHƠI (3d.*) - CHỈ dấu, nền TRONG SUỐT: favicon.svg (raster WebP nhúng, <= 6 kB), favicon.ico (16/32/48, PNG trong ICO),
+ * TRÒ CHƠI (cũ) - CHỈ dấu, nền TRONG SUỐT: favicon.svg (raster WebP nhúng, <= 6 kB), favicon.ico (16/32/48, PNG trong ICO),
  * favicon-32.png, icon-192.png, icon-512.png. Riêng apple-touch-icon.png (180) + icon-maskable-512.png giữ NỀN XANH ĐẬM tràn ô: iOS / Android
  * tô đen chỗ trong suốt và tự cắt khuôn, dấu nằm trong vùng an toàn.
- * STUDIO (studio3d.*) - dấu trên ô bo góc NỀN XANH DƯƠNG: favicon-studio.svg + favicon-studio-32.png (trang quan-tri / studio / ranh-gioi).
+ * STUDIO - dấu trên ô bo góc NỀN XANH DƯƠNG: favicon-studio.svg + favicon-studio-32.png (trang quan-tri / studio / ranh-gioi).
  * XEM TẬN MẮT trước khi ghi đè `public/` (chạy với thư mục nháp trước).
  */
 import { writeFile, mkdir } from 'node:fs/promises';

@@ -1,5 +1,5 @@
 /**
- * Worker `ban-do-3d-api` (đợt 4, Phase C1): nối D1 vào `xu-ly.ts`. KHÔNG mở `workers.dev` - chỉ Pages Function của 3d.xanuicam.vn
+ * Worker `ban-do-3d-api` (đợt 4, Phase C1): nối D1 vào `xu-ly.ts`. KHÔNG mở `workers.dev` - chỉ Pages Function của trang trò chơi
  * gọi tới qua service binding `API` (xem `wrangler.toml` ở gốc repo và `functions/api/[[path]].js`).
  */
 import { xuLy } from './xu-ly';
@@ -64,7 +64,7 @@ export default {
       return new Response(JSON.stringify({ status: 'error', message: 'Lỗi máy chủ.' }), { status: 503, headers: { 'content-type': 'application/json; charset=utf-8', 'x-nguon': 'trong' } });
     }
   },
-  // Cron 15 phút: chỉ dọn bộ đếm giới hạn tần suất (G2). Từ 17/10/2026 (phase C4) KHÔNG còn kéo dữ liệu từ máy chủ UBND -
+  // Cron 15 phút: chỉ dọn bộ đếm giới hạn tần suất (G2). Từ 17/10/2026 (phase C4) KHÔNG còn kéo dữ liệu từ hệ thống nguồn cũ -
   // trò chơi là project độc lập, dữ liệu sửa ở studio.
   async scheduled(_e: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(donGioiHan(boc(env.DB)).catch(() => {}));

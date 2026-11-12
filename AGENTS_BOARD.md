@@ -4,7 +4,7 @@
 
 ## Lưu ý đang hiệu lực (<= 8 dòng)
 - CONG BO QUA TEP MOI (bay lap lai 2 lan - U2, U4): chay npm run kiem-tra-phat-hanh TRUOC khi git add thi cong Z31 chinh ta (dot-9-q1.test.ts) KHONG soi tep moi - no liet ke tep qua git ls-files nen tep con untracked bi bo qua, loi chi no ra o lan chay SAU khi commit (U4 da merge roi moi phat hien). LUON git add roi moi chay cong lan cuoi. find CONG BO QUA TEP MOI
-- TAI KHOAN CLOUDFLARE: deploy PHAI dang nhap `dieuhanhcongviecxanuicam@gmail.com` (id 098cc741...) - day la tai khoan chua Pages ubnd-3d / ubnd-3d-studio + D1 ban-do-3d. May nay tung dang nhap nham tai khoan khac (dev.nguyentrangtinhsu@, chi co la-ban/tsudev) -> phat-hanh bao "Pages project ubnd-3d does not exist". Kiem truoc khi deploy: `npx wrangler pages project list | grep ubnd-3d`; sai thi `npx wrangler login` va CHON dung tai khoan o trang Cloudflare. find TAI KHOAN CLOUDFLARE
+- TAI KHOAN CLOUDFLARE: deploy PHAI dang nhap DUNG tai khoan chua Pages + D1 ban-do-3d cua tro choi (account id 098cc741...). Dang nhap nham tai khoan khac -> phat-hanh bao "Pages project ... does not exist". Kiem truoc khi deploy: `npx wrangler pages project list` co du project trong DU_AN_DANG_PHUC_VU (src/loi/ten-mien.ts); sai thi `npx wrangler login` va CHON dung tai khoan. find TAI KHOAN CLOUDFLARE
 - NHIEU MAY: khoa lan tren origin (./agents.sh claims / bat-dau / xong); production CHI ./agents.sh phat-hanh tu origin/main sau merge; viec nang qua ./agents.sh chay. Xem docs/LAM_VIEC_SONG_SONG.md. find LAM VIEC SONG SONG
 - WORKER KHONG CO import.meta.env: lo src/loi/ ma Worker api nhap (ranh-ap -> nhung...) doc import.meta.env.X tran = Worker chet luc khoi dong (10021). Dung import.meta.env?.X; vitest an1 chan. Thu: cd workers/api && npx wrangler deploy --dry-run. find WORKER KHONG CO
 - CSP NONCE: Cloudflare Bot Fight Mode chen script noi tuyen vao moi trang HTML (ten mien rieng) - functions/_middleware.js (+ studio-pages) gan nonce tung luot. Trang HTML MOI phai them vao public/_routes.json (studio: studio-pages/_routes.json), khong thi loi CSP quay lai. Khong doi _routes thanh /* (ton han muc Function). X2: duong the quan tri studio = DUONG_DAN_THE (src/loi/dinh-tuyen-studio.ts) - them the moi = sua do + _routes (vitest so). find CSP NONCE
@@ -13,10 +13,10 @@
 - WORKER CSP: worker MapLibre nap tu tep rieng dung CSP cua CHINH tep do (luat /*), khong cua /nhung - _headers co luat /assets/maplibre-gl-worker-*; them nguon mang cho 2D = sua CA HAI khoi. find WORKER CSP
 - NHUNG: (T2: localhost CHI may dev) /nhung la trang DUY NHAT duoc iframe (frame-ancestors = NGUON_NHUNG src/loi/nhung.ts); them nguon = sua CA HAI roi phat hanh. find NHUNG FRAME-ANCESTORS
 - TRAI MANG VAO DOI SO CAM: push(...a) / Math.max(...a) tran ngan xep (production khong mo duoc 20/10). Dung src/loi/mang.ts; cong mau-nguy-hiem.mjs. Loi nguoi choi: quan tri > Loi tro choi. find TRAI MANG
-- C3 STUDIO: tuyen /api/studio/* DONG khi thieu bien Access; C4 (go map-3d o ubnd) chi lam >= 7 ngay sau buoc Chuyen giao. find C3 STUDIO
-- PUSH KHONG DEPLOY: Pages ubnd-3d tai thang - phai `wrangler pages deploy dist --project-name ubnd-3d --branch main`. find KHONG DEPLOY
-- CSP THAT CHI CO O PAGES: KTX2 / worker / wasm moi phai thu tren https://<id>.ubnd-3d.pages.dev truoc (16/10 treo production 10 phut). find KTX2
-- DEV SERVER :3010 (doi tu 3008 ngay 17/10 - 3008 la trungtamdieuhanh. cua ubnd). Sua src/ giua luot thu trinh duyet = hong gia. find CONG 3010
+- C3 STUDIO: tuyen /api/studio/* DONG khi thieu bien Access. find C3 STUDIO
+- PUSH KHONG DEPLOY: Pages tai thang - phai `./agents.sh phat-hanh game|studio` (ten project: DU_AN_DANG_PHUC_VU trong src/loi/ten-mien.ts). find KHONG DEPLOY
+- CSP THAT CHI CO O PAGES: KTX2 / worker / wasm moi phai thu tren https://<id>.<du-an-game>.pages.dev truoc (16/10 treo production 10 phut). find KTX2
+- DEV SERVER :3010 (doi tu 3008 ngay 17/10 - 3008 la cong cua app khac tren may dung chung). Sua src/ giua luot thu trinh duyet = hong gia. find CONG 3010
 - PHIEN_KHOA dung CHUNG workers/api + workers/phong: xoay thi dat lai CA HAI. find PHIEN_KHOA
 - GOI KHOI DONG 184 / 300 kB gzip (do 27/10 T2 - plugin thu-gon-nc doi ten truong nc luc build; KHONG truy cap nc dong); MapLibre 2D 283 / 300 kB moi sat tran: module moi nang -> import() tre. find NGAN SACH
 

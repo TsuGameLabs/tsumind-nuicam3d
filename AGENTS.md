@@ -111,7 +111,8 @@ npm run kiem-tra-phat-hanh      # CỔNG DUY NHẤT trước phát hành: tsc + 
 | `docs/`, `tools/kiem-tra/`, `agents.sh`, `logs/` | làn `tai-lieu` |
 | `.standards/`, `scripts/*-standards.sh`, `.standards-version` | `tsudev-org/tsudev-standards` - chỉ đồng bộ |
 | `.githooks/pre-commit`, `.github/workflows/standards.yml` | mẫu từ `TsuGameLabs/tsudev-game-kit` (khung/) - phần riêng repo ghi chú trong tệp |
-| `public/favicon*`, `public/apple-touch-icon.png`, `public/android-chrome-*`, `public/og-image.png`, `public/site.webmanifest` | sinh bởi `tsudev-game-kit/tools/sinh-thuong-hieu.mjs` - không sửa tay |
+| `public/favicon.ico`, `public/favicon-*x*.png`, `public/apple-touch-icon.png`, `public/android-chrome-*`, `public/og-image.png`, `public/tsudev-logo-64.webp` | sinh bởi `tsudev-game-kit/tools/sinh-thuong-hieu.mjs` (đích `<thu_muc>/web/` -> chép vào `public/`) - không sửa tay |
+| `public/manifest.webmanifest` | của repo (PWA toàn màn hình nằm ngang) - tên + bộ icon theo tsudev |
 
 ### B.4. Điểm lệch chuẩn đã biết
 
@@ -125,6 +126,7 @@ npm run kiem-tra-phat-hanh      # CỔNG DUY NHẤT trước phát hành: tsc + 
 | Studio dùng Cloudflare Access (OTP) + vai trò D1, chưa dùng danh tính tsudev (`AUTH_AND_ACCOUNT.md`) | Danh tính tsudev chưa có cổng cho Pages / Worker ngoài | Giữ Access (không hạ bảo mật); chuyển khi danh tính tsudev có SSO cho sản phẩm hạng A |
 | Worker phòng nhiều người còn ở tên miền `workers.dev` của tài khoản Cloudflare hiện tại | Tên tài khoản quyết định tên `workers.dev`; chuyển tài khoản (Q3) chưa làm | Gắn tuyến riêng dưới tên miền tsudev khi chuyển tài khoản; một chỗ: `PHONG_WSS` ở `src/loi/ten-mien.ts` |
 | Pages project game / studio còn tên cũ | Studio PHẢI có Access trước khi có bản deploy đầu; Access cần vùng tên miền cùng tài khoản | Người dùng tạo project mới + Access, rồi đổi `DU_AN_GAME` / `DU_AN_STUDIO` trong `agents.sh` |
+| Tên địa danh công khai "UBND xã ..." / "Ủy ban nhân dân ..." (trụ sở xã) trong dữ liệu, lõi tìm trụ sở, bài thử; từ cấm đặt tên `ubnd` ở `workers/phong/src/loc.ts` | Trụ sở xã là một ĐỊA ĐIỂM trên bản đồ (OSM / studio), không phải dữ liệu tổ chức; từ cấm chống mạo danh | Giữ; cổng `dau-vet.mjs` chỉ chặn tên miền / project / nhắc hệ thống cũ |
 | Giao diện game dùng màu riêng, không token tsudev; chưa có bộ chọn Sáng / Ấm / Tối | Trò chơi 3D có HUD riêng; trang giới thiệu dùng chân trang tsudev | Chuyển dần khi làm lại giao diện |
 | CI GitHub Actions có thể không chạy (billing của org) | `kiem-tra-phat-hanh` + hook pre-commit là cổng thật | Đo lại mỗi đợt; workflow vẫn giữ trong repo |
 

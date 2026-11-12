@@ -466,5 +466,5 @@ export interface NguCanh {
   readonly tuDaLuu: import('../loi/vi-tri').ViTriLuu | null;
   readonly cauMau: () => string[];
   readonly tenGpu: string | null;
-  readonly PHONG_URL: "wss://ban-do-3d-phong.dieuhanhcongviecxanuicam.workers.dev" | null;
+  readonly PHONG_URL: string | null;
 }

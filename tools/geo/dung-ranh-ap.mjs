@@ -19,7 +19,7 @@ const xa = await doc('../../data/boundary/nui-cam.geojson');
 const osm = await doc('../../data/boundary/ap-osm.json');
 const canh = taoCanh(mt.gocUtm.e, mt.gocUtm.n);
 
-// Danh mục khớp bảng `ap_so_lieu` của ubnd (thu_tu 1..7) - giữ đồng bộ với DANH_MUC_AP trong src/loi/ranh-ap.ts.
+// Danh mục 7 ấp theo thứ tự hành chính công khai (thu_tu 1..7) - giữ đồng bộ với DANH_MUC_AP trong src/loi/ranh-ap.ts.
 const DANH_MUC = [
   ['an-hoa', 'An Hòa'], ['an-thanh', 'An Thạnh'], ['an-loi', 'An Lợi'], ['thien-tue', 'Thiên Tuế'],
   ['vo-dau', 'Vồ Đầu'], ['tan-thanh', 'Tân Thành'], ['tan-dinh', 'Tân Định'],
@@ -81,7 +81,7 @@ const dtXa = dt(vongXa[0]);
 const ra = {
   phienBan: 1,
   trangThai: 'TAM',
-  ghiChu: 'Ranh giới TẠM - dựng máy móc từ OpenStreetMap, CHƯA được UBND xã duyệt; không có giá trị pháp lý.',
+  ghiChu: 'Ranh giới TẠM - dựng máy móc từ OpenStreetMap, CHƯA được cơ quan có thẩm quyền duyệt; không có giá trị pháp lý.',
   nguon: `OpenStreetMap relation admin_level 9 (${ap.map((a) => a.osm).join(', ')}), cắt theo ranh xã relation 14719015`,
   giayPhep: 'ODbL 1.0 - (c) OpenStreetMap contributors',
   ngay: new Date().toISOString().slice(0, 10),

@@ -1,6 +1,6 @@
 /**
  * NONCE CSP CHO TRANG HTML (23/10/2026, sau Q1). Bot Fight Mode của Cloudflare chèn một script NỘI TUYẾN (JavaScript Detections,
- * không tắt được ở gói miễn phí) vào mọi trang HTML của studio3d.xanuicam.vn (cùng zone với 3d.) -> CSP chặn -> lỗi console. Cloudflare gắn nonce lấy từ TIÊU ĐỀ
+ * không tắt được ở gói miễn phí) vào mọi trang HTML của studio (cùng zone với trò chơi) -> CSP chặn -> lỗi console. Cloudflare gắn nonce lấy từ TIÊU ĐỀ
  * CSP vào script họ chèn, nên ở đây mỗi lượt tải trang thêm một nonce ngẫu nhiên vào `script-src` (lõi `src/loi/csp-nonce.ts`).
  * KHÔNG `unsafe-inline` / `unsafe-eval`.
  *

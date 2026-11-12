@@ -1,8 +1,8 @@
-# Tieu de bao mat cho studio (ubnd-3d-studio). Giong tro choi (WASM cua Rapier cho "Choi thu", blob: cho anh trong .glb) nhung KHONG
+# Tieu de bao mat cho studio. Cho giu ten mien (dang gach-duoi-kep) thay LUC BUILD tu src/loi/ten-mien.ts (vite.studio.config.ts). Giong tro choi (WASM cua Rapier cho "Choi thu", blob: cho anh trong .glb) nhung KHONG
 # co may chu phong choi; noindex vinh vien - day la trang quan tri.
-# Ke hoach M (20/10/2026): `frame-src https://3d.xanuicam.vn` - o "Chia se" cua trang Ranh gioi ap xem truoc ban nhung /nhung.
+# Ke hoach M (20/10/2026): `frame-src` = cac goc tro choi - o "Chia se" cua trang Ranh gioi ap xem truoc ban nhung /nhung.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:; form-action 'self'; frame-src https://3d.xanuicam.vn; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:; form-action 'self'; frame-src __NGUON_TRO_CHOI__; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer

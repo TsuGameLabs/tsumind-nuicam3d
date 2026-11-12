@@ -171,7 +171,7 @@ const NHOM = {
     const p = await moi('/tham-quan.html', { kho: { ...DA_QUA_MAN_DAU, 'ban-do-3d.do-hoa': 'cao' } });
     await p.evaluate(() => { const g = document.querySelector('#gio'); g.value = '12'; g.dispatchEvent(new Event('input')); });
     await p.waitForTimeout(4000);
-    if (ANH) await p.screenshot({ path: `${ANH}/mat-dat-ubnd-cao.png` });
+    if (ANH) await p.screenshot({ path: `${ANH}/mat-dat-tru-so-cao.png` });
     kiem((await doLai(p)).muc === 'cao', 'đang ở mức Cao');
     await p.context().close();
   },

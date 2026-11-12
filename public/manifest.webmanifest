@@ -1,7 +1,7 @@
 {
   "id": "/tham-quan",
-  "name": "Núi Cấm 3D",
-  "short_name": "Núi Cấm 3D",
+  "name": "Bản đồ 3D Núi Cấm | tsudev",
+  "short_name": "Bản đồ 3D",
   "description": "Bản đồ 3D kiểu trò chơi của xã Núi Cấm, An Giang: đi bộ, lái xe, bay, tham quan địa danh, học luật giao thông. Chơi được khi không có mạng sau khi tải dữ liệu offline.",
   "lang": "vi",
   "dir": "ltr",
@@ -14,10 +14,10 @@
   "theme_color": "#0f172a",
   "categories": ["games", "travel", "education"],
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/android-chrome-maskable-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/android-chrome-maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
   ],
   "screenshots": [

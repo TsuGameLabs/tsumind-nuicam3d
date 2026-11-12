@@ -1,9 +1,9 @@
 /**
- * SDK BẢN ĐỒ XÃ NÚI CẤM - giao thức nhúng v1 (kế hoạch M, 20/10/2026). TỆP ĐỘC LẬP, không phụ thuộc gì: bên nhúng (vd repo ubnd,
- * trang `trungtamdieuhanh.xanuicam.vn/bang/dat-dai`) CHÉP NGUYÊN tệp này vào mã của mình - KHÔNG tải script từ 3d.xanuicam.vn (khỏi
- * nới `script-src`). Nguồn gốc: repo `TsuGameLabs/ban-do-3d`, `sdk/ban-do-xa.ts`; đổi phá vỡ = giao thức v2 + tệp mới.
+ * SDK BẢN ĐỒ XÃ NÚI CẤM - giao thức nhúng v1 (kế hoạch M, 20/10/2026). TỆP ĐỘC LẬP, không phụ thuộc gì: bên nhúng (khách ngoài đã
+ * khai trong `NGUON_NHUNG_NGOAI` của `src/loi/ten-mien.ts`) CHÉP NGUYÊN tệp này vào mã của mình - KHÔNG tải script từ trang bản đồ
+ * (khỏi nới `script-src`). Nguồn gốc: repo `TsuGameLabs/tsudev-ban-do-3d`, `sdk/ban-do-xa.ts`; đổi phá vỡ = giao thức v2 + tệp mới.
  *
- *   const bd = taoBanDoXa(iframe);                 // iframe.src = 'https://3d.xanuicam.vn/nhung' (mở 2D; ?che-do=3d để mở 3D)
+ *   const bd = taoBanDoXa(iframe);                 // iframe.src = 'https://ban-do-3d.tsudev.com/nhung' (mở 2D; ?che-do=3d để mở 3D)
  *   const tt = await bd.sanSang;                   // { dsAp, trangThaiRanh: 'TAM' | 'DA_DUYET', ... }
  *   bd.toMau({ 'Ấp An Hòa': 120, 'An Thạnh': 80 }, { mau: ['#fde7e1', '#b9381c'], tieuDe: 'Đã làm sạch', donVi: 'thửa' }); // 5 lớp màu
  *   bd.bayToiAp('an-hoa'); bd.chonAp('an-hoa');
@@ -11,7 +11,8 @@
  *   bd.huy();                                      // khi gỡ thành phần
  *
  * Tên ấp: nhận MỌI cách viết ("Ấp An Hòa", "AN HOÀ", "an hoa", số thứ tự 1..7) - khung bản đồ tự chuẩn hóa về mã `an-hoa`...
- * Chỉ nhận tin từ `goc` (mặc định https://3d.xanuicam.vn) và đúng cửa sổ của iframe.
+ * Chỉ nhận tin từ `goc` (mặc định https://ban-do-3d.tsudev.com; trong lúc chuyển tên miền bên nhúng truyền `goc` của tên miền đang
+ * dùng) và đúng cửa sổ của iframe.
  */
 export type MaAp = 'an-hoa' | 'an-thanh' | 'an-loi' | 'thien-tue' | 'vo-dau' | 'tan-thanh' | 'tan-dinh';
 export const DANH_MUC_AP: ReadonlyArray<{ ma: MaAp; ten: string; so: number }> = [
@@ -55,7 +56,7 @@ export interface SuKienBanDo {
 
 export const KENH = 'ban-do-xa';
 export const PHIEN_BAN = 1;
-export const GOC_MAC_DINH = 'https://3d.xanuicam.vn';
+export const GOC_MAC_DINH = 'https://ban-do-3d.tsudev.com';
 
 /**
  * URL trang nhúng với cấu hình ban đầu (giống tham số trang `/nhung`). Mặc định 2D (bản đồ nền thế giới) từ 21/10/2026.

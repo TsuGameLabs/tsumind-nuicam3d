@@ -29,7 +29,7 @@ describe('tín hiệu trình duyệt tự động', () => {
     const db: CsdlGhi = { tatCa: async (sql: string) => (sql.includes('FROM tin_hieu') ? [{ n: ghi.length }] : []) as never, chayLo: async (l) => { ghi.push(...l); } };
     return { db, ghi };
   };
-  const yc = (body: unknown, origin = 'https://3d.xanuicam.vn') => new Request('https://3d.xanuicam.vn/api/tin-hieu', { method: 'POST', body: JSON.stringify(body), headers: { origin } });
+  const yc = (body: unknown, origin = 'https://ban-do-3d.tsudev.com') => new Request('https://ban-do-3d.tsudev.com/api/tin-hieu', { method: 'POST', body: JSON.stringify(body), headers: { origin } });
   it('chỉ ghi nhận, tối đa một dòng / thiết bị / loại / giờ; loại lạ 400; nguồn lạ 403', async () => {
     const { db, ghi } = csdl();
     expect((await xuLyDiem(yc({ loai: 'webdriver' }), db, { PHIEN_KHOA: 'k'.repeat(40) }))!.status).toBe(200);

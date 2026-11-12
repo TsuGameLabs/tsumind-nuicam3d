@@ -36,7 +36,7 @@ mục Hỏng sẵn kèm lý do, đừng xóa tệp (lịch sử) trừ khi tính
 
 | Bài | Ghi chú |
 |---|---|
-| `nhung-that.mjs` | `NHUNG=https://<id>.ubnd-3d.pages.dev` - nguồn lạ phải bị chặn; từ T2 localhost cũng bị chặn ở bản phát hành (A04) |
+| `nhung-that.mjs` | `NHUNG=https://<id>.<du-an-game>.pages.dev` - nguồn lạ phải bị chặn; từ T2 localhost cũng bị chặn ở bản phát hành (A04) |
 
 ## Cũ - chưa xác minh lại sau các đợt sau (đợt 2-9, `phase-N.mjs`, `dot4-*`, `dot5-7`, `dot8-*`, `dot9-*`)
 

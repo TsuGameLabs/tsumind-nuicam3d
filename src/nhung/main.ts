@@ -1,5 +1,5 @@
 /**
- * TRANG NHÚNG `3d.xanuicam.vn/nhung` (kế hoạch M, 20/10/2026): bản đồ xã theo 7 ấp, chạy trong iframe của web cùng hệ thống.
+ * TRANG NHÚNG `/nhung` (kế hoạch M, 20/10/2026): bản đồ xã theo 7 ấp, chạy trong iframe của khách nhúng đã khai (`src/loi/ten-mien.ts`).
  *
  * Kế hoạch N2 (21/10/2026): tệp này là VỎ - giao thức postMessage v1, nút, chú giải, ô thông tin, nhịp cập nhật theo studio. Bản đồ là
  * một trong hai chế độ nạp TRỄ (`che-do.ts`): 2D MapLibre (MẶC ĐỊNH - người dùng chốt "mọi nơi mở 2D") hoặc 3D three.js. Nút 2D / 3D
@@ -30,7 +30,7 @@ import { sangCanh } from '../loi/toa-do';
 declare const __PHIEN_BAN__: string;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const ch = docCauHinhUrl(new URLSearchParams(location.search));
-// Kế hoạch V1: khung nhúng từ nguồn KHÔNG phải studio / localhost = chỉ 2D (thu hồi 3D khỏi bên nhúng - phiếu ubnd HG3D-1022-204449).
+// Kế hoạch V1: khung nhúng từ nguồn KHÔNG phải studio / localhost = chỉ 2D (thu hồi 3D khỏi bên nhúng - phiếu HG3D-1022-204449).
 if (!cho3dTheoNguon(window.parent !== window, (location as Location & { ancestorOrigins?: DOMStringList }).ancestorOrigins?.[0])) {
   ch.ba = false; ch.choi = false; ch.cheDo = '2d';
 }

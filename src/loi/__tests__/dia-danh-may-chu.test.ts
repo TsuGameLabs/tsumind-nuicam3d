@@ -30,12 +30,12 @@ describe('đổi tọa độ trong trình duyệt', () => {
 
 describe('địa danh từ máy chủ', () => {
   const nc = { goc: mt.gocUtm, caoTai: () => 12.34, trongXa: (x: number) => x > -9000 && x < 9000 };
-  const dong = { ma: 'osm-n1', ten: ' Tượng Phật Di Lặc ', loai: 'tham-quan', viDo: 10.4974, kinhDo: 104.9843, moTa: ' Tượng cao 33,6 m.\nNhìn ra hồ. ', lienKet: 'https://thongtin.xanuicam.vn/tin/a' };
+  const dong = { ma: 'osm-n1', ten: ' Tượng Phật Di Lặc ', loai: 'tham-quan', viDo: 10.4974, kinhDo: 104.9843, moTa: ' Tượng cao 33,6 m.\nNhìn ra hồ. ', lienKet: 'https://tsudev.com/tin/a' };
 
   it('nhận cả mảng trần lẫn vỏ { data }; đổi tọa độ, lấy độ cao từ địa hình, giữ mô tả và liên kết', () => {
     for (const vao of [[dong], { data: [dong] }]) {
       const [p] = tuMayChu(vao, nc);
-      expect(p).toMatchObject({ ma: 'osm-n1', ten: 'Tượng Phật Di Lặc', loai: 'tham-quan', cao: 12.3, moTa: 'Tượng cao 33,6 m.\nNhìn ra hồ.', lienKet: 'https://thongtin.xanuicam.vn/tin/a' });
+      expect(p).toMatchObject({ ma: 'osm-n1', ten: 'Tượng Phật Di Lặc', loai: 'tham-quan', cao: 12.3, moTa: 'Tượng cao 33,6 m.\nNhìn ra hồ.', lienKet: 'https://tsudev.com/tin/a' });
       expect(p.x).toBeLessThan(0);
     }
   });

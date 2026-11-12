@@ -62,7 +62,7 @@ const webp = await sangWebp(anh.rgb, anh.W, anh.H, 78);
 
 // ---- Xã lân cận.
 const tl = await fetch(`https://nominatim.openstreetmap.org/lookup?osm_ids=${LAN_CAN.map((r) => `R${r}`).join(',')}&format=geojson&polygon_geojson=1`, {
-  headers: { 'User-Agent': 'ubnd-nui-cam-ban-do-3d/0.1' }, signal: AbortSignal.timeout(120000),
+  headers: { 'User-Agent': 'tsudev-ban-do-3d/0.1 (+https://tsudev.com)' }, signal: AbortSignal.timeout(120000),
 });
 if (!tl.ok) throw new Error(`Nominatim trả ${tl.status}`);
 const gj = await tl.json();

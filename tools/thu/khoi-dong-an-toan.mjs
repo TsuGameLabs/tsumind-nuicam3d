@@ -1,14 +1,14 @@
 /**
  * KHỞI ĐỘNG AN TOÀN (20/10/2026, sau lỗi production "Maximum call stack size exceeded" - dải bồn hoa 520 m của studio). Cách chạy:
  * đầu tệp `chung.mjs` (cần `npm run dev`). Các tuyến `/api/*` lấy dữ liệu THẬT từ production (`NGUON_API`, mặc định
- * https://3d.xanuicam.vn) để thử đúng gói thế giới người chơi nhận. Kiểm:
+ * https://ban-do-3d.tsudev.com) để thử đúng gói thế giới người chơi nhận. Kiểm:
  *   that       gói thế giới production -> vào được trò chơi, không lớp studio nào hỏng
  *   an-toan    lỗi tràn ngăn xếp NGOÀI các lớp cô lập (giả lập ở `taoVatLy`) -> tự nạp lại `?an-toan=1` (bỏ gói) -> vào được + thông báo
  *   hong-han   lỗi cả ở chế độ an toàn -> hộp lỗi đúng loại (không đổ cho WebGL) + nút Thử lại / Thoát chế độ an toàn, chữ không ngắt giữa từ
  */
 import { br, chay, kiem, DA_QUA_MAN_DAU, GOC } from './chung.mjs';
 
-const NGUON_API = process.env.NGUON_API ?? 'https://3d.xanuicam.vn';
+const NGUON_API = process.env.NGUON_API ?? 'https://ban-do-3d.tsudev.com';
 
 const mo = async (giaLap) => {
   const ctx = await br.newContext({ viewport: { width: 1100, height: 700 } });

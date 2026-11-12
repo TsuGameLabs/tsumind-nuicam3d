@@ -72,7 +72,7 @@ const UU_TIEN: MauCongTrinh[] = ['tru-so', 'cho', 'chua-khmer', 'chua', 'truong-
 
 /**
  * Xếp công trình cho danh sách địa danh: chọn mẫu, quay mặt ra đường, BỎ cái chồng lên công trình đã đặt (các phòng ban chung một
- * khuôn viên trụ sở; trường mẫu giáo sát vách ủy ban...). Hai khuôn viên được coi là chồng khi tâm cách nhau dưới 80% tổng bán kính.
+ * khuôn viên trụ sở; trường mẫu giáo sát vách trụ sở xã...). Hai khuôn viên được coi là chồng khi tâm cách nhau dưới 80% tổng bán kính.
  * Cổng chào đứng ngay trên con đường gần nhất (trong 60 m), quay dọc theo... mặt cổng vuông góc với đường.
  */
 export const xepCongTrinh = (

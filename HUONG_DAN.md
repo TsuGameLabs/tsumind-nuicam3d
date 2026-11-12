@@ -4,7 +4,7 @@ Tài liệu Giai đoạn 4 của kế hoạch (`20261011-ke-hoach-ban-do-3d-game
 
 ## 1. Người tham quan
 
-Vào `https://3d.xanuicam.vn` (khi chưa có DNS: `https://ubnd-3d.pages.dev`) -> "Vào tham quan 3D". Không cần đăng ký.
+Vào `https://ban-do-3d.tsudev.com` -> "Vào tham quan 3D". Không cần đăng ký.
 
 | Việc | Máy tính | Điện thoại / máy tính bảng | Tay cầm game |
 |---|---|---|---|
@@ -72,14 +72,14 @@ Vào `https://3d.xanuicam.vn` (khi chưa có DNS: `https://ubnd-3d.pages.dev`) -
 
 ## 2. Màn hình kiosk (trụ sở, điểm du lịch)
 
-Mở `https://3d.xanuicam.vn/tham-quan.html?kiosk=1`. Không ai chạm 60 giây thì tự chạy tham quan vòng lặp; có người chạm là
+Mở `https://ban-do-3d.tsudev.com/tham-quan.html?kiosk=1`. Không ai chạm 60 giây thì tự chạy tham quan vòng lặp; có người chạm là
 dừng để họ tự điều khiển. Đổi thời gian chờ bằng `&cho=<giây>` (3 - 600). Ở chế độ này trang không mở hướng dẫn và màn tạo
 nhân vật lúc vào, và không ghi nhớ vị trí (người sau luôn bắt đầu ở trụ sở). Thêm `&lang=en` cho giao diện tiếng Anh.
 
-## 3. Cán bộ quản trị nội dung - studio3d.xanuicam.vn
+## 3. Người quản trị nội dung - studio-ban-do-3d.tsudev.com
 
-Từ 17/10/2026 trò chơi là project ĐỘC LẬP: mọi nội dung sửa ở **studio3d.xanuicam.vn** (đăng nhập bằng mã gửi qua email -
-Cloudflare Access; cấp quyền ở mục Người dùng). Trang `quantri.xanuicam.vn/cms/map-3d` của hệ thống điều hành ĐÃ GỠ. Dựng / cấp
+Từ 17/10/2026 trò chơi là project ĐỘC LẬP: mọi nội dung sửa ở **studio-ban-do-3d.tsudev.com** (đăng nhập bằng mã gửi qua email -
+Cloudflare Access; cấp quyền ở mục Người dùng). Trang quản trị bản đồ ở hệ thống nguồn cũ ĐÃ GỠ. Dựng / cấp
 quyền studio: `docs/HUONG_DAN_STUDIO_C3.md`.
 
 **Trang quản trị** (`/`): Địa danh · Cơ quan, đơn vị (kèm nhân sự) · Nội dung trò chơi (câu CSKV, câu mẫu) · Sao lưu (tải / khôi phục
@@ -117,7 +117,7 @@ npm install
 npm run dev          # http://localhost:3010
 npm test             # phép thử trên dữ liệu thật
 npm run build        # kiểm kiểu + dựng dist/
-npx -y wrangler@3 pages deploy dist --project-name ubnd-3d --branch main --commit-dirty=true
+./agents.sh phat-hanh game   # = cổng + wrangler pages deploy, CHỈ từ origin/main
 ```
 
 Dựng lại dữ liệu (chỉ khi nguồn đổi): `npm run geo` (độ cao) · `npm run anh` (ảnh vệ tinh) · `npm run osm` (hồ, địa danh sơ
@@ -137,5 +137,5 @@ bộ) · `npm run duong` (đường, nhà). Sau khi dựng lại phải chạy `
 2. Rà soát xong toàn bộ địa danh ở quantri.
 3. Gỡ ba chỗ chặn máy tìm kiếm: `<meta name="robots">` ở `index.html` và `tham-quan.html`, dòng `X-Robots-Tag` trong
    `public/_headers`, và `public/robots.txt`.
-4. Thêm bản ghi DNS `3d` (CNAME -> `ubnd-3d.pages.dev`, bật proxy) nếu chưa có; thêm liên kết từ thongtin.
+4. Tên miền: `docs/CHUYEN_TEN_MIEN_TSUDEV.md`; thêm liên kết từ trang danh mục ở tsudev.com.
 5. Đo trên bộ thiết bị thật của mục 13.5 và ghi kết quả vào README.

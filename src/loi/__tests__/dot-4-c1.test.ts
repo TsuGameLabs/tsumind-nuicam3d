@@ -1,4 +1,4 @@
-/** Đợt 4, Phase C1: Worker API + D1, Pages Function chỉ tới Worker (C4 bỏ lối lùi về máy chủ UBND), migration bất biến. */
+/** Đợt 4, Phase C1: Worker API + D1, Pages Function chỉ tới Worker (C4 bỏ lối lùi về máy chủ nguồn cũ), migration bất biến. */
 import { describe, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -55,7 +55,7 @@ describe('Worker xu-ly', () => {
 });
 
 describe('Pages Function', () => {
-  const ctx = (env: unknown, duong = 'ban-do-3d/public', q = '?kem=don-vi') => ({ request: new Request(`https://3d.xanuicam.vn/api/${duong}${q}`), params: { path: duong.split('/') }, env });
+  const ctx = (env: unknown, duong = 'ban-do-3d/public', q = '?kem=don-vi') => ({ request: new Request(`https://ban-do-3d.tsudev.com/api/${duong}${q}`), params: { path: duong.split('/') }, env });
   it('Worker có dữ liệu: phục vụ từ D1, không gọi máy chủ cũ', async () => {
     const f = vi.spyOn(globalThis, 'fetch');
     const env = { API: { fetch: (req: Request) => xuLy(req, csdl()) } };

@@ -1,13 +1,14 @@
 /**
  * THỬ NHÚNG TRÊN BẢN PAGES THẬT (CSP / frame-ancestors chỉ có ở Pages - máy dev không có). Trang chủ GIẢ mang đúng nguồn
- * https://trungtamdieuhanh.xanuicam.vn (Playwright route trả HTML) nhúng `${NHUNG}/nhung`; nguồn lạ https://la.example phải bị chặn.
- *   NHUNG=https://<id>.ubnd-3d.pages.dev CHROME=... node tools/thu/nhung-that.mjs      (mặc định NHUNG=https://3d.xanuicam.vn)
+ * khách nhúng ngoài NGUON_NHUNG_NGOAI[0] (Playwright route trả HTML) nhúng `${NHUNG}/nhung`; nguồn lạ https://la.example phải bị chặn.
+ *   NHUNG=https://<id>.<du-an-game>.pages.dev CHROME=... node tools/thu/nhung-that.mjs      (mặc định NHUNG=https://ban-do-3d.tsudev.com)
  */
+import { NGUON_NHUNG_NGOAI } from '../../src/loi/ten-mien.ts';
 import { readFileSync } from 'node:fs';
 import { transformSync } from 'esbuild';
 import { br, chay, kiem, ANH } from './chung.mjs';
 
-const NHUNG = process.env.NHUNG ?? 'https://3d.xanuicam.vn';
+const NHUNG = process.env.NHUNG ?? 'https://ban-do-3d.tsudev.com';
 const sdk = transformSync(readFileSync(new URL('../../sdk/ban-do-xa.ts', import.meta.url), 'utf8'), { loader: 'ts', format: 'esm' }).code;
 const chu = (goc) => `<!doctype html><html lang="vi"><meta charset="utf-8"><body style="margin:0">
 <iframe id="bd" title="Bản đồ" allow="fullscreen" style="width:1000px;height:560px;border:0"></iframe>
@@ -32,9 +33,9 @@ const moTrang = async (nguon) => {
 
 await chay({
   'dung-nguon': async () => {
-    const { ctx, p, loiCsp } = await moTrang('https://trungtamdieuhanh.xanuicam.vn');
+    const { ctx, p, loiCsp } = await moTrang(NGUON_NHUNG_NGOAI[0]);
     const ok = await p.waitForFunction(() => window.__chu?.su.some((x) => x.su === 'sanSang'), null, { timeout: 300000 }).then(() => true, () => false);
-    kiem(ok, `trungtamdieuhanh.xanuicam.vn nhúng được ${NHUNG}/nhung (sanSang)`);
+    kiem(ok, `${NGUON_NHUNG_NGOAI[0]} nhúng được ${NHUNG}/nhung (sanSang)`);
     if (ok) {
       const ss = await p.evaluate(() => window.__chu.su.find((x) => x.su === 'sanSang'));
       kiem(ss.dsAp.length === 7, 'đủ 7 ấp qua API thật', ss.trangThaiRanh);

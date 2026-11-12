@@ -1,7 +1,8 @@
 /**
  * ĐỢT 4 - PHASE G3: vé phòng + tố cáo. CHỈ chạy trên bản phát hành / xem trước (Worker API + Worker phòng thật):
- *   GOC=https://<id>.ubnd-3d.pages.dev node tools/thu/dot4-g3.mjs
+ *   GOC=https://<id>.<du-an-game>.pages.dev node tools/thu/dot4-g3.mjs
  */
+import { PHONG_WSS } from '../../src/loi/ten-mien.ts';
 import { chay, kiem, moi, moThe, doLai } from './chung.mjs';
 
 const VAO = '/tham-quan.html?gio=10&x=-1812&z=-679&dong=0&nhieu=1';
@@ -13,7 +14,7 @@ await chay({
     const a = await moi(VAO, { kho: KHO('Người Thử A') });
     // Kết nối thô KHÔNG vé tới phòng chơi (chạy trong trang để Origin đúng): phải bị đóng 4003.
     const thuThieuVe = await a.evaluate(() => new Promise((xong) => {
-      const ws = new WebSocket('wss://ban-do-3d-phong.dieuhanhcongviecxanuicam.workers.dev/phong/o-4_-2');
+      const ws = new WebSocket(`${PHONG_WSS}/phong/o-4_-2`);
       ws.onopen = () => ws.send(JSON.stringify({ t: 'chao', ten: 'Khong ve', hinh: {} }));
       ws.onclose = (e) => xong(e.code);
       setTimeout(() => xong('het-gio'), 15000);

@@ -52,7 +52,7 @@ export const tomTrinhDuyet = (ua: string): string => {
   return `${t} / ${he}`;
 };
 
-/** Ngăn xếp gọn: bỏ máy chủ + tham số (`https://3d.xanuicam.vn/assets/a.js?x=1:2:3` -> `/assets/a.js:2:3`), tối đa 25 dòng / 2.000 ký tự. */
+/** Ngăn xếp gọn: bỏ máy chủ + tham số (`https://ban-do-3d.tsudev.com/assets/a.js?x=1:2:3` -> `/assets/a.js:2:3`), tối đa 25 dòng / 2.000 ký tự. */
 export const gonNganXep = (s: string): string => cat(s.split('\n').slice(0, 25).map((l) => l.replace(/[a-z][a-z0-9+.-]*:\/\/[^/\s)]+/gi, '').replace(/\?[^:\s)]*/g, '').trim()).join('\n'), 2000);
 
 /** Dựng báo cáo từ một lỗi bất kỳ (Error, chuỗi, đối tượng lạ). */

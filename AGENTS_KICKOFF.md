@@ -1,7 +1,7 @@
 # Khởi động phiên - repo trò chơi 3D
 
-Luật kỹ thuật ở `CLAUDE.md` (= `AGENTS.md`). Tệp này chỉ nói BƯỚC KHỞI ĐỘNG và LUẬT PHỐI HỢP. Nhật ký trò chơi TRƯỚC 17/10/2026
-nằm trong `AGENTS_LOG.md` của repo ubnd - đã CHÉP sang `AGENTS_LOG.md` ở đây (mục "Chép từ ubnd"); từ 17/10 chỉ ghi ở đây.
+Luật kỹ thuật ở `AGENTS.md` (Phần A = bộ quy ước tsudev `.standards/`, Phần B = riêng repo; `CLAUDE.md` chỉ trỏ về đó). Tệp này chỉ
+nói BƯỚC KHỞI ĐỘNG và LUẬT PHỐI HỢP nhiều máy. Nhật ký: `AGENTS_LOG.md` (cả phần chép từ trước 17/10/2026).
 
 ## 1. Vai
 
@@ -34,8 +34,8 @@ Rồi đọc: kế hoạch đang chạy `docs/ke-hoach/KE_HOACH_NANG_CAP_11_11.m
 - Agent được giao TỰ lập kế hoạch và TỰ làm hết; không chia việc, không sinh sub-agent.
 - `./agents.sh lock "agent-game · <tệp> · <việc>"` TRƯỚC khi sửa; thấy lock của agent khác thì không đụng tệp đó.
 - Việc đẻ ra cho vùng khác: `./agents.sh handoff <từ> <đến> "<vùng>" "<việc còn lại>"` + báo người dùng.
-- Việc đụng repo ubnd (CMS `/cms/map-3d`, tuyến API): làm Ở REPO UBND theo `CLAUDE.md` bên đó (nhánh + PR, `verify-local.sh`,
-  không push thẳng main) và ghi một dòng trỏ sang ở cả hai nhật ký.
+- Trò chơi KHÔNG phụ thuộc repo nào khác. Khách nhúng ngoài (`/nhung`) chỉ khai ở `NGUON_NHUNG_NGOAI` (`src/loi/ten-mien.ts`); đổi
+  giao thức nhúng thì báo khách qua phiếu bàn giao ở repo của họ.
 - Cuối phase: theo kế hoạch đang chạy mục 0 (rebase origin/main -> cổng -> nhật ký + tiến độ -> `truoc-merge` -> PR -> merge ->
   `phat-hanh` từ `main` -> tắt tiến trình nền CỦA PHIÊN theo PID -> unlock + `./agents.sh xong`).
 - `./agents.sh log` / `note`: dùng NHÁY ĐƠN (backtick trong nháy kép bị shell thực thi). `note` không chạy lại (sinh dòng trùng).

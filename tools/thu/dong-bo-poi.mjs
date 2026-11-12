@@ -12,7 +12,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { taoCanh } from '../geo/reproject.mjs';
 
-const NGUON = process.env.NGUON ?? 'https://3d.xanuicam.vn/api/ban-do-3d/public';
+const NGUON = process.env.NGUON ?? 'https://ban-do-3d.tsudev.com/api/ban-do-3d/public';
 const chiKiem = process.argv.includes('--kiem');
 const tep = new URL('../../public/data/poi.json', import.meta.url);
 // Khớp `LoaiPoi` (src/loi/poi.ts).
@@ -58,7 +58,7 @@ for (const p of them) console.log(`  + ${p.ten}`);
 if (chiKiem) process.exit(them.length || bo.length ? 1 : 0);
 
 await writeFile(tep, JSON.stringify({
-  nguon: 'D1 ban-do-3d (studio3d.xanuicam.vn) - phần gốc OpenStreetMap',
+  nguon: 'D1 ban-do-3d (studio) - phần gốc OpenStreetMap',
   giayPhep: 'ODbL 1.0 - © những người đóng góp OpenStreetMap',
   ngayLay: new Date().toISOString().slice(0, 10),
   trangThai: 'DU PHONG - bản chép danh sách D1 (tools/thu/dong-bo-poi.mjs); trò chơi đọc /api/ban-do-3d/public trước',

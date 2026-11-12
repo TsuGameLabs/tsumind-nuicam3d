@@ -1,7 +1,16 @@
-# Bản đồ 3D kiểu game - xã Núi Cấm (`3d.xanuicam.vn`)
+<img src="public/tsudev-logo-64.webp" alt="" width="32" height="32" />
 
-Webapp độc lập, tách khỏi repo `xanuicam/ubnd`. Đã xong **Giai đoạn 0** và phần lõi của **Giai đoạn 1** (mục 12 của kế hoạch).
-Quyết định đã chốt: `QUYET_DINH.md`. **CHƯA được công bố**: ranh giới còn là dữ liệu tạm, mọi trang mang `noindex`.
+# Bản đồ 3D Núi Cấm
+
+Trò chơi khám phá xã Núi Cấm, An Giang trong thế giới 3D dựng từ địa hình thật (DEM, OpenStreetMap, ảnh vệ tinh), chạy ngay trong trình duyệt.
+
+Một sản phẩm của [tsudev](https://tsudev.com).
+
+- **Hạng sản phẩm**: A - web có tài khoản (studio quản trị đăng nhập; người chơi không cần đăng ký) - `AUTH_AND_ACCOUNT.md` mục 1.
+- **Tên miền**: `https://ban-do-3d.tsudev.com` (trò chơi), `https://studio-ban-do-3d.tsudev.com` (studio) - nguồn duy nhất
+  `src/loi/ten-mien.ts`; chuyển đổi từ tên miền cũ: `docs/CHUYEN_TEN_MIEN_TSUDEV.md`.
+- Luật cho agent / người phát triển: `AGENTS.md`. Quyết định đã chốt: `QUYET_DINH.md`. **CHƯA được công bố**: ranh giới còn là dữ
+  liệu tạm, mọi trang mang `noindex`.
 
 ## Chạy
 
@@ -49,9 +58,8 @@ npm run build      # tsc + vite build -> dist/
 - **Đường** (215 đoạn, 97 km) và **nhà** (14 công trình) từ OSM - khối đơn giản. `npm run duong`.
 - **Chi tiết mặt đất khi nhìn gần** (hoạ tiết nhiễu nhân vào ảnh vệ tinh), **âm thanh môi trường** tổng hợp (gió, nước; bật ở
   Cài đặt), **chụp ảnh** (lưu PNG).
-- **Địa danh từ máy chủ**: danh sách chính thức do cán bộ quản lý ở `quantri./cms/map-3d` (repo `xanuicam/ubnd`, migration 223),
-  đọc qua `GET /api/ban-do-3d/public` - Pages Function `functions/api/[[path]].js` chuyển tiếp ĐÚNG một tuyến đó sang
-  `api.xanuicam.vn`. Bảng thông tin hiện đoạn giới thiệu + liên kết bài viết. Máy chủ hỏng / rỗng thì lùi về `poi.json`.
+- **Địa danh từ máy chủ**: danh sách chính thức (từ 17/10/2026 sửa ở studio, D1 của Worker riêng), đọc qua
+  `GET /api/ban-do-3d/public` - Pages Function `functions/api/[[path]].js` chuyển ĐÚNG các tuyến đã liệt kê sang Worker. Bảng thông tin hiện đoạn giới thiệu + liên kết bài viết. Máy chủ hỏng / rỗng thì lùi về `poi.json`.
 - Lỗi đã sửa: khung hình đầu có bước thời gian ÂM trên máy chậm làm nhân vật rơi xuyên mặt đất ở điểm xuất phát.
 
 **Giai đoạn 3 (13/10/2026)**
@@ -84,9 +92,9 @@ npm run build      # tsc + vite build -> dist/
   chào đã có mẫu chung từ đợt 13/10 (xem dưới).
 
 **Đợt nâng cấp 13/10/2026 (8 phase - `KE_HOACH_NANG_CAP_13_10.md`)**
-- **Cơ quan, đơn vị từ `/cms/ban-do`** (Phase 2; repo `xanuicam/ubnd` migration 224): bản đồ đọc thẳng danh sách đơn vị của bản đồ
+- **Cơ quan, đơn vị** (Phase 2; nay sửa ở studio): bản đồ đọc thẳng danh sách đơn vị của bản đồ
   2D qua `GET /api/ban-do-3d/public?kem=don-vi`. Mặc định CHỈ tên, địa chỉ, giờ làm việc; số điện thoại và danh bạ chỉ có khi cán bộ
-  bật riêng từng đơn vị ở `quantri./cms/map-3d` (máy chủ lọc ở SQL - trang không nhận rồi tự giấu). Đơn vị chung toà nhà gộp một
+  bật riêng từng đơn vị ở studio (máy chủ lọc ở SQL - trang không nhận rồi tự giấu). Đơn vị chung toà nhà gộp một
   điểm; dòng địa danh nhập tay trùng với một đơn vị tự nhường chỗ (không xoá gì ở máy chủ). Loại mới: cơ quan, công an, y tế,
   trường học, chợ.
 - **Nhân vật** (Phase 3): tìm ra gốc rễ của "tay cong" - khung xương là cỡ người mặc định 1,67 m gắn vào lưới người Việt thấp hơn
@@ -175,8 +183,8 @@ pháp lý, đo trên thiết bị thật).** Máy chủ riêng của trò chơi:
 tham quan soạn tay và vùng cấm ở quantri. (tour đang tự xếp theo khoảng cách).
 
 **Chờ người quản lý dự án** (không tự làm được từ mã):
-1. Bản ghi DNS `3d` -> `ubnd-3d.pages.dev` để `3d.xanuicam.vn` chạy.
-2. Rà soát 26 địa danh và viết giới thiệu ở `quantri./cms/map-3d`.
+1. Trỏ DNS + gắn tên miền tsudev (`docs/CHUYEN_TEN_MIEN_TSUDEV.md`).
+2. Rà soát 26 địa danh và viết giới thiệu ở studio.
 3. Tệp ranh giới chính thức + người có thẩm quyền duyệt bản đồ -> mới gỡ `noindex` (HUONG_DAN.md mục 5).
 4. Đo trên thiết bị thật (mục 13.5) để chỉnh ngưỡng ba mức đồ hoạ.
 5. Quét 3D tại chỗ các công trình trọng điểm (Tượng Phật Di Lặc, chùa Vạn Linh, cổng khu du lịch) bằng điện thoại để thay cột mốc.
@@ -209,12 +217,12 @@ assets/_placeholder/            tài nguyên TẠM (mục 1.3) - hiện trống,
 
 ## Triển khai
 
-Đã có: repo riêng tư `TsuGameLabs/ban-do-3d` (chuyển từ `xanuicam/` 11/11/2026); Pages project `ubnd-3d` (kiểu TẢI THẲNG, không nối Git); tên miền `3d.xanuicam.vn`
-đã gắn vào project. Phát hành một bản mới:
+Repo riêng tư `TsuGameLabs/tsudev-ban-do-3d`. Pages kiểu TẢI THẲNG (không nối Git) - tên project đang phục vụ: `DU_AN_DANG_PHUC_VU`
+trong `src/loi/ten-mien.ts`. Phát hành một bản mới:
 
 ```bash
-npm run kiem-tra-phat-hanh            # tsc + vitest + build + ngân sách + vệ sinh bản build
-npx wrangler pages deploy dist --project-name ubnd-3d --branch main
+./agents.sh phat-hanh game            # = npm run kiem-tra-phat-hanh + wrangler pages deploy, CHỈ từ origin/main
+./agents.sh phat-hanh studio          # studio (sau Cloudflare Access)
 # Máy chủ (khi đổi workers/api hoặc migration): từ workers/api
 npx wrangler d1 migrations apply ban-do-3d --remote && npx wrangler deploy
 # Phòng chơi (khi đổi workers/phong): từ workers/phong
@@ -225,11 +233,8 @@ Bí mật Worker (KHÔNG có trong repo, đặt bằng `npx wrangler secret put 
 `workers/phong` - xoay thì đặt lại cả hai, cookie thiết bị cũ mất hiệu lực), `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (khi có).
 Migration D1 BẤT BIẾN: thêm tệp `000N_...sql` mới + một dòng mã băm vào `workers/api/migrations/MA_BAM.txt`.
 
-1. **CÒN THIẾU (việc người dùng)**: bản ghi DNS `CNAME 3d -> ubnd-3d.pages.dev` (Proxied) trong zone `xanuicam.vn` - thiếu nó
-   thì `3d.xanuicam.vn` chưa mở được; trong lúc đó dùng `https://ubnd-3d.pages.dev`.
+1. Chuyển tên miền sang tsudev (việc người dùng): `docs/CHUYEN_TEN_MIEN_TSUDEV.md`.
 2. Mọi trang đang mang `noindex` + `robots.txt` chặn. Gỡ CHỈ khi bản đồ đã được người có thẩm quyền duyệt (`QUYET_DINH.md`).
-3. Ở repo `xanuicam/ubnd`: thêm mục `3d` vào `assets/app-urls/app-urls.json` khi muốn đặt liên kết sang (chỉ sau khi bản
-   đồ được duyệt công bố).
 
 ## Nguồn dữ liệu và giấy phép (hiển thị ở trang giới thiệu, mục 3.4)
 

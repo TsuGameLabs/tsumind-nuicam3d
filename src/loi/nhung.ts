@@ -1,6 +1,6 @@
 /**
- * GIAO THỨC NHÚNG v1 (kế hoạch M, 20/10/2026) - THUẦN. Trang `3d.xanuicam.vn/nhung` chạy trong iframe của web khác cùng hệ thống
- * (hiện chỉ `https://trungtamdieuhanh.xanuicam.vn`); hai bên nói chuyện bằng `postMessage` với phong bì `{ kenh: 'ban-do-xa', v: 1 }`.
+ * GIAO THỨC NHÚNG v1 (kế hoạch M, 20/10/2026) - THUẦN. Trang `/nhung` của trò chơi chạy trong iframe của khách nhúng ngoài đã khai
+ * (`NGUON_NHUNG_NGOAI`, `src/loi/ten-mien.ts`); hai bên nói chuyện bằng `postMessage` với phong bì `{ kenh: 'ban-do-xa', v: 1 }`.
  * Bản SDK cho bên nhúng: `sdk/ban-do-xa.ts` (cùng kiểu dữ liệu, không phụ thuộc gì).
  *
  * Bên nhúng -> bản đồ: `Lenh`. Bản đồ -> bên nhúng: `SuKien`. Mọi tin đến đều qua `docLenh` (dữ liệu KHÔNG tin cậy: sai dạng là
@@ -10,11 +10,12 @@
  */
 import { lonNhat, nhoNhat } from './mang';
 import { DANH_MUC_AP, maAp, type MaAp } from './ranh-ap';
+import { NGUON_NHUNG_NGOAI, NGUON_STUDIO } from './ten-mien';
 
 export const KENH = 'ban-do-xa';
 export const PHIEN_BAN_GIAO_THUC = 1;
-/** Nguồn được nhúng - PHẢI khớp `frame-ancestors` của `/nhung` trong `public/_headers`. */
-export const NGUON_NHUNG: readonly string[] = ['https://trungtamdieuhanh.xanuicam.vn', 'https://studio3d.xanuicam.vn'];
+/** Nguồn được nhúng = khách ngoài + studio (`src/loi/ten-mien.ts`); `frame-ancestors` của `/nhung` sinh từ cùng danh sách lúc build. */
+export const NGUON_NHUNG: readonly string[] = [...NGUON_NHUNG_NGOAI, ...NGUON_STUDIO];
 /**
  * OWASP A04 (rà soát R1, sửa ở phase T2 27/10/2026): `http://localhost:*` CHỈ được tin ở MÁY DEV (`import.meta.env.DEV`) - bản phát
  * hành không nhận tin / không cho 3D từ localhost (trước đây ai chạy trang trên localhost cũng nhúng được bản production). Tham số
@@ -25,11 +26,11 @@ const CHO_LOCALHOST = import.meta.env?.DEV === true;
 const laLocalhost = (o: string): boolean => /^http:\/\/localhost:\d+$/.test(o);
 export const nguonHopLe = (o: string, choLocalhost = CHO_LOCALHOST): boolean => NGUON_NHUNG.includes(o) || (choLocalhost && laLocalhost(o));
 /**
- * Kế hoạch V1 (22/10/2026, phiếu ubnd HG3D-1022-204449): bản đồ 3D KHÔNG còn chia sẻ cho bên nhúng. Khung bị nhúng chỉ có 3D khi nguồn cha
- * XÁC ĐỊNH được là studio / localhost (localhost: chỉ máy dev) (`location.ancestorOrigins`, Chrome / Safari); không xác định (ubnd đặt `referrerpolicy=no-referrer`
+ * Kế hoạch V1 (22/10/2026, phiếu HG3D-1022-204449 của khách nhúng): bản đồ 3D KHÔNG còn chia sẻ cho bên nhúng. Khung bị nhúng chỉ có 3D khi nguồn cha
+ * XÁC ĐỊNH được là studio / localhost (localhost: chỉ máy dev) (`location.ancestorOrigins`, Chrome / Safari); không xác định (khách đặt `referrerpolicy=no-referrer`
  * -> "null", Firefox không có) = CHỈ 2D (đóng khi lỗi). Mở trực tiếp (không khung - studio "Xem như bản đồ nhúng") vẫn có 3D.
  */
-const NGUON_3D: readonly string[] = ['https://studio3d.xanuicam.vn'];
+const NGUON_3D: readonly string[] = NGUON_STUDIO;
 export const cho3dTheoNguon = (biNhung: boolean, nguonCha: string | undefined, choLocalhost = CHO_LOCALHOST): boolean =>
   !biNhung || (nguonCha !== undefined && (NGUON_3D.includes(nguonCha) || (choLocalhost && laLocalhost(nguonCha))));
 

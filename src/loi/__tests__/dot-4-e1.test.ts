@@ -30,7 +30,7 @@ const csdl = () => {
   return { db, tb, tk, tam };
 };
 const ENV = { PHIEN_KHOA: KHOA, GOOGLE_CLIENT_ID: 'cid', GOOGLE_CLIENT_SECRET: 'sec' };
-const yc = (duong: string, o: RequestInit & { cookie?: string } = {}) => new Request(`https://3d.xanuicam.vn${duong}`, { ...o, headers: { origin: 'https://3d.xanuicam.vn', ...(o.cookie ? { cookie: o.cookie } : {}), ...(o.headers as object ?? {}) } });
+const yc = (duong: string, o: RequestInit & { cookie?: string } = {}) => new Request(`https://ban-do-3d.tsudev.com${duong}`, { ...o, headers: { origin: 'https://ban-do-3d.tsudev.com', ...(o.cookie ? { cookie: o.cookie } : {}), ...(o.headers as object ?? {}) } });
 
 describe('cookie phiên', () => {
   it('ký -> đọc lại đúng mã; sửa một ký tự là từ chối; khóa khác là từ chối', async () => {
@@ -104,7 +104,7 @@ describe('Pages Function chuyển tuyến danh tính', () => {
   it('chuyển nguyên phương thức + cookie + origin, trả nguyên Set-Cookie', async () => {
     let nhan: Request | null = null;
     const env = { API: { fetch: async (r: Request) => { nhan = r; return new Response('{}', { status: 201, headers: { 'set-cookie': 'tb=x; HttpOnly', 'content-type': 'application/json' } }); } } };
-    const req = new Request('https://3d.xanuicam.vn/api/thiet-bi', { method: 'POST', body: '{"ten":"a"}', headers: { cookie: 'tb=old', origin: 'https://3d.xanuicam.vn', 'content-type': 'application/json' } });
+    const req = new Request('https://ban-do-3d.tsudev.com/api/thiet-bi', { method: 'POST', body: '{"ten":"a"}', headers: { cookie: 'tb=old', origin: 'https://ban-do-3d.tsudev.com', 'content-type': 'application/json' } });
     const r = await onRequest({ request: req, params: { path: ['thiet-bi'] }, env });
     expect(r.status).toBe(201);
     expect(r.headers.get('set-cookie')).toBe('tb=x; HttpOnly');

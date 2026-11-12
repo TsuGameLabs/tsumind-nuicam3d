@@ -12,7 +12,7 @@ import { onRequest } from '../../../functions/api/[[path]].js';
 import { coPython, taoCsdlThat } from './tro-giup/sqlite-python';
 
 const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36';
-const TRINH_DUYET: DauHieuYeuCau = { phuongThuc: 'POST', ua: CHROME, origin: 'https://3d.xanuicam.vn', secFetchSite: 'same-origin', secFetchMode: 'cors', acceptLanguage: 'vi-VN,vi;q=0.9' };
+const TRINH_DUYET: DauHieuYeuCau = { phuongThuc: 'POST', ua: CHROME, origin: 'https://ban-do-3d.tsudev.com', secFetchSite: 'same-origin', secFetchMode: 'cors', acceptLanguage: 'vi-VN,vi;q=0.9' };
 const CURL: DauHieuYeuCau = { phuongThuc: 'POST', ua: 'curl/8.5.0', origin: null, secFetchSite: null, secFetchMode: null, acceptLanguage: null };
 
 describe('chấm điểm khách lạ', () => {
@@ -121,12 +121,12 @@ describe('Pages Function + migration + tiêu đề', () => {
     const thay: Request[] = [];
     const env = { API: { fetch: async (r: Request) => { thay.push(r); return new Response(JSON.stringify({ status: 'error', chan: { ma: 'CB-1' } }), { status: 403, headers: { 'content-type': 'application/json', 'x-chan': 'CB-1' } }); } } };
     const h = { 'cf-connecting-ip': '203.0.113.7', 'user-agent': 'curl/8', 'sec-fetch-site': 'same-origin', 'accept-language': 'vi', cookie: 'tb=x' };
-    await onRequest({ request: new Request('https://3d.xanuicam.vn/api/the-gioi', { headers: h }), params: { path: ['the-gioi'] }, env });
+    await onRequest({ request: new Request('https://ban-do-3d.tsudev.com/api/the-gioi', { headers: h }), params: { path: ['the-gioi'] }, env });
     expect(thay[0].headers.get('x-khach')).toBe('1');
     expect(thay[0].headers.get('cf-connecting-ip')).toBe('203.0.113.7');
     expect(thay[0].headers.get('user-agent')).toBe('curl/8');
     expect(thay[0].headers.get('cookie')).toBeNull();
-    const r = await onRequest({ request: new Request('https://3d.xanuicam.vn/api/toi', { headers: h }), params: { path: ['toi'] }, env });
+    const r = await onRequest({ request: new Request('https://ban-do-3d.tsudev.com/api/toi', { headers: h }), params: { path: ['toi'] }, env });
     expect(r.status).toBe(403);
     expect(r.headers.get('x-chan')).toBe('CB-1');
     expect(thay[1].headers.get('cookie')).toBe('tb=x');
@@ -156,7 +156,7 @@ describe.skipIf(!coPython())('Worker B3 trên SQLite thật (đủ migration 001
     const h = new Headers({ 'cf-connecting-ip': o.ip ?? '203.0.113.7', 'cf-ipcountry': o.qg ?? 'VN', ...(o.khach === false ? {} : { 'x-khach': '1' }), ...o.h });
     return new Request(`https://api.noi-bo/api/${duong}`, { method: o.method ?? 'GET', headers: h, body: o.method && o.method !== 'GET' ? '{}' : undefined });
   };
-  const TD = { 'user-agent': CHROME, origin: 'https://3d.xanuicam.vn', 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors', 'accept-language': 'vi' };
+  const TD = { 'user-agent': CHROME, origin: 'https://ban-do-3d.tsudev.com', 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors', 'accept-language': 'vi' };
   const studio = (p: string[], m: string, than: Record<string, unknown> = {}, quanTri = true, q = '') => xuLyAnNinhStudio(p, m, {
     db, email: 'chu@xa.vn', quanTri, giamSat: true, url: new URL(`https://noi-bo/api/studio/${p.join('/')}${q}`), than: async () => than,
     ok: (d, s = 200) => new Response(JSON.stringify({ status: 'success', data: d }), { status: s }),
@@ -184,7 +184,7 @@ describe.skipIf(!coPython())('Worker B3 trên SQLite thật (đủ migration 001
     expect(await coCoAnNinh(db, 'tb-may-1', null)).toBe(true);
     expect(await coCoAnNinh(db, null, '192.0.2.50')).toBe(true);
     expect(await coCoAnNinh(db, 'tb-khac', '198.51.100.1')).toBe(false);
-    const tv = async (ip: string) => (await (await xuLyBaoMat(new Request('https://api.noi-bo/api/truy-vet', { method: 'POST', headers: { origin: 'https://3d.xanuicam.vn', 'cf-connecting-ip': ip }, body: '{}' }), db, {}))!.json()).data.tuDong;
+    const tv = async (ip: string) => (await (await xuLyBaoMat(new Request('https://api.noi-bo/api/truy-vet', { method: 'POST', headers: { origin: 'https://ban-do-3d.tsudev.com', 'cf-connecting-ip': ip }, body: '{}' }), db, {}))!.json()).data.tuDong;
     expect(await tv('192.0.2.50')).toBe(true);
     expect(await tv('198.51.100.1')).toBe(false);
   });

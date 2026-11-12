@@ -2,11 +2,12 @@
  * PHÒNG CHƠI NHIỀU NGƯỜI (đợt 3 ngày 14/10/2026, Phase 16). Một Durable Object cho mỗi ô khu vực 600 m (`tenPhong`), tối đa
  * `TOI_DA` người. Dùng WebSocket HIBERNATION: phòng ngủ khi không ai gửi gì - không tốn thời lượng tính toán.
  * Máy chủ KHÔNG lưu gì xuống đĩa: chỉ chuyển tiếp vị trí / câu mẫu giữa những người cùng phòng; lọc tên; giới hạn 8 tin / giây / người.
- * Đường: GET /phong/<ten-phong> (Upgrade: websocket). Nguồn gốc chỉ nhận 3d.xanuicam.vn, ubnd-3d.pages.dev và localhost.
+ * Đường: GET /phong/<ten-phong> (Upgrade: websocket). Nguồn gốc chỉ nhận gốc trò chơi, bản xem trước Pages và localhost (`src/loi/ten-mien.ts`).
  */
 import { DurableObject, WorkerEntrypoint } from 'cloudflare:workers';
 import { duocNoiCau, kiemTin, locHinh, locMaNv, locTen } from './loc';
 import { docVe, taoMaToCao } from '../../api/src/ve-phong';
+import { laNguonTroChoi } from '../../../src/loi/ten-mien';
 import type { CsdlGhi } from '../../api/src/csdl';
 import { chamYeuCau, ghiSuKien, ipCua, khopChanYeuCau, quocGiaCua } from '../../api/src/khach-la';
 import { maChan } from '../../../src/loi/khach-la';
@@ -30,7 +31,8 @@ const dongNgay = (ma: number, lyDo: string): Response => {
   return new Response(null, { status: 101, webSocket: khach });
 };
 const TOI_DA = 40;
-const NGUON_DUOC = [/^https:\/\/3d\.xanuicam\.vn$/, /^https:\/\/([a-z0-9-]+\.)?ubnd-3d\.pages\.dev$/, /^http:\/\/localhost(:\d+)?$/];
+/** Nguồn được mở phòng: `src/loi/ten-mien.ts`. */
+const NGUON_DUOC = [{ test: (o: string): boolean => laNguonTroChoi(o) }];
 
 /** `phong` + `vao` (Q1): tên ô phòng và lúc vào - cho danh sách "đang chơi" của studio (đính kèm sống qua hibernation). */
 interface The { id: number; ten: string; hinh: Record<string, string | number>; tin: number; moc: number; tb?: string; maNv?: string; phong?: string; vao?: number; cau?: number }

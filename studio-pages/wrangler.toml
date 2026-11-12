@@ -1,7 +1,7 @@
-# Cau hinh Pages project `ubnd-3d-studio` (studio quan tri tro choi 3D) - dot 4, Phase C3. Trien khai TU THU MUC NAY:
-#   cd studio-pages && npx wrangler pages deploy ../dist-studio --project-name ubnd-3d-studio --branch main
+# Cau hinh Pages project studio (ten: DU_AN_DANG_PHUC_VU trong src/loi/ten-mien.ts) - dot 4, Phase C3. Trien khai TU THU MUC NAY:
+#   ./agents.sh phat-hanh studio
 # (Pages lay `functions/` theo thu muc dang dung - functions cua tro choi o goc repo KHONG duoc dung cho studio.)
-# ⛔ Ten mien studio PHAI dung sau Cloudflare Access (ca ten mien rieng LAN *.ubnd-3d-studio.pages.dev) - xem docs/HUONG_DAN_STUDIO_C3.md.
+# ⛔ Ten mien studio PHAI dung sau Cloudflare Access (ca ten mien rieng LAN *.<du-an-studio>.pages.dev) - xem docs/HUONG_DAN_STUDIO_C3.md.
 name = "ubnd-3d-studio"
 pages_build_output_dir = "../dist-studio"
 compatibility_date = "2026-09-01"

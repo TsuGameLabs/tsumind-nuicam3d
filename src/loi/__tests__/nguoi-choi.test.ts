@@ -125,7 +125,7 @@ describe.skipIf(!coPython())('Worker Q1 trên SQLite thật (đủ migration 001
   const goi = (duong: string, o: { method?: string; ip?: string; qg?: string; ua?: string; cookie?: string; than?: unknown; asn?: string } = {}) => new Request(`https://api.noi-bo/api/${duong}`, {
     method: o.method ?? 'GET',
     headers: {
-      'cf-connecting-ip': o.ip ?? '203.0.113.7', 'cf-ipcountry': o.qg ?? 'VN', 'user-agent': o.ua ?? CHROME_WIN, origin: 'https://3d.xanuicam.vn',
+      'cf-connecting-ip': o.ip ?? '203.0.113.7', 'cf-ipcountry': o.qg ?? 'VN', 'user-agent': o.ua ?? CHROME_WIN, origin: 'https://ban-do-3d.tsudev.com',
       ...(o.cookie ? { cookie: o.cookie } : {}), ...(o.asn ? { 'x-asn': o.asn } : {}),
     },
     body: o.than === undefined ? undefined : JSON.stringify(o.than),

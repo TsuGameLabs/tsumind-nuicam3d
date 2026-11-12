@@ -1,5 +1,5 @@
 /**
- * TRANG QUẢN TRỊ CỦA STUDIO (đợt 4, Phase C3) - thay cho `quantri.xanuicam.vn/cms/map-3d` ở repo ubnd. Gọi `/api/studio/*` (Pages
+ * TRANG QUẢN TRỊ CỦA STUDIO (đợt 4, Phase C3) - thay cho trang quản trị bản đồ của hệ thống nguồn cũ. Gọi `/api/studio/*` (Pages
  * Function của studio -> Worker `ban-do-3d-api`, kiểm JWT Cloudflare Access + vai trò). Mọi dữ liệu đặt bằng `textContent`, không
  * `innerHTML` - nội dung là do người nhập.
  */
@@ -111,7 +111,7 @@ const formDiaDanh = (d?: DiaDanh) => tao('div', {},
   vung('Mô tả', 'moTa', d?.moTa ?? null),
   o('Liên kết (http/https)', 'lienKet', d?.lienKet, { type: 'url', maxLength: 500 }),
   o('Thứ tự (để trống = giữ nguyên / cuối danh sách)', 'thuTu', d?.thuTu, { inputMode: 'numeric' }),
-  tich('Hiện trên 3d.xanuicam.vn', 'hienThi', d ? d.hienThi === 1 : true),
+  tich('Hiện trong trò chơi', 'hienThi', d ? d.hienThi === 1 : true),
 );
 const docFormDiaDanh = (f: HTMLFormElement) => ({
   ten: gtForm(f, 'ten'), loai: gtForm(f, 'loai'), viDo: gtForm(f, 'viDo').replace(',', '.'), kinhDo: gtForm(f, 'kinhDo').replace(',', '.'),
@@ -163,7 +163,7 @@ const oLogo = (khoa: string | null | undefined) => {
   return tao('label', {}, 'Logo trên cổng (PNG / JPEG / WebP)', tao('div', { lop: 'hang' }, xem, tep, bo, bao), an);
 };
 const formDonVi = (d?: DonVi) => tao('div', {},
-  tao('p', { lop: 'canh-bao', textContent: 'Số điện thoại và nhân sự nhập ở đây HIỆN CÔNG KHAI trên 3d.xanuicam.vn khi đơn vị đang hiện. Chỉ nhập số của cơ quan và người đã đồng ý công khai.' }),
+  tao('p', { lop: 'canh-bao', textContent: 'Số điện thoại và nhân sự nhập ở đây HIỆN CÔNG KHAI trong trò chơi khi đơn vị đang hiện. Chỉ nhập số của cơ quan và người đã đồng ý công khai.' }),
   o('Tên đơn vị', 'ten', d?.ten, { required: true, maxLength: 300 }),
   tao('div', { lop: 'luoi-2' }, o('Loại', 'loai', d?.loai, { maxLength: 200 }), chon('Kiểu công trình', 'kieu', d?.kieu ?? '', KIEU_CONG_TRINH)),
   o('Địa chỉ', 'diaChi', d?.diaChi, { maxLength: 500 }),
@@ -175,7 +175,7 @@ const formDonVi = (d?: DonVi) => tao('div', {},
   o('Thứ tự', 'thuTu', d?.thuTu, { inputMode: 'numeric' }),
   o('Tên trên cổng (trống = tên đơn vị)', 'tenCong', d?.tenCong, { maxLength: 120 }),
   oLogo(d?.logo),
-  tich('Hiện trên 3d.xanuicam.vn', 'hienThi', d ? d.hienThi === 1 : true),
+  tich('Hiện trong trò chơi', 'hienThi', d ? d.hienThi === 1 : true),
 );
 const docFormDonVi = (f: HTMLFormElement) => ({
   ten: gtForm(f, 'ten'), loai: rongLaNull(gtForm(f, 'loai')), kieu: rongLaNull(gtForm(f, 'kieu')), diaChi: rongLaNull(gtForm(f, 'diaChi')),
@@ -215,7 +215,7 @@ const veNoiDung = async (khung: HTMLElement) => {
   }
 };
 
-// ---------------------------------------------------------------- Sao lưu (từ 17/10/2026 studio là nguồn DUY NHẤT - không còn đồng bộ từ ubnd)
+// ---------------------------------------------------------------- Sao lưu (từ 17/10/2026 studio là nguồn DUY NHẤT - không còn đồng bộ từ hệ thống nguồn cũ)
 const taiVe = (ten: string, noiDung: string, kieu = 'application/json') => {
   const a = tao('a', { href: URL.createObjectURL(new Blob([noiDung], { type: kieu })), download: ten });
   a.click();

@@ -1,6 +1,6 @@
 /**
  * CẢNH SÁT KHU VỰC (đợt 3 ngày 14/10/2026, Phase 12 - đợt 2 P5.2) - phần THUẦN.
- * CSKV đứng ở cổng trụ sở UBND xã, văn phòng ấp, công an xã (địa danh loại `co-quan` / `cong-an`). Người chơi tới gần thì CSKV chào
+ * CSKV đứng ở cổng trụ sở xã, văn phòng ấp, công an xã (địa danh loại `co-quan` / `cong-an`). Người chơi tới gần thì CSKV chào
  * điều lệnh rồi giữ khoảng cách TRÒ CHUYỆN `KC_TRO_CHUYEN` (người chơi không đi xuyên qua được), hộp hội thoại hiện lần lượt các câu:
  * hướng dẫn thủ tục hành chính, tuyên truyền pháp luật, và dòng "Tính năng này đang được xây dựng và phát triển.".
  * Nội dung mặc định ở đây; quản trị viên thay được ở `quantri./cms/map-3d` (trường `cskv` của `/api/ban-do-3d/public`, Phase 15).

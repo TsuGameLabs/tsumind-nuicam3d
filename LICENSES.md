@@ -13,7 +13,7 @@ Mọi thứ trong bản đồ 3D đều là dữ liệu MỞ hoặc do dự án 
 | Tuyến cáp treo Núi Cấm (ga, trụ) | OpenStreetMap, way 1189688529 (`tools/geo/dung-cap-treo.mjs`) | ODbL 1.0 | © những người đóng góp OpenStreetMap | `public/data/cap-treo.json` |
 | Hồ nước, đường, công trình | OpenStreetMap | ODbL 1.0 | © những người đóng góp OpenStreetMap | `public/data/nuoc.json`, `duong.json`, `nha.json` |
 | Địa danh sơ bộ (dự phòng khi máy chủ hỏng) | OpenStreetMap | ODbL 1.0 | © những người đóng góp OpenStreetMap | `public/data/poi.json` |
-| Địa danh chính thức + nội dung giới thiệu; cơ quan, đơn vị (tên, địa chỉ, giờ làm việc; liên lạc chỉ khi đơn vị bật) | UBND xã Núi Cấm (quantri./cms/map-3d, /cms/ban-do) | Của UBND xã | - | không nằm trong kho, đọc từ máy chủ |
+| Địa danh chính thức + nội dung giới thiệu; cơ quan, đơn vị (tên, địa chỉ, giờ làm việc; liên lạc chỉ khi đơn vị bật) | Nhập ở studio của trò chơi (D1 `ban-do-3d`); thông tin công khai của cơ quan, đơn vị | Thông tin công khai | - | không nằm trong kho, đọc từ máy chủ |
 | Cỏ, cột mốc, hình khối dự phòng của nhân vật, cây và xe | Dựng bằng mã trong `src/the-gioi/` | Của dự án | - | - |
 | Xe (xe đạp, xe đạp điện, xe máy, xe máy điện, ô tô 7 chỗ, xe điện du lịch, xe khách 16 chỗ) | Dựng bằng kịch bản Blender của dự án (`tools/blender/xe.py`) - MẪU CHUNG, không chép một dòng xe cụ thể, không logo | Của dự án | - | `public/models/xe-*.glb`, `o-to.glb` |
 | Công trình công cộng (trụ sở, văn phòng ấp, công an, trạm y tế, trường học, chợ, chùa Khmer, chùa, cổng chào) | Dựng bằng kịch bản Blender của dự án (`tools/blender/cong-trinh.py`) theo KIỂU thường gặp ở Nam Bộ - không chép hình, không trích dịch vụ bản đồ thương mại, không dựng lại một công trình cụ thể; biển tên để trống | Của dự án | - | `public/models/tru-so.glb`, `van-phong-ap.glb`, `cong-an.glb`, `tram-y-te.glb`, `truong-hoc.glb`, `cho.glb`, `chua-khmer.glb`, `chua.glb`, `cong-chao.glb` |
@@ -24,7 +24,7 @@ Mọi thứ trong bản đồ 3D đều là dữ liệu MỞ hoặc do dự án 
 | Nhà cấp bốn xám mái tôn cửa kéo + ghế đá, trụ sở có nội thất + cầu thang, ô tô / xe máy điện dáng hiện đại (đợt 3) | Kịch bản Blender của dự án (`nha-pho.py`, `cong-trinh.py`, `xe.py`) - xe theo dáng chung, KHÔNG logo, KHÔNG tên hãng | Của dự án | - | `public/models/nha-pho-ghe.glb` và các tệp đã có |
 | 26 hoạt ảnh nhân vật thêm ở đợt 3 (trườn, võ, yoga, thiền...) | `tools/blender/nhan-vat.py` | Của dự án | - | `public/models/nhan-vat-*.glb` |
 | Thuyết minh | Giọng đọc có sẵn của trình duyệt (Web Speech) | - | - | - |
-| Biểu tượng + ảnh xem trước khi chia sẻ link (U2) | Cắt từ ảnh vệ tinh Sentinel-2 + ranh giới OpenStreetMap ở hai dòng trên (`tools/tai-nguyen/dung-bieu-tuong.mjs`, `dung-anh-xem-truoc.mjs`) | Như hai nguồn đó | Chứa dữ liệu Copernicus Sentinel đã chỉnh sửa (2025-2026); © những người đóng góp OpenStreetMap | `public/favicon.*`, `favicon-32.png`, `apple-touch-icon.png`, `icon-*.png`, `og-nui-cam-3d.*.jpg` |
+| Biểu tượng, favicon, ảnh xem trước khi chia sẻ link (từ 12/11/2026) | Bộ nhận diện tsudev, sinh bằng `tsudev-game-kit/tools/sinh-thuong-hieu.mjs` từ dây chuyền `tsudev-org/tsudev` | Của tsudev | - | `public/favicon*`, `public/apple-touch-icon.png`, `public/android-chrome-*`, `public/og-image.png` |
 | Phông Be Vietnam Pro (Black, SemiBold) - CHỈ dùng lúc dựng ảnh xem trước, không nạp vào trang | The Be Vietnam Pro Project Authors (github.com/bettergui/BeVietnamPro, qua google/fonts) | SIL Open Font License 1.1 | không bắt buộc (giữ OFL kèm tệp) | `tools/tai-nguyen/nguon/phong/` (+ `OFL.txt`) |
 
 ## Thư viện mã nguồn

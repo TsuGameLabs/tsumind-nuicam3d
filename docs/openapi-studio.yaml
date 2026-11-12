@@ -3,19 +3,19 @@ info:
   title: Máy chủ trò chơi 3D xã Núi Cấm (Worker ban-do-3d-api)
   version: "an1"
   description: |
-    Tuyến CÔNG KHAI (qua Pages Function 3d.xanuicam.vn) và tuyến STUDIO (qua Pages studio3d.xanuicam.vn, sau Cloudflare Access).
+    Tuyến CÔNG KHAI (qua Pages Function của trang trò chơi) và tuyến STUDIO (qua Pages của studio, sau Cloudflare Access).
     Mọi phản hồi JSON dạng { status: "success" | "error", data?, message? }; lỗi tuyến studio có thêm `code` (AN1: dau-vao-khong-hop-le,
     chua-dang-nhap, khong-duoc-phep, khong-tim-thay, sai-phuong-thuc, xung-dot, qua-nhanh, loi-may-chu, chua-san-sang; riêng `csrf`, `nguon`) -
     không bao giờ kèm chi tiết nội bộ. Tuyến studio đòi header `cf-access-jwt-assertion` (Access gắn sẵn); tuyến GHI đòi thêm
     `x-studio: 1` + `content-type: application/json` + (AN1) `X-Studio-Csrf` = `csrf` của GET /api/studio/toi (gắn với phiên Access;
-    phiên đổi -> 403 code csrf, lấy lại rồi thử lại) + `Origin` đúng studio (studio3d.xanuicam.vn / <id>.ubnd-3d-studio.pages.dev / biến
+    phiên đổi -> 403 code csrf, lấy lại rồi thử lại) + `Origin` đúng studio (NGUON_STUDIO của `src/loi/ten-mien.ts` / <id>.<du-an-studio>.pages.dev / biến
     STUDIO_NGUON) -> sai 403 code nguon. 120 lần ghi / phút / người; nhóm An ninh (an-ninh, chan-ip, tai-khoan, kiem-toan) thêm trần
     theo email + IP: đọc 60 / phút, ghi 10 / phút -> 429 + Retry-After. Thân yêu cầu kiểm theo lược đồ (trường lạ -> 400).
     Vai trò: quan-tri, bien-tap, tham-dinh, xuat-ban, giam-sat, agent, nguoi-xem, an-ninh-xem, an-ninh-chan, an-ninh-nguong (AN1: Xem /
     Chặn / Đổi ngưỡng tách nhau; Quản trị đủ cả ba, Giám sát chỉ Xem). Chi tiết kiểm dữ liệu: workers/api/src/studio.ts.
 servers:
-  - url: https://3d.xanuicam.vn
-  - url: https://studio3d.xanuicam.vn
+  - url: https://ban-do-3d.tsudev.com
+  - url: https://studio-ban-do-3d.tsudev.com
 components:
   schemas:
     KetQua: { type: object, properties: { status: { type: string }, data: {}, message: { type: string } } }

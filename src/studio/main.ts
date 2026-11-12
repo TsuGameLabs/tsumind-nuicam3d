@@ -1,5 +1,5 @@
 /**
- * WORLD EDITOR (đợt 6 - viết lại theo cách làm của iD / RapiD / JOSM trong video tham khảo `nang-cap-studio3d.xanuicam.vn-studio/`).
+ * WORLD EDITOR (đợt 6 - viết lại theo cách làm của iD / RapiD / JOSM trong video tham khảo của người dùng - ngoài repo).
  *   Thanh trên: công cụ Chọn / Điểm / Đường / Vùng / Nhà / Mô hình / Địa hình, Hoàn tác, Làm lại, Xuất bản (số thay đổi).
  *   Bảng trái: tìm kiếm + "Sửa đối tượng" theo loại (trường thuộc tính, đo đạc, xem dạng văn bản) hoặc tùy chọn của công cụ đang vẽ.
  *   Bản đồ: kéo trái dời, phải xoay, cuộn phóng theo con trỏ (`khung-nhin.ts`); 2D / 3D / Mặt đất; bản đồ nhỏ, thước, tọa độ.

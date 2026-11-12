@@ -44,7 +44,7 @@ describe('Đợt 9 Q18 - sao lưu hằng ngày', () => {
   });
 });
 
-const NHOM = 'xanuicam.cloudflareaccess.com'; const AUD = 'aud-q18';
+const NHOM = 'tsudev.cloudflareaccess.com'; const AUD = 'aud-q18';
 const BAY_GIO = Date.UTC(2026, 9, 20, 8); const giay = Math.floor(BAY_GIO / 1000);
 const b64url = (b: ArrayBuffer | Uint8Array | string): string => { const u = typeof b === 'string' ? new TextEncoder().encode(b) : new Uint8Array(b); return btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 describe.skipIf(!coPython())('Đợt 9 Q18 - tuyến studio trên SQLite thật (đủ migration 0014)', { timeout: 120_000 }, () => {

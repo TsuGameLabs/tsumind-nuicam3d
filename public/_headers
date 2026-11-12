@@ -1,4 +1,4 @@
-# Tieu de bao mat cho 3d.xanuicam.vn (Cloudflare Pages).
+# Tieu de bao mat cho trang tro choi (Cloudflare Pages). Cho giu ten mien (dang gach-duoi-kep) thay LUC BUILD tu src/loi/ten-mien.ts.
 # `script-src 'wasm-unsafe-eval'`: Rapier (vat ly) la WebAssembly - thieu chi thi nay trinh duyet tu choi bien dich WASM va
 # trang dung o "Dang khoi dong vat ly...". KHONG phai 'unsafe-eval': ma JS van khong duoc eval.
 # `connect-src blob:`: bo nap .glb cua three.js doc anh chat lieu NHUNG trong tep bang fetch(blob:...) - thieu la mo hinh
@@ -6,7 +6,7 @@
 # X-Robots-Tag noindex: ranh gioi con la du lieu TAM, chua duoc nguoi co tham quyen duyet cong bo. Go dong nay (cung meta
 # robots o hai tep HTML va robots.txt) CHI khi ban do da duoc duyet.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: wss://ban-do-3d-phong.dieuhanhcongviecxanuicam.workers.dev; worker-src 'self' blob:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: __PHONG_WSS__; worker-src 'self' blob:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
@@ -15,9 +15,9 @@
   X-Robots-Tag: noindex, nofollow
   Cross-Origin-Opener-Policy: same-origin
 
-# Ke hoach B3 (23/10/2026): mo hinh + du lieu dia hinh CHI cho trang cung site (*.xanuicam.vn) nap - trang la khong nhung thang
-# tai nguyen vao trang cua ho (<img>, fetch no-cors). `same-site` (khong `same-origin`) de trang chu ubnd / studio cung ten mien
-# van dung duoc; /nhung trong iframe nap tu chinh 3d.xanuicam.vn nen khong anh huong.
+# Ke hoach B3 (23/10/2026): mo hinh + du lieu dia hinh CHI cho trang cung site nap - trang la khong nhung thang tai nguyen vao
+# trang cua ho (<img>, fetch no-cors). `same-site` (khong `same-origin`) de studio cung ten mien goc van dung duoc; /nhung trong
+# iframe nap tu chinh trang tro choi nen khong anh huong.
 /data/*
   Cross-Origin-Resource-Policy: same-site
 
@@ -40,7 +40,7 @@
   Cache-Control: public, max-age=604800
 
 # Ke hoach M (20/10/2026): trang NHUNG /nhung - DUY NHAT trang duoc dat trong iframe, va CHI tu cac nguon trong frame-ancestors (khop
-# NGUON_NHUNG cua src/loi/nhung.ts). Pages GOP tieu de cua moi luat khop -> phai THAO ("! Ten") CSP + X-Frame-Options cua /* roi dat
+# NGUON_NHUNG cua src/loi/nhung.ts = __KHUNG_NHUNG__ sinh tu src/loi/ten-mien.ts). Pages GOP tieu de cua moi luat khop -> phai THAO ("! Ten") CSP + X-Frame-Options cua /* roi dat
 # lai, neu khong frame-ancestors 'none' + DENY van thang. Khong can WASM / wss. Thu tren ban xem truoc (--branch) truoc khi len main.
 # Ke hoach N2 (21/10/2026): 2D = MapLibre + nen OpenFreeMap -> connect-src https://tiles.openfreemap.org (kieu, o vector, phong chu,
 # sprite). Worker MapLibre la tep CUNG NGUON do Vite dong goi (worker-src 'self'); KHONG can 'unsafe-eval'.
@@ -49,14 +49,14 @@
 /nhung
   ! Content-Security-Policy
   ! X-Frame-Options
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: https://tiles.openfreemap.org; worker-src 'self' blob:; form-action 'none'; frame-ancestors https://trungtamdieuhanh.xanuicam.vn https://studio3d.xanuicam.vn; base-uri 'none'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: https://tiles.openfreemap.org; worker-src 'self' blob:; form-action 'none'; frame-ancestors __KHUNG_NHUNG__; base-uri 'none'; object-src 'none'
 
 # Ke hoach P4 (22/10/2026): /nhung-choi = TRO CHOI trong khung con cua /nhung (cung nguon). frame-ancestors xet MOI to tien: 'self'
-# (/nhung) + cac nguon cua /nhung (trang chu ubnd). Nhu CSP cua /* nhung KHONG wss (khong phong nhieu nguoi). THAO tieu de /* truoc.
+# (/nhung) + cac nguon cua /nhung (khach nhung ngoai + studio). Nhu CSP cua /* nhung KHONG wss (khong phong nhieu nguoi). THAO tieu de /* truoc.
 /nhung-choi
   ! Content-Security-Policy
   ! X-Frame-Options
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:; form-action 'none'; frame-ancestors 'self' https://trungtamdieuhanh.xanuicam.vn https://studio3d.xanuicam.vn; base-uri 'none'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:; form-action 'none'; frame-ancestors 'self' __KHUNG_NHUNG__; base-uri 'none'; object-src 'none'
 
 # Ke hoach N2 (21/10/2026): worker MapLibre chay tu TEP RIENG -> trinh duyet ap CSP cua CHINH tep do (luat /* o tren, khong co
 # OpenFreeMap) chu khong phai CSP cua /nhung: o vector bi chan trong worker, ban do 2D treo o vong xoay (chi thay tren Pages that).

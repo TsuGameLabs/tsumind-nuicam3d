@@ -26,7 +26,7 @@ describe('phân loại + chữ cho người chơi', () => {
     expect(tomTrinhDuyet('Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36')).toBe('Chrome 140 / Android');
   });
   it('ngăn xếp bỏ máy chủ + tham số, có trần', () => {
-    expect(gonNganXep('RangeError: x\n    at khoiDong (https://3d.xanuicam.vn/assets/tham-quan-C48X.js?v=2:1:5000)')).toBe('RangeError: x\nat khoiDong (/assets/tham-quan-C48X.js:1:5000)');
+    expect(gonNganXep('RangeError: x\n    at khoiDong (https://ban-do-3d.tsudev.com/assets/tham-quan-C48X.js?v=2:1:5000)')).toBe('RangeError: x\nat khoiDong (/assets/tham-quan-C48X.js:1:5000)');
     expect(gonNganXep('a\n'.repeat(100)).split('\n').length).toBeLessThanOrEqual(25);
   });
 });
@@ -82,14 +82,14 @@ describe('tuyến Worker POST /api/bao-loi', () => {
     const db: CsdlGhi = { tatCa: async (s: string) => { sql.push(s); if (s.startsWith('UPDATE')) return (coSan ? [{ so_lan: 4 }] : []) as never; if (s.startsWith('SELECT COUNT')) return [{ n: dem }] as never; return [] as never; }, chayLo: async () => {} };
     return { db, sql };
   };
-  const goi = (db: CsdlGhi, origin = 'https://3d.xanuicam.vn', method = 'POST', body: string | undefined = than) => xuLyBaoLoi(new Request('https://3d.xanuicam.vn/api/bao-loi', { method, headers: { origin, 'content-type': 'application/json' }, body: method === 'POST' ? body : undefined }), db);
+  const goi = (db: CsdlGhi, origin = 'https://ban-do-3d.tsudev.com', method = 'POST', body: string | undefined = than) => xuLyBaoLoi(new Request('https://ban-do-3d.tsudev.com/api/bao-loi', { method, headers: { origin, 'content-type': 'application/json' }, body: method === 'POST' ? body : undefined }), db);
   it('nguồn lạ 403, GET 405, thân hỏng 400, tuyến khác null', async () => {
     const { db } = tao(0, false);
     expect((await goi(db, 'https://la.example'))!.status).toBe(403);
     expect((await goi(db, undefined, 'GET'))!.status).toBe(405);
     expect((await goi(db, undefined, 'POST', '{rác'))!.status).toBe(400);
     expect((await goi(db, undefined, 'POST', JSON.stringify({ thongDiep: 'x'.repeat(20_000) })))!.status).toBe(400);
-    expect(await xuLyBaoLoi(new Request('https://3d.xanuicam.vn/api/khac'), db)).toBeNull();
+    expect(await xuLyBaoLoi(new Request('https://ban-do-3d.tsudev.com/api/khac'), db)).toBeNull();
   });
   it('lỗi mới -> INSERT; lỗi cũ -> chỉ tăng đếm; đầy trần -> bỏ qua', async () => {
     const moi = tao(0, false);

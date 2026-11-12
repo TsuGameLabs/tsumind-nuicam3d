@@ -1,5 +1,5 @@
 /**
- * STUDIO (đợt 4, Phase C3) - tuyến quản trị của `ubnd-3d-studio`. Chỉ tới được qua service binding từ Pages Function của studio
+ * STUDIO (đợt 4, Phase C3) - tuyến quản trị của studio. Chỉ tới được qua service binding từ Pages Function của studio
  * (Worker không mở workers.dev); danh tính = JWT Cloudflare Access (`access.ts`), quyền = vai trò trong D1 (`studio_vai_tro`).
  *
  *   GET    /api/studio/toi                      -> { email, vaiTro[], chuSoHuu }
@@ -31,7 +31,7 @@
  * Chống CSRF: tuyến ghi đòi `x-studio: 1` + `content-type: application/json` (hai header không "đơn giản" -> trình duyệt phải hỏi
  * CORS trước, mà studio không trả CORS cho ai) - cookie `CF_Authorization` của Access không giúp được trang lạ.
  *
- * Từ 17/10/2026 (phase C4) studio là nơi DUY NHẤT sửa dữ liệu trò chơi - không còn đồng bộ nào từ máy chủ UBND.
+ * Từ 17/10/2026 (phase C4) studio là nơi DUY NHẤT sửa dữ liệu trò chơi - không còn đồng bộ nào từ hệ thống nguồn cũ.
  */
 import type { CsdlGhi, Lenh } from './csdl';
 import { kiemJwtAccess, type CauHinhAccess, type LayKhoa } from './access';
@@ -68,7 +68,7 @@ const kiemVung = (p: WorldPatch, cu: WorldPatch | null): string | null => {
 };
 
 // Q1: PHIEN_KHOA (băm IP khi tìm theo IP) + PHONG (Service Binding tới entrypoint `NoiBo` của Worker phòng: ai đang chơi, đá khỏi phòng).
-// AN1: STUDIO_NGUON = nguồn (Origin) thêm ngoài studio3d.xanuicam.vn được phép GHI (mặc định không cần đặt).
+// AN1: STUDIO_NGUON = nguồn (Origin) thêm ngoài NGUON_STUDIO (`src/loi/ten-mien.ts`) được phép GHI (mặc định không cần đặt).
 export interface MoiTruongStudio extends CauHinhAccess { STUDIO_CHU?: string; TEP?: KhoTep; PHIEN_KHOA?: string; PHONG?: PhongNoiBo; STUDIO_NGUON?: string }
 
 // AN1 (migration 0022): ba vai trò An ninh tách theo hành động - Xem / Chặn / Đổi ngưỡng (`src/loi/bao-ve-studio.ts` QUYEN_AN_NINH).
@@ -179,7 +179,7 @@ export const docDonVi = (b: Record<string, unknown>): DonViGhi => {
   };
 };
 
-/** Câu nói: tối đa 30 câu, mỗi câu 1-300 ký tự sau khi bỏ khoảng trắng; rỗng = xóa cấu hình (trò chơi về mặc định). Cùng luật ubnd. */
+/** Câu nói: tối đa 30 câu, mỗi câu 1-300 ký tự sau khi bỏ khoảng trắng; rỗng = xóa cấu hình (trò chơi về mặc định). Cùng luật bên nguồn cũ. */
 export const docCau = (x: unknown): string[] => {
   if (!Array.isArray(x)) throw new LoiNhap('Thiếu danh sách câu (giaTri).');
   const ds = x.filter((c): c is string => typeof c === 'string').map((c) => c.normalize('NFC').trim()).filter(Boolean);
