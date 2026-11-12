@@ -6,7 +6,9 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
-- [ ] Token Cloudflare tsudev (`~/.config/tsudev/cloudflare.env`) hết hạn 19/11/2026 - người dùng gia hạn trên dashboard.
+- [ ] MÁY KHÁC: phiếu `logs/handover/20261112-03_*.md` - đổi remote, chuyển thư mục sang `~/projects/tsugamelabs/tsudev-nuicam3d`,
+  token tsudev, danh tính git.
+- [ ] Sinh lại tài sản thương hiệu bằng id `nuicam3d` khi game-kit đổi danh mục (phiếu 20261112-03 bên `tsudev-game-kit`).
 - [ ] Phase kế của từng luồng: `./agents.sh tiep <A|B|C>`.
 
 ## Đang thực hiện
@@ -17,6 +19,9 @@
 
 ## Đã hoàn thành (mới nhất trên cùng)
 
+- 12/11/2026 - Đổi slug sản phẩm sang `nuicam3d` / "Núi Cấm 3D" (PR #67, v0.55.0, đã phát hành game + studio + 2 Worker):
+  `nuicam3d.tsudev.com`, `studio-nuicam3d.tsudev.com` (Access cùng AUD), `phong-nuicam3d.tsudev.com`, Pages `tsudev-nuicam3d(-studio)`;
+  repo `TsuGameLabs/tsudev-nuicam3d`, thư mục máy gốc `~/projects/tsugamelabs/tsudev-nuicam3d`; mọi tên miền / project cũ trả 301.
 - 12/11/2026 - Phiếu 20261112-02 (PR #59, v0.51.0, đã phát hành game + studio): toàn bộ hạ tầng sang tài khoản Cloudflare
   tsudev - D1 mới (nhập lượt cuối lúc đóng băng, lệch 0), Worker `phong` qua `phong-ban-do-3d.tsudev.com`, Pages
   `tsudev-ban-do-3d(-studio)` trên `ban-do-3d.tsudev.com` / `studio-ban-do-3d.tsudev.com` (Access mới); tên miền cũ 301.
