@@ -21,10 +21,8 @@ export const trangThaiDen = (c: CheDoDen, nhayPha = false): { bat: boolean; pha:
  * Thông số đèn chiếu (SpotLight) của xe người chơi: cos soi gần, chúc xuống; pha xa + (đợt 8 P4, Y4) chùm RỘNG hơn cos và vệt sáng
  * mặt đường sáng hơn (người dùng: pha cũ hẹp, mặt đường tối).
  */
-export const THONG_SO_DEN = {
-  cos: { cuongDo: 60, tam: 48, goc: 0.5, nhinXa: 16 },
-  pha: { cuongDo: 320, tam: 150, goc: 0.62, nhinXa: 34 },
-} as const;
+/** AS1 (11/11/2026): bảng chuyển sang `loi/anh-sang.ts` (thêm `chuc` - độ chúc xuống mặt đường); giữ tên cũ cho nơi đang dùng. */
+export { DEN_CHIEU as THONG_SO_DEN } from './anh-sang';
 
 /**
  * Đèn hậu SÁNG MẠNH (đợt 5 P3): phanh tay / chân phanh / phím cách (kể cả khi xe đã đứng), đạp ngược chiều đang chạy, và SUỐT lúc

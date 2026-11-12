@@ -57,6 +57,8 @@ import { nangCapMoiOChon } from './giao-dien/o-chon';
 import { ganCuonKhiXoay } from './giao-dien/cuon-xoay';
 import { batGiuManHinh } from './giao-dien/toan-man-hinh';
 import { ganBenDiDong } from './giao-dien/ben-di-dong';
+import { dungBongCham } from './the-gioi/bong-cham';
+import { LOP_XE_MINH } from './loi/anh-sang';
 import { KICH_XE } from './loi/phuong-tien';
 import { HE_SO_TANG_TOC, batGiuToc, doiGiuToc, kmh as sangKmh, thoiGiuToc, tranTheoBien } from './loi/toc-do';
 import { TOC_DO_MAC_DINH } from './loi/vi-pham';
@@ -651,6 +653,7 @@ const khoiDong = async (): Promise<void> => {
     get boKc() { return boKc; },
     get hienTamNgam() { return hienTamNgam; }, set hienTamNgam(v) { hienTamNgam = v; },
     get tamNgam() { return tamNgam; },
+    get bongCham() { return bongCham; },
     get oLacDau() { return oLacDau; },
     get choHop() { return choHop; },
     get choTru() { return choTru; },
@@ -861,6 +864,9 @@ const khoiDong = async (): Promise<void> => {
   const boKc = taoBoKcCam(7);
   let hienTamNgam = false;
   const tamNgam = hoi('#tam-ngam');
+  // AS1 (a): bóng tiếp xúc dưới chân người / gầm xe (mức Thấp tắt bản đồ bóng nên vật như trôi trên mặt đất).
+  const bongCham = dungBongCham();
+  canh.add(bongCham.nhom);
   const oLacDau = hoi<HTMLInputElement>('#lac-dau');
   const tgw = await dungTheGioi({ d, mt, ranh, tg, tgMod, dlNuoc, dlDuongTho, dlPoi, dlMayChu, thuLop, baoLop, cb, canh, anh, dlNha, dlCapTreo, muc, mauMoi, vaCham: (o) => { if (themVaCham) themVaCham(o); else choVaCham.push(o); },
     vaChamHop: (h) => { if (themVaChamHop) themVaChamHop(h); else choHop.push(h); },
@@ -948,6 +954,8 @@ const khoiDong = async (): Promise<void> => {
     nhom.visible = false;
     canh.add(nhom);
     danhDauBong(nhom, true, false);
+    // AS1 (c): thân xe NGƯỜI CHƠI sang lớp riêng để đèn pha của CHÍNH nó không soi vào mình (ngôi thứ nhất lóa trắng nắp ca-pô).
+    nhom.traverse((o) => o.layers.set(LOP_XE_MINH));
     xe[loai] = { nhom, moc: mau?.moc ?? null };
     denNguoiChoi[loai] = ganDenXe(nhom, laHaiBanh(loai));
   }

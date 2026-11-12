@@ -10,6 +10,7 @@ import { GIAY_LUOI } from '../loi/nhan-vat-that';
 import { doiTruc } from '../loi/bo-cuc';
 import { quyGoc, thoiGianChuyen } from '../loi/chuyen-canh';
 import { NHAN_LOAI_DU, docLoaiDu, type GocNhin } from '../loi/camera';
+import { LOP_XE_MINH } from '../loi/anh-sang';
 import { t } from '../loi/ngon-ngu';
 import type { NguCanh } from './ngu-canh';
 
@@ -21,6 +22,7 @@ export const khoiNhanVatModal = (nc: NguCanh) => {
   // không phải biên dịch lại vật liệu lúc mở hộp (máy yếu sẽ đứng hình một nhịp).
   const denMatNv = new THREE.DirectionalLight('#fff6e8', 0);
   denMatNv.castShadow = false;
+  denMatNv.layers.enable(LOP_XE_MINH); // AS1 (c): đèn mặt xem trước vẫn soi thân xe người chơi
   canh.add(denMatNv, denMatNv.target);
   const hopNv = hoi<HTMLDialogElement>('#tao-nhan-vat');
   const datLuaChon = (o: HTMLSelectElement, ds: Array<[string, string]>) => {

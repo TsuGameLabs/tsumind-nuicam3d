@@ -4,6 +4,7 @@
  * Giai đoạn 1: địa hình chia ô nhiều mức chi tiết, phủ ảnh vệ tinh Sentinel-2; mặt hồ; cột mốc địa danh.
  */
 import * as THREE from 'three';
+import { LOP_XE_MINH } from '../loi/anh-sang';
 import { caoTai, type DiaHinh } from '../loi/dia-hinh';
 import type { RanhGioi } from '../loi/ranh-gioi';
 
@@ -274,8 +275,12 @@ export const dungCanh = (): { canh: THREE.Scene; matTroi: THREE.DirectionalLight
   canh.background = troi.clone();
   canh.fog = new THREE.Fog(troi.clone(), 900, 9000);
   const moiTruong = new THREE.HemisphereLight(0xdfeeff, 0x566b3f, 1.1);
+  // AS1 (c): thân xe người chơi nằm ở lớp riêng (`LOP_XE_MINH`) để đèn pha của chính nó không soi vào mình - mọi nguồn sáng
+  // CHUNG phải bật thêm lớp đó, không thì xe tối om.
+  moiTruong.layers.enable(LOP_XE_MINH);
   canh.add(moiTruong);
   const matTroi = new THREE.DirectionalLight(0xfff2d6, 1.6);
+  matTroi.layers.enable(LOP_XE_MINH);
   matTroi.position.set(-3000, 4000, 2000);
   canh.add(matTroi);
   canh.add(matTroi.target);

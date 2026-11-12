@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { DAI_MOT_LUOT } from '../loi/nhan-vat-that';
 import { taoAlbum } from '../giao-dien/album';
+import { LOP_XE_MINH } from '../loi/anh-sang';
 import { t } from '../loi/ngon-ngu';
 import type { NguCanh } from './ngu-canh';
 
@@ -13,9 +14,11 @@ export const khoiChupQuay = (nc: NguCanh) => {
   // ---- CHECKIN + ALBUM (Phase 12): nhân vật giơ máy ảnh, lóe trắng, ảnh nổi lên rồi bay vào nút Album; ảnh lưu IndexedDB.
   const album = taoAlbum();
   const denFlash = new THREE.PointLight('#ffffff', 0, 14, 2);
+  denFlash.layers.enable(LOP_XE_MINH); // AS1 (c): đèn chớp vẫn soi thân xe người chơi
   canh.add(denFlash);
   const vFlash = new THREE.Vector3();
   const mayAnh = new THREE.PerspectiveCamera(60, 1, 0.2, 30000);
+  mayAnh.layers.enable(LOP_XE_MINH);
   hoi('#checkin').addEventListener('click', () => { if (nc.checkinCon <= 0) { nc.checkinCon = DAI_MOT_LUOT['chup-anh']; nc.checkinDaChup = false; } });
   const hopAlbum = hoi<HTMLDialogElement>('#album');
   const veAlbum = async () => {
