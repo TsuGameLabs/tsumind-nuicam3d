@@ -24,6 +24,7 @@ import { thuGonKhoi } from './khoi-thu';
 import { khoiTrongVung } from './trong-vung';
 import * as L from '../loi/loc-chon-studio';
 import { KICH_CONG_TRINH } from '../loi/cong-trinh';
+import { NHAN_CHE_DO_DAT } from '../loi/dung-3d-studio';
 
 export const khoiThanhPhan = (nc: NguCanh) => {
   // ---- E2b: CHẾ ĐỘ THÀNH PHẦN (đỉnh / cạnh / mặt) - các thao tác đều qua hàm THUẦN `bien-doi-hinh.ts`, một bước hoàn tác mỗi lần.
@@ -347,7 +348,11 @@ export const khoiThanhPhan = (nc: NguCanh) => {
         ra.push(tao('p', { lop: 'tam', textContent: o.kieu === 'cham' ? 'Lưới độ cao 30 m mỗi ô. Mỗi nét là một thao tác hoàn tác được.' : 'Kéo giữ chuột trên bản đồ để vẽ nét; thả ra = một thao tác (Ctrl+Z hoàn tác). Lưới độ cao 30 m mỗi ô.' }), nc.khoiHeightmap());
       }
       if (nc.cc === 'diem') ra.push(tao('p', { lop: 'tam', textContent: nc.quyen.sua ? 'Địa danh lưu thẳng vào máy chủ trò chơi (không qua bản nháp). Chọn một ghim rồi kéo để dời.' : 'Cần vai trò Biên tập.' }));
-      if (nc.cc === 'mo-hinh') noiVao(ra, nc.thuVien.bang());
+      if (nc.cc === 'mo-hinh') {
+        // ST3 (b): bấm nhiều lần cùng chỗ -> xếp chồng (đỉnh bao mô hình dưới) hoặc luôn bám mặt đất.
+        ra.push(oChon('Khi đặt', nc.cheDoDat, NHAN_CHE_DO_DAT, (v) => { nc.cheDoDat = v; try { kho?.setItem('ban-do-3d.studio-che-do-dat', v); } catch { /* riêng tư */ } }));
+        noiVao(ra, nc.thuVien.bang());
+      }
       ghiBang(ra);
       return;
     }

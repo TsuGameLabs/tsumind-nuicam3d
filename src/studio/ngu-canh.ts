@@ -291,5 +291,12 @@ export interface NguCanh {
   readonly caoGoc: Float32Array;
   khoaDat: string;
   khoaDuong: string;
+  /** ST3: hồ của lớp nước sau patch (`hoNuocTuPatch`) - `veDat` tính + khoét lòng, `dung-3d.ts` dựng mặt nước. */
+  hoNuoc: import('../loi/nuoc').Ho[];
+  /** ST3: dựng 3D bằng bộ dựng trò chơi, trễ 150 ms (`dung-3d.ts`). */
+  readonly dung3d: ReturnType<typeof import('./dung-3d').khoiDung3d>;
+  /** ST3 (b): đặt mô hình mới - xếp chồng lên đỉnh bao mô hình dưới hoặc bám mặt đất. */
+  cheDoDat: import('../loi/dung-3d-studio').CheDoDat;
+  readonly yDatMoi: (mo: string, x: number, z: number) => Promise<number | undefined>;
   readonly toi: KetQuaApi<{ email: string; vaiTro: string[]; phamVi?: Array<[number, number]> | null; }>;
 }

@@ -93,6 +93,9 @@ import { khoiDanBong } from './dan-bong';
 import { khoiBanPhim } from './ban-phim';
 import { khoiXuatBan } from './xuat-ban';
 import { khoiBoCuc } from './bo-cuc';
+import { khoiDung3d } from './dung-3d';
+import { laCheDoDat, type CheDoDat } from '../loi/dung-3d-studio';
+import type { Ho } from '../loi/nuoc';
 import { apChuDeDaLuu, ganNutChuDe } from '../chung/chu-de';
 
 // X1: chủ đề Sáng / Tối đã nhớ - đặt TRƯỚC khi dựng giao diện (giảm nháy màu).
@@ -360,6 +363,10 @@ const khoiDong = async (): Promise<void> => {
     get caoGoc() { return caoGoc; },
     get khoaDat() { return khoaDat; }, set khoaDat(v) { khoaDat = v; },
     get khoaDuong() { return khoaDuong; }, set khoaDuong(v) { khoaDuong = v; },
+    get hoNuoc() { return hoNuoc; }, set hoNuoc(v) { hoNuoc = v; },
+    get dung3d() { return dung3d; },
+    get cheDoDat() { return cheDoDat; }, set cheDoDat(v) { cheDoDat = v; },
+    get yDatMoi() { return yDatMoi; },
     get toi() { return toi; },
     // @nc-ket-thuc
   };
@@ -467,6 +474,7 @@ const khoiDong = async (): Promise<void> => {
   let vanhStudio: import('../ban-do/vanh-dai').VanhDai | null = null;
   let nhanLcStudio: import('../ban-do/vanh-dai').NhanLanCan | null = null;
   let khoaDat = '';
+  let hoNuoc: Ho[] = [];
   let khoaDuong = '';
   const { veDat } = khoiVanhDaiStudio(nc);
 
@@ -531,12 +539,15 @@ const khoiDong = async (): Promise<void> => {
   let vienCtts = new Map<string, Diem[]>();
   const { nhomVung, nhomNet, nhomRanh, nhomVe, nhomThem, nhomGhim, nhomChon, huy, net, veVung, veLuoi, veNetDat, nhomHt, MAU_HT, veHaTang, nhomCtts, xemTang, veCtts, nhomRai, veRai, veDo, veSon, veBienBao } = khoiLopPhu(nc);
   const { veTrangThai } = khoiLopTrangThai(nc);
+  const dung3d = khoiDung3d(nc);
 
   let chon: Chon = null;
   let bamMat = (() => { try { return kho?.getItem('ban-do-3d.studio-bam-mat') !== '0'; } catch { return true; } })();
   // Đợt 9 Q9 (P8): BẮT LƯỚI cho tay cầm (phím X bật / tắt): dời theo 1 m, xoay theo 15 độ, co giãn theo 0,1.
   let batLuoi = (() => { try { return kho?.getItem('ban-do-3d.studio-bat-luoi') === '1'; } catch { return false; } })();
-  const { vatThe, gizmo, datGizmo, doiBatLuoi, instTheo, veThem, huyTayCam } = khoiMoHinhDat(nc);
+  // ST3 (b): chế độ đặt mô hình mới (nhớ theo máy).
+  let cheDoDat: CheDoDat = (() => { try { const v = kho?.getItem('ban-do-3d.studio-che-do-dat'); return laCheDoDat(v) ? v : 'xep-chong'; } catch { return 'xep-chong' as const; } })();
+  const { vatThe, gizmo, datGizmo, doiBatLuoi, instTheo, veThem, huyTayCam, yDatMoi } = khoiMoHinhDat(nc);
 
   let diaDanh: DiaDanhMay[] = [];
   /** Đợt 9 Q17: lược đồ thuộc tính tùy biến của điểm (quản trị định nghĩa). */
@@ -707,6 +718,9 @@ const khoiDong = async (): Promise<void> => {
     ds: () => ds, apLenh: (x: ThaoTac[]) => apLenh(x), ve, chon: () => chon?.id ?? null, may, quyDao: dk, canh, caoTai: (x: number, z: number) => cao(x, z),
     duongChon: () => (chon?.kieu === 'duong-sinh' ? chon.id : null), kn, datCongCu, datChon, vanDe: () => vanDe, thayDoi: () => TS.soSanhGoi(gocHt.ds, ds), trungDinh, raManHinh, kv: () => kv, duongHien: () => duongHien,
     chonNhieu, dangChon: idDangChon, rb: ribbon,
+    // ST3: số vật thể của từng lớp 3D dựng bằng bộ dựng trò chơi + số hồ lớp nước + chế độ đặt; `dungNgay` bỏ qua chờ 150 ms.
+    st3: () => ({ lop: (window as unknown as { __st3?: unknown }).__st3 ?? null, ho: hoNuoc.length, khoet: hoNuoc.filter((h) => h.osm === -1).map((h) => [h.muc, h.tam[0], h.tam[1]]), cheDoDat }),
+    st3Dung: () => dung3d.dungNgay(), chonMau: (ma: string) => { datCongCu('mo-hinh'); moDangChon = ma; for (const h of document.querySelectorAll('dialog[open]')) (h as HTMLDialogElement).close(); },
     tp: () => ({ cheDo: tpBat() ? cheDoTP : null, dinh: dinhTP(), canh: tpCanh }), datTP,
     dan: () => ({ dat: datDan ? { quay: datDan.quay, tai: datDan.tai } : null, goc: gocSao, bong: nhomBong.children.length, layDiem: layDiem?.viec ?? null }),
     gan: () => ({ cho: ganCho, ghim: Object.fromEntries([...ghimViTri].map(([k, v]) => [k, [v.x, v.z]])), vien: nhomChon.children.length }),

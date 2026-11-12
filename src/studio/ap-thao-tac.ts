@@ -73,6 +73,8 @@ export const khoiApThaoTac = (nc: NguCanh) => {
     TS.luuNhap(kho, moi);
     // Đối tượng ẨN (Outliner) không vẽ / không chọn được - vẽ từ danh sách đã lọc rồi trả lại danh sách thật.
     nc.veDat(); nc.tinhHien(); nc.veDuong(); nc.veNha(); nc.veVung(); nc.veNetDat(); nc.veBienBao(); nc.veHaTang(); nc.veCtts(); nc.veSon(); nc.veRai(); void nc.veThem(); nc.veTrangThai();
+    // ST3: lớp 3D dựng bằng bộ dựng trò chơi (nước, vùng, hư hỏng, biển báo, dải phân cách) - trễ 150 ms, đọc danh sách ĐÃ lọc ẩn.
+    nc.dung3d.henDung(nc.ds);
     nc.ds = moi;
     // Khuôn viên đặt theo đường (dời khỏi lòng đường như trò chơi) - đường đổi thì đặt lại; không thì chỉ dựng lại phần sửa.
     if (nc.kv) { if (nc.duongVuaDoi) nc.datKhuonVien(); else nc.kv.veLai(); }

@@ -117,9 +117,13 @@ export const khoiConTro = (nc: NguCanh) => {
     }
     if (nc.cc === 'mo-hinh') {
       if (!nc.moDangChon) { const c = nc.nhat(e.clientX, e.clientY, p); if (c?.kieu === 'tao' && nc.opCua(c.id)?.loai === 'them') nc.datChon(c); else nc.thuVien.moHopDat(); return; }
-      const kq = TS.themMoHinh(nc.ds, nc.moDangChon, p.x, p.z);
-      nc.apLenh(kq.ds);
-      void nc.veThem().then(() => nc.datChon({ kieu: 'tao', id: kq.id }));
+      // ST3 (b): "Xếp chồng" -> đặt lên đỉnh bao mô hình bên dưới (bấm nhiều lần cùng chỗ = chồng lên nhau).
+      const mo = nc.moDangChon;
+      void nc.yDatMoi(mo, p.x, p.z).then((y) => {
+        const kq = TS.themMoHinh(nc.ds, mo, p.x, p.z);
+        nc.apLenh(y === undefined ? kq.ds : TS.doiMoHinh(kq.ds, kq.id, { y }));
+        return nc.veThem().then(() => nc.datChon({ kieu: 'tao', id: kq.id }));
+      });
       return;
     }
     if (nc.cc === 'dia-hinh' && nc.tuyChon.co.kieu === 'cham') { nc.apLenh(TS.themDoCao(nc.ds, p.x, p.z, nc.tuyChon.banKinh, nc.tuyChon.doi)); return; }

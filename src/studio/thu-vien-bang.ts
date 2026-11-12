@@ -33,6 +33,7 @@ export const khoiThuVienBang = (nc: NguCanh) => {
     else if (k === 'diaDanh' || k === 'donVi') nc.veGhim(); else if (k === 'net') nc.nhomNet.visible = nc.lop.net;
     else if (k === 'haTang') nc.nhomHt.visible = nc.lop.haTang; else if (k === 'nuoc') nc.veHaTang(); else if (k === 'ranh') nc.nhomRanh.visible = nc.lop.ranh;
     else if (k === 'luoi') nc.veLuoi(); else nc.kv?.hien(nc.lop.congTrinh);
+    nc.dung3d.apHien(); // ST3: lớp 3D theo cùng công tắc (nước, vùng, hạ tầng, đường)
   };
   const lamRibbon = (h: HanhDongRibbon) => {
     if ('bang' in h) nc.moBangPhai(h.bang);
@@ -65,10 +66,13 @@ export const khoiThuVienBang = (nc: NguCanh) => {
     e.preventDefault();
     const p = nc.diemDat(e.clientX, e.clientY);
     if (!p) { nc.bao('Thả lên mặt đất trong vùng bản đồ.'); return; }
-    const kq = TS.themMoHinh(nc.ds, ma, p.x, p.z);
-    nc.apLenh(kq.ds);
-    void nc.veThem().then(() => { nc.datCongCu('chon'); nc.datChon({ kieu: 'tao', id: kq.id }); });
-    nc.bao(`Đã đặt "${thuVien.tenCua(ma)}" - kéo tay cầm để dời / xoay.`);
+    const [x, z] = [p.x, p.z];
+    void nc.yDatMoi(ma, x, z).then((y) => {
+      const kq = TS.themMoHinh(nc.ds, ma, x, z);
+      nc.apLenh(y === undefined ? kq.ds : TS.doiMoHinh(kq.ds, kq.id, { y }));
+      nc.bao(`Đã đặt "${thuVien.tenCua(ma)}"${y === undefined ? '' : ' lên trên mô hình bên dưới'} - kéo tay cầm để dời / xoay.`);
+      return nc.veThem().then(() => { nc.datCongCu('chon'); nc.datChon({ kieu: 'tao', id: kq.id }); });
+    });
   });
   return { thuVien, apLop, ribbon };
 };
