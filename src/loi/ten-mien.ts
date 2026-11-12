@@ -17,10 +17,10 @@ export const GOC_CU = { troChoi: 'https://3d.xanuicam.vn', studio: 'https://stud
 export const DU_AN_PAGES = { troChoi: ['tsudev-ban-do-3d', 'ubnd-3d'], studio: ['tsudev-ban-do-3d-studio', 'ubnd-3d-studio'] } as const;
 
 /**
- * Pages project ĐANG phục vụ production (`./agents.sh phat-hanh` deploy vào đây). Đổi sang phần tử đầu của `DU_AN_PAGES` khi người dùng đã
- * tạo project mới + gắn tên miền (+ Cloudflare Access cho studio TRƯỚC bản deploy đầu) - AGENTS.md B.4.
+ * Pages project ĐANG phục vụ production (`./agents.sh phat-hanh` deploy vào đây) - tài khoản Cloudflare tsudev từ phiếu 20261112-02.
+ * Project cũ (phần tử [1]) chỉ còn chuyển hướng 301 về gốc mới.
  */
-export const DU_AN_DANG_PHUC_VU = { troChoi: DU_AN_PAGES.troChoi[1], studio: DU_AN_PAGES.studio[1] } as const;
+export const DU_AN_DANG_PHUC_VU = { troChoi: DU_AN_PAGES.troChoi[0], studio: DU_AN_PAGES.studio[0] } as const;
 
 export const NGUON_TRO_CHOI: readonly string[] = [GOC_TRO_CHOI, GOC_CU.troChoi];
 export const NGUON_STUDIO: readonly string[] = [GOC_STUDIO, GOC_CU.studio];
@@ -31,8 +31,8 @@ export const NGUON_STUDIO: readonly string[] = [GOC_STUDIO, GOC_CU.studio];
  */
 export const NGUON_NHUNG_NGOAI: readonly string[] = ['https://trungtamdieuhanh.xanuicam.vn'];
 
-/** Máy chủ phòng nhiều người (Worker `ban-do-3d-phong`, tên `workers.dev` theo tài khoản Cloudflare - AGENTS.md B.4). */
-export const PHONG_WSS = 'wss://ban-do-3d-phong.dieuhanhcongviecxanuicam.workers.dev';
+/** Máy chủ phòng nhiều người: Worker `ban-do-3d-phong` ở tài khoản Cloudflare tsudev, Custom Domain (`workers/phong/wrangler.toml`). */
+export const PHONG_WSS = 'wss://phong-ban-do-3d.tsudev.com';
 
 const thoat = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const xemTruoc = (dsDuAn: readonly string[]): RegExp => new RegExp(`^https://([a-z0-9-]{1,63}\\.)?(${dsDuAn.map(thoat).join('|')})\\.pages\\.dev$`);

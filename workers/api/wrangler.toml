@@ -11,7 +11,7 @@ preview_urls = false
 [[d1_databases]]
 binding = "DB"
 database_name = "ban-do-3d"
-database_id = "465adca6-714d-4b10-80d2-3c6de45456ec"
+database_id = "1401277c-b110-4264-83c9-da238b75b428"
 migrations_dir = "migrations"
 
 # Cron 15 phut (mien phi): chi don bo dem gioi han tan suat (dong bo tu nguon cu da bo tu 17/10/2026).

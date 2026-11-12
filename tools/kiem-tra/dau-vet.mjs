@@ -19,10 +19,8 @@ const MIEN = [
   // Hướng dẫn dựng studio lần đầu (17/10/2026) trên tên miền cũ - hồ sơ; cách làm cho tên miền tsudev: docs/CHUYEN_TEN_MIEN_TSUDEV.md.
   'docs/HUONG_DAN_STUDIO_C3.md',
 ];
-/** Dòng được phép ngoài MIEN: tên Pages project đang phục vụ (wrangler.toml đòi chuỗi, không đọc được tệp TS). */
-const DONG_DUOC = [
-  { tep: /^(studio-pages\/)?wrangler\.toml$/, dong: /^name = "ubnd-3d(-studio)?"$/ },
-];
+/** Dòng được phép ngoài MIEN (hết từ phiếu 20261112-02: project phục vụ đã mang tên tsudev). */
+const DONG_DUOC = [];
 const MAU = [
   { ten: 'tên miền cũ', re: /xanuicam/i },
   { ten: 'tên Pages project cũ', re: /ubnd-3d/i },

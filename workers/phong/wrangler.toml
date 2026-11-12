@@ -3,6 +3,10 @@
 name = "ban-do-3d-phong"
 main = "src/index.ts"
 compatibility_date = "2026-09-01"
+# Tai khoan Cloudflare tsudev (phieu 20261112-02): trinh duyet noi WebSocket qua ten mien rieng - PHONG_WSS o src/loi/ten-mien.ts.
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "phong-ban-do-3d.tsudev.com", custom_domain = true }]
 
 [[durable_objects.bindings]]
 name = "PHONG"
@@ -17,7 +21,7 @@ new_sqlite_classes = ["PhongChoi"]
 [[d1_databases]]
 binding = "DB"
 database_name = "ban-do-3d"
-database_id = "465adca6-714d-4b10-80d2-3c6de45456ec"
+database_id = "1401277c-b110-4264-83c9-da238b75b428"
 
 # Ke hoach Q1 (23/10/2026): SO DANH BA PHONG (mot DO ten co dinh) - entrypoint RPC `NoiBo` (Worker api goi qua Service Binding) hoi
 # tung phong ai dang choi + da khoi phong (dong 4009). Deploy Worker NAY TRUOC Worker api (binding tro toi entrypoint phai co san).
