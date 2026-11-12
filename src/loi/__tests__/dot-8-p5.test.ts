@@ -26,7 +26,7 @@ describe('trời theo thời tiết', () => {
     expect(DICH_TROI.mua.mayToi).toBeGreaterThan(0.6);
   });
   it('làm mượt tại chỗ, không giật', () => {
-    const s = { may: 0, mayToi: 0, choi: 0, cauVong: 0 };
+    const s = { may: 0, lopMay: 0, mayToi: 0, duc: 0, choi: 0, cauVong: 0 };
     buocTroi(s, 'mua', 0, 0.1);
     expect(s.may).toBeGreaterThan(0);
     expect(s.may).toBeLessThan(0.1);

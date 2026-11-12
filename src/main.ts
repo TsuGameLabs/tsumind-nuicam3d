@@ -42,6 +42,7 @@ import { CAC_LOAI_XE, NHAN_PT, THU_TU_PT, coBanDap, hieuLuc, keTiep, laHaiBanh, 
 import { dongXe, xoayTheoVoLang, type MocXe } from './the-gioi/mo-hinh-xe';
 import { taoTour, xepTuyen, type Tour } from './loi/tour';
 import { NHAN_THOI_TIET, taoThoiTiet, type ThoiTiet } from './the-gioi/thoi-tiet';
+import { taoMayThap } from './the-gioi/may-thap';
 import { dungNguoiQuaLai, type LopNguoi } from './the-gioi/nguoi-qua-lai';
 import { luoiTuMoHinh } from './the-gioi/va-cham';
 import type { NhanVatThat } from './the-gioi/mo-hinh';
@@ -232,6 +233,7 @@ const khoiDong = async (): Promise<void> => {
     get nuoc() { return nuoc; },
     get caoMat() { return caoMat; },
     get thoiTiet() { return thoiTiet; },
+    get mayThap() { return mayThap; },
     get nv() { return nv; }, set nv(v) { nv = v; },
     get vl() { return vl; },
     get vung() { return vung; },
@@ -798,10 +800,10 @@ const khoiDong = async (): Promise<void> => {
   canh.add(troiSao.nhom);
   // Đợt 8 P5 (Y19): VÒM TRỜI shader (mây, sao lấp lánh, ngân hà, trăng có pha, chói nắng, cầu vồng sau mưa) - nạp trễ sau khởi động.
   let vomTroi: import('./the-gioi/vom-troi').VomTroi | null = null;
-  const sTroi = { may: 0.5, mayToi: 0, choi: 0, cauVong: 0 };
+  const sTroi = { may: 0.5, lopMay: 0.5, mayToi: 0, duc: 0, choi: 0, cauVong: 0 };
   let ttTroiTruoc = 'quang';
   let lucTanh: number | null = null;
-  const thamVom = { trang: new THREE.Vector3(0, 1, 0), tam: new THREE.Vector3(), chanTroi: new THREE.Color(), nen: new THREE.Color(), matTroi: new THREE.Vector3(), tg: 0, may: 0, mayToi: 0, choi: 0, sao: 0, sang: 1, phaTrang: 0.5, cauVong: 0 };
+  const thamVom = { trang: new THREE.Vector3(0, 1, 0), tam: new THREE.Vector3(), chanTroi: new THREE.Color(), nen: new THREE.Color(), matTroi: new THREE.Vector3(), tg: 0, may: 0, lopMay: 0, mayToi: 0, duc: 0, choi: 0, sao: 0, sang: 1, phaTrang: 0.5, cauVong: 0 };
   // Mức Thấp (máy yếu) giữ trời cũ (màu nền + đĩa mặt trời / sao) - shader mây phủ cả màn hình tốn nhất ở GPU yếu.
   if (muc !== 'thap') setTimeout(() => {
     void import('./the-gioi/vom-troi').then((m) => { vomTroi = m.dungVomTroi(muc === 'cao'); canh.add(vomTroi.luoi); troiSao.nhom.visible = false; }).catch(() => null);
@@ -894,6 +896,9 @@ const khoiDong = async (): Promise<void> => {
     return { y: dat, loai: matDuong.tren(x, z, 0.2) ? 'duong' : 'dat' };
   };
   const thoiTiet = taoThoiTiet(canh, matTroi, moiTruong, doBeMat, timVungNuoc(d, (x, z) => trongVungChoi(ranh, x, z) && nuoc.mucTai(x, z) === null, dlDuong.duong), caoMat);
+  // TT1 (b): mây thấp trôi xuyên sườn núi khi trời quang (tắt ở mức đồ họa Thấp - vòng lặp quyết định).
+  const mayThap = taoMayThap();
+  canh.add(mayThap.nhom);
   diaHinh.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m && m.color && !vatLieuUot.some((v) => v.m === m)) vatLieuUot.push({ m, mau: m.color.clone(), nham: m.roughness ?? 1, k: 0.8, nhamUot: Math.min(m.roughness ?? 1, 0.55) }); });
   let doUot = 0;
   let heCaoCuoi = 1;

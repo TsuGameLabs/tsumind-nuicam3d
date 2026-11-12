@@ -21,7 +21,9 @@ uniform vec3 uMatTroi;
 uniform vec3 uTrang;
 uniform float uTg;
 uniform float uMay;
+uniform float uLopMay;
 uniform float uMayToi;
+uniform float uDuc;
 uniform float uChoi;
 uniform float uSao;
 uniform float uSang;
@@ -85,16 +87,16 @@ void main() {
       mau = mix(mau, mt, smoothstep(1.0, 0.94, rr) * uSao * (1.0 - uMay * 0.85));
     }
   }
-  // Mây: chiếu mặt phẳng mây lên vòm, trôi theo gió; viền sáng phía mặt trời.
-  if (uMay > 0.01 && d.y > 0.0) {
+  // Mây: chiếu mặt phẳng mây lên vòm, trôi theo gió; viền sáng phía mặt trời. TT1 (a): sương mù / mưa KHÔNG vẽ lớp này.
+  if (uLopMay > 0.01 && d.y > 0.0) {
     vec2 uvm = d.xz / (d.y + 0.12) * 1.2 + vec2(uTg * 0.0035, uTg * 0.0012);
     float n = fbm(vec3(uvm * 1.5, uTg * 0.006));
-    float nguong = 1.02 - uMay * 0.72;
+    float nguong = 1.02 - uLopMay * 0.72;
     float phu = smoothstep(nguong - 0.12, nguong + 0.1, n);
     vec3 mauMay = mix(vec3(1.0, 1.0, 1.0), vec3(0.4, 0.43, 0.48), uMayToi);
     mauMay *= mix(0.07, 1.0, uSang);
     mauMay += vec3(1.0, 0.86, 0.66) * pow(max(cs, 0.0), 6.0) * 0.45 * uSang * (1.0 - uMayToi);
-    mau = mix(mau, mauMay, phu * smoothstep(0.0, 0.1, d.y) * (0.85 + 0.15 * uMay));
+    mau = mix(mau, mauMay, phu * smoothstep(0.0, 0.1, d.y) * (0.85 + 0.15 * uLopMay));
   }
   mau += vec3(1.0, 0.97, 0.9) * dia * (1.0 - uMay * 0.95) * 1.6;
   // Cầu vồng: cung quanh điểm đối nhật, bán kính 41 độ, bề rộng ~3 độ, đỏ ngoài - tím trong.
@@ -106,6 +108,9 @@ void main() {
       mau += cv * 0.5 * uCauVong * (1.0 - t * t) * trenChan;
     }
   }
+  // TT1 (a): ĐỤC (sương mù / mưa) - cả vòm phẳng dần về màu chân trời = màu sương, để núi xa (đã hòa vào sương) và trời
+  // cùng một màu; không còn cảnh trời loang lổ mây đen trên nền núi trắng mờ.
+  mau = mix(mau, uChanTroi, uDuc);
   gl_FragColor = vec4(mau, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -113,14 +118,15 @@ void main() {
 /** Số liệu vòm trời một khung - nơi gọi giữ MỘT đối tượng và sửa tại chỗ (không cấp phát mỗi khung). */
 export interface ThamSoVom {
   tam: THREE.Vector3; chanTroi: THREE.Color; nen: THREE.Color; matTroi: THREE.Vector3; trang: THREE.Vector3; tg: number;
-  may: number; mayToi: number; choi: number; sao: number; sang: number; phaTrang: number; cauVong: number;
+  may: number; lopMay: number; mayToi: number; duc: number; choi: number; sao: number; sang: number; phaTrang: number; cauVong: number;
 }
 export interface VomTroi { luoi: THREE.Mesh; dat: (v: ThamSoVom) => void }
 
 export const dungVomTroi = (chatLuongCao: boolean): VomTroi => {
   const u = {
     uThienDinh: { value: new THREE.Color() }, uChanTroi: { value: new THREE.Color() }, uMatTroi: { value: new THREE.Vector3(0, 1, 0) },
-    uTrang: { value: new THREE.Vector3(0, -1, 0) }, uTg: { value: 0 }, uMay: { value: 0 }, uMayToi: { value: 0 }, uChoi: { value: 0 },
+    uTrang: { value: new THREE.Vector3(0, -1, 0) }, uTg: { value: 0 }, uMay: { value: 0 }, uLopMay: { value: 0 }, uMayToi: { value: 0 },
+    uDuc: { value: 0 }, uChoi: { value: 0 },
     uSao: { value: 0 }, uSang: { value: 1 }, uPhaTrang: { value: 0.5 }, uCauVong: { value: 0 },
   };
   const vl = new THREE.ShaderMaterial({
@@ -140,7 +146,8 @@ export const dungVomTroi = (chatLuongCao: boolean): VomTroi => {
       u.uThienDinh.value.copy(v.nen).multiply(THREE_THIEN_DINH);
       u.uMatTroi.value.copy(v.matTroi);
       u.uTrang.value.copy(v.trang);
-      u.uTg.value = v.tg; u.uMay.value = v.may; u.uMayToi.value = v.mayToi; u.uChoi.value = v.choi; u.uSao.value = v.sao;
+      u.uTg.value = v.tg; u.uMay.value = v.may; u.uLopMay.value = v.lopMay; u.uMayToi.value = v.mayToi; u.uDuc.value = v.duc;
+      u.uChoi.value = v.choi; u.uSao.value = v.sao;
       u.uSang.value = v.sang; u.uPhaTrang.value = v.phaTrang; u.uCauVong.value = v.cauVong;
     },
   };

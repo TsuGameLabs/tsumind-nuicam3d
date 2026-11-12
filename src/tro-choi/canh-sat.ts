@@ -5,6 +5,7 @@ import { type TrangThaiNv } from '../loi/nhan-vat-that';
 import { truocCong } from '../loi/cong-trinh';
 import { chuanHoa, type CauHinhNhanVat } from '../loi/nhan-vat';
 import { chumHaiNgon, taoBanDoNho } from '../giao-dien/ban-do-nho';
+import { DS_KIEU_BAN_DO, NHAN_KIEU_BAN_DO, docKieuBanDo, luuKieuBanDo, type KieuBanDo } from '../loi/ban-do-kieu';
 import { chuToaDo, docToaDo, sangLonLat } from '../loi/toa-do';
 import { LOAI_CO_CSKV, cauThu } from '../loi/cskv';
 import { doiYeuThich } from '../loi/so-tay';
@@ -12,7 +13,7 @@ import { t } from '../loi/ngon-ngu';
 import type { NguCanh } from './ngu-canh';
 
 export const khoiCanhSat = (nc: NguCanh) => {
-  const { hoi, kho, ranh, dlNuoc, mt, d, poi, noiDungMayChu, canh, viTriCongTrinh, caoMat, vl, coVaCham, moHop, denNoi, chepLienKet } = nc;
+  const { hoi, kho, ranh, dlNuoc, mt, d, poi, anh, dlDuong, noiDungMayChu, canh, viTriCongTrinh, caoMat, vl, coVaCham, moHop, denNoi, chepLienKet } = nc;
   // ---- CẢNH SÁT KHU VỰC (Phase 12): đứng ở cổng trụ sở / văn phòng ấp / công an; tới gần thì chào, giữ khoảng cách, nói chuyện.
   const dsCskv = poi.filter((q) => (LOAI_CO_CSKV as readonly string[]).includes(q.loai)).slice(0, 8).map((q, i) => {
     const ct = viTriCongTrinh.find((c) => c.ma === q.ma);
@@ -32,8 +33,26 @@ export const khoiCanhSat = (nc: NguCanh) => {
   // Bản đồ lớn: bấm vào bản đồ nhỏ để mở; bấm một điểm TRONG xã để dịch chuyển tới đó.
   const hopBanDo = hoi<HTMLDialogElement>('#ban-do-lon');
   const khungLon = hoi<HTMLCanvasElement>('#ban-do-lon-anh');
-  const banDoLon = taoBanDoNho(khungLon, d, ranh, dlNuoc.ho, poi, true);
+  // TT1 (c): bản đồ lớn nhận thêm TUYẾN ĐƯỜNG (hiện dần theo mức phóng) và ẢNH VỆ TINH đã nạp sẵn cho mặt đất 3D - không tải thêm tệp nào.
+  const banDoLon = taoBanDoNho(khungLon, d, ranh, dlNuoc.ho, poi, true, { duong: dlDuong.duong, anh: (anh?.image as CanvasImageSource | undefined) ?? null });
   const baoBanDo = hoi('#ban-do-lon-bao');
+  // Dải nút chọn kiểu nền: dựng từ `loi/ban-do-kieu.ts` (một nguồn nhãn + thứ tự), nhớ lựa chọn giữa các phiên.
+  const nutKieu = DS_KIEU_BAN_DO.map((k) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.kieu = k;
+    b.textContent = t(NHAN_KIEU_BAN_DO[k]);
+    b.addEventListener('click', () => { datKieuBd(k); luuKieuBanDo(kho, k); });
+    return b;
+  });
+  const dayKieu = hoi('#ban-do-lon-kieu');
+  dayKieu.append(...nutKieu);
+  const datKieuBd = (k: KieuBanDo) => {
+    banDoLon.datKieu(k);
+    const dang = banDoLon.kieuDang();
+    for (const b of nutKieu) b.setAttribute('aria-pressed', String(b.dataset.kieu === dang));
+  };
+  datKieuBd(docKieuBanDo(kho));
   const moBanDo = () => { baoBanDo.textContent = ''; moHop(hopBanDo); };
   hoi('#ban-do').addEventListener('click', moBanDo);
   hoi('#dong-ban-do-lon').addEventListener('click', () => hopBanDo.close());
@@ -100,7 +119,7 @@ export const khoiCanhSat = (nc: NguCanh) => {
     hopBanDo.close();
   });
   const giuaAnh = (): [number, number] => [khungLon.width / 2, khungLon.height / 2];
-  (window as any).__bdLon = () => ({ k: banDoLon.doPhong(), tam: banDoLon.tuDiemAnh(...giuaAnh()) });
+  (window as any).__bdLon = () => ({ k: banDoLon.doPhong(), tam: banDoLon.tuDiemAnh(...giuaAnh()), kieu: banDoLon.kieuDang(), ...banDoLon.soDo() });
   hoi('#bd-phong-to').addEventListener('click', () => banDoLon.phong(1.6, ...giuaAnh()));
   hoi('#bd-thu-nho').addEventListener('click', () => banDoLon.phong(1 / 1.6, ...giuaAnh()));
   hoi('#bd-ve-giua').addEventListener('click', () => { const q = vl.viTri(); banDoLon.datTam(q.x, q.z, Math.max(3, banDoLon.doPhong())); });

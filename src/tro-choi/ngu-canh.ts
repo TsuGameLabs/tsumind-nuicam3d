@@ -18,6 +18,7 @@ export interface NguCanh {
   readonly nuoc: import('../loi/nuoc').LopNuoc;
   readonly caoMat: (x: number, z: number) => number;
   readonly thoiTiet: import('../the-gioi/thoi-tiet').LopThoiTiet;
+  readonly mayThap: import('../the-gioi/may-thap').LopMayThap;
   nv: import('three').Group<import('three').Object3DEventMap>;
   readonly vl: import('../loi/vat-ly').TheGioiVatLy;
   readonly vung: HTMLElement;
@@ -28,7 +29,7 @@ export interface NguCanh {
   readonly ve: import('three').WebGLRenderer;
   readonly canh: import('three').Scene;
   vomTroi: import('../the-gioi/vom-troi').VomTroi | null;
-  readonly sTroi: { may: number; mayToi: number; choi: number; cauVong: number; };
+  readonly sTroi: { may: number; lopMay: number; mayToi: number; duc: number; choi: number; cauVong: number; };
   lucTanh: number | null;
   readonly nhaMau: import('../loi/khu-dan-cu').NhaMau[];
   readonly kichNha: Partial<Record<import('../loi/khu-dan-cu').MauNha, import('../loi/khu-dan-cu').KichNha>>;
@@ -127,7 +128,7 @@ export interface NguCanh {
   readonly bong: { datMuc(muc: import('../loi/chat-luong').MucDoHoa): void; datTam(tam: import('three').Vector3): void; };
   readonly troiSao: import('../the-gioi/mat-troi').BauTroiSao;
   ttTroiTruoc: string;
-  readonly thamVom: { trang: import('three').Vector3; tam: import('three').Vector3; chanTroi: import('three').Color; nen: import('three').Color; matTroi: import('three').Vector3; tg: number; may: number; mayToi: number; choi: number; sao: number; sang: number; phaTrang: number; cauVong: number; };
+  readonly thamVom: { trang: import('three').Vector3; tam: import('three').Vector3; chanTroi: import('three').Color; nen: import('three').Color; matTroi: import('three').Vector3; tg: number; may: number; lopMay: number; mayToi: number; duc: number; choi: number; sao: number; sang: number; phaTrang: number; cauVong: number; };
   readonly vHuongTroi: import('three').Vector3;
   readonly vMatTroiThat: import('three').Vector3;
   readonly doDau: number[];
