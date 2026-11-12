@@ -20,15 +20,16 @@
 
 - 13/11/2026 - Luồng B phase SEC1 (v0.59.0): tiêu đề biên (HSTS preload, CORP mọi tệp, Permissions-Policy), báo cáo CSP +
   Trusted Types Report-Only lấy mẫu -> studio An ninh > Báo cáo CSP, `/.well-known/security.txt`, ma trận SPEC-SEC
-  `docs/BAO_MAT_SPEC_SEC_V2.md` (+ hướng dẫn DNSSEC / CAA / WAF). Observatory A+ 135. CHỜ NGƯỜI DÙNG: `cd workers/api && npx wrangler d1
-  migrations apply ban-do-3d --remote && npx wrangler deploy` (áp 0023 + 0024 + 0025) + dashboard theo tài liệu mục 4.
+  `docs/BAO_MAT_SPEC_SEC_V2.md` (+ hướng dẫn DNSSEC / CAA / WAF). Observatory A+ (xem trước 135, production 130). Worker + D1 0023-0025 ĐÃ LÊN
+  production 13/11 (người dùng chạy). DNSSEC / CAA / khóa nhà đăng ký / TLS đã có sẵn. CÒN NGƯỜI DÙNG: 5 luật WAF (tài liệu mục 4.4,
+  giới hạn theo host - zone dùng chung) + kiểm MFA tài khoản Cloudflare / Spaceship.
 - 13/11/2026 - Luồng B phase AN-B (v0.58.0): URL ký - link chia sẻ vị trí ký (mã 128 bit + chữ ký + hạn 7 ngày, thu hồi ở
   studio An ninh > Liên kết ký), gói thế giới / danh mục / địa danh cần header `x-ky` (10 phút, gắn mã thiết bị), vé thao tác
-  một lần cho SEC3 / SEC4. CHỜ NGƯỜI DÙNG: `cd workers/api && npx wrangler d1 migrations apply ban-do-3d --remote && npx wrangler
-  deploy` (áp 0023 + 0024; tới lúc đó trang mới chạy như cũ - `/api/ky` không có thì không gửi chữ ký).
+  một lần cho SEC3 / SEC4. Worker + 0024 đã lên production (đo 13/11:
+  `/api/ky` 200, `/api/the-gioi` thiếu chữ ký 403).
 - 12/11/2026 - Luồng B phase AN-A (PR #73, v0.57.0, đã phát hành game + studio): mã thiết bị `#XXXX-XXXX` + chặn leo thang
-  15 phút -> 1 giờ -> 7 ngày -> 30 ngày, trang chặn, studio An ninh > Chặn thiết bị. CHỜ NGƯỜI DÙNG: `cd workers/api && npx wrangler d1
-  migrations apply ban-do-3d --remote && npx wrangler deploy` (tới lúc đó `/api/ma-thiet-bi` trả 405, trò chơi vẫn chạy bình thường).
+  15 phút -> 1 giờ -> 7 ngày -> 30 ngày, trang chặn, studio An ninh > Chặn thiết bị. Worker + 0023 đã lên production
+  (13/11).
 - 12/11/2026 - Đổi slug sản phẩm sang `nuicam3d` / "Núi Cấm 3D" (PR #67, v0.55.0, đã phát hành game + studio + 2 Worker):
   `nuicam3d.tsudev.com`, `studio-nuicam3d.tsudev.com` (Access cùng AUD), `phong-nuicam3d.tsudev.com`, Pages `tsudev-nuicam3d(-studio)`;
   repo `TsuGameLabs/tsudev-nuicam3d`, thư mục máy gốc `~/projects/tsugamelabs/tsudev-nuicam3d`; mọi tên miền / project cũ trả 301. Ảnh chia sẻ + biểu tượng sinh lại với id `nuicam3d` (PR #69, v0.56.0).

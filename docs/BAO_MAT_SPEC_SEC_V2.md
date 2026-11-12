@@ -30,7 +30,7 @@ những gì SPEC yêu cầu ở tầng đó thì Cloudflare gánh, hoặc thay b
 | EDG-03 | Đã có | Chống DDoS L3/L4/L7 tự động của Cloudflare (mọi gói, không giới hạn). Ngưỡng riêng từng tên miền cần gói trả phí |
 | EDG-04 | Đã có + Người dùng | Bot Fight Mode đang bật (vì thế mới có nonce CSP ở `functions/_middleware.js`); máy chủ chấm phần mềm / terminal (B3, `workers/api/src/khach-la.ts`) + điểm rủi ro webdriver / headless (AN-A). Luật UA công cụ ở tuyến ghi: mục 4.4 luật 5 |
 | EDG-05 | SEC5 | Turnstile cần site key + nới CSP `challenges.cloudflare.com` (người dùng tạo khóa); hoãn từ AN-A |
-| EDG-06 | Người dùng | DNSSEC, CAA, khóa nhà đăng ký, MFA tài khoản Cloudflare - mục 4.1-4.3 |
+| EDG-06 | Đã có + Người dùng | Đo 13/11/2026: DNSSEC đang chạy (DS ở `.com`, phân giải có cờ AD), CAA chỉ Let's Encrypt / Google Trust Services / SSL.com + `iodef`, nhà đăng ký Spaceship `client transfer prohibited`. Còn: MFA khóa bảo mật cho tài khoản Cloudflare + Spaceship (agent không kiểm được) - mục 4.3 |
 | EDG-07 | Đã có | Studio sau Cloudflare Access (OTP) + vai trò D1; `/api/studio/*` thiếu cấu hình Access thì 503 (C3, `workers/api/src/access.ts`) |
 | EDG-08 | Người dùng | Studio chỉ Việt Nam: mục 4.4 luật 4 (Managed Challenge, Access vẫn là lớp chính) |
 | EDG-09 | Đã có | Pages / Worker không có `X-Powered-By`; `Server: cloudflare` không gỡ được và không lộ phiên bản. Lỗi trả JSON chung (`Lỗi máy chủ.`), studio có `404.html` |
@@ -39,7 +39,7 @@ những gì SPEC yêu cầu ở tầng đó thì Cloudflare gánh, hoặc thay b
 
 | ID | Trạng thái | Ở đâu / ghi chú |
 | --- | --- | --- |
-| TLS-01 | Người dùng | TLS do Cloudflare kết thúc: bật TLS 1.3, tối thiểu TLS 1.2 (mục 4.5). Bộ mã TLS 1.2 của Cloudflare đều ECDHE + AEAD |
+| TLS-01 | Đã có | Đo 13/11/2026 qua API zone: SSL Full (strict), tối thiểu TLS 1.2, TLS 1.3 bật, Always Use HTTPS + Automatic HTTPS Rewrites bật. Bộ mã TLS 1.2 của Cloudflare đều ECDHE + AEAD |
 | TLS-02 | SEC1 | `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload` ở `public/_headers` + `studio-pages/_headers`. Danh sách preload chỉ nhận tên miền GỐC - mục 4.6 |
 | TLS-03 | Đã có | Chứng chỉ Universal SSL của Cloudflare tự gia hạn, OCSP stapling tự động |
 | TLS-04 | Đã có | Function -> Worker qua service binding (không ra Internet); Worker -> D1 / R2 / DO là kết nối nội bộ Cloudflare |
@@ -130,7 +130,7 @@ những gì SPEC yêu cầu ở tầng đó thì Cloudflare gánh, hoặc thay b
 | MON-05 | Đã có + SEC2 | Thẻ An ninh studio; thời gian thực + biểu đồ ở SEC2 |
 | MON-06 | SEC4 | Theo dõi sẵn sàng |
 | MON-07 | SEC4 | IR playbook |
-| MON-08 | SEC1 | `/.well-known/security.txt` (RFC 9116, hạn 13/11/2027 - bài thử chặn khi còn < 60 ngày) |
+| MON-08 | SEC1 | `/.well-known/security.txt` (RFC 9116, Contact `mailto:security@tsudev.com` + trang tsudev.com, hạn 13/11/2027 - bài thử chặn khi còn < 60 ngày) |
 
 ### 2.9 Phiếu "Giai đoạn 2" (HG3D-1028-155941) - xong trước SEC1
 
@@ -175,49 +175,53 @@ Reporting-Endpoints: csp="/api/csp-bao-cao"                 # studio: "<gốc tr
   Không IP, không cookie. Bảng D1 `bao_cao_csp` (migration 0025).
 - Xem: studio > An ninh > Báo cáo CSP (`/an-ninh/csp`).
 
-## 4. Hướng dẫn người dùng (dashboard - agent không có quyền)
+## 4. Tầng biên: hiện trạng + việc còn lại của người dùng
 
-Tên miền gốc `tsudev.com` thuộc chủ hệ tsudev - các mục 4.1-4.3, 4.6 làm MỘT lần cho cả hệ, báo trước các sản phẩm khác.
+Zone `tsudev.com` DÙNG CHUNG cho khoảng 20 sản phẩm của hệ tsudev - mọi luật WAF dưới đây PHẢI giới hạn theo `http.host` của Núi Cấm 3D,
+không đặt luật toàn zone. Đo 13/11/2026 bằng API zone (token tsudev chỉ đọc được DNS / cài đặt, KHÔNG đọc / ghi được WAF và Bot).
 
-### 4.1 DNSSEC (EDG-06)
-1. Cloudflare dashboard > zone `tsudev.com` > DNS > Settings > **Enable DNSSEC**.
-2. Nếu nhà đăng ký KHÔNG phải Cloudflare Registrar: chép bản ghi DS (Key tag, Algorithm 13, Digest type 2, Digest) sang trang quản lý
-   tên miền của nhà đăng ký. Cloudflare Registrar thì tự làm.
-3. Kiểm: `dig +dnssec tsudev.com` có cờ `ad`, hoặc https://dnsviz.net/d/tsudev.com/dnssec/ không đỏ.
+### 4.1 DNSSEC (EDG-06) - ĐÃ CÓ
+Trạng thái `active`, bản ghi DS (`2371 13 2 ...`) đã ở `.com`, truy vấn `nuicam3d.tsudev.com` qua 1.1.1.1 có cờ AD. Không phải làm gì.
+Đổi nhà đăng ký / tắt DNSSEC: GỠ DS ở nhà đăng ký TRƯỚC, nếu không cả hệ mất phân giải.
 
-### 4.2 CAA (EDG-06)
-1. DNS > Records > Add record > Type **CAA**, Name `tsudev.com`, Flags 0, Tag "Only allow specific hostnames", CA domain `letsencrypt.org`.
-2. Thêm một bản ghi Tag "Send violation reports to URL" (`iodef`) trỏ tới địa chỉ thư liên hệ của chủ hệ.
-3. Universal SSL của Cloudflare TỰ thêm CAA cho các CA nó dùng (Let's Encrypt, Google Trust Services, SSL.com) khi zone đã có CAA -
-   không cần thêm tay từng CA. Kiểm: `dig CAA tsudev.com`.
+### 4.2 CAA (EDG-06) - ĐÃ CÓ
+`issue` + `issuewild`: `letsencrypt.org`, `pki.goog`, `ssl.com` (đủ các CA Universal SSL của Cloudflare dùng); `iodef`:
+`mailto:security@tsudev.com`. Thêm nhà cung cấp chứng chỉ khác (Vercel dùng Let's Encrypt - đã có) thì thêm CA đó vào CAA trước.
 
 ### 4.3 Khóa nhà đăng ký + tài khoản (EDG-06)
-- Bật **Transfer lock** (`clientTransferProhibited`) ở nhà đăng ký (Cloudflare Registrar bật sẵn). Kiểm: `whois tsudev.com | grep -i status`.
-- Tài khoản Cloudflare + nhà đăng ký: bật xác thực 2 bước bằng khóa bảo mật / passkey (không SMS); tắt API token không dùng.
+- ĐÃ CÓ: nhà đăng ký Spaceship, RDAP trả `client transfer prohibited`.
+- NGƯỜI DÙNG tự kiểm: tài khoản Cloudflare + Spaceship bật xác thực 2 bước bằng khóa bảo mật / passkey (không SMS); tắt API token
+  không dùng.
 
-### 4.4 Năm luật WAF miễn phí (Security > WAF > Custom rules)
-Thứ tự = độ ưu tiên. Thay `<tro-choi>` / `<studio>` bằng tên miền trong `src/loi/ten-mien.ts`.
+### 4.4 Năm luật WAF miễn phí (Security > WAF > Custom rules) - NGƯỜI DÙNG
+Token của agent không có quyền WAF. Tạo trong dashboard, zone `tsudev.com`, đúng thứ tự (thứ tự = độ ưu tiên). Mỗi biểu thức đã gồm
+điều kiện tên miền - KHÔNG bỏ đi (zone dùng chung).
 
 | # | Tên | Biểu thức | Hành động |
 | --- | --- | --- | --- |
-| 1 | Đường quét phổ biến | `(starts_with(http.request.uri.path, "/.git") or starts_with(http.request.uri.path, "/.env") or starts_with(http.request.uri.path, "/vendor/") or starts_with(http.request.uri.path, "/cgi-bin/") or http.request.uri.path contains "phpmyadmin")` | Block |
-| 2 | Chống hotlink mô hình (AN-B) | `(http.request.uri.path wildcard "/models/*.glb" or starts_with(http.request.uri.path, "/api/tep/mo-hinh/")) and http.referer ne "" and not starts_with(http.referer, "https://<tro-choi>/") and not starts_with(http.referer, "https://<studio>/")` | Block |
-| 3 | Phương thức lạ | `not http.request.method in {"GET" "HEAD" "POST" "PUT" "PATCH" "DELETE" "OPTIONS"}` | Block |
-| 4 | Studio chỉ Việt Nam (EDG-08) | `http.host eq "<studio>" and ip.src.country ne "VN"` | Managed Challenge |
-| 5 | Công cụ tự động ở tuyến ghi | `starts_with(http.request.uri.path, "/api/") and http.request.method ne "GET" and http.request.uri.path ne "/api/csp-bao-cao" and not cf.client.bot and (http.user_agent eq "" or http.user_agent contains "curl" or http.user_agent contains "python-requests" or http.user_agent contains "Go-http-client" or http.user_agent contains "PostmanRuntime" or http.user_agent contains "HeadlessChrome")` | Block |
+| 1 | nuicam3d - đường quét | `http.host in {"nuicam3d.tsudev.com" "studio-nuicam3d.tsudev.com"} and (starts_with(http.request.uri.path, "/.git") or starts_with(http.request.uri.path, "/.env") or starts_with(http.request.uri.path, "/vendor/") or starts_with(http.request.uri.path, "/cgi-bin/") or http.request.uri.path contains "phpmyadmin")` | Block |
+| 2 | nuicam3d - hotlink mô hình (AN-B) | `http.host eq "nuicam3d.tsudev.com" and (http.request.uri.path wildcard "/models/*.glb" or starts_with(http.request.uri.path, "/api/tep/mo-hinh/")) and http.referer ne "" and not starts_with(http.referer, "https://nuicam3d.tsudev.com/") and not starts_with(http.referer, "https://studio-nuicam3d.tsudev.com/")` | Block |
+| 3 | nuicam3d - phương thức lạ | `http.host in {"nuicam3d.tsudev.com" "studio-nuicam3d.tsudev.com"} and not http.request.method in {"GET" "HEAD" "POST" "PUT" "PATCH" "DELETE" "OPTIONS"}` | Block |
+| 4 | nuicam3d - studio chỉ Việt Nam (EDG-08) | `http.host eq "studio-nuicam3d.tsudev.com" and ip.src.country ne "VN"` | Managed Challenge |
+| 5 | nuicam3d - công cụ ở tuyến ghi | `http.host eq "nuicam3d.tsudev.com" and starts_with(http.request.uri.path, "/api/") and http.request.method ne "GET" and http.request.uri.path ne "/api/csp-bao-cao" and not cf.client.bot and (http.user_agent eq "" or http.user_agent contains "curl" or http.user_agent contains "python-requests" or http.user_agent contains "Go-http-client" or http.user_agent contains "PostmanRuntime" or http.user_agent contains "HeadlessChrome")` | Block |
 
+- Gói Free có tổng cộng 5 luật custom cho CẢ zone: nếu sản phẩm khác đã dùng hết chỗ, chủ hệ chọn luật nào giữ (thứ tự đề nghị:
+  2, 5, 1, 3, 4 - luật 4 ít cần vì studio đã sau Access).
 - KHÔNG chặn `/wp-login.php`, `/api/admin` ở WAF: SEC5 dùng làm tuyến bẫy (honeypot) để máy chủ chặn theo mã thiết bị.
-- Luật 1 + 3 chạy "Log" 1 tuần trước khi đổi sang Block (SPEC mục 11 "quan sát trước, chặn sau"): Security > Events lọc theo tên luật.
-- Gói free có thêm MỘT luật Rate limiting (Security > WAF > Rate limiting rules): `starts_with(http.request.uri.path, "/api/")`, 200
-  request / 10 giây / IP, chặn 10 giây - để rộng vì CGNAT (nhiều người một IP); ngưỡng chính ở máy chủ (AN-A).
+- Hành động "Log" chỉ có ở gói Enterprise. Các đường của luật 1 / 3 không bao giờ là lượt hợp lệ của trò chơi nên chặn ngay; sau khi
+  bật, xem Security > Events (lọc theo tên luật) trong tuần đầu, thấy chặn nhầm thì tắt luật đó.
+- Gói Free có thêm MỘT luật Rate limiting cho cả zone (Security > WAF > Rate limiting rules): `http.host eq "nuicam3d.tsudev.com" and
+  starts_with(http.request.uri.path, "/api/")`, 200 request / 10 giây / IP, chặn 10 giây - để rộng vì CGNAT; ngưỡng chính ở máy chủ
+  (AN-A). Chỉ đặt nếu chưa sản phẩm nào dùng luật duy nhất này.
+- Kiểm sau khi tạo: `curl -s -o /dev/null -w '%{http_code}' https://nuicam3d.tsudev.com/.env` -> 403 (trước: 404).
 
-### 4.5 TLS (TLS-01) và Bot Fight Mode (EDG-04)
-- SSL/TLS > Overview: **Full (strict)**. Edge Certificates: Always Use HTTPS = Bật, Minimum TLS Version = **1.2**, TLS 1.3 = Bật,
-  Automatic HTTPS Rewrites = Bật. Không cần bật HSTS ở zone - Pages đã gửi tiêu đề (bật cả hai thì giá trị bị nhân đôi).
-- Security > Bots: **Bot Fight Mode = Bật** (đang bật). Nó chèn script nội tuyến mang nonce CSP - đừng gỡ middleware nonce. Theo dõi
-  studio > An ninh > Báo cáo CSP: nếu Bot Fight Mode chặn bản báo cáo của trình duyệt, số báo cáo sẽ về 0 sau khi bật.
-- Kiểm: https://www.ssllabs.com/ssltest/ (mục tiêu A+), https://securityheaders.com và https://developer.mozilla.org/en-US/observatory
-  với gốc trò chơi.
+### 4.5 TLS (TLS-01) - ĐÃ CÓ; Bot Fight Mode (EDG-04)
+- Đo qua API: SSL Full (strict), Minimum TLS 1.2, TLS 1.3 bật, Always Use HTTPS bật, Automatic HTTPS Rewrites bật; HSTS ở zone TẮT -
+  đúng (Pages đã gửi tiêu đề; bật cả hai thì giá trị bị nhân đôi).
+- Bot Fight Mode: token không đọc được; trang trò chơi có script nội tuyến mang nonce của Cloudflare chèn vào nên đang bật. Đừng gỡ
+  middleware nonce. Theo dõi studio > An ninh > Báo cáo CSP: nếu số báo cáo của trò chơi đứng ở 0 nhiều ngày (lấy mẫu 10 %), có thể
+  Bot Fight Mode đang chặn bản báo cáo của trình duyệt.
+- Kiểm định kỳ: https://www.ssllabs.com/ssltest/ (mục tiêu A+), https://securityheaders.com, https://developer.mozilla.org/en-US/observatory.
 
 ### 4.6 HSTS preload (TLS-02)
 Danh sách preload của trình duyệt CHỈ nhận tên miền gốc (`tsudev.com`), không nhận `nuicam3d.tsudev.com`. Khi chủ hệ đã xác nhận MỌI
@@ -230,12 +234,12 @@ hàng tháng - đây là quyết định của chủ hệ, không phải của s
 | Ngày | Bản | Nơi | Kết quả |
 | --- | --- | --- | --- |
 | 13/11/2026 | v0.59.0 | bản xem trước Pages (nhánh `sec1-luong-b`) | Mozilla Observatory **A+ (135 điểm, 12/12 mục đạt)**; `dot-sec1.mjs bien trinh-duyet` 30/30 |
+| 13/11/2026 | v0.59.0 + Worker 0025 | production `nuicam3d.tsudev.com` | Observatory **A+ (130, 12/12)**; `POST /api/csp-bao-cao` 204 + một dòng D1 (dòng thử đã xóa), sai kiểu 400, `/api/the-gioi` thiếu chữ ký 403 |
 
 ### 5.1 Ghi chú đo
 - `BIEN=<gốc> tools/thu/dot-sec1.mjs bien trinh-duyet` kiểm tiêu đề thật trên Pages (tiêu đề tĩnh chỉ có ở Pages - máy dev không có):
   `/`, `/tham-quan`, `/nhung` đủ HSTS / CORP / COOP / Permissions-Policy / CSP nonce; lấy mẫu báo cáo 6/60 lượt; security.txt
   `text/plain`; preflight studio có CORS, nguồn lạ không; trình duyệt: fullscreen + wake lock được, camera + vị trí tắt, không tài
   nguyên nào bị CORP / CSP chặn, trò chơi chạy.
-- Tới khi người dùng deploy Worker (migration 0025), POST báo cáo trên production nhận 403 từ Worker cũ (coi là khách lạ ghi) - báo
-  cáo mất, trò chơi không ảnh hưởng.
+- Worker + migration 0025 đã lên production 13/11/2026 (trước đó POST báo cáo nhận 403 từ Worker cũ).
 - securityheaders.com: chạy tay sau khi lên production (trang đó chặn công cụ tự động).

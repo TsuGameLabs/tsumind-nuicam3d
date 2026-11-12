@@ -1,7 +1,9 @@
 # Núi Cấm 3D - kênh báo cáo lỗ hổng bảo mật (RFC 9116).
 # Xin KHÔNG công bố lỗ hổng trước khi có bản vá. Ghi rõ: thành phần, bước tái hiện, tác động; không gửi kèm dữ liệu của người khác.
 # Cam kết: xác nhận đã nhận trong 72 giờ, đánh giá sơ bộ trong 7 ngày.
-# Gửi thư theo địa chỉ liên hệ công bố tại trang dưới đây, tiêu đề bắt đầu bằng [SECURITY] và tên sản phẩm "Núi Cấm 3D".
+# Gửi thư tiêu đề bắt đầu bằng [SECURITY] và tên sản phẩm "Núi Cấm 3D". Địa chỉ thư bảo mật của hệ tsudev (cũng là địa chỉ
+# nhận báo cáo CAA iodef của tên miền); trang tsudev.com là kênh dự phòng.
+Contact: mailto:security@tsudev.com
 Contact: https://tsudev.com/
 Expires: 2027-11-13T00:00:00.000Z
 Preferred-Languages: vi, en
