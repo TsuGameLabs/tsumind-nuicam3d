@@ -126,6 +126,10 @@ export const khoiMocThu = (nc: NguCanh) => {
   (window as any).__lop = () => nc.quanLop.ngan().map((m) => m.ma);
   // U3: chọn phương tiện đúng đường của menu (có hoạt cảnh gọi xe) + vị trí nhân vật cho bài thử `dot-u3.mjs`.
   (window as any).__chonXe = (ma: PhuongTien) => chonXe(ma);
+  // U4: menu ngữ cảnh + pha rảnh cho bài thử `dot-u4-menu.mjs`.
+  (window as any).__menuNC = { mo: (x: number, y: number) => nc.menuNC.mo(x, y), dong: () => nc.menuNC.dong(), dangMo: () => nc.menuNC.dangMo() };
+  // Bơm đồng hồ rảnh để thử pha 15 / 30 phút mà không phải chờ thật.
+  (window as any).__ranhThu = (giay: number) => nc.benDiDong.apRanh(giay);
   // U4 (23/10/2026): đo độ mượt xe NPC theo TỪNG khung (bài thử ghi bằng requestAnimationFrame).
   (window as any).__xeCo = () => xeCo.soDo().gan;
   (window as any).__duongGan = (x: number, z: number) => matDuong.gan(x, z);

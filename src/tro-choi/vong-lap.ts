@@ -92,10 +92,19 @@ export const khoiVongLap = (nc: NguCanh) => {
     // T2: nhân vật / hồ sơ chỉ đổi theo thao tác giao diện (không đổi giữa một khung) - đọc getter MỘT lần mỗi khung.
     const nv = nc.nv, nvThat = nc.nvThat, cauHinhNv = nc.cauHinhNv;
     // O2: khóa 30 khung/giây khi pin yếu - bỏ khung TRƯỚC khi tính bước thời gian (khung sau nhận đủ dt).
-    if (boKhung(bayGio, nc.truoc, nc.khoaFps)) { requestAnimationFrame(vong); return; }
+    // U4 (c): trần khung hình lấy mức NGẶT hơn giữa trần pin (O2) và trần rảnh (`loi/ranh-roi.ts`).
+    const tranKhung = nc.tranFpsRanh > 0 ? (nc.khoaFps > 0 ? Math.min(nc.khoaFps, nc.tranFpsRanh) : nc.tranFpsRanh) : nc.khoaFps;
+    if (boKhung(bayGio, nc.truoc, tranKhung)) { requestAnimationFrame(vong); return; }
     if (nc.manDen) { nc.truoc = -1; requestAnimationFrame(vong); return; }
     const dt = nc.truoc < 0 ? 0 : Math.min(0.1, Math.max(0, (bayGio - nc.truoc) / 1000));
     nc.truoc = bayGio;
+    /*
+     * U4 (c) TIẾT KIỆM PIN KHI RẢNH (`loi/ranh-roi.ts`): 15 phút phủ tối dần + hạ trần khung hình; 30 phút DỪNG VẼ hẳn và nhả Wake
+     * Lock để hệ điều hành tự khóa màn theo cài đặt của máy (trình duyệt không được phép tự khóa / tự giảm độ sáng).
+     */
+    const phaRoi = nc.benDiDong.apRanh(dt);
+    nc.tranFpsRanh = phaRoi.tranFps;
+    if (phaRoi.dungVe) { requestAnimationFrame(vong); return; }
     // Chế độ chụp ảnh (F1): THẾ GIỚI ĐÓNG BĂNG - chỉ camera của chế độ ảnh chạy, vẽ rồi sang khung sau.
     if (nc.cheDoAnh) { nc.cheDoAnh.khung(dt); nc.cheDoAnh.veKhung(); requestAnimationFrame(vong); return; }
     // Đồng hồ TRÒ CHƠI (giây đã mô phỏng) - phép thử trình duyệt chờ theo nó: máy không card đồ họa chỉ 1-3 khung/giây, mỗi khung
@@ -1217,6 +1226,8 @@ export const khoiVongLap = (nc: NguCanh) => {
     nc.quayPhim?.ap(); // camera phim (F2) đè lên camera trò chơi khi đang ghi
     ve.render(canh, may);
     nc.quayPhim?.sauVe(); // B1: chép khung + thủy vân sang canvas ghi phim (cùng tác vụ với lượt vẽ - bộ đệm WebGL còn nguyên)
+    // U4 (b): chụp KHUNG CUỐI (ảnh nhỏ) ngay trong tác vụ vẽ - quay lại từ app khác thì có nền để không thấy màn trắng.
+    nc.benDiDong.sauKhiVe();
     nc.daVeKhungDau = true;
     // Checkin: hết nửa đầu động tác giơ máy thì chụp; ảnh vào Album (không tải về).
     if (nc.checkinCon > 0) {

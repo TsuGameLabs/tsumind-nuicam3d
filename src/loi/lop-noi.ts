@@ -94,8 +94,8 @@ export interface LeAnToan { tren: number; phai: number; duoi: number; trai: numb
 
 /**
  * Chỗ đặt một popover neo vào ô `neo` (tọa độ trong khung nhìn): mặc định nằm DƯỚI ô và căn mép phải theo ô (ô giờ sát mép phải
- * màn). Không đủ chỗ dưới thì lật lên trên; vẫn không đủ thì kẹp vào trong khung. Popover rộng / cao hơn cả khung thì ghim vào
- * mép trên-trái (còn thấy tiêu đề, cuộn được).
+ * màn); `canh = 'trai'` thì mở SANG PHẢI từ mép trái ô neo (menu ngữ cảnh mở tại điểm bấm). Không đủ chỗ dưới thì lật lên trên;
+ * vẫn không đủ thì kẹp vào trong khung. Popover rộng / cao hơn cả khung thì ghim vào mép trên-trái (còn thấy tiêu đề, cuộn được).
  */
 export const kepLopNoi = (
   neo: { trai: number; tren: number; rong: number; cao: number },
@@ -103,6 +103,11 @@ export const kepLopNoi = (
   khung: KhungNhin,
   le: LeAnToan,
   cach = 8,
+  /**
+   * Căn theo mép nào của ô neo. `phai` (mặc định): mép PHẢI popover trùng mép phải ô neo - đúng cho ô giờ nằm sát mép phải màn.
+   * `trai`: mép TRÁI trùng mép trái ô neo, tức MỞ SANG PHẢI - đúng cho menu ngữ cảnh mở tại điểm bấm (U4).
+   */
+  canh: 'phai' | 'trai' = 'phai',
 ): { x: number; y: number; duoi: boolean } => {
   const xTu = khung.trai + le.trai + cach;
   const xDen = khung.trai + khung.rong - le.phai - cach - co.rong;
@@ -110,6 +115,6 @@ export const kepLopNoi = (
   const yDen = khung.tren + khung.cao - le.duoi - cach - co.cao;
   const duoi = neo.tren + neo.cao + cach <= yDen || neo.tren - cach - co.cao < yTu;
   const y = duoi ? neo.tren + neo.cao + cach : neo.tren - cach - co.cao;
-  const x = neo.trai + neo.rong - co.rong;
+  const x = canh === 'trai' ? neo.trai : neo.trai + neo.rong - co.rong;
   return { x: Math.min(Math.max(x, xTu), Math.max(xTu, xDen)), y: Math.min(Math.max(y, yTu), Math.max(yTu, yDen)), duoi };
 };
