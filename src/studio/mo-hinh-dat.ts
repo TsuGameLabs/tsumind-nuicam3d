@@ -4,6 +4,7 @@ import { TransformControls } from 'three/examples/jsm/controls/TransformControls
 import { type ThaoTac } from '../loi/the-gioi-patch';
 import { banSaoMau, lay, tiLeNgoai } from '../tai-nguyen/quan-ly';
 import * as TS from './trinh-sua';
+import { hopTheGioi, yXepChong, type Hop } from '../loi/dung-3d-studio';
 import { kho } from './chung';
 import type { NguCanh } from './ngu-canh';
 
@@ -108,5 +109,45 @@ export const khoiMoHinhDat = (nc: NguCanh) => {
     void veThem();
     return true;
   };
-  return { vatThe, gizmo, datGizmo, doiBatLuoi, instTheo, veThem, huyTayCam };
+  // ST3 (b): ĐẶT CHỒNG - hộp bao CỤC BỘ của từng mẫu (cỡ 1, đã gồm tỉ lệ thư viện ở `k`), đo một lần mỗi mẫu.
+  const hopMau = new Map<string, Hop | null>();
+  const hb = new THREE.Box3();
+  const napHop = async (mo: string): Promise<Hop | null> => {
+    if (hopMau.has(mo)) return hopMau.get(mo)!;
+    const g = await lay(mo);
+    let h: Hop | null = null;
+    if (g) {
+      const o = banSaoMau(g); const o0 = o.getObjectByName('lod0') ?? o;
+      o.updateMatrixWorld(true); hb.setFromObject(o0);
+      if (!hb.isEmpty()) h = [hb.min.x, hb.min.y, hb.min.z, hb.max.x, hb.max.y, hb.max.z];
+    }
+    hopMau.set(mo, h);
+    return h;
+  };
+  const xuongTia = new THREE.Vector3(0, -1, 0); const goc = new THREE.Vector3();
+  /**
+   * Độ cao đặt mô hình MỚI `mo` tại (x, z): "Xếp chồng" = tia thẳng đứng trúng đỉnh bao mô hình đã đặt bên dưới (bấm nhiều lần cùng
+   * chỗ -> chồng lên nhau); khi "Bám mặt" (thanh thuộc tính) đang bật thì cũng tính mặt cao nhất của mái / sàn / cầu như lúc thả tay
+   * cầm. "Bám mặt đất" -> `undefined` (không lưu `y`, bám đất như trò chơi).
+   */
+  const yDatMoi = async (mo: string, x: number, z: number): Promise<number | undefined> => {
+    if (nc.cheDoDat === 'bam-dat') return undefined;
+    const dat = nc.cao(x, z);
+    const moi = await napHop(mo);
+    const k0 = tiLeNgoai(mo);
+    const duoi: Hop[] = [];
+    for (const t of nc.ds) {
+      if (t.loai !== 'them' || t.tuyen || Math.abs(t.x - x) > 60 || Math.abs(t.z - z) > 60) continue;
+      const h = await napHop(t.mo);
+      if (h) duoi.push(hopTheGioi(h, t.x, t.y ?? nc.cao(t.x, t.z), t.z, t.xoay, t.co * tiLeNgoai(t.mo)));
+    }
+    let y = yXepChong(x, z, dat, duoi, moi ? ((moi[3] - moi[0]) / 2) * k0 : 0, moi ? ((moi[5] - moi[2]) / 2) * k0 : 0);
+    if (nc.bamMat) {
+      nc.tia.set(goc.set(x, dat + 300, z), xuongTia);
+      const trung = nc.tia.intersectObjects([nc.nhomCtts, nc.nhomHt, ...(nc.nhaLuoi ? [nc.nhaLuoi] : [])], true)[0];
+      if (trung && trung.point.y > Math.max(dat, y ?? dat) + 0.05) y = Math.round(trung.point.y * 100) / 100;
+    }
+    return y;
+  };
+  return { vatThe, gizmo, datGizmo, doiBatLuoi, instTheo, veThem, huyTayCam, yDatMoi };
 };

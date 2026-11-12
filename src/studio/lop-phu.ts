@@ -1,5 +1,6 @@
 /** LỚP PHỦ: vùng, ranh giới, lưới ô, nét địa hình, chọn, vẽ, ghim, mô hình. Tách từ closure `khoiDong` của main.ts (phase T1) - biến dùng chung qua `nc` (ngu-canh.ts). */
-import { dungHaTang, type KieuHt } from '../loi/ha-tang-tuyen';
+import { type KieuHt } from '../loi/ha-tang-tuyen';
+import { dungLopHaTang } from '../the-gioi/ha-tang-tuyen';
 import * as THREE from 'three';
 import { type ThaoTac } from '../loi/the-gioi-patch';
 import { lay } from '../tai-nguyen/quan-ly';
@@ -54,22 +55,11 @@ export const khoiLopPhu = (nc: NguCanh) => {
   const MAU_HT: Record<KieuHt, string> = { 'cau-be-tong': '#e5e7eb', 'cau-sat': '#f87171', cong: '#a8a29e', 'bo-dat': '#a16207', 'duong-ruong': '#d97706', ranh: '#9ca3af', muong: '#38bdf8', song: '#0284c7', 'day-dien': '#fde047', 'ranh-gioi': '#f43f5e', 'pin-mat-troi': '#1e3a8a' };
   const veHaTang = () => {
     huy(nhomHt);
-    const c = new THREE.Color();
+    // ST3: phần 3D = CHÍNH bộ dựng của trò chơi (`dungLopHaTang`, bỏ sông - sông vào lớp nước ở `dung-3d.ts`); nét chỉ còn là viền chọn.
+    const dsHt = nc.ds.filter((t): t is Extract<ThaoTac, { loai: 'ha-tang' }> => t.loai === 'ha-tang');
+    if (dsHt.length) nhomHt.add(dungLopHaTang(dsHt, nc.cao).nhom);
     for (const t of nc.ds) {
       if (t.loai === 'ha-tang') {
-        const h = dungHaTang(t, nc.cao);
-        if (h.vt.length) {
-          const g = new THREE.BufferGeometry();
-          g.setAttribute('position', new THREE.Float32BufferAttribute(h.vt, 3));
-          g.setAttribute('color', new THREE.Float32BufferAttribute(h.mau.map((v, i, a) => (i % 3 === 0 ? (c.setRGB(a[i], a[i + 1], a[i + 2], THREE.SRGBColorSpace), c.r) : i % 3 === 1 ? c.g : c.b)), 3));
-          g.computeVertexNormals();
-          nhomHt.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
-        }
-        if (h.nuoc.length) {
-          const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(h.nuoc, 3));
-          nhomHt.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#2b6f73', transparent: true, opacity: 0.8, side: THREE.DoubleSide })));
-        }
-        if (h.day.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(h.day, 3)); nhomHt.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#1f2937' }))); }
         nhomHt.add(net(t.diem, MAU_HT[t.kieu], false, t.kieu === 'song' ? 3 : 2));
       } else if (t.loai === 'hu-hong') {
         nhomHt.add(net(Array.from({ length: 16 }, (_, i): Diem => [t.x + Math.cos((i / 16) * Math.PI * 2) * Math.max(1, t.r), t.z + Math.sin((i / 16) * Math.PI * 2) * Math.max(1, t.r)]), '#fb923c', true, 3));
