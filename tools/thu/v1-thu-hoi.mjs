@@ -1,6 +1,6 @@
 /**
  * THỬ V1 (kế hoạch V, 22/10/2026): bản đồ 3D không còn chia sẻ cho bên nhúng. Cách chạy: đầu tệp `chung.mjs`.
- *   la    - trang chủ ở NGUỒN LẠ (127.0.0.1, ví như trungtamdieuhanh.) nhúng khung localhost + `che-do=3d`: khung vẫn 2D, không nút 3D,
+ *   la    - trang chủ ở NGUỒN LẠ (127.0.0.1, ví như một website ngoài) nhúng khung localhost + `che-do=3d`: khung vẫn 2D, không nút 3D,
  *           không nút Thả nhân vật, KHÔNG tải mã 3D.
  *   ba0   - `3d=0` ép 2D cả khi mở trực tiếp.
  *   truc  - mở trực tiếp (không khung, như studio "Xem như bản đồ nhúng"): còn nút 3D.

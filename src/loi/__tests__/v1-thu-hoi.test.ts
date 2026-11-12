@@ -1,5 +1,6 @@
-import { NGUON_NHUNG_NGOAI } from '../ten-mien';
-const KHACH_NGOAI = NGUON_NHUNG_NGOAI[0];
+import { GOC_STUDIO } from '../ten-mien';
+/** Website ngoài bất kỳ - từ 12/11/2026 không khách nhúng ngoài nào được phép (`NGUON_NHUNG_NGOAI` rỗng). */
+const KHACH_NGOAI = 'https://khach-ngoai.example';
 import { describe, expect, it } from 'vitest';
 import { cho3dTheoNguon, docCauHinhUrl, vietCauHinhUrl } from '../nhung';
 import { urlNhung } from '../../../sdk/ban-do-xa';

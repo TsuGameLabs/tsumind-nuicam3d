@@ -16,7 +16,9 @@ describe('tên miền một nguồn', () => {
     const ds = dsNguon(undefined);
     expect(nguonHopLe(GOC_STUDIO, ds)).toBe(true);
     expect(XEM_TRUOC_STUDIO.test('https://abc.tsudev-ban-do-3d-studio.pages.dev')).toBe(true);
-    for (const k of NGUON_NHUNG_NGOAI) { expect(NGUON_NHUNG).toContain(k); expect(cho3dTheoNguon(true, k, false)).toBe(false); }
+    expect(NGUON_NHUNG_NGOAI).toEqual([]); // chủ project 12/11/2026: không khách nhúng ngoài
+    expect(NGUON_NHUNG).toEqual([GOC_STUDIO]);
+    expect(thayChoGiu(readFileSync('public/_headers', 'utf8'))).toContain(`frame-ancestors ${GOC_STUDIO};`);
     expect(cho3dTheoNguon(true, GOC_STUDIO, false)).toBe(true);
   });
   it('project đang phục vụ nằm trong danh sách; wrangler.toml khớp', () => {
