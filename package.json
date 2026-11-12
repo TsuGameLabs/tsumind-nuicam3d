@@ -1,11 +1,13 @@
 {
-  "name": "ban-do-3d-nui-cam",
+  "name": "tsudev-ban-do-3d",
   "version": "0.47.0",
   "private": true,
   "type": "module",
-  "description": "Ban do 3D kieu game xa Nui Cam - 3d.xanuicam.vn (Giai doan 0: thu nghiem ky thuat)",
+  "description": "Bản đồ 3D Núi Cấm - trò chơi khám phá thế giới 3D dựng từ địa hình thật, chạy trong trình duyệt | tsudev.com",
   "scripts": {
     "dev": "vite",
+    "prepare": "git config core.hooksPath .githooks || true",
+    "check-standards": "./scripts/check-standards.sh",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "type-check": "tsc --noEmit",

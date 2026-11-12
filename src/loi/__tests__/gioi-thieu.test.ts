@@ -39,7 +39,7 @@ describe('chữ song ngữ', () => {
     expect(than).toContain('id="cai-pwa"');
     expect((than.match(/<dialog /g) ?? []).length).toBe(3);
     expect(than).toMatch(/class="bay" aria-hidden="true">Web<input type="text" name="web" tabindex="-1"/);
-    expect(than).not.toMatch(/[–—]/);
+    expect(than).not.toMatch(/[\u2013\u2014]/);
   });
   it('khung dùng CHUNG token với hộp trò chơi', () => {
     const khung = readFileSync('src/giao-dien/khung.css', 'utf8');
