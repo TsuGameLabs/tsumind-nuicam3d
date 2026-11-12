@@ -37,6 +37,19 @@ export interface NguCanh {
   readonly venDuong: { nhom: import('three').Group<import('three').Object3DEventMap>; soDen: number; soCot: number; dangVe: () => number; vatCan: () => { x: number; z: number; r: number; maVat: string; }[]; cotVat: (loai: "den" | "cot", i: number) => { x: number; z: number; huong: number; } | null; datCong(loai: "den" | "cot", i: number, goc: number, ux: number, uz: number): void; soDo: () => { den: { x: number; z: number; tx: number; tz: number; cao: number; }[]; that: number; bong: boolean; }; ganCho(x: number, z: number, r: number): void; datDen(bat: boolean): void; datTanXa(k: number): void; };
   readonly soCongTrinhDoi: number;
   readonly thungRac: { x: number; z: number; huong: number; }[];
+  /** VL1: mã vật động của từng thùng rác trong thế giới vật lý (`loi/vat-ly.ts`). */
+  maThung: number[];
+  /** VL1: chỉ số thùng rác đã VỠ (ẩn hình). */
+  readonly thungVo: Set<number>;
+  /** VL1 (c): trạng thái bộ gỡ kẹt xe (`loi/go-ket.ts`). */
+  readonly ketXe: import('../loi/go-ket').TrangThaiKet;
+  /** VL1 (c): đang trong lượt cho lùi / xoay tại chỗ tự do sau khi gỡ kẹt. */
+  choLuiTuDo: boolean;
+  /** VL1: thêm hộp / trụ va chạm tĩnh cho mô hình đặt từ studio (bản gộp `InstancedMesh`). */
+  themVaChamHop: ((h: { x: number; y: number; z: number; nuaX: number; nuaY: number; nuaZ: number; huong: number }) => void) | null;
+  themVaChamTru: ((t: { x: number; y: number; z: number; r: number; cao: number }) => void) | null;
+  readonly choHop: Array<{ x: number; y: number; z: number; nuaX: number; nuaY: number; nuaZ: number; huong: number }>;
+  readonly choTru: Array<{ x: number; y: number; z: number; r: number; cao: number }>;
   readonly hinhCongTrinh: Partial<Record<"tru-so" | "van-phong-ap" | "cong-an" | "tram-y-te" | "truong-hoc" | "cho" | "chua-khmer" | "chua" | "cong-chao", import('three').BufferGeometry<import('three').NormalBufferAttributes>>>;
   readonly congTrinh: import('../the-gioi/cong-trinh').LopCongTrinh;
   doUot: number;
@@ -118,10 +131,9 @@ export interface NguCanh {
   readonly vlNuoc: import('../the-gioi/gio-nuoc').VatLieuNuoc;
   readonly ruong: import('../the-gioi/ruong-lua').LopLua;
   readonly capNhatChay: (t: number) => void | undefined;
-  readonly rac: { nhom: import('three').Group<import('three').Object3DEventMap>; soThung: number; capNhat(tam: import('three').Vector3, banKinh: number, cam: (x: number, z: number) => boolean): void; datThung(i: number, tt: { dx: number; dz: number; y: number; lat: number; quay: number; an: boolean; } | null): void; daXe(x: number, z: number, fx: number, fz: number, toc: number): void; capNhatBay(dt: number): void; };
+  readonly rac: { nhom: import('three').Group<import('three').Object3DEventMap>; soThung: number; capNhat(tam: import('three').Vector3, banKinh: number, cam: (x: number, z: number) => boolean): void; datThungTuThe(i: number, x: number, y: number, z: number, qx: number, qy: number, qz: number, qw: number, an?: boolean): void; dongBoVatLy(ma: readonly number[], x0: number, z0: number, doc: (m: number, ra: { x: number; y: number; z: number; qx: number; qy: number; qz: number; qw: number }) => boolean, vo: ReadonlySet<number>): void; daXe(x: number, z: number, fx: number, fz: number, toc: number): void; capNhatBay(dt: number): void; };
   readonly camRac: (x: number, z: number) => boolean;
   readonly lanCan: { nhom: import('three').Group<import('three').Object3DEventMap>; x: number; z: number; r: number; vaCham: Float32Array; }[];
-  readonly bangTenDd: { nhom: import('three').Group<import('three').Object3DEventMap>; capNhat(tam: import('three').Vector3, poi: { ten: string; x: number; z: number; h?: number | undefined; }[], caoMat: (x: number, z: number) => number, huong?: ((q: { ten: string; x: number; z: number; }) => number) | undefined): void; };
   readonly poiBang: ({ ten: string; x: number; z: number; h?: undefined; } | { ten: string; x: number; z: number; h: number; })[];
   readonly huongBangTen: (q: { ten: string; x: number; z: number; }) => number;
   readonly diaDanh: import('../the-gioi/dia-danh').LopDiaDanh;
@@ -175,7 +187,7 @@ export interface NguCanh {
   nghiengPhanLuc: number;
   chiTayDang: boolean;
   tranXeY: number | null;
-  readonly phatManhVo: (x: number, y: number, z: number, hx: number, hz: number, so: number, toc: number) => void;
+  readonly phatManhVo: (x: number, y: number, z: number, hx: number, hz: number, toc: number) => void;
   lxXoay: import('../loi/chuyen-canh').LoXo;
   lxNgang: import('../loi/chuyen-canh').LoXo;
   lxMatY: import('../loi/chuyen-canh').LoXo;

@@ -38,36 +38,9 @@ export interface VatDo {
   x0: number; z0: number; vx: number; vz: number; t0: number;
 }
 
-/** Tư thế của thùng rác sau khi bị tông, `t` giây sau cú tông: dời ngang, nhấc lên, góc lật (rad quanh trục ngang vuông góc hướng bay). */
-export interface TuTheVat { dx: number; dz: number; y: number; lat: number; quay: number; an: boolean }
+/* VL1 (11/11/2026): `TuTheVat` + `tuTheThung` (quỹ đạo thùng rác gõ tay của đợt 9 Q6) ĐÃ BỎ - thùng nay là VẬT ĐỘNG trong
+   thế giới vật lý (`loi/vat-ly.ts themVatDong`), cú tông chỉ còn là một xung lực nên thùng dội thật vào tường / xe / thùng khác. */
 
-/**
- * Quỹ đạo thùng rác (tất định): bay theo hướng va với ma sát mặt đất (dừng sau ~1 giây), một cú nảy cao theo tốc độ, lật dần tới nằm
- * nghiêng (pi/2); `xe-dich`: trượt 0,3-1 m, không lật; `vo`: ẩn (mảnh văng do lớp vẽ phát). Ghi vào `ra`. THUẦN.
- */
-export const tuTheThung = (v: VatDo, t: number, ra: TuTheVat): TuTheVat => {
-  const toc = Math.hypot(v.vx, v.vz);
-  const [ux, uz] = toc > 1e-6 ? [v.vx / toc, v.vz / toc] : [1, 0];
-  const s = Math.max(0, t);
-  ra.an = v.kieu === 'vo';
-  if (v.kieu === 'xe-dich') {
-    const d = Math.min(1, 0.3 + toc * 0.25) * (1 - Math.exp(-6 * s));
-    ra.dx = ux * d; ra.dz = uz * d; ra.y = 0; ra.lat = 0; ra.quay = 0.4 * (1 - Math.exp(-6 * s));
-    return ra;
-  }
-  // Văng: vận tốc ban đầu ~ 1,1 lần tốc độ xe, ma sát k = 3 (đi hết ~ v / k mét), nảy cao h = v^2 / 60 (tối đa 1,6 m) trong 0,6 giây đầu.
-  const v0 = toc * 1.1;
-  const k = 3;
-  const d = (v0 / k) * (1 - Math.exp(-k * s));
-  const cao = Math.min(1.6, (toc * toc) / 60);
-  ra.dx = ux * d; ra.dz = uz * d;
-  ra.y = s < 0.6 ? cao * 4 * (s / 0.6) * (1 - s / 0.6) : 0;
-  ra.lat = Math.min(Math.PI / 2, s * 4);
-  ra.quay = Math.min(2.5, toc * 0.12) * (1 - Math.exp(-2 * s));
-  return ra;
-};
-
-/** Góc cong của cột (rad) `t` giây sau cú tông: tăng mềm trong 0,35 giây tới góc theo tốc độ va. THUẦN. */
 export const gocCong = (v: VatDo, t: number): number => {
   if (v.kieu !== 'cong') return 0;
   const toc = Math.hypot(v.vx, v.vz);

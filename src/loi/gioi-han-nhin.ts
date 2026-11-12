@@ -111,3 +111,20 @@ export const kcCoCan = (kcMuon: number, xa: number): number => (kcMuon <= xa ? k
 
 /** Hệ số lò xo một khung (kéo về ~ 95% sau 250 ms). */
 export const heSoLoXo = (dt: number): number => 1 - Math.exp(-dt * 12);
+
+/*
+ * ---- VL1 (11/11/2026) CỘT MÀU + NHÃN ĐỊA DANH THU NHỎ DẦN KHI LẠI GẦN. Người dùng: đứng sát công trình mà cột màu cao 60 m và
+ * nhãn to vẫn che hết cảnh. Nay từ `XA_DAY` (60 m) trở ra thì nguyên cỡ; vào gần thì co dần VỀ PHÍA công trình; dưới `XA_HET`
+ * (15 m) thì mất hẳn (người chơi đã thấy chính công trình, không cần cột chỉ đường nữa).
+ */
+export const XA_DAY = 60;
+export const XA_HET = 15;
+
+/** Hệ số cỡ của cột màu / nhãn địa danh theo khoảng cách (m): 0 khi < 15 m, 1 khi >= 60 m, trơn ở giữa. THUẦN. */
+export const coDiaDanh = (kc: number): number => {
+  if (!Number.isFinite(kc) || kc <= XA_HET) return 0;
+  if (kc >= XA_DAY) return 1;
+  const k = (kc - XA_HET) / (XA_DAY - XA_HET);
+  // Trơn hai đầu (smoothstep) - không "nhảy" cỡ khi đi qua ngưỡng.
+  return Number((k * k * (3 - 2 * k)).toFixed(4));
+};

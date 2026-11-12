@@ -36,8 +36,24 @@ export interface TheGioiVatLy {
   buocVanToc: (dt: number, vx: number, vz: number) => void;
   /** VẬT CẢN TĨNH (đợt 2 ngày 13/10/2026, Phase 3): hộp đã quay quanh trục Y. `(x, y, z)` là TÂM hộp. */
   themHop: (v: { x: number; y: number; z: number; nuaX: number; nuaY: number; nuaZ: number; huong: number }) => void;
+  /** VL1: TRỤ đứng TĨNH (cột, thân cây của mô hình gộp) - `(x, y, z)` là CHÂN trụ. */
+  themTruTinh: (v: { x: number; y: number; z: number; r: number; cao: number }) => void;
   /** Lưới tam giác tĩnh (công trình có sân, cổng, tường rào): đỉnh ở tọa độ riêng của mô hình, đặt tại `dat`. */
   themLuoi: (dinh: Float32Array, chiSo: Uint32Array, dat?: { x: number; y: number; z: number; huong: number } | null, phang?: boolean) => void;
+  /**
+   * VL1 (11/11/2026) - VẬT ĐỘNG (thùng rác, nón giao thông): hộp động có CCD nên người / xe / tường / vật động khác đều đẩy được
+   * và không xuyên qua nhau dù va nhanh. Trả mã để `doVatDong` đọc tư thế về dựng hình. Thân người chơi là `kinematicPositionBased`
+   * nên đi tới là đẩy vật ra - đứng yên thì vật CHẶN người (Rapier lo cả hai chiều).
+   */
+  themVatDong: (v: { x: number; y: number; z: number; nuaX: number; nuaY: number; nuaZ: number; huong: number; khoiLuong?: number }) => number;
+  /** Tư thế vật động (ghi vào `ra`, không cấp phát mỗi khung). `false` = không có vật đó. */
+  doVatDong: (ma: number, ra: { x: number; y: number; z: number; qx: number; qy: number; qz: number; qw: number }) => boolean;
+  /** Hất một vật động (xe tông, người đạp): xung lực m/giây tại tâm + mômen quay quanh trục Y. */
+  hatVatDong: (ma: number, vx: number, vy: number, vz: number, quay?: number) => void;
+  /** Đặt lại vật động về đúng chỗ, đứng thẳng, hết đà (công nhân dựng thùng lại). */
+  datVatDong: (ma: number, x: number, y: number, z: number, huong: number) => void;
+  /** Số vật động đang có (bài thử đọc). */
+  soVatDong: () => number;
   /** Bể trụ đứng (thân cây, cột) quanh người chơi: thay TOÀN BỘ danh sách. Trụ thừa bị cất đi. */
   /** `ven` (đợt 9 Q6): trụ của vật VEN ĐƯỜNG (cột, thùng rác) - tia mũi xe bỏ qua (xe tông được, xử lý ở `main.ts`). */
   datTru: (ds: ReadonlyArray<{ x: number; y: number; z: number; r: number; cao: number; ven?: boolean }>) => void;
@@ -90,6 +106,8 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
   let soVatCan = 0;
   const quay = (huong: number) => ({ x: 0, y: Math.sin(huong / 2), z: 0, w: Math.cos(huong / 2) });
   const beTru: Array<{ c: import('@dimforge/rapier3d-compat').Collider; r: number; cao: number }> = [];
+  /** VL1: vật ĐỘNG (thùng rác, nón) - mã là chỉ số trong mảng này. */
+  const vatDong: Array<import('@dimforge/rapier3d-compat').RigidBody> = [];
   const XA = -9000;
   /** Vật cản ĐỘNG theo chỗ người chơi (bể trụ thân cây) - phép dò TĨNH bỏ qua (đợt 9 Q5: lịch người tự động phải giống nhau mọi máy). */
   const laTru = new Set<number>();
@@ -199,6 +217,50 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
     },
     themHop(v) {
       world.createCollider(RAPIER.ColliderDesc.cuboid(v.nuaX, v.nuaY, v.nuaZ).setTranslation(v.x, v.y, v.z).setRotation(quay(v.huong)));
+      soVatCan += 1;
+    },
+    themVatDong(v) {
+      const than0 = world.createRigidBody(
+        RAPIER.RigidBodyDesc.dynamic().setTranslation(v.x, v.y, v.z).setRotation(quay(v.huong))
+          // CCD: thùng bị xe tông bay nhanh, không có CCD thì xuyên qua tường / thùng khác giữa hai bước.
+          .setCcdEnabled(true)
+          .setLinearDamping(0.6).setAngularDamping(0.8)
+      );
+      world.createCollider(
+        RAPIER.ColliderDesc.cuboid(v.nuaX, v.nuaY, v.nuaZ).setMass(v.khoiLuong ?? 12).setRestitution(0.28).setFriction(0.8),
+        than0,
+      );
+      vatDong.push(than0);
+      soVatCan += 1;
+      return vatDong.length - 1;
+    },
+    doVatDong(ma, ra) {
+      const b = vatDong[ma];
+      if (!b) return false;
+      const p = b.translation();
+      const q = b.rotation();
+      ra.x = p.x; ra.y = p.y; ra.z = p.z;
+      ra.qx = q.x; ra.qy = q.y; ra.qz = q.z; ra.qw = q.w;
+      return true;
+    },
+    hatVatDong(ma, vx, vy, vz, xoay = 0) {
+      const b = vatDong[ma];
+      if (!b) return;
+      b.wakeUp();
+      b.setLinvel({ x: vx, y: vy, z: vz }, true);
+      if (xoay) b.setAngvel({ x: 0, y: xoay, z: 0 }, true);
+    },
+    datVatDong(ma, x, y, z, huong) {
+      const b = vatDong[ma];
+      if (!b) return;
+      b.setLinvel({ x: 0, y: 0, z: 0 }, false);
+      b.setAngvel({ x: 0, y: 0, z: 0 }, false);
+      b.setTranslation({ x, y, z }, true);
+      b.setRotation(quay(huong), true);
+    },
+    soVatDong: () => vatDong.length,
+    themTruTinh(v) {
+      world.createCollider(RAPIER.ColliderDesc.cylinder(v.cao / 2, v.r).setTranslation(v.x, v.y + v.cao / 2, v.z));
       soVatCan += 1;
     },
     themLuoi(dinh, chiSo, dat, phang) {

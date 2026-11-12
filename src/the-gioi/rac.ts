@@ -32,6 +32,8 @@ export const dungRac = (thung: Array<{ x: number; z: number; huong: number }>, c
   const p = new THREE.Vector3();
   thung.forEach((t, i) => { q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.huong); thungs.setMatrixAt(i, mt.compose(p.set(t.x, caoMat(t.x, t.z), t.z), q, one)); });
   // Đợt 9 Q6 (Z24): rác đang bay (xe cán / đi sát) - bể cố định, không cấp phát mỗi khung.
+  // VL1: tư thế thùng đọc từ thế giới vật lý (một đối tượng dùng lại).
+  const tuThe = { x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1 };
   const bay: Array<{ l: LoaiRac; i: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; xoay: number; song: boolean }> = [];
   const viTriRac: Record<LoaiRac, Array<[number, number, number]>> = { giay: [], 'bao-ni-lon': [], lon: [] };
   const [qLat, vTruc] = [new THREE.Quaternion(), new THREE.Vector3()];
@@ -62,19 +64,26 @@ export const dungRac = (thung: Array<{ x: number; z: number; huong: number }>, c
       bay.length = 0;
     },
     /**
-     * Đợt 9 Q6 (Z24): thùng rác thứ `i` - đặt tư thế (dời / nhấc / lật / quay so với chỗ cũ) hoặc `null` = về như cũ. `an` = vỡ (ẩn).
+     * VL1 (11/11/2026): tư thế thùng rác lấy THẲNG từ thế giới vật lý (`vl.doVatDong`) - thùng là VẬT ĐỘNG có CCD nên va với
+     * người, xe, tường và thùng khác đều dội thật, thay cho quỹ đạo gõ tay của `datThung`.
      */
-    datThung(i: number, tt: { dx: number; dz: number; y: number; lat: number; quay: number; an: boolean } | null) {
-      const t = thung[i];
-      if (!t) return;
-      const [x, z] = tt ? [t.x + tt.dx, t.z + tt.dz] : [t.x, t.z];
-      q.setFromAxisAngle(vTruc.set(0, 1, 0), t.huong + (tt?.quay ?? 0));
-      if (tt && tt.lat) { const tocX = tt.dx; const tocZ = tt.dz; const L = Math.hypot(tocX, tocZ) || 1; qLat.setFromAxisAngle(vTruc.set(tocZ / L, 0, -tocX / L), tt.lat); q.premultiply(qLat); }
-      // Nằm nghiêng: tâm thùng hạ xuống còn bán kính thân (0,25 m) - chân thùng không chui xuống đất.
-      const y = caoMat(x, z) + (tt?.y ?? 0) + (tt ? Math.sin(tt.lat) * 0.25 : 0);
-      thungs.setMatrixAt(i, mt.compose(p.set(x, y, z), q, tt?.an ? one.set(0, 0, 0) : one));
+    datThungTuThe(i: number, x: number, y: number, z: number, qx: number, qy: number, qz: number, qw: number, an = false) {
+      if (!thung[i]) return;
+      q.set(qx, qy, qz, qw);
+      thungs.setMatrixAt(i, mt.compose(p.set(x, y, z), q, an ? one.set(0, 0, 0) : one));
       one.set(1, 1, 1);
       thungs.instanceMatrix.needsUpdate = true;
+    },
+    /**
+     * VL1: đồng bộ MỌI thùng trong 90 m với thế giới vật lý (xa hơn thì người chơi không thấy). `doc(ma, ra)` đọc tư thế vật động
+     * vào `ra`; `vo` = thùng đã vỡ (ẩn hình). Dùng một đối tượng tạm chung - không cấp phát trong vòng lặp khung.
+     */
+    dongBoVatLy(ma: readonly number[], x0: number, z0: number, doc: (m: number, ra: typeof tuThe) => boolean, vo: ReadonlySet<number>) {
+      for (let i = 0; i < ma.length; i += 1) {
+        const t = thung[i];
+        if (!t || Math.abs(t.x - x0) > 90 || Math.abs(t.z - z0) > 90) continue;
+        if (doc(ma[i], tuThe)) this.datThungTuThe(i, tuThe.x, tuThe.y - 0.43, tuThe.z, tuThe.qx, tuThe.qy, tuThe.qz, tuThe.qw, vo.has(i));
+      }
     },
     /** Xe chạy qua: rác trong 1,3 m trước mũi xe bị hất bay theo hướng xe (tốc độ > 3 m/giây). */
     daXe(x: number, z: number, fx: number, fz: number, toc: number) {

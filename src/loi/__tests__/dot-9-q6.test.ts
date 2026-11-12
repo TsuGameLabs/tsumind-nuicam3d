@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CHO_DUNG_LAI, DAI_DUNG_LAI, GOC_CONG_TOI_DA, daDungLai, gocCong, heSoTocSauVa, kieuDo, lichDungLai, loaiCuaMa, tuTheThung, xeCongNhan, type TuTheVat, type VatDo } from '../pha-huy';
+import { CHO_DUNG_LAI, DAI_DUNG_LAI, GOC_CONG_TOI_DA, daDungLai, gocCong, heSoTocSauVa, kieuDo, lichDungLai, loaiCuaMa, xeCongNhan, type VatDo } from '../pha-huy';
 import { lechNgang, taoBoPhatHien, LOI_NHAC } from '../vi-pham';
 import { taoLuoiVatCan } from '../ne-vat-can';
 import { diTruPatch } from '../the-gioi-patch';
 import { nguonGame } from './nguon-game';
 
-const tt = (): TuTheVat => ({ dx: 0, dz: 0, y: 0, lat: 0, quay: 0, an: false });
 const vat = (loai: VatDo['loai'], toc: number): VatDo => ({ ma: `${loai}:3`, loai, kieu: kieuDo(loai, toc), x0: 0, z0: 0, vx: toc, vz: 0, t0: 100 });
 
 describe('Đợt 9 Q6 - Z24 va chạm phá hủy', () => {
@@ -18,18 +17,8 @@ describe('Đợt 9 Q6 - Z24 va chạm phá hủy', () => {
     expect(loaiCuaMa('thung:12')).toBe('thung');
     expect(loaiCuaMa('nha:1')).toBe(null);
   });
-  it('thùng văng theo hướng xe, nảy lên rồi nằm nghiêng, dừng lại (quỹ đạo tất định)', () => {
-    const v = vat('thung', 8);
-    const a = tuTheThung(v, 0.3, tt());
-    expect(a.dx).toBeGreaterThan(0);
-    expect(a.y).toBeGreaterThan(0);
-    const b = tuTheThung(v, 3, tt());
-    expect(b.y).toBe(0);
-    expect(b.lat).toBeCloseTo(Math.PI / 2);
-    expect(tuTheThung(v, 10, tt()).dx - b.dx).toBeLessThan(0.01);
-    expect(tuTheThung(v, 3, tt())).toEqual(b);
-    expect(tuTheThung(vat('thung', 20), 1, tt()).an).toBe(true);
-  });
+  // VL1 (11/11/2026): quỹ đạo thùng rác gõ tay (`tuTheThung`) ĐÃ BỎ - thùng nay là vật động trong thế giới vật lý, cú tông chỉ
+  // còn là một xung lực. Xem `vl1-va-cham.test.ts`.
   it('cột cong mềm tới góc theo lực, có trần', () => {
     const v = vat('den', 12);
     expect(gocCong(v, 0)).toBe(0);

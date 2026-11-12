@@ -57,7 +57,8 @@ describe('dịch chuyển khi camera bay', () => {
     // (đợt 3 ngày 14/10/2026 - hai chỗ sau là ĐÁP XUỐNG đúng chỗ đang bay, không phải dịch chuyển tới nơi khác).
     // Đợt 8 P2: thêm một lượt lúc khởi động - điểm vào trúng nhà thì dời ra chỗ trống sau khi có vật cản; và
     // `__vl.datThang` cho phép thử đứng ngoài xã.
-    expect(ma.match(/vl\.dichChuyen\(/g)?.length).toBe(6);
+    // VL1 (11/11/2026): thêm MỘT lượt cho bộ gỡ kẹt xe (đẩy xe ra khỏi chỗ kẹt theo pháp tuyến tiếp xúc) - `loi/go-ket.ts`.
+    expect(ma.match(/vl\.dichChuyen\(/g)?.length).toBe(7);
     expect(ma).toMatch(/const roiBay = [\s\S]{0,500}vl\.dichChuyen\(x, mat, z\)/);
     expect(ma).toMatch(/if \(kq\.chamDat\) \{ vl\.dichChuyen\(du\.x, du\.y, du\.z\); du = null;/);
     expect(ma).toMatch(/const denNoi = [\s\S]{0,500}vl\.dichChuyen\([\s\S]{0,200}viTriBay\.set\(/);

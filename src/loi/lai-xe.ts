@@ -37,6 +37,7 @@ export interface VaoXe {
   /** Đợt 5 P3: hệ số tăng tốc của loại xe (mặc định `HE_SO_NHANH`). */ heSoNhanh?: number;
   /** Đợt 5 P3: trần tốc độ khi tiến (m/s) - giới hạn theo biển. */ tran?: number | null;
   /** Đợt 5 P3: tốc độ GIỮ (cruise, m/s) - nhả ga thì xe về / đứng ở tốc độ này thay vì trôi chậm dần. */ giu?: number | null;
+  /** VL1 (c): đang trong lượt GỠ KẸT - cho xoay tại chỗ chậm để quay đầu ra khỏi góc tường (`loi/go-ket.ts`). */ goKet?: boolean;
 }
 
 const tien = (tu: number, toi: number, buoc: number): number => (Math.abs(toi - tu) <= buoc ? toi : tu + Math.sign(toi - tu) * buoc);
@@ -56,9 +57,15 @@ export const buocXe = (tt: TrangThaiXe, vao: VaoXe, dt: number, ts: ThamSoXe): T
   // Càng nhanh góc lái tối đa càng nhỏ (xe không lật, không quay gắt ở tốc độ cao).
   const laiDich = Math.max(-1, Math.min(1, vao.lai)) * ts.laiToiDa / (1 + Math.abs(toc) / 9);
   const lai = tien(tt.lai, laiDich, (laiDich === 0 ? 3.2 : 2.2) * dt);
-  const huong = tt.huong + (toc / ts.truc) * Math.tan(lai) * dt;
+  // VL1 (c): đang GỠ KẸT thì cho XOAY TẠI CHỖ chậm - xe thật đứng im không quay được, nhưng kẹt trong góc tường thì người chơi
+  // phải có cách quay đầu ra (trước VL1 chỉ còn nút "Thoát kẹt" = dịch chuyển, mất mạch chơi).
+  const xoayKet = vao.goKet && Math.abs(toc) < 0.5 ? lai * TOC_XOAY_KET * dt : 0;
+  const huong = tt.huong + (toc / ts.truc) * Math.tan(lai) * dt + xoayKet;
   return { huong, toc, lai };
 };
+
+/** VL1 (c): tốc độ xoay tại chỗ khi đang gỡ kẹt (rad/giây). */
+export const TOC_XOAY_KET = 0.6;
 
 /** Góc nghiêng thân xe hai bánh khi vào cua (rad, dương = nghiêng trái), tối đa ~26 độ. */
 export const nghiengXe = (tt: TrangThaiXe, ts: ThamSoXe): number =>

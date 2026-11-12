@@ -377,60 +377,10 @@ export const dungVenDuong = (
 };
 
 /** Bảng tên địa danh: bảng gỗ hai cột, chữ vẽ bằng canvas; chỉ dựng cho `toiDa` địa danh gần nhất (trong 45 m). */
-export const dungBangTen = (toiDa = 5) => {
-  const nhom = new THREE.Group();
-  nhom.name = 'bang-ten';
-  const bang = Array.from({ length: toiDa }, () => {
-    const c = document.createElement('canvas');
-    c.width = 512; c.height = 128;
-    const tx = new THREE.CanvasTexture(c);
-    tx.colorSpace = THREE.SRGBColorSpace;
-    const g = new THREE.Group();
-    // Đợt 5 P6: bảng HAI MẶT (mặt sau quay nửa vòng) - đọc được từ cả hai phía mà chữ không bị ngược như mặt sau của DoubleSide.
-    const vlMat = new THREE.MeshLambertMaterial({ map: tx });
-    const mat = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), vlMat);
-    mat.position.y = 1.9;
-    const sau = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), vlMat);
-    sau.position.y = 1.9; sau.position.z = -0.02; sau.rotation.y = Math.PI;
-    const van = new THREE.Mesh(new THREE.BoxGeometry(3.26, 0.86, 0.03), new THREE.MeshLambertMaterial({ color: '#4e342e' }));
-    van.position.set(0, 1.9, -0.01);
-    const go = new THREE.MeshLambertMaterial({ color: '#5d4037' });
-    for (const x of [-1.45, 1.45]) { const cot = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.3, 0.1).translate(0, 1.15, 0), go); cot.position.x = x; g.add(cot); }
-    g.add(van, mat, sau);
-    g.visible = false;
-    nhom.add(g);
-    return { g, c, tx, ten: '' };
-  });
-  const ve = (b: (typeof bang)[number], ten: string) => {
-    const x = b.c.getContext('2d') as CanvasRenderingContext2D;
-    x.fillStyle = '#6d4c41'; x.fillRect(0, 0, 512, 128);
-    x.strokeStyle = '#f1e3c6'; x.lineWidth = 6; x.strokeRect(8, 8, 496, 112);
-    x.fillStyle = '#fff8e1'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    let co = 52;
-    do { x.font = `700 ${co}px system-ui, sans-serif`; co -= 2; } while (x.measureText(ten).width > 470 && co > 18);
-    x.fillText(ten, 256, 66);
-    b.tx.needsUpdate = true;
-    b.ten = ten;
-  };
-  return {
-    nhom,
-    /** `huong(q)` (đợt 5 P6): hướng CỐ ĐỊNH của bảng - mặt quay ra đường gần nhất. Không truyền = quay về người chơi (cách cũ). */
-    /** `poi[i]` là CHỖ CẮM bảng (đã lệch khỏi cột mốc); `h` = hướng cố định riêng (bảng trước cổng khuôn viên). */
-    capNhat(tam: THREE.Vector3, poi: Array<{ ten: string; x: number; z: number; h?: number }>, caoMat: (x: number, z: number) => number, huong?: (q: { ten: string; x: number; z: number }) => number) {
-      const gan = poi.map((q) => ({ q, d: Math.hypot(q.x - tam.x, q.z - tam.z) })).filter((o) => o.d < 45).sort((a, b) => a.d - b.d).slice(0, toiDa);
-      bang.forEach((b, i) => {
-        const o = gan[i];
-        b.g.visible = Boolean(o);
-        if (!o) return;
-        if (b.ten !== o.q.ten) ve(b, o.q.ten);
-        // Đợt 5 P6: KHÔNG xoay theo người chơi nữa (bảng thật cắm cố định) - mặt quay ra đường gần nhất.
-        const [x, z] = [o.q.x, o.q.z];
-        b.g.position.set(x, caoMat(x, z), z);
-        b.g.rotation.y = o.q.h ?? (huong ? huong(o.q) : Math.atan2(tam.x - x, tam.z - z));
-      });
-    },
-  };
-};
+
+/* VL1 (11/11/2026): `dungBangTen` (bảng gỗ nâu hai cột tự cắm ở mỗi địa danh) ĐÃ BỎ theo yêu cầu người dùng - địa danh
+   nay chỉ còn cột màu + nhãn trên không (`the-gioi/dia-danh.ts`), cả hai thu nhỏ dần khi lại gần (`loi/gioi-han-nhin.ts`). */
+
 
 /** Lan can quanh một hồ: trụ mỗi 2,5 m + hai thanh ngang; trả cả lưới va chạm (mặt đứng) để không đi xuyên. */
 export const dungLanCan = (vong: Array<[number, number]>, caoTai: (x: number, z: number) => number, lui = 1.2) => {
