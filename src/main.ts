@@ -88,6 +88,8 @@ import { ganBoTriNut } from './giao-dien/chinh-nut';
 import { lonNhat, nhoNhat, noiVao } from './loi/mang';
 import { CAC_NUT, NHAN_VIEC, huongMan, nutNguCanh, type MaNut, type ViecNut } from './loi/bo-tri-nut';
 import { boCuc, doiTruc, mucFps } from './loi/bo-cuc';
+import { khoiLuongXe } from './loi/manh-vo';
+import { taoTrangThaiKet } from './loi/go-ket';
 import { ganMenuNguCanh } from './giao-dien/menu-ngu-canh';
 import { type TrangThaiDK } from './loi/trang-thai-dieu-khien';
 import { chuanBiDuong, taoChiMucDuong, taoMatDi } from './loi/mat-duong';
@@ -113,7 +115,7 @@ import { datThungRac } from './loi/duoi-nuoc';
 import { SAU_BAC, dungBacCong } from './loi/bac-cong';
 import { LOAI_CO_CSKV, TAM_MO_HOI_THOAI, cauThu } from './loi/cskv';
 import { taoAlbum } from './giao-dien/album';
-import { dungBangTen, dungCapTreo, dungLanCan, dungVenDuong } from './the-gioi/ha-tang';
+import { dungCapTreo, dungLanCan, dungVenDuong } from './the-gioi/ha-tang';
 import { CAU_MAU_MAC_DINH, cauBiDa, taoNhieuNguoi } from './giao-dien/nhieu-nguoi';
 import { diemThaAnToan, docLenhChoi, goiChoi, laCheDoNhung } from './loi/choi-nhung';
 import { dungNguoiChoiKhac } from './the-gioi/nguoi-choi-khac';
@@ -325,7 +327,6 @@ const khoiDong = async (): Promise<void> => {
     get rac() { return rac; },
     get camRac() { return camRac; },
     get lanCan() { return lanCan; },
-    get bangTenDd() { return bangTenDd; },
     get poiBang() { return poiBang; },
     get huongBangTen() { return huongBangTen; },
     get diaDanh() { return diaDanh; },
@@ -638,6 +639,14 @@ const khoiDong = async (): Promise<void> => {
     get ctLop() { return ctLop; },
     get choVaCham() { return choVaCham; },
     get themVaCham() { return themVaCham; }, set themVaCham(v) { themVaCham = v; },
+    get themVaChamHop() { return themVaChamHop; }, set themVaChamHop(v) { themVaChamHop = v; },
+    get themVaChamTru() { return themVaChamTru; }, set themVaChamTru(v) { themVaChamTru = v; },
+    get maThung() { return maThung; }, set maThung(v) { maThung = v; },
+    get thungVo() { return thungVo; },
+    get ketXe() { return ketXe; },
+    get choLuiTuDo() { return choLuiTuDo; }, set choLuiTuDo(v) { choLuiTuDo = v; },
+    get choHop() { return choHop; },
+    get choTru() { return choTru; },
     get luoiNhaOsm() { return luoiNhaOsm; },
     get hinhDuongVl() { return hinhDuongVl; },
     get hinhBacVl() { return hinhBacVl; },
@@ -832,11 +841,22 @@ const khoiDong = async (): Promise<void> => {
   // Mô hình studio đặt thêm: nạp xong TRƯỚC khi có thế giới vật lý thì xếp hàng `choVaCham`, có rồi thì thêm ngay (`themVaCham`).
   const choVaCham: THREE.Object3D[] = [];
   let themVaCham: ((o: THREE.Object3D) => void) | null = null;
-  const tgw = await dungTheGioi({ d, mt, ranh, tg, tgMod, dlNuoc, dlDuongTho, dlPoi, dlMayChu, thuLop, baoLop, cb, canh, anh, dlNha, dlCapTreo, muc, mauMoi, vaCham: (o) => { if (themVaCham) themVaCham(o); else choVaCham.push(o); } });
+  // VL1: hộp / trụ va chạm cho mô hình GỘP (InstancedMesh) - xếp hàng như `choVaCham` nếu thế giới vật lý chưa có.
+  let themVaChamHop: ((h: { x: number; y: number; z: number; nuaX: number; nuaY: number; nuaZ: number; huong: number }) => void) | null = null;
+  let themVaChamTru: ((t: { x: number; y: number; z: number; r: number; cao: number }) => void) | null = null;
+  const choHop: Array<{ x: number; y: number; z: number; nuaX: number; nuaY: number; nuaZ: number; huong: number }> = [];
+  const choTru: Array<{ x: number; y: number; z: number; r: number; cao: number }> = [];
+  let maThung: number[] = [];
+  const thungVo = new Set<number>();
+  const ketXe = taoTrangThaiKet();
+  let choLuiTuDo = false;
+  const tgw = await dungTheGioi({ d, mt, ranh, tg, tgMod, dlNuoc, dlDuongTho, dlPoi, dlMayChu, thuLop, baoLop, cb, canh, anh, dlNha, dlCapTreo, muc, mauMoi, vaCham: (o) => { if (themVaCham) themVaCham(o); else choVaCham.push(o); },
+    vaChamHop: (h) => { if (themVaChamHop) themVaChamHop(h); else choHop.push(h); },
+    vaChamTru: (t) => { if (themVaChamTru) themVaChamTru(t); else choTru.push(t); } });
   const {
     caoMat, vatLieuUot, vlNuoc, hinhDuongVl, hinhPcVl, hinhHtVl, hinhBacVl, lomHH, heSoHH, capNhatChay, viTriCongTrinh, soCongTrinhDoi, trongCongTrinh,
     nhaOsm, luoiNhaOsm, congTrinh, hinhCongTrinh, kichNha, nhaMauTho, nhaMau, ganNha, cay, vaoRuong, thamCo, ruong, thungRac, rac, camRac, dsQuan,
-    capTreo, venDuong, luoiVatCan, bangTenDd, poiBang, huongBangTen, diaDanh, khuDanCu, lanCan,
+    capTreo, venDuong, luoiVatCan, poiBang, huongBangTen, diaDanh, khuDanCu, lanCan,
   } = tgw;
   datCotDiaDanh = diaDanh.datCot;
   datCotDiaDanh(hienCotDiaDanh(muc));
@@ -957,8 +977,13 @@ const khoiDong = async (): Promise<void> => {
     luoiVatCanSom?.tat(v.ma, true);
     datLaiTru();
     napPhaHuy ??= import('./the-gioi/pha-huy').then((m) => (phaHuy = m.dungPhaHuy({
-      canh, caoMat, thung: thungRac, datThung: (i, tt) => rac.datThung(i, tt), datCong: (l, i, g, ux, uz) => venDuong.datCong(l, i, g, ux, uz),
-      cot: (l, i) => venDuong.cotVat(l, i), tatVatCan: (ma, co) => { luoiVatCanSom?.tat(ma, co); datLaiTru(); }, manhVo: (...a) => phatManhVo(...a),
+      canh, caoMat, thung: thungRac,
+      // VL1 (b): thùng rác là vật động - hất bằng xung lực, dựng lại bằng cách đặt lại tư thế.
+      hatThung: (i, vx, vy, vz, q) => vl.hatVatDong(maThung[i] ?? -1, vx, vy, vz, q),
+      dungThung: (i) => { const t = thungRac[i]; if (t) vl.datVatDong(maThung[i] ?? -1, t.x, caoMat(t.x, t.z) + 0.43, t.z, t.huong); },
+      voThung: (i, vo) => { if (vo) thungVo.add(i); else thungVo.delete(i); },
+      datCong: (l, i, g, ux, uz) => venDuong.datCong(l, i, g, ux, uz),
+      cot: (l, i) => venDuong.cotVat(l, i), tatVatCan: (ma, co) => { luoiVatCanSom?.tat(ma, co); datLaiTru(); }, manhVo: (x, y, z, hx, hz, toc) => phatManhVo(x, y, z, hx, hz, toc),
     })));
     void napPhaHuy.then((l) => l.them(v));
   };
@@ -967,11 +992,14 @@ const khoiDong = async (): Promise<void> => {
   let nghiengPhanLuc = 0;
   let chiTayDang = false;
   let tranXeY: number | null = null;
-  const phatManhVo = (x: number, y: number, z: number, hx: number, hz: number, so: number, toc: number) => {
-    if (manhVo) { manhVo.phat(x, y, z, hx, hz, so, toc); return; }
+  // VL1: mảnh vỡ theo LOẠI xe người chơi đang đi (`haiBanh` + khối lượng) và tốc độ lúc va - `loi/manh-vo.ts manhTheoXe`.
+  const phatManhVo = (x: number, y: number, z: number, hx: number, hz: number, toc: number) => {
+    const hai = laHaiBanh(phuongTien);
+    const kl = khoiLuongXe(phuongTien);
+    if (manhVo) { manhVo.phat(x, y, z, hx, hz, hai, kl, toc); return; }
     if (dangNapManhVo) return;
     dangNapManhVo = true;
-    void import('./the-gioi/manh-vo').then((m) => { manhVo = m.dungManhVo(); canh.add(manhVo.nhom); manhVo.phat(x, y, z, hx, hz, so, toc); });
+    void import('./the-gioi/manh-vo').then((m) => { manhVo = m.dungManhVo(); canh.add(manhVo.nhom); manhVo.phat(x, y, z, hx, hz, hai, kl, toc); });
   };
   // Đợt 5 P2: lò xo của camera góc thứ nhất khi lái (hướng, góc ngẩng, độ cao mắt).
   let lxXoay: LoXo = { x: 0, v: 0 };

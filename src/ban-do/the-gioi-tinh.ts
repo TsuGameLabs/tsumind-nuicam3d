@@ -107,7 +107,7 @@ export const dungTheGioiTinh = async (v: DauVaoTheGioiTinh): Promise<TheGioiTinh
       const gan = kc < 1200;
       W.venDuong.ganCho(tam.x, tam.z, gan ? Math.min(900, 250 + kc * 0.6) : 0);
       for (const l of W.lanCan) l.nhom.visible = gan && Math.hypot(l.x - tam.x, l.z - tam.z) < l.r + 600;
-      W.bangTenDd.capNhat(tam, gan ? W.poiBang : [], caoMat, W.huongBangTen);
+
       W.ruong.capNhat(tam, kc < 700 ? 38 : 0, caoMat);
       W.rac.capNhat(tam, kc < 500 ? 70 : 0, W.camRac);
       W.thamCo.capNhat(tam, kc < 450 ? SO_CO[v.muc] : 0, cao);

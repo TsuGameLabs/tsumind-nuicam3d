@@ -138,8 +138,21 @@ export const khoiNhieuNguoi = (nc: NguCanh) => {
       const [x, z] = [h.x + Math.cos(g) * h.r * 0.45, h.z + Math.sin(g) * h.r * 0.45];
       vl.themHop({ x, y: caoMat(x, z) + 0.3, z, nuaX: 0.6 + 0.2 * k, nuaY: 0.45, nuaZ: 0.5, huong: g });
     }
+    /*
+     * VL1 (11/11/2026) - THÙNG RÁC LÀ VẬT ĐỘNG: trước đây thùng không có vật cản vật lý nào (người / xe đi xuyên) và lượt bị tông
+     * chỉ là quỹ đạo gõ tay. Nay mỗi thùng là một hộp ĐỘNG có CCD: đứng yên thì CHẶN người / xe, bị tông thì văng và dội tiếp vào
+     * tường / thùng khác. Lượt tông vẫn phát tin `do-vat` qua phòng nên mọi máy hất cùng một xung lực ở cùng thời điểm trò chơi;
+     * tư thế nằm cuối có thể lệch vài centimet giữa các máy - thùng rác là vật trang trí, chấp nhận được.
+     */
+    nc.maThung = nc.thungRac.map((t) => vl.themVatDong({
+      x: t.x, y: caoMat(t.x, t.z) + 0.43, z: t.z, nuaX: 0.27, nuaY: 0.43, nuaZ: 0.27, huong: t.huong, khoiLuong: 11,
+    }));
     nc.themVaCham = (o) => vl.themLuoi(...luoiTuMoHinh(o));
+    nc.themVaChamHop = (h) => vl.themHop(h);
+    nc.themVaChamTru = (t) => vl.themTruTinh(t);
     for (const o of choVaCham.splice(0)) nc.themVaCham(o);
+    for (const h of nc.choHop.splice(0)) vl.themHop(h);
+    for (const t of nc.choTru.splice(0)) vl.themTruTinh(t);
     // Đợt 8 P2 (Y18): điểm vào chọn TRƯỚC khi có vật cản - trúng nhà (mặt trên cùng là mái / sàn) thì dò ra chỗ trống gần nhất.
     const [vx, vz] = choTha(ranh, bx, bz, (a, b) => vl.matDuoi(a, b, caoTai(d, a, b) + 80), (a, b) => caoTai(d, a, b));
     if (vx !== bx || vz !== bz) vl.dichChuyen(vx, caoTai(d, vx, vz), vz);

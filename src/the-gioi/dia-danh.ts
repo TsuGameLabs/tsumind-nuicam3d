@@ -3,6 +3,7 @@
  * Nhãn vẽ bằng canvas 2D (chữ tiếng Việt rõ nét) rồi dán lên `Sprite`; chỉ hiện trong tầm `TAM_NHAN` để màn hình không
  * phủ kín chữ khi đứng trên đỉnh núi.
  */
+import { coDiaDanh } from '../loi/gioi-han-nhin';
 import * as THREE from 'three';
 import { MAU_LOAI, type Poi } from '../loi/poi';
 
@@ -63,7 +64,10 @@ const veNhan = (ten: string, mau: string): THREE.Sprite => {
 
 export interface LopDiaDanh {
   nhom: THREE.Group;
-  /** Gọi mỗi khung hình: ẩn/hiện nhãn theo khoảng cách tới camera (`tam` mét - theo mức đồ họa). */
+  /**
+   * Gọi mỗi khung hình: ẩn/hiện nhãn theo khoảng cách tới camera (`tam` mét - theo mức đồ họa). VL1: cột màu và nhãn còn THU NHỎ
+   * DẦN về phía công trình khi lại gần (< 60 m) và mất hẳn dưới 15 m (`loi/gioi-han-nhin.ts coDiaDanh`).
+   */
   capNhat: (may: THREE.Vector3, tam: number) => void;
   /** U1 (11/11/2026): bật / tắt CẢ cụm cột màu trong một lượt (đồ họa Thấp tắt - `loi/chat-luong.ts` `hienCotDiaDanh`). */
   datCot: (hien: boolean) => void;
@@ -76,7 +80,7 @@ export const dungDiaDanh = (ds: Poi[]): LopDiaDanh => {
   const cumCot = new THREE.Group();
   cumCot.name = 'dia-danh-cot';
   nhom.add(cumCot);
-  const nhan: Array<{ s: THREE.Sprite; x: number; z: number }> = [];
+  const nhan: Array<{ s: THREE.Sprite; cot: THREE.Mesh; x: number; z: number; cao: number; coS: number; co: number }> = [];
   for (const p of ds) {
     const mau = MAU_LOAI[p.loai];
     const cot = new THREE.Mesh(
@@ -88,12 +92,26 @@ export const dungDiaDanh = (ds: Poi[]): LopDiaDanh => {
     const s = veNhan(p.ten, mau);
     s.position.set(p.x, p.cao + 62, p.z);
     nhom.add(s);
-    nhan.push({ s, x: p.x, z: p.z });
+    nhan.push({ s, cot, x: p.x, z: p.z, cao: p.cao, coS: s.scale.x, co: -1 });
   }
   return {
     nhom,
     capNhat(may, tam) {
-      for (const n of nhan) n.s.visible = Math.hypot(n.x - may.x, n.z - may.z) < tam;
+      for (const n of nhan) {
+        const kc = Math.hypot(n.x - may.x, n.z - may.z);
+        const k = coDiaDanh(kc);
+        n.s.visible = k > 0 && kc < tam;
+        n.cot.visible = k > 0;
+        if (k === n.co) continue;
+        n.co = k;
+        if (k <= 0) continue;
+        // Cột co VỀ PHÍA công trình: cao 60 m * k, chân vẫn ở mặt đất nên tâm hạ theo.
+        n.cot.scale.y = k;
+        n.cot.position.y = n.cao + 30 * k;
+        const tyS = n.s.scale.y / Math.max(1e-6, n.s.scale.x);
+        n.s.scale.set(n.coS * k, n.coS * k * tyS, 1);
+        n.s.position.y = n.cao + 2 + 60 * k;
+      }
     },
     datCot(hien) { cumCot.visible = hien; },
   };

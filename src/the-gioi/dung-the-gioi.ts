@@ -102,7 +102,8 @@ import { datThungRac } from '../loi/duoi-nuoc';
 import { SAU_BAC, dungBacCong } from '../loi/bac-cong';
 import { LOAI_CO_CSKV, TAM_MO_HOI_THOAI, cauThu } from '../loi/cskv';
 import { taoAlbum } from '../giao-dien/album';
-import { dungBangTen, dungCapTreo, dungLanCan, dungVenDuong } from './ha-tang';
+import { dungCapTreo, dungLanCan, dungVenDuong } from './ha-tang';
+import { BAN_GOP, dangLamVatCan, docKieuVaCham, hopTuBao, truTuBao } from '../loi/va-cham-mo-hinh';
 import { CAU_MAU_MAC_DINH, taoNhieuNguoi } from '../giao-dien/nhieu-nguoi';
 import { dungNguoiChoiKhac } from './nguoi-choi-khac';
 import { datHuongLen } from '../loi/hinh-duong';
@@ -183,6 +184,10 @@ export interface DauVaoTheGioi extends DauVaoChuanBi {
   mauMoi: boolean;
   /** Mô hình studio đặt thêm (đứng yên) vừa dựng - trò chơi thêm làm vật cản. */
   vaCham?: (o: THREE.Object3D) => void;
+  /** VL1: hộp va chạm tĩnh (mô hình gộp `InstancedMesh` - suy từ bao của mẫu). */
+  vaChamHop?: (v: { x: number; y: number; z: number; nuaX: number; nuaY: number; nuaZ: number; huong: number }) => void;
+  /** VL1: trụ đứng tĩnh (cột, thân cây) cho mô hình gộp. */
+  vaChamTru?: (v: { x: number; y: number; z: number; r: number; cao: number }) => void;
   /** false = bản đồ (không vật lý, không thứ tự chạy). */
   dong?: boolean;
   /** Lọc mô hình studio đặt thêm (bản đồ: bỏ phương tiện / người / mô hình chạy theo tuyến). */
@@ -315,7 +320,7 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
       const demMo = new Map<string, number>(); for (const t of dsThem) demMo.set(t.mo, (demMo.get(t.mo) ?? 0) + 1);
       const M = new THREE.Matrix4(); const Q = new THREE.Quaternion(); const Yt = new THREE.Vector3(0, 1, 0); const P = new THREE.Vector3(); const S = new THREE.Vector3();
       for (const [mo, n] of demMo) {
-        if (n < 40) continue;
+        if (n < BAN_GOP) continue;
         const g = await lay(mo); if (!g) continue;
         const ts = dsThem.filter((t) => t.mo === mo && !t.tuyen);
         soThemInst += ts.length;
@@ -327,9 +332,26 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
           im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; im.name = `them-inst:${mo}`;
           canh.add(im);
         });
+        /*
+         * VL1 (11/11/2026) - GỐC LỖI "mô hình đặt ở studio thì đi xuyên qua": nhánh GỘP này trước đây không thêm vật cản nào.
+         * Nay suy hình va chạm từ BAO của mẫu (đo MỘT lần) rồi đặt một hộp / trụ cho từng bản - rẻ hơn lưới tam giác của 40+ bản.
+         * Mẫu mỏng / thấp (thảm cỏ, vệt sơn) hoặc ghi `userData.vaCham = 'khong'` thì vẫn đi xuyên được.
+         */
+        const bb = new THREE.Box3().setFromObject(g0);
+        const bao = { minX: bb.min.x, minY: bb.min.y, minZ: bb.min.z, maxX: bb.max.x, maxY: bb.max.y, maxZ: bb.max.z };
+        const kieu = docKieuVaCham(goc.userData?.vaCham ?? g0.userData?.vaCham, ts.length);
+        if (kieu !== 'khong' && Number.isFinite(bao.maxY)) {
+          for (const t of ts) {
+            const k = t.co * tiLeNgoai(mo);
+            if (!dangLamVatCan(bao, k)) continue;
+            const dat = { x: t.x, y: t.y ?? caoMat(t.x, t.z), z: t.z, xoay: t.xoay, co: k };
+            if (kieu === 'tru') v.vaChamTru?.(truTuBao(bao, dat));
+            else v.vaChamHop?.(hopTuBao(bao, dat));
+          }
+        }
       }
       for (const t of dsThem) {
-        if ((demMo.get(t.mo) ?? 0) >= 40 && !t.tuyen) continue;
+        if ((demMo.get(t.mo) ?? 0) >= BAN_GOP && !t.tuyen) continue;
         const g = await lay(t.mo);
         if (!g) continue;
         const o = banSaoMau(g);
@@ -516,7 +538,6 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
   canh.add(venDuong.nhom);
   // Đợt 8 P3 (Y1): cột đèn, cột điện, thùng rác là VẬT CẢN - xe người chơi va dừng lại, người đi bộ tự động đi vòng.
   const luoiVatCan = taoLuoiVatCan([...venDuong.vatCan(), ...thungRac.map((t, i) => ({ x: t.x, z: t.z, r: 0.38, maVat: `thung:${i}` }))]);
-  const bangTenDd = dungBangTen();
   // Đợt 5 P6: bảng tên CỐ ĐỊNH, mặt quay ra đường gần nhất (tính một lần mỗi địa danh) - bản cũ quay theo người chơi mỗi khung.
   const huongBangCache = new Map<string, number>();
   const huongBangTen = (q: { ten: string; x: number; z: number }): number => {
@@ -540,7 +561,6 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
     const v = viTriBangCong(c);
     return { ten: q.ten, x: v.x, z: v.z, h: v.huong };
   });
-  canh.add(bangTenDd.nhom);
   // ---- BIỂN CỔNG CƠ QUAN (đợt 9 Q8, Y8): in tên + logo lên tấm biển trống của mô hình; nạp trễ (không vào gói khởi động).
   let soBienCong = 0;
   window.setTimeout(() => {
@@ -597,7 +617,7 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
     capNhatChay: (t: number) => capNhatChay?.(t),
     soThemInst: () => soThemInst, soRai: () => soRai, soVatVung: () => soVatVung,
     viTriCongTrinh, soCongTrinhDoi, trongCongTrinh, nhaOsm, luoiNhaOsm, congTrinh, hinhCongTrinh, hinhNha, kichNha, nhaMauTho, nhaMau, ganNha,
-    cay, vaoRuong, thamCo, ruong, thungRac, rac, camRac, dsQuan, capTreo, venDuong, luoiVatCan, bangTenDd, poiBang, huongBangTen,
+    cay, vaoRuong, thamCo, ruong, thungRac, rac, camRac, dsQuan, capTreo, venDuong, luoiVatCan, poiBang, huongBangTen,
     diaDanh, khuDanCu, lanCan,
   };
 };

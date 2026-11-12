@@ -4,16 +4,18 @@
  * Nạp trễ (`import()`) ở lần va đầu tiên.
  */
 import * as THREE from 'three';
-import { buocManh, taoManh, type Manh } from '../loi/manh-vo';
+import { MANH, SONG_MANH, TRAN_MANH, buocManh, manhTheoXe, taoManh, type LoaiManh, type Manh } from '../loi/manh-vo';
 
 export interface LopManhVo {
   nhom: THREE.Group;
-  phat: (x: number, y: number, z: number, hx: number, hz: number, so: number, toc: number) => void;
+  /** VL1: `haiBanh` + `khoiLuong` (kg) + `toc` (m/giây lúc va) quyết định BỘ mảnh, số mảnh và tốc độ bung (`loi/manh-vo.ts`). */
+  phat: (x: number, y: number, z: number, hx: number, hz: number, haiBanh: boolean, khoiLuong: number, toc: number) => void;
   capNhat: (dt: number, caoMat: (x: number, z: number) => number) => void;
   dangBay: () => number;
 }
 
-const SO = 64;
+/** VL1 (d): trần 60 mảnh cùng lúc theo kế hoạch. */
+const SO = TRAN_MANH;
 
 export const dungManhVo = (): LopManhVo => {
   const nhom = new THREE.Group();
@@ -23,8 +25,10 @@ export const dungManhVo = (): LopManhVo => {
   const im = new THREE.InstancedMesh(hinh, vl, SO);
   im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   im.frustumCulled = false;
-  const mau = [new THREE.Color('#d9e2ea'), new THREE.Color('#9aa3a8'), new THREE.Color('#202428'), new THREE.Color('#c62828'), new THREE.Color('#f59e0b')];
-  for (let i = 0; i < SO; i += 1) im.setColorAt(i, mau[i % mau.length]);
+  // VL1: màu + cỡ đặt THEO TỪNG MẢNH lúc phát (mảnh của xe máy khác ô tô) nên bật `instanceColor` sẵn.
+  const mauTam = new THREE.Color('#9aa3a8');
+  for (let i = 0; i < SO; i += 1) im.setColorAt(i, mauTam);
+  const coManh = new Float32Array(SO).fill(1);
   nhom.add(im);
   const ds: Manh[] = Array.from({ length: SO }, () => taoManh());
   const m = new THREE.Matrix4();
@@ -39,16 +43,22 @@ export const dungManhVo = (): LopManhVo => {
   for (let i = 0; i < SO; i += 1) im.setMatrixAt(i, an);
   return {
     nhom,
-    phat(x, y, z, hx, hz, so, toc) {
-      for (let k = 0; k < so; k += 1) {
+    phat(x, y, z, hx, hz, haiBanh, khoiLuong, toc) {
+      const ts = manhTheoXe(haiBanh, khoiLuong, toc);
+      for (let k = 0; k < ts.so; k += 1) {
         const a = ds[tro];
-        tro = (tro + 1) % SO;
+        const loai: LoaiManh = ts.bo[k % ts.bo.length];
         const g = (ngau() - 0.5) * 2.6;
-        const v = 1.5 + ngau() * (1.2 + toc * 0.35);
-        a.x = x + (ngau() - 0.5) * 0.6; a.y = y + ngau() * 0.4; a.z = z + (ngau() - 0.5) * 0.6;
-        a.vx = (hx * Math.cos(g) - hz * Math.sin(g)) * v; a.vz = (hz * Math.cos(g) + hx * Math.sin(g)) * v; a.vy = 1.5 + ngau() * 3;
-        a.quay = (ngau() - 0.5) * 18; a.goc = ngau() * 6; a.song = 4.5 + ngau() * 1.5; a.nay = 0;
+        const v = ts.toc * (0.55 + ngau() * 0.6);
+        // Bung TẠI điểm va (tỏa trong 0,35 m), không rải quanh cả thân xe như trước.
+        a.x = x + (ngau() - 0.5) * 0.35; a.y = y + ngau() * 0.3; a.z = z + (ngau() - 0.5) * 0.35;
+        a.vx = (hx * Math.cos(g) - hz * Math.sin(g)) * v; a.vz = (hz * Math.cos(g) + hx * Math.sin(g)) * v; a.vy = 1.4 + ngau() * (1.5 + ts.toc * 0.3);
+        a.quay = (ngau() - 0.5) * 18; a.goc = ngau() * 6; a.song = SONG_MANH; a.nay = 0;
+        im.setColorAt(tro, mauTam.set(MANH[loai].mau));
+        coManh[tro] = MANH[loai].co;
+        tro = (tro + 1) % SO;
       }
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
     },
     capNhat(dt, caoMat) {
       let doi = false;
@@ -59,7 +69,7 @@ export const dungManhVo = (): LopManhVo => {
         doi = true;
         if (a.song <= 0) { im.setMatrixAt(i, an); continue; }
         q.setFromEuler(e.set(a.goc, a.goc * 0.7, 0));
-        im.setMatrixAt(i, m.compose(vt.set(a.x, a.y, a.z), q, tl));
+        im.setMatrixAt(i, m.compose(vt.set(a.x, a.y, a.z), q, tl.setScalar(coManh[i])));
       }
       if (doi) im.instanceMatrix.needsUpdate = true;
     },

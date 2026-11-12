@@ -59,10 +59,8 @@ describe('Đợt 5 P5 - không lấn đường', () => {
 describe('Đợt 5 P6 - giao diện', () => {
   const m = (nguonGame() + readFileSync('src/the-gioi/dung-the-gioi.ts', 'utf8')) /* P2: thế giới tĩnh tách sang dung-the-gioi.ts */;
   const css = readFileSync('src/tham-quan.css', 'utf8');
-  it('bảng tên địa danh cố định hướng ra đường', () => {
-    expect(m).toContain('bangTenDd.capNhat(nv.position, poiBang, caoMat, huongBangTen);');
-    expect(readFileSync('src/the-gioi/ha-tang.ts', 'utf8')).toContain('b.g.rotation.y = o.q.h ?? (huong ? huong(o.q) :');
-  });
+  // VL1 (11/11/2026): BẢNG GỖ NÂU tự cắm ở địa danh (`dungBangTen`) ĐÃ BỎ theo yêu cầu người dùng - địa danh chỉ còn cột màu
+  // + nhãn trên không, cả hai thu nhỏ dần khi lại gần. Xem `vl1-va-cham.test.ts` mục (e) (f).
   it('tên địa danh luôn ở cột giữa phía trên (đợt 8 P1 thay cách dời bảng theo màn hẹp)', () => {
     const html = readFileSync('tham-quan.html', 'utf8');
     expect(html.indexOf('<section id="dia-danh"')).toBeGreaterThan(html.indexOf('<div id="cot-giua">'));

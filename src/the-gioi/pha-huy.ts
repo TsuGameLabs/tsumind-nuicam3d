@@ -6,19 +6,27 @@
  */
 import * as THREE from 'three';
 import { chuanHoa } from '../loi/nhan-vat';
-import { daDungLai, gocCong, lichDungLai, loaiCuaMa, tuTheThung, xeCongNhan, type TuTheVat, type VatDo } from '../loi/pha-huy';
+import { daDungLai, gocCong, lichDungLai, loaiCuaMa, xeCongNhan, type VatDo } from '../loi/pha-huy';
 import { dungNhanVat, type NhanVat } from './nhan-vat';
 
 export interface PhuThuocPhaHuy {
   canh: THREE.Scene;
   caoMat: (x: number, z: number) => number;
   thung: ReadonlyArray<{ x: number; z: number; huong: number }>;
-  datThung: (i: number, tt: TuTheVat | null) => void;
+  /**
+   * VL1 (11/11/2026): thùng rác nay là VẬT ĐỘNG trong thế giới vật lý. `hatThung` hất nó bằng xung lực (cú tông), `dungThung` đặt
+   * lại đứng thẳng đúng chỗ (công nhân dựng lại), `voThung` ẩn / hiện hình. Quỹ đạo gõ tay `datThung` của đợt 9 Q6 đã bỏ: xung lực
+   * suy từ cùng một tin `do-vat` nên mọi máy hất giống nhau ở cùng thời điểm trò chơi; tư thế nằm cuối có thể lệch vài centimet
+   * giữa các máy - thùng rác là vật trang trí, chấp nhận được, mà bù lại thùng dội thật vào tường / xe / thùng khác.
+   */
+  hatThung: (i: number, vx: number, vy: number, vz: number, quay: number) => void;
+  dungThung: (i: number) => void;
+  voThung: (i: number, vo: boolean) => void;
   datCong: (loai: 'den' | 'cot', i: number, goc: number, ux: number, uz: number) => void;
   /** Vị trí chân + hướng của cột. */
   cot: (loai: 'den' | 'cot', i: number) => { x: number; z: number; huong: number } | null;
   tatVatCan: (ma: string, co: boolean) => void;
-  manhVo: (x: number, y: number, z: number, hx: number, hz: number, so: number, toc: number) => void;
+  manhVo: (x: number, y: number, z: number, hx: number, hz: number, toc: number) => void;
 }
 
 const dungXeTai = (): THREE.Group => {
@@ -42,8 +50,7 @@ const dungXeTai = (): THREE.Group => {
 };
 
 export const dungPhaHuy = (d: PhuThuocPhaHuy) => {
-  const ds = new Map<string, VatDo & { i: number; gocCuoi: number; to: number }>();
-  const tt: TuTheVat = { dx: 0, dz: 0, y: 0, lat: 0, quay: 0, an: false };
+  const ds = new Map<string, VatDo & { i: number; gocCuoi: number; to: number; daDung: boolean }>();
   const to = Array.from({ length: 3 }, () => {
     const xe = dungXeTai();
     const nguoi: NhanVat = dungNhanVat(chuanHoa({ gioiTinh: 'nam', trangPhuc: 'trekking', mauAo: 4, mu: 'luoi-trai' }));
@@ -62,10 +69,16 @@ export const dungPhaHuy = (d: PhuThuocPhaHuy) => {
       const i = Number(v.ma.split(':')[1]);
       if (!Number.isInteger(i) || loaiCuaMa(v.ma) !== v.loai) return false;
       const k = to.findIndex((x) => !x.ma);
-      ds.set(v.ma, { ...v, i, gocCuoi: -1, to: k });
+      ds.set(v.ma, { ...v, i, gocCuoi: -1, to: k, daDung: false });
       if (k >= 0) to[k].ma = v.ma;
       d.tatVatCan(v.ma, true);
-      if (v.kieu === 'vo') d.manhVo(v.x0, d.caoMat(v.x0, v.z0) + 0.5, v.z0, v.vx, v.vz, 30, Math.hypot(v.vx, v.vz));
+      if (v.kieu === 'vo') d.manhVo(v.x0, d.caoMat(v.x0, v.z0) + 0.5, v.z0, v.vx, v.vz, Math.hypot(v.vx, v.vz));
+      // VL1 (b): thùng rác - hất bằng xung lực, thế giới vật lý lo phần văng / dội / lăn. Vỡ thì ẩn hình luôn.
+      if (v.loai === 'thung') {
+        const toc0 = Math.hypot(v.vx, v.vz) || 1;
+        d.hatThung(i, v.vx * 0.9, 1.6 + toc0 * 0.12, v.vz * 0.9, (v.vx - v.vz) * 0.35);
+        if (v.kieu === 'vo') d.voThung(i, true);
+      }
       return true;
     },
     dangDo: (ma: string) => ds.has(ma),
@@ -76,7 +89,7 @@ export const dungPhaHuy = (d: PhuThuocPhaHuy) => {
         const s = t - v.t0;
         const dung = daDungLai(s);
         const toc = Math.hypot(v.vx, v.vz) || 1;
-        if (v.loai === 'thung') d.datThung(v.i, dung ? null : tuTheThung(v, s, tt));
+        if (v.loai === 'thung') { if (dung && !v.daDung) { v.daDung = true; d.dungThung(v.i); d.voThung(v.i, false); } }
         else {
           const g = dung ? 0 : gocCong(v, s);
           // Chỉ báo lớp cột khi góc đổi đáng kể (mỗi lần báo là dựng lại tập cột đang hiện).
@@ -109,7 +122,7 @@ export const dungPhaHuy = (d: PhuThuocPhaHuy) => {
           }
         }
         if (lichDungLai(s).pha === 'xong') {
-          if (v.loai === 'thung') d.datThung(v.i, null); else d.datCong(v.loai, v.i, 0, 0, 1);
+          if (v.loai === 'thung') { d.dungThung(v.i); d.voThung(v.i, false); } else d.datCong(v.loai, v.i, 0, 0, 1);
           d.tatVatCan(ma, false);
           if (nhom) { nhom.ma = ''; nhom.xe.visible = false; nhom.nguoi.nhom.visible = false; }
           ds.delete(ma);

@@ -6,6 +6,7 @@ import { type PhuongTien } from '../loi/phuong-tien';
 import { diemMatBang, truocCong, KICH_CONG_TRINH } from '../loi/cong-trinh';
 import { gocNha } from '../loi/khu-dan-cu';
 import { huongNhin } from '../loi/camera';
+import { buocGoKet } from '../loi/go-ket';
 import { phaTrang } from '../loi/bau-troi';
 import { SAU_BAC, dungBacCong } from '../loi/bac-cong';
 import { type MaDongTac } from '../loi/dong-tac';
@@ -130,6 +131,18 @@ export const khoiMocThu = (nc: NguCanh) => {
   (window as any).__menuNC = { mo: (x: number, y: number) => nc.menuNC.mo(x, y), dong: () => nc.menuNC.dong(), dangMo: () => nc.menuNC.dangMo() };
   // Bơm đồng hồ rảnh để thử pha 15 / 30 phút mà không phải chờ thật.
   (window as any).__ranhThu = (giay: number) => nc.benDiDong.apRanh(giay);
+  // VL1: thùng rác (vật động), bộ gỡ kẹt, mảnh vỡ, địa danh - cho bài thử `dot-vl1.mjs`.
+  (window as any).__vatDong = () => vl.soVatDong();
+  (window as any).__hatThungThu = (i: number, vx: number, vy: number, vz: number) => vl.hatVatDong(nc.maThung[i] ?? -1, vx, vy, vz, 1);
+  (window as any).__doVatDongThu = (i: number, ra: { x: number; y: number; z: number; qx: number; qy: number; qz: number; qw: number }) => vl.doVatDong(nc.maThung[i] ?? -1, ra);
+  (window as any).__thungRac = () => nc.thungRac.map((t) => ({ x: t.x, z: t.z }));
+  (window as any).__goKetThu = (ga = 0, toc = 0, cham = false, dt = 0.2) => buocGoKet(nc.ketXe, { ga, toc, cham }, dt);
+  (window as any).__manhThu = (pt: PhuongTien, toc: number) => { const q = vl.viTri(); nc.phuongTien = pt; nc.phatManhVo(q.x + 1, caoMat(q.x + 1, q.z) + 0.6, q.z, 1, 0, toc); };
+  (window as any).__manhBay = () => nc.manhVo?.dangBay() ?? 0;
+  (window as any).__poi = () => nc.poi.map((q) => ({ ten: q.ten, x: q.x, z: q.z }));
+  // Đi THẲNG theo hướng cho sẵn tới khi gọi `__dungThu` (bài thử chờ theo đồng hồ TRÒ CHƠI, không theo đồng hồ thật).
+  (window as any).__diThu = (huong: number) => { nc.bamDi = null; dk.tuChay = false; dk.xoay = huong; dk.ngang = 0; dk.doc = 1; dk.lucKeo = performance.now() + 1e9; };
+  (window as any).__dungThu = () => { dk.doc = 0; dk.ngang = 0; };
   // U4 (23/10/2026): đo độ mượt xe NPC theo TỪNG khung (bài thử ghi bằng requestAnimationFrame).
   (window as any).__xeCo = () => xeCo.soDo().gan;
   (window as any).__duongGan = (x: number, z: number) => matDuong.gan(x, z);
