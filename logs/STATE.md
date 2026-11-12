@@ -18,6 +18,9 @@
 
 ## Đã hoàn thành (mới nhất trên cùng)
 
+- 12/11/2026 - Luồng B phase AN-A (PR #73, v0.57.0, đã phát hành game + studio): mã thiết bị `#XXXX-XXXX` + chặn leo thang
+  15 phút -> 1 giờ -> 7 ngày -> 30 ngày, trang chặn, studio An ninh > Chặn thiết bị. CHỜ NGƯỜI DÙNG: `cd workers/api && npx wrangler d1
+  migrations apply ban-do-3d --remote && npx wrangler deploy` (tới lúc đó `/api/ma-thiet-bi` trả 405, trò chơi vẫn chạy bình thường).
 - 12/11/2026 - Đổi slug sản phẩm sang `nuicam3d` / "Núi Cấm 3D" (PR #67, v0.55.0, đã phát hành game + studio + 2 Worker):
   `nuicam3d.tsudev.com`, `studio-nuicam3d.tsudev.com` (Access cùng AUD), `phong-nuicam3d.tsudev.com`, Pages `tsudev-nuicam3d(-studio)`;
   repo `TsuGameLabs/tsudev-nuicam3d`, thư mục máy gốc `~/projects/tsugamelabs/tsudev-nuicam3d`; mọi tên miền / project cũ trả 301. Ảnh chia sẻ + biểu tượng sinh lại với id `nuicam3d` (PR #69, v0.56.0).
