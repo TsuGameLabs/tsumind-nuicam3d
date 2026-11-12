@@ -1,13 +1,13 @@
 <img src="public/tsudev-logo-64.webp" alt="" width="32" height="32" />
 
-# Bản đồ 3D Núi Cấm
+# Núi Cấm 3D
 
 Trò chơi khám phá xã Núi Cấm, An Giang trong thế giới 3D dựng từ địa hình thật (DEM, OpenStreetMap, ảnh vệ tinh), chạy ngay trong trình duyệt.
 
 Một sản phẩm của [tsudev](https://tsudev.com).
 
 - **Hạng sản phẩm**: A - web có tài khoản (studio quản trị đăng nhập; người chơi không cần đăng ký) - `AUTH_AND_ACCOUNT.md` mục 1.
-- **Tên miền**: `https://ban-do-3d.tsudev.com` (trò chơi), `https://studio-ban-do-3d.tsudev.com` (studio) - nguồn duy nhất
+- **Tên miền**: `https://nuicam3d.tsudev.com` (trò chơi), `https://studio-nuicam3d.tsudev.com` (studio) - nguồn duy nhất
   `src/loi/ten-mien.ts`; chuyển đổi từ tên miền cũ: `docs/CHUYEN_TEN_MIEN_TSUDEV.md`.
 - Luật cho agent / người phát triển: `AGENTS.md`. Quyết định đã chốt: `QUYET_DINH.md`. **CHƯA được công bố**: ranh giới còn là dữ
   liệu tạm, mọi trang mang `noindex`.
@@ -217,7 +217,7 @@ assets/_placeholder/            tài nguyên TẠM (mục 1.3) - hiện trống,
 
 ## Triển khai
 
-Repo riêng tư `TsuGameLabs/tsudev-ban-do-3d`. Pages kiểu TẢI THẲNG (không nối Git) - tên project đang phục vụ: `DU_AN_DANG_PHUC_VU`
+Repo riêng tư `TsuGameLabs/tsudev-nuicam3d`. Pages kiểu TẢI THẲNG (không nối Git) - tên project đang phục vụ: `DU_AN_DANG_PHUC_VU`
 trong `src/loi/ten-mien.ts`. Phát hành một bản mới:
 
 ```bash

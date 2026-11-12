@@ -1,10 +1,10 @@
-# Hướng dẫn sử dụng và quản trị Bản đồ 3D xã Núi Cấm
+# Hướng dẫn sử dụng và quản trị Núi Cấm 3D (bản đồ 3D xã Núi Cấm)
 
 Tài liệu Giai đoạn 4 của kế hoạch (`20261011-ke-hoach-ban-do-3d-game-nui-cam.md`). Quyết định đã chốt: `QUYET_DINH.md`.
 
 ## 1. Người tham quan
 
-Vào `https://ban-do-3d.tsudev.com` -> "Vào tham quan 3D". Không cần đăng ký.
+Vào `https://nuicam3d.tsudev.com` -> "Vào tham quan 3D". Không cần đăng ký.
 
 | Việc | Máy tính | Điện thoại / máy tính bảng | Tay cầm game |
 |---|---|---|---|
@@ -72,13 +72,13 @@ Vào `https://ban-do-3d.tsudev.com` -> "Vào tham quan 3D". Không cần đăng 
 
 ## 2. Màn hình kiosk (trụ sở, điểm du lịch)
 
-Mở `https://ban-do-3d.tsudev.com/tham-quan.html?kiosk=1`. Không ai chạm 60 giây thì tự chạy tham quan vòng lặp; có người chạm là
+Mở `https://nuicam3d.tsudev.com/tham-quan.html?kiosk=1`. Không ai chạm 60 giây thì tự chạy tham quan vòng lặp; có người chạm là
 dừng để họ tự điều khiển. Đổi thời gian chờ bằng `&cho=<giây>` (3 - 600). Ở chế độ này trang không mở hướng dẫn và màn tạo
 nhân vật lúc vào, và không ghi nhớ vị trí (người sau luôn bắt đầu ở trụ sở). Thêm `&lang=en` cho giao diện tiếng Anh.
 
-## 3. Người quản trị nội dung - studio-ban-do-3d.tsudev.com
+## 3. Người quản trị nội dung - studio-nuicam3d.tsudev.com
 
-Từ 17/10/2026 trò chơi là project ĐỘC LẬP: mọi nội dung sửa ở **studio-ban-do-3d.tsudev.com** (đăng nhập bằng mã gửi qua email -
+Từ 17/10/2026 trò chơi là project ĐỘC LẬP: mọi nội dung sửa ở **studio-nuicam3d.tsudev.com** (đăng nhập bằng mã gửi qua email -
 Cloudflare Access; cấp quyền ở mục Người dùng). Trang quản trị bản đồ ở hệ thống nguồn cũ ĐÃ GỠ. Dựng / cấp
 quyền studio: `docs/HUONG_DAN_STUDIO_C3.md`.
 

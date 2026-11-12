@@ -7,15 +7,15 @@ import { dsNguon, nguonHopLe } from '../bao-ve-studio';
 
 describe('tên miền một nguồn', () => {
   it('chỉ một thế hệ tên miền (tsudev); origin cũ bị từ chối', () => {
-    expect(GOC_TRO_CHOI).toBe('https://ban-do-3d.tsudev.com');
-    expect(GOC_STUDIO).toBe('https://studio-ban-do-3d.tsudev.com');
-    for (const o of [GOC_TRO_CHOI, 'https://a1b2.tsudev-ban-do-3d.pages.dev', 'http://localhost:3010']) expect(laNguonTroChoi(o), o).toBe(true);
-    for (const o of [null, '', 'https://ban-do-3d.tsudev.com.evil.vn', 'https://evil.pages.dev', GOC_STUDIO, 'https://3d.xanui' + 'cam.vn', 'https://x.ub' + 'nd-3d.pages.dev']) expect(laNguonTroChoi(o), String(o)).toBe(false);
+    expect(GOC_TRO_CHOI).toBe('https://nuicam3d.tsudev.com');
+    expect(GOC_STUDIO).toBe('https://studio-nuicam3d.tsudev.com');
+    for (const o of [GOC_TRO_CHOI, 'https://a1b2.tsudev-nuicam3d.pages.dev', 'http://localhost:3010']) expect(laNguonTroChoi(o), o).toBe(true);
+    for (const o of [null, '', 'https://nuicam3d.tsudev.com.evil.vn', 'https://evil.pages.dev', GOC_STUDIO, 'https://3d.xanui' + 'cam.vn', 'https://x.ub' + 'nd-3d.pages.dev']) expect(laNguonTroChoi(o), String(o)).toBe(false);
   });
   it('studio + nhúng nhận gốc tsudev; khách ngoài chỉ 2D', () => {
     const ds = dsNguon(undefined);
     expect(nguonHopLe(GOC_STUDIO, ds)).toBe(true);
-    expect(XEM_TRUOC_STUDIO.test('https://abc.tsudev-ban-do-3d-studio.pages.dev')).toBe(true);
+    expect(XEM_TRUOC_STUDIO.test('https://abc.tsudev-nuicam3d-studio.pages.dev')).toBe(true);
     expect(NGUON_NHUNG_NGOAI).toEqual([]); // chủ project 12/11/2026: không khách nhúng ngoài
     expect(NGUON_NHUNG).toEqual([GOC_STUDIO]);
     expect(thayChoGiu(readFileSync('public/_headers', 'utf8'))).toContain(`frame-ancestors ${GOC_STUDIO};`);

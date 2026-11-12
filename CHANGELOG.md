@@ -5,6 +5,8 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 
 ## 12/11/2026
 
+- Trò chơi đổi tên thành **Núi Cấm 3D**: địa chỉ mới https://nuicam3d.tsudev.com (studio: studio-nuicam3d.tsudev.com).
+  Địa chỉ cũ tự chuyển hướng; cài đặt và tiến độ trên máy người chơi được giữ nguyên.
 - Studio bỏ mục "Chia sẻ bản đồ" (mã nhúng cho web khác) và bỏ bộ thư viện nhúng dành cho bên ngoài - bản đồ chỉ dùng trong hệ
   thống của trò chơi.
 - Bản đồ nhúng chỉ còn dùng được trong studio của trò chơi: không website bên ngoài nào được nhúng bản đồ hay gọi dữ liệu

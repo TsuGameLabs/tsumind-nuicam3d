@@ -44,7 +44,7 @@ const MAY_CHU = ['https://overpass-api.de/api/interpreter', 'https://overpass.pr
 const hoi = async (truyVan) => {
   for (const may of [...MAY_CHU, ...MAY_CHU, ...MAY_CHU]) {
     try {
-      const tl = await fetch(may, { method: 'POST', headers: { 'User-Agent': 'tsudev-ban-do-3d/0.1 (+https://tsudev.com)' }, body: new URLSearchParams({ data: truyVan }), signal: AbortSignal.timeout(150000) });
+      const tl = await fetch(may, { method: 'POST', headers: { 'User-Agent': 'tsudev-nuicam3d/0.1 (+https://tsudev.com)' }, body: new URLSearchParams({ data: truyVan }), signal: AbortSignal.timeout(150000) });
       if (tl.ok) return (await tl.json()).elements;
       console.warn(`${may} trả ${tl.status}`);
     } catch (e) { console.warn(`${may} lỗi: ${e.message}`); }

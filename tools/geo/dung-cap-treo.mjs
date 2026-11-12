@@ -8,7 +8,7 @@ import { taoCanh } from './reproject.mjs';
 
 const mt = JSON.parse(readFileSync('public/data/dia-hinh.json', 'utf8'));
 const canh = taoCanh(mt.gocUtm.e, mt.gocUtm.n);
-const tl = await fetch('https://api.openstreetmap.org/api/0.6/way/1189688529/full.json', { headers: { 'User-Agent': 'tsudev-ban-do-3d/0.1 (+https://tsudev.com)' } });
+const tl = await fetch('https://api.openstreetmap.org/api/0.6/way/1189688529/full.json', { headers: { 'User-Agent': 'tsudev-nuicam3d/0.1 (+https://tsudev.com)' } });
 if (!tl.ok) throw new Error(`OSM tra ${tl.status}`);
 const d = await tl.json();
 const way = d.elements.find((e) => e.type === 'way');

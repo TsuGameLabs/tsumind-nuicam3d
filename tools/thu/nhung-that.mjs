@@ -1,12 +1,12 @@
 /**
  * THỬ NHÚNG TRÊN BẢN PAGES THẬT (CSP / frame-ancestors chỉ có ở Pages - máy dev không có). Trang chủ GIẢ mang đúng nguồn
  * studio GOC_STUDIO (Playwright route trả HTML) nhúng `${NHUNG}/nhung`; nguồn lạ https://la.example phải bị chặn (không khách nhúng ngoài).
- *   NHUNG=https://<id>.<du-an-game>.pages.dev CHROME=... node tools/thu/nhung-that.mjs      (mặc định NHUNG=https://ban-do-3d.tsudev.com)
+ *   NHUNG=https://<id>.<du-an-game>.pages.dev CHROME=... node tools/thu/nhung-that.mjs      (mặc định NHUNG=https://nuicam3d.tsudev.com)
  */
 import { GOC_STUDIO } from '../../src/loi/ten-mien.ts';
 import { br, chay, kiem, ANH } from './chung.mjs';
 
-const NHUNG = process.env.NHUNG ?? 'https://ban-do-3d.tsudev.com';
+const NHUNG = process.env.NHUNG ?? 'https://nuicam3d.tsudev.com';
 // Trang chủ GIẢ (studio) nói chuyện thẳng bằng postMessage v1 (src/loi/nhung.ts) - không còn SDK bên nhúng từ 12/11/2026.
 const chu = (goc) => `<!doctype html><html lang="vi"><meta charset="utf-8"><body style="margin:0">
 <iframe id="bd" title="Bản đồ" allow="fullscreen" style="width:1000px;height:560px;border:0" src="${goc}/nhung"></iframe>

@@ -1,4 +1,4 @@
-# Cổng kiểm CI của tsudev-ban-do-3d. Mẫu: TsuGameLabs/tsudev-game-kit (khung/.github/workflows/standards.yml).
+# Cổng kiểm CI của tsudev-nuicam3d. Mẫu: TsuGameLabs/tsudev-game-kit (khung/.github/workflows/standards.yml).
 # Cổng phát hành thật là `npm run kiem-tra-phat-hanh` chạy trên máy (Actions có thể bị chặn vì billing - AGENTS.md B.4).
 name: Cổng kiểm
 

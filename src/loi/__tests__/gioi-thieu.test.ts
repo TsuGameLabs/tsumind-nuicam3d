@@ -98,7 +98,7 @@ const taoDb = () => {
   };
   return db;
 };
-const goi = (b: unknown, origin = 'https://ban-do-3d.tsudev.com', method = 'POST') => new Request('https://api.noi-bo/api/dang-ky-phat-hanh', { method, headers: { origin, 'content-type': 'application/json' }, body: method === 'POST' ? JSON.stringify(b) : undefined });
+const goi = (b: unknown, origin = 'https://nuicam3d.tsudev.com', method = 'POST') => new Request('https://api.noi-bo/api/dang-ky-phat-hanh', { method, headers: { origin, 'content-type': 'application/json' }, body: method === 'POST' ? JSON.stringify(b) : undefined });
 const HOP_LE = { email: 'an@mail.vn', ten: 'An', nenTang: ['windows'], ngonNgu: 'vi', dongY: true, web: '' };
 
 describe('Worker POST /api/dang-ky-phat-hanh', () => {
