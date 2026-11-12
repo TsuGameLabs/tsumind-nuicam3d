@@ -22,10 +22,11 @@ export const NGUON_TRO_CHOI: readonly string[] = [GOC_TRO_CHOI];
 export const NGUON_STUDIO: readonly string[] = [GOC_STUDIO];
 
 /**
- * KHÁCH NHÚNG NGOÀI của `/nhung` (Q2 = giữ khách ngoài khai qua cấu hình, không chia sẻ dữ liệu / tài khoản). Thêm / bớt khách = sửa
- * mảng này rồi phát hành (frame-ancestors của `/nhung`, `/nhung-choi` sinh từ đây lúc build). Khách ngoài CHỈ có bản đồ 2D.
+ * KHÁCH NHÚNG NGOÀI của `/nhung` + API ranh giới (CORS): KHÔNG CÓ (chủ project 12/11/2026 - giữ quyền sở hữu, không website nào ngoài
+ * hệ tsudev nhúng / gọi bản đồ). `/nhung` chỉ cho studio nhúng. Thêm phần tử vào đây là quyết định của CHỦ PROJECT, không phải agent
+ * (bài thử `ten-mien.test.ts` khóa danh sách rỗng).
  */
-export const NGUON_NHUNG_NGOAI: readonly string[] = ['https://trungtamdieuhanh.xanuicam.vn'];
+export const NGUON_NHUNG_NGOAI: readonly string[] = [];
 
 /** Máy chủ phòng nhiều người: Worker `ban-do-3d-phong` ở tài khoản Cloudflare tsudev, Custom Domain (`workers/phong/wrangler.toml`). */
 export const PHONG_WSS = 'wss://phong-ban-do-3d.tsudev.com';

@@ -5,6 +5,8 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 
 ## 12/11/2026
 
+- Bản đồ nhúng chỉ còn dùng được trong studio của trò chơi: không website bên ngoài nào được nhúng bản đồ hay gọi dữ liệu
+  ranh giới nữa.
 - Kết thúc giai đoạn chạy song song: trò chơi và studio chỉ nhận địa chỉ tsudev; địa chỉ cũ vẫn tự chuyển hướng.
 - Máy chủ của trò chơi (trang, dữ liệu, phòng chơi nhiều người, studio) chuyển sang hạ tầng tsudev. Người chơi cần đăng
   nhập lại một lần; phòng chơi đang mở lúc chuyển bị đóng. Địa chỉ cũ tự chuyển hướng về địa chỉ mới.

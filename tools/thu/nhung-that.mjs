@@ -1,9 +1,9 @@
 /**
  * THỬ NHÚNG TRÊN BẢN PAGES THẬT (CSP / frame-ancestors chỉ có ở Pages - máy dev không có). Trang chủ GIẢ mang đúng nguồn
- * khách nhúng ngoài NGUON_NHUNG_NGOAI[0] (Playwright route trả HTML) nhúng `${NHUNG}/nhung`; nguồn lạ https://la.example phải bị chặn.
+ * studio GOC_STUDIO (Playwright route trả HTML) nhúng `${NHUNG}/nhung`; nguồn lạ https://la.example phải bị chặn (không khách nhúng ngoài).
  *   NHUNG=https://<id>.<du-an-game>.pages.dev CHROME=... node tools/thu/nhung-that.mjs      (mặc định NHUNG=https://ban-do-3d.tsudev.com)
  */
-import { NGUON_NHUNG_NGOAI } from '../../src/loi/ten-mien.ts';
+import { GOC_STUDIO } from '../../src/loi/ten-mien.ts';
 import { readFileSync } from 'node:fs';
 import { transformSync } from 'esbuild';
 import { br, chay, kiem, ANH } from './chung.mjs';
@@ -33,9 +33,9 @@ const moTrang = async (nguon) => {
 
 await chay({
   'dung-nguon': async () => {
-    const { ctx, p, loiCsp } = await moTrang(NGUON_NHUNG_NGOAI[0]);
+    const { ctx, p, loiCsp } = await moTrang(GOC_STUDIO);
     const ok = await p.waitForFunction(() => window.__chu?.su.some((x) => x.su === 'sanSang'), null, { timeout: 300000 }).then(() => true, () => false);
-    kiem(ok, `${NGUON_NHUNG_NGOAI[0]} nhúng được ${NHUNG}/nhung (sanSang)`);
+    kiem(ok, `${GOC_STUDIO} nhúng được ${NHUNG}/nhung (sanSang)`);
     if (ok) {
       const ss = await p.evaluate(() => window.__chu.su.find((x) => x.su === 'sanSang'));
       kiem(ss.dsAp.length === 7, 'đủ 7 ấp qua API thật', ss.trangThaiRanh);

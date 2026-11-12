@@ -34,8 +34,8 @@ Rồi đọc: kế hoạch đang chạy `docs/ke-hoach/KE_HOACH_NANG_CAP_11_11.m
 - Agent được giao TỰ lập kế hoạch và TỰ làm hết; không chia việc, không sinh sub-agent.
 - `./agents.sh lock "agent-game · <tệp> · <việc>"` TRƯỚC khi sửa; thấy lock của agent khác thì không đụng tệp đó.
 - Việc đẻ ra cho vùng khác: `./agents.sh handoff <từ> <đến> "<vùng>" "<việc còn lại>"` + báo người dùng.
-- Trò chơi KHÔNG phụ thuộc repo nào khác. Khách nhúng ngoài (`/nhung`) chỉ khai ở `NGUON_NHUNG_NGOAI` (`src/loi/ten-mien.ts`); đổi
-  giao thức nhúng thì báo khách qua phiếu bàn giao ở repo của họ.
+- Trò chơi KHÔNG phụ thuộc repo nào khác. Không website ngoài nào được nhúng `/nhung` hay gọi
+  API bản đồ (`NGUON_NHUNG_NGOAI` rỗng, `src/loi/ten-mien.ts`) - chỉ studio; mở cho ai là quyết định của chủ project.
 - Cuối phase: theo kế hoạch đang chạy mục 0 (rebase origin/main -> cổng -> nhật ký + tiến độ -> `truoc-merge` -> PR -> merge ->
   `phat-hanh` từ `main` -> tắt tiến trình nền CỦA PHIÊN theo PID -> unlock + `./agents.sh xong`).
 - `./agents.sh log` / `note`: dùng NHÁY ĐƠN (backtick trong nháy kép bị shell thực thi). `note` không chạy lại (sinh dòng trùng).

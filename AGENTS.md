@@ -139,8 +139,8 @@ npm run kiem-tra-phat-hanh      # CỔNG DUY NHẤT trước phát hành: tsc + 
   bản build.
 - Logic mới: hàm THUẦN trong `src/loi/` + test vitest; lớp three.js chỉ dựng hình. Không cấp phát trong vòng lặp khung hình.
 - Không dữ liệu cá nhân trong repo; ảnh / video người chơi KHÔNG tải lên máy chủ.
-- Tên miền / nguồn được phép: CHỈ sửa ở `src/loi/ten-mien.ts`. Khách nhúng ngoài (`/nhung`) khai trong `NGUON_NHUNG_NGOAI`
-  ở tệp đó - không gắn cứng tên tổ chức trong mã.
+- Tên miền / nguồn được phép: CHỈ sửa ở `src/loi/ten-mien.ts`. KHÔNG có khách nhúng ngoài: `/nhung`
+  chỉ cho studio nhúng, `NGUON_NHUNG_NGOAI` rỗng - thêm website nào là quyết định của chủ project (12/11/2026).
 - Đầu phiên: `./agents.sh brief` -> `./agents.sh inbox agent-game` -> `./agents.sh runners` -> `./agents.sh claims` ->
   `git log --oneline -10` -> `git status --short`. Chi tiết: `AGENTS_KICKOFF.md`. Bẫy đã gặp: `docs/BAY_DA_GAP.md`. NHIỀU MÁY /
   TERMINAL: `docs/LAM_VIEC_SONG_SONG.md`. Người dùng gõ `/luong <A|B|C> [phase]` hoặc viết "Làm luồng A ..." = làm ĐÚNG quy

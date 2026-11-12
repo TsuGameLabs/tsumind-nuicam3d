@@ -1,5 +1,6 @@
-import { NGUON_NHUNG_NGOAI } from '../ten-mien';
-const KHACH_NGOAI = NGUON_NHUNG_NGOAI[0];
+import { GOC_STUDIO } from '../ten-mien';
+/** Website ngoài bất kỳ - từ 12/11/2026 không khách nhúng ngoài nào được phép (`NGUON_NHUNG_NGOAI` rỗng). */
+const KHACH_NGOAI = 'https://khach-ngoai.example';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { xoaBoDemKhoa, type LayKhoa } from '../../../workers/api/src/access';
@@ -37,10 +38,11 @@ describe('API bản đồ công khai v1 - không CSDL (lùi về bản TẠM tro
     expect((await goi('khac'))!.status).toBe(404);
     expect((await goi('ap', {}, 'POST'))!.status).toBe(405);
   });
-  it('CORS chỉ cho nguồn trong danh sách', async () => {
-    expect((await goi('ap', { origin: KHACH_NGOAI }))!.headers.get('access-control-allow-origin')).toBe(KHACH_NGOAI);
+  it('CORS chỉ cho studio; website ngoài không được', async () => {
+    expect((await goi('ap', { origin: GOC_STUDIO }))!.headers.get('access-control-allow-origin')).toBe(GOC_STUDIO);
+    expect((await goi('ap', { origin: KHACH_NGOAI }))!.headers.get('access-control-allow-origin')).toBeNull();
     expect((await goi('ap', { origin: 'https://la.example' }))!.headers.get('access-control-allow-origin')).toBeNull();
-    expect((await goi('ap', { origin: KHACH_NGOAI }, 'OPTIONS'))!.status).toBe(204);
+    expect((await goi('ap', { origin: GOC_STUDIO }, 'OPTIONS'))!.status).toBe(204);
   });
   it('Pages Function chuyển đúng ba đường, không mở proxy chung', () => {
     const f = readFileSync('functions/api/[[path]].js', 'utf8');

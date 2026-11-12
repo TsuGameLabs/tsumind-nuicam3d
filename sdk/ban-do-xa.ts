@@ -1,6 +1,6 @@
 /**
- * SDK BẢN ĐỒ XÃ NÚI CẤM - giao thức nhúng v1 (kế hoạch M, 20/10/2026). TỆP ĐỘC LẬP, không phụ thuộc gì: bên nhúng (khách ngoài đã
- * khai trong `NGUON_NHUNG_NGOAI` của `src/loi/ten-mien.ts`) CHÉP NGUYÊN tệp này vào mã của mình - KHÔNG tải script từ trang bản đồ
+ * SDK BẢN ĐỒ XÃ NÚI CẤM - giao thức nhúng v1 (kế hoạch M, 20/10/2026). TỆP ĐỘC LẬP, không phụ thuộc gì: bên nhúng (từ 12/11/2026 CHỈ
+ * studio - `NGUON_NHUNG_NGOAI` của `src/loi/ten-mien.ts` rỗng, web ngoài bị frame-ancestors chặn) CHÉP NGUYÊN tệp này vào mã của mình - KHÔNG tải script từ trang bản đồ
  * (khỏi nới `script-src`). Nguồn gốc: repo `TsuGameLabs/tsudev-ban-do-3d`, `sdk/ban-do-xa.ts`; đổi phá vỡ = giao thức v2 + tệp mới.
  *
  *   const bd = taoBanDoXa(iframe);                 // iframe.src = 'https://ban-do-3d.tsudev.com/nhung' (mở 2D; ?che-do=3d để mở 3D)
