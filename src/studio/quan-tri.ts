@@ -13,6 +13,7 @@ import {
 import { BO_LOC, CO_TRANG, NHAN_BO_LOC, NHAN_CHON, soTrang, taoCsv, thamSoLoc, thoiLuong, TRAN_XUAT, type BoLoc, type KhoaChon, type LocNguoiChoi } from '../loi/nguoi-choi';
 import { NHAN_DEVTOOLS, TEN_LOP, type CheDoDevtools } from '../loi/bao-ve';
 import { CHAN_MAC_DINH, NHAN_BAC, nhanThoiHan, type CauHinhChan } from '../loi/ma-thiet-bi';
+import { nhanCheDo } from '../loi/bao-cao-csp';
 import { chuanHoaMa, docCauHinhBaoMat, dongThuyVan, NHAN_TRANG, TRANG_BAO_MAT, type CauHinhBaoMat, type TrangBaoMat } from '../loi/thuy-van';
 import { veThuyVan } from '../giao-dien/thuy-van';
 import { NEN_TANG, TEN_NEN_TANG, type NenTang } from '../loi/dang-ky';
@@ -840,6 +841,27 @@ const veLienKet = (): HTMLElement[] => {
   ];
 };
 
+// ---------------------------------------------------------------- Phase SEC1: báo cáo CSP / Trusted Types
+interface DongBaoCaoCsp { cheDo: string; chiThi: string; chan: string; trang: string; tep: string; dong: number; mau: string; soLan: number; lanDau: string; lanCuoi: string }
+const veBaoCaoCsp = (): HTMLElement[] => {
+  const vung = tao('div');
+  const nap = async () => {
+    try {
+      const ds = await api<DongBaoCaoCsp[]>('bao-cao-csp');
+      vung.replaceChildren(ds.length ? bang(['Chế độ', 'Chỉ thị', 'Bị chặn', 'Trang', 'Tệp : dòng', 'Mẫu', 'Số lần', 'Lần đầu (UTC)', 'Lần cuối (UTC)'], ds.map((d) => [
+        nhanCheDo(d.cheDo), d.chiThi, d.chan, d.trang, d.tep ? `${d.tep}${d.dong ? `:${d.dong}` : ''}` : '-', d.mau || '-', String(d.soLan), d.lanDau, d.lanCuoi,
+      ])) : tao('p', { lop: 'tam', textContent: 'Chưa có báo cáo nào.' }));
+    } catch (e) { vung.replaceChildren(tao('p', { lop: 'loi', textContent: (e as Error).message })); }
+  };
+  void nap();
+  return [
+    tao('h2', { textContent: 'Báo cáo CSP' }),
+    tao('p', { lop: 'tam', textContent: 'Vi phạm chính sách nội dung (CSP) mà trình duyệt người chơi gửi về: "Đang chặn" = trình duyệt đã chặn thật (cần xem ngay - có thể là mã lạ chèn vào trang hoặc tài nguyên mới quên khai báo); "Theo dõi" = Trusted Types chế độ chỉ báo, CHƯA chặn - dùng để dọn các chỗ gán HTML thô trước khi bật chặn. Lấy mẫu 10 % lượt tải trang trò chơi, mọi trang studio; gom theo kiểu, không lưu IP. Kiểu không lặp lại sau 30 ngày tự xóa.' }),
+    tao('div', { lop: 'hang' }, nut('Tải lại', () => { void nap(); })),
+    vung,
+  ];
+};
+
 const veAnNinh = async (khung: HTMLElement) => {
   const tk = await api<ThongKeAnNinh>('an-ninh/thong-ke');
   apCanhBao(tk);
@@ -853,7 +875,7 @@ const veAnNinh = async (khung: HTMLElement) => {
       ['Bị chặn (60 phút)', tk.dem60.chan ?? 0, 'do'], ['Khách lạ (60 phút)', tk.dem60['khach-la'] ?? 0, 'vang'], ['Nghi vấn (60 phút)', tk.dem60.nghi ?? 0],
       ['Cảnh báo đang vượt ngưỡng', tk.canhBao.length, tk.canhBao.length ? 'do' : 'xanh'],
     ]),
-    veBieuDo(tk), phan('nguong', veNguong(tk.nguong)), phan('chan-ip', ...ci.phan), phan('chan-thiet-bi', ...veChanThietBi()), phan('lien-ket', ...veLienKet()), phan('su-kien', veDongAnNinh(ci.dien)), phan('kiem-toan', veKiemToan()),
+    veBieuDo(tk), phan('nguong', veNguong(tk.nguong)), phan('chan-ip', ...ci.phan), phan('chan-thiet-bi', ...veChanThietBi()), phan('lien-ket', ...veLienKet()), phan('csp', ...veBaoCaoCsp()), phan('su-kien', veDongAnNinh(ci.dien)), phan('kiem-toan', veKiemToan()),
   );
 };
 

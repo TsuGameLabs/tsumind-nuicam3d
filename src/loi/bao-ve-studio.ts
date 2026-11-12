@@ -33,7 +33,7 @@ export const bangNhau = (a: string, b: string): boolean => {
 };
 
 /** Nhóm tuyến AN NINH (`/api/studio/<p0>/...`) - trần tần suất riêng theo email + IP (tài liệu 20261026 mục 5.2). */
-export const TUYEN_AN_NINH = ['an-ninh', 'chan-ip', 'chan-thiet-bi', 'tai-khoan', 'kiem-toan', 'lien-ket', 've-thao-tac'] as const;
+export const TUYEN_AN_NINH = ['an-ninh', 'chan-ip', 'chan-thiet-bi', 'tai-khoan', 'kiem-toan', 'lien-ket', 've-thao-tac', 'bao-cao-csp'] as const;
 export const laTuyenAnNinh = (p0: string | undefined): boolean => (TUYEN_AN_NINH as readonly string[]).includes(p0 ?? '');
 export const TRAN_AN_NINH = { doc: 60, ghi: 10 } as const;
 /** Số giây tới đầu phút kế (cửa sổ đếm theo phút lịch). */

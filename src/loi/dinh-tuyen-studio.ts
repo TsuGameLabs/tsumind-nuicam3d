@@ -17,7 +17,7 @@ export type TheQt = (typeof THE_QT)[number];
 
 /** Thẻ con (đường dẫn `/<the>/<con>`). Kiểm toán (`/an-ninh/kiem-toan`) thêm ở phase AN1. */
 export const CON_QT: Partial<Record<TheQt, Record<string, string>>> = {
-  'an-ninh': { 'su-kien': 'Sự kiện', nguong: 'Ngưỡng', 'chan-ip': 'Chặn IP', 'chan-thiet-bi': 'Chặn thiết bị', 'lien-ket': 'Liên kết ký', 'kiem-toan': 'Kiểm toán' },
+  'an-ninh': { 'su-kien': 'Sự kiện', nguong: 'Ngưỡng', 'chan-ip': 'Chặn IP', 'chan-thiet-bi': 'Chặn thiết bị', 'lien-ket': 'Liên kết ký', csp: 'Báo cáo CSP', 'kiem-toan': 'Kiểm toán' },
 };
 
 export type NhomQt = 'noi-dung' | 'nguoi-choi' | 'an-ninh' | 'he-thong';

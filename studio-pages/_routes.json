@@ -1,6 +1,6 @@
 {
   "version": 1,
   "description": "Studio: chi /api/* va cac trang HTML (_middleware.js gan nonce CSP; X2: duong dan the quan tri -> quan-tri.html, phai liet ke du - khong /*) goi Function - assets la tep tinh.",
-  "include": ["/api/*", "/", "/index.html", "/quan-tri", "/quan-tri.html", "/studio", "/studio.html", "/ranh-gioi", "/ranh-gioi.html", "/tham-quan", "/tham-quan.html", "/nhung-choi", "/dia-danh", "/don-vi", "/noi-dung", "/the-gioi", "/sao-luu", "/nguoi-choi", "/giam-sat", "/bao-sai", "/bao-loi", "/dang-ky", "/an-ninh", "/an-ninh/su-kien", "/an-ninh/nguong", "/an-ninh/chan-ip", "/an-ninh/chan-thiet-bi", "/an-ninh/lien-ket", "/an-ninh/kiem-toan", "/bao-mat", "/nhat-ky", "/nguoi-dung", "/tai-khoan"],
+  "include": ["/api/*", "/", "/index.html", "/quan-tri", "/quan-tri.html", "/studio", "/studio.html", "/ranh-gioi", "/ranh-gioi.html", "/tham-quan", "/tham-quan.html", "/nhung-choi", "/dia-danh", "/don-vi", "/noi-dung", "/the-gioi", "/sao-luu", "/nguoi-choi", "/giam-sat", "/bao-sai", "/bao-loi", "/dang-ky", "/an-ninh", "/an-ninh/su-kien", "/an-ninh/nguong", "/an-ninh/chan-ip", "/an-ninh/chan-thiet-bi", "/an-ninh/lien-ket", "/an-ninh/csp", "/an-ninh/kiem-toan", "/bao-mat", "/nhat-ky", "/nguoi-dung", "/tai-khoan"],
   "exclude": []
 }

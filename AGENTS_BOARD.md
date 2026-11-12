@@ -3,6 +3,7 @@
 ## LOCKS (chỉ tệp ĐANG sửa - xoá ngay khi xong)
 
 ## Lưu ý đang hiệu lực (<= 8 dòng)
+- CORP TRUNG GIA TRI: Cloudflare Pages NOI gia tri cua moi luat _headers khop bang dau phay - khai Cross-Origin-Resource-Policy ca o /* lan /models/* thanh "same-site, same-site" = gia tri sai, trinh duyet bo ca tieu de. Tieu de chi duoc co MOT gia tri (CORP, COOP, X-Frame-Options...) thi khai o MOT luat hoac thao bang "! Ten" o luat con (vitest sec1-bien-tieu-de dem). find CORP TRUNG
 - CONG BO QUA TEP MOI (bay lap lai 2 lan - U2, U4): chay npm run kiem-tra-phat-hanh TRUOC khi git add thi cong Z31 chinh ta (dot-9-q1.test.ts) KHONG soi tep moi - no liet ke tep qua git ls-files nen tep con untracked bi bo qua, loi chi no ra o lan chay SAU khi commit (U4 da merge roi moi phat hien). LUON git add roi moi chay cong lan cuoi. find CONG BO QUA TEP MOI
 - TAI KHOAN CLOUDFLARE: deploy PHAI dang nhap DUNG tai khoan chua Pages + D1 ban-do-3d cua tro choi (account id 098cc741...). Dang nhap nham tai khoan khac -> phat-hanh bao "Pages project ... does not exist". Kiem truoc khi deploy: `npx wrangler pages project list` co du project trong DU_AN_DANG_PHUC_VU (src/loi/ten-mien.ts); sai thi `npx wrangler login` va CHON dung tai khoan. find TAI KHOAN CLOUDFLARE
 - NHIEU MAY: khoa lan tren origin (./agents.sh claims / bat-dau / xong); production CHI ./agents.sh phat-hanh tu origin/main sau merge; viec nang qua ./agents.sh chay. Xem docs/LAM_VIEC_SONG_SONG.md. find LAM VIEC SONG SONG

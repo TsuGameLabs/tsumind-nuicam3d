@@ -45,6 +45,7 @@ import { xuLyRanhApStudio } from './ranh-ap';
 import { xuLyBaoMatStudio } from './bao-mat';
 import { xuLyChanTbStudio } from './chan-thiet-bi';
 import { xuLyLienKetStudio } from './url-ky';
+import { xuLyBaoCaoCspStudio } from './bao-cao-csp';
 import { daKhoiPhong, xuLyNguoiChoiStudio, type PhongNoiBo } from './nguoi-choi';
 import { ghiDangNhapStudio, xuLyAnNinhQ2 } from './an-ninh';
 import { xuLyDangKyStudio } from './dang-ky';
@@ -447,6 +448,9 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
     // Phase AN-B: link ký (danh sách, thu hồi có lý do) + vé thao tác một lần.
     const lk = await xuLyLienKetStudio(p, m, { db, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), bayGio, bi: (env as { MA_TB_KHOA?: string }).MA_TB_KHOA || env.PHIEN_KHOA || null, anNinh, kiemToan, ok, loi, ghiNhatKy, than });
     if (lk) return lk;
+    // Phase SEC1: báo cáo CSP / Trusted Types (chỉ đọc).
+    const bc = await xuLyBaoCaoCspStudio(p, m, { db, anNinh, ok, loi });
+    if (bc) return bc;
     const bm = await xuLyBaoMatStudio(p, m, { db, req, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), giamSat: giayChoPhep(vaiTro, GIAM_SAT), ok, loi, ghiNhatKy, than, anNinh, kiemToan });
     if (bm) return bm;
     // Kế hoạch G2: đăng ký nhận tin phát hành (`dang-ky.ts`).

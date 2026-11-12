@@ -6,11 +6,12 @@
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
-  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Permissions-Policy: accelerometer=(), bluetooth=(), browsing-topics=(), camera=(), display-capture=(), encrypted-media=(), fullscreen=(self), geolocation=(), gyroscope=(), hid=(), idle-detection=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(self), serial=(), usb=(), xr-spatial-tracking=()
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store
   Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-site
 
 /assets/*
   ! Cache-Control
@@ -21,7 +22,6 @@
 /models/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
-  Cross-Origin-Resource-Policy: same-site
 /models/manifest.json
   ! Cache-Control
   Cache-Control: no-cache

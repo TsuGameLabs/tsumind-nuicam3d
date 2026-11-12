@@ -11,8 +11,13 @@
  * tải trang theo mã thiết bị (cookie `__Host-tb`) / IP và trả 403 `chanTb` khi đang bị chặn -> trả TRANG CHẶN thân thiện (mã thiết bị,
  * thời hạn, cách khiếu nại; lõi `src/loi/ma-thiet-bi.ts` `dongChan`). Worker lỗi / chưa có binding -> cho qua (không khóa người chơi
  * vì máy chủ lỗi).
+ *
+ * Phase SEC1 (13/11/2026): `TI_LE_MAU.troChoi` lượt tải trang được gắn thêm `report-to csp` vào CSP, CSP Report-Only Trusted Types
+ * (`require-trusted-types-for 'script'`) và `Reporting-Endpoints: csp="/api/csp-bao-cao"` (lõi `src/loi/bao-cao-csp.ts`). LẤY MẪU vì mỗi
+ * lượt gửi báo cáo tốn một lượt Function + Worker của gói free; lượt không được chọn không có Report-Only (không rác console).
  */
 import { canNonce, taoNonce, themNonce } from '../src/loi/csp-nonce';
+import { DUONG_BAO_CAO, layMau, TI_LE_MAU, tieuDeBaoCao } from '../src/loi/bao-cao-csp';
 import { dongChan } from '../src/loi/ma-thiet-bi';
 
 const DAU_HIEU = ['cf-connecting-ip', 'cf-ipcountry', 'user-agent', 'sec-fetch-site', 'sec-fetch-mode', 'accept-language'];
@@ -66,6 +71,12 @@ export async function onRequest({ request, env, next }) {
   const csp = res.headers.get('content-security-policy');
   if (!canNonce(res.headers.get('content-type'), csp)) return res;
   const h = new Headers(res.headers);
-  h.set('content-security-policy', themNonce(csp, taoNonce()));
+  const coNonce = themNonce(csp, taoNonce());
+  if (layMau(Math.random(), TI_LE_MAU.troChoi)) {
+    const bc = tieuDeBaoCao(coNonce, DUONG_BAO_CAO);
+    h.set('content-security-policy', bc.csp);
+    h.set('content-security-policy-report-only', bc.cspTheoDoi);
+    h.set('reporting-endpoints', bc.diemBaoCao);
+  } else h.set('content-security-policy', coNonce);
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 }

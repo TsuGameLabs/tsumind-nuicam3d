@@ -3,5 +3,5 @@
     "target": "ES2022", "module": "ESNext", "moduleResolution": "Bundler", "strict": true, "noEmit": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"], "skipLibCheck": true, "isolatedModules": true, "resolveJsonModule": true, "types": ["vite/client"]
   },
-  "include": ["src", "sdk"]
+  "include": ["src"]
 }

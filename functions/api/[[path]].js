@@ -28,9 +28,14 @@
  * ký) vào nhóm danh tính. `dauHieu` chuyển thêm ĐÚNG MỘT header `x-ky` (chữ ký `src/loi/url-ky.ts`, đúng dạng) - Worker từ chối
  * `/api/the-gioi`, `/api/tai-nguyen`, `/api/ban-do-3d/public` thiếu / sai chữ ký; 403 kèm `x-ky` (lý do) được trả lại cho trang.
  *
+ * 13/11/2026 (phase SEC1) thêm POST /api/csp-bao-cao (báo cáo CSP / Trusted Types của Reporting API, thân <= 32 kB, chỉ chuyển
+ * content-type + IP + User-Agent) + OPTIONS preflight cho STUDIO (studio đứng sau Access, bản báo cáo không mang cookie nên gửi sang đây).
+ *
  * ⛔ KHÔNG mở rộng thành proxy chung cho `/api/*`: trang này công khai và không có đăng nhập - mọi tuyến khác của máy chủ
  * không có lý do gì đi qua đây. Không chuyển cookie, không chuyển header của người gọi.
  */
+import { nguonGuiCheo, THAN_TOI_DA } from '../../src/loi/bao-cao-csp';
+
 const JSON_CT = { 'content-type': 'application/json; charset=utf-8' };
 // E2 thêm điểm / cửa hàng / gói nội dung - cùng cách chuyển (cookie thiết bị).
 // Kế hoạch M: API bản đồ công khai v1 (ranh 7 ấp, ranh xã) - đọc, cho trang nhúng /nhung và web khác trong NGUON_NHUNG.
@@ -73,8 +78,29 @@ const quaWorker = async (env, kem, request) => {
   }
 };
 
+/** SEC1: báo cáo CSP. Preflight chỉ mở cho studio; thân lớn / Worker vắng thì bỏ (204 - trình duyệt không gửi lại). */
+const baoCaoCsp = async (request, env) => {
+  const goc = request.headers.get('origin');
+  const cors = nguonGuiCheo(goc) ? { 'access-control-allow-origin': goc, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } : {};
+  const ra = (status, them = {}) => new Response(null, { status, headers: { ...cors, vary: 'Origin', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...them } });
+  if (request.method === 'OPTIONS') return ra(204);
+  if (request.method !== 'POST') return ra(405, { allow: 'POST, OPTIONS' });
+  if (Number(request.headers.get('content-length') ?? 0) > THAN_TOI_DA) return ra(413);
+  const than = await request.text();
+  if (than.length > THAN_TOI_DA) return ra(413);
+  if (!env?.API) return ra(204);
+  const h = new Headers({ 'x-khach': '1', 'content-type': request.headers.get('content-type') ?? '' });
+  for (const k of ['cf-connecting-ip', 'user-agent']) { const v = request.headers.get(k); if (v) h.set(k, v); }
+  try {
+    const tl = await env.API.fetch(new Request('https://api.noi-bo/api/csp-bao-cao', { method: 'POST', headers: h, body: than }));
+    const bo = tl.headers.get('x-bo-qua');
+    return ra(tl.status, bo ? { 'x-bo-qua': bo } : {});
+  } catch { return ra(204); }
+};
+
 export async function onRequest({ request, params, env }) {
   const duong = Array.isArray(params.path) ? params.path.join('/') : String(params.path ?? '');
+  if (duong === 'csp-bao-cao') return baoCaoCsp(request, env);
   // Đợt 9 Q8: ẢNH tải lên ở studio (logo cơ quan trên biển cổng) - chỉ GET, đúng dạng khóa máy chủ tạo; không chuyển header nào.
   // Đợt 9 Q12: mô hình người dùng nhập + ảnh xem trước (R2) - cùng cách: chỉ GET, đúng dạng khóa.
   if (/^tep\/logo\/[0-9a-f]{64}\.(png|jpg|webp)$/.test(duong) || /^tep\/mo-hinh\/[0-9a-f]{64}\.glb$/.test(duong) || /^tep\/anh\/[0-9a-f]{64}\.(png|webp)$/.test(duong)) {

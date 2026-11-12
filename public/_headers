@@ -10,16 +10,22 @@
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
-  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Permissions-Policy: accelerometer=(), bluetooth=(), browsing-topics=(), camera=(), display-capture=(), encrypted-media=(), fullscreen=(self), geolocation=(), gyroscope=(), hid=(), idle-detection=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(self), serial=(), usb=(), xr-spatial-tracking=()
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
   X-Robots-Tag: noindex, nofollow
   Cross-Origin-Opener-Policy: same-origin
-
-# Ke hoach B3 (23/10/2026): mo hinh + du lieu dia hinh CHI cho trang cung site nap - trang la khong nhung thang tai nguyen vao
-# trang cua ho (<img>, fetch no-cors). `same-site` (khong `same-origin`) de studio cung ten mien goc van dung duoc; /nhung trong
-# iframe nap tu chinh trang tro choi nen khong anh huong.
-/data/*
   Cross-Origin-Resource-Policy: same-site
+
+# Ke hoach B3 (23/10/2026) -> SEC1 (13/11/2026): Cross-Origin-Resource-Policy `same-site` cho MOI tep (truoc chi /data/*, /models/*) -
+# trang la khong nhung thang tai nguyen vao trang cua ho (<img>, fetch no-cors); `same-site` (khong `same-origin`) de studio cung ten
+# mien goc van dung duoc. KHONG lap lai o luat con: Pages GOP gia tri cua moi luat khop bang dau phay -> "same-site, same-site" la gia tri
+# SAI va trinh duyet bo qua ca tieu de. SEC1 cung: HSTS 2 nam + `preload` (san sang dang ky - danh sach preload chi nhan ten mien GOC,
+# viec cua chu ten mien, xem docs/BAO_MAT_SPEC_SEC_V2.md), Permissions-Policy tat moi cam bien / thiet bi khong dung (giu fullscreen +
+# screen-wake-lock cho chinh trang). Bao cao CSP + Trusted Types Report-Only gan o functions/_middleware.js (lay mau), khong o day.
+
+# SEC1: kenh bao cao lo hong (RFC 9116). Tep tinh, khong qua Function.
+/.well-known/security.txt
+  Cache-Control: public, max-age=86400
 
 /assets/*
   Cache-Control: public, max-age=31536000
@@ -32,7 +38,6 @@
 # `! Cache-Control` go tieu de cua luat chung `/models/*` truoc khi dat lai (Cloudflare Pages GOP gia tri cua moi luat khop).
 /models/*
   Cache-Control: public, max-age=31536000, immutable
-  Cross-Origin-Resource-Policy: same-site
 /models/manifest.json
   ! Cache-Control
   Cache-Control: no-cache
