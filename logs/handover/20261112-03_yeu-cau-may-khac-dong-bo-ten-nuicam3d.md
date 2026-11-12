@@ -74,4 +74,29 @@ Toàn bộ tên CÔNG KHAI của project thống nhất theo trò chơi **Núi C
 
 ## 4. Kết quả (bên nhận ghi)
 
-(chưa có)
+### Máy `tsudev-FMVNP5NE` - 12/11/2026 (phiếu vẫn MỞ cho máy khác, nếu còn)
+
+- Đường dẫn mới: `~/projects/tsugamelabs/tsudev-nuicam3d` (cũ: `~/projects/ban-do-3d`). Symlink chuyển tiếp
+  `~/projects/ban-do-3d -> tsugamelabs/tsudev-nuicam3d` đã tạo (chỉ để phiên Claude đang chạy không gãy - gỡ sau khi
+  mọi phiên / công cụ chuyển sang đường dẫn mới).
+- Remote: `https://github.com/TsuGameLabs/tsudev-nuicam3d.git` (`git fetch --prune` + `git pull --ff-only` sạch).
+
+| Bước | Kết quả |
+| --- | --- |
+| 1. Đẩy việc dở, trả làn | Không có việc dở: cây sạch (chỉ vài tài liệu gốc chưa theo dõi trong `docs/`, bản nháp người dùng, không commit), 8 nhánh cục bộ đều `ahead=0`, không stash, không worktree phụ. Máy này KHÔNG giữ làn nào (2 khoá `api` / `studio` lúc đó là của `tsuitstmy`). `./agents.sh runners`: không tiến trình nặng |
+| 2. Đổi remote | XONG |
+| 3. Đổi thư mục | XONG - `git worktree prune` + `git worktree list` chỉ còn một mục ở đường dẫn mới |
+| 4. Bộ nhớ Claude | Đã tạo `~/.claude/projects/-home-tsudev-projects-tsugamelabs-tsudev-nuicam3d/memory/` từ bản cũ; thư mục `memory/` cũ RỖNG nên không có nội dung phải chuyển |
+| 5. Token Cloudflare tsudev | Chủ project đã chép `~/.config/tsudev/cloudflare.env` (đủ `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`); agent chỉ `chmod 600` (tệp đang là 664), KHÔNG đọc / đặt giá trị, KHÔNG `wrangler login` |
+| 6. Danh tính git | BỎ QUA theo quyết định chủ project 12/11/2026: giữ danh tính global (`tsudev-fuji`), không đặt `user.name` / `user.email` riêng cho repo |
+| 7. `npm ci` | XONG ở đường dẫn mới - `tsudev-nuicam3d@0.56.0`, 219 gói |
+| 8. Kiểm | `git remote -v` đúng repo mới · `./agents.sh brief` + `claims` chạy · `node tools/kiem-tra/dau-vet.mjs` ✓ · `npx vitest run src/loi/__tests__/ten-mien.test.ts` 4/4 ✓ · `curl -sI https://nuicam3d.tsudev.com/` -> `200` (thêm: studio -> `302` = Access, đúng) |
+
+- Lưu ý cho phiên sau: `agents.sh` lấy tên chỗ từ `basename "$PWD"`, mà phiên Claude này vào repo qua symlink cũ nên
+  `claims` còn in `tsudev-FMVNP5NE:ban-do-3d`. Mở phiên MỚI tại `~/projects/tsugamelabs/tsudev-nuicam3d` là thành
+  `tsudev-FMVNP5NE:tsudev-nuicam3d`. Khoá làn `tai-lieu` của phiếu này giữ dưới tên chỗ cũ - trả bằng `./agents.sh xong`
+  ở CÙNG đường dẫn (qua symlink) hoặc `./agents.sh release tai-lieu --ep`.
+- Thêm (ngoài phiếu, cần để commit): máy này CHƯA CÀI `gitleaks` nên hook `.githooks/pre-commit` chặn. Đã cài
+  `gitleaks` 8.30.1 vào `~/.local/bin` theo ĐÚNG phiên bản + sha256 ghim trong `.github/workflows/standards.yml`
+  (`sha256sum -c` đạt). Không dùng `--no-verify`. Máy khác nhận phiếu này nên kiểm `command -v gitleaks` trước.
+- Không đụng tên NỘI BỘ `ban-do-3d` (khoá `localStorage`, Worker, D1, R2) - đúng mục 1.
