@@ -30,7 +30,7 @@ những gì SPEC yêu cầu ở tầng đó thì Cloudflare gánh, hoặc thay b
 | EDG-03 | Đã có | Chống DDoS L3/L4/L7 tự động của Cloudflare (mọi gói, không giới hạn). Ngưỡng riêng từng tên miền cần gói trả phí |
 | EDG-04 | Đã có + Lệch có lý do | JavaScript Detections bật (script nội tuyến mang nonce - lý do có middleware nonce); máy chủ chấm phần mềm / terminal (B3, `workers/api/src/khach-la.ts`) + điểm rủi ro webdriver / headless (AN-A); WAF chặn UA công cụ ở tuyến ghi (mục 4.4). Bot Fight Mode TẮT và GIỮ TẮT: zone dùng chung, gói Free không đặt ngoại lệ được - bật là chặn cron / API máy-với-máy của sản phẩm khác |
 | EDG-05 | SEC5 | Turnstile cần site key + nới CSP `challenges.cloudflare.com` (người dùng tạo khóa); hoãn từ AN-A |
-| EDG-06 | Đã có + Người dùng | Đo 13/11/2026: DNSSEC đang chạy (DS ở `.com`, phân giải có cờ AD), CAA chỉ Let's Encrypt / Google Trust Services / SSL.com + `iodef`, nhà đăng ký Spaceship `client transfer prohibited`. **Tài khoản Cloudflare CHƯA bật xác thực 2 bước** (API `/user` 13/11) - người dùng bật, mục 4.3; Spaceship không kiểm được qua API |
+| EDG-06 | Đã có + Người dùng | Đo 13/11/2026: DNSSEC đang chạy (DS ở `.com`, phân giải có cờ AD), CAA chỉ Let's Encrypt / Google Trust Services / SSL.com + `iodef`, nhà đăng ký Spaceship `client transfer prohibited`. Xác thực 2 bước: tài khoản Cloudflare (API `/user` 13/11 báo chưa bật) + Spaceship - người dùng BÁO ĐÃ BẬT 13/11/2026 |
 | EDG-07 | Đã có | Studio sau Cloudflare Access (OTP) + vai trò D1; `/api/studio/*` thiếu cấu hình Access thì 503 (C3, `workers/api/src/access.ts`) |
 | EDG-08 | Không áp dụng | Zone hết chỗ luật custom (5/5); studio đã sau Access (EDG-07) nên bỏ luật Managed Challenge ngoài Việt Nam |
 | EDG-09 | Đã có | Pages / Worker không có `X-Powered-By`; `Server: cloudflare` không gỡ được và không lộ phiên bản. Lỗi trả JSON chung (`Lỗi máy chủ.`), studio có `404.html` |
@@ -190,10 +190,9 @@ Trạng thái `active`, bản ghi DS (`2371 13 2 ...`) đã ở `.com`, truy v�
 
 ### 4.3 Khóa nhà đăng ký + tài khoản (EDG-06)
 - ĐÃ CÓ: nhà đăng ký Spaceship, RDAP trả `client transfer prohibited`.
-- **CHƯA**: tài khoản Cloudflare tsudev `two_factor_authentication_enabled: false` (API `/user`, 13/11/2026). Tài khoản này giữ DNS,
-  Pages, Worker, D1, R2 của CẢ hệ. Bật ở My Profile > Authentication > Two-Factor Authentication: thêm Security key / passkey, cất mã
-  khôi phục ngoài máy. Có thành viên khác thì Manage Account > Members bắt buộc 2 bước.
-- Spaceship: không có API - người dùng tự kiểm (passkey / ứng dụng xác thực, không SMS / email làm cách duy nhất).
+- ĐÃ CÓ (người dùng báo 13/11/2026): xác thực 2 bước cho tài khoản Cloudflare tsudev và Spaceship. Trước đó API `/user` báo
+  `two_factor_authentication_enabled: false`. Kiểm lại cần token có quyền `User Details: Read` (token tạm WAF đã roll - người dùng
+  nên XÓA hẳn, hạn cũ 20/11/2026).
 
 ### 4.4 Luật WAF (Security > WAF > Custom rules) - ĐÃ CÓ (13/11/2026)
 Zone dùng chung: 4/5 luật custom thuộc PTSAM (`b4djl1h`) và `la-ban` (compass), luật rate limit duy nhất cũng của PTSAM - KHÔNG
