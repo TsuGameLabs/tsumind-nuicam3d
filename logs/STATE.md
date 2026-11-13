@@ -22,7 +22,7 @@
 
 - 13/11/2026 - Luồng B phase ST8 (v0.62.0): studio "Giá dịch vụ" (`/dich-vu`) - mục dịch vụ theo lược đồ form, giá có ngày áp
   dụng + ghi chú thời điểm + lịch sử bất biến, hủy giá tương lai; "Nhân sự dịch vụ" (`/dich-vu/nhan-su`) cho NPC2; tuyến công
-  khai `/api/gia-dich-vu` (cache 5 phút). NGƯỜI DÙNG còn chạy: D1 0027 `--remote` rồi deploy Worker api.
+  khai `/api/gia-dich-vu` (cache 5 phút). D1 0027 + Worker api đã lên production 13/11.
 - 13/11/2026 - Luồng B phase ST7 (v0.61.0): studio "Lược đồ & Danh mục" (`/luoc-do`) - lược đồ form có phiên bản, kéo thả
   bố cục, xem trước di trú, hoàn tác; danh mục dropdown có phiên bản; form động thay dropdown cứng (`/dia-danh`, `/don-vi`,
   World Editor). D1 0026 + Worker api ĐÃ LÊN production 13/11 (người dùng chạy; đo: gói công khai có `danhMuc`).
