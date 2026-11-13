@@ -99,6 +99,9 @@ import { laCheDoDat, type CheDoDat } from '../loi/dung-3d-studio';
 import type { Ho } from '../loi/nuoc';
 import { apChuDeDaLuu, ganNutChuDe } from '../chung/chu-de';
 import type { VatLieuMb } from '../loi/mat-bang';
+import type { VatLieuThang } from '../loi/cau-thang';
+import type { KieuNm, SanNm, VlCot } from '../loi/nen-mong';
+import type { KieuCo as KieuCoRai } from '../loi/co-rai';
 import type { ChuVk, GocODo, KieuVk, MauVk, MuiTenVk, NetVk } from '../loi/vach-ke-mat';
 
 // X1: chủ đề Sáng / Tối đã nhớ - đặt TRƯỚC khi dựng giao diện (giảm nháy màu).
@@ -565,13 +568,13 @@ const khoiDong = async (): Promise<void> => {
   let dangVe: Diem[] = [];
   let conTro: THREE.Vector3 | null = null;
   let moDangChon: string | null = null;
-  const tuyChon = { rai: { cheDo: 'net' as 'net' | 'vung', mau: ['xoai', 'dua', 'cay-rung'], matDo: 150, coMin: 0.8, coMax: 1.25, docToiDa: 30, cachToiThieu: 4, tranhDuong: true, tranhNha: true, banKinh: 15 }, veCho: null as { kieu: 'lo' | 'tach'; id: string } | null, co: { kieu: 'cham' as KieuCo | 'cham' | 'son', banKinh: 60, cuong: 2, falloff: 'muot' as Falloff, apLuc: true, muc: null as number | null, lop: 'co' as LopDat, tuDong: false, banKinhSon: 6 }, mauNhanh: 'nha' as 'nha' | 'vong-xoay' | 'cong-vien' | 'pin-mat-troi' | 'cong-chao', ct: { rong: 6, sau: 14, soTang: 2, mai: 'doc-2' as CongTrinhTs['mai']['kieu'], thang: 'U' as NonNullable<CongTrinhTs['cauThang']>[number]['kieu'] }, kieuHt: 'cau-be-tong' as KieuHt, kieuHh: 'o-ga' as KieuHh, cap: 'residential' as CapDuong, caoNha: 4.5, kieuNha: 'nha' as 'nha' | 'chua', tuVuong: true, mb: { vl: 'be-tong' as VatLieuMb, boVia: 0.15, doc: 0 }, vk: { kieu: 'o-do' as KieuVk, mau: 'trang' as MauVk, net: 'lien' as NetVk, goc: 90 as GocODo, muiTen: 'thang' as MuiTenVk, chu: 'STOP' as ChuVk }, kieuVung: 'khu-cam' as KieuVung, banKinh: 60, doi: 5, bam: true, matCatTheoGoc: true };
+  const tuyChon = { rai: { cheDo: 'net' as 'net' | 'vung', mau: ['xoai', 'dua', 'cay-rung'], matDo: 150, coMin: 0.8, coMax: 1.25, docToiDa: 30, cachToiThieu: 4, tranhDuong: true, tranhNha: true, banKinh: 15 }, veCho: null as { kieu: 'lo' | 'tach'; id: string } | null, co: { kieu: 'cham' as KieuCo | 'cham' | 'son', banKinh: 60, cuong: 2, falloff: 'muot' as Falloff, apLuc: true, muc: null as number | null, lop: 'co' as LopDat, tuDong: false, banKinhSon: 6 }, mauNhanh: 'nha' as 'nha' | 'vong-xoay' | 'cong-vien' | 'pin-mat-troi' | 'cong-chao', ct: { rong: 6, sau: 14, soTang: 2, mai: 'doc-2' as CongTrinhTs['mai']['kieu'], thang: 'U' as NonNullable<CongTrinhTs['cauThang']>[number]['kieu'] }, kieuHt: 'cau-be-tong' as KieuHt, kieuHh: 'o-ga' as KieuHh, cap: 'residential' as CapDuong, caoNha: 4.5, kieuNha: 'nha' as 'nha' | 'chua', tuVuong: true, mb: { vl: 'be-tong' as VatLieuMb, boVia: 0.15, doc: 0 }, vk: { kieu: 'o-do' as KieuVk, mau: 'trang' as MauVk, net: 'lien' as NetVk, goc: 90 as GocODo, muiTen: 'thang' as MuiTenVk, chu: 'STOP' as ChuVk }, thang: { rong: 1.5, caoBac: 0.15, sauBac: 0.3, nghi: 0, vl: 'da' as VatLieuThang, lanCan: true }, nm: { kieu: 'gach' as KieuNm, san: 'gach-men' as SanNm, vlCot: 'be-tong' as VlCot, cachCot: 3, nang: 0.45 }, coRai: { banKinh: 4, matDo: 2, kieu: 'co' as KieuCoRai }, kieuVung: 'khu-cam' as KieuVung, banKinh: 60, doi: 5, bam: true, matCatTheoGoc: true };
   let dangVeBat: Array<KetQuaBam | null> = [];
   // Đợt 9 Q17 (W4.2): CÔNG CỤ ĐO - điểm đo riêng (không phải thao tác), khép vùng để đo diện tích.
   let diemDo: Diem[] = [];
   let khepDo = false;
   /** Công cụ đang vẽ ĐA GIÁC khép (vùng, nhà, rải theo vùng). */
-  const veDaGiac = () => cc === 'vung' || cc === 'nha' || cc === 'mat-bang' || (cc === 'vach-ke' && tuyChon.vk.kieu === 'dao') || (cc === 'rai' && tuyChon.rai.cheDo === 'vung');
+  const veDaGiac = () => cc === 'vung' || cc === 'nha' || cc === 'mat-bang' || cc === 'nen-mong' || (cc === 'vach-ke' && tuyChon.vk.kieu === 'dao') || (cc === 'rai' && tuyChon.rai.cheDo === 'vung');
   /** Đợt 7: di chuyển CẢ đối tượng (phím M) và bản sao (Ctrl+C / Ctrl+V). */
   let diChuyen: { id: string; hinh: Diem[]; tu: Diem } | null = null;
   // E0: bộ nhớ tạm chép / dán NHIỀU đối tượng, sống qua tải lại trong tab (sessionStorage - không xin quyền clipboard hệ thống).
@@ -610,7 +613,7 @@ const khoiDong = async (): Promise<void> => {
 
   const opCua = (id: string) => ds.find((t) => t.id === id && t.loai !== 'an' && t.loai !== 'sua-duong' && t.loai !== 'sua-nha');
   const hinhChon = (): Diem[] | null => (chon?.kieu === 'tao' ? TS.hinhCua(opCua(chon.id)) : null);
-  const khepChon = () => { const t = chon?.kieu === 'tao' ? opCua(chon.id) : undefined; return t?.loai === 'them-nha' || t?.loai === 'vung' || t?.loai === 'mat-bang' || (t?.loai === 'vach-ke' && t.kieu === 'dao'); };
+  const khepChon = () => { const t = chon?.kieu === 'tao' ? opCua(chon.id) : undefined; return t?.loai === 'them-nha' || t?.loai === 'vung' || t?.loai === 'mat-bang' || t?.loai === 'nen-mong' || (t?.loai === 'vach-ke' && t.kieu === 'dao'); };
   /** E2b: vào được chế độ thành phần = công cụ Chọn + đúng MỘT hình (đường / hạ tầng / nhà / vùng mới) đang chọn. */
   const coTP = () => cc === 'chon' && !chonThem.length && Boolean(hinhChon()) && !kv?.dangSua();
   const tpBat = () => cheDoTP !== null && coTP();

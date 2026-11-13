@@ -12,6 +12,9 @@ import { nut, tao } from './dom';
 import { NHAN_VUNG } from './chung';
 import { NHAN_VL_MB } from '../loi/mat-bang';
 import { NHAN_VK } from '../loi/vach-ke-mat';
+import { NHAN_VL_THANG } from '../loi/cau-thang';
+import { NHAN_KIEU_NM } from '../loi/nen-mong';
+import { NHAN_KIEU_CO } from '../loi/co-rai';
 import type { NguCanh } from './ngu-canh';
 
 /** Số dòng vị trí tối đa trong một nhánh mở (loại hàng nghìn bản: lọc / cô lập rồi xem). */
@@ -19,7 +22,7 @@ const TOI_DA_VI_TRI = 200;
 let moKhoa: string | null = null;
 
 export const nhanKieuCon = (nc: NguCanh, loai: string, con: string): string => {
-  const bang: Record<string, Record<string, string> | undefined> = { 'ha-tang': NHAN_HT, 'hu-hong': NHAN_HH, 'bien-bao': NHAN_BIEN, vung: NHAN_VUNG, 'mat-bang': NHAN_VL_MB, 'vach-ke': NHAN_VK };
+  const bang: Record<string, Record<string, string> | undefined> = { 'ha-tang': NHAN_HT, 'hu-hong': NHAN_HH, 'bien-bao': NHAN_BIEN, vung: NHAN_VUNG, 'mat-bang': NHAN_VL_MB, 'vach-ke': NHAN_VK, 'cau-thang': NHAN_VL_THANG, 'nen-mong': NHAN_KIEU_NM, 'co-rai': NHAN_KIEU_CO };
   if (loai === 'them') return nc.thuVien.tenCua(con);
   return bang[loai]?.[con] ?? con;
 };

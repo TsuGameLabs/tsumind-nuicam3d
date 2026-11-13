@@ -16,7 +16,7 @@ import { chuToaDo } from '../loi/toa-do';
 import { chieuDai, chieuLenDoan, vuongGoc, type Diem } from '../loi/kiem-the-gioi';
 import { matCatCua } from '../loi/mat-duong';
 import * as TS from './trinh-sua';
-import { hoi, nut, oChon, oChu, oSo, oTich, tao } from './dom';
+import { hoi, nut, oChon, oChu, oSo, oTich, oTruot, tao } from './dom';
 import { chuoiNhiPhan, lonNhat, nhoNhat, noiVao } from '../loi/mang';
 import { api, kho, NHAN_CAP, NHAN_CAP_CHON, NHAN_MAT, NHAN_MAT_NEN, NHAN_VUNG, type CongCu, type DiaDanhMay, type DuongHien } from './chung';
 import type { NguCanh } from './ngu-canh';
@@ -30,6 +30,9 @@ import { NHAN_CHE_DO_DAT } from '../loi/dung-3d-studio';
 import { GIOI_HAN_MB, NHAN_VL_MB, type VatLieuMb } from '../loi/mat-bang';
 import { GOI_Y_DIEM_VK, MAC_DINH_VK, NHAN_MAU_VK, NHAN_MUI_TEN_VK, NHAN_NET_VK, NHAN_VK, SO_DIEM_VK, soODo, type GocODo } from '../loi/vach-ke-mat';
 import { dienTich } from '../loi/kiem-the-gioi';
+import { boTriThang, BAC_DI_DUOC, GIOI_HAN_THANG, NHAN_VL_THANG, type DoanThang, type VatLieuThang } from '../loi/cau-thang';
+import { CACH_COT, GIOI_HAN_NM, KHE_VAN, mucSan, NANG_NM, NHAN_KIEU_NM, NHAN_SAN_NM, NHAN_VL_COT, viTriCot, type KieuNm, type SanNm, type VlCot } from '../loi/nen-mong';
+import { canhO, GIOI_HAN_CO, NHAN_KIEU_CO, type KieuCo as KieuCoRai } from '../loi/co-rai';
 
 export const khoiThanhPhan = (nc: NguCanh) => {
   // ---- E2b: CHẾ ĐỘ THÀNH PHẦN (đỉnh / cạnh / mặt) - các thao tác đều qua hàm THUẦN `bien-doi-hinh.ts`, một bước hoàn tác mỗi lần.
@@ -286,7 +289,7 @@ export const khoiThanhPhan = (nc: NguCanh) => {
       return;
     }
     if (nc.cc !== 'chon' && !(nc.cc === 'mo-hinh' && nc.chon)) {
-      const tieuDe: Record<CongCu, string> = { chon: '', diem: 'Điểm - địa danh mới', duong: 'Vẽ đường mới', vung: 'Vẽ vùng', nha: 'Vẽ nhà mới', 'mo-hinh': 'Đặt mô hình 3D', 'dia-hinh': 'Bút địa hình', 'ha-tang': 'Hạ tầng theo tuyến', 'hu-hong': 'Hư hỏng mặt đường', 'cong-trinh': 'Công trình tham số', rai: 'Rải cây / đá', do: 'Đo đạc', 'mat-bang': 'Mặt bằng', 'vach-ke': 'Vạch kẻ mặt đường' };
+      const tieuDe: Record<CongCu, string> = { chon: '', diem: 'Điểm - địa danh mới', duong: 'Vẽ đường mới', vung: 'Vẽ vùng', nha: 'Vẽ nhà mới', 'mo-hinh': 'Đặt mô hình 3D', 'dia-hinh': 'Bút địa hình', 'ha-tang': 'Hạ tầng theo tuyến', 'hu-hong': 'Hư hỏng mặt đường', 'cong-trinh': 'Công trình tham số', rai: 'Rải cây / đá', do: 'Đo đạc', 'mat-bang': 'Mặt bằng', 'vach-ke': 'Vạch kẻ mặt đường', 'cau-thang': 'Cầu thang', 'nen-mong': 'Nền móng + sàn', 'co-rai': 'Rải thảm cỏ' };
       const ra: Array<Node | string | null | false> = [tao('h2', { textContent: tieuDe[nc.cc] })];
       if (nc.cc === 'duong') ra.push(oChon('Loại đường', nc.tuyChon.cap, NHAN_CAP_CHON, (v) => { nc.tuyChon.cap = v; }), oTich('Bám vào đường có sẵn (giữ Alt để tắt tạm)', nc.tuyChon.bam, (v) => { nc.tuyChon.bam = v; }), tao('p', { lop: 'tam', textContent: 'Đầu và cuối đường nên bám vào đường khác - nếu không, bộ kiểm báo "đường cụt".' }));
       if (nc.cc === 'nha') ra.push(oChon('Loại công trình', nc.tuyChon.kieuNha, { nha: 'Nhà', chua: 'Chùa / đình' }, (v) => { nc.tuyChon.kieuNha = v; }), oSo('Chiều cao (m)', nc.tuyChon.caoNha, (v) => { nc.tuyChon.caoNha = Math.max(2, Math.min(120, v)); }, { min: 2, max: 120, buoc: 0.5 }), tao('p', { lop: 'tam', textContent: 'Gợi ý: nhà 1 tầng 4,5 m; mỗi tầng thêm 3,3 m.' }), oTich('Tự vuông góc khi vẽ xong (Q)', nc.tuyChon.tuVuong, (v) => { nc.tuyChon.tuVuong = v; nc.capNhatGoiY(); }));
@@ -356,6 +359,34 @@ export const khoiThanhPhan = (nc: NguCanh) => {
         if (o.kieu === 'o-do') ra.push(oChon('Góc ô đỗ', String(o.goc), { 90: '90° (vuông góc)', 60: '60°', 45: '45°' }, (v) => { o.goc = Number(v) as GocODo; }));
         if (o.kieu === 'mui-ten') ra.push(oChon('Mũi tên', o.muiTen, NHAN_MUI_TEN_VK, (v) => { o.muiTen = v as typeof o.muiTen; }));
         if (o.kieu === 'chu') ra.push(oChon('Chữ', o.chu, { STOP: 'STOP', BUS: 'BUS' }, (v) => { o.chu = v as typeof o.chu; }));
+      }
+      // ST5: cầu thang / nền móng / cọ cỏ - tùy chọn trước khi vẽ (sửa từng đoạn / từng nền ở bảng thuộc tính sau khi vẽ).
+      if (nc.cc === 'cau-thang') {
+        const o = nc.tuyChon.thang;
+        ra.push(tao('div', { lop: 'luoi-2' },
+          oSo('Bề rộng (m)', o.rong, (v) => { o.rong = Math.max(GIOI_HAN_THANG.rong[0], Math.min(GIOI_HAN_THANG.rong[1], v)); }, { min: GIOI_HAN_THANG.rong[0], max: GIOI_HAN_THANG.rong[1], buoc: 0.1 }),
+          oChon('Vật liệu', o.vl, NHAN_VL_THANG, (v) => { o.vl = v as VatLieuThang; }),
+          oSo('Cao bậc (m)', o.caoBac, (v) => { o.caoBac = Math.max(GIOI_HAN_THANG.caoBac[0], Math.min(GIOI_HAN_THANG.caoBac[1], v)); }, { min: GIOI_HAN_THANG.caoBac[0], max: GIOI_HAN_THANG.caoBac[1], buoc: 0.01 }),
+          oSo('Sâu bậc tối thiểu (m)', o.sauBac, (v) => { o.sauBac = Math.max(GIOI_HAN_THANG.sauBac[0], Math.min(GIOI_HAN_THANG.sauBac[1], v)); }, { min: GIOI_HAN_THANG.sauBac[0], max: GIOI_HAN_THANG.sauBac[1], buoc: 0.05 }),
+          oSo('Chiếu nghỉ cuối đoạn (m)', o.nghi, (v) => { o.nghi = Math.max(0, Math.min(GIOI_HAN_THANG.nghi[1], v)); }, { min: 0, max: GIOI_HAN_THANG.nghi[1], buoc: 0.5 })),
+          oTich('Lan can hai bên', o.lanCan, (v) => { o.lanCan = v; }),
+          tao('p', { lop: 'tam', textContent: 'Thang lên / xuống theo địa hình: dốc thoải tự ra bậc dài thưa, dốc đứng ra bậc ngắn dày. Mỗi đoạn chỉnh cao bậc / sâu bậc / chiếu nghỉ / chênh cao riêng sau khi vẽ.' }));
+      }
+      if (nc.cc === 'nen-mong') {
+        const o = nc.tuyChon.nm;
+        ra.push(oChon('Kiểu móng', o.kieu, NHAN_KIEU_NM, (v) => { o.kieu = v as KieuNm; nc.capNhatGoiY(); nc.veBangTrai(); }),
+          o.kieu === 'cot' ? oChon('Vật liệu cột', o.vlCot, NHAN_VL_COT, (v) => { o.vlCot = v as VlCot; }) : '',
+          o.kieu === 'cot' ? oTruot('Độ thưa cột (m giữa hai cột)', o.cachCot, (v) => { o.cachCot = v; }, { min: GIOI_HAN_NM.cachCot[0], max: GIOI_HAN_NM.cachCot[1], buoc: 0.5, donVi: ' m' }) : '',
+          oChon('Sàn', o.san, NHAN_SAN_NM, (v) => { o.san = v as SanNm; nc.capNhatGoiY(); }),
+          oSo('Cao hơn điểm đất cao nhất (m)', o.nang, (v) => { o.nang = Math.max(0, Math.min(GIOI_HAN_NM.nang[1], v)); }, { min: 0, max: GIOI_HAN_NM.nang[1], buoc: 0.05 }),
+          tao('p', { lop: 'tam', textContent: 'Mặt sàn phẳng; móng tự cao lên ở phía đất thấp. Số cột nhập chính xác ở bảng thuộc tính sau khi vẽ.' }));
+      }
+      if (nc.cc === 'co-rai') {
+        const o = nc.tuyChon.coRai;
+        ra.push(oChon('Dạng cỏ', o.kieu, NHAN_KIEU_CO, (v) => { o.kieu = v as KieuCoRai; nc.capNhatGoiY(); }),
+          oTruot('Bán kính cọ', o.banKinh, (v) => { o.banKinh = v; nc.capNhatGoiY(); }, { min: GIOI_HAN_CO.banKinh[0], max: GIOI_HAN_CO.banKinh[1], buoc: 0.5, donVi: ' m' }),
+          oTruot('Mật độ', o.matDo, (v) => { o.matDo = v; }, { min: GIOI_HAN_CO.matDo[0], max: GIOI_HAN_CO.matDo[1], buoc: 0.1, donVi: ' bụi/m²' }),
+          tao('p', { lop: 'tam', textContent: 'Kéo giữ chuột để rải. Cỏ bám mặt đất, tự né nhà, đường, mặt bằng, nền móng, cầu thang và chân mô hình; tô lại chỗ cũ cùng mật độ không dày thêm.' }));
       }
       if (nc.cc === 'hu-hong') ra.push(oChon('Loại', nc.tuyChon.kieuHh, NHAN_HH, (v) => { nc.tuyChon.kieuHh = v; nc.capNhatGoiY(); }), tao('p', { lop: 'tam', textContent: 'Xe đi qua bị xóc và chậm lại; sạt lở có đống đất đá chắn một phần đường.' }));
       if (nc.cc === 'dia-hinh') {
@@ -667,6 +698,47 @@ export const khoiThanhPhan = (nc: NguCanh) => {
           t.kieu !== 'nguoi-di-bo' && t.kieu !== 'chu' && t.kieu !== 'mui-ten' ? oSo('Bề rộng nét (m)', t.rong ?? (t.kieu === 'vach-dung' ? MAC_DINH_VK.rongDung : MAC_DINH_VK.rong), (v) => ghi({ rong: Math.max(0.05, Math.min(1, v)) }), { min: 0.05, max: 1, buoc: 0.05 }) : '',
           dai !== undefined ? oSo(t.kieu === 'chu' ? 'Cao chữ (m)' : 'Chiều dài (m)', t.dai ?? dai, (v) => ghi({ dai: Math.max(1, Math.min(20, v)) }), { min: 1, max: 20, buoc: 0.5 }) : '',
           ngang !== undefined ? oSo('Bề rộng (m)', t.ngang ?? ngang, (v) => ghi({ ngang: Math.max(0.5, Math.min(20, v)) }), { min: 0.5, max: 20, buoc: 0.1 }) : ''),
+        tao('div', { lop: 'hang' }, xoaNut));
+    } else if (t.loai === 'cau-thang') {
+      const bt = boTriThang(t, nc.cao);
+      const doiDoan = (i: number, gt: Partial<DoanThang>) => ghi({ doan: t.doan.map((d, j) => { if (j !== i) return d; const m = { ...d, ...gt }; if (m.chenh === undefined) delete m.chenh; return m; }) });
+      const so = (v: number, [a, b]: readonly [number, number]) => Math.max(a, Math.min(b, v));
+      ra.push(tao('p', { lop: 'tam', textContent: `${t.diem.length - 1} đoạn · ${bt.tongBac} bậc · dài ${dinhDai(chieuDai(t.diem))}${Math.abs(bt.lech) >= 0.1 ? ` · cuối thang lệch đất ${bt.lech > 0 ? '+' : ''}${bt.lech.toFixed(2)} m (đoạn quá dốc: tăng cao bậc hoặc giảm sâu bậc)` : ' · khớp địa hình'}` }),
+        tao('div', { lop: 'luoi-2' },
+          oSo('Bề rộng (m)', t.rong, (v) => ghi({ rong: so(v, GIOI_HAN_THANG.rong) }), { min: GIOI_HAN_THANG.rong[0], max: GIOI_HAN_THANG.rong[1], buoc: 0.1 }),
+          oChon('Vật liệu', t.vl ?? 'da', NHAN_VL_THANG, (v) => ghi({ vl: v })),
+          oChu('Cao độ chân (m, trống = theo đất)', t.muc === undefined ? '' : String(t.muc), (v) => { const x = Number(v.replace(',', '.')); ghi({ muc: v.trim() && Number.isFinite(x) ? so(x, GIOI_HAN_THANG.muc) : undefined }); }, 12)),
+        oTich('Lan can hai bên', Boolean(t.lanCan), (v) => ghi({ lanCan: v || undefined })),
+        ...t.doan.map((d, i) => {
+          const b = bt.doan[i];
+          return tao('fieldset', { lop: 'doan-thang' },
+            tao('legend', { textContent: `Đoạn ${i + 1}: ${b?.soBac ?? 0} bậc${b?.soBac ? ` sâu ${b.sauThuc.toFixed(2)} m` : ''}${d.caoBac > BAC_DI_DUOC ? ' - bậc quá cao để đi' : ''}` }),
+            tao('div', { lop: 'luoi-2' },
+              oSo('Cao bậc (m)', d.caoBac, (v) => doiDoan(i, { caoBac: so(v, GIOI_HAN_THANG.caoBac) }), { min: GIOI_HAN_THANG.caoBac[0], max: GIOI_HAN_THANG.caoBac[1], buoc: 0.01 }),
+              oSo('Sâu bậc tối thiểu (m)', d.sauBac, (v) => doiDoan(i, { sauBac: so(v, GIOI_HAN_THANG.sauBac) }), { min: GIOI_HAN_THANG.sauBac[0], max: GIOI_HAN_THANG.sauBac[1], buoc: 0.05 }),
+              oSo('Chiếu nghỉ (m)', d.nghi, (v) => doiDoan(i, { nghi: so(v, GIOI_HAN_THANG.nghi) }), { min: 0, max: GIOI_HAN_THANG.nghi[1], buoc: 0.5 }),
+              oChu('Chênh cao (m, trống = theo đất)', d.chenh === undefined ? '' : String(d.chenh), (v) => { const x = Number(v.replace(',', '.')); doiDoan(i, { chenh: v.trim() && Number.isFinite(x) ? so(x, GIOI_HAN_THANG.chenh) : undefined }); }, 8)));
+        }),
+        tao('div', { lop: 'hang' }, xoaNut));
+    } else if (t.loai === 'nen-mong') {
+      const cot = viTriCot(t).length;
+      ra.push(tao('p', { lop: 'tam', textContent: `Diện tích ${dinhDienTich(dienTich(t.vong))} · mặt sàn ${mucSan(t, nc.cao).toFixed(2)} m${t.kieu === 'cot' ? ` · ${cot} cột` : ''}` }),
+        oChon('Kiểu móng', t.kieu, NHAN_KIEU_NM, (v) => ghi(v === 'cot' ? { kieu: v } : { kieu: v, vlCot: undefined, soCot: undefined, cachCot: undefined })),
+        t.kieu === 'cot' ? oChon('Vật liệu cột', t.vlCot ?? 'be-tong', NHAN_VL_COT, (v) => ghi({ vlCot: v })) : '',
+        t.kieu === 'cot' ? oSo('Số cột (trống = theo độ thưa)', t.soCot ?? '', (v) => ghi({ soCot: v > 0 ? Math.round(Math.min(GIOI_HAN_NM.soCot[1], v)) : undefined }), { min: 0, max: GIOI_HAN_NM.soCot[1], buoc: 1 }) : '',
+        t.kieu === 'cot' ? oTruot('Độ thưa cột', t.cachCot ?? CACH_COT, (v) => ghi({ cachCot: v, soCot: undefined }), { min: GIOI_HAN_NM.cachCot[0], max: GIOI_HAN_NM.cachCot[1], buoc: 0.5, donVi: ' m' }) : '',
+        oChon('Sàn', t.san, NHAN_SAN_NM, (v) => ghi({ san: v, ...(v !== 'go-van' ? { khe: undefined } : {}) })),
+        t.san === 'go-van' ? oTruot('Khe ván', Math.round((t.khe ?? KHE_VAN) * 1000), (v) => ghi({ khe: v / 1000 }), { min: 0, max: GIOI_HAN_NM.khe[1] * 1000, buoc: 1, donVi: ' mm' }) : '',
+        tao('div', { lop: 'luoi-2' },
+          oSo('Cao hơn đất cao nhất (m)', t.nang ?? NANG_NM, (v) => ghi({ nang: Math.max(0, Math.min(GIOI_HAN_NM.nang[1], v)) }), { min: 0, max: GIOI_HAN_NM.nang[1], buoc: 0.05 }),
+          oChu('Cao độ sàn (m, trống = tự)', t.muc === undefined ? '' : String(t.muc), (v) => { const x = Number(v.replace(',', '.')); ghi({ muc: v.trim() && Number.isFinite(x) ? Math.max(GIOI_HAN_NM.muc[0], Math.min(GIOI_HAN_NM.muc[1], x)) : undefined }); }, 12)),
+        tao('div', { lop: 'hang' }, xoaNut));
+    } else if (t.loai === 'co-rai') {
+      const uoc = Math.round(t.diem.reduce((n, p, i) => n + (i ? Math.hypot(p[0] - t.diem[i - 1][0], p[1] - t.diem[i - 1][1]) : 0), 0) * 2 * t.banKinh * t.matDo + Math.PI * t.banKinh ** 2 * t.matDo);
+      ra.push(tao('p', { lop: 'tam', textContent: `${NHAN_KIEU_CO[t.kieu ?? 'co']} · ${t.diem.length} điểm nét · ~${uoc} bụi tối đa (trước khi né) · lưới ${canhO(t.matDo).toFixed(2)} m` }),
+        oChon('Dạng cỏ', t.kieu ?? 'co', NHAN_KIEU_CO, (v) => ghi({ kieu: v === 'co' ? undefined : v })),
+        oTruot('Bán kính cọ', t.banKinh, (v) => ghi({ banKinh: v }), { min: GIOI_HAN_CO.banKinh[0], max: GIOI_HAN_CO.banKinh[1], buoc: 0.5, donVi: ' m' }),
+        oTruot('Mật độ', t.matDo, (v) => ghi({ matDo: v }), { min: GIOI_HAN_CO.matDo[0], max: GIOI_HAN_CO.matDo[1], buoc: 0.1, donVi: ' bụi/m²' }),
         tao('div', { lop: 'hang' }, xoaNut));
     } else if (t.loai === 'hu-hong') {
       ra.push(oChon('Loại', t.kieu, NHAN_HH, (v) => ghi({ kieu: v, r: MAC_DINH_HH[v].r, sau: MAC_DINH_HH[v].sau })),

@@ -11,7 +11,7 @@ export const khoiNetCo = (nc: NguCanh) => {
   // ---- Đợt 9 Q14 (TER-01..03, 06): NÉT CỌ / SƠN - kéo giữ chuột (bút: theo áp lực) trên bản đồ; thả = một thao tác hoàn tác được.
   let netCo: { diem: Diem[]; apLuc: number[] } | null = null;
   nc.ve.domElement.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || nc.kn.cheDo() === 'mat-dat' || !((nc.cc === 'dia-hinh' && nc.tuyChon.co.kieu !== 'cham') || (nc.cc === 'rai' && nc.tuyChon.rai.cheDo === 'net'))) return;
+    if (e.button !== 0 || nc.kn.cheDo() === 'mat-dat' || !((nc.cc === 'dia-hinh' && nc.tuyChon.co.kieu !== 'cham') || (nc.cc === 'rai' && nc.tuyChon.rai.cheDo === 'net') || nc.cc === 'co-rai')) return;
     const p = nc.diemDat(e.clientX, e.clientY);
     if (!p) return;
     nc.dk.enabled = false;
@@ -23,15 +23,17 @@ export const khoiNetCo = (nc: NguCanh) => {
     const p = nc.diemDat(e.clientX, e.clientY);
     if (!p) return;
     const cuoi = netCo.diem[netCo.diem.length - 1];
-    const r = nc.cc === 'rai' ? nc.tuyChon.rai.banKinh : nc.tuyChon.co.kieu === 'son' ? nc.tuyChon.co.banKinhSon : nc.tuyChon.co.banKinh;
+    const r = nc.cc === 'co-rai' ? nc.tuyChon.coRai.banKinh : nc.cc === 'rai' ? nc.tuyChon.rai.banKinh : nc.tuyChon.co.kieu === 'son' ? nc.tuyChon.co.banKinhSon : nc.tuyChon.co.banKinh;
     if (Math.hypot(p.x - cuoi[0], p.z - cuoi[1]) < Math.max(0.5, r / 4) || netCo.diem.length >= 500) return;
+    // ST5: cọ cỏ vẽ nét xanh rộng đúng bán kính (thấy trước vùng sẽ phủ).
     netCo.diem.push([p.x, p.z]); netCo.apLuc.push(e.pointerType === 'pen' && nc.tuyChon.co.apLuc ? e.pressure || 0.5 : 1);
-    nc.huy(nc.nhomVe); nc.nhomVe.add(netCo.diem.length > 1 ? nc.net(netCo.diem, nc.tuyChon.co.kieu === 'son' ? '#a3e635' : '#f97316', false, 3) : new THREE.Group());
+    nc.huy(nc.nhomVe); nc.nhomVe.add(netCo.diem.length > 1 ? nc.net(netCo.diem, nc.cc === 'co-rai' ? '#4ade80' : nc.tuyChon.co.kieu === 'son' ? '#a3e635' : '#f97316', false, 3) : new THREE.Group());
   });
   const ketNet = () => {
     if (!netCo) return;
     const n = netCo; netCo = null; nc.dk.enabled = true; nc.huy(nc.nhomVe);
     if (nc.cc === 'rai') { nc.taoRai({ diem: n.diem }); return; }
+    if (nc.cc === 'co-rai') { const o = nc.tuyChon.coRai; nc.apLenh(TS.themCoRai(nc.ds, n.diem, { banKinh: o.banKinh, matDo: o.matDo, ...(o.kieu !== 'co' ? { kieu: o.kieu } : {}) }).ds); nc.bao('Đã rải cỏ - tô lại chỗ cũ không dày thêm; mỗi nét một bước hoàn tác.'); return; }
     const o = nc.tuyChon.co;
     if (o.kieu === 'son') { nc.apLenh(TS.themSuaDat(nc.ds, { loai: 'son-dat', lop: o.lop, diem: n.diem, banKinh: o.banKinhSon, ...(o.tuDong ? { tuDong: true } : {}) }).ds); return; }
     if (o.kieu === 'cham') return;

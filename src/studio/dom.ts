@@ -36,6 +36,15 @@ export const oChon = <T extends string>(nhan: string, gt: T, ds: Record<T, strin
   return tao('label', {}, nhan, s);
 };
 
+/** ST5: thanh trượt có số hiện bên cạnh; `doi` gọi khi THẢ (một bước hoàn tác). */
+export const oTruot = (nhan: string, gt: number, doi: (v: number) => void, o: { min: number; max: number; buoc: number; donVi?: string }): HTMLLabelElement => {
+  const i = tao('input', { type: 'range', min: String(o.min), max: String(o.max), step: String(o.buoc), value: String(gt) });
+  const so = tao('span', { lop: 'tam', textContent: `${gt}${o.donVi ?? ''}` });
+  i.addEventListener('input', () => { so.textContent = `${i.value}${o.donVi ?? ''}`; });
+  i.addEventListener('change', () => { const v = Number(i.value); if (Number.isFinite(v)) doi(v); });
+  return tao('label', { lop: 'truot' }, nhan, i, so);
+};
+
 export const oTich = (nhan: string, gt: boolean, doi: (v: boolean) => void): HTMLLabelElement => {
   const i = tao('input', { type: 'checkbox', checked: gt });
   i.addEventListener('change', () => doi(i.checked));

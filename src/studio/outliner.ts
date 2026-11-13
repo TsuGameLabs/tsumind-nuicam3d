@@ -80,7 +80,7 @@ export const khoiOutliner = (nc: NguCanh) => {
     nc.huy(nc.nhomVe);
     if (!nc.dangVe.length) return;
     const khep = nc.veDaGiac();
-    const mau = nc.cc === 'mat-bang' ? '#e2e8f0' : nc.cc === 'vach-ke' ? '#facc15' : nc.cc === 'rai' ? '#4ade80' : nc.cc === 'ha-tang' ? nc.MAU_HT[nc.tuyChon.kieuHt] : nc.cc === 'duong' ? '#facc15' : nc.cc === 'nha' ? '#f87171' : MAU_VUNG[nc.tuyChon.kieuVung];
+    const mau = nc.cc === 'cau-thang' ? '#fb923c' : nc.cc === 'nen-mong' ? '#d6d3d1' : nc.cc === 'mat-bang' ? '#e2e8f0' : nc.cc === 'vach-ke' ? '#facc15' : nc.cc === 'rai' ? '#4ade80' : nc.cc === 'ha-tang' ? nc.MAU_HT[nc.tuyChon.kieuHt] : nc.cc === 'duong' ? '#facc15' : nc.cc === 'nha' ? '#f87171' : MAU_VUNG[nc.tuyChon.kieuVung];
     const ds2: Diem[] = nc.conTro ? [...nc.dangVe, [nc.conTro.x, nc.conTro.z]] : nc.dangVe;
     if (ds2.length >= 2) nc.nhomVe.add(nc.net(ds2, mau, khep && ds2.length >= 3, 2));
     // ST4: xem trước HÌNH vạch kẻ theo con trỏ (ô đỗ, mũi tên, chữ...) trước khi bấm điểm cuối.

@@ -39,7 +39,7 @@ export const khoiChieuTia = (nc: NguCanh) => {
   /** Đối tượng dưới con trỏ, ưu tiên như iD: ghim > mô hình > đường mới > nhà mới > nhà sinh > vùng > đường sinh > nét địa hình. */
   // Đợt 9 Q16 (W4.4 lớp): khóa CẢ LỚP - đối tượng thuộc lớp đó không chọn được trên bản đồ.
   const khoaLop = new Set<string>();
-  const lopCua = (c: NonNullable<Chon>): string => { if (c.kieu === 'duong-sinh') return 'duong'; if (c.kieu === 'nha-sinh') return 'nha'; const t = nc.opCua(c.id); return !t ? '' : t.loai === 'them-duong' ? 'duong' : t.loai === 'them-nha' || t.loai === 'cong-trinh-ts' ? 'nha' : t.loai === 'vung' || t.loai === 'mat-bang' ? 'vung' : t.loai === 'vach-ke' ? 'duong' : t.loai === 'them' ? 'moHinh' : t.loai === 'ha-tang' || t.loai === 'hu-hong' ? 'haTang' : ''; };
+  const lopCua = (c: NonNullable<Chon>): string => { if (c.kieu === 'duong-sinh') return 'duong'; if (c.kieu === 'nha-sinh') return 'nha'; const t = nc.opCua(c.id); return !t ? '' : t.loai === 'them-duong' ? 'duong' : t.loai === 'them-nha' || t.loai === 'cong-trinh-ts' || t.loai === 'nen-mong' ? 'nha' : t.loai === 'vung' || t.loai === 'mat-bang' || t.loai === 'co-rai' ? 'vung' : t.loai === 'cau-thang' ? 'haTang' : t.loai === 'vach-ke' ? 'duong' : t.loai === 'them' ? 'moHinh' : t.loai === 'ha-tang' || t.loai === 'hu-hong' ? 'haTang' : ''; };
   const nhat = (cx: number, cy: number, p: THREE.Vector3 | null): Chon => { const c0 = nhat0(cx, cy, p); return c0 && (nc.khoaDT.has(c0.id) || khoaLop.has(lopCua(c0))) ? null : c0; };
   const nhat0 = (cx: number, cy: number, p: THREE.Vector3 | null): Chon => {
     const g = trungGhim(cx, cy);
@@ -63,6 +63,14 @@ export const khoiChieuTia = (nc: NguCanh) => {
       if (duongTot?.moi) return { kieu: 'tao', id: duongTot.id };
     }
     if (nc.lop.nha) for (const [id, v] of [...nc.vienCtts].reverse()) if (trongDaGiac(p.x, p.z, v)) return { kieu: 'tao', id };
+    // ST5: cầu thang (trong nửa bề rộng quanh tuyến) và nền móng (trong đa giác) đứng trên nhà sinh / vùng.
+    if (nc.lop.haTang) {
+      for (const t of [...nc.ds].reverse()) {
+        if (t.loai !== 'cau-thang') continue;
+        for (let i = 1; i < t.diem.length; i += 1) { const [a, b] = [t.diem[i - 1], t.diem[i]]; if (chieuLenDoan([p.x, p.z], a, b).kc <= t.rong / 2 + 0.3) return { kieu: 'tao', id: t.id }; }
+      }
+    }
+    if (nc.lop.nha) { const m = [...nc.ds].reverse().find((t) => t.loai === 'nen-mong' && trongDaGiac(p.x, p.z, t.vong)); if (m) return { kieu: 'tao', id: m.id }; }
     const nhaMoiTai = nc.lop.nha ? nc.nhaHien.find((x) => x.moi && trongDaGiac(p.x, p.z, x.n.vong)) : undefined;
     if (nhaMoiTai) return { kieu: 'tao', id: nhaMoiTai.id };
     const ct = nc.lop.congTrinh ? nc.kv?.trung(p.x, p.z) : null;
@@ -83,6 +91,13 @@ export const khoiChieuTia = (nc: NguCanh) => {
     }
     if (duongTot) return { kieu: 'duong-sinh', id: duongTot.id };
     if (nc.lop.net) { const n = nc.ds.find((t) => t.loai === 'do-cao' && Math.hypot(t.x - p.x, t.z - p.z) < t.banKinh * 0.25); if (n) return { kieu: 'tao', id: n.id }; }
+    // ST5: nét cỏ rải - chỉ khi không trúng gì khác (thảm cỏ phủ rộng, không chặn chọn vật bên trên).
+    if (nc.lop.vung) {
+      for (const t of [...nc.ds].reverse()) {
+        if (t.loai !== 'co-rai') continue;
+        for (let i = 0; i < t.diem.length; i += 1) { const a = t.diem[Math.max(0, i - 1)]; const b = t.diem[i]; if (chieuLenDoan([p.x, p.z], a, b).kc <= t.banKinh) return { kieu: 'tao', id: t.id }; }
+      }
+    }
     if (nc.lop.nuoc) { const h = nc.dlHo.ho.find((x) => trongDaGiac(p.x, p.z, x.vong)); if (h) return { kieu: 'ho', id: `ho:${h.osm}` }; }
     return null;
   };
