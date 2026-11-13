@@ -8,7 +8,7 @@
 
 /** Mã thẻ quản trị (= đường dẫn `/<ma>`). Thứ tự không quan trọng ở đây - thứ tự hiển thị nằm ở `NHOM_QT`. */
 export const THE_QT = [
-  'dia-danh', 'don-vi', 'noi-dung', 'the-gioi', 'luoc-do', 'dich-vu', 'sao-luu',
+  'dia-danh', 'don-vi', 'noi-dung', 'the-gioi', 'luoc-do', 'dich-vu', 'tai-san', 'sao-luu',
   'nguoi-choi', 'giam-sat', 'bao-sai', 'bao-loi', 'dang-ky',
   'an-ninh', 'bao-mat', 'nhat-ky',
   'nguoi-dung', 'tai-khoan',
@@ -21,13 +21,15 @@ export const CON_QT: Partial<Record<TheQt, Record<string, string>>> = {
   'luoc-do': { 'danh-muc': 'Danh mục' },
   // ST8: Giá dịch vụ - trang chính là mục + giá, thẻ con là số nhân sự dịch vụ (NPC2).
   'dich-vu': { 'nhan-su': 'Nhân sự dịch vụ' },
+  // ST9: Tài sản & Nhiệm vụ - trang chính là vật phẩm, thẻ con: sản phẩm địa phương, nhiệm vụ, xuất bản vào gói nội dung.
+  'tai-san': { 'san-pham': 'Sản phẩm địa phương', 'nhiem-vu': 'Nhiệm vụ', 'xuat-ban': 'Xuất bản' },
   'an-ninh': { 'su-kien': 'Sự kiện', nguong: 'Ngưỡng', 'chan-ip': 'Chặn IP', 'chan-thiet-bi': 'Chặn thiết bị', 'lien-ket': 'Liên kết ký', csp: 'Báo cáo CSP', 'kiem-toan': 'Kiểm toán' },
 };
 
 export type NhomQt = 'noi-dung' | 'nguoi-choi' | 'an-ninh' | 'he-thong';
 /** Nhóm của thanh bên (thứ tự hiển thị). */
 export const NHOM_QT: ReadonlyArray<{ ma: NhomQt; nhan: string; the: readonly TheQt[] }> = [
-  { ma: 'noi-dung', nhan: 'Nội dung', the: ['dia-danh', 'don-vi', 'noi-dung', 'dich-vu', 'the-gioi', 'luoc-do'] },
+  { ma: 'noi-dung', nhan: 'Nội dung', the: ['dia-danh', 'don-vi', 'noi-dung', 'dich-vu', 'tai-san', 'the-gioi', 'luoc-do'] },
   { ma: 'nguoi-choi', nhan: 'Người chơi', the: ['nguoi-choi', 'giam-sat', 'bao-sai', 'bao-loi', 'dang-ky'] },
   { ma: 'an-ninh', nhan: 'An ninh', the: ['an-ninh', 'bao-mat', 'nhat-ky'] },
   { ma: 'he-thong', nhan: 'Hệ thống', the: ['sao-luu', 'nguoi-dung', 'tai-khoan'] },

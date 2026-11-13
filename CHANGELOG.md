@@ -5,6 +5,12 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 
 ## 13/11/2026
 
+- Studio (v0.63.0) > Nội dung > **Tài sản & Nhiệm vụ**: quản lý vật phẩm đặt trong thế giới (mô tả, ảnh, mô hình 3D, đặt
+  cố định hoặc rơi ngẫu nhiên trong một vùng - đổi chỗ mỗi ngày, ẩn / hiện, lịch bật / tắt), sản phẩm và dịch vụ địa phương
+  (OCOP theo số sao, đặc sản, thủ công, dịch vụ du lịch; giá lấy từ trang Giá dịch vụ) và nhiệm vụ gồm nhiều bước (tới điểm,
+  nói chuyện với NPC, trả lời câu hỏi, nhặt vật phẩm, chụp ảnh tại điểm) với phần thưởng là điểm thưởng, điểm kinh nghiệm và
+  danh hiệu sẵn có. Thẻ **Xuất bản** cho xem trước thay đổi, chặn khi nhiệm vụ trỏ vật phẩm đang ẩn, rồi ghi tất cả vào gói nội
+  dung của trò chơi (đáp án câu hỏi chỉ máy chủ giữ). Danh mục mới "Loại sản phẩm địa phương" và "Loại hình người chơi".
 - Studio (v0.62.0) > Nội dung > **Giá dịch vụ**: danh sách dịch vụ (cáp treo lên núi Một chiều / Khứ hồi, cáp treo xuống núi,
   vé Công viên nước Thanh Long và mục quản trị tự thêm) với giá đang áp dụng, ngày áp dụng, lần đổi giá sắp tới. Mỗi lần đặt
   giá ghi kèm ngày áp dụng và ghi chú thời điểm (dòng chữ hiện cùng nút chọn trong trò chơi, xem trước ngay khi gõ); lịch sử giá

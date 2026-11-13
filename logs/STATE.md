@@ -8,7 +8,8 @@
 
 - [ ] MÁY KHÁC: phiếu `logs/handover/20261112-03_*.md` - đổi remote, chuyển thư mục sang `~/projects/tsugamelabs/tsudev-nuicam3d`,
   token tsudev, danh tính git.
-- [ ] Phase kế của từng luồng: `./agents.sh tiep <A|B|C>` (luồng B: ST9, phiếu mở mới nhất của `agent-luong-b`).
+- [ ] Phase kế của từng luồng: `./agents.sh tiep <A|B|C>` (luồng B: ST6, phiếu mở mới nhất của `agent-luong-b`).
+- [ ] NGƯỜI DÙNG: D1 migration 0028 + deploy Worker api (ST9) - lệnh trong PR `st9-luong-b`.
 - [ ] Theo dõi studio > An ninh > Báo cáo CSP vài ngày (Trusted Types Report-Only) trước khi tính bật chặn - KHÔNG bật khi chưa
   dọn hết vi phạm "Theo dõi".
 
@@ -20,6 +21,9 @@
 
 ## Đã hoàn thành (mới nhất trên cùng)
 
+- 13/11/2026 - Luồng B phase ST9 (v0.63.0): studio "Tài sản & Nhiệm vụ" (`/tai-san`, `/san-pham`, `/nhiem-vu`, `/xuat-ban`) -
+  vật phẩm (cố định / rơi ngẫu nhiên theo ngày, lịch), sản phẩm địa phương (OCOP, giá theo mục ST8), nhiệm vụ nhiều bước (thưởng
+  điểm / XP / danh hiệu sẵn có); xuất bản ghi `taiSan` vào gói nội dung (`/api/noi-dung`). D1 0028 + Worker api: người dùng chạy.
 - 13/11/2026 - Luồng B phase ST8 (v0.62.0): studio "Giá dịch vụ" (`/dich-vu`) - mục dịch vụ theo lược đồ form, giá có ngày áp
   dụng + ghi chú thời điểm + lịch sử bất biến, hủy giá tương lai; "Nhân sự dịch vụ" (`/dich-vu/nhan-su`) cho NPC2; tuyến công
   khai `/api/gia-dich-vu` (cache 5 phút). D1 0027 + Worker api đã lên production 13/11.

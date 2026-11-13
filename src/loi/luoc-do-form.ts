@@ -15,15 +15,16 @@
  */
 
 import { NHOM_DICH_VU_GOC } from './gia-dich-vu';
+import { BAN_KINH, LOAI_HINH_NGUOI_CHOI_GOC, LOAI_SAN_PHAM_GOC, SO_LUONG_ROI, THUONG } from './tai-san';
 
-export const LOAI_TAI_NGUYEN = ['dia-danh', 'don-vi', 'npc', 'mo-hinh', 'nhiem-vu', 'vat-pham', 'dich-vu'] as const;
+export const LOAI_TAI_NGUYEN = ['dia-danh', 'don-vi', 'npc', 'mo-hinh', 'nhiem-vu', 'vat-pham', 'dich-vu', 'san-pham'] as const;
 export type LoaiTaiNguyen = (typeof LOAI_TAI_NGUYEN)[number];
 export const NHAN_LOAI_TN: Record<LoaiTaiNguyen, string> = {
   'dia-danh': 'Địa danh', 'don-vi': 'Cơ quan, đơn vị', npc: 'NPC', 'mo-hinh': 'Mô hình 3D', 'nhiem-vu': 'Nhiệm vụ', 'vat-pham': 'Vật phẩm',
-  'dich-vu': 'Dịch vụ (giá)',
+  'dich-vu': 'Dịch vụ (giá)', 'san-pham': 'Sản phẩm địa phương',
 };
 /** Loại có bản ghi trong D1 (có cột `thuoc_tinh`) - các loại khác: lược đồ soạn sẵn cho trang Tài sản & Nhiệm vụ. */
-export const LOAI_CO_BAN_GHI: readonly LoaiTaiNguyen[] = ['dia-danh', 'don-vi', 'dich-vu'];
+export const LOAI_CO_BAN_GHI: readonly LoaiTaiNguyen[] = ['dia-danh', 'don-vi', 'dich-vu', 'vat-pham', 'san-pham', 'nhiem-vu'];
 
 export const KIEU_TRUONG = ['chu', 'van-ban', 'so', 'chon', 'tich', 'lien-ket', 'ngay'] as const;
 export type KieuTruong = (typeof KIEU_TRUONG)[number];
@@ -55,6 +56,9 @@ export const DANH_MUC_GOC: readonly BoDanhMuc[] = [
   { ma: 'kieu-cong-trinh', nhan: 'Kiểu công trình', heThong: true, muc: mucHt({ 'tru-so': 'Trụ sở', 'cong-an': 'Công an', 'y-te': 'Y tế', 'truong-hoc': 'Trường học', cho: 'Chợ', 'chua-khmer': 'Chùa Khmer', chua: 'Chùa', khac: 'Khác' }) },
   // ST8: nhóm mục ở trang Giá dịch vụ (`src/loi/gia-dich-vu.ts`).
   { ma: 'nhom-dich-vu', nhan: 'Nhóm dịch vụ', heThong: true, muc: mucHt(NHOM_DICH_VU_GOC) },
+  // ST9: loại sản phẩm địa phương (`src/loi/tai-san.ts`) + loại hình người chơi (hồ sơ nhân vật NV1).
+  { ma: 'loai-san-pham', nhan: 'Loại sản phẩm địa phương', heThong: true, muc: mucHt(LOAI_SAN_PHAM_GOC) },
+  { ma: 'loai-hinh-nguoi-choi', nhan: 'Loại hình người chơi', heThong: true, muc: mucHt(LOAI_HINH_NGUOI_CHOI_GOC) },
 ];
 
 // ------------------------------------------------------------------------------------------------ trường lõi
@@ -66,6 +70,8 @@ interface DinhNghiaLoi {
 }
 const NHOM_GOC: NhomForm[] = [
   { id: 'chung', nhan: 'Thông tin chung', soCot: 2 }, { id: 'vi-tri', nhan: 'Vị trí', soCot: 2 },
+  // ST9: nhóm của vật phẩm / nhiệm vụ (chỉ hiện ở loại có trường lõi trong nhóm - `luocDoGoc` lọc).
+  { id: 'buoc', nhan: 'Các bước', soCot: 1 }, { id: 'thuong', nhan: 'Phần thưởng', soCot: 2 }, { id: 'lich', nhan: 'Lịch bật / tắt', soCot: 2 },
   { id: 'hien-thi', nhan: 'Hiển thị', soCot: 2 }, { id: 'them', nhan: 'Thuộc tính thêm', soCot: 2 },
 ];
 export const TRUONG_LOI: Record<LoaiTaiNguyen, readonly DinhNghiaLoi[]> = {
@@ -106,7 +112,48 @@ export const TRUONG_LOI: Record<LoaiTaiNguyen, readonly DinhNghiaLoi[]> = {
     { khoa: 'thuTu', nhan: 'Thứ tự', kieu: 'so', nhom: 'hien-thi', rong: 1, min: 0, max: 1e6, nguyen: true },
     { khoa: 'hienThi', nhan: 'Hiện trong trò chơi', kieu: 'tich', nhom: 'hien-thi', rong: 1, troChoiDoc: true, macDinh: true },
   ],
-  npc: [], 'mo-hinh': [], 'nhiem-vu': [], 'vat-pham': [],
+  // ST9: trang "Tài sản & Nhiệm vụ" (`src/loi/tai-san.ts`, bảng 0028). Trường 'dac-biet' có điều khiển riêng ở `tai-san-trang.ts`.
+  'vat-pham': [
+    { khoa: 'ten', nhan: 'Tên vật phẩm', kieu: 'chu', nhom: 'chung', rong: 2, batBuocCung: true, tran: 120, troChoiDoc: true },
+    { khoa: 'moTa', nhan: 'Mô tả', kieu: 'van-ban', nhom: 'chung', rong: 2, tran: 1000, troChoiDoc: true },
+    { khoa: 'anh', nhan: 'Ảnh (PNG / JPEG / WebP)', kieu: 'dac-biet', nhom: 'chung', rong: 1, troChoiDoc: true },
+    { khoa: 'moHinh', nhan: 'Mô hình 3D', kieu: 'dac-biet', nhom: 'chung', rong: 1, troChoiDoc: true },
+    { khoa: 'viDo', nhan: 'Vĩ độ (điểm đặt / tâm vùng rơi)', kieu: 'so', nhom: 'vi-tri', rong: 1, batBuocCung: true, min: 10.2, max: 10.8, troChoiDoc: true },
+    { khoa: 'kinhDo', nhan: 'Kinh độ', kieu: 'so', nhom: 'vi-tri', rong: 1, batBuocCung: true, min: 104.7, max: 105.3, troChoiDoc: true },
+    { khoa: 'roiNgauNhien', nhan: 'Rơi ngẫu nhiên trong vùng (đổi chỗ mỗi ngày)', kieu: 'tich', nhom: 'vi-tri', rong: 2, troChoiDoc: true, macDinh: false },
+    { khoa: 'banKinh', nhan: 'Bán kính vùng rơi (m)', kieu: 'so', nhom: 'vi-tri', rong: 1, min: BAN_KINH.min, max: BAN_KINH.max, nguyen: true, troChoiDoc: true, macDinh: 50 },
+    { khoa: 'soLuong', nhan: 'Số cái rơi', kieu: 'so', nhom: 'vi-tri', rong: 1, min: SO_LUONG_ROI.min, max: SO_LUONG_ROI.max, nguyen: true, troChoiDoc: true, macDinh: 1 },
+    { khoa: 'batTu', nhan: 'Bật từ ngày (trống = ngay)', kieu: 'ngay', nhom: 'lich', rong: 1, troChoiDoc: true },
+    { khoa: 'tatSau', nhan: 'Tắt sau ngày (trống = không hạn)', kieu: 'ngay', nhom: 'lich', rong: 1, troChoiDoc: true },
+    { khoa: 'thuTu', nhan: 'Thứ tự', kieu: 'so', nhom: 'hien-thi', rong: 1, min: 0, max: 1e6, nguyen: true },
+    { khoa: 'hienThi', nhan: 'Hiện trong trò chơi', kieu: 'tich', nhom: 'hien-thi', rong: 1, troChoiDoc: true, macDinh: true },
+  ],
+  'san-pham': [
+    { khoa: 'ten', nhan: 'Tên sản phẩm / dịch vụ', kieu: 'chu', nhom: 'chung', rong: 2, batBuocCung: true, tran: 120, troChoiDoc: true },
+    { khoa: 'loai', nhan: 'Loại', kieu: 'chon', nhom: 'chung', rong: 1, batBuocCung: true, danhMuc: 'loai-san-pham', troChoiDoc: true, macDinh: 'dac-san' },
+    { khoa: 'saoOcop', nhan: 'Hạng OCOP (số sao 3 - 5)', kieu: 'so', nhom: 'chung', rong: 1, min: 3, max: 5, nguyen: true, troChoiDoc: true },
+    { khoa: 'moTa', nhan: 'Mô tả', kieu: 'van-ban', nhom: 'chung', rong: 2, tran: 1000, troChoiDoc: true },
+    { khoa: 'anh', nhan: 'Ảnh (PNG / JPEG / WebP)', kieu: 'dac-biet', nhom: 'chung', rong: 1, troChoiDoc: true },
+    { khoa: 'dichVu', nhan: 'Giá theo mục Giá dịch vụ', kieu: 'dac-biet', nhom: 'chung', rong: 1, troChoiDoc: true },
+    { khoa: 'noiBan', nhan: 'Nơi bán / điểm phục vụ', kieu: 'chu', nhom: 'vi-tri', rong: 2, tran: 200, troChoiDoc: true },
+    { khoa: 'viDo', nhan: 'Vĩ độ (tùy chọn)', kieu: 'so', nhom: 'vi-tri', rong: 1, min: 10.2, max: 10.8, troChoiDoc: true },
+    { khoa: 'kinhDo', nhan: 'Kinh độ (tùy chọn)', kieu: 'so', nhom: 'vi-tri', rong: 1, min: 104.7, max: 105.3, troChoiDoc: true },
+    { khoa: 'thuTu', nhan: 'Thứ tự', kieu: 'so', nhom: 'hien-thi', rong: 1, min: 0, max: 1e6, nguyen: true },
+    { khoa: 'hienThi', nhan: 'Hiện trong trò chơi', kieu: 'tich', nhom: 'hien-thi', rong: 1, troChoiDoc: true, macDinh: true },
+  ],
+  'nhiem-vu': [
+    { khoa: 'ten', nhan: 'Tên nhiệm vụ', kieu: 'chu', nhom: 'chung', rong: 2, batBuocCung: true, tran: 120, troChoiDoc: true },
+    { khoa: 'moTa', nhan: 'Mô tả', kieu: 'van-ban', nhom: 'chung', rong: 2, tran: 1000, troChoiDoc: true },
+    { khoa: 'buoc', nhan: 'Các bước (theo thứ tự)', kieu: 'dac-biet', nhom: 'buoc', rong: 2, batBuocCung: true, troChoiDoc: true },
+    { khoa: 'thuongDiem', nhan: 'Điểm thưởng', kieu: 'so', nhom: 'thuong', rong: 1, min: 0, max: THUONG.diem, nguyen: true, troChoiDoc: true, macDinh: 50 },
+    { khoa: 'thuongXp', nhan: 'Điểm kinh nghiệm (XP)', kieu: 'so', nhom: 'thuong', rong: 1, min: 0, max: THUONG.xp, nguyen: true, troChoiDoc: true, macDinh: 20 },
+    { khoa: 'danhHieu', nhan: 'Danh hiệu (huy hiệu) nhận được', kieu: 'dac-biet', nhom: 'thuong', rong: 2, troChoiDoc: true },
+    { khoa: 'batTu', nhan: 'Bật từ ngày (trống = ngay)', kieu: 'ngay', nhom: 'lich', rong: 1, troChoiDoc: true },
+    { khoa: 'tatSau', nhan: 'Tắt sau ngày (trống = không hạn)', kieu: 'ngay', nhom: 'lich', rong: 1, troChoiDoc: true },
+    { khoa: 'thuTu', nhan: 'Thứ tự', kieu: 'so', nhom: 'hien-thi', rong: 1, min: 0, max: 1e6, nguyen: true },
+    { khoa: 'hienThi', nhan: 'Hiện trong trò chơi', kieu: 'tich', nhom: 'hien-thi', rong: 1, troChoiDoc: true, macDinh: true },
+  ],
+  npc: [], 'mo-hinh': [],
 };
 const idLoi = (khoa: string) => `loi-${khoa}`;
 const loiCua = (loai: LoaiTaiNguyen, id: string): DinhNghiaLoi | undefined => TRUONG_LOI[loai].find((d) => idLoi(d.khoa) === id);
@@ -132,6 +179,21 @@ export const luocDoGoc = (loai: LoaiTaiNguyen, cu: readonly TruongCu[] = []): Lu
   // Chỉ nhóm có trường lõi (+ "Thuộc tính thêm") - loại không có tọa độ (dịch vụ) không hiện nhóm "Vị trí" rỗng.
   const nhom = loi.length ? NHOM_GOC.filter((n) => n.id === 'them' || loi.some((t) => t.nhom === n.id)).map((n) => ({ ...n })) : [{ id: 'them', nhan: 'Thuộc tính', soCot: 2 as const }];
   return { loai, nhom, truong: [...loi, ...them] };
+};
+
+/**
+ * ST9: lược đồ đã xuất bản TRƯỚC khi mã có thêm trường lõi (vd 'vat-pham' / 'nhiem-vu' soạn sẵn ở ST7 khi chưa có trường lõi) -> bổ sung
+ * trường lõi còn thiếu (+ nhóm của nó) vào cuối, để form / Worker luôn thấy đủ trường gắn cột D1. Không đổi gì nếu đã đủ.
+ */
+export const boSungLoi = (ld: LuocDoForm): LuocDoForm => {
+  const coId = new Set(ld.truong.map((t) => t.id));
+  const thieu = TRUONG_LOI[ld.loai].filter((d) => !coId.has(idLoi(d.khoa)));
+  if (!thieu.length) return ld;
+  const nhom = [...ld.nhom];
+  for (const d of thieu) if (!nhom.some((n) => n.id === d.nhom)) { const g = NHOM_GOC.find((n) => n.id === d.nhom); if (g) nhom.push({ ...g }); }
+  // Trường TÙY BIẾN trùng khóa với trường lõi mới: trường lõi thắng (cột D1), định nghĩa tùy biến bỏ khỏi form.
+  const moi = new Set(thieu.map((d) => d.khoa.toLowerCase()));
+  return { ...ld, nhom, truong: [...ld.truong.filter((t) => t.loi || !moi.has(t.khoa.toLowerCase())), ...thieu.map(truongTuLoi)] };
 };
 
 // ------------------------------------------------------------------------------------------------ kiểm lược đồ
