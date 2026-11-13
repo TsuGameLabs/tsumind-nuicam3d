@@ -26,13 +26,13 @@ những gì SPEC yêu cầu ở tầng đó thì Cloudflare gánh, hoặc thay b
 | ID | Trạng thái | Ở đâu / ghi chú |
 | --- | --- | --- |
 | EDG-01 | Đã có | Pages + Worker chạy NGAY trên edge Cloudflare - không có IP origin để lộ. Worker `ban-do-3d-api` không mở `workers.dev`, chỉ gọi được qua service binding (`functions/api/[[path]].js`) |
-| EDG-02 | Người dùng | Managed Rules (OWASP CRS) chỉ có ở gói trả phí. Gói free có "Cloudflare Free Managed Ruleset" (tự bật) + 5 luật WAF tự viết - mục 4.4 |
+| EDG-02 | Đã có + Lệch có lý do | Managed Rules (OWASP CRS) chỉ có ở gói trả phí. Gói free: "Cloudflare Free Managed Ruleset" (tự bật) + luật custom `nuicam3d` (mục 4.4) |
 | EDG-03 | Đã có | Chống DDoS L3/L4/L7 tự động của Cloudflare (mọi gói, không giới hạn). Ngưỡng riêng từng tên miền cần gói trả phí |
-| EDG-04 | Đã có + Người dùng | Bot Fight Mode đang bật (vì thế mới có nonce CSP ở `functions/_middleware.js`); máy chủ chấm phần mềm / terminal (B3, `workers/api/src/khach-la.ts`) + điểm rủi ro webdriver / headless (AN-A). Luật UA công cụ ở tuyến ghi: mục 4.4 luật 5 |
+| EDG-04 | Đã có + Lệch có lý do | JavaScript Detections bật (script nội tuyến mang nonce - lý do có middleware nonce); máy chủ chấm phần mềm / terminal (B3, `workers/api/src/khach-la.ts`) + điểm rủi ro webdriver / headless (AN-A); WAF chặn UA công cụ ở tuyến ghi (mục 4.4). Bot Fight Mode TẮT và GIỮ TẮT: zone dùng chung, gói Free không đặt ngoại lệ được - bật là chặn cron / API máy-với-máy của sản phẩm khác |
 | EDG-05 | SEC5 | Turnstile cần site key + nới CSP `challenges.cloudflare.com` (người dùng tạo khóa); hoãn từ AN-A |
-| EDG-06 | Đã có + Người dùng | Đo 13/11/2026: DNSSEC đang chạy (DS ở `.com`, phân giải có cờ AD), CAA chỉ Let's Encrypt / Google Trust Services / SSL.com + `iodef`, nhà đăng ký Spaceship `client transfer prohibited`. Còn: MFA khóa bảo mật cho tài khoản Cloudflare + Spaceship (agent không kiểm được) - mục 4.3 |
+| EDG-06 | Đã có + Người dùng | Đo 13/11/2026: DNSSEC đang chạy (DS ở `.com`, phân giải có cờ AD), CAA chỉ Let's Encrypt / Google Trust Services / SSL.com + `iodef`, nhà đăng ký Spaceship `client transfer prohibited`. **Tài khoản Cloudflare CHƯA bật xác thực 2 bước** (API `/user` 13/11) - người dùng bật, mục 4.3; Spaceship không kiểm được qua API |
 | EDG-07 | Đã có | Studio sau Cloudflare Access (OTP) + vai trò D1; `/api/studio/*` thiếu cấu hình Access thì 503 (C3, `workers/api/src/access.ts`) |
-| EDG-08 | Người dùng | Studio chỉ Việt Nam: mục 4.4 luật 4 (Managed Challenge, Access vẫn là lớp chính) |
+| EDG-08 | Không áp dụng | Zone hết chỗ luật custom (5/5); studio đã sau Access (EDG-07) nên bỏ luật Managed Challenge ngoài Việt Nam |
 | EDG-09 | Đã có | Pages / Worker không có `X-Powered-By`; `Server: cloudflare` không gỡ được và không lộ phiên bản. Lỗi trả JSON chung (`Lỗi máy chủ.`), studio có `404.html` |
 
 ### 2.2 Truyền tải và tiêu đề HTTP (SPEC 3.2)
@@ -175,10 +175,10 @@ Reporting-Endpoints: csp="/api/csp-bao-cao"                 # studio: "<gốc tr
   Không IP, không cookie. Bảng D1 `bao_cao_csp` (migration 0025).
 - Xem: studio > An ninh > Báo cáo CSP (`/an-ninh/csp`).
 
-## 4. Tầng biên: hiện trạng + việc còn lại của người dùng
+## 4. Tầng biên: hiện trạng (đo 13/11/2026) + việc còn lại của người dùng
 
 Zone `tsudev.com` DÙNG CHUNG cho khoảng 20 sản phẩm của hệ tsudev - mọi luật WAF dưới đây PHẢI giới hạn theo `http.host` của Núi Cấm 3D,
-không đặt luật toàn zone. Đo 13/11/2026 bằng API zone (token tsudev chỉ đọc được DNS / cài đặt, KHÔNG đọc / ghi được WAF và Bot).
+không đặt luật toàn zone. Đo 13/11/2026 bằng API zone; WAF / Bot đọc + ghi bằng token tạm quyền hẹp do người dùng tạo (đã xóa sau khi dùng).
 
 ### 4.1 DNSSEC (EDG-06) - ĐÃ CÓ
 Trạng thái `active`, bản ghi DS (`2371 13 2 ...`) đã ở `.com`, truy vấn `nuicam3d.tsudev.com` qua 1.1.1.1 có cờ AD. Không phải làm gì.
@@ -190,37 +190,39 @@ Trạng thái `active`, bản ghi DS (`2371 13 2 ...`) đã ở `.com`, truy v�
 
 ### 4.3 Khóa nhà đăng ký + tài khoản (EDG-06)
 - ĐÃ CÓ: nhà đăng ký Spaceship, RDAP trả `client transfer prohibited`.
-- NGƯỜI DÙNG tự kiểm: tài khoản Cloudflare + Spaceship bật xác thực 2 bước bằng khóa bảo mật / passkey (không SMS); tắt API token
-  không dùng.
+- **CHƯA**: tài khoản Cloudflare tsudev `two_factor_authentication_enabled: false` (API `/user`, 13/11/2026). Tài khoản này giữ DNS,
+  Pages, Worker, D1, R2 của CẢ hệ. Bật ở My Profile > Authentication > Two-Factor Authentication: thêm Security key / passkey, cất mã
+  khôi phục ngoài máy. Có thành viên khác thì Manage Account > Members bắt buộc 2 bước.
+- Spaceship: không có API - người dùng tự kiểm (passkey / ứng dụng xác thực, không SMS / email làm cách duy nhất).
 
-### 4.4 Năm luật WAF miễn phí (Security > WAF > Custom rules) - NGƯỜI DÙNG
-Token của agent không có quyền WAF. Tạo trong dashboard, zone `tsudev.com`, đúng thứ tự (thứ tự = độ ưu tiên). Mỗi biểu thức đã gồm
-điều kiện tên miền - KHÔNG bỏ đi (zone dùng chung).
+### 4.4 Luật WAF (Security > WAF > Custom rules) - ĐÃ CÓ (13/11/2026)
+Zone dùng chung: 4/5 luật custom thuộc PTSAM (`b4djl1h`) và `la-ban` (compass), luật rate limit duy nhất cũng của PTSAM - KHÔNG
+động vào. Bốn luật Block dự kiến của Núi Cấm 3D GỘP thành MỘT luật ở vị trí 5 (`ba96cc64`, tạo qua API bằng token tạm, token đã xóa):
 
-| # | Tên | Biểu thức | Hành động |
-| --- | --- | --- | --- |
-| 1 | nuicam3d - đường quét | `http.host in {"nuicam3d.tsudev.com" "studio-nuicam3d.tsudev.com"} and (starts_with(http.request.uri.path, "/.git") or starts_with(http.request.uri.path, "/.env") or starts_with(http.request.uri.path, "/vendor/") or starts_with(http.request.uri.path, "/cgi-bin/") or http.request.uri.path contains "phpmyadmin")` | Block |
-| 2 | nuicam3d - hotlink mô hình (AN-B) | `http.host eq "nuicam3d.tsudev.com" and (http.request.uri.path wildcard "/models/*.glb" or starts_with(http.request.uri.path, "/api/tep/mo-hinh/")) and http.referer ne "" and not starts_with(http.referer, "https://nuicam3d.tsudev.com/") and not starts_with(http.referer, "https://studio-nuicam3d.tsudev.com/")` | Block |
-| 3 | nuicam3d - phương thức lạ | `http.host in {"nuicam3d.tsudev.com" "studio-nuicam3d.tsudev.com"} and not http.request.method in {"GET" "HEAD" "POST" "PUT" "PATCH" "DELETE" "OPTIONS"}` | Block |
-| 4 | nuicam3d - studio chỉ Việt Nam (EDG-08) | `http.host eq "studio-nuicam3d.tsudev.com" and ip.src.country ne "VN"` | Managed Challenge |
-| 5 | nuicam3d - công cụ ở tuyến ghi | `http.host eq "nuicam3d.tsudev.com" and starts_with(http.request.uri.path, "/api/") and http.request.method ne "GET" and http.request.uri.path ne "/api/csp-bao-cao" and not cf.client.bot and (http.user_agent eq "" or http.user_agent contains "curl" or http.user_agent contains "python-requests" or http.user_agent contains "Go-http-client" or http.user_agent contains "PostmanRuntime" or http.user_agent contains "HeadlessChrome")` | Block |
+```
+(http.host in {"nuicam3d.tsudev.com" "studio-nuicam3d.tsudev.com"} and (
+     <đường quét: /.git, /.env, /vendor/, /cgi-bin/, chứa "phpmyadmin">
+  or not http.request.method in {"GET" "HEAD" "POST" "PUT" "PATCH" "DELETE" "OPTIONS"}
+  or (host trò chơi and (/models/*.glb or /api/tep/mo-hinh/) and Referer khác rỗng và không phải trò chơi / studio)
+  or (host trò chơi and /api/ and không GET and không /api/csp-bao-cao and not cf.client.bot
+      and UA rỗng / curl / python-requests / Go-http-client / PostmanRuntime / HeadlessChrome)))
+-> Block
+```
 
-- Gói Free có tổng cộng 5 luật custom cho CẢ zone: nếu sản phẩm khác đã dùng hết chỗ, chủ hệ chọn luật nào giữ (thứ tự đề nghị:
-  2, 5, 1, 3, 4 - luật 4 ít cần vì studio đã sau Access).
-- KHÔNG chặn `/wp-login.php`, `/api/admin` ở WAF: SEC5 dùng làm tuyến bẫy (honeypot) để máy chủ chặn theo mã thiết bị.
-- Hành động "Log" chỉ có ở gói Enterprise. Các đường của luật 1 / 3 không bao giờ là lượt hợp lệ của trò chơi nên chặn ngay; sau khi
-  bật, xem Security > Events (lọc theo tên luật) trong tuần đầu, thấy chặn nhầm thì tắt luật đó.
-- Gói Free có thêm MỘT luật Rate limiting cho cả zone (Security > WAF > Rate limiting rules): `http.host eq "nuicam3d.tsudev.com" and
-  starts_with(http.request.uri.path, "/api/")`, 200 request / 10 giây / IP, chặn 10 giây - để rộng vì CGNAT; ngưỡng chính ở máy chủ
-  (AN-A). Chỉ đặt nếu chưa sản phẩm nào dùng luật duy nhất này.
-- Kiểm sau khi tạo: `curl -s -o /dev/null -w '%{http_code}' https://nuicam3d.tsudev.com/.env` -> 403 (trước: 404).
+- Đo sau khi tạo: `/.env`, `/.git/config`, `/phpmyadmin/` 200 -> 403; `curl` / UA rỗng POST `/api/bao-loi` -> 403 trang chặn Cloudflare
+  (trước: 403 của Worker - nay chặn trước khi tốn lượt Worker); `.glb` với Referer trang lạ 200 -> 403. Vẫn qua: trang, `.glb` không
+  Referer / Referer trò chơi, `security.txt`, báo cáo CSP, `GET /api/ky`. Sản phẩm khác không đổi (`tsudev.com/.env` vẫn 404). Bài thử
+  trình duyệt `dot-sec1.mjs trinh-duyet` trên production 4/4.
+- Bỏ: Managed Challenge studio ngoài VN (hết chỗ, Access đã đủ); rate limit (chỗ duy nhất của PTSAM, ngưỡng chính ở máy chủ AN-A).
+- KHÔNG chặn `/wp-login.php`, `/api/admin`: SEC5 dùng làm tuyến bẫy.
+- Sửa / tắt: dashboard > Security > WAF > Custom rules > luật `nuicam3d: ...`. Thêm điều kiện mới thì sửa CHÍNH luật này (không còn chỗ).
 
-### 4.5 TLS (TLS-01) - ĐÃ CÓ; Bot Fight Mode (EDG-04)
+### 4.5 TLS (TLS-01) - ĐÃ CÓ; Bot Fight Mode (EDG-04) - GIỮ TẮT
 - Đo qua API: SSL Full (strict), Minimum TLS 1.2, TLS 1.3 bật, Always Use HTTPS bật, Automatic HTTPS Rewrites bật; HSTS ở zone TẮT -
   đúng (Pages đã gửi tiêu đề; bật cả hai thì giá trị bị nhân đôi).
-- Bot Fight Mode: token không đọc được; trang trò chơi có script nội tuyến mang nonce của Cloudflare chèn vào nên đang bật. Đừng gỡ
-  middleware nonce. Theo dõi studio > An ninh > Báo cáo CSP: nếu số báo cáo của trò chơi đứng ở 0 nhiều ngày (lấy mẫu 10 %), có thể
-  Bot Fight Mode đang chặn bản báo cáo của trình duyệt.
+- Bot Fight Mode `fight_mode: false`; JavaScript Detections `enable_js: true` (chính nó chèn script nội tuyến mang nonce - đừng gỡ
+  middleware nonce). KHÔNG bật Bot Fight Mode: áp cả zone, gói Free không cho ngoại lệ -> chặn cron máy-với-máy của PTSAM và API sản
+  phẩm khác. Bù: luật WAF trên + chấm điểm ở máy chủ (B3, AN-A).
 - Kiểm định kỳ: https://www.ssllabs.com/ssltest/ (mục tiêu A+), https://securityheaders.com, https://developer.mozilla.org/en-US/observatory.
 
 ### 4.6 HSTS preload (TLS-02)
