@@ -33,6 +33,7 @@ import { dienTich } from '../loi/kiem-the-gioi';
 import { boTriThang, BAC_DI_DUOC, GIOI_HAN_THANG, NHAN_VL_THANG, type DoanThang, type VatLieuThang } from '../loi/cau-thang';
 import { CACH_COT, GIOI_HAN_NM, KHE_VAN, mucSan, NANG_NM, NHAN_KIEU_NM, NHAN_SAN_NM, NHAN_VL_COT, viTriCot, type KieuNm, type SanNm, type VlCot } from '../loi/nen-mong';
 import { canhO, GIOI_HAN_CO, NHAN_KIEU_CO, type KieuCo as KieuCoRai } from '../loi/co-rai';
+import { khoiBoCucCvn } from './bo-cuc-cvn';
 
 export const khoiThanhPhan = (nc: NguCanh) => {
   // ---- E2b: CHẾ ĐỘ THÀNH PHẦN (đỉnh / cạnh / mặt) - các thao tác đều qua hàm THUẦN `bien-doi-hinh.ts`, một bước hoàn tác mỗi lần.
@@ -462,6 +463,8 @@ export const khoiThanhPhan = (nc: NguCanh) => {
             nut('Lưu', async () => { const l = fd.kiem(); if (l) { loi.textContent = l; return; } const r = await api(`/api/studio/dia-danh/${encodeURIComponent(dd.ma)}`, 'PUT', fd.lay()); if (!r.ok) { loi.textContent = r.message ?? 'Không lưu được.'; return; } await nc.napGhim(); nc.bao('Đã lưu địa danh.'); nc.veBangTrai(); }, 'chinh'),
             nut('Xóa', async () => { if (!window.confirm(`Xóa địa danh "${dd.ten}"?`)) return; const r = await api(`/api/studio/dia-danh/${encodeURIComponent(dd.ma)}`, 'DELETE', {}); if (!r.ok) { loi.textContent = r.message ?? 'Không xóa được.'; return; } await nc.napGhim(); nc.datChon(null); }, 'nguy')),
           tao('p', { lop: 'tam', textContent: 'Kéo ghim trên bản đồ để dời vị trí. Lưu thẳng vào máy chủ (không qua bản nháp).' }),
+          // CT2a: bố cục mẫu Công viên nước Thanh Long (chỉ hiện ở địa danh khu Núi Cấm / công viên nước).
+          khoiBoCucCvn(nc, g as DiaDanhMay),
         );
       } else ra.push(tao('p', { lop: 'tam', textContent: c.kieu === 'don-vi' ? (nc.quyen.sua ? 'Kéo ghim để dời. Sửa thông tin, số điện thoại, nhân sự ở trang quản trị - mục Cơ quan, đơn vị.' : 'Sửa ở trang quản trị.') : 'Cần vai trò Biên tập để sửa.' }));
       noiVao(ra, nc.khoiToaGhim(c.kieu === 'don-vi' ? 'dv' : 'dd', g.ma)); ra.push(nc.nutChung());
