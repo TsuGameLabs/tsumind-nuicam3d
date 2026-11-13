@@ -56,6 +56,7 @@ import { kiemTranAnNinh, lenhKiemToan, maCsrf, xuLyKiemToan } from './kiem-toan'
 import { docDanhMuc, docLuocDo as docLuocDoForm, maTrongBo, xuLyLuocDoStudio } from './luoc-do';
 import { xuLyDichVuStudio } from './dich-vu';
 import { xuLyTaiSanStudio } from './tai-san';
+import { xuLyNoiDungStudio } from './noi-dung-studio';
 import { kiemBatBuocLoi, kiemThuocTinh, LoiLuocDo, traDanhMuc, type GiaTri, type LoaiTaiNguyen } from '../../../src/loi/luoc-do-form';
 import ranhXaVung from '../../../public/data/ranh-gioi.json';
 import vanhDai from '../../../public/data/vanh-dai.json';
@@ -381,6 +382,9 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
     // ---- ST9: tài sản & nhiệm vụ + xuất bản vào gói nội dung (`tai-san.ts`).
     const ts0 = await xuLyTaiSanStudio(p, m, { db, email: ai.email, sua: giayChoPhep(vaiTro, SUA), xuatBan: giayChoPhep(vaiTro, XUAT_BAN), bayGio, ok, loi, ghiNhatKy, kiemToan, than });
     if (ts0) return ts0;
+    // ---- ST6: NPC / câu hỏi / văn bản luật + duyệt + xuất bản vào gói nội dung (`noi-dung-studio.ts`).
+    const nd0 = await xuLyNoiDungStudio(p, m, { db, email: ai.email, vaiTro, sua: giayChoPhep(vaiTro, SUA), suaLuat: giayChoPhep(vaiTro, ['quan-tri', 'tham-dinh']), xuatBan: giayChoPhep(vaiTro, XUAT_BAN), bayGio, ok, loi, ghiNhatKy, kiemToan, than });
+    if (nd0) return nd0;
     // ---- Tệp (đợt 9 Q8): logo cơ quan -> R2.
     if (p[0] === 'tep' && m === 'POST') {
       const c = can(SUA); if (c) return c;

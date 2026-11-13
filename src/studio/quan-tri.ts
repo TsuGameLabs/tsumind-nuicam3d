@@ -25,6 +25,7 @@ import { dungFormDong, type VeDacBiet } from './form-dong';
 import { veTrangDanhMuc, veTrangLuocDo, type DuLieuLuocDo, type PhuThuocLd } from './luoc-do-trang';
 import { veTrangDichVu, veTrangNhanSu, type PhuThuocDv } from './dich-vu-trang';
 import { veTrangTaiSan, type PhuThuocTs } from './tai-san-trang';
+import { veTrangNd, type PhuThuocNd } from './npc-trang';
 import { nhanDanhMuc, type LoaiTaiNguyen } from '../loi/luoc-do-form';
 
 // X1: chủ đề Sáng / Tối đã nhớ - đặt TRƯỚC khi dựng giao diện (giảm nháy màu).
@@ -1159,10 +1160,12 @@ const PT_LD: PhuThuocLd = { api, moHop, thongBao, bang: (cot, dong) => bang(cot,
 const ptDv = (): PhuThuocDv => ({ api, moHop, thongBao, bang: (cot, dong) => bang(cot, dong), kpi, xacNhan, veLai, sua: coTheSua() });
 /** ST9: phụ thuộc của trang "Tài sản & Nhiệm vụ" (`tai-san-trang.ts`) - ô ảnh dùng chung trang Địa danh. */
 const ptTs = (): PhuThuocTs => ({ api, moHop, thongBao, bang: (cot, dong) => bang(cot, dong), kpi, xacNhan, veLai, anh: DAC_BIET.anh, sua: coTheSua(), xuatBan: quyen.xuatBan });
+/** ST6: phụ thuộc của trang NPC / câu hỏi / luật (`npc-trang.ts`) - quyền đọc từ máy chủ trong dữ liệu trang. */
+const ptNd = (): PhuThuocNd => ({ api, moHop, thongBao, bang: (cot, dong) => bang(cot, dong), kpi, veLai });
 const MUC: Array<{ ma: string; nhan: string; ve: (k: HTMLElement) => Promise<void>; duoc: () => boolean }> = [
   { ma: 'dia-danh', nhan: 'Địa danh', ve: veDiaDanh, duoc: () => true },
   { ma: 'don-vi', nhan: 'Cơ quan, đơn vị', ve: veDonVi, duoc: () => true },
-  { ma: 'noi-dung', nhan: 'Nội dung trò chơi', ve: veNoiDung, duoc: () => true },
+  { ma: 'noi-dung', nhan: 'Nội dung trò chơi', ve: (k) => { k.append(theCon('noi-dung')); return dangCon ? veTrangNd(k, ptNd(), dangCon) : veNoiDung(k); }, duoc: () => true },
   { ma: 'dich-vu', nhan: 'Giá dịch vụ', ve: (k) => { k.append(theCon('dich-vu')); return dangCon === 'nhan-su' ? veTrangNhanSu(k, ptDv()) : veTrangDichVu(k, ptDv()); }, duoc: () => true },
   { ma: 'tai-san', nhan: 'Tài sản & Nhiệm vụ', ve: (k) => { k.append(theCon('tai-san')); return veTrangTaiSan(k, ptTs(), dangCon); }, duoc: () => true },
   { ma: 'sao-luu', nhan: 'Sao lưu', ve: veSaoLuu, duoc: () => quyen.quanTri },

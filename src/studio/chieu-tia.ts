@@ -42,7 +42,7 @@ export const khoiChieuTia = (nc: NguCanh) => {
   const nhat = (cx: number, cy: number, p: THREE.Vector3 | null): Chon => { const c0 = nhat0(cx, cy, p); return c0 && (nc.khoaDT.has(c0.id) || khoaLop.has(lopCua(c0))) ? null : c0; };
   const nhat0 = (cx: number, cy: number, p: THREE.Vector3 | null): Chon => {
     const g = trungGhim(cx, cy);
-    if (g) return { kieu: g.startsWith('dd:') ? 'dia-danh' : 'don-vi', id: g.slice(3) };
+    if (g) return g.startsWith('npc:') ? { kieu: 'npc', id: g.slice(4) } : { kieu: g.startsWith('dd:') ? 'dia-danh' : 'don-vi', id: g.slice(3) };
     tia.setFromCamera(ndc(cx, cy), nc.may);
     if (nc.lop.moHinh) { const m = tia.intersectObjects(nc.nhomThem.children, true)[0]; if (m) { const ids = m.object.userData.idsInst as string[] | undefined; const id = ids && m.instanceId !== undefined ? ids[m.instanceId] : m.object.userData.idThem as string; if (id) return { kieu: 'tao', id }; } }
     if (!p) return null;

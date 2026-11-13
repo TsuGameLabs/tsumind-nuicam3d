@@ -36,6 +36,10 @@ export const taoSaoLuu = async (db: CsdlGhi, bayGio: number): Promise<Record<str
     vatPhamTheGioi: await bangMoi('SELECT * FROM vat_pham_the_gioi ORDER BY ma'),
     sanPhamDiaPhuong: await bangMoi('SELECT * FROM san_pham_dia_phuong ORDER BY ma'),
     nhiemVu: await bangMoi('SELECT * FROM nhiem_vu ORDER BY ma'),
+    // ST6 (0029): NPC / câu hỏi (bản nháp + bản đang chạy, đủ đáp án) / văn bản luật.
+    vanBanLuat: await bangMoi('SELECT * FROM van_ban_luat ORDER BY id'),
+    cauHoi: await bangMoi('SELECT * FROM cau_hoi ORDER BY id'),
+    npc: await bangMoi('SELECT * FROM npc ORDER BY id'),
   };
 };
 

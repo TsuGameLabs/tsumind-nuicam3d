@@ -46,7 +46,6 @@ import { dungCongTrinhTs, KIEU_MAI, KIEU_THANG, mauNha, type CongTrinhTs } from 
 import { anhXemTruoc } from './anh-xem';
 import { chuanBiDuong, taoChiMucDuong } from '../loi/mat-duong';
 import { kiemDeXuat } from '../loi/vung-the-gioi';
-import { nhapCsvCauHoi, xuatCsvCauHoi, type CauHoi } from '../loi/noi-dung';
 import { chuToaDo, docToaDo, sangCanh, sangLonLat } from '../loi/toa-do';
 import { trongVungChoi, type RanhGioi } from '../loi/ranh-gioi';
 import { chieuDai, chieuLenDoan, chuVi, dienTich, kiemTheGioi, tamDaGiac, trongDaGiac, vuongGoc, type Diem, type VanDe } from '../loi/kiem-the-gioi';
@@ -77,6 +76,7 @@ import { khoiChieuTia } from './chieu-tia';
 import { khoiThuVienBang } from './thu-vien-bang';
 import { khoiCongCuVe } from './cong-cu-ve';
 import { khoiDiaDanhApi } from './dia-danh-api';
+import { khoiNpcWe } from './npc-we';
 import { khoiConTro } from './con-tro';
 import { khoiChonKhung } from './chon-khung';
 import { khoiTayCam } from './tay-cam';
@@ -289,6 +289,7 @@ const khoiDong = async (): Promise<void> => {
     get veThem() { return veThem; },
     get gocXoayDiem() { return gocXoayDiem; }, set gocXoayDiem(v) { gocXoayDiem = v; },
     get doiViTriGhim() { return doiViTriGhim; },
+    get npcWe() { return npcWe; },
     get apBienDoi() { return apBienDoi; },
     get bienDoiTP() { return bienDoiTP; },
     get d() { return d; },
@@ -644,6 +645,7 @@ const khoiDong = async (): Promise<void> => {
   let batCuoi: KetQuaBam | null = null;
   const { loaiBam, luuLoaiBam, veBat, bam, capNhatGoiY, huyVe, datCongCu, taoRai, xongVe } = khoiCongCuVe(nc);
   const { doiViTriGhim, moFormDiaDanhMoi } = khoiDiaDanhApi(nc);
+  const npcWe = khoiNpcWe(nc);
 
   let xuong: { x: number; y: number } | null = null;
   // E2b: `nhom` = kéo CÁC ĐỈNH CHỌN (chế độ thành phần) - `tu` là điểm đất lúc nhấn, `chiSo` các đỉnh dời theo.
@@ -690,6 +692,7 @@ const khoiDong = async (): Promise<void> => {
   veCanhGoc();
   capNhatCheDo();
   void napGhim().then(async () => {
+    npcWe.moThamSo();
     veBangTrai();
     kv = await taoKhuonVien({ canh, may, ve, dkBat: (b) => { dk.enabled = b; }, cao, layDs: () => ds, apLenh, bao, veBangTrai: () => veBangTrai(), bayToi: kn.bayToi }).catch(() => null);
     datKhuonVien();

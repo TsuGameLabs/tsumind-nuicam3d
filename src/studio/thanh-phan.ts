@@ -377,6 +377,7 @@ export const khoiThanhPhan = (nc: NguCanh) => {
       return;
     }
     const c = nc.chon;
+    if (c.kieu === 'npc') { ghiBang([...nc.npcWe.banChon(c.id), nc.nutChung()]); return; }
     if (c.kieu === 'dia-danh' || c.kieu === 'don-vi') {
       const g = c.kieu === 'dia-danh' ? nc.diaDanh.find((x) => x.ma === c.id) : nc.donVi.find((x) => x.ma === c.id);
       if (!g) { ghiBang([tao('p', { lop: 'tam', textContent: 'Không còn đối tượng này.' })]); return; }

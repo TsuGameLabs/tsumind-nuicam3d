@@ -12,6 +12,7 @@ export const khoiDiaDanhApi = (nc: NguCanh) => {
   // ================================================================ địa danh qua API (lưu thẳng máy chủ, không qua nháp)
   const doiViTriGhim = async (khoa: string, p: THREE.Vector3 | null) => {
     if (!p) { nc.veGhim(); return; }
+    if (khoa.startsWith('npc:')) { const n = nc.npcWe.ds().find((x) => x.id === khoa.slice(4)); if (n) await nc.npcWe.doiViTri(n.id, Math.round(p.x * 100) / 100, Math.round(p.z * 100) / 100, n.noiDung.huong); return; }
     const [kinh, vi] = sangLonLat(p.x, p.z, nc.gocUtm);
     const ma = khoa.slice(3);
     let r: KetQuaApi<unknown>;

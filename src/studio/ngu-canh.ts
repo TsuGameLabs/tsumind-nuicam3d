@@ -4,6 +4,7 @@
  * `tools/kiem-tra/tach-khoi.cjs`; sửa tay được (đổi kiểu cho gọn) miễn tsc xanh.
  */
 import type { DuLieuLuocDo } from '../loi/luoc-do-form';
+import type { NpcWeApi } from './npc-we';
 import type { KhungNhin } from '../ban-do/khung-nhin';
 import type { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import type { ChiMucDuong } from '../loi/mat-duong';
@@ -218,6 +219,8 @@ export interface NguCanh {
   readonly veThem: () => Promise<void>;
   gocXoayDiem: number;
   readonly doiViTriGhim: (khoa: string, p: THREE.Vector3 | null) => Promise<void>;
+  /** ST6: NPC trong World Editor (`npc-we.ts`). */
+  readonly npcWe: NpcWeApi;
   readonly apBienDoi: (r: BD.KetQuaBienDoi, viec: string) => void;
   readonly bienDoiTP: (f: (h: Diem[], idx: number[], khep: boolean) => BD.KetQuaTP, viec: string) => void;
   readonly d: DiaHinh;
