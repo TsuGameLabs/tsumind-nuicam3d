@@ -8,7 +8,7 @@
 
 - [ ] MÁY KHÁC: phiếu `logs/handover/20261112-03_*.md` - đổi remote, chuyển thư mục sang `~/projects/tsugamelabs/tsudev-nuicam3d`,
   token tsudev, danh tính git.
-- [ ] Phase kế của từng luồng: `./agents.sh tiep <A|B|C>` (luồng B: ST8, phiếu mở mới nhất của `agent-luong-b`).
+- [ ] Phase kế của từng luồng: `./agents.sh tiep <A|B|C>` (luồng B: ST9, phiếu mở mới nhất của `agent-luong-b`).
 - [ ] Theo dõi studio > An ninh > Báo cáo CSP vài ngày (Trusted Types Report-Only) trước khi tính bật chặn - KHÔNG bật khi chưa
   dọn hết vi phạm "Theo dõi".
 
@@ -20,6 +20,9 @@
 
 ## Đã hoàn thành (mới nhất trên cùng)
 
+- 13/11/2026 - Luồng B phase ST8 (v0.62.0): studio "Giá dịch vụ" (`/dich-vu`) - mục dịch vụ theo lược đồ form, giá có ngày áp
+  dụng + ghi chú thời điểm + lịch sử bất biến, hủy giá tương lai; "Nhân sự dịch vụ" (`/dich-vu/nhan-su`) cho NPC2; tuyến công
+  khai `/api/gia-dich-vu` (cache 5 phút). NGƯỜI DÙNG còn chạy: D1 0027 `--remote` rồi deploy Worker api.
 - 13/11/2026 - Luồng B phase ST7 (v0.61.0): studio "Lược đồ & Danh mục" (`/luoc-do`) - lược đồ form có phiên bản, kéo thả
   bố cục, xem trước di trú, hoàn tác; danh mục dropdown có phiên bản; form động thay dropdown cứng (`/dia-danh`, `/don-vi`,
   World Editor). D1 0026 + Worker api ĐÃ LÊN production 13/11 (người dùng chạy; đo: gói công khai có `danhMuc`).

@@ -31,6 +31,10 @@
  * 13/11/2026 (phase SEC1) thêm POST /api/csp-bao-cao (báo cáo CSP / Trusted Types của Reporting API, thân <= 32 kB, chỉ chuyển
  * content-type + IP + User-Agent) + OPTIONS preflight cho STUDIO (studio đứng sau Access, bản báo cáo không mang cookie nên gửi sang đây).
  *
+ * 13/11/2026 (phase ST8) thêm GET /api/gia-dich-vu (giá dịch vụ đang hiệu lực + nhân sự dịch vụ): không tham số, không header của
+ * người gọi ngoài dấu hiệu; bản trả 200 giữ trong bộ đệm của Cloudflare (Cache API) 5 phút - mọi người chơi dùng chung một bản, không tốn
+ * lượt Worker.
+ *
  * ⛔ KHÔNG mở rộng thành proxy chung cho `/api/*`: trang này công khai và không có đăng nhập - mọi tuyến khác của máy chủ
  * không có lý do gì đi qua đây. Không chuyển cookie, không chuyển header của người gọi.
  */
@@ -76,6 +80,24 @@ const quaWorker = async (env, kem, request) => {
   } catch {
     return null;
   }
+};
+
+/** ST8: giá dịch vụ - Cache API 5 phút (chỉ bản 200 từ D1); lỗi / Worker vắng -> 503 để trò chơi dùng giá tham khảo trong gói. */
+const GIA_DV_TTL = 300;
+const giaDichVu = async (request, env) => {
+  const khoa = new Request(new URL('/api/gia-dich-vu', request.url).toString(), { method: 'GET' });
+  const bo = typeof caches !== 'undefined' ? caches.default : null;
+  try { const c = bo && await bo.match(khoa); if (c) return c; } catch { /* không có bộ đệm (máy dev) */ }
+  const het = () => new Response(JSON.stringify({ message: 'Chưa có giá dịch vụ.' }), { status: 503, headers: { ...JSON_CT, 'cache-control': 'no-store' } });
+  if (!env?.API) return het();
+  try {
+    const tl = await env.API.fetch(new Request('https://api.noi-bo/api/gia-dich-vu', { headers: dauHieu(request, new Headers({ accept: 'application/json' })) }));
+    if (tl.status === 403) return new Response(tl.body, { status: 403, headers: traLai(tl, { ...JSON_CT, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }) });
+    if (!tl.ok || tl.headers.get('x-nguon') !== 'd1') return het();
+    const ra = new Response(await tl.text(), { status: 200, headers: { ...JSON_CT, 'cache-control': `public, max-age=${GIA_DV_TTL}, s-maxage=${GIA_DV_TTL}`, 'x-content-type-options': 'nosniff', 'x-nguon': 'd1' } });
+    try { if (bo) await bo.put(khoa, ra.clone()); } catch { /* bỏ qua */ }
+    return ra;
+  } catch { return het(); }
 };
 
 /** SEC1: báo cáo CSP. Preflight chỉ mở cho studio; thân lớn / Worker vắng thì bỏ (204 - trình duyệt không gửi lại). */
@@ -152,6 +174,8 @@ export async function onRequest({ request, params, env }) {
     for (const k of ['content-type', 'cache-control', 'etag', 'vary', 'x-nguon', 'access-control-allow-origin', 'access-control-allow-methods', 'access-control-max-age']) { const v = tl.headers.get(k); if (v) ra.set(k, v); }
     return new Response(tl.body, { status: tl.status, headers: ra });
   }
+  // ST8: giá dịch vụ (chỉ GET, không tham số). Khóa bộ đệm = đường dẫn cố định (bỏ query) -> không ai làm phình bộ đệm được.
+  if (request.method === 'GET' && duong === 'gia-dich-vu') return giaDichVu(request, env);
   // Đợt 9 Q12: danh mục tài nguyên người dùng nhập (chỉ GET, không tham số).
   if (request.method === 'GET' && duong === 'tai-nguyen') {
     if (!env?.API) return new Response(JSON.stringify({ status: 'success', data: [] }), { status: 200, headers: JSON_CT });

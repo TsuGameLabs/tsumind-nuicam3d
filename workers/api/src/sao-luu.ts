@@ -12,6 +12,8 @@ export const ngayCua = (bayGio: number): string => new Date(bayGio).toISOString(
 
 export const taoSaoLuu = async (db: CsdlGhi, bayGio: number): Promise<Record<string, unknown>> => {
   const bang = async (sql: string) => db.tatCa(sql);
+  // ST8: bảng có từ migration 0027 - Worker deploy trước migration thì bỏ qua (mảng rỗng).
+  const bangMoi = async (sql: string) => { try { return await db.tatCa(sql); } catch (e) { if (/no such table/i.test(String((e as Error).message))) return []; throw e; } };
   const [g] = await db.tatCa<{ bam: string; so: number | null; noiDung: string; luc: string }>('SELECT bam, so, noi_dung AS noiDung, xuat_ban_luc AS luc FROM goi_the_gioi WHERE moi_nhat = 1 LIMIT 1');
   const dd = await db.tatCa<Record<string, unknown> & { hienThi: number }>('SELECT ma, ten, loai, vi_do AS viDo, kinh_do AS kinhDo, mo_ta AS moTa, lien_ket AS lienKet, hien_thi AS hienThi, anh, nhan, thuoc_tinh AS thuocTinh FROM dia_danh ORDER BY thu_tu, ten');
   const dv = await db.tatCa<Record<string, unknown> & { ma: string; hienThi: number }>('SELECT ma, ten, loai, kieu, dia_chi AS diaChi, gio_lam_viec AS gioLamViec, vi_do AS viDo, kinh_do AS kinhDo, mo_ta AS moTa, sdt, hien_thi AS hienThi, ten_cong AS tenCong, logo FROM don_vi ORDER BY thu_tu, ten');
@@ -27,6 +29,9 @@ export const taoSaoLuu = async (db: CsdlGhi, bayGio: number): Promise<Record<str
     taiNguyen: await bang('SELECT ma, ten, nhom, the, tep, anh, tam_giac AS tamGiac, kich_thuoc AS kichThuoc, ti_le AS tiLe, phien_ban AS phienBan, an FROM tai_nguyen'),
     vaiTro: await bang('SELECT email, vai_tro AS vaiTro FROM studio_vai_tro'),
     phamVi: await bang('SELECT email, vong, ghi_chu AS ghiChu FROM studio_pham_vi'),
+    dichVu: await bangMoi('SELECT ma, ten, nhom, don_vi AS donVi, mo_ta AS moTa, thu_tu AS thuTu, hien_thi AS hienThi, thuoc_tinh AS thuocTinh, da_xoa AS daXoa FROM dich_vu'),
+    giaDichVu: await bangMoi('SELECT id, dich_vu AS dichVu, gia, ngay_ap_dung AS ngayApDung, ghi_chu AS ghiChu, huy, nguoi, luc FROM gia_dich_vu ORDER BY id'),
+    nhanSuDichVu: await bangMoi('SELECT nghe, so_luong AS soLuong FROM nhan_su_dich_vu'),
   };
 };
 

@@ -150,7 +150,7 @@ describe.skipIf(!coPython())('ST7 - tuyến lược đồ / danh mục trên SQL
   it('đọc lược đồ gốc (v0) mọi vai trò; Biên tập không sửa được', async () => {
     const r = await goi('bt@xa.vn', 'luoc-do');
     expect(r.s).toBe(200);
-    expect(r.b.data.luocDo.map((x: any) => x.loai)).toEqual(['dia-danh', 'don-vi', 'npc', 'mo-hinh', 'nhiem-vu', 'vat-pham']);
+    expect(r.b.data.luocDo.map((x: any) => x.loai)).toEqual(['dia-danh', 'don-vi', 'npc', 'mo-hinh', 'nhiem-vu', 'vat-pham', 'dich-vu']);
     expect(r.b.data.luocDo[0].phienBan).toBe(0);
     expect(r.b.data.danhMuc.find((b: any) => b.ma === 'loai-dia-danh').phienBan).toBe(0);
     expect((await goi('bt@xa.vn', 'luoc-do/dia-danh/xem-truoc', 'POST', { luocDo: r.b.data.luocDo[0].ld })).s).toBe(403);
