@@ -1,4 +1,5 @@
 /** BẢNG PHẢI: Nền, Lớp dữ liệu, Vấn đề, Thay đổi, Lịch sử, Phiên bản, Nhập / xuất, Phím tắt, Khác. Tách từ closure `khoiDong` của main.ts (phase T1) - biến dùng chung qua `nc` (ngu-canh.ts). */
+import { ldCua } from '../loi/luoc-do-form';
 import * as THREE from 'three';
 import { diTruPatch, type ThaoTac } from '../loi/the-gioi-patch';
 import { soSanhPhienBan } from '../loi/phien-ban';
@@ -33,7 +34,7 @@ export const khoiBangPhai = (nc: NguCanh) => {
   let cauHoi: CauHoi[] = (() => { try { return nhapCsvCauHoi(kho?.getItem(KHOA_CH) ?? '').cauHoi; } catch { return []; } })();
   nc.veBangPhai = () => {
     if (!nc.bangPhai) return;
-    const tieuDe: Record<string, string> = { 'nhap-xuat': 'Nhập / Xuất', 'phien-ban': 'Phiên bản đã xuất bản', 'luoc-do': 'Lược đồ thuộc tính điểm', cay: 'Cây đối tượng', 'goc-nhin': 'Góc nhìn đã lưu', nen: 'Nền bản đồ', 'du-lieu': 'Lớp dữ liệu', 'van-de': 'Vấn đề', 'thay-doi': 'Thay đổi', 'lich-su': 'Lịch sử thao tác', phim: 'Phím tắt', khac: 'Công cụ khác' };
+    const tieuDe: Record<string, string> = { 'nhap-xuat': 'Nhập / Xuất', 'phien-ban': 'Phiên bản đã xuất bản', 'luoc-do': 'Lược đồ & Danh mục', cay: 'Cây đối tượng', 'goc-nhin': 'Góc nhìn đã lưu', nen: 'Nền bản đồ', 'du-lieu': 'Lớp dữ liệu', 'van-de': 'Vấn đề', 'thay-doi': 'Thay đổi', 'lich-su': 'Lịch sử thao tác', phim: 'Phím tắt', khac: 'Công cụ khác' };
     hoi('#phai-tieu-de').textContent = tieuDe[nc.bangPhai] ?? '';
     const t = hoi('#phai-than');
     if (nc.bangPhai === 'nhap-xuat') {
@@ -74,14 +75,13 @@ export const khoiBangPhai = (nc: NguCanh) => {
           ketQua);
       })();
     } else if (nc.bangPhai === 'luoc-do') {
-      // ---- Đợt 9 Q17: lược đồ thuộc tính tùy biến của điểm - quản trị định nghĩa (khóa, nhãn, kiểu).
-      const ds2 = nc.luocDo.map((x) => ({ ...x }));
-      const ve2 = () => t.replaceChildren(
-        tao('p', { lop: 'tam', textContent: 'Mỗi trường hiện thành một ô ở bảng sửa địa danh. Khóa: a-z, 0-9, - và _.' }),
-        ...ds2.map((f, i) => tao('div', { lop: 'hang' }, oChu('Khóa', f.khoa, (v) => { f.khoa = v; }, 40), oChu('Nhãn', f.nhan, (v) => { f.nhan = v; }, 80), oChon('Kiểu', f.kieu, { chu: 'Chữ', so: 'Số', 'lien-ket': 'Liên kết' }, (v) => { f.kieu = v; }), nut('Xóa', () => { ds2.splice(i, 1); ve2(); }, 'nho nguy'))),
-        tao('div', { lop: 'hang' }, nut('Thêm trường', () => { ds2.push({ khoa: `truong-${ds2.length + 1}`, nhan: 'Trường mới', kieu: 'chu' }); ve2(); }),
-          nut('Lưu lược đồ', async () => { const r = await api<typeof nc.luocDo>('/api/studio/luoc-do-diem', 'PUT', { truong: ds2 }); if (!r.ok) { nc.bao(r.message ?? 'Không lưu được.'); return; } nc.luocDo = r.data ?? ds2; nc.bao('Đã lưu lược đồ.'); nc.veBangTrai(); }, 'chinh')));
-      ve2();
+      // ---- ST7: lược đồ form + danh mục chuyển sang trang quản trị "Lược đồ & Danh mục" (có phiên bản, xem trước di trú, hoàn tác).
+      const ld = ldCua(nc.luocDo, 'dia-danh');
+      t.replaceChildren(
+        tao('p', { lop: 'tam', textContent: `Lược đồ Địa danh: ${ld.truong.length} trường (${ld.truong.filter((x) => !x.loi).length} tùy biến), ${ld.nhom.length} nhóm.` }),
+        tao('p', { lop: 'tam', textContent: 'Sửa trường, bố cục form, danh mục dropdown ở trang quản trị (vai Quản trị) - có xem trước di trú và hoàn tác.' }),
+        tao('a', { href: '/luoc-do', target: '_blank', rel: 'noopener', textContent: 'Mở "Lược đồ & Danh mục" ↗' }),
+      );
     } else if (nc.bangPhai === 'cay') {
       // ---- Đợt 9 Q16 (W4.4): OUTLINER - nhóm theo thư mục (`nhom`) rồi theo loại; ẩn / khóa / bấm = chọn + bay tới / nhấp đúp = đổi tên.
       const tim = tao('input', { type: 'search', placeholder: 'Lọc theo tên / mã / thẻ...', value: nc.timCay, lop: 'tim-tn' });

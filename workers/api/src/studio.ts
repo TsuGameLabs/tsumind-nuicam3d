@@ -53,6 +53,8 @@ import { chuLoiVung, kiemVungSua } from '../../../src/loi/vung-sua';
 import { bangNhau, dsNguon, laTuyenAnNinh, nguonHopLe, quyenAnNinh } from '../../../src/loi/bao-ve-studio';
 import { kiemDauVao, maLoiCua, type LuocDo } from '../../../src/loi/kiem-dau-vao';
 import { kiemTranAnNinh, lenhKiemToan, maCsrf, xuLyKiemToan } from './kiem-toan';
+import { docDanhMuc, docLuocDo as docLuocDoForm, maTrongBo, xuLyLuocDoStudio } from './luoc-do';
+import { kiemBatBuocLoi, kiemThuocTinh, LoiLuocDo, traDanhMuc, type GiaTri, type LoaiTaiNguyen } from '../../../src/loi/luoc-do-form';
 import ranhXaVung from '../../../public/data/ranh-gioi.json';
 import vanhDai from '../../../public/data/vanh-dai.json';
 
@@ -119,10 +121,11 @@ const lienKet = (x: unknown): string | null => {
 const VI_DO: [number, number] = [10.2, 10.8];
 const KINH_DO: [number, number] = [104.7, 105.3];
 
-export interface DiaDanhGhi { ten: string; loai: string; viDo: number; kinhDo: number; moTa: string | null; lienKet: string | null; hienThi: boolean; thuTu: number | null; anh: string | null; nhan: string[]; thuocTinh: Record<string, string> }
-export const docDiaDanh = (b: Record<string, unknown>): DiaDanhGhi => ({
+export interface DiaDanhGhi { ten: string; loai: string; viDo: number; kinhDo: number; moTa: string | null; lienKet: string | null; hienThi: boolean; thuTu: number | null; anh: string | null; nhan: string[]; thuocTinh: Record<string, GiaTri> }
+/** `dsLoai`: mã danh mục "Loại địa danh" hiện hành (ST7 - D1 `danh_muc`; mặc định = mã hệ thống). */
+export const docDiaDanh = (b: Record<string, unknown>, dsLoai: readonly string[] = LOAI_DIA_DANH): DiaDanhGhi => ({
   ten: chu(b.ten, 200, true, 'Tên')!,
-  loai: trongDs(b.loai, LOAI_DIA_DANH, 'Loại địa danh'),
+  loai: trongDs(b.loai, dsLoai, 'Loại địa danh'),
   viDo: so(b.viDo, VI_DO[0], VI_DO[1], 'Vĩ độ'),
   kinhDo: so(b.kinhDo, KINH_DO[0], KINH_DO[1], 'Kinh độ'),
   moTa: chu(b.moTa, 2000, false, 'Mô tả'),
@@ -134,7 +137,7 @@ export const docDiaDanh = (b: Record<string, unknown>): DiaDanhGhi => ({
   nhan: Array.isArray(b.nhan) ? [...new Set(b.nhan.filter((x): x is string => typeof x === 'string').map((x) => x.trim()).filter((x) => x && x.length <= 40))].slice(0, 12) : [],
   thuocTinh: b.thuocTinh && typeof b.thuocTinh === 'object' && !Array.isArray(b.thuocTinh) ? Object.fromEntries(Object.entries(b.thuocTinh as Record<string, unknown>).filter(([k, v]) => /^[a-z0-9_-]{1,40}$/.test(k) && (typeof v === 'string' || typeof v === 'number') && String(v).length <= 500).slice(0, 30).map(([k, v]) => [k, String(v)])) : {},
 });
-/** Lược đồ thuộc tính tùy biến của điểm (quản trị định nghĩa): khóa, nhãn, kiểu. */
+/** Lược đồ thuộc tính tùy biến của điểm (đợt 9 Q17 - nay chỉ còn cho tệp cũ; ST7 thay bằng `luoc-do.ts`). */
 export const docLuocDo = (x: unknown): Array<{ khoa: string; nhan: string; kieu: 'chu' | 'so' | 'lien-ket' }> => {
   if (!Array.isArray(x)) throw new LoiNhap('Lược đồ phải là danh sách trường.');
   return x.slice(0, 30).map((t) => {
@@ -150,19 +153,20 @@ export interface NhanSuGhi { hoTen: string; chucVu: string | null; sdt: string |
 export interface DonViGhi {
   ten: string; loai: string | null; kieu: string | null; diaChi: string | null; gioLamViec: string | null; viDo: number; kinhDo: number;
   moTa: string | null; sdt: string | null; hienThi: boolean; thuTu: number | null; tenCong: string | null; logo: string | null; nhanSu: NhanSuGhi[];
+  thuocTinh?: Record<string, GiaTri>;
 }
 const sdt = (x: unknown, ten: string): string | null => {
   const s = chu(x, 40, false, ten);
   if (s && !/^[0-9+ ().-]{6,40}$/.test(s)) throw new LoiNhap(`${ten} chỉ gồm số và + ( ) . -`);
   return s;
 };
-export const docDonVi = (b: Record<string, unknown>): DonViGhi => {
+export const docDonVi = (b: Record<string, unknown>, dsKieu: readonly string[] = KIEU_CONG_TRINH): DonViGhi => {
   const ns = b.nhanSu === undefined || b.nhanSu === null ? [] : b.nhanSu;
   if (!Array.isArray(ns) || ns.length > 50) throw new LoiNhap('Nhân sự phải là danh sách tối đa 50 người.');
   return {
     ten: chu(b.ten, 300, true, 'Tên đơn vị')!,
     loai: chu(b.loai, 200, false, 'Loại'),
-    kieu: b.kieu === null || b.kieu === undefined || b.kieu === '' ? null : trongDs(b.kieu, KIEU_CONG_TRINH, 'Kiểu công trình'),
+    kieu: b.kieu === null || b.kieu === undefined || b.kieu === '' ? null : trongDs(b.kieu, dsKieu, 'Kiểu công trình'),
     diaChi: chu(b.diaChi, 500, false, 'Địa chỉ'),
     gioLamViec: chu(b.gioLamViec, 300, false, 'Giờ làm việc'),
     viDo: so(b.viDo, VI_DO[0], VI_DO[1], 'Vĩ độ'),
@@ -208,8 +212,8 @@ const lenhDiaDanh = (ma: string, d: DiaDanhGhi, moi: boolean): Lenh => (moi
 
 const lenhDonVi = (ma: string, d: DonViGhi, moi: boolean): Lenh[] => [
   moi
-    ? { sql: `INSERT INTO don_vi (ma, ten, loai, kieu, dia_chi, gio_lam_viec, vi_do, kinh_do, mo_ta, sdt, hien_thi, thu_tu, ten_cong, logo) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, COALESCE(?12, ${thuTuCuoi('don_vi')}), ?13, ?14)`, thamSo: [ma, d.ten, d.loai, d.kieu, d.diaChi, d.gioLamViec, d.viDo, d.kinhDo, d.moTa, d.sdt, d.hienThi ? 1 : 0, d.thuTu, d.tenCong, d.logo] }
-    : { sql: "UPDATE don_vi SET ten = ?2, loai = ?3, kieu = ?4, dia_chi = ?5, gio_lam_viec = ?6, vi_do = ?7, kinh_do = ?8, mo_ta = ?9, sdt = ?10, hien_thi = ?11, thu_tu = COALESCE(?12, thu_tu), ten_cong = ?13, logo = ?14, cap_nhat_luc = datetime('now') WHERE ma = ?1", thamSo: [ma, d.ten, d.loai, d.kieu, d.diaChi, d.gioLamViec, d.viDo, d.kinhDo, d.moTa, d.sdt, d.hienThi ? 1 : 0, d.thuTu, d.tenCong, d.logo] },
+    ? { sql: `INSERT INTO don_vi (ma, ten, loai, kieu, dia_chi, gio_lam_viec, vi_do, kinh_do, mo_ta, sdt, hien_thi, thu_tu, ten_cong, logo, thuoc_tinh) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, COALESCE(?12, ${thuTuCuoi('don_vi')}), ?13, ?14, ?15)`, thamSo: [ma, d.ten, d.loai, d.kieu, d.diaChi, d.gioLamViec, d.viDo, d.kinhDo, d.moTa, d.sdt, d.hienThi ? 1 : 0, d.thuTu, d.tenCong, d.logo, JSON.stringify(d.thuocTinh ?? {})] }
+    : { sql: "UPDATE don_vi SET ten = ?2, loai = ?3, kieu = ?4, dia_chi = ?5, gio_lam_viec = ?6, vi_do = ?7, kinh_do = ?8, mo_ta = ?9, sdt = ?10, hien_thi = ?11, thu_tu = COALESCE(?12, thu_tu), ten_cong = ?13, logo = ?14, thuoc_tinh = ?15, cap_nhat_luc = datetime('now') WHERE ma = ?1", thamSo: [ma, d.ten, d.loai, d.kieu, d.diaChi, d.gioLamViec, d.viDo, d.kinhDo, d.moTa, d.sdt, d.hienThi ? 1 : 0, d.thuTu, d.tenCong, d.logo, JSON.stringify(d.thuocTinh ?? {})] },
   { sql: 'DELETE FROM nhan_su WHERE don_vi_ma = ?1', thamSo: [ma] },
   ...d.nhanSu.map((n, k): Lenh => ({ sql: 'INSERT INTO nhan_su (don_vi_ma, ho_ten, chuc_vu, sdt, thu_tu) VALUES (?1, ?2, ?3, ?4, ?5)', thamSo: [ma, n.hoTen, n.chucVu, n.sdt, k] })),
 ];
@@ -323,6 +327,14 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
   const kiemToan = (hanhDong: string, doiTuong: string | null, truoc: unknown, sau: unknown) => lenhKiemToan(req, ai.email, hanhDong, doiTuong, truoc, sau);
   const than = async (): Promise<Record<string, unknown>> => { try { const v = await req.json(); return v && typeof v === 'object' ? v as Record<string, unknown> : {}; } catch { return {}; } };
   const p = url.pathname.slice('/api/studio/'.length).split('/').map(decodeURIComponent);
+  /** ST7: kiểm bản ghi theo LƯỢC ĐỒ hiện hành + DANH MỤC (mã loại / kiểu từ D1, trường lõi quản trị đặt bắt buộc, thuộc tính tùy biến có kiểu). */
+  const theoLuocDo = async (loai: Extract<LoaiTaiNguyen, 'dia-danh' | 'don-vi'>, b: Record<string, unknown>): Promise<DiaDanhGhi | DonViGhi> => {
+    const [dm, { ld }] = await Promise.all([docDanhMuc(db), docLuocDoForm(db, loai)]);
+    const d = loai === 'dia-danh' ? docDiaDanh(b, maTrongBo(dm, 'loai-dia-danh')) : docDonVi(b, maTrongBo(dm, 'kieu-cong-trinh'));
+    kiemBatBuocLoi(ld, d as unknown as Record<string, unknown>);
+    d.thuocTinh = kiemThuocTinh(ld, b.thuocTinh, traDanhMuc(dm));
+    return d;
+  };
 
   try {
     if (p[0] === 'toi' && m === 'GET') return ok({ email: ai.email, vaiTro, chuSoHuu: laChu, phamVi: vaiTro.includes('quan-tri') ? null : await phamViCua(db, ai.email), csrf });
@@ -334,7 +346,7 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
       }
       const c = can(SUA); if (c) return c;
       if (m === 'POST' && p.length === 1) {
-        const d = docDiaDanh(await than()); const ma = maMoi('st');
+        const d = await theoLuocDo('dia-danh', await than()) as DiaDanhGhi; const ma = maMoi('st');
         await db.chayLo([lenhDiaDanh(ma, d, true), ghiNhatKy(ai.email, 'tao-dia-danh', ma, d)]);
         return ok({ ma }, 201);
       }
@@ -342,7 +354,7 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
         const [co] = await db.tatCa<{ ma: string }>('SELECT ma FROM dia_danh WHERE ma = ?1', p[1]);
         if (!co) return loi(404, 'Không tìm thấy địa danh.');
         if (m === 'DELETE') { await db.chayLo([{ sql: 'DELETE FROM dia_danh WHERE ma = ?1', thamSo: [p[1]] }, ghiNhatKy(ai.email, 'xoa-dia-danh', p[1], undefined)]); return ok({ ma: p[1] }); }
-        const d = docDiaDanh(await than());
+        const d = await theoLuocDo('dia-danh', await than()) as DiaDanhGhi;
         await db.chayLo([lenhDiaDanh(p[1], d, false), ghiNhatKy(ai.email, 'sua-dia-danh', p[1], d)]);
         return ok({ ma: p[1] });
       }
@@ -353,10 +365,14 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
     if (ra) return ra;
 
     // ---- Lược đồ thuộc tính tùy biến của điểm (đợt 9 Q17): đọc [mọi vai trò], ghi [quan-tri].
+    // ST7: thay bằng "Lược đồ & Danh mục" - GET giữ cho bản studio cũ còn mở (trường tùy biến của lược đồ địa danh hiện hành).
     if (p[0] === 'luoc-do-diem' && p.length === 1) {
-      if (m === 'GET') { const [r] = await db.tatCa<{ g: string }>("SELECT gia_tri AS g FROM cau_hinh WHERE khoa = 'luoc_do_diem'"); return ok(r ? JSON.parse(r.g) : []); }
-      if (m === 'PUT') { const c = can(QUAN_TRI); if (c) return c; const ld = docLuocDo((await than()).truong); await db.chayLo([capCauHinh('luoc_do_diem', JSON.stringify(ld)), ghiNhatKy(ai.email, 'sua-luoc-do-diem', null, { soTruong: ld.length })]); return ok(ld); }
+      if (m === 'GET') return ok((await docLuocDoForm(db, 'dia-danh')).ld.truong.filter((t) => !t.loi && t.kieu !== 'dac-biet').map((t) => ({ khoa: t.khoa, nhan: t.nhan, kieu: t.kieu === 'so' || t.kieu === 'lien-ket' ? t.kieu : 'chu' })));
+      return loi(410, 'Lược đồ thuộc tính điểm đã chuyển sang trang quản trị "Lược đồ & Danh mục" - tải lại studio.');
     }
+    // ---- ST7: lược đồ form + danh mục dropdown (`luoc-do.ts`).
+    const ld0 = await xuLyLuocDoStudio(p, m, { db, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), ok, loi, ghiNhatKy, kiemToan, than });
+    if (ld0) return ld0;
     // ---- Tệp (đợt 9 Q8): logo cơ quan -> R2.
     if (p[0] === 'tep' && m === 'POST') {
       const c = can(SUA); if (c) return c;
@@ -414,13 +430,18 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
     // ---- Đơn vị (+ nhân sự). Mọi SĐT / người nhập ở đây đều HIỆN CÔNG KHAI khi đơn vị đang hiện.
     if (p[0] === 'don-vi') {
       if (m === 'GET' && p.length === 1) {
-        const dv = await db.tatCa<Record<string, unknown> & { ma: string }>('SELECT ma, ten, loai, kieu, dia_chi AS diaChi, gio_lam_viec AS gioLamViec, vi_do AS viDo, kinh_do AS kinhDo, mo_ta AS moTa, sdt, hien_thi AS hienThi, thu_tu AS thuTu, ten_cong AS tenCong, logo, cap_nhat_luc AS capNhatLuc FROM don_vi ORDER BY thu_tu, ten');
+        const dv = await db.tatCa<Record<string, unknown> & { ma: string }>('SELECT * FROM don_vi ORDER BY thu_tu, ten');
         const ns = await db.tatCa<{ dv: string; hoTen: string; chucVu: string | null; sdt: string | null }>('SELECT don_vi_ma AS dv, ho_ten AS hoTen, chuc_vu AS chucVu, sdt FROM nhan_su ORDER BY thu_tu, id');
-        return ok(dv.map((d) => ({ ...d, nhanSu: ns.filter((n) => n.dv === d.ma).map(({ dv: _b, ...n }) => n) })));
+        // ST7: SELECT * - cột thuoc_tinh chỉ có sau migration 0026 (Worker deploy trước migration vẫn đọc được).
+        return ok(dv.map((d) => ({
+          ma: d.ma, ten: d.ten, loai: d.loai, kieu: d.kieu, diaChi: d.dia_chi, gioLamViec: d.gio_lam_viec, viDo: d.vi_do, kinhDo: d.kinh_do, moTa: d.mo_ta, sdt: d.sdt,
+          hienThi: d.hien_thi, thuTu: d.thu_tu, tenCong: d.ten_cong, logo: d.logo, capNhatLuc: d.cap_nhat_luc, thuocTinh: (() => { try { return JSON.parse(String(d.thuoc_tinh ?? '{}')); } catch { return {}; } })(),
+          nhanSu: ns.filter((n) => n.dv === d.ma).map(({ dv: _b, ...n }) => n),
+        })));
       }
       const c = can(SUA); if (c) return c;
       if (m === 'POST' && p.length === 1) {
-        const d = docDonVi(await than()); const ma = maMoi('dvs');
+        const d = await theoLuocDo('don-vi', await than()) as DonViGhi; const ma = maMoi('dvs');
         await db.chayLo([...lenhDonVi(ma, d, true), ghiNhatKy(ai.email, 'tao-don-vi', ma, { ...d, nhanSu: d.nhanSu.length })]);
         return ok({ ma }, 201);
       }
@@ -428,7 +449,7 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
         const [co] = await db.tatCa<{ ma: string }>('SELECT ma FROM don_vi WHERE ma = ?1', p[1]);
         if (!co) return loi(404, 'Không tìm thấy đơn vị.');
         if (m === 'DELETE') { await db.chayLo([{ sql: 'DELETE FROM nhan_su WHERE don_vi_ma = ?1', thamSo: [p[1]] }, { sql: 'DELETE FROM don_vi WHERE ma = ?1', thamSo: [p[1]] }, ghiNhatKy(ai.email, 'xoa-don-vi', p[1], undefined)]); return ok({ ma: p[1] }); }
-        const d = docDonVi(await than());
+        const d = await theoLuocDo('don-vi', await than()) as DonViGhi;
         await db.chayLo([...lenhDonVi(p[1], d, false), ghiNhatKy(ai.email, 'sua-don-vi', p[1], { ...d, nhanSu: d.nhanSu.length })]);
         return ok({ ma: p[1] });
       }
@@ -752,7 +773,7 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
     }
     return loi(404, 'Không có tuyến này.');
   } catch (e) {
-    if (e instanceof LoiNhap) return loi(400, e.message);
+    if (e instanceof LoiNhap || e instanceof LoiLuocDo) return loi(400, e.message);
     throw e;
   }
 };

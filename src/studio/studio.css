@@ -398,3 +398,9 @@ dialog.hop-dat-mo-hinh[open] { width: min(58rem, calc(100vw - 2rem)); height: mi
 .hop-dat-chan .tam { flex: 1; margin: 0; }
 .mau-dang-chon { align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; }
 .mau-dang-chon .the-tn { width: 5.4rem; flex: none; }
+
+/* ST7 (13/11/2026): form động (`form-dong.ts`) trong bảng trái World Editor - một cột. */
+.fd-nhom { border: 1px solid var(--vien); border-radius: 6px; margin: 0.4rem 0; padding: 0.1rem 0.5rem 0.3rem; }
+.fd-nhom legend { padding: 0 0.3rem; color: var(--chu); font-size: 0.82rem; font-weight: 600; }
+.fd-luoi { display: grid; gap: 0 0.5rem; }
+.fd-truong small { display: block; }

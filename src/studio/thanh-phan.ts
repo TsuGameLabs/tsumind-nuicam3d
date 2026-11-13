@@ -18,9 +18,11 @@ import { matCatCua } from '../loi/mat-duong';
 import * as TS from './trinh-sua';
 import { hoi, nut, oChon, oChu, oSo, oTich, tao } from './dom';
 import { chuoiNhiPhan, lonNhat, nhoNhat, noiVao } from '../loi/mang';
-import { api, kho, NHAN_CAP, NHAN_CAP_CHON, NHAN_LOAI_DD, NHAN_MAT, NHAN_MAT_NEN, NHAN_VUNG, type CongCu, type DiaDanhMay, type DuongHien } from './chung';
+import { api, kho, NHAN_CAP, NHAN_CAP_CHON, NHAN_MAT, NHAN_MAT_NEN, NHAN_VUNG, type CongCu, type DiaDanhMay, type DuongHien } from './chung';
 import type { NguCanh } from './ngu-canh';
 import { thuGonKhoi } from './khoi-thu';
+import { dungFormDong } from './form-dong';
+import { dmCua, ldCua, nhanMuc } from '../loi/luoc-do-form';
 import { khoiTrongVung } from './trong-vung';
 import * as L from '../loi/loc-chon-studio';
 import { KICH_CONG_TRINH } from '../loi/cong-trinh';
@@ -378,33 +380,32 @@ export const khoiThanhPhan = (nc: NguCanh) => {
     if (c.kieu === 'dia-danh' || c.kieu === 'don-vi') {
       const g = c.kieu === 'dia-danh' ? nc.diaDanh.find((x) => x.ma === c.id) : nc.donVi.find((x) => x.ma === c.id);
       if (!g) { ghiBang([tao('p', { lop: 'tam', textContent: 'Không còn đối tượng này.' })]); return; }
-      const ra: Array<Node | string | null | false> = [tao('h2', { textContent: g.ten }), tao('p', { lop: 'tam', textContent: `${c.kieu === 'dia-danh' ? `Địa danh · ${NHAN_LOAI_DD[(g as DiaDanhMay).loai] ?? ''}` : 'Cơ quan, đơn vị'} · ${chuToaDo(g.kinhDo, g.viDo)}${g.hienThi ? '' : ' · ĐANG ẨN'}` })];
+      const ra: Array<Node | string | null | false> = [tao('h2', { textContent: g.ten }), tao('p', { lop: 'tam', textContent: `${c.kieu === 'dia-danh' ? `Địa danh · ${nhanMuc(nc.luocDo, 'loai-dia-danh', (g as DiaDanhMay).loai)}` : 'Cơ quan, đơn vị'} · ${chuToaDo(g.kinhDo, g.viDo)}${g.hienThi ? '' : ' · ĐANG ẨN'}` })];
       if (c.kieu === 'dia-danh' && nc.quyen.sua) {
         const dd = { ...(g as DiaDanhMay) };
         const loi = tao('p', { lop: 'loi', role: 'alert' } as Partial<HTMLParagraphElement>);
-        ra.push(
-          oChu('Tên', dd.ten, (v) => { dd.ten = v; }, 200), oChon('Loại', dd.loai, NHAN_LOAI_DD, (v) => { dd.loai = v; }),
-          oChu('Mô tả', dd.moTa ?? '', (v) => { dd.moTa = v || null; }, 2000), oChu('Liên kết (http/https)', dd.lienKet ?? '', (v) => { dd.lienKet = v || null; }, 500),
-          oTich('Hiện trong trò chơi', dd.hienThi === 1, (v) => { dd.hienThi = v ? 1 : 0; }),
-          // Đợt 9 Q17 (W4.2 Điểm): nhãn, ảnh (R2), thuộc tính theo lược đồ quản trị.
-          oChu('Nhãn (cách nhau dấu phẩy)', (dd.nhan ?? []).join(', '), (v) => { dd.nhan = v.split(',').map((x) => x.trim()).filter(Boolean); }, 400),
-          (() => {
+        // ST7: form ĐỘNG theo lược đồ Địa danh hiện hành (trường lõi + tùy biến, nhóm, thứ tự, danh mục) - một bộ dựng với trang quản trị.
+        const fd = dungFormDong(ldCua(nc.luocDo, 'dia-danh'), dmCua(nc.luocDo), dd as unknown as Record<string, unknown>, { motCot: true, tienTo: 'we-dd', dacBiet: {
+          nhan: (t, gt, doi) => oChu(t.nhan, Array.isArray(gt) ? gt.join(', ') : '', (v) => doi(v.split(',').map((x) => x.trim()).filter(Boolean)), 400),
+          anh: (t, gt, doi) => {
             const i = tao('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp' });
-            const xem = tao('img', { alt: '', width: 120, hidden: !dd.anh, ...(dd.anh ? { src: `/api/tep/${dd.anh}` } : {}) });
+            const xem = tao('img', { alt: '', width: 120, hidden: !gt, ...(typeof gt === 'string' && gt ? { src: `/api/tep/${gt}` } : {}) });
             i.addEventListener('change', async () => {
               const f = i.files?.[0]; if (!f) return;
               const b = new Uint8Array(await f.arrayBuffer()); let s2 = ''; for (let k = 0; k < b.length; k += 0x8000) s2 += chuoiNhiPhan(b.subarray(k, k + 0x8000));
               const r = await api<{ khoa: string }>('/api/studio/tep', 'POST', { loai: f.type, duLieu: btoa(s2) });
               if (!r.ok || !r.data) { loi.textContent = r.message ?? 'Không tải được ảnh.'; return; }
-              dd.anh = r.data.khoa; xem.src = `/api/tep/${dd.anh}`; xem.hidden = false;
+              doi(r.data.khoa); xem.src = `/api/tep/${r.data.khoa}`; xem.hidden = false;
             });
-            return tao('div', {}, tao('label', {}, 'Ảnh (PNG / JPEG / WebP <= 300 kB)', i), xem, dd.anh ? nut('Bỏ ảnh', () => { dd.anh = null; xem.hidden = true; }, 'nho') : '');
-          })(),
-          ...nc.luocDo.map((f) => oChu(f.nhan, dd.thuocTinh?.[f.khoa] ?? '', (v) => { dd.thuocTinh = { ...dd.thuocTinh, [f.khoa]: v }; if (!v) delete dd.thuocTinh[f.khoa]; }, 500)),
-          nc.vaiTro.includes('quan-tri') ? nut('Sửa lược đồ thuộc tính điểm', () => nc.moBangPhai('luoc-do'), 'nho') : '',
+            return tao('div', {}, tao('label', {}, `${t.nhan} <= 300 kB`, i), xem, gt ? nut('Bỏ ảnh', () => { doi(null); xem.hidden = true; }, 'nho') : '');
+          },
+        } });
+        ra.push(
+          fd.el,
+          nc.vaiTro.includes('quan-tri') ? nut('Sửa lược đồ & danh mục', () => nc.moBangPhai('luoc-do'), 'nho') : '',
           loi,
           tao('div', { lop: 'hang' },
-            nut('Lưu', async () => { const r = await api(`/api/studio/dia-danh/${encodeURIComponent(dd.ma)}`, 'PUT', { ...dd, hienThi: dd.hienThi === 1 }); if (!r.ok) { loi.textContent = r.message ?? 'Không lưu được.'; return; } await nc.napGhim(); nc.bao('Đã lưu địa danh.'); nc.veBangTrai(); }, 'chinh'),
+            nut('Lưu', async () => { const l = fd.kiem(); if (l) { loi.textContent = l; return; } const r = await api(`/api/studio/dia-danh/${encodeURIComponent(dd.ma)}`, 'PUT', fd.lay()); if (!r.ok) { loi.textContent = r.message ?? 'Không lưu được.'; return; } await nc.napGhim(); nc.bao('Đã lưu địa danh.'); nc.veBangTrai(); }, 'chinh'),
             nut('Xóa', async () => { if (!window.confirm(`Xóa địa danh "${dd.ten}"?`)) return; const r = await api(`/api/studio/dia-danh/${encodeURIComponent(dd.ma)}`, 'DELETE', {}); if (!r.ok) { loi.textContent = r.message ?? 'Không xóa được.'; return; } await nc.napGhim(); nc.datChon(null); }, 'nguy')),
           tao('p', { lop: 'tam', textContent: 'Kéo ghim trên bản đồ để dời vị trí. Lưu thẳng vào máy chủ (không qua bản nháp).' }),
         );
