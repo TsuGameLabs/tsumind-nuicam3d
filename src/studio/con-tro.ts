@@ -11,6 +11,7 @@ import { dichHinh } from '../loi/hinh-hoc-duong';
 import * as TS from './trinh-sua';
 import { hoi, tao } from './dom';
 import type { NguCanh } from './ngu-canh';
+import { SO_DIEM_VK } from '../loi/vach-ke-mat';
 
 export const khoiConTro = (nc: NguCanh) => {
   // ================================================================ con trỏ trên bản đồ
@@ -36,7 +37,7 @@ export const khoiConTro = (nc: NguCanh) => {
       nc.nhomVe.add(nc.net(h, '#f8fafc', nc.khepChon(), 2.5));
       return;
     }
-    if (p && (nc.cc === 'duong' || nc.cc === 'vung' || nc.cc === 'nha' || nc.cc === 'ha-tang' || nc.veDaGiac())) {
+    if (p && (nc.cc === 'duong' || nc.cc === 'vung' || nc.cc === 'nha' || nc.cc === 'ha-tang' || nc.cc === 'vach-ke' || nc.veDaGiac())) {
       const q = nc.bam([p.x, p.z], e, nc.dangVe[nc.dangVe.length - 1]);
       nc.conTro = new THREE.Vector3(q[0], nc.cao(q[0], q[1]), q[1]);
       nc.veBat(nc.batCuoi);
@@ -109,11 +110,14 @@ export const khoiConTro = (nc: NguCanh) => {
     }
     if (!p) return;
     const xz: Diem = [p.x, p.z];
-    if (nc.cc === 'duong' || nc.cc === 'vung' || nc.cc === 'nha' || nc.cc === 'ha-tang' || nc.veDaGiac()) {
-      if ((nc.cc === 'duong' || nc.cc === 'ha-tang') && nc.dangVe.length >= 2 && nc.gan(e.clientX, e.clientY, ...nc.dangVe[nc.dangVe.length - 1])) { nc.xongVe(); return; }
-      if (nc.cc !== 'duong' && nc.cc !== 'ha-tang' && nc.dangVe.length >= 3 && nc.gan(e.clientX, e.clientY, ...nc.dangVe[0])) { nc.xongVe(); return; }
+    if (nc.cc === 'duong' || nc.cc === 'vung' || nc.cc === 'nha' || nc.cc === 'ha-tang' || nc.cc === 'vach-ke' || nc.veDaGiac()) {
+      const laTuyen = nc.cc === 'duong' || nc.cc === 'ha-tang' || (nc.cc === 'vach-ke' && !nc.veDaGiac());
+      if (laTuyen && nc.dangVe.length >= 2 && nc.gan(e.clientX, e.clientY, ...nc.dangVe[nc.dangVe.length - 1])) { nc.xongVe(); return; }
+      if (!laTuyen && nc.dangVe.length >= 3 && nc.gan(e.clientX, e.clientY, ...nc.dangVe[0])) { nc.xongVe(); return; }
       const q = nc.bam(xz, e, nc.dangVe[nc.dangVe.length - 1]);
       nc.dangVe.push(q); nc.dangVeBat.push(nc.batCuoi && nc.batCuoi.id !== '_dang-ve' ? { ...nc.batCuoi } : null);
+      // ST4: vạch kẻ số điểm cố định (ô đỗ, mũi tên, tròn...) tự xong khi đủ điểm.
+      if (nc.cc === 'vach-ke' && SO_DIEM_VK[nc.tuyChon.vk.kieu] && nc.dangVe.length >= SO_DIEM_VK[nc.tuyChon.vk.kieu]) { nc.xongVe(); return; }
       nc.veDangVe(); nc.capNhatGoiY(); return;
     }
     if (nc.cc === 'mo-hinh') {

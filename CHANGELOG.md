@@ -5,6 +5,11 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 
 ## 13/11/2026
 
+- Studio (v0.65.0) > World Editor > Đối tượng > **Mặt bằng** và **Vạch kẻ**: vẽ mặt bằng bãi xe, sân, lối đi với tám vật liệu
+  (nhựa, bê tông, gạch, đá, đất, cát, sỏi, cỏ nhân tạo), bó vỉa, độ dốc thoát nước và cao độ cố định; kẻ vạch trên mặt đường /
+  bãi xe: nét liền / đứt / đôi, cung, vòng tròn, chữ nhật, dãy ô đỗ xe 90 / 60 / 45 độ, ô xe lăn, làn xe buýt, bảy kiểu mũi tên,
+  vạch người đi bộ, chữ STOP / BUS, vạch dừng, đảo giao thông sơn kẻ. Điểm vẽ bắt vào mép đường, nhà, mặt bằng và vạch đã có; xem
+  trước hình vạch theo con trỏ; chọn, sửa, xóa, hoàn tác như đối tượng khác. Trò chơi hiển thị ở bản kế tiếp (ST4g).
 - Studio (v0.64.0) > Nội dung trò chơi > **NPC**, **Câu hỏi**, **Văn bản luật**, **Chờ duyệt & xuất bản**: soạn NPC (tên, vai,
   tạo hình nhân vật, văn bản luật trích dẫn) với trình soạn cây hội thoại (câu nói, câu hỏi, rẽ nhánh; báo ngay nút mồ côi, lựa
   chọn trỏ hỏng, vòng lặp không lối ra) và nút "Chơi thử NPC" mở đúng hộp hội thoại của trò chơi. Ngân hàng câu hỏi lưu trên máy

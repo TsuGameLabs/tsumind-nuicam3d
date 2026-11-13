@@ -10,6 +10,7 @@
  * Không đặt nút chết. Test: `src/loi/__tests__/ribbon-ds.test.ts`.
  */
 import { NHAN_HT, KIEU_HT } from '../loi/ha-tang-tuyen';
+import { KIEU_VK, NHAN_VK } from '../loi/vach-ke-mat';
 
 export type MaThe = 'tep' | 'trang-chu' | 've' | 'sua' | 'dia-hinh' | 'doi-tuong' | 'do-dac' | 'xem' | 'xuat-ban' | 'ng-nha' | 'ng-tp' | 'ng-mo-hinh';
 /** Điều kiện hiện thẻ ngữ cảnh: chọn nhà mới / công trình tham số; công cụ Chọn + một hình; chọn mô hình / khuôn viên. */
@@ -20,7 +21,7 @@ export type HanhDongRibbon =
   | { phim: string; ctrl?: boolean; shift?: boolean }
   | { nut: string }
   | { lenh: 'an-giao-dien' | 'thu-gon-trai' | 'dan' | LenhSua | LenhTP }
-  | { tuy: 'cap' | 'kieuHt' | 'kieuNha'; gt: string }
+  | { tuy: 'cap' | 'kieuHt' | 'kieuNha' | 'kieuVk'; gt: string }
   | { lop: string }
   | { khoi: string }
   | { truong: readonly string[] }
@@ -93,6 +94,7 @@ export const MENU_RIBBON: readonly MenuRibbon[] = [
   { ma: 'm-duong', nhan: 'Đường', the: 've', nhom: 'Cơ bản', kieu: 'tach', mo: 'Đường mới - ▾: chọn cấp đường rồi vẽ', bieuTuong: 'duong', lon: true, macDinh: 'duong' },
   { ma: 'm-nha', nhan: 'Nhà', the: 've', nhom: 'Công trình', kieu: 'tach', mo: 'Nhà mới - ▾: nhà / chùa, đình', bieuTuong: 'nha', lon: true, macDinh: 'nha' },
   { ma: 'm-ha-tang', nhan: 'Hạ tầng', the: 've', nhom: 'Hạ tầng', kieu: 'tach', mo: 'Hạ tầng theo tuyến - ▾: chọn loại rồi vẽ', bieuTuong: 'ha-tang', lon: true, macDinh: 'ha-tang' },
+  { ma: 'm-vach-ke', nhan: 'Vạch kẻ', the: 'doi-tuong', nhom: 'Mặt đường', kieu: 'tach', mo: 'Vạch kẻ mặt đường / bãi xe - ▾: chọn kiểu rồi kẻ', bieuTuong: 'vach-ke', lon: true, macDinh: 'vach-ke' },
   { ma: 'm-xoay', nhan: 'Xoay', the: 'sua', nhom: 'Biến đổi', kieu: 'menu', mo: 'Xoay quanh tâm (tay cầm) hoặc quanh điểm bấm', bieuTuong: 'xoay' },
   { ma: 'm-co-gian', nhan: 'Co giãn', the: 'sua', nhom: 'Biến đổi', kieu: 'tach', mo: 'Co giãn bằng tay cầm - ▾: co giãn hình theo tỉ lệ', bieuTuong: 'co-gian', macDinh: 'tay-co-gian' },
   { ma: 'm-lat', nhan: 'Lật', the: 'sua', nhom: 'Lật', kieu: 'tach', mo: 'Lật đông-tây - ▾: bắc-nam, theo đường', bieuTuong: 'lat', lon: true, macDinh: 'lat-dong-tay' },
@@ -164,6 +166,10 @@ export const NUT_RIBBON: readonly NutRibbon[] = [
   // Đối tượng
   // ST1 (e): Cây / Phương tiện / ... là TAB trong modal "Đặt mô hình 3D" (không còn mục trùng ở ribbon).
   n('doi-tuong', 'Thư viện', 'mo-hinh', 'Mô hình', 'Đặt mô hình 3D - hộp chọn mẫu, tab theo nhóm (Nhà, Thực vật, Phương tiện...)', { cc: 'mo-hinh' }, '5', true, 'mo-hinh'),
+  // ST4: mặt bằng + vạch kẻ đặt tự do.
+  n('doi-tuong', 'Mặt đường', 'mat-bang', 'Mặt bằng', 'Mặt bằng: bãi xe, sân, lối đi - nhựa, bê tông, gạch, đá, đất, cát, sỏi, cỏ nhân tạo; bó vỉa, độ dốc', { cc: 'mat-bang' }, undefined, true, 'mat-bang'),
+  n('doi-tuong', 'Mặt đường', 'vach-ke', 'Vạch kẻ', 'Vạch kẻ: nét, ô đỗ xe, mũi tên, vạch người đi bộ, chữ, đảo giao thông', { cc: 'vach-ke' }, undefined, true, 'vach-ke', 'm-vach-ke'),
+  ...KIEU_VK.map((gt) => n('doi-tuong', 'Mặt đường', `vk-${gt}`, NHAN_VK[gt], `Kẻ ${NHAN_VK[gt].toLowerCase()}`, { tuy: 'kieuVk', gt }, undefined, false, undefined, 'm-vach-ke')),
   n('doi-tuong', 'Mặt đường', 'hu-hong', 'Hư hỏng', 'Ổ gà, sụt lún, sạt lở', { cc: 'hu-hong' }, '8', true, 'hu-hong'),
   n('doi-tuong', 'Quản lý', 'outliner', 'Cây đối tượng', 'Cây đối tượng - Outliner', { bang: 'cay' }, 'O', true, 'cay-dt'),
   // Đo đạc

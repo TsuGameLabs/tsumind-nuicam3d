@@ -16,10 +16,10 @@ type D = [number, number];
 const KHONG_TAO = new Set(['an', 'sua-nha', 'sua-duong', 'sua-ho', 'cong-trinh']);
 export const laTao = (t: ThaoTac): boolean => !KHONG_TAO.has(t.loai);
 
-/** Kiểu con của thao tác: mẫu mô hình (`mo`), rồi `kieu`; không có -> null. */
+/** Kiểu con của thao tác: mẫu mô hình (`mo`), rồi `kieu`, rồi vật liệu mặt bằng (`vl`, ST4); không có -> null. */
 export const kieuCon = (t: ThaoTac): string | null => {
   const o = t as unknown as Record<string, unknown>;
-  for (const k of ['mo', 'kieu'] as const) if (typeof o[k] === 'string' && o[k]) return o[k] as string;
+  for (const k of ['mo', 'kieu', 'vl'] as const) if (typeof o[k] === 'string' && o[k]) return o[k] as string;
   return null;
 };
 /** Khóa loại đầy đủ: `loai:kieuCon` (vd `them:thung-rac`, `vung:hang-rao`), không có kiểu con -> `loai`. */

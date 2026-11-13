@@ -1,6 +1,8 @@
 /** CÔNG CỤ VẼ: bắt điểm (đầu đường > đỉnh > trên cạnh > góc 15 độ), vẽ điểm / đường / vùng / nhà / hạ tầng, xong vẽ = một thao tác. Tách từ closure `khoiDong` của main.ts (phase T1) - biến dùng chung qua `nc` (ngu-canh.ts). */
 import { NHAN_HT } from '../loi/ha-tang-tuyen';
 import { NHAN_HH } from '../loi/hu-hong';
+import { GOI_Y_DIEM_VK, NHAN_VK, SO_DIEM_VK } from '../loi/vach-ke-mat';
+import { NHAN_VL_MB } from '../loi/mat-bang';
 import * as THREE from 'three';
 import { type ThaoTac } from '../loi/the-gioi-patch';
 import { tachVung } from '../loi/vung-hinh';
@@ -37,11 +39,18 @@ export const khoiCongCuVe = (nc: NguCanh) => {
     nc.batCuoi = null;
     if (!nc.tuyChon.bam || e.altKey) return p;
     const kcBam = Math.max(1.5, metMoiDiemAnh(nc.may, nc.dk.target, nc.khung.clientHeight) * 10);
-    const laDuong = nc.cc === 'duong' || nc.cc === 'ha-tang' || (nc.chon?.kieu === 'tao' && (nc.opCua(nc.chon.id)?.loai === 'them-duong' || nc.opCua(nc.chon.id)?.loai === 'ha-tang'));
+    const laDuong = nc.cc === 'duong' || nc.cc === 'ha-tang' || nc.cc === 'vach-ke' || (nc.chon?.kieu === 'tao' && (nc.opCua(nc.chon.id)?.loai === 'them-duong' || nc.opCua(nc.chon.id)?.loai === 'ha-tang'));
     const nguon = laDuong
       ? nc.duongHien.map((x) => ({ id: x.id, ten: x.d.ten, diem: x.d.diem }))
       : nc.nhaHien.map((x) => ({ id: x.id, diem: [...x.n.vong, x.n.vong[0]] as Diem[] }));
     if (!laDuong && nc.dangVe.length >= 3) nguon.push({ id: '_dang-ve', diem: [nc.dangVe[0]] });
+    // ST4: bắt vào đỉnh / cạnh của mặt bằng và điểm của vạch kẻ đã có (ô đỗ nối tiếp, vạch dừng sát mép bãi...).
+    if (nc.cc === 'mat-bang' || nc.cc === 'vach-ke' || nc.chon?.kieu === 'tao') {
+      for (const t of nc.ds) {
+        if (t.loai === 'mat-bang') nguon.push({ id: t.id, diem: [...t.vong, t.vong[0]] });
+        else if (t.loai === 'vach-ke') nguon.push({ id: t.id, diem: t.kieu === 'dao' ? [...t.diem, t.diem[0]] : t.diem });
+      }
+    }
     nc.batCuoi = batDiem(p, nguon, kcBam, { truoc, goc: e.shiftKey, bo, loai: loaiBam });
     return nc.batCuoi?.diem ?? p;
   };
@@ -60,6 +69,8 @@ export const khoiCongCuVe = (nc: NguCanh) => {
       'cong-trinh': `Bấm lên mặt đất để đặt nhà ${nc.tuyChon.ct.soTang} tầng ${nc.tuyChon.ct.rong} x ${nc.tuyChon.ct.sau} m.`,
       rai: nc.tuyChon.rai.cheDo === 'net' ? 'Kéo giữ chuột để rải theo nét cọ.' : nc.dangVe.length ? `${nc.dangVe.length} đỉnh - bấm lại đỉnh đầu hoặc Enter để rải trong vùng.` : 'Bấm từng đỉnh của vùng rải.',
       do: nc.diemDo.length ? `${nc.diemDo.length} điểm - xem số đo ở bảng trái; Backspace bỏ điểm cuối, Esc xóa đo.` : 'Bấm các điểm cần đo (khoảng cách, góc, diện tích, tiết diện).',
+      'mat-bang': nc.dangVe.length ? `Mặt bằng ${NHAN_VL_MB[nc.tuyChon.mb.vl].toLowerCase()}: ${nc.dangVe.length} đỉnh${nc.dangVe.length >= 3 ? ` · ${dienTich(nc.dangVe).toFixed(0)} m²` : ''}${moTaBat(nc.batCuoi)} - bấm lại đỉnh đầu hoặc Enter để khép; Esc hủy; Shift: góc 15°.` : `Bấm từng đỉnh mặt bằng ${NHAN_VL_MB[nc.tuyChon.mb.vl].toLowerCase()} (bắt vào mép đường / nhà / mặt bằng khác).`,
+      'vach-ke': `${NHAN_VK[nc.tuyChon.vk.kieu]}: ${GOI_Y_DIEM_VK[nc.tuyChon.vk.kieu]}${nc.dangVe.length ? ` (${nc.dangVe.length}${SO_DIEM_VK[nc.tuyChon.vk.kieu] ? `/${SO_DIEM_VK[nc.tuyChon.vk.kieu]}` : ''} điểm${nc.conTro ? ` · ${Math.hypot(nc.conTro.x - nc.dangVe[nc.dangVe.length - 1][0], nc.conTro.z - nc.dangVe[nc.dangVe.length - 1][1]).toFixed(1)} m` : ''})` : ''}${moTaBat(nc.batCuoi)}; Esc hủy; Shift: góc 15°; Alt: không bắt.`,
       'hu-hong': `Bấm lên mặt đường để đặt ${NHAN_HH[nc.tuyChon.kieuHh].toLowerCase()}.`,
       'dia-hinh': `Bấm để ${nc.tuyChon.doi >= 0 ? 'nâng' : 'hạ'} ${Math.abs(nc.tuyChon.doi)} m, bán kính ${nc.tuyChon.banKinh} m.`,
     };
@@ -134,12 +145,31 @@ export const khoiCongCuVe = (nc: NguCanh) => {
       const r = TS.themHaTang(nc.ds, nc.tuyChon.kieuHt, nc.dangVe);
       nc.dangVe = []; nc.dangVeBat = []; veBat(null); nc.veDangVe(); nc.apLenh(r.ds); datCongCu('chon'); nc.datChon({ kieu: 'tao', id: r.id }); return;
     }
+    if (nc.cc === 'mat-bang' && nc.dangVe.length >= 3) {
+      const o = nc.tuyChon.mb;
+      const r = TS.themMatBang(nc.ds, nc.dangVe, { vl: o.vl, ...(o.boVia > 0 ? { boVia: o.boVia } : {}), ...(o.doc > 0 ? { doc: o.doc, huongDoc: 0 } : {}) });
+      nc.dangVe = []; nc.dangVeBat = []; veBat(null); nc.veDangVe(); nc.apLenh(r.ds); datCongCu('chon'); nc.datChon({ kieu: 'tao', id: r.id }); return;
+    }
+    if (nc.cc === 'vach-ke' && nc.dangVe.length >= (nc.tuyChon.vk.kieu === 'dao' ? 3 : 2)) {
+      const o = nc.tuyChon.vk; const can = SO_DIEM_VK[o.kieu];
+      if (can && nc.dangVe.length < can) { nc.bao(`${NHAN_VK[o.kieu]} cần ${can} điểm: ${GOI_Y_DIEM_VK[o.kieu]}.`); return; }
+      const diem = can ? nc.dangVe.slice(0, can) : [...nc.dangVe];
+      const coNet = o.kieu === 'net' || o.kieu === 'cung' || o.kieu === 'tron' || o.kieu === 'chu-nhat';
+      const r = TS.themVachKe(nc.ds, diem, {
+        kieu: o.kieu, ...(o.mau !== 'trang' ? { mau: o.mau } : {}), ...(coNet && o.net !== 'lien' ? { net: o.net } : {}),
+        ...(o.kieu === 'o-do' && o.goc !== 90 ? { goc: o.goc } : {}), ...(o.kieu === 'mui-ten' ? { muiTen: o.muiTen } : {}), ...(o.kieu === 'chu' ? { chu: o.chu } : {}),
+      });
+      // Ở lại công cụ: kẻ liên tiếp (dãy ô, mũi tên từng làn) - mỗi vạch một thao tác hoàn tác được.
+      nc.dangVe = []; nc.dangVeBat = []; veBat(null); nc.veDangVe(); nc.apLenh(r.ds); capNhatGoiY();
+      nc.bao(`Đã kẻ ${NHAN_VK[o.kieu].toLowerCase()} - kẻ tiếp, hoặc V để chọn / sửa.`);
+      return;
+    }
     if (nc.cc === 'vung' && nc.dangVe.length >= 3) {
       const moi = TS.themVung(nc.ds, nc.tuyChon.kieuVung, nc.dangVe);
       const id = moi[moi.length - 1].id;
       nc.dangVe = []; nc.dangVeBat = []; veBat(null); nc.veDangVe(); nc.apLenh(moi); datCongCu('chon'); nc.datChon({ kieu: 'tao', id }); return;
     }
-    nc.bao(nc.cc === 'duong' || nc.cc === 'ha-tang' ? 'Tuyến cần ít nhất 2 điểm.' : 'Cần ít nhất 3 đỉnh.');
+    nc.bao(nc.cc === 'duong' || nc.cc === 'ha-tang' || (nc.cc === 'vach-ke' && nc.tuyChon.vk.kieu !== 'dao') ? 'Cần ít nhất 2 điểm.' : 'Cần ít nhất 3 đỉnh.');
   };
   return { loaiBam, luuLoaiBam, veBat, bam, capNhatGoiY, huyVe, datCongCu, taoRai, xongVe };
 };

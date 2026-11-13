@@ -13,6 +13,9 @@ import { dungBienBao } from '../the-gioi/bien-bao';
 import { luoiHuHong } from '../loi/hu-hong';
 import { dungDaiPhanCach, type PhanCach } from '../loi/dai-phan-cach';
 import { noiVao } from '../loi/mang';
+import { caoCoMatBang, luoiMatBang } from '../loi/mat-bang';
+import { gopVachTheoO } from '../loi/vach-ke-mat';
+import { khoaO } from '../loi/the-gioi-patch';
 import type { NguCanh } from './ngu-canh';
 
 export const TRE_DUNG_3D = 150;
@@ -38,8 +41,13 @@ export const khoiDung3d = (nc: NguCanh) => {
   const nhomHh = new THREE.Group(); nhomHh.name = 'st3-hu-hong';
   const nhomBien = new THREE.Group(); nhomBien.name = 'st3-bien-bao';
   const nhomPc = new THREE.Group(); nhomPc.name = 'st3-phan-cach';
-  nc.canh.add(nhomNuoc, nhomVung3d, nhomHh, nhomBien, nhomPc);
-  const khoa = { nuoc: '', vung: '', hh: '', bien: '', pc: '' };
+  const nhomMb = new THREE.Group(); nhomMb.name = 'st4-mat-bang';
+  const nhomVk = new THREE.Group(); nhomVk.name = 'st4-vach-ke';
+  nc.canh.add(nhomNuoc, nhomVung3d, nhomHh, nhomBien, nhomPc, nhomMb, nhomVk);
+  const khoa = { nuoc: '', vung: '', hh: '', bien: '', pc: '', mb: '', vk: '' };
+  // ST4: vật liệu dùng chung, tạo một lần (dựng lại chỉ thay hình).
+  const vlMb = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
+  const vlVk = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -24 });
   const don = (g: THREE.Group) => {
     for (const o of [...g.children]) {
       g.remove(o);
@@ -107,11 +115,40 @@ export const khoiDung3d = (nc: NguCanh) => {
     if (vt.length) nhomPc.add(tuDung(luoiMau(vt, mau, new THREE.MeshLambertMaterial({ vertexColors: true }), 'dai-phan-cach')));
   };
 
+  // ST4: MẶT BẰNG (lưới bám địa hình / mặt phẳng dốc + bó vỉa) và VẠCH KẺ (một lưới mỗi ô 256 m, nằm trên mặt bằng) - cùng hàm
+  // thuần trò chơi ST4g dùng (`loi/mat-bang.ts`, `loi/vach-ke-mat.ts`).
+  const dsMbDung = () => dsDung.filter((t): t is Extract<ThaoTac, { loai: 'mat-bang' }> => t.loai === 'mat-bang');
+  const dungMb = () => {
+    const ds = dsMbDung();
+    const k = JSON.stringify(ds) + nc.khoaDat;
+    if (k === khoa.mb) return;
+    khoa.mb = k;
+    don(nhomMb);
+    for (const m of ds) {
+      const l = luoiMatBang(m, nc.cao);
+      if (!l.vt.length) continue;
+      const g = luoiMau(l.vt, l.mau, vlMb, `mat-bang:${m.id}`);
+      g.userData.idMb = m.id;
+      nhomMb.add(tuDung(g));
+    }
+  };
+  const dungVk = () => {
+    const ds = dsDung.filter((t): t is Extract<ThaoTac, { loai: 'vach-ke' }> => t.loai === 'vach-ke');
+    const k = JSON.stringify(ds) + JSON.stringify(dsMbDung()) + nc.khoaDat;
+    if (k === khoa.vk) return;
+    khoa.vk = k;
+    don(nhomVk);
+    if (!ds.length) return;
+    for (const [o, l] of gopVachTheoO(ds, caoCoMatBang(dsMbDung(), nc.cao), khoaO)) if (l.vt.length) nhomVk.add(tuDung(luoiMau(l.vt, l.mau, vlVk, `vach-ke:${o}`)));
+  };
+
   /** Số vật thể từng lớp cho bài thử (`__studio.st3()`); lớp vùng nạp trễ nên ghi lại cả khi nó xong. */
   const ghiSo = () => {
     (window as unknown as { __st3?: unknown }).__st3 = {
       nuoc: nhomNuoc.children[0]?.children.length ?? 0, vung: nhomVung3d.children.length ? nhomVung3d.children[0].children.length : 0,
       huHong: nhomHh.children.length, bienBao: nhomBien.children[0]?.children.length ?? 0, phanCach: nhomPc.children.length,
+      matBang: nhomMb.children.length, vachKeO: nhomVk.children.length,
+      tamGiacVk: nhomVk.children.reduce((n, o) => n + ((o as THREE.Mesh).geometry.getAttribute('position').count / 3), 0),
     };
   };
   const apHien = () => {
@@ -120,11 +157,13 @@ export const khoiDung3d = (nc: NguCanh) => {
     nhomHh.visible = nc.lop.haTang;
     nhomBien.visible = nc.lop.haTang;
     nhomPc.visible = nc.lop.duong;
+    nhomMb.visible = nc.lop.vung;
+    nhomVk.visible = nc.lop.duong;
   };
   const dungNgay = () => {
     clearTimeout(hen);
     // Một lớp hỏng không kéo theo lớp khác; xóa khóa để lần sau thử lại.
-    for (const [ten, f] of [['nuoc', dungNuoc], ['vung', dungVung3d], ['hh', dungHh], ['bien', dungBien], ['pc', dungPc]] as const) {
+    for (const [ten, f] of [['nuoc', dungNuoc], ['vung', dungVung3d], ['hh', dungHh], ['bien', dungBien], ['pc', dungPc], ['mb', dungMb], ['vk', dungVk]] as const) {
       try { f(); } catch { khoa[ten] = ''; }
     }
     apHien();
@@ -133,5 +172,5 @@ export const khoiDung3d = (nc: NguCanh) => {
   let hen = 0;
   /** Gọi sau mỗi lần áp danh sách thao tác: dựng lại sau 150 ms yên lặng. */
   const henDung = (ds: readonly ThaoTac[] = nc.ds) => { dsDung = ds; clearTimeout(hen); hen = window.setTimeout(dungNgay, TRE_DUNG_3D); };
-  return { henDung, dungNgay, apHien, nhomNuoc, nhomVung3d, nhomHh, nhomBien, nhomPc };
+  return { henDung, dungNgay, apHien, nhomNuoc, nhomVung3d, nhomHh, nhomBien, nhomPc, nhomMb, nhomVk };
 };
