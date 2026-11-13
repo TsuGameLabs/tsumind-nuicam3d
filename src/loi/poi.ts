@@ -1,4 +1,5 @@
 /** ĐIỂM THAM QUAN (Giai đoạn 1) - phần THUẦN. Dữ liệu hiện là danh sách TẠM từ OpenStreetMap (`tools/geo/dung-osm.mjs`). */
+import { laCongKhu } from './cong-trinh';
 export type LoaiPoi = 'tham-quan' | 'tin-nguong' | 'dinh-nui' | 'diem-ngam' | 'di-tich' | 'moc' | 'tram-kiem-soat' | 'co-quan' | 'cong-an' | 'y-te' | 'truong-hoc' | 'cho';
 
 /** Kiểu công trình của một cơ quan, đơn vị (máy chủ: `cms.don_vi_3d.kieu_cong_trinh`, cột kế thừa từ dữ liệu nguồn trước 17/10/2026). */
@@ -62,4 +63,4 @@ export const poiGanNhat = (ds: Poi[], x: number, z: number, banKinh: number): Po
 
 /** Điểm xuất phát: cổng khu du lịch nếu có trong dữ liệu, không thì điểm tham quan thấp nhất (dễ tới), không thì `null`. */
 export const diemXuatPhat = (ds: Poi[]): Poi | null =>
-  ds.find((p) => /lâm viên|khu du lịch|kdl/i.test(p.ten)) ?? [...ds].sort((a, b) => a.cao - b.cao)[0] ?? null;
+  ds.find((p) => laCongKhu(p.ten)) ?? [...ds].sort((a, b) => a.cao - b.cao)[0] ?? null;

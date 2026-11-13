@@ -5,6 +5,12 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 
 ## 13/11/2026
 
+- Studio (v0.67.0) > bảng địa danh "KDL Lâm Viên Núi Cấm": khối **Bố cục mẫu: Công viên nước**. Một lượt bấm đổi tên địa danh thành
+  "Công viên nước Thanh Long" và đưa vào bản nháp bố cục mặt bằng theo video khảo sát: quảng trường cổng, nhà vé, bãi xe có mái pin
+  mặt trời, nhà xe máy, lối đi, nhà hàng, nhà thay đồ, hồ tạo sóng hình quạt + bãi cát + tòa nhà tạo sóng 5 tầng, khu trẻ em, bể bơi,
+  khu trượt, quảng trường nhạc nước và chỗ dành cho núi đá + thác; san nền cả khu; nhà cũ trong khu chỉ bị ẩn (dữ liệu gốc giữ
+  nguyên). Hoàn tác được, áp lại không nhân đôi, gửi duyệt / xuất bản như mọi thay đổi. Kéo ghim địa danh không còn làm mất ảnh, nhãn,
+  thuộc tính. Trò chơi: đổi tên vẫn giữ cổng chào và điểm xuất phát.
 - Studio (v0.66.0) > World Editor > Đối tượng > Kết cấu: **Cầu thang**, **Nền móng**, **Rải cỏ**. Cầu thang vẽ theo tuyến gấp khúc,
   mỗi đoạn có cao bậc, sâu bậc, chiếu nghỉ và chênh cao riêng: dốc thoải tự ra bậc dài thưa, dốc đứng ra bậc ngắn dày, báo khi cuối
   thang lệch địa hình; bốn vật liệu (đá, bê tông, gạch, gỗ), lan can hai bên tùy chọn. Nền móng: đa giác với tường gạch, đá hộc lớn,

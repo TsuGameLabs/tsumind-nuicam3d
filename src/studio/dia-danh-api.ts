@@ -1,4 +1,5 @@
 /** ĐỊA DANH / ĐƠN VỊ qua API studio (lưu thẳng máy chủ, không qua nháp): biểu mẫu, đổi vị trí ghim. Tách từ closure `khoiDong` của main.ts (phase T1) - biến dùng chung qua `nc` (ngu-canh.ts). */
+import { thanDiaDanh } from './bo-cuc-cvn';
 import * as THREE from 'three';
 import { chuToaDo, sangLonLat } from '../loi/toa-do';
 import { type Diem } from '../loi/kiem-the-gioi';
@@ -18,7 +19,8 @@ export const khoiDiaDanhApi = (nc: NguCanh) => {
     let r: KetQuaApi<unknown>;
     if (khoa.startsWith('dd:')) {
       const g = nc.diaDanh.find((x) => x.ma === ma)!;
-      r = await api(`/api/studio/dia-danh/${encodeURIComponent(ma)}`, 'PUT', { ten: g.ten, loai: g.loai, viDo: vi, kinhDo: kinh, moTa: g.moTa, lienKet: g.lienKet, hienThi: g.hienThi === 1, thuTu: g.thuTu });
+      // CT2a: đủ mọi trường (Worker ghi đè cả ảnh / nhãn / thuộc tính - gửi thiếu là xóa mất).
+      r = await api(`/api/studio/dia-danh/${encodeURIComponent(ma)}`, 'PUT', thanDiaDanh(g, { viDo: vi, kinhDo: kinh }));
     } else {
       const g = nc.donVi.find((x) => x.ma === ma)!;
       r = await api(`/api/studio/don-vi/${encodeURIComponent(ma)}`, 'PUT', { ...g, viDo: vi, kinhDo: kinh, hienThi: g.hienThi === 1, kieu: g.kieu ?? '' });

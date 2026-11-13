@@ -20,6 +20,12 @@ export const banKinh = (m: MauCongTrinh): number => Math.hypot(KICH_CONG_TRINH[m
 /** Chùa Khmer (Nam tông) nhận theo tên: từ Khmer phiên âm hay gặp ở vùng Bảy Núi, hoặc chữ "Khmer". */
 const LA_KHMER = /khmer|kho ?me|svai|svay|chau |soai|som($| )|wat |ta ?pa|prey|krang/;
 
+/**
+ * Địa danh là CỔNG một khu vui chơi / du lịch (cổng chào + điểm xuất phát): "KDL ...", "Khu du lịch ...", "Lâm viên ...", "Công viên
+ * nước ..." (CT2a: đổi tên "KDL Lâm Viên Núi Cấm" -> "Công viên nước Thanh Long" không làm mất cổng chào / điểm xuất phát).
+ */
+export const laCongKhu = (ten: string): boolean => /(^| )(kdl|khu du lich|lam vien|cong vien nuoc)( |$)/.test(boDau(ten).replace(/\s+/g, ' ').trim());
+
 /** Mẫu công trình của một địa danh, hoặc `null` = chỉ có cột mốc. */
 export const mauCuaPoi = (p: Pick<Poi, 'ten' | 'loai' | 'kieu'>): MauCongTrinh | null => {
   const ten = boDau(p.ten).replace(/\s+/g, ' ').trim();
@@ -32,7 +38,7 @@ export const mauCuaPoi = (p: Pick<Poi, 'ten' | 'loai' | 'kieu'>): MauCongTrinh |
   }
   if (/^cho /.test(ten)) return 'cho';
   if (p.loai === 'tin-nguong' && /^(chua|thien vien|tinh xa|tu vien)( |$)/.test(ten)) return LA_KHMER.test(ten) ? 'chua-khmer' : 'chua';
-  if (p.loai === 'tham-quan' && /(^| )(kdl|khu du lich|lam vien)( |$)/.test(ten)) return 'cong-chao';
+  if (p.loai === 'tham-quan' && laCongKhu(ten)) return 'cong-chao';
   return null;
 };
 
