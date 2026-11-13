@@ -191,3 +191,31 @@ button.nguy:not(:disabled):hover { background: var(--tk-loi-nen); }
   .kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .menu-tk { position: fixed; left: 0.5rem; right: 0.5rem; top: calc(var(--cao-dau) + 0.25rem); }
 }
+
+/* ST7 (13/11/2026): FORM ĐỘNG (`form-dong.ts`) + trang "Lược đồ & Danh mục" (`luoc-do-trang.ts`). */
+.fd-nhom { border: 1px solid var(--vien); border-radius: 8px; margin: 0.5rem 0; padding: 0.25rem 0.75rem 0.5rem; }
+.fd-nhom legend { padding: 0 0.35rem; color: var(--chu); font-weight: 600; font-size: 0.9rem; }
+.fd-luoi { display: grid; gap: 0 0.75rem; }
+.fd-luoi.cot-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fd-luoi.cot-2 > .rong-2 { grid-column: 1 / -1; }
+.fd-truong small { display: block; }
+.day-phai { margin-left: auto; }
+.ld-khung { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; align-items: start; }
+.ld-xem { position: sticky; top: 0.5rem; padding: 0.5rem 0.75rem; border: 1px dashed var(--vien); border-radius: 8px; background: var(--nen-2); }
+.ld-nhom { border: 1px solid var(--vien); border-radius: 8px; padding: 0.4rem; margin: 0.5rem 0; }
+.ld-nhom.tha { border-color: var(--nhan); background: var(--chon); }
+.ld-nhom-dau { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; padding: 0.2rem 0.3rem 0.4rem; }
+.ld-dong { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.35rem 0.45rem; margin: 0.25rem 0; border: 1px solid var(--vien); border-radius: 6px; background: var(--nen); cursor: var(--ct-di-chuyen); }
+.ld-dong.an { opacity: 0.6; }
+.ld-dong.dang-keo { opacity: 0.4; outline: 2px dashed var(--nhan); }
+.ld-dong input { min-height: 2rem; padding: 0.2rem 0.4rem; border-radius: 6px; border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit; }
+.ld-dong input:disabled { opacity: 0.7; }
+.keo { color: var(--chu-phu); cursor: var(--ct-di-chuyen); user-select: none; }
+.ld-ten { display: flex; flex-direction: column; min-width: 9rem; }
+.ld-ten code { color: var(--chu-phu); font-size: 0.78rem; }
+.ld-chan, .ld-mat, .ld-thay { margin: 0.5rem 0; padding: 0.5rem 0.75rem; border-radius: 8px; border: 1px solid var(--vien); }
+.ld-chan { border-color: var(--do); color: var(--do); }
+.ld-mat { border-color: var(--vang); }
+.ld-chan ul, .ld-mat ul, .ld-thay ul { margin: 0.25rem 0 0; padding-left: 1.2rem; }
+@media (max-width: 900px) { .ld-khung { grid-template-columns: 1fr; } .ld-xem { position: static; } }
+@media (max-width: 640px) { .fd-luoi.cot-2 { grid-template-columns: 1fr; } }

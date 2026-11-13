@@ -1,4 +1,5 @@
 /** GHIM địa danh / đơn vị (D1 qua API studio; không có máy chủ studio thì bản công khai - chỉ xem). Tách từ closure `khoiDong` của main.ts (phase T1) - biến dùng chung qua `nc` (ngu-canh.ts). */
+import type { DuLieuLuocDo } from '../loi/luoc-do-form';
 import * as THREE from 'three';
 import { gomCum } from '../loi/gom-cum';
 import { sangCanh } from '../loi/toa-do';
@@ -64,7 +65,7 @@ export const khoiGhim = (nc: NguCanh) => {
     if (nc.quyen.coMay) {
       const [a, b] = await Promise.all([api<DiaDanhMay[]>('/api/studio/dia-danh'), api<DonViMay[]>('/api/studio/don-vi')]);
       nc.diaDanh = a.data ?? []; nc.donVi = b.data ?? [];
-      const ld = await api<Array<{ khoa: string; nhan: string; kieu: string }>>('/api/studio/luoc-do-diem'); nc.luocDo = ld.data ?? [];
+      const ld = await api<DuLieuLuocDo>('/api/studio/luoc-do'); nc.luocDo = ld.data ?? null;
     } else {
       const c = await api<{ diaDanh: DiaDanhMay[]; donVi: DonViMay[] }>('/api/ban-do-3d/public?kem=don-vi');
       nc.diaDanh = (c.data?.diaDanh ?? []).map((x) => ({ ...x, hienThi: 1, thuTu: 0 })); nc.donVi = (c.data?.donVi ?? []).map((x) => ({ ...x, hienThi: 1, thuTu: 0 }));

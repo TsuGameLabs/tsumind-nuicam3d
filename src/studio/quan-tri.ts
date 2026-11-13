@@ -21,6 +21,9 @@ import { apChuDeDaLuu, ganNutChuDe } from '../chung/chu-de';
 import { ghiStudio } from '../chung/studio-ghi';
 import { CON_QT, duongCua, khopDuong, NHOM_QT, tieuDeQt, timThe, tuHashCu, type TheQt } from '../loi/dinh-tuyen-studio';
 import { bangChuan, type TuyChonBang } from './bang';
+import { dungFormDong, type VeDacBiet } from './form-dong';
+import { veTrangDanhMuc, veTrangLuocDo, type DuLieuLuocDo, type PhuThuocLd } from './luoc-do-trang';
+import { nhanDanhMuc, type LoaiTaiNguyen } from '../loi/luoc-do-form';
 
 // X1: chủ đề Sáng / Tối đã nhớ - đặt TRƯỚC khi dựng giao diện (giảm nháy màu).
 apChuDeDaLuu();
@@ -52,8 +55,10 @@ interface Toi { email: string; vaiTro: VaiTro[]; chuSoHuu: boolean }
 let toi: Toi;
 let quyen: Quyen;
 
-const LOAI_DIA_DANH: Record<string, string> = { 'tham-quan': 'Tham quan', 'tin-nguong': 'Tín ngưỡng', 'dinh-nui': 'Đỉnh núi', 'diem-ngam': 'Điểm ngắm', 'di-tich': 'Di tích' };
-const KIEU_CONG_TRINH: Record<string, string> = { '': '(tự đoán theo tên)', 'tru-so': 'Trụ sở', 'cong-an': 'Công an', 'y-te': 'Y tế', 'truong-hoc': 'Trường học', cho: 'Chợ', 'chua-khmer': 'Chùa Khmer', chua: 'Chùa', khac: 'Khác' };
+// ST7: nhãn loại địa danh / kiểu công trình + form lấy từ LƯỢC ĐỒ & DANH MỤC (D1, trang `/luoc-do`) - không còn dropdown cứng.
+let luocDo: DuLieuLuocDo | null = null;
+const napLuocDo = async (): Promise<DuLieuLuocDo> => (luocDo = await api<DuLieuLuocDo>('luoc-do'));
+const nhanBo = (bo: string): Record<string, string> => nhanDanhMuc(luocDo?.danhMuc.find((b) => b.ma === bo));
 const nhanVaiTroDs = (ds: readonly string[]) => ds.map((v) => nhanVaiTro[v as VaiTro] ?? v).join(', ');
 
 // ---------------------------------------------------------------- hộp thoại dùng chung
@@ -105,31 +110,32 @@ const kpi = (ds: Array<[nhan: string, gt: number | string, mau?: 'xanh' | 'do' |
 const coTheSua = () => quyen.sua;
 
 // ---------------------------------------------------------------- Địa danh
-interface DiaDanh { ma: string; ten: string; loai: string; viDo: number; kinhDo: number; moTa: string | null; lienKet: string | null; hienThi: number; thuTu: number }
-const formDiaDanh = (d?: DiaDanh) => tao('div', {},
-  o('Tên', 'ten', d?.ten, { required: true, maxLength: 200 }),
-  chon('Loại', 'loai', d?.loai ?? 'tham-quan', LOAI_DIA_DANH),
-  tao('div', { lop: 'luoi-2' }, o('Vĩ độ', 'viDo', d?.viDo, { required: true, inputMode: 'decimal' }), o('Kinh độ', 'kinhDo', d?.kinhDo, { required: true, inputMode: 'decimal' })),
-  vung('Mô tả', 'moTa', d?.moTa ?? null),
-  o('Liên kết (http/https)', 'lienKet', d?.lienKet, { type: 'url', maxLength: 500 }),
-  o('Thứ tự (để trống = giữ nguyên / cuối danh sách)', 'thuTu', d?.thuTu, { inputMode: 'numeric' }),
-  tich('Hiện trong trò chơi', 'hienThi', d ? d.hienThi === 1 : true),
-);
-const docFormDiaDanh = (f: HTMLFormElement) => ({
-  ten: gtForm(f, 'ten'), loai: gtForm(f, 'loai'), viDo: gtForm(f, 'viDo').replace(',', '.'), kinhDo: gtForm(f, 'kinhDo').replace(',', '.'),
-  moTa: rongLaNull(gtForm(f, 'moTa')), lienKet: rongLaNull(gtForm(f, 'lienKet')), thuTu: rongLaNull(gtForm(f, 'thuTu')), hienThi: tichForm(f, 'hienThi'),
-});
+interface DiaDanh { ma: string; ten: string; loai: string; viDo: number; kinhDo: number; moTa: string | null; lienKet: string | null; hienThi: number; thuTu: number; anh?: string | null; nhan?: string[]; thuocTinh?: Record<string, unknown> }
+/** ST7: điều khiển riêng của trường kiểu 'dac-biet' (ảnh / logo tải R2, nhãn, nhân sự). */
+const DAC_BIET: Record<string, VeDacBiet> = {
+  anh: (t, gt, doi) => oTepAnh(t.nhan, typeof gt === 'string' ? gt : null, doi, 1280),
+  logo: (t, gt, doi) => oTepAnh(t.nhan, typeof gt === 'string' ? gt : null, doi, 512),
+  nhan: (t, gt, doi) => { const i = tao('input', { value: Array.isArray(gt) ? gt.join(', ') : '', maxLength: 400 }); i.addEventListener('input', () => doi(i.value.split(',').map((x) => x.trim()).filter(Boolean))); return tao('label', {}, t.nhan, i); },
+  nhanSu: (t, gt, doi) => { const a = tao('textarea', { rows: 4, value: vietNhanSu(Array.isArray(gt) ? gt as NhanSu[] : []) }); a.addEventListener('input', () => doi(docNhanSu(a.value))); return tao('label', {}, t.nhan, a); },
+};
+/** Mở hộp thoại form ĐỘNG theo lược đồ hiện hành của `loai`; `gui` nhận bản ghi đầy đủ (lõi + thuocTinh). */
+const moFormDong = (tieuDe: string, loai: Extract<LoaiTaiNguyen, 'dia-danh' | 'don-vi'>, goc: Record<string, unknown> | null, gui: (v: Record<string, unknown>) => Promise<unknown>, dau: HTMLElement | null = null): void => {
+  const du = luocDo!;
+  const f = dungFormDong(du.luocDo.find((x) => x.loai === loai)!.ld, du.danhMuc, goc ?? {}, { laMoi: !goc, dacBiet: DAC_BIET, tienTo: `qt-${loai}` });
+  moHop(tieuDe, tao('div', {}, dau, f.el), async () => { const l = f.kiem(); if (l) throw new Error(l); await gui(f.lay()); await veLai(); });
+};
 const veDiaDanh = async (khung: HTMLElement) => {
-  const ds = await api<DiaDanh[]>('dia-danh');
+  const [ds] = await Promise.all([api<DiaDanh[]>('dia-danh'), napLuocDo()]);
   const sua = coTheSua();
+  const nhanLoai = nhanBo('loai-dia-danh');
   khung.append(
     kpi([['Địa danh', ds.length], ['Đang hiện', ds.filter((d) => d.hienThi).length, 'xanh'], ['Đang ẩn', ds.filter((d) => !d.hienThi).length]]),
-    tao('div', { lop: 'hang' }, tao('h2', { textContent: `Địa danh (${ds.length})` }), sua ? nut('Thêm địa danh', () => moHop('Thêm địa danh', formDiaDanh(), async (f) => { await api('dia-danh', 'POST', docFormDiaDanh(f)); await veLai(); })) : null),
+    tao('div', { lop: 'hang' }, tao('h2', { textContent: `Địa danh (${ds.length})` }), sua ? nut('Thêm địa danh', () => moFormDong('Thêm địa danh', 'dia-danh', null, (v) => api('dia-danh', 'POST', v))) : null),
     bang(['Tên', 'Loại', 'Tọa độ', 'Hiện', ''], ds.map((d) => [
-      d.ten, LOAI_DIA_DANH[d.loai] ?? d.loai, `${d.viDo.toFixed(5)}, ${d.kinhDo.toFixed(5)}`,
+      d.ten, nhanLoai[d.loai] ?? d.loai, `${d.viDo.toFixed(5)}, ${d.kinhDo.toFixed(5)}`,
       tao('span', { lop: `nhan ${d.hienThi ? 'xanh' : ''}`, textContent: d.hienThi ? 'Hiện' : 'Ẩn' }),
       sua ? tao('div', { lop: 'hang' },
-        nut('Sửa', () => moHop(`Sửa: ${d.ten}`, formDiaDanh(d), async (f) => { await api(`dia-danh/${encodeURIComponent(d.ma)}`, 'PUT', docFormDiaDanh(f)); await veLai(); })),
+        nut('Sửa', () => moFormDong(`Sửa: ${d.ten}`, 'dia-danh', d as unknown as Record<string, unknown>, (v) => api(`dia-danh/${encodeURIComponent(d.ma)}`, 'PUT', v))),
         nut('Xóa', () => xacNhan(`Xóa địa danh "${d.ten}"? Trò chơi sẽ không còn hiện điểm này.`, async () => { await api(`dia-danh/${encodeURIComponent(d.ma)}`, 'DELETE', {}); await veLai(); }, 'Xóa'), 'nguy'),
       ) : '',
     ])),
@@ -139,12 +145,11 @@ const veDiaDanh = async (khung: HTMLElement) => {
 // ---------------------------------------------------------------- Đơn vị
 interface DonVi { ma: string; ten: string; loai: string | null; kieu: string | null; diaChi: string | null; gioLamViec: string | null; viDo: number; kinhDo: number; moTa: string | null; sdt: string | null; hienThi: number; thuTu: number; tenCong?: string | null; logo?: string | null; nhanSu: NhanSu[] }
 /**
- * Đợt 9 Q8 (Y8): LOGO trên biển cổng - chọn ảnh, thu về WebP cạnh dài <= 512 px ngay trong trình duyệt (ảnh điện thoại vài MB
- * thành ~20-60 kB), gửi `/api/studio/tep` (máy chủ kiểm byte đầu, lưu R2), giữ khóa trả về trong ô ẩn `logo`.
+ * Đợt 9 Q8 (Y8): LOGO trên biển cổng - chọn ảnh, thu về WebP cạnh dài <= `canh` px ngay trong trình duyệt (ảnh điện thoại vài MB
+ * thành ~20-60 kB), gửi `/api/studio/tep` (máy chủ kiểm byte đầu, lưu R2), báo khóa trả về qua `doi`. ST7: dùng chung cho ảnh địa danh.
  */
-const oLogo = (khoa: string | null | undefined) => {
-  const an = tao('input', { type: 'hidden', name: 'logo', value: khoa ?? '' });
-  const xem = tao('img', { alt: 'Logo', width: 64, height: 64, hidden: !khoa, src: khoa ? `/api/tep/${khoa}` : '' } as Partial<HTMLImageElement>);
+const oTepAnh = (nhan: string, khoa: string | null, doi: (k: string | null) => void, canh: number) => {
+  const xem = tao('img', { alt: nhan, width: 64, height: 64, hidden: !khoa, src: khoa ? `/api/tep/${khoa}` : '' } as Partial<HTMLImageElement>);
   const bao = tao('span', { lop: 'tam' });
   const tep = tao('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp' });
   tep.addEventListener('change', async () => {
@@ -153,49 +158,30 @@ const oLogo = (khoa: string | null | undefined) => {
     bao.textContent = 'Đang tải...';
     try {
       const anh = await createImageBitmap(f);
-      const k = Math.min(1, 512 / Math.max(anh.width, anh.height));
+      const k = Math.min(1, canh / Math.max(anh.width, anh.height));
       const cv = tao('canvas', { width: Math.round(anh.width * k), height: Math.round(anh.height * k) });
       cv.getContext('2d')!.drawImage(anh, 0, 0, cv.width, cv.height);
       const duLieu = cv.toDataURL('image/webp', 0.86).split(',')[1];
       const r = await api<{ khoa: string }>('tep', 'POST', { loai: 'image/webp', duLieu });
-      an.value = r.khoa; xem.src = `/api/tep/${r.khoa}`; xem.hidden = false; bao.textContent = 'Đã tải logo.';
+      doi(r.khoa); xem.src = `/api/tep/${r.khoa}`; xem.hidden = false; bao.textContent = 'Đã tải ảnh.';
     } catch (e) { bao.textContent = `Không tải được: ${(e as Error).message}`; }
   });
-  const bo = nut('Bỏ logo', () => { an.value = ''; xem.hidden = true; bao.textContent = ''; });
-  return tao('label', {}, 'Logo trên cổng (PNG / JPEG / WebP)', tao('div', { lop: 'hang' }, xem, tep, bo, bao), an);
+  const bo = nut('Bỏ ảnh', () => { doi(null); xem.hidden = true; bao.textContent = ''; });
+  return tao('label', {}, nhan, tao('div', { lop: 'hang' }, xem, tep, bo, bao));
 };
-const formDonVi = (d?: DonVi) => tao('div', {},
-  tao('p', { lop: 'canh-bao', textContent: 'Số điện thoại và nhân sự nhập ở đây HIỆN CÔNG KHAI trong trò chơi khi đơn vị đang hiện. Chỉ nhập số của cơ quan và người đã đồng ý công khai.' }),
-  o('Tên đơn vị', 'ten', d?.ten, { required: true, maxLength: 300 }),
-  tao('div', { lop: 'luoi-2' }, o('Loại', 'loai', d?.loai, { maxLength: 200 }), chon('Kiểu công trình', 'kieu', d?.kieu ?? '', KIEU_CONG_TRINH)),
-  o('Địa chỉ', 'diaChi', d?.diaChi, { maxLength: 500 }),
-  o('Giờ làm việc', 'gioLamViec', d?.gioLamViec, { maxLength: 300 }),
-  tao('div', { lop: 'luoi-2' }, o('Vĩ độ', 'viDo', d?.viDo, { required: true, inputMode: 'decimal' }), o('Kinh độ', 'kinhDo', d?.kinhDo, { required: true, inputMode: 'decimal' })),
-  o('Số điện thoại cơ quan (công khai)', 'sdt', d?.sdt, { inputMode: 'tel', maxLength: 40 }),
-  vung('Mô tả', 'moTa', d?.moTa ?? null, 2),
-  vung('Nhân sự công khai - mỗi dòng: Họ tên | Chức vụ | SĐT', 'nhanSu', vietNhanSu(d?.nhanSu ?? []), 4),
-  o('Thứ tự', 'thuTu', d?.thuTu, { inputMode: 'numeric' }),
-  o('Tên trên cổng (trống = tên đơn vị)', 'tenCong', d?.tenCong, { maxLength: 120 }),
-  oLogo(d?.logo),
-  tich('Hiện trong trò chơi', 'hienThi', d ? d.hienThi === 1 : true),
-);
-const docFormDonVi = (f: HTMLFormElement) => ({
-  ten: gtForm(f, 'ten'), loai: rongLaNull(gtForm(f, 'loai')), kieu: rongLaNull(gtForm(f, 'kieu')), diaChi: rongLaNull(gtForm(f, 'diaChi')),
-  gioLamViec: rongLaNull(gtForm(f, 'gioLamViec')), viDo: gtForm(f, 'viDo').replace(',', '.'), kinhDo: gtForm(f, 'kinhDo').replace(',', '.'),
-  sdt: rongLaNull(gtForm(f, 'sdt')), moTa: rongLaNull(gtForm(f, 'moTa')), nhanSu: docNhanSu(gtForm(f, 'nhanSu')), thuTu: rongLaNull(gtForm(f, 'thuTu')), hienThi: tichForm(f, 'hienThi'),
-  tenCong: rongLaNull(gtForm(f, 'tenCong')), logo: rongLaNull(gtForm(f, 'logo')),
-});
+const CANH_BAO_DON_VI = 'Số điện thoại và nhân sự nhập ở đây HIỆN CÔNG KHAI trong trò chơi khi đơn vị đang hiện. Chỉ nhập số của cơ quan và người đã đồng ý công khai.';
 const veDonVi = async (khung: HTMLElement) => {
-  const ds = await api<DonVi[]>('don-vi');
+  const [ds] = await Promise.all([api<DonVi[]>('don-vi'), napLuocDo()]);
   const sua = coTheSua();
+  const nhanKieu = nhanBo('kieu-cong-trinh');
   khung.append(
     kpi([['Cơ quan, đơn vị', ds.length], ['Đang hiện', ds.filter((d) => d.hienThi).length, 'xanh'], ['Nhân sự', ds.reduce((t, d) => t + d.nhanSu.length, 0)]]),
-    tao('div', { lop: 'hang' }, tao('h2', { textContent: `Cơ quan, đơn vị (${ds.length})` }), sua ? nut('Thêm đơn vị', () => moHop('Thêm đơn vị', formDonVi(), async (f) => { await api('don-vi', 'POST', docFormDonVi(f)); await veLai(); })) : null),
+    tao('div', { lop: 'hang' }, tao('h2', { textContent: `Cơ quan, đơn vị (${ds.length})` }), sua ? nut('Thêm đơn vị', () => moFormDong('Thêm đơn vị', 'don-vi', null, (v) => api('don-vi', 'POST', v), tao('p', { lop: 'canh-bao', textContent: CANH_BAO_DON_VI }))) : null),
     bang(['Tên', 'Kiểu', 'Địa chỉ', 'SĐT', 'Nhân sự', 'Hiện', ''], ds.map((d) => [
-      d.ten, KIEU_CONG_TRINH[d.kieu ?? ''] ?? d.kieu ?? '', d.diaChi ?? '', d.sdt ?? '', String(d.nhanSu.length),
+      d.ten, nhanKieu[d.kieu ?? ''] ?? d.kieu ?? '', d.diaChi ?? '', d.sdt ?? '', String(d.nhanSu.length),
       tao('span', { lop: `nhan ${d.hienThi ? 'xanh' : ''}`, textContent: d.hienThi ? 'Hiện' : 'Ẩn' }),
       sua ? tao('div', { lop: 'hang' },
-        nut('Sửa', () => moHop(`Sửa: ${d.ten}`, formDonVi(d), async (f) => { await api(`don-vi/${encodeURIComponent(d.ma)}`, 'PUT', docFormDonVi(f)); await veLai(); })),
+        nut('Sửa', () => moFormDong(`Sửa: ${d.ten}`, 'don-vi', d as unknown as Record<string, unknown>, (v) => api(`don-vi/${encodeURIComponent(d.ma)}`, 'PUT', v), tao('p', { lop: 'canh-bao', textContent: CANH_BAO_DON_VI }))),
         nut('Xóa', () => xacNhan(`Xóa đơn vị "${d.ten}" cùng danh sách nhân sự?`, async () => { await api(`don-vi/${encodeURIComponent(d.ma)}`, 'DELETE', {}); await veLai(); }, 'Xóa'), 'nguy'),
       ) : '',
     ])),
@@ -1165,12 +1151,15 @@ const veNguoiDung = async (khung: HTMLElement) => {
 };
 
 // ---------------------------------------------------------------- khung trang
+/** ST7: phụ thuộc của trang "Lược đồ & Danh mục" (`luoc-do-trang.ts`). */
+const PT_LD: PhuThuocLd = { api, moHop, thongBao, bang: (cot, dong) => bang(cot, dong) };
 const MUC: Array<{ ma: string; nhan: string; ve: (k: HTMLElement) => Promise<void>; duoc: () => boolean }> = [
   { ma: 'dia-danh', nhan: 'Địa danh', ve: veDiaDanh, duoc: () => true },
   { ma: 'don-vi', nhan: 'Cơ quan, đơn vị', ve: veDonVi, duoc: () => true },
   { ma: 'noi-dung', nhan: 'Nội dung trò chơi', ve: veNoiDung, duoc: () => true },
   { ma: 'sao-luu', nhan: 'Sao lưu', ve: veSaoLuu, duoc: () => quyen.quanTri },
   { ma: 'the-gioi', nhan: 'Thế giới', ve: veTheGioi, duoc: () => quyen.xuatBan },
+  { ma: 'luoc-do', nhan: 'Lược đồ & Danh mục', ve: (k) => (dangCon === 'danh-muc' ? veTrangDanhMuc(k, PT_LD) : veTrangLuocDo(k, PT_LD)), duoc: () => quyen.quanTri },
   { ma: 'bao-sai', nhan: 'Góp ý cảnh báo', ve: veBaoSai, duoc: () => quyen.sua || quyen.giamSat },
   { ma: 'bao-loi', nhan: 'Lỗi trò chơi', ve: veBaoLoi, duoc: () => quyen.giamSat },
   { ma: 'dang-ky', nhan: 'Nhận tin phát hành', ve: veDangKy, duoc: () => quyen.quanTri },

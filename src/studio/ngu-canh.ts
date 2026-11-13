@@ -3,6 +3,7 @@
  * main.ts dựng MỘT đối tượng getter (+ setter cho `let`) - module đọc / gán qua `nc.<tên>` như biến closure cũ. Trường sinh bởi
  * `tools/kiem-tra/tach-khoi.cjs`; sửa tay được (đổi kiểu cho gọn) miễn tsc xanh.
  */
+import type { DuLieuLuocDo } from '../loi/luoc-do-form';
 import type { KhungNhin } from '../ban-do/khung-nhin';
 import type { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import type { ChiMucDuong } from '../loi/mat-duong';
@@ -153,7 +154,8 @@ export interface NguCanh {
   readonly nhomHt: THREE.Group<THREE.Object3DEventMap>;
   readonly nhomCtts: THREE.Group<THREE.Object3DEventMap>;
   readonly nhomRai: THREE.Group<THREE.Object3DEventMap>;
-  luocDo: Array<{ khoa: string; nhan: string; kieu: string }>;
+  /** ST7: lược đồ form + danh mục hiện hành (`GET /api/studio/luoc-do`); null = chưa nối máy chủ -> gốc trong mã. */
+  luocDo: DuLieuLuocDo | null;
   readonly anDT: Set<string>;
   readonly khoaDT: Set<string>;
   /** ST2: khóa loại ẩn trong studio (`them`, `them:thung-rac`...) - nhớ trên máy, không vào gói. */

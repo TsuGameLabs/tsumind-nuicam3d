@@ -5,6 +5,11 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 
 ## 13/11/2026
 
+- Studio (v0.61.0) > Nội dung > **Lược đồ & Danh mục**: quản trị tự thêm / sửa / sắp xếp / ẩn các mục chọn (vd thêm loại địa
+  danh "Trụ sở hành chính") và thiết kế form nhập liệu cho từng loại nội dung - thêm trường, kéo thả đổi thứ tự / nhóm, xem
+  trước form ngay khi sửa. Mỗi lần xuất bản có phiên bản, xem trước ảnh hưởng tới dữ liệu đang có trước khi áp dụng, và hoàn
+  tác được; trường trò chơi đang dùng được bảo vệ khỏi đổi tên / đổi kiểu. Form Địa danh, Cơ quan đơn vị (trang quản trị và
+  World Editor) nay sinh theo lược đồ này; sửa ở trang quản trị không còn làm mất ảnh / nhãn / thuộc tính thêm của địa danh.
 - Bảo mật tầng biên (v0.59.0): trình duyệt luôn dùng HTTPS cho trò chơi và studio (HSTS 2 năm, sẵn sàng danh sách preload),
   trang tắt hẳn quyền camera, micro, vị trí, cảm biến, USB / Bluetooth... (chỉ giữ toàn màn hình và giữ màn sáng), tài nguyên
   của trò chơi không nhúng được vào trang web khác. Có kênh báo cáo lỗ hổng chuẩn tại `/.well-known/security.txt`.

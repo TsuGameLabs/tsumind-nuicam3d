@@ -7,6 +7,7 @@
  * Bản nháp DỰA TRÊN bản đang phát hành (`trinh-sua.ts` - soSanhGoi); xuất bản gửi kèm mã gói gốc để Worker chặn ghi đè (409).
  * Trạng thái = danh sách `ThaoTac` bất biến + lịch sử hoàn tác; mọi thứ vẽ ra màn hình suy ra từ danh sách đó.
  */
+import type { DuLieuLuocDo } from '../loi/luoc-do-form';
 import { NHAN_PHAN_CACH, THONG_SO_PC, type KieuPhanCach, type PhanCach } from '../loi/dai-phan-cach';
 import { NHAN_GACH, NHAN_VACH_TIM, VACH_MAC_DINH, type DoanGach, type KieuGach, type VachKe } from '../loi/vach-gach';
 import { catmullRom, doDocTuyen, dungHaTang, NHAN_HT, THONG_SO_HT, type KieuHt } from '../loi/ha-tang-tuyen';
@@ -60,7 +61,7 @@ import * as TS from './trinh-sua';
 import { hoi, nut, oChon, oChu, oSo, oTich, tao, taiVe } from './dom';
 import { doDaiDep, metMoiDiemAnh, taoKhungNhin } from '../ban-do/khung-nhin';
 import { chuoiNhiPhan, lonNhat, nhoNhat, noiVao } from '../loi/mang';
-import { api, kho, MAU_DD, MAU_VUNG, NHAN_CAP, NHAN_CAP_CHON, NHAN_LOAI_DD, NHAN_MAT, NHAN_MAT_NEN, NHAN_VUNG, type Chon, type CongCu, type DiaDanhMay, type DongGuiDuyet, type DonViMay, type DuongHien, type KetQuaApi, type MatCatGt, type NhaHien, type VachGachGt } from './chung';
+import { api, kho, MAU_DD, MAU_VUNG, NHAN_CAP, NHAN_CAP_CHON, NHAN_MAT, NHAN_MAT_NEN, NHAN_VUNG, type Chon, type CongCu, type DiaDanhMay, type DongGuiDuyet, type DonViMay, type DuongHien, type KetQuaApi, type MatCatGt, type NhaHien, type VachGachGt } from './chung';
 import type { NguCanh } from './ngu-canh';
 import { khoiChoDuyet } from './cho-duyet';
 import { khoiLopPhu } from './lop-phu';
@@ -551,7 +552,7 @@ const khoiDong = async (): Promise<void> => {
 
   let diaDanh: DiaDanhMay[] = [];
   /** Đợt 9 Q17: lược đồ thuộc tính tùy biến của điểm (quản trị định nghĩa). */
-  let luocDo: Array<{ khoa: string; nhan: string; kieu: string }> = [];
+  let luocDo: DuLieuLuocDo | null = null;
   let donVi: DonViMay[] = [];
   const { ghimViTri, ghimGom, nhomCum, gomGhim, veGhim, napGhim } = khoiGhim(nc);
 

@@ -2,7 +2,8 @@
 import { type CapDuong } from '../loi/the-gioi-patch';
 import { docToaDo, sangCanh } from '../loi/toa-do';
 import { hoi, tao } from './dom';
-import { NHAN_CAP, NHAN_LOAI_DD, type Chon } from './chung';
+import { NHAN_CAP, type Chon } from './chung';
+import { nhanMuc } from '../loi/luoc-do-form';
 import type { NguCanh } from './ngu-canh';
 
 export const khoiHoanTacTim = (nc: NguCanh) => {
@@ -28,7 +29,7 @@ export const khoiHoanTacTim = (nc: NguCanh) => {
       const xz = docToaDo(q, nc.gocUtm);
       if (xz) dsTim.push({ ten: `Tọa độ ${q}`, phu: `x ${Math.round(xz[0])} z ${Math.round(xz[1])}`, x: xz[0], z: xz[1] });
       const k = boDau(q);
-      for (const g of nc.diaDanh) if (boDau(g.ten).includes(k)) { const [x, z] = sangCanh(g.kinhDo, g.viDo, nc.gocUtm); dsTim.push({ ten: g.ten, phu: `Địa danh · ${NHAN_LOAI_DD[g.loai] ?? g.loai}`, x, z, chon: { kieu: 'dia-danh', id: g.ma } }); }
+      for (const g of nc.diaDanh) if (boDau(g.ten).includes(k)) { const [x, z] = sangCanh(g.kinhDo, g.viDo, nc.gocUtm); dsTim.push({ ten: g.ten, phu: `Địa danh · ${nhanMuc(nc.luocDo, 'loai-dia-danh', g.loai)}`, x, z, chon: { kieu: 'dia-danh', id: g.ma } }); }
       for (const g of nc.donVi) if (boDau(g.ten).includes(k)) { const [x, z] = sangCanh(g.kinhDo, g.viDo, nc.gocUtm); dsTim.push({ ten: g.ten, phu: 'Cơ quan, đơn vị', x, z, chon: { kieu: 'don-vi', id: g.ma } }); }
       const daCo = new Set<string>();
       for (const x of nc.duongHien) if (x.d.ten && boDau(x.d.ten).includes(k) && !daCo.has(x.d.ten)) { daCo.add(x.d.ten); const p = x.d.diem[Math.floor(x.d.diem.length / 2)]; dsTim.push({ ten: x.d.ten, phu: `Đường · ${NHAN_CAP[x.d.cap as CapDuong] ?? x.d.cap}`, x: p[0], z: p[1], chon: { kieu: x.moi ? 'tao' : 'duong-sinh', id: x.id } }); }

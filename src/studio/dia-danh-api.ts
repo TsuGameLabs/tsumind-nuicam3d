@@ -2,8 +2,10 @@
 import * as THREE from 'three';
 import { chuToaDo, sangLonLat } from '../loi/toa-do';
 import { type Diem } from '../loi/kiem-the-gioi';
-import { hoi, nut, oChon, oChu, tao } from './dom';
-import { api, NHAN_LOAI_DD, type KetQuaApi } from './chung';
+import { hoi, nut, tao } from './dom';
+import { dungFormDong } from './form-dong';
+import { dmCua, ldCua } from '../loi/luoc-do-form';
+import { api, type KetQuaApi } from './chung';
 import type { NguCanh } from './ngu-canh';
 
 export const khoiDiaDanhApi = (nc: NguCanh) => {
@@ -26,16 +28,19 @@ export const khoiDiaDanhApi = (nc: NguCanh) => {
   const moFormDiaDanhMoi = (xz: Diem) => {
     if (!nc.quyen.sua) { nc.bao(nc.quyen.coMay ? 'Cần vai trò Biên tập để thêm địa danh.' : 'Chưa nối máy chủ studio - không thêm địa danh được.'); return; }
     const [kinh, vi] = sangLonLat(xz[0], xz[1], nc.gocUtm);
-    const gt = { ten: '', loai: 'tham-quan', moTa: '' };
+    // ST7: form ĐỘNG theo lược đồ Địa danh (tọa độ điền sẵn chỗ vừa bấm; ảnh / nhãn thêm sau ở bảng sửa).
+    const fd = dungFormDong(ldCua(nc.luocDo, 'dia-danh'), dmCua(nc.luocDo), { viDo: vi, kinhDo: kinh }, { laMoi: true, motCot: true, tienTo: 'we-dd-moi' });
     const loi = tao('p', { lop: 'loi', role: 'alert' } as Partial<HTMLParagraphElement>);
     const b = hoi('#bang-trai');
     b.replaceChildren(
       tao('h2', { textContent: 'Địa danh mới' }), tao('p', { lop: 'tam', textContent: chuToaDo(kinh, vi) }),
-      oChu('Tên', '', (v) => { gt.ten = v; }, 200), oChon('Loại', 'tham-quan', NHAN_LOAI_DD, (v) => { gt.loai = v; }), oChu('Mô tả ngắn', '', (v) => { gt.moTa = v; }, 2000), loi,
+      fd.el, loi,
       tao('div', { lop: 'hang' }, nut('Lưu địa danh', async () => {
-        const r = await api<{ ma: string }>('/api/studio/dia-danh', 'POST', { ten: gt.ten, loai: gt.loai, viDo: vi, kinhDo: kinh, moTa: gt.moTa || null, hienThi: true });
+        const l = fd.kiem(); if (l) { loi.textContent = l; return; }
+        const v = fd.lay();
+        const r = await api<{ ma: string }>('/api/studio/dia-danh', 'POST', v);
         if (!r.ok || !r.data) { loi.textContent = r.message ?? 'Không lưu được.'; return; }
-        await nc.napGhim(); nc.bao(`Đã thêm "${gt.ten}".`); nc.datCongCu('chon'); nc.datChon({ kieu: 'dia-danh', id: r.data.ma });
+        await nc.napGhim(); nc.bao(`Đã thêm "${String(v.ten ?? '')}".`); nc.datCongCu('chon'); nc.datChon({ kieu: 'dia-danh', id: r.data.ma });
       }, 'chinh'), nut('Hủy', () => nc.veBangTrai())),
     );
     (b.querySelector('input') as HTMLInputElement | null)?.focus();

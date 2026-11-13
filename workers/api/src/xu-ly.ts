@@ -17,6 +17,8 @@
  * Chưa có dữ liệu -> 503 + `x-nguon: trong` (không trả danh sách rỗng): trò chơi lùi về `poi.json` trong gói của nó.
  */
 
+import { danhMucCongKhai } from './luoc-do';
+
 export interface CsdlDoc {
   /** Chạy một câu SELECT có tham số (`?1`, `?2`...), trả mọi dòng. */
   tatCa: <T = Record<string, unknown>>(sql: string, ...thamSo: unknown[]) => Promise<T[]>;
@@ -92,6 +94,7 @@ export const xuLy = async (req: Request, db: CsdlDoc | null): Promise<Response> 
   if (!diaDanh.length) return loi(503, 'Chưa có dữ liệu.', { 'x-nguon': 'trong', 'cache-control': 'no-store' });
   const cache = { 'cache-control': 'public, max-age=60, s-maxage=300', 'x-nguon': 'd1' };
   if (url.searchParams.get('kem') !== 'don-vi') return json({ status: 'success', data: diaDanh }, 200, cache);
-  const [donVi, ch] = await Promise.all([docDonVi(db), docCauHinh(db)]);
-  return json({ status: 'success', data: { diaDanh, donVi, ...ch } }, 200, cache);
+  // ST7: nhãn danh mục (loại địa danh, kiểu công trình, bộ quản trị thêm) - trò chơi hiện nhãn quản trị đặt, mã lạ rơi về mặc định.
+  const [donVi, ch, danhMuc] = await Promise.all([docDonVi(db), docCauHinh(db), danhMucCongKhai(db)]);
+  return json({ status: 'success', data: { diaDanh, donVi, ...ch, danhMuc } }, 200, cache);
 };

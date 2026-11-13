@@ -8,7 +8,7 @@
 
 - [ ] MÁY KHÁC: phiếu `logs/handover/20261112-03_*.md` - đổi remote, chuyển thư mục sang `~/projects/tsugamelabs/tsudev-nuicam3d`,
   token tsudev, danh tính git.
-- [ ] Phase kế của từng luồng: `./agents.sh tiep <A|B|C>` (luồng B: ST7, phiếu mở mới nhất của `agent-luong-b`).
+- [ ] Phase kế của từng luồng: `./agents.sh tiep <A|B|C>` (luồng B: ST8, phiếu mở mới nhất của `agent-luong-b`).
 - [ ] Theo dõi studio > An ninh > Báo cáo CSP vài ngày (Trusted Types Report-Only) trước khi tính bật chặn - KHÔNG bật khi chưa
   dọn hết vi phạm "Theo dõi".
 
@@ -20,6 +20,9 @@
 
 ## Đã hoàn thành (mới nhất trên cùng)
 
+- 13/11/2026 - Luồng B phase ST7 (v0.61.0): studio "Lược đồ & Danh mục" (`/luoc-do`) - lược đồ form có phiên bản, kéo thả
+  bố cục, xem trước di trú, hoàn tác; danh mục dropdown có phiên bản; form động thay dropdown cứng (`/dia-danh`, `/don-vi`,
+  World Editor). NGƯỜI DÙNG còn chạy: D1 0026 `--remote` rồi deploy Worker api.
 - 13/11/2026 - Luồng B phase SEC1 (v0.59.0): tiêu đề biên (HSTS preload, CORP mọi tệp, Permissions-Policy), báo cáo CSP +
   Trusted Types Report-Only lấy mẫu -> studio An ninh > Báo cáo CSP, `/.well-known/security.txt`, ma trận SPEC-SEC
   `docs/BAO_MAT_SPEC_SEC_V2.md` (+ hướng dẫn DNSSEC / CAA / WAF). Observatory A+ (xem trước 135, production 130). Worker + D1 0023-0025 ĐÃ LÊN
