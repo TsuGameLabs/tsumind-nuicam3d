@@ -15,7 +15,7 @@
  */
 import type { CsdlGhi, Lenh } from './csdl';
 import {
-  chanXoaMuc, diTruThuocTinh, gopDanhMuc, kiemBoDanhMuc, kiemLuocDo, LOAI_CO_BAN_GHI, LOAI_TAI_NGUYEN, luocDoGoc, LoiLuocDo, nhanDanhMuc,
+  boSungLoi, chanXoaMuc, diTruThuocTinh, gopDanhMuc, kiemBoDanhMuc, kiemLuocDo, LOAI_CO_BAN_GHI, LOAI_TAI_NGUYEN, luocDoGoc, LoiLuocDo, nhanDanhMuc,
   NHAN_LOAI_TN, sapXepKhoa, traDanhMuc, truongDungBo, xemTruocDiTru,
   type BanGhiDiTru, type BoDanhMuc, type LoaiTaiNguyen, type LuocDoForm, type TruongCu,
 } from '../../../src/loi/luoc-do-form';
@@ -43,7 +43,8 @@ export const maTrongBo = (ds: readonly BoDanhMuc[], bo: string): string[] => (ds
 export const docLuocDo = async (db: Doc, loai: LoaiTaiNguyen): Promise<{ ld: LuocDoForm; phienBan: number }> => {
   try {
     const [r] = await db.tatCa<{ noiDung: string; phienBan: number }>('SELECT noi_dung AS noiDung, phien_ban AS phienBan FROM luoc_do WHERE loai = ?1 ORDER BY phien_ban DESC LIMIT 1', loai);
-    if (r) return { ld: { ...(JSON.parse(r.noiDung) as LuocDoForm), loai }, phienBan: r.phienBan };
+    // ST9: lược đồ xuất bản trước khi mã thêm trường lõi -> bổ sung trường lõi thiếu.
+    if (r) return { ld: boSungLoi({ ...(JSON.parse(r.noiDung) as LuocDoForm), loai }), phienBan: r.phienBan };
   } catch { /* chưa áp 0026 */ }
   let cu: TruongCu[] = [];
   if (loai === 'dia-danh') {
@@ -52,8 +53,12 @@ export const docLuocDo = async (db: Doc, loai: LoaiTaiNguyen): Promise<{ ld: Luo
   return { ld: luocDoGoc(loai, cu), phienBan: 0 };
 };
 
-// ST8: `dich_vu` (cột danh mục `nhom`) - bảng có từ migration 0027.
-const BANG: Partial<Record<LoaiTaiNguyen, { bang: string; cot: string }>> = { 'dia-danh': { bang: 'dia_danh', cot: 'loai' }, 'don-vi': { bang: 'don_vi', cot: 'kieu' }, 'dich-vu': { bang: 'dich_vu', cot: 'nhom' } };
+// ST8: `dich_vu` (cột danh mục `nhom`) - bảng có từ migration 0027. ST9 (0028): vật phẩm / nhiệm vụ không có trường lõi kiểu danh
+// mục (cột `ten` chỉ để giữ dạng), sản phẩm có `loai`.
+const BANG: Partial<Record<LoaiTaiNguyen, { bang: string; cot: string }>> = {
+  'dia-danh': { bang: 'dia_danh', cot: 'loai' }, 'don-vi': { bang: 'don_vi', cot: 'kieu' }, 'dich-vu': { bang: 'dich_vu', cot: 'nhom' },
+  'vat-pham': { bang: 'vat_pham_the_gioi', cot: 'ten' }, 'san-pham': { bang: 'san_pham_dia_phuong', cot: 'loai' }, 'nhiem-vu': { bang: 'nhiem_vu', cot: 'ten' },
+};
 const docBanGhi = async (db: Doc, loai: LoaiTaiNguyen): Promise<BanGhiDiTru[]> => {
   const b = BANG[loai];
   if (!b) return [];

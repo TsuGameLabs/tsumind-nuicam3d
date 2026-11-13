@@ -32,6 +32,10 @@ export const taoSaoLuu = async (db: CsdlGhi, bayGio: number): Promise<Record<str
     dichVu: await bangMoi('SELECT ma, ten, nhom, don_vi AS donVi, mo_ta AS moTa, thu_tu AS thuTu, hien_thi AS hienThi, thuoc_tinh AS thuocTinh, da_xoa AS daXoa FROM dich_vu'),
     giaDichVu: await bangMoi('SELECT id, dich_vu AS dichVu, gia, ngay_ap_dung AS ngayApDung, ghi_chu AS ghiChu, huy, nguoi, luc FROM gia_dich_vu ORDER BY id'),
     nhanSuDichVu: await bangMoi('SELECT nghe, so_luong AS soLuong FROM nhan_su_dich_vu'),
+    // ST9 (0028): tài sản & nhiệm vụ (cả bản ghi đã xóa mềm - đối chiếu gói cũ).
+    vatPhamTheGioi: await bangMoi('SELECT * FROM vat_pham_the_gioi ORDER BY ma'),
+    sanPhamDiaPhuong: await bangMoi('SELECT * FROM san_pham_dia_phuong ORDER BY ma'),
+    nhiemVu: await bangMoi('SELECT * FROM nhiem_vu ORDER BY ma'),
   };
 };
 
