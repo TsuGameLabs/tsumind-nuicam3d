@@ -1,6 +1,7 @@
 /** CHIẾU, TIA, HIT-TEST: điểm đất dưới con trỏ, ra màn hình, đối tượng trúng tia. Tách từ closure `khoiDong` của main.ts (phase T1) - biến dùng chung qua `nc` (ngu-canh.ts). */
 import * as THREE from 'three';
 import { chieuLenDoan, trongDaGiac, type Diem } from '../loi/kiem-the-gioi';
+import { trungHinhVk } from '../loi/vach-ke-mat';
 import { tao } from './dom';
 import { type Chon, type DuongHien } from './chung';
 import type { NguCanh } from './ngu-canh';
@@ -38,7 +39,7 @@ export const khoiChieuTia = (nc: NguCanh) => {
   /** Đối tượng dưới con trỏ, ưu tiên như iD: ghim > mô hình > đường mới > nhà mới > nhà sinh > vùng > đường sinh > nét địa hình. */
   // Đợt 9 Q16 (W4.4 lớp): khóa CẢ LỚP - đối tượng thuộc lớp đó không chọn được trên bản đồ.
   const khoaLop = new Set<string>();
-  const lopCua = (c: NonNullable<Chon>): string => { if (c.kieu === 'duong-sinh') return 'duong'; if (c.kieu === 'nha-sinh') return 'nha'; const t = nc.opCua(c.id); return !t ? '' : t.loai === 'them-duong' ? 'duong' : t.loai === 'them-nha' || t.loai === 'cong-trinh-ts' ? 'nha' : t.loai === 'vung' ? 'vung' : t.loai === 'them' ? 'moHinh' : t.loai === 'ha-tang' || t.loai === 'hu-hong' ? 'haTang' : ''; };
+  const lopCua = (c: NonNullable<Chon>): string => { if (c.kieu === 'duong-sinh') return 'duong'; if (c.kieu === 'nha-sinh') return 'nha'; const t = nc.opCua(c.id); return !t ? '' : t.loai === 'them-duong' ? 'duong' : t.loai === 'them-nha' || t.loai === 'cong-trinh-ts' ? 'nha' : t.loai === 'vung' || t.loai === 'mat-bang' ? 'vung' : t.loai === 'vach-ke' ? 'duong' : t.loai === 'them' ? 'moHinh' : t.loai === 'ha-tang' || t.loai === 'hu-hong' ? 'haTang' : ''; };
   const nhat = (cx: number, cy: number, p: THREE.Vector3 | null): Chon => { const c0 = nhat0(cx, cy, p); return c0 && (nc.khoaDT.has(c0.id) || khoaLop.has(lopCua(c0))) ? null : c0; };
   const nhat0 = (cx: number, cy: number, p: THREE.Vector3 | null): Chon => {
     const g = trungGhim(cx, cy);
@@ -46,6 +47,15 @@ export const khoiChieuTia = (nc: NguCanh) => {
     tia.setFromCamera(ndc(cx, cy), nc.may);
     if (nc.lop.moHinh) { const m = tia.intersectObjects(nc.nhomThem.children, true)[0]; if (m) { const ids = m.object.userData.idsInst as string[] | undefined; const id = ids && m.instanceId !== undefined ? ids[m.instanceId] : m.object.userData.idThem as string; if (id) return { kieu: 'tao', id }; } }
     if (!p) return null;
+    // ST4: vạch kẻ (trên mặt đường / bãi xe) trước đường và mặt bằng - gần nét điểm vẽ (9 px) hoặc trúng hình vạch.
+    if (nc.lop.duong) {
+      for (const t of [...nc.ds].reverse()) {
+        if (t.loai !== 'vach-ke') continue;
+        const v = t.kieu === 'dao' ? [...t.diem, t.diem[0]] : t.diem;
+        for (let i = 1; i < v.length; i += 1) if (kcManHinhDoan(cx, cy, v[i - 1], v[i]) < 9) return { kieu: 'tao', id: t.id };
+        if (trungHinhVk(t, p.x, p.z)) return { kieu: 'tao', id: t.id };
+      }
+    }
     let duongTot: DuongHien | null = null;
     if (nc.lop.duong) {
       let kc = 9;
@@ -61,6 +71,7 @@ export const khoiChieuTia = (nc: NguCanh) => {
       const n = nc.nhaHien.find((x) => trongDaGiac(p.x, p.z, x.n.vong));
       if (n) return { kieu: n.moi ? 'tao' : 'nha-sinh', id: n.id };
     }
+    if (nc.lop.vung) { const m = [...nc.ds].reverse().find((t) => t.loai === 'mat-bang' && trongDaGiac(p.x, p.z, t.vong)); if (m) return { kieu: 'tao', id: m.id }; }
     if (nc.lop.vung) { const v = [...nc.ds].reverse().find((t) => t.loai === 'vung' && trongDaGiac(p.x, p.z, t.vong)); if (v) return { kieu: 'tao', id: v.id }; }
     { const b = [...nc.ds].reverse().find((t) => t.loai === 'bien-bao' && Math.hypot(t.x - p.x, t.z - p.z) < 2.5); if (b) return { kieu: 'tao', id: b.id }; }
     if (nc.lop.haTang) {

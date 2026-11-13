@@ -10,6 +10,7 @@ import * as TS from './trinh-sua';
 import { tao } from './dom';
 import { kho, MAU_VUNG, type Chon } from './chung';
 import type { NguCanh } from './ngu-canh';
+import { luoiVachKe, SO_DIEM_VK } from '../loi/vach-ke-mat';
 
 export const khoiOutliner = (nc: NguCanh) => {
   // ---- Đợt 9 Q16 (W4.3 khóa / ẩn / cô lập; Outliner): chỉ ở studio, nhớ trên máy - không vào gói thế giới.
@@ -74,13 +75,27 @@ export const khoiOutliner = (nc: NguCanh) => {
     nc.datViTriGizmoTP();
     for (const m of ['dinh', 'canh', 'mat'] as const) for (const e of document.querySelectorAll(`#cong-cu [data-r="tp-${m}"], #cong-cu [data-r="ng-tp-${m}"]`)) e.setAttribute('aria-pressed', String(nc.tpBat() && nc.cheDoTP === m));
   };
+  const vlXemVk = new THREE.MeshBasicMaterial({ color: '#facc15', transparent: true, opacity: 0.85, depthTest: false, side: THREE.DoubleSide });
   const veDangVe = () => {
     nc.huy(nc.nhomVe);
     if (!nc.dangVe.length) return;
     const khep = nc.veDaGiac();
-    const mau = nc.cc === 'rai' ? '#4ade80' : nc.cc === 'ha-tang' ? nc.MAU_HT[nc.tuyChon.kieuHt] : nc.cc === 'duong' ? '#facc15' : nc.cc === 'nha' ? '#f87171' : MAU_VUNG[nc.tuyChon.kieuVung];
+    const mau = nc.cc === 'mat-bang' ? '#e2e8f0' : nc.cc === 'vach-ke' ? '#facc15' : nc.cc === 'rai' ? '#4ade80' : nc.cc === 'ha-tang' ? nc.MAU_HT[nc.tuyChon.kieuHt] : nc.cc === 'duong' ? '#facc15' : nc.cc === 'nha' ? '#f87171' : MAU_VUNG[nc.tuyChon.kieuVung];
     const ds2: Diem[] = nc.conTro ? [...nc.dangVe, [nc.conTro.x, nc.conTro.z]] : nc.dangVe;
     if (ds2.length >= 2) nc.nhomVe.add(nc.net(ds2, mau, khep && ds2.length >= 3, 2));
+    // ST4: xem trước HÌNH vạch kẻ theo con trỏ (ô đỗ, mũi tên, chữ...) trước khi bấm điểm cuối.
+    if (nc.cc === 'vach-ke') {
+      const o = nc.tuyChon.vk; const can = SO_DIEM_VK[o.kieu];
+      const diem = can ? ds2.slice(0, can) : ds2;
+      if (diem.length >= (can || 2)) {
+        const l = luoiVachKe([{ kieu: o.kieu, diem, mau: o.mau, net: o.net, goc: o.goc, muiTen: o.muiTen, chu: o.chu }], nc.cao);
+        if (l.vt.length) {
+          const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(l.vt, 3));
+          const m = new THREE.Mesh(g, vlXemVk);
+          m.renderOrder = 29; nc.nhomVe.add(m);
+        }
+      }
+    }
     const pd = new THREE.Points(new THREE.BufferGeometry().setFromPoints(nc.dangVe.map(([x, z]) => new THREE.Vector3(x, nc.cao(x, z) + 2, z))), new THREE.PointsMaterial({ size: 9, sizeAttenuation: false, color: mau, depthTest: false }));
     pd.renderOrder = 30; nc.nhomVe.add(pd);
   };

@@ -41,7 +41,7 @@ export const khoiThuVienBang = (nc: NguCanh) => {
     else if ('lenh' in h) { if (h.lenh === 'an-giao-dien') document.body.classList.add('an-giao-dien'); else if (h.lenh === 'dan') nc.vaoDatDan(); else if (h.lenh === 'thu-gon-trai') thuGonBen.doiTrai(); else if (h.lenh.startsWith('tp-')) nc.lenhTP(h.lenh as LenhTP); else nc.suaRibbon(h.lenh as LenhSua); }
     // E1b: menu Đường / Nhà / Hạ tầng = công cụ vẽ kèm tùy chọn; menu Lớp = bật / tắt lớp; nút mở hộp nhóm = khối bảng trái.
     else if ('tuy' in h) {
-      if (h.tuy === 'cap') { nc.tuyChon.cap = h.gt as CapDuong; nc.datCongCu('duong'); } else if (h.tuy === 'kieuHt') { nc.tuyChon.kieuHt = h.gt as KieuHt; nc.datCongCu('ha-tang'); } else { nc.tuyChon.kieuNha = h.gt as 'chua'; nc.datCongCu('nha'); }
+      if (h.tuy === 'cap') { nc.tuyChon.cap = h.gt as CapDuong; nc.datCongCu('duong'); } else if (h.tuy === 'kieuHt') { nc.tuyChon.kieuHt = h.gt as KieuHt; nc.datCongCu('ha-tang'); } else if (h.tuy === 'kieuVk') { nc.tuyChon.vk.kieu = h.gt as typeof nc.tuyChon.vk.kieu; nc.datCongCu('vach-ke'); } else { nc.tuyChon.kieuNha = h.gt as 'chua'; nc.datCongCu('nha'); }
     } else if ('lop' in h) { const k = h.lop as keyof typeof nc.lop; nc.lop[k] = !nc.lop[k]; apLop(k); if (nc.bangPhai === 'du-lieu') nc.veBangPhai(); }
     else if ('khoi' in h) nc.moKhoi(h.khoi, 'mở tùy chọn này');
     else if ('truong' in h) denTruong(h.truong);

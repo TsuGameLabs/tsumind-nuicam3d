@@ -57,6 +57,12 @@ export const BANG_DUNG_3D: Readonly<Record<LoaiThaoTac, MucDung3d>> = {
   'chen-dinh': { kieu: 'tro-choi', boDung: [DUONG], ghiChu: 'Chèn đỉnh vào đường sinh (nút giao) - dựng lại đường.' },
   'bien-bao': { kieu: 'tro-choi', boDung: [T('src/the-gioi/bien-bao.ts', 'dungBienBao')], ghiChu: 'Cột + mặt biển vẽ canvas.' },
   'cong-trinh': { kieu: 'tro-choi', boDung: [T('src/studio/khuon-vien.ts', 'taoKhuonVien'), T('src/the-gioi/cong-trinh.ts', 'dungCongTrinh')], ghiChu: 'Khuôn viên công trình công cộng (bộ phận dời / ẩn / đổi màu).' },
+  'mat-bang': {
+    kieu: 'tro-choi', boDung: [T('src/loi/mat-bang.ts', 'luoiMatBang')],
+    thieu: 'vân thủ tục theo vật liệu (nhựa có vá, vệt bánh xe, mép mòn) + va chạm mặt là phần trò chơi ST4g - studio tô màu vật liệu',
+    ghiChu: 'Mặt bằng: lưới phủ địa hình (hoặc mặt phẳng có độ dốc thoát nước) + bó vỉa - cùng hàm thuần trò chơi ST4g dùng.',
+  },
+  'vach-ke': { kieu: 'tro-choi', boDung: [T('src/loi/vach-ke-mat.ts', 'gopVachTheoO'), T('src/loi/mat-bang.ts', 'caoCoMatBang')], ghiChu: 'Vạch kẻ đặt tự do: một lưới decal mỗi ô 256 m, nằm trên mặt bằng nếu có.' },
   'gan-toa': { kieu: 'chi-du-lieu', boDung: [], ghiChu: 'Liên kết địa danh / đơn vị <-> tòa nhà; trò chơi chỉ tô sáng tòa khi tới gần, studio hiện ở bảng Gắn tòa.' },
 };
 
