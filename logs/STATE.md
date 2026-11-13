@@ -21,8 +21,8 @@
 - 13/11/2026 - Luồng B phase SEC1 (v0.59.0): tiêu đề biên (HSTS preload, CORP mọi tệp, Permissions-Policy), báo cáo CSP +
   Trusted Types Report-Only lấy mẫu -> studio An ninh > Báo cáo CSP, `/.well-known/security.txt`, ma trận SPEC-SEC
   `docs/BAO_MAT_SPEC_SEC_V2.md` (+ hướng dẫn DNSSEC / CAA / WAF). Observatory A+ (xem trước 135, production 130). Worker + D1 0023-0025 ĐÃ LÊN
-  production 13/11 (người dùng chạy). DNSSEC / CAA / khóa nhà đăng ký / TLS đã có sẵn. CÒN NGƯỜI DÙNG: 5 luật WAF (tài liệu mục 4.4,
-  giới hạn theo host - zone dùng chung) + kiểm MFA tài khoản Cloudflare / Spaceship.
+  production 13/11 (người dùng chạy). DNSSEC / CAA / khóa nhà đăng ký / TLS đã có sẵn. Luật WAF `nuicam3d` đã tạo (gộp một luật theo host - zone hết
+  chỗ). CÒN NGƯỜI DÙNG: BẬT 2 BƯỚC cho tài khoản Cloudflare tsudev (API 13/11: chưa bật) + kiểm Spaceship.
 - 13/11/2026 - Luồng B phase AN-B (v0.58.0): URL ký - link chia sẻ vị trí ký (mã 128 bit + chữ ký + hạn 7 ngày, thu hồi ở
   studio An ninh > Liên kết ký), gói thế giới / danh mục / địa danh cần header `x-ky` (10 phút, gắn mã thiết bị), vé thao tác
   một lần cho SEC3 / SEC4. Worker + 0024 đã lên production (đo 13/11:
