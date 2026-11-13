@@ -8,6 +8,7 @@
  *   GET /api/suc-khoe                      -> { status, data: { ok, luocDo } }
  *   GET /api/tai-nguyen                    -> danh mục mô hình người dùng nhập (đợt 9 Q12)
  *   GET /api/the-gioi                      -> { status, data: { bam, patch } } gói WorldPatch mới nhất (đợt 4 D1); chưa có -> 404
+ *   GET /api/gia-dich-vu                   -> { status, data: GoiDichVu } giá ĐANG HIỆU LỰC + nhân sự dịch vụ (ST8, cache 5 phút)
  * Tên tuyến `/api/ban-do-3d/public` giữ từ thời dữ liệu nằm ở hệ thống nguồn cũ (bản trang cũ trong bộ đệm ngoại tuyến vẫn gọi nó).
  * Từ 17/10/2026 (phase C4) D1 là nguồn DUY NHẤT, sửa ở studio; không còn máy chủ nào khác để lùi về.
  *
@@ -18,6 +19,7 @@
  */
 
 import { danhMucCongKhai } from './luoc-do';
+import { goiDichVuCongKhai } from './dich-vu';
 
 export interface CsdlDoc {
   /** Chạy một câu SELECT có tham số (`?1`, `?2`...), trả mọi dòng. */
@@ -87,6 +89,11 @@ export const xuLy = async (req: Request, db: CsdlDoc | null): Promise<Response> 
     if (!db) return loi(503, 'Chưa nối CSDL.');
     const ds = await db.tatCa<{ ma: string; ten: string; nhom: string; the: string; tep: string; anh: string | null; tiLe: number; tamGiac: number }>('SELECT ma, ten, nhom, the, tep, anh, ti_le AS tiLe, tam_giac AS tamGiac FROM tai_nguyen WHERE an = 0 ORDER BY nhom, ten');
     return json({ status: 'success', data: ds.map((r) => ({ ...r, the: JSON.parse(r.the) as string[] })) }, 200, { 'cache-control': 'public, max-age=60, s-maxage=120', 'x-nguon': 'd1' });
+  }
+  // ST8: giá dịch vụ đang hiệu lực (ngày Việt Nam) + số nhân sự dịch vụ - công khai, không chữ ký (CDN giữ 5 phút cho mọi người).
+  if (url.pathname === '/api/gia-dich-vu') {
+    if (!db) return loi(503, 'Chưa nối CSDL.');
+    return json({ status: 'success', data: await goiDichVuCongKhai(db, Date.now()) }, 200, { 'cache-control': 'public, max-age=300, s-maxage=300', 'x-nguon': 'd1' });
   }
   if (url.pathname !== '/api/ban-do-3d/public') return loi(404, 'Không tìm thấy.');
   if (!db) return loi(503, 'Chưa nối CSDL.', { 'x-nguon': 'trong' });

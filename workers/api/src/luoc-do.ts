@@ -52,11 +52,17 @@ export const docLuocDo = async (db: Doc, loai: LoaiTaiNguyen): Promise<{ ld: Luo
   return { ld: luocDoGoc(loai, cu), phienBan: 0 };
 };
 
-const BANG: Partial<Record<LoaiTaiNguyen, { bang: string; cot: string }>> = { 'dia-danh': { bang: 'dia_danh', cot: 'loai' }, 'don-vi': { bang: 'don_vi', cot: 'kieu' } };
+// ST8: `dich_vu` (cột danh mục `nhom`) - bảng có từ migration 0027.
+const BANG: Partial<Record<LoaiTaiNguyen, { bang: string; cot: string }>> = { 'dia-danh': { bang: 'dia_danh', cot: 'loai' }, 'don-vi': { bang: 'don_vi', cot: 'kieu' }, 'dich-vu': { bang: 'dich_vu', cot: 'nhom' } };
 const docBanGhi = async (db: Doc, loai: LoaiTaiNguyen): Promise<BanGhiDiTru[]> => {
   const b = BANG[loai];
   if (!b) return [];
-  const hang = await db.tatCa<{ ma: string; tt: string | null; c: string | null }>(`SELECT ma, thuoc_tinh AS tt, ${b.cot} AS c FROM ${b.bang}`);
+  let hang: Array<{ ma: string; tt: string | null; c: string | null }>;
+  try { hang = await db.tatCa(`SELECT ma, thuoc_tinh AS tt, ${b.cot} AS c FROM ${b.bang}`); } catch (e) {
+    // Worker deploy trước migration của bảng (vd 0027 `dich_vu`): chưa có bản ghi - không làm hỏng danh mục / lược đồ loại khác.
+    if (/no such table/i.test(String((e as Error).message))) return [];
+    throw e;
+  }
   return hang.map((h) => { let tt: unknown = {}; try { tt = JSON.parse(h.tt ?? '{}'); } catch { /* hỏng */ } return { ma: h.ma, thuocTinh: tt && typeof tt === 'object' && !Array.isArray(tt) ? tt as Record<string, unknown> : {}, loi: { [b.cot]: h.c } }; });
 };
 /** Mã mục -> số bản ghi đang dùng (mọi trường lõi / tùy biến của mọi lược đồ hiện hành trỏ tới bộ `bo`). */

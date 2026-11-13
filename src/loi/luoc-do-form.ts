@@ -14,13 +14,16 @@
  * - Lược đồ / danh mục có PHIÊN BẢN (D1 `luoc_do`, `danh_muc`); hoàn tác = xuất bản lại nội dung bản cũ qua đúng bản xem trước này.
  */
 
-export const LOAI_TAI_NGUYEN = ['dia-danh', 'don-vi', 'npc', 'mo-hinh', 'nhiem-vu', 'vat-pham'] as const;
+import { NHOM_DICH_VU_GOC } from './gia-dich-vu';
+
+export const LOAI_TAI_NGUYEN = ['dia-danh', 'don-vi', 'npc', 'mo-hinh', 'nhiem-vu', 'vat-pham', 'dich-vu'] as const;
 export type LoaiTaiNguyen = (typeof LOAI_TAI_NGUYEN)[number];
 export const NHAN_LOAI_TN: Record<LoaiTaiNguyen, string> = {
   'dia-danh': 'Địa danh', 'don-vi': 'Cơ quan, đơn vị', npc: 'NPC', 'mo-hinh': 'Mô hình 3D', 'nhiem-vu': 'Nhiệm vụ', 'vat-pham': 'Vật phẩm',
+  'dich-vu': 'Dịch vụ (giá)',
 };
 /** Loại có bản ghi trong D1 (có cột `thuoc_tinh`) - các loại khác: lược đồ soạn sẵn cho trang Tài sản & Nhiệm vụ. */
-export const LOAI_CO_BAN_GHI: readonly LoaiTaiNguyen[] = ['dia-danh', 'don-vi'];
+export const LOAI_CO_BAN_GHI: readonly LoaiTaiNguyen[] = ['dia-danh', 'don-vi', 'dich-vu'];
 
 export const KIEU_TRUONG = ['chu', 'van-ban', 'so', 'chon', 'tich', 'lien-ket', 'ngay'] as const;
 export type KieuTruong = (typeof KIEU_TRUONG)[number];
@@ -50,6 +53,8 @@ const mucHt = (ds: Record<string, string>): MucDanhMuc[] => Object.entries(ds).m
 export const DANH_MUC_GOC: readonly BoDanhMuc[] = [
   { ma: 'loai-dia-danh', nhan: 'Loại địa danh', heThong: true, muc: mucHt({ 'tham-quan': 'Tham quan', 'tin-nguong': 'Tín ngưỡng', 'dinh-nui': 'Đỉnh núi', 'diem-ngam': 'Điểm ngắm', 'di-tich': 'Di tích', moc: 'Mốc', 'tram-kiem-soat': 'Trạm kiểm soát', 'vi-tri-camera': 'Vị trí camera (chỉ studio)' }) },
   { ma: 'kieu-cong-trinh', nhan: 'Kiểu công trình', heThong: true, muc: mucHt({ 'tru-so': 'Trụ sở', 'cong-an': 'Công an', 'y-te': 'Y tế', 'truong-hoc': 'Trường học', cho: 'Chợ', 'chua-khmer': 'Chùa Khmer', chua: 'Chùa', khac: 'Khác' }) },
+  // ST8: nhóm mục ở trang Giá dịch vụ (`src/loi/gia-dich-vu.ts`).
+  { ma: 'nhom-dich-vu', nhan: 'Nhóm dịch vụ', heThong: true, muc: mucHt(NHOM_DICH_VU_GOC) },
 ];
 
 // ------------------------------------------------------------------------------------------------ trường lõi
@@ -92,6 +97,15 @@ export const TRUONG_LOI: Record<LoaiTaiNguyen, readonly DinhNghiaLoi[]> = {
     { khoa: 'thuTu', nhan: 'Thứ tự', kieu: 'so', nhom: 'hien-thi', rong: 1, min: 0, max: 1e6, nguyen: true },
     { khoa: 'hienThi', nhan: 'Hiện trong trò chơi', kieu: 'tich', nhom: 'hien-thi', rong: 1, troChoiDoc: true, macDinh: true },
   ],
+  // ST8: mục ở trang "Giá dịch vụ" (bảng `dich_vu`; giá + lịch sử giá quản lý riêng, không qua form).
+  'dich-vu': [
+    { khoa: 'ten', nhan: 'Tên dịch vụ', kieu: 'chu', nhom: 'chung', rong: 2, batBuocCung: true, tran: 120, troChoiDoc: true },
+    { khoa: 'nhom', nhan: 'Nhóm', kieu: 'chon', nhom: 'chung', rong: 1, batBuocCung: true, danhMuc: 'nhom-dich-vu', troChoiDoc: true, macDinh: 'khac' },
+    { khoa: 'donVi', nhan: 'Đơn vị tính', kieu: 'chu', nhom: 'chung', rong: 1, batBuocCung: true, tran: 40, troChoiDoc: true, macDinh: 'vé / người', goiY: 'Ví dụ: vé / người, lượt, giờ.' },
+    { khoa: 'moTa', nhan: 'Mô tả', kieu: 'van-ban', nhom: 'chung', rong: 2, tran: 1000, troChoiDoc: true },
+    { khoa: 'thuTu', nhan: 'Thứ tự', kieu: 'so', nhom: 'hien-thi', rong: 1, min: 0, max: 1e6, nguyen: true },
+    { khoa: 'hienThi', nhan: 'Hiện trong trò chơi', kieu: 'tich', nhom: 'hien-thi', rong: 1, troChoiDoc: true, macDinh: true },
+  ],
   npc: [], 'mo-hinh': [], 'nhiem-vu': [], 'vat-pham': [],
 };
 const idLoi = (khoa: string) => `loi-${khoa}`;
@@ -115,7 +129,8 @@ export const luocDoGoc = (loai: LoaiTaiNguyen, cu: readonly TruongCu[] = []): Lu
   const daCo = khoaLoi(loai);
   const them = cu.filter((t) => /^[a-z0-9_-]{1,40}$/.test(t.khoa) && !daCo.has(t.khoa.toLowerCase()) && !CAM_KHOA.has(t.khoa)).slice(0, 30)
     .map((t): TruongForm => ({ id: `tt-${t.khoa}`.slice(0, 40), khoa: t.khoa, nhan: String(t.nhan).slice(0, 80) || t.khoa, kieu: t.kieu === 'so' || t.kieu === 'lien-ket' ? t.kieu : 'chu', nhom: 'them', rong: 1, ...(t.kieu === 'so' ? {} : { tran: 500 }) }));
-  const nhom = loi.length ? NHOM_GOC.map((n) => ({ ...n })) : [{ id: 'them', nhan: 'Thuộc tính', soCot: 2 as const }];
+  // Chỉ nhóm có trường lõi (+ "Thuộc tính thêm") - loại không có tọa độ (dịch vụ) không hiện nhóm "Vị trí" rỗng.
+  const nhom = loi.length ? NHOM_GOC.filter((n) => n.id === 'them' || loi.some((t) => t.nhom === n.id)).map((n) => ({ ...n })) : [{ id: 'them', nhan: 'Thuộc tính', soCot: 2 as const }];
   return { loai, nhom, truong: [...loi, ...them] };
 };
 

@@ -54,6 +54,7 @@ import { bangNhau, dsNguon, laTuyenAnNinh, nguonHopLe, quyenAnNinh } from '../..
 import { kiemDauVao, maLoiCua, type LuocDo } from '../../../src/loi/kiem-dau-vao';
 import { kiemTranAnNinh, lenhKiemToan, maCsrf, xuLyKiemToan } from './kiem-toan';
 import { docDanhMuc, docLuocDo as docLuocDoForm, maTrongBo, xuLyLuocDoStudio } from './luoc-do';
+import { xuLyDichVuStudio } from './dich-vu';
 import { kiemBatBuocLoi, kiemThuocTinh, LoiLuocDo, traDanhMuc, type GiaTri, type LoaiTaiNguyen } from '../../../src/loi/luoc-do-form';
 import ranhXaVung from '../../../public/data/ranh-gioi.json';
 import vanhDai from '../../../public/data/vanh-dai.json';
@@ -373,6 +374,9 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
     // ---- ST7: lược đồ form + danh mục dropdown (`luoc-do.ts`).
     const ld0 = await xuLyLuocDoStudio(p, m, { db, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), ok, loi, ghiNhatKy, kiemToan, than });
     if (ld0) return ld0;
+    // ---- ST8: giá dịch vụ + nhân sự dịch vụ (`dich-vu.ts`).
+    const dv0 = await xuLyDichVuStudio(p, m, { db, email: ai.email, sua: giayChoPhep(vaiTro, SUA), bayGio, ok, loi, ghiNhatKy, kiemToan, than });
+    if (dv0) return dv0;
     // ---- Tệp (đợt 9 Q8): logo cơ quan -> R2.
     if (p[0] === 'tep' && m === 'POST') {
       const c = can(SUA); if (c) return c;

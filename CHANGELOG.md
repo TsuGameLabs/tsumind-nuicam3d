@@ -5,6 +5,12 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 
 ## 13/11/2026
 
+- Studio (v0.62.0) > Nội dung > **Giá dịch vụ**: danh sách dịch vụ (cáp treo lên núi Một chiều / Khứ hồi, cáp treo xuống núi,
+  vé Công viên nước Thanh Long và mục quản trị tự thêm) với giá đang áp dụng, ngày áp dụng, lần đổi giá sắp tới. Mỗi lần đặt
+  giá ghi kèm ngày áp dụng và ghi chú thời điểm (dòng chữ hiện cùng nút chọn trong trò chơi, xem trước ngay khi gõ); lịch sử giá
+  không bị sửa, giá ngày tương lai hủy được trước ngày đó. Thẻ **Nhân sự dịch vụ**: số thợ điện, thợ nước, kỹ thuật viên, công
+  nhân, kỹ sư điện, xe CSGT, xe Công an xã cho đội dịch vụ trong trò chơi. Trò chơi đọc giá đang áp dụng qua tuyến công khai
+  (cập nhật sau tối đa 5 phút).
 - Studio (v0.61.0) > Nội dung > **Lược đồ & Danh mục**: quản trị tự thêm / sửa / sắp xếp / ẩn các mục chọn (vd thêm loại địa
   danh "Trụ sở hành chính") và thiết kế form nhập liệu cho từng loại nội dung - thêm trường, kéo thả đổi thứ tự / nhóm, xem
   trước form ngay khi sửa. Mỗi lần xuất bản có phiên bản, xem trước ảnh hưởng tới dữ liệu đang có trước khi áp dụng, và hoàn

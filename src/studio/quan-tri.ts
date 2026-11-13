@@ -23,6 +23,7 @@ import { CON_QT, duongCua, khopDuong, NHOM_QT, tieuDeQt, timThe, tuHashCu, type 
 import { bangChuan, type TuyChonBang } from './bang';
 import { dungFormDong, type VeDacBiet } from './form-dong';
 import { veTrangDanhMuc, veTrangLuocDo, type DuLieuLuocDo, type PhuThuocLd } from './luoc-do-trang';
+import { veTrangDichVu, veTrangNhanSu, type PhuThuocDv } from './dich-vu-trang';
 import { nhanDanhMuc, type LoaiTaiNguyen } from '../loi/luoc-do-form';
 
 // X1: chủ đề Sáng / Tối đã nhớ - đặt TRƯỚC khi dựng giao diện (giảm nháy màu).
@@ -1153,10 +1154,13 @@ const veNguoiDung = async (khung: HTMLElement) => {
 // ---------------------------------------------------------------- khung trang
 /** ST7: phụ thuộc của trang "Lược đồ & Danh mục" (`luoc-do-trang.ts`). */
 const PT_LD: PhuThuocLd = { api, moHop, thongBao, bang: (cot, dong) => bang(cot, dong) };
+/** ST8: phụ thuộc của trang "Giá dịch vụ" (`dich-vu-trang.ts`) - quyền sửa đọc lúc vẽ. */
+const ptDv = (): PhuThuocDv => ({ api, moHop, thongBao, bang: (cot, dong) => bang(cot, dong), kpi, xacNhan, veLai, sua: coTheSua() });
 const MUC: Array<{ ma: string; nhan: string; ve: (k: HTMLElement) => Promise<void>; duoc: () => boolean }> = [
   { ma: 'dia-danh', nhan: 'Địa danh', ve: veDiaDanh, duoc: () => true },
   { ma: 'don-vi', nhan: 'Cơ quan, đơn vị', ve: veDonVi, duoc: () => true },
   { ma: 'noi-dung', nhan: 'Nội dung trò chơi', ve: veNoiDung, duoc: () => true },
+  { ma: 'dich-vu', nhan: 'Giá dịch vụ', ve: (k) => { k.append(theCon('dich-vu')); return dangCon === 'nhan-su' ? veTrangNhanSu(k, ptDv()) : veTrangDichVu(k, ptDv()); }, duoc: () => true },
   { ma: 'sao-luu', nhan: 'Sao lưu', ve: veSaoLuu, duoc: () => quyen.quanTri },
   { ma: 'the-gioi', nhan: 'Thế giới', ve: veTheGioi, duoc: () => quyen.xuatBan },
   { ma: 'luoc-do', nhan: 'Lược đồ & Danh mục', ve: (k) => (dangCon === 'danh-muc' ? veTrangDanhMuc(k, PT_LD) : veTrangLuocDo(k, PT_LD)), duoc: () => quyen.quanTri },
