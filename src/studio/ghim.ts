@@ -60,12 +60,21 @@ export const khoiGhim = (nc: NguCanh) => {
     };
     if (nc.lop.diaDanh) for (const g of nc.diaDanh) dat(`dd:${g.ma}`, g.kinhDo, g.viDo, vatLieuGhim(MAU_DD[g.loai] ?? '#e2e8f0', false, !g.hienThi));
     if (nc.lop.donVi) for (const g of nc.donVi) dat(`dv:${g.ma}`, g.kinhDo, g.viDo, vatLieuGhim('#60a5fa', true, !g.hienThi));
+    // ST6: NPC (tọa độ cảnh) - ghim tím theo công tắc lớp Địa danh; mờ = chưa chạy trong trò chơi.
+    if (nc.lop.diaDanh) for (const n of nc.npcWe.ds()) {
+      const { x, z } = n.noiDung;
+      if (x === null || z === null) continue;
+      const p = new THREE.Vector3(x, nc.cao(x, z) + 4, z);
+      const s = new THREE.Sprite(vatLieuGhim('#a855f7', false, !n.dangChay)); s.position.copy(p); s.scale.setScalar(0.024); s.renderOrder = 20; s.userData.khoa = `npc:${n.id}`;
+      nc.nhomGhim.add(s); ghimViTri.set(`npc:${n.id}`, p);
+    }
   };
   const napGhim = async () => {
     if (nc.quyen.coMay) {
       const [a, b] = await Promise.all([api<DiaDanhMay[]>('/api/studio/dia-danh'), api<DonViMay[]>('/api/studio/don-vi')]);
       nc.diaDanh = a.data ?? []; nc.donVi = b.data ?? [];
       const ld = await api<DuLieuLuocDo>('/api/studio/luoc-do'); nc.luocDo = ld.data ?? null;
+      await nc.npcWe.nap().catch(() => undefined);
     } else {
       const c = await api<{ diaDanh: DiaDanhMay[]; donVi: DonViMay[] }>('/api/ban-do-3d/public?kem=don-vi');
       nc.diaDanh = (c.data?.diaDanh ?? []).map((x) => ({ ...x, hienThi: 1, thuTu: 0 })); nc.donVi = (c.data?.donVi ?? []).map((x) => ({ ...x, hienThi: 1, thuTu: 0 }));

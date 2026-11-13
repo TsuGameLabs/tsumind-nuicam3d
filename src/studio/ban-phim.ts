@@ -22,7 +22,7 @@ export const khoiBanPhim = (nc: NguCanh) => {
     // ST1: mọi hộp thoại modal đang mở (Đặt mô hình 3D, Nhập mô hình, Xuất bản...) chặn phím tắt - Esc của hộp do trình duyệt đóng.
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || nc.hop.open || document.querySelector('dialog[open]')) { if (e.key === 'Escape' && el !== document.body && !el.closest('dialog')) el.blur(); return; }
     const k0 = e.key.toLowerCase();
-    if (k0 === 'escape' && !e.ctrlKey && !e.metaKey) { escape(); return; }
+    if (k0 === 'escape' && !e.ctrlKey && !e.metaKey) { if (!nc.npcWe.huyDat()) escape(); return; }
     // Phím đã đổi: dịch về phím gốc; phím gốc đã nhường cho phím khác thì bỏ qua.
     // Ctrl + phím KHÔNG đi qua bảng đổi phím (đổi phím công cụ sang c / v từng làm Ctrl+C / Ctrl+V câm).
     const ctrl = e.ctrlKey || e.metaKey;

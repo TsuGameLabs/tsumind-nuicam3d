@@ -5,6 +5,13 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 
 ## 13/11/2026
 
+- Studio (v0.64.0) > Nội dung trò chơi > **NPC**, **Câu hỏi**, **Văn bản luật**, **Chờ duyệt & xuất bản**: soạn NPC (tên, vai,
+  tạo hình nhân vật, văn bản luật trích dẫn) với trình soạn cây hội thoại (câu nói, câu hỏi, rẽ nhánh; báo ngay nút mồ côi, lựa
+  chọn trỏ hỏng, vòng lặp không lối ra) và nút "Chơi thử NPC" mở đúng hộp hội thoại của trò chơi. Ngân hàng câu hỏi lưu trên máy
+  chủ (nhập / xuất CSV), thư viện văn bản luật do người thẩm định pháp lý quản lý. Mọi nội dung qua quy trình: gửi duyệt, người
+  khác duyệt, nội dung gắn luật phải thẩm định, văn bản hết hiệu lực chặn xuất bản; xuất bản / gỡ ghi ngay vào gói nội dung (giữ
+  phần Tài sản & Nhiệm vụ). Sửa NPC đang chạy tạo bản nháp mới, người chơi vẫn thấy bản cũ tới khi xuất bản lại. World Editor:
+  ghim tím cho NPC, kéo để dời, xoay theo bước 15 độ, chơi thử ngay trên bản đồ; "Đặt trong World Editor" từ trang NPC.
 - Studio (v0.63.0) > Nội dung > **Tài sản & Nhiệm vụ**: quản lý vật phẩm đặt trong thế giới (mô tả, ảnh, mô hình 3D, đặt
   cố định hoặc rơi ngẫu nhiên trong một vùng - đổi chỗ mỗi ngày, ẩn / hiện, lịch bật / tắt), sản phẩm và dịch vụ địa phương
   (OCOP theo số sao, đặc sản, thủ công, dịch vụ du lịch; giá lấy từ trang Giá dịch vụ) và nhiệm vụ gồm nhiều bước (tới điểm,

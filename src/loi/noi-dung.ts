@@ -11,6 +11,8 @@
  *   3. Nội dung gắn một văn bản luật HẾT HIỆU LỰC (hoặc chưa có hiệu lực) vào ngày xuất bản thì KHÔNG xuất bản được.
  */
 
+import type { HoSoV2 } from './nhan-vat-v2';
+
 export type VaiTro = 'quan-tri' | 'bien-tap' | 'tham-dinh' | 'xuat-ban' | 'giam-sat' | 'agent';
 export type ChuDe = 'antt' | 'ttatgt' | 'dia-phuong';
 export const NHAN_CHU_DE: Record<ChuDe, string> = { antt: 'An ninh trật tự', ttatgt: 'Trật tự an toàn giao thông', 'dia-phuong': 'Địa phương' };
@@ -45,7 +47,11 @@ export interface CauHoi {
 
 export type VaiNpc = 'cskv' | 'csgt' | 'truong-ap' | 'huong-dan-vien' | 'nguoi-dan';
 export interface NutThoai { id: string; chu: string; tiep: Array<{ nhan: string; den: string }>; cauHoiIds?: string[] }
-export interface Npc { id: string; ten: string; vai: VaiNpc; x: number; z: number; thoai: NutThoai[]; luatIds: string[] }
+/**
+ * NPC trong gói. ST6 (13/11/2026) thêm hai trường TÙY CHỌN (gói cũ không có - trò chơi phải giữ tương thích): `huong` = góc quay
+ * quanh trục đứng (radian, 0 = nhìn về -z như `rotation.y` của three.js), `hoSo` = tạo hình hồ sơ v2 (`chuanHoaV2`).
+ */
+export interface Npc { id: string; ten: string; vai: VaiNpc; x: number; z: number; thoai: NutThoai[]; luatIds: string[]; huong?: number; hoSo?: HoSoV2 }
 
 export type TrangThai = 'soan' | 'cho-duyet' | 'cho-tham-dinh' | 'da-duyet' | 'xuat-ban' | 'luu-tru';
 export type HanhDong = 'gui' | 'duyet' | 'tham-dinh' | 'xuat-ban' | 'tra-lai' | 'go';
@@ -59,7 +65,7 @@ export interface BanGhi<T> {
   lichSu: Array<{ luc: string; nguoi: string; hanhDong: HanhDong; ghiChu?: string }>;
 }
 
-const DUOC: Record<HanhDong, VaiTro[]> = {
+export const DUOC: Record<HanhDong, VaiTro[]> = {
   gui: ['bien-tap', 'agent', 'quan-tri'], duyet: ['bien-tap', 'quan-tri'], 'tham-dinh': ['tham-dinh'],
   'xuat-ban': ['xuat-ban', 'quan-tri'], 'tra-lai': ['bien-tap', 'tham-dinh', 'xuat-ban', 'quan-tri'], go: ['xuat-ban', 'quan-tri'],
 };

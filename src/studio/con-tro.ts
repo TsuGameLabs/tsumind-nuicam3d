@@ -62,7 +62,7 @@ export const khoiConTro = (nc: NguCanh) => {
     // Đợt 9 Q16 (P8): nhãn TÊN khi rê chuột - ghim, hoặc đối tượng dưới con trỏ ở chế độ Chọn.
     const duoi = !g && nc.cc === 'chon' && p && !nc.keo ? nc.nhat(e.clientX, e.clientY, p) : null;
     const tDuoi = duoi?.kieu === 'tao' ? nc.opCua(duoi.id) : undefined;
-    const tenGhim = g ? (g.startsWith('dd:') ? nc.diaDanh.find((x) => `dd:${x.ma}` === g)?.ten : nc.donVi.find((x) => `dv:${x.ma}` === g)?.ten) : tDuoi ? `${nc.tenOp(tDuoi)} · ${TS.NHAN_LOAI[tDuoi.loai]}` : duoi?.kieu === 'duong-sinh' ? (nc.duongHien.find((x) => x.id === duoi.id)?.d.ten ?? 'Đường (OSM)') : undefined;
+    const tenGhim = g ? (g.startsWith('npc:') ? `NPC ${nc.npcWe.ten(g.slice(4)) ?? ''}` : g.startsWith('dd:') ? nc.diaDanh.find((x) => `dd:${x.ma}` === g)?.ten : nc.donVi.find((x) => `dv:${x.ma}` === g)?.ten) : tDuoi ? `${nc.tenOp(tDuoi)} · ${TS.NHAN_LOAI[tDuoi.loai]}` : duoi?.kieu === 'duong-sinh' ? (nc.duongHien.find((x) => x.id === duoi.id)?.d.ten ?? 'Đường (OSM)') : undefined;
     nhanNoi.hidden = !tenGhim;
     if (tenGhim) { const r = nc.khung.getBoundingClientRect(); nhanNoi.textContent = tenGhim; nhanNoi.style.left = `${e.clientX - r.left}px`; nhanNoi.style.top = `${e.clientY - r.top}px`; }
     nc.khung.classList.toggle('tren-diem', Boolean(g || (nc.cc === 'chon' && nc.trungDinh(e.clientX, e.clientY))));
@@ -70,6 +70,7 @@ export const khoiConTro = (nc: NguCanh) => {
   const bamBanDo = (e: PointerEvent) => {
     const p = nc.diemDat(e.clientX, e.clientY);
     if (nc.datDan) { const q = nc.diemTro(e.clientX, e.clientY); if (q) nc.datBanDan(nc.bam([q.x, q.z], e)); return; }
+    if (p && nc.npcWe.bamDat([p.x, p.z])) return; // ST6: đang chờ đặt NPC (`?npc=`)
     if (nc.layDiem) { if (p) nc.xongLayDiem(nc.bam([p.x, p.z], e, nc.layDiem.diem[0])); return; }
     if (nc.ganCho) { nc.xongGan(nc.nhat(e.clientX, e.clientY, p)); return; }
     if (nc.diChuyen) {
@@ -165,7 +166,7 @@ export const khoiConTro = (nc: NguCanh) => {
     if (e.button !== 0 || nc.cc !== 'chon' || nc.kn.cheDo() === 'mat-dat') return;
     const td = nc.trungDinh(e.clientX, e.clientY);
     const g = !td ? nc.trungGhim(e.clientX, e.clientY) : null;
-    const ghimSuaDuoc = Boolean(g && nc.quyen.sua && nc.chon && `${nc.chon.kieu === 'dia-danh' ? 'dd' : 'dv'}:${nc.chon.id}` === g);
+    const ghimSuaDuoc = Boolean(g && nc.quyen.sua && nc.chon && `${nc.chon.kieu === 'npc' ? 'npc' : nc.chon.kieu === 'dia-danh' ? 'dd' : 'dv'}:${nc.chon.id}` === g);
     if (!td && !ghimSuaDuoc) return;
     // Bắt sự kiện TRƯỚC MapControls (đăng ký sau nhưng chặn bằng enabled = false) để kéo đỉnh / ghim không dời bản đồ.
     nc.dk.enabled = false;

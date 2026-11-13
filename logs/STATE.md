@@ -8,7 +8,7 @@
 
 - [ ] MÁY KHÁC: phiếu `logs/handover/20261112-03_*.md` - đổi remote, chuyển thư mục sang `~/projects/tsugamelabs/tsudev-nuicam3d`,
   token tsudev, danh tính git.
-- [ ] Phase kế của từng luồng: `./agents.sh tiep <A|B|C>` (luồng B: ST6, phiếu mở mới nhất của `agent-luong-b`).
+- [ ] Phase kế của từng luồng: `./agents.sh tiep <A|B|C>` (luồng B: ST4, phiếu mở mới nhất của `agent-luong-b`).
 - [ ] Theo dõi studio > An ninh > Báo cáo CSP vài ngày (Trusted Types Report-Only) trước khi tính bật chặn - KHÔNG bật khi chưa
   dọn hết vi phạm "Theo dõi".
 
@@ -20,6 +20,10 @@
 
 ## Đã hoàn thành (mới nhất trên cùng)
 
+- 13/11/2026 - Luồng B phase ST6 (v0.64.0): studio NPC / câu hỏi / văn bản luật (`/noi-dung/npc|cau-hoi|luat|cho-duyet`) -
+  trình soạn cây hội thoại (kiểm mồ côi / vòng không lối ra), tạo hình hồ sơ v2, Chơi thử NPC, CSV câu hỏi lên D1, quy trình duyệt
+  ba luật cứng; xuất bản ghi vào gói nội dung (giữ `taiSan`). World Editor đặt / dời / xoay NPC (`/studio?npc=`). NGƯỜI DÙNG: D1
+  0029 + deploy Worker api (chưa chạy thì trang NPC đọc rỗng, ghi 503). Phần trò chơi = ST6g (luồng A).
 - 13/11/2026 - Luồng B phase ST9 (v0.63.0): studio "Tài sản & Nhiệm vụ" (`/tai-san`, `/san-pham`, `/nhiem-vu`, `/xuat-ban`) -
   vật phẩm (cố định / rơi ngẫu nhiên theo ngày, lịch), sản phẩm địa phương (OCOP, giá theo mục ST8), nhiệm vụ nhiều bước (thưởng
   điểm / XP / danh hiệu sẵn có); xuất bản ghi `taiSan` vào gói nội dung (`/api/noi-dung`). D1 0028 + Worker api đã lên production 13/11.

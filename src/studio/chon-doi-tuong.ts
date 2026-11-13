@@ -9,6 +9,7 @@ export const khoiChonDoiTuong = (nc: NguCanh) => {
   // ================================================================ chọn đối tượng
   const viTriCua = (c: NonNullable<Chon>): Diem | null => {
     if (c.kieu === 'dia-danh' || c.kieu === 'don-vi') { const p = nc.ghimViTri.get(`${c.kieu === 'dia-danh' ? 'dd' : 'dv'}:${c.id}`); return p ? [p.x, p.z] : null; }
+    if (c.kieu === 'npc') { const p = nc.ghimViTri.get(`npc:${c.id}`); return p ? [p.x, p.z] : null; }
     if (c.kieu === 'duong-sinh') { const x = nc.duongHien.find((q) => q.id === c.id); return x ? x.d.diem[Math.floor(x.d.diem.length / 2)] : null; }
     if (c.kieu === 'nha-sinh') { const x = nc.nhaHien.find((q) => q.id === c.id); return x ? tamDaGiac(x.n.vong) : null; }
     if (c.kieu === 'cong-trinh') return nc.kv?.viTri(c.id) ?? null;

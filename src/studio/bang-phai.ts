@@ -6,7 +6,6 @@ import { soSanhPhienBan } from '../loi/phien-ban';
 import { GOC_TRO_CHOI, NGUON_STUDIO } from '../loi/ten-mien';
 import * as CN from '../loi/chon-nhieu';
 import { kiemDeXuat } from '../loi/vung-the-gioi';
-import { nhapCsvCauHoi, xuatCsvCauHoi, type CauHoi } from '../loi/noi-dung';
 import { sangCanh, sangLonLat } from '../loi/toa-do';
 import * as TS from './trinh-sua';
 import { hoi, nut, oChon, oChu, oSo, oTich, tao, taiVe } from './dom';
@@ -30,8 +29,6 @@ export const khoiBangPhai = (nc: NguCanh) => {
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-bang]')) b.addEventListener('click', () => moBangPhai(b.dataset.bang!));
   hoi('#phai-dong').addEventListener('click', () => moBangPhai(null));
   let deXuatNhan: ThaoTac[] = [];
-  const KHOA_CH = 'ban-do-3d.studio-cau-hoi';
-  let cauHoi: CauHoi[] = (() => { try { return nhapCsvCauHoi(kho?.getItem(KHOA_CH) ?? '').cauHoi; } catch { return []; } })();
   nc.veBangPhai = () => {
     if (!nc.bangPhai) return;
     const tieuDe: Record<string, string> = { 'nhap-xuat': 'Nhập / Xuất', 'phien-ban': 'Phiên bản đã xuất bản', 'luoc-do': 'Lược đồ & Danh mục', cay: 'Cây đối tượng', 'goc-nhin': 'Góc nhìn đã lưu', nen: 'Nền bản đồ', 'du-lieu': 'Lớp dữ liệu', 'van-de': 'Vấn đề', 'thay-doi': 'Thay đổi', 'lich-su': 'Lịch sử thao tác', phim: 'Phím tắt', khac: 'Công cụ khác' };
@@ -218,8 +215,6 @@ export const khoiBangPhai = (nc: NguCanh) => {
     } else if (nc.bangPhai === 'khac') {
       const dx = tao('textarea', { rows: 5, spellcheck: false, placeholder: '{"thaoTac":[...]}' });
       const dxKq = tao('pre');
-      const csv = tao('textarea', { rows: 4, spellcheck: false });
-      const csvKq = tao('pre', { textContent: `${cauHoi.length} câu hỏi trong bản nháp.` });
       t.replaceChildren(
         tao('h3', { textContent: 'Đề xuất của agent' }), tao('p', { lop: 'tam', textContent: 'Dán JSON do tools/studio-cli / agent sinh ra, xem trước rồi Áp dụng hoặc Bác.' }), dx,
         tao('div', { lop: 'hang' },
@@ -233,17 +228,9 @@ export const khoiBangPhai = (nc: NguCanh) => {
           nut('Áp dụng', () => { if (!deXuatNhan.length) return; nc.apLenh([...nc.ds, ...deXuatNhan]); deXuatNhan = []; dxKq.textContent = 'Đã áp dụng vào bản nháp.'; }),
           nut('Bác', () => { deXuatNhan = []; dxKq.textContent = 'Đã bác đề xuất.'; })),
         dxKq,
-        tao('h3', { textContent: 'Ngân hàng câu hỏi (CSV)' }), tao('p', { lop: 'tam', textContent: 'Cột: ma, chu_de, do_kho, cau_hoi, a, b, c, d, dap_an, giai_thich, luat.' }), csv,
-        tao('div', { lop: 'hang' },
-          nut('Nhập CSV', () => {
-            const r = nhapCsvCauHoi(csv.value);
-            const moi = new Map(cauHoi.map((q) => [q.id, q])); for (const q of r.cauHoi) moi.set(q.id, q);
-            cauHoi = [...moi.values()];
-            try { kho?.setItem(KHOA_CH, xuatCsvCauHoi(cauHoi)); } catch { /* đầy / riêng tư */ }
-            csvKq.textContent = [`${cauHoi.length} câu hỏi trong bản nháp. Nhận ${r.cauHoi.length} dòng.`, ...r.loi.map((l) => `Dòng ${l.dong}: ${l.loi}`)].join('\n');
-          }),
-          nut('Tải CSV', () => taiVe('cau-hoi.csv', `﻿${xuatCsvCauHoi(cauHoi)}`, 'text/csv;charset=utf-8'))),
-        csvKq,
+        // ST6: ngân hàng câu hỏi lưu D1 + quy trình duyệt ở trang quản trị (bỏ bản nháp localStorage cũ).
+        tao('h3', { textContent: 'Ngân hàng câu hỏi' }), tao('p', { lop: 'tam', textContent: 'Câu hỏi, NPC và văn bản luật soạn, nhập / xuất CSV và duyệt ở trang quản trị.' }),
+        tao('a', { href: '/noi-dung/cau-hoi', textContent: 'Mở trang Câu hỏi', target: '_blank', rel: 'noopener' }),
       );
     }
   };
