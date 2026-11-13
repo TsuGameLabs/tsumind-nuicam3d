@@ -8,7 +8,9 @@
 
 - [ ] MÁY KHÁC: phiếu `logs/handover/20261112-03_*.md` - đổi remote, chuyển thư mục sang `~/projects/tsugamelabs/tsudev-nuicam3d`,
   token tsudev, danh tính git.
-- [ ] Phase kế của từng luồng: `./agents.sh tiep <A|B|C>`.
+- [ ] Phase kế của từng luồng: `./agents.sh tiep <A|B|C>` (luồng B: ST7, phiếu mở mới nhất của `agent-luong-b`).
+- [ ] Theo dõi studio > An ninh > Báo cáo CSP vài ngày (Trusted Types Report-Only) trước khi tính bật chặn - KHÔNG bật khi chưa
+  dọn hết vi phạm "Theo dõi".
 
 ## Đang thực hiện
 
@@ -22,7 +24,7 @@
   Trusted Types Report-Only lấy mẫu -> studio An ninh > Báo cáo CSP, `/.well-known/security.txt`, ma trận SPEC-SEC
   `docs/BAO_MAT_SPEC_SEC_V2.md` (+ hướng dẫn DNSSEC / CAA / WAF). Observatory A+ (xem trước 135, production 130). Worker + D1 0023-0025 ĐÃ LÊN
   production 13/11 (người dùng chạy). DNSSEC / CAA / khóa nhà đăng ký / TLS đã có sẵn. Luật WAF `nuicam3d` đã tạo (gộp một luật theo host - zone hết
-  chỗ). CÒN NGƯỜI DÙNG: BẬT 2 BƯỚC cho tài khoản Cloudflare tsudev (API 13/11: chưa bật) + kiểm Spaceship.
+  chỗ). 2 bước Cloudflare + Spaceship: người dùng báo đã bật 13/11. SEC1 hết việc tồn.
 - 13/11/2026 - Luồng B phase AN-B (v0.58.0): URL ký - link chia sẻ vị trí ký (mã 128 bit + chữ ký + hạn 7 ngày, thu hồi ở
   studio An ninh > Liên kết ký), gói thế giới / danh mục / địa danh cần header `x-ky` (10 phút, gắn mã thiết bị), vé thao tác
   một lần cho SEC3 / SEC4. Worker + 0024 đã lên production (đo 13/11:
