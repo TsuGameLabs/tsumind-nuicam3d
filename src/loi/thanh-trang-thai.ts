@@ -4,7 +4,7 @@
  */
 export const NHAN_CONG_CU: Readonly<Record<string, string>> = {
   chon: 'Chọn', diem: 'Điểm', duong: 'Đường', vung: 'Vùng', nha: 'Nhà', 'mo-hinh': 'Mô hình', 'dia-hinh': 'Địa hình',
-  'ha-tang': 'Hạ tầng', 'hu-hong': 'Hư hỏng', 'cong-trinh': 'Công trình', rai: 'Rải cây', do: 'Đo', 'mat-bang': 'Mặt bằng', 'vach-ke': 'Vạch kẻ',
+  'ha-tang': 'Hạ tầng', 'hu-hong': 'Hư hỏng', 'cong-trinh': 'Công trình', rai: 'Rải cây', do: 'Đo', 'mat-bang': 'Mặt bằng', 'vach-ke': 'Vạch kẻ', 'cau-thang': 'Cầu thang', 'nen-mong': 'Nền móng', 'co-rai': 'Rải cỏ',
 };
 export const NHAN_TP: Readonly<Record<string, string>> = { dinh: 'Đỉnh', canh: 'Cạnh', mat: 'Mặt' };
 

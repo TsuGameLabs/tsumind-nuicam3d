@@ -10,8 +10,8 @@ import { lonNhat, nhoNhat } from './mang';
 type D = [number, number];
 const dsDiem = (t: ThaoTac): D[] | null => {
   switch (t.loai) {
-    case 'them-duong': case 'ha-tang': case 'net-co': case 'son-dat': case 'vach-ke': return t.diem;
-    case 'them-nha': case 'vung': case 'san-nen': case 'mat-bang': return t.vong;
+    case 'them-duong': case 'ha-tang': case 'net-co': case 'son-dat': case 'vach-ke': case 'cau-thang': case 'co-rai': return t.diem;
+    case 'them-nha': case 'vung': case 'san-nen': case 'mat-bang': case 'nen-mong': return t.vong;
     case 'rai': return t.vong ?? t.diem ?? null;
     default: return null;
   }

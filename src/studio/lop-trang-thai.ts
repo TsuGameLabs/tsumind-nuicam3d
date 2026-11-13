@@ -21,7 +21,7 @@ export const khoiLopTrangThai = (nc: NguCanh) => {
       const v = TS.hinhCua(t) ?? (t.loai === 'them' || t.loai === 'do-cao' || t.loai === 'bien-bao' || t.loai === 'hu-hong' || t.loai === 'cong-trinh-ts' ? Array.from({ length: 20 }, (_, i): Diem => [t.x + Math.cos((i / 20) * Math.PI * 2) * 3, t.z + Math.sin((i / 20) * Math.PI * 2) * 3]) : t.loai === 'sua-duong' ? nc.duongHien.find((q) => q.id === t.id)?.d.diem ?? null : null);
       if (!v) continue;
       // Đợt 9 Q15 (W6): gom mọi viền CÙNG trạng thái thành một LineSegments (10.000 đối tượng nháp = 2 lượt vẽ thay vì 10.000).
-      const khep = t.loai !== 'them-duong' && t.loai !== 'sua-duong' && t.loai !== 'ha-tang' && !(t.loai === 'vach-ke' && t.kieu !== 'dao');
+      const khep = t.loai !== 'them-duong' && t.loai !== 'sua-duong' && t.loai !== 'ha-tang' && t.loai !== 'cau-thang' && !(t.loai === 'vach-ke' && t.kieu !== 'dao');
       const g = gom.get(s) ?? gom.set(s, []).get(s)!;
       for (let i = 0; i + 1 < v.length + (khep ? 1 : 0); i += 1) { const [a0, b0] = [v[i], v[(i + 1) % v.length]]; g.push(a0[0], nc.cao(a0[0], a0[1]) + 4, a0[1], b0[0], nc.cao(b0[0], b0[1]) + 4, b0[1]); }
     }

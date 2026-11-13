@@ -37,7 +37,7 @@ export const khoiConTro = (nc: NguCanh) => {
       nc.nhomVe.add(nc.net(h, '#f8fafc', nc.khepChon(), 2.5));
       return;
     }
-    if (p && (nc.cc === 'duong' || nc.cc === 'vung' || nc.cc === 'nha' || nc.cc === 'ha-tang' || nc.cc === 'vach-ke' || nc.veDaGiac())) {
+    if (p && (nc.cc === 'duong' || nc.cc === 'vung' || nc.cc === 'nha' || nc.cc === 'ha-tang' || nc.cc === 'vach-ke' || nc.cc === 'cau-thang' || nc.veDaGiac())) {
       const q = nc.bam([p.x, p.z], e, nc.dangVe[nc.dangVe.length - 1]);
       nc.conTro = new THREE.Vector3(q[0], nc.cao(q[0], q[1]), q[1]);
       nc.veBat(nc.batCuoi);
@@ -110,8 +110,8 @@ export const khoiConTro = (nc: NguCanh) => {
     }
     if (!p) return;
     const xz: Diem = [p.x, p.z];
-    if (nc.cc === 'duong' || nc.cc === 'vung' || nc.cc === 'nha' || nc.cc === 'ha-tang' || nc.cc === 'vach-ke' || nc.veDaGiac()) {
-      const laTuyen = nc.cc === 'duong' || nc.cc === 'ha-tang' || (nc.cc === 'vach-ke' && !nc.veDaGiac());
+    if (nc.cc === 'duong' || nc.cc === 'vung' || nc.cc === 'nha' || nc.cc === 'ha-tang' || nc.cc === 'vach-ke' || nc.cc === 'cau-thang' || nc.veDaGiac()) {
+      const laTuyen = nc.cc === 'duong' || nc.cc === 'ha-tang' || nc.cc === 'cau-thang' || (nc.cc === 'vach-ke' && !nc.veDaGiac());
       if (laTuyen && nc.dangVe.length >= 2 && nc.gan(e.clientX, e.clientY, ...nc.dangVe[nc.dangVe.length - 1])) { nc.xongVe(); return; }
       if (!laTuyen && nc.dangVe.length >= 3 && nc.gan(e.clientX, e.clientY, ...nc.dangVe[0])) { nc.xongVe(); return; }
       const q = nc.bam(xz, e, nc.dangVe[nc.dangVe.length - 1]);
@@ -160,7 +160,7 @@ export const khoiConTro = (nc: NguCanh) => {
     if (nc.cc === 'cong-trinh') { const o = nc.tuyChon.ct; const r = TS.themCongTrinhTs(nc.ds, p.x, p.z, 0, mauNha({ rong: o.rong, sau: o.sau, soTang: o.soTang, mai: o.mai, thang: o.thang }), { rong: o.rong, sau: o.sau, soTang: o.soTang }); nc.apLenh(r.ds); nc.datCongCu('chon'); nc.datChon({ kieu: 'tao', id: r.id }); return; }
     if (nc.cc === 'hu-hong') { const md = MAC_DINH_HH[nc.tuyChon.kieuHh]; const r = TS.themHuHong(nc.ds, nc.tuyChon.kieuHh, p.x, p.z, md.r, md.sau); nc.apLenh(r.ds); nc.capNhatGoiY(); nc.bao(`Đã đặt ${NHAN_HH[nc.tuyChon.kieuHh].toLowerCase()} - đặt tiếp, hoặc V để sửa.`); return; }
     if (nc.cc === 'do') { nc.diemDo.push(xz); nc.veDo(); nc.veBangTrai(); nc.capNhatGoiY(); return; }
-    if (nc.cc === 'rai') return; // rải theo nét: xử lý ở pointerdown riêng
+    if (nc.cc === 'rai' || nc.cc === 'co-rai') return; // rải theo nét: xử lý ở pointerdown riêng
     if (nc.cc === 'diem') nc.moFormDiaDanhMoi(xz);
   };
   nc.ve.domElement.addEventListener('pointermove', (e) => { nc.troTrenKhung = true; nc.suKienCuoi = e; if (!khungCho) khungCho = requestAnimationFrame(xuLyDi); });

@@ -16,6 +16,9 @@ import { noiVao } from '../loi/mang';
 import { caoCoMatBang, luoiMatBang } from '../loi/mat-bang';
 import { gopVachTheoO } from '../loi/vach-ke-mat';
 import { khoaO } from '../loi/the-gioi-patch';
+import { luoiCauThang } from '../loi/cau-thang';
+import { caoCoNenMong, luoiNenMong } from '../loi/nen-mong';
+import { CAO_CO, gopCoTheoO, MAU_CO, MAU_HOA, taoCamTai, type KieuCo } from '../loi/co-rai';
 import type { NguCanh } from './ngu-canh';
 
 export const TRE_DUNG_3D = 150;
@@ -43,8 +46,15 @@ export const khoiDung3d = (nc: NguCanh) => {
   const nhomPc = new THREE.Group(); nhomPc.name = 'st3-phan-cach';
   const nhomMb = new THREE.Group(); nhomMb.name = 'st4-mat-bang';
   const nhomVk = new THREE.Group(); nhomVk.name = 'st4-vach-ke';
-  nc.canh.add(nhomNuoc, nhomVung3d, nhomHh, nhomBien, nhomPc, nhomMb, nhomVk);
-  const khoa = { nuoc: '', vung: '', hh: '', bien: '', pc: '', mb: '', vk: '' };
+  const nhomCt = new THREE.Group(); nhomCt.name = 'st5-cau-thang';
+  const nhomNm = new THREE.Group(); nhomNm.name = 'st5-nen-mong';
+  const nhomCo = new THREE.Group(); nhomCo.name = 'st5-co-rai';
+  nc.canh.add(nhomNuoc, nhomVung3d, nhomHh, nhomBien, nhomPc, nhomMb, nhomVk, nhomCt, nhomNm, nhomCo);
+  const khoa = { nuoc: '', vung: '', hh: '', bien: '', pc: '', mb: '', vk: '', ct: '', nm: '', co: '' };
+  // ST5: vật liệu khối (cầu thang / nền móng) + hình bụi cỏ (chóp 5 cạnh cao 1 m, co theo dạng) dùng chung.
+  const vlKhoi = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const hinhCo = new THREE.ConeGeometry(0.13, 1, 5).translate(0, 0.5, 0);
+  const vlCo = new THREE.MeshLambertMaterial({ color: 0xffffff });
   // ST4: vật liệu dùng chung, tạo một lần (dựng lại chỉ thay hình).
   const vlMb = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
   const vlVk = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -24 });
@@ -52,7 +62,8 @@ export const khoiDung3d = (nc: NguCanh) => {
     for (const o of [...g.children]) {
       g.remove(o);
       // Lưới / vật liệu của mô hình thư viện (vườn, khu dân cư) là bản dùng chung của AssetManager - chỉ hủy cái tự dựng.
-      o.traverse((x) => { if (x.userData.st3) { (x as THREE.Mesh).geometry?.dispose(); } });
+      // ST5: bụi cỏ dùng CHUNG hình `hinhCo` - chỉ nhả bộ đệm instance.
+      o.traverse((x) => { if (x.userData.giuHinh) (x as THREE.InstancedMesh).dispose(); else if (x.userData.st3) { (x as THREE.Mesh).geometry?.dispose(); } });
     }
   };
   const tuDung = (o: THREE.Object3D) => { o.traverse((x) => { x.userData.st3 = true; }); return o; };
@@ -142,12 +153,63 @@ export const khoiDung3d = (nc: NguCanh) => {
     for (const [o, l] of gopVachTheoO(ds, caoCoMatBang(dsMbDung(), nc.cao), khoaO)) if (l.vt.length) nhomVk.add(tuDung(luoiMau(l.vt, l.mau, vlVk, `vach-ke:${o}`)));
   };
 
+  // ST5: NỀN MÓNG trước (cầu thang đặt lên sàn nền), CẦU THANG, rồi CỎ RẢI né mọi thứ đã có.
+  type Op<L extends ThaoTac['loai']> = Extract<ThaoTac, { loai: L }>;
+  const dsNm = () => dsDung.filter((t): t is Op<'nen-mong'> => t.loai === 'nen-mong');
+  const dungNm = () => {
+    const ds = dsNm();
+    const k = JSON.stringify(ds) + nc.khoaDat;
+    if (k === khoa.nm) return;
+    khoa.nm = k; don(nhomNm);
+    for (const m of ds) { const l = luoiNenMong(m, nc.cao); if (l.vt.length) { const g = luoiMau(l.vt, l.mau, vlKhoi, `nen-mong:${m.id}`); g.userData.idNm = m.id; g.userData.soCot = l.hop.length; nhomNm.add(tuDung(g)); } }
+  };
+  const dungCt = () => {
+    const ds = dsDung.filter((t): t is Op<'cau-thang'> => t.loai === 'cau-thang');
+    const k = JSON.stringify(ds) + JSON.stringify(dsNm()) + nc.khoaDat;
+    if (k === khoa.ct) return;
+    khoa.ct = k; don(nhomCt);
+    const cao = caoCoNenMong(dsNm(), nc.cao);
+    for (const t of ds) { const l = luoiCauThang(t, cao); if (l.vt.length) { const g = luoiMau(l.vt, l.mau, vlKhoi, `cau-thang:${t.id}`); g.userData.idCt = t.id; g.userData.soHop = l.hop.length; nhomCt.add(tuDung(g)); } }
+  };
+  const dungCo = () => {
+    const ds = dsDung.filter((t): t is Op<'co-rai'> => t.loai === 'co-rai');
+    const vatCan = dsDung.filter((t) => t.loai !== 'co-rai');
+    const k = JSON.stringify(ds) + (ds.length ? JSON.stringify(vatCan) + nc.duongHien.length + nc.nhaHien.length : '') + nc.khoaDat;
+    if (k === khoa.co) return;
+    khoa.co = k; don(nhomCo);
+    if (!ds.length) return;
+    // Ô cấm: đường đang hiện (nửa bề rộng + 0,3 m), nhà, mặt bằng, nền móng, cầu thang, chân mô hình (bán kính ~1,2 m x cỡ).
+    const cam = taoCamTai({
+      tuyen: [...nc.duongHien.map((x) => ({ diem: x.d.diem, rong: (x.d.rong ?? 6) + 0.6 })), ...vatCan.flatMap((t) => (t.loai === 'cau-thang' ? [{ diem: t.diem, rong: t.rong + 0.4 }] : t.loai === 'ha-tang' ? [{ diem: t.diem, rong: 3 }] : []))],
+      daGiac: [...nc.nhaHien.map((x) => x.n.vong), ...vatCan.flatMap((t) => (t.loai === 'mat-bang' || t.loai === 'nen-mong' ? [t.vong] : []))],
+      tron: vatCan.flatMap((t) => (t.loai === 'them' ? [{ x: t.x, z: t.z, r: 1.2 * (t.co || 1) }] : [])),
+    });
+    const mt = new THREE.Matrix4(); const q = new THREE.Quaternion(); const truc = new THREE.Vector3(0, 1, 0); const vt = new THREE.Vector3(); const tl = new THREE.Vector3(); const cl = new THREE.Color();
+    for (const [o, ds2] of gopCoTheoO(ds, cam, khoaO)) {
+      const kieu = o.split('|')[1] as KieuCo;
+      const m = new THREE.InstancedMesh(hinhCo, vlCo, ds2.length);
+      m.name = `co-rai:${o}`;
+      ds2.forEach((b, i) => {
+        q.setFromAxisAngle(truc, b.xoay);
+        m.setMatrixAt(i, mt.compose(vt.set(b.x, nc.cao(b.x, b.z) - 0.03, b.z), q, tl.set(b.tiLe, CAO_CO[kieu] * b.tiLe, b.tiLe)));
+        const c = b.hoa ? MAU_HOA[b.hoa - 1] : MAU_CO[kieu];
+        const k2 = 0.85 + (b.tiLe - 0.7) * 0.5;
+        m.setColorAt(i, cl.setRGB(c[0] * k2, c[1] * k2, c[2] * k2, THREE.SRGBColorSpace));
+      });
+      m.computeBoundingSphere(); m.userData.giuHinh = true;
+      nhomCo.add(tuDung(m));
+    }
+  };
+
   /** Số vật thể từng lớp cho bài thử (`__studio.st3()`); lớp vùng nạp trễ nên ghi lại cả khi nó xong. */
   const ghiSo = () => {
     (window as unknown as { __st3?: unknown }).__st3 = {
       nuoc: nhomNuoc.children[0]?.children.length ?? 0, vung: nhomVung3d.children.length ? nhomVung3d.children[0].children.length : 0,
       huHong: nhomHh.children.length, bienBao: nhomBien.children[0]?.children.length ?? 0, phanCach: nhomPc.children.length,
       matBang: nhomMb.children.length, vachKeO: nhomVk.children.length,
+      cauThang: nhomCt.children.length, nenMong: nhomNm.children.length, coO: nhomCo.children.length,
+      buiCo: nhomCo.children.reduce((n, o) => n + (o as THREE.InstancedMesh).count, 0),
+      hopThang: nhomCt.children.reduce((n, o) => n + (o.userData.soHop as number), 0), cotNm: nhomNm.children.reduce((n, o) => n + (o.userData.soCot as number), 0),
       tamGiacVk: nhomVk.children.reduce((n, o) => n + ((o as THREE.Mesh).geometry.getAttribute('position').count / 3), 0),
     };
   };
@@ -159,11 +221,14 @@ export const khoiDung3d = (nc: NguCanh) => {
     nhomPc.visible = nc.lop.duong;
     nhomMb.visible = nc.lop.vung;
     nhomVk.visible = nc.lop.duong;
+    nhomCt.visible = nc.lop.haTang;
+    nhomNm.visible = nc.lop.nha;
+    nhomCo.visible = nc.lop.vung;
   };
   const dungNgay = () => {
     clearTimeout(hen);
     // Một lớp hỏng không kéo theo lớp khác; xóa khóa để lần sau thử lại.
-    for (const [ten, f] of [['nuoc', dungNuoc], ['vung', dungVung3d], ['hh', dungHh], ['bien', dungBien], ['pc', dungPc], ['mb', dungMb], ['vk', dungVk]] as const) {
+    for (const [ten, f] of [['nuoc', dungNuoc], ['vung', dungVung3d], ['hh', dungHh], ['bien', dungBien], ['pc', dungPc], ['mb', dungMb], ['vk', dungVk], ['nm', dungNm], ['ct', dungCt], ['co', dungCo]] as const) {
       try { f(); } catch { khoa[ten] = ''; }
     }
     apHien();
@@ -172,5 +237,5 @@ export const khoiDung3d = (nc: NguCanh) => {
   let hen = 0;
   /** Gọi sau mỗi lần áp danh sách thao tác: dựng lại sau 150 ms yên lặng. */
   const henDung = (ds: readonly ThaoTac[] = nc.ds) => { dsDung = ds; clearTimeout(hen); hen = window.setTimeout(dungNgay, TRE_DUNG_3D); };
-  return { henDung, dungNgay, apHien, nhomNuoc, nhomVung3d, nhomHh, nhomBien, nhomPc, nhomMb, nhomVk };
+  return { henDung, dungNgay, apHien, nhomNuoc, nhomVung3d, nhomHh, nhomBien, nhomPc, nhomMb, nhomVk, nhomCt, nhomNm, nhomCo };
 };

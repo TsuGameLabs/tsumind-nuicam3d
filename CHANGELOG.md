@@ -5,6 +5,13 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 
 ## 13/11/2026
 
+- Studio (v0.66.0) > World Editor > Đối tượng > Kết cấu: **Cầu thang**, **Nền móng**, **Rải cỏ**. Cầu thang vẽ theo tuyến gấp khúc,
+  mỗi đoạn có cao bậc, sâu bậc, chiếu nghỉ và chênh cao riêng: dốc thoải tự ra bậc dài thưa, dốc đứng ra bậc ngắn dày, báo khi cuối
+  thang lệch địa hình; bốn vật liệu (đá, bê tông, gạch, gỗ), lan can hai bên tùy chọn. Nền móng: đa giác với tường gạch, đá hộc lớn,
+  bê tông hoặc cột chống (bê tông, gỗ, thép, thân cây) - nhập số cột hoặc kéo thanh độ thưa; sàn phẳng tự đặt trên điểm đất cao
+  nhất, móng cao dần về phía đất thấp; sàn gạch men, xi măng, bê tông, gỗ ván có khe chỉnh được, cát, đất. Cọ rải thảm cỏ (cỏ thấp,
+  cỏ lẫn hoa dại, cỏ cao) chỉnh bán kính và mật độ, bám mặt đất, tự né nhà, đường, mặt bằng, nền móng, cầu thang và chân mô hình; tô
+  lại chỗ cũ không dày thêm. Trò chơi hiển thị ở bản kế tiếp (ST5g).
 - Studio (v0.65.0) > World Editor > Đối tượng > **Mặt bằng** và **Vạch kẻ**: vẽ mặt bằng bãi xe, sân, lối đi với tám vật liệu
   (nhựa, bê tông, gạch, đá, đất, cát, sỏi, cỏ nhân tạo), bó vỉa, độ dốc thoát nước và cao độ cố định; kẻ vạch trên mặt đường /
   bãi xe: nét liền / đứt / đôi, cung, vòng tròn, chữ nhật, dãy ô đỗ xe 90 / 60 / 45 độ, ô xe lăn, làn xe buýt, bảy kiểu mũi tên,

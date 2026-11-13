@@ -17,7 +17,7 @@ export interface LoiVung { id: string; loai: string; ly: 'ngoai-xa' | 'ngoai-van
 /** Loại thao tác TUYẾN: chỉ cần một phần trong xã. */
 const TUYEN: ReadonlySet<string> = new Set(['them-duong', 'ha-tang', 'chen-dinh']);
 /** Loại thao tác chỉ được đặt TRONG xã. */
-export const CHI_TRONG_XA: ReadonlySet<string> = new Set(['them', 'them-nha', 'them-duong', 'cong-trinh-ts', 'ha-tang', 'bien-bao', 'hu-hong', 'chen-dinh', 'cong-trinh', 'mat-bang', 'vach-ke']);
+export const CHI_TRONG_XA: ReadonlySet<string> = new Set(['them', 'them-nha', 'them-duong', 'cong-trinh-ts', 'ha-tang', 'bien-bao', 'hu-hong', 'chen-dinh', 'cong-trinh', 'mat-bang', 'vach-ke', 'cau-thang', 'nen-mong']);
 
 /** Mọi điểm hình học của thao tác (vị trí, đường, vòng, góc lưới nhập). */
 export const diemCua = (t: ThaoTac): D[] => {

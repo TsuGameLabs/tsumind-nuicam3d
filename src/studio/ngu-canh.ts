@@ -37,6 +37,9 @@ import type { KhuonVien } from './khuon-vien';
 import type * as TS from './trinh-sua';
 import type { Chon, CongCu, DiaDanhMay, DongGuiDuyet, DonViMay, DuongHien, KetQuaApi, MatCatGt, NhaHien, VachGachGt } from './chung';
 import type { VatLieuMb } from '../loi/mat-bang';
+import type { VatLieuThang } from '../loi/cau-thang';
+import type { KieuNm, SanNm, VlCot } from '../loi/nen-mong';
+import type { KieuCo as KieuCoRai } from '../loi/co-rai';
 import type { ChuVk, GocODo, KieuVk, MauVk, MuiTenVk, NetVk } from '../loi/vach-ke-mat';
 
 export interface NguCanh {
@@ -63,7 +66,7 @@ export interface NguCanh {
   readonly doiBatLuoi: () => void;
   cc: CongCu;
   dangVe: Diem[];
-  readonly tuyChon: { rai: { cheDo: "net" | "vung"; mau: string[]; matDo: number; coMin: number; coMax: number; docToiDa: number; cachToiThieu: number; tranhDuong: boolean; tranhNha: boolean; banKinh: number; }; veCho: { kieu: "lo" | "tach"; id: string; } | null; co: { kieu: KieuCo | "cham" | "son"; banKinh: number; cuong: number; falloff: Falloff; apLuc: boolean; muc: number | null; lop: LopDat; tuDong: boolean; banKinhSon: number; }; mauNhanh: "nha" | "vong-xoay" | "cong-vien" | "pin-mat-troi" | "cong-chao"; ct: { rong: number; sau: number; soTang: number; mai: CongTrinhTs["mai"]["kieu"]; thang: NonNullable<CongTrinhTs["cauThang"]>[number]["kieu"]; }; kieuHt: KieuHt; kieuHh: KieuHh; cap: CapDuong; caoNha: number; kieuNha: "nha" | "chua"; tuVuong: boolean; mb: { vl: VatLieuMb; boVia: number; doc: number }; vk: { kieu: KieuVk; mau: MauVk; net: NetVk; goc: GocODo; muiTen: MuiTenVk; chu: ChuVk }; kieuVung: KieuVung; banKinh: number; doi: number; bam: boolean; matCatTheoGoc: boolean; };
+  readonly tuyChon: { rai: { cheDo: "net" | "vung"; mau: string[]; matDo: number; coMin: number; coMax: number; docToiDa: number; cachToiThieu: number; tranhDuong: boolean; tranhNha: boolean; banKinh: number; }; veCho: { kieu: "lo" | "tach"; id: string; } | null; co: { kieu: KieuCo | "cham" | "son"; banKinh: number; cuong: number; falloff: Falloff; apLuc: boolean; muc: number | null; lop: LopDat; tuDong: boolean; banKinhSon: number; }; mauNhanh: "nha" | "vong-xoay" | "cong-vien" | "pin-mat-troi" | "cong-chao"; ct: { rong: number; sau: number; soTang: number; mai: CongTrinhTs["mai"]["kieu"]; thang: NonNullable<CongTrinhTs["cauThang"]>[number]["kieu"]; }; kieuHt: KieuHt; kieuHh: KieuHh; cap: CapDuong; caoNha: number; kieuNha: "nha" | "chua"; tuVuong: boolean; mb: { vl: VatLieuMb; boVia: number; doc: number }; vk: { kieu: KieuVk; mau: MauVk; net: NetVk; goc: GocODo; muiTen: MuiTenVk; chu: ChuVk }; thang: { rong: number; caoBac: number; sauBac: number; nghi: number; vl: VatLieuThang; lanCan: boolean }; nm: { kieu: KieuNm; san: SanNm; vlCot: VlCot; cachCot: number; nang: number }; coRai: { banKinh: number; matDo: number; kieu: KieuCoRai }; kieuVung: KieuVung; banKinh: number; doi: number; bam: boolean; matCatTheoGoc: boolean; };
   dangVeBat: Array<KetQuaBam | null>;
   diemDo: Diem[];
   diChuyen: { id: string; hinh: Diem[]; tu: Diem } | null;

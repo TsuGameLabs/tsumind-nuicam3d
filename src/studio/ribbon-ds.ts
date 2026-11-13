@@ -170,6 +170,10 @@ export const NUT_RIBBON: readonly NutRibbon[] = [
   n('doi-tuong', 'Mặt đường', 'mat-bang', 'Mặt bằng', 'Mặt bằng: bãi xe, sân, lối đi - nhựa, bê tông, gạch, đá, đất, cát, sỏi, cỏ nhân tạo; bó vỉa, độ dốc', { cc: 'mat-bang' }, undefined, true, 'mat-bang'),
   n('doi-tuong', 'Mặt đường', 'vach-ke', 'Vạch kẻ', 'Vạch kẻ: nét, ô đỗ xe, mũi tên, vạch người đi bộ, chữ, đảo giao thông', { cc: 'vach-ke' }, undefined, true, 'vach-ke', 'm-vach-ke'),
   ...KIEU_VK.map((gt) => n('doi-tuong', 'Mặt đường', `vk-${gt}`, NHAN_VK[gt], `Kẻ ${NHAN_VK[gt].toLowerCase()}`, { tuy: 'kieuVk', gt }, undefined, false, undefined, 'm-vach-ke')),
+  // ST5: cầu thang, nền móng, rải thảm cỏ.
+  n('doi-tuong', 'Kết cấu', 'cau-thang', 'Cầu thang', 'Cầu thang theo tuyến: mỗi đoạn có độ cao bậc / chiều sâu bậc / chiếu nghỉ riêng, lan can', { cc: 'cau-thang' }, undefined, true, 'cau-thang'),
+  n('doi-tuong', 'Kết cấu', 'nen-mong', 'Nền móng', 'Nền móng + sàn: tường gạch / đá hộc / bê tông hoặc cột chống; sàn gạch men, xi măng, gỗ ván...', { cc: 'nen-mong' }, undefined, true, 'nen-mong'),
+  n('doi-tuong', 'Kết cấu', 'co-rai', 'Rải cỏ', 'Cọ rải thảm cỏ: bán kính + mật độ, bám mặt đất, né nhà / đường / mô hình', { cc: 'co-rai' }, undefined, true, 'co-rai'),
   n('doi-tuong', 'Mặt đường', 'hu-hong', 'Hư hỏng', 'Ổ gà, sụt lún, sạt lở', { cc: 'hu-hong' }, '8', true, 'hu-hong'),
   n('doi-tuong', 'Quản lý', 'outliner', 'Cây đối tượng', 'Cây đối tượng - Outliner', { bang: 'cay' }, 'O', true, 'cay-dt'),
   // Đo đạc
