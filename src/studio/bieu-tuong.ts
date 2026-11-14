@@ -45,6 +45,7 @@ export const BIEU_TUONG: Readonly<Record<string, string>> = {
   'dia-hinh': 'M2 20l6-10 4 6 3-4 7 8z|M8 10l2 3',
   rai: 'M12 21v-9|M12 12c0-4 3-7 7-7 0 4-3 7-7 7z|M12 15c0-3-2-5-6-5 0 3 2 5 6 5z|M4 21h16',
   'mo-hinh': 'M12 3l8 4.5v9L12 21l-8-4.5v-9z|M12 12l8-4.5|M12 12v9|M12 12L4 7.5',
+  'dung-mo-hinh': 'M10 4l7 4v8l-7 4-7-4V8z|M10 12l7-4|M10 12v8|M10 12L3 8|M19 2v6|M16 5h6',
   cay: 'M12 22v-6|M12 2l6 9h-3l4 5H5l4-5H6z',
   xe: 'M3 16v-4l2-5h14l2 5v4z|M3 12h18|M7.5 16a1.8 1.8 0 1 0 0 3.6a1.8 1.8 0 1 0 0-3.6z|M16.5 16a1.8 1.8 0 1 0 0 3.6a1.8 1.8 0 1 0 0-3.6z',
   'hu-hong': 'M3 20h18|M5 20c1-3 3-4 7-4s6 1 7 4|M12 4v7|!M11 13h2v2h-2z',

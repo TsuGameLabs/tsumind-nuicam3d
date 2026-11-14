@@ -1,6 +1,6 @@
 {
   "name": "tsudev-nuicam3d",
-  "version": "0.68.0",
+  "version": "0.69.0",
   "private": true,
   "type": "module",
   "description": "Núi Cấm 3D - trò chơi khám phá thế giới 3D dựng từ địa hình thật, chạy trong trình duyệt | tsudev.com",
@@ -27,7 +27,9 @@
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.14.0",
     "maplibre-gl": "6.13.0",
-    "three": "0.170.0"
+    "three": "0.170.0",
+    "three-bvh-csg": "0.0.17",
+    "three-mesh-bvh": "0.8.3"
   },
   "devDependencies": {
     "@gltf-transform/core": "4.1.1",

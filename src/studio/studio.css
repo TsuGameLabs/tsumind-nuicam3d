@@ -404,3 +404,24 @@ dialog.hop-dat-mo-hinh[open] { width: min(58rem, calc(100vw - 2rem)); height: mi
 .fd-nhom legend { padding: 0 0.3rem; color: var(--chu); font-size: 0.82rem; font-weight: 600; }
 .fd-luoi { display: grid; gap: 0 0.5rem; }
 .fd-truong small { display: block; }
+/* ST11: modal "Dựng mô hình" - ba cột (thêm / danh sách | khung 3D | thuộc tính), không tràn màn; màn hẹp xếp dọc. */
+dialog.hop-dung[open] { width: min(90rem, calc(100vw - 1rem)); height: calc(100dvh - 1rem); max-height: none; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6rem; }
+.dung-than { flex: 1; min-height: 0; display: grid; grid-template-columns: 15rem 1fr 17rem; gap: 0.5rem; }
+.dung-trai, .dung-phai { min-height: 0; overflow-y: auto; scrollbar-width: thin; padding-right: 0.2rem; }
+.dung-trai h3:first-child, .dung-phai h3:first-child { margin-top: 0; }
+.dung-khung { position: relative; min-width: 0; min-height: 0; border: 1px solid var(--vien); border-radius: 8px; overflow: hidden; }
+.dung-khung canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.dung-chon-mau { width: 100%; min-height: 2.1rem; margin: 0.2rem 0 0.4rem; border-radius: 6px; border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); }
+.dung-ds { display: flex; flex-direction: column; gap: 0.2rem; }
+.dung-muc { justify-content: space-between; text-align: left; min-height: 1.9rem; }
+.dung-muc .tam { margin: 0; font-size: 0.75rem; }
+.dung-muc.dang-chon { border-color: var(--nhan); background: var(--chon); }
+.dung-so3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.3rem; margin: 0.35rem 0; padding: 0.3rem 0.4rem; border: 1px solid var(--vien); border-radius: 6px; }
+.dung-so3 legend { color: var(--chu-phu); font-size: 0.8rem; padding: 0 0.2rem; }
+.dung-so3 label { margin: 0; }
+.dung-mau-led input[type="color"] { width: 2.2rem; height: 2rem; padding: 0; border: 1px solid var(--vien); border-radius: 4px; }
+.dung-tt { flex: 1; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 900px) {
+  .dung-than { grid-template-columns: 1fr; grid-template-rows: auto minmax(16rem, 1fr) auto; overflow-y: auto; }
+  .dung-trai, .dung-phai { max-height: 14rem; }
+}

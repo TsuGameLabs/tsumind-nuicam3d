@@ -100,6 +100,9 @@ const chuanVatLieu = (m: THREE.Material | undefined): THREE.MeshStandardMaterial
     name: g.name, color: g.color ? g.color.clone() : new THREE.Color('#cccccc'), map: thuAnh(g.map, trongSuot),
     transparent: trongSuot, opacity: g.opacity ?? 1, alphaTest: g.alphaTest ?? 0, side: g.side ?? THREE.FrontSide,
     roughness: g.roughness ?? 0.8, metalness: g.metalness ?? 0, vertexColors: Boolean(g.vertexColors),
+    // ST11: giữ phát sáng (LED, đèn) + bản đồ nhám (mài mòn của trình dựng).
+    emissive: g.emissive ? g.emissive.clone() : new THREE.Color(0), emissiveIntensity: g.emissiveIntensity ?? 1,
+    roughnessMap: g.roughnessMap ? thuAnh(g.roughnessMap, false) : null,
   });
 };
 
@@ -178,8 +181,16 @@ const rutGon = (ds: THREE.Mesh[], tiLe: number, cheo: number): THREE.Mesh[] => d
 
 export const nhapMoHinh = async (tep: File[], tc: TuyChonNhap): Promise<KetQuaNhap> => {
   if (!tep.some((f) => DUOI.test(f.name))) throw new Error('Chưa chọn tệp mô hình (.glb, .gltf, .obj, .fbx, .dae).');
-  const coTruoc = tep.reduce((a, f) => a + f.size, 0);
   const goc = await docTep(tep);
+  return toiUuDoiTuong(goc, { ...tc, tenGoc: (tep.find((f) => DUOI.test(f.name))?.name ?? 'mo-hinh').slice(0, 200), coTruoc: tep.reduce((a, f) => a + f.size, 0) });
+};
+
+/**
+ * Bước 2-4 của đường ống cho MỘT đối tượng three.js đã có (tệp nhập, hoặc mô hình của trình dựng ST11): chuẩn hóa -> LOD -> GLB meshopt
+ * -> ảnh xem trước. `extras` gắn vào nút gốc `mau` (userData -> extras glTF; ST11 lưu tài liệu dựng để "Đổi kiểu dáng" mở lại).
+ */
+export const toiUuDoiTuong = async (goc: THREE.Object3D, tc: TuyChonNhap & { tenGoc: string; coTruoc: number; extras?: Record<string, unknown> }): Promise<KetQuaNhap> => {
+  const coTruoc = tc.coTruoc;
   const ds = phang(goc);
   if (!ds.length) throw new Error('Tệp không có lưới tam giác nào.');
   const tamGiacTruoc = soTamGiac(ds);
@@ -197,6 +208,7 @@ export const nhapMoHinh = async (tep: File[], tc: TuyChonNhap): Promise<KetQuaNh
   // LOD + xuất GLB.
   await MeshoptSimplifier.ready;
   const goc2 = new THREE.Group(); goc2.name = 'mau';
+  if (tc.extras) goc2.userData = { ...tc.extras };
   const muc = TI_LE_LOD.map((tl, i) => { const g = new THREE.Group(); g.name = `lod${i}`; for (const m of rutGon(ds, tl, Math.hypot(kich[0], kich[1], kich[2]))) g.add(m); goc2.add(g); return g; });
   const tamGiacSau = muc.map((g) => Math.round(soTamGiac(g.children as THREE.Mesh[])));
   const tho = await new GLTFExporter().parseAsync(goc2, { binary: true, onlyVisible: false }) as ArrayBuffer;
@@ -206,10 +218,10 @@ export const nhapMoHinh = async (tep: File[], tc: TuyChonNhap): Promise<KetQuaNh
   await doc.transform(dedup(), prune(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
   const glb = await io.writeBinary(doc);
   const anhB = await anhXemTruoc(muc[0]).catch(() => null);
-  const baoCao0 = { tamGiacTruoc: Math.round(tamGiacTruoc), tamGiacSau, coTruoc, coSau: glb.length };
+  const baoCao0 = { tamGiacTruoc: Math.round(tamGiacTruoc), tamGiacSau, coTruoc: coTruoc || glb.length, coSau: glb.length };
   return {
     glb, anh: anhB ? new Uint8Array(await anhB.arrayBuffer()) : null, kich, donVi, tamGiac: tamGiacSau[0],
-    tenGoc: (tep.find((f) => DUOI.test(f.name))?.name ?? 'mo-hinh').slice(0, 200),
+    tenGoc: tc.tenGoc,
     baoCao: { ...baoCao0, canhBao: canhBaoNhap(baoCao0, kich) },
   };
 };

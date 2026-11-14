@@ -3,6 +3,16 @@
 Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs/VERSIONING.md` mục 3). Nhật ký kỹ thuật từng phase
 (trước 12/11/2026 và về sau) ở `AGENTS_LOG.md`; số phiên bản trong `package.json`.
 
+## 14/11/2026
+
+- Studio (v0.69.0) > World Editor > Đối tượng > **Dựng mô hình**: trình dựng mô hình 3D ngay trong studio. Thêm hộp, trụ, nón,
+  cầu, đa giác đùn hoặc một mẫu thư viện; bấm một mặt rồi kéo để đẩy / kéo (mặt đối diện đứng yên, bắt lưới 5 cm - 1 m); đặt
+  khối thành "Khoét" hoặc "Giao" để đục lỗ / giữ phần chung; sơn vật liệu (màu, độ nhám, kim loại, độ cũ với vết mài mòn, phát
+  sáng; tám vật liệu mẫu); dây LED nhiều màu (sáng đều, nhấp nháy, chạy đuổi, cầu vồng) vẽ bằng cách bấm lên bề mặt; nhóm / tách,
+  nhân bản, hoàn tác. Lưu vào thư viện theo thư mục (Nhà, Hạ tầng, Trang trí, Tiện ích, Đèn / LED) - mô hình được tối ưu (3 mức
+  chi tiết, nén) và hiện ngay trong "Đặt mô hình 3D"; hoặc tải tệp .glb về máy. Quản trị: **Đổi kiểu dáng** một mẫu thư viện mở
+  lại đúng các khối đã dựng, lưu thành phiên bản mới - mọi bản đã đặt dùng phiên bản đó.
+
 ## 13/11/2026
 
 - Studio (v0.67.0) > bảng địa danh "KDL Lâm Viên Núi Cấm": khối **Bố cục mẫu: Công viên nước**. Một lượt bấm đổi tên địa danh thành

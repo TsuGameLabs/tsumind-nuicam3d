@@ -33,6 +33,8 @@ export interface NguCanhThuVien {
   khiDanhMuc: (ds: TaiNguyenMay[]) => void;
   /** Ảnh xem trước của mẫu dựng sẵn (nạp + chụp). */
   chupMau: (ma: string) => Promise<Blob | null>;
+  /** ST11: mở trình dựng mô hình (null = mô hình mới; `doiKieu` = lưu thành phiên bản mới của chính mục đó). */
+  moDung?: (mau: { ma: string; ten: string; tep: string | null; doiKieu: boolean } | null) => void;
 }
 
 const KHOA_ANH = 'ban-do-3d.anh-mau.';
@@ -121,6 +123,7 @@ export const taoThuVien = (ng: NguCanhThuVien) => {
       oSo('Tỉ lệ (lần)', gt.tiLe, (v) => { gt.tiLe = Math.max(0.01, Math.min(100, v)); }, { min: 0.01, max: 100, buoc: 0.01 }),
       tao('div', { lop: 'hang' },
         nut('Lưu', () => void luu(), 'chinh'),
+        ng.moDung ? nut('Đổi kiểu dáng...', () => ng.moDung!({ ma: x.ma, ten: x.ten, tep: x.tep, doiKieu: true }), '', 'Mở mẫu trong trình dựng, lưu thành phiên bản mới - mọi bản đặt dùng phiên bản đó') : '',
         nut('Tải phiên bản mới', () => moHopNhap(x)),
         nut('Ẩn khỏi thư viện', async () => {
           if (!window.confirm(dung ? `"${x.ten}" đang đặt ${dung} bản trong bản nháp này (và có thể trong gói đã xuất bản). Ẩn khỏi thư viện? Các bản đã đặt vẫn hiện.` : `Ẩn "${x.ten}" khỏi thư viện?`)) return;
@@ -187,6 +190,7 @@ export const taoThuVien = (ng: NguCanhThuVien) => {
       tao('div', { lop: 'hang hop-dat-chan' },
         tao('p', { lop: 'tam', textContent: 'Bấm một ô để chọn rồi bấm mặt đất để đặt, hoặc kéo ô thả vào bản đồ.' }),
         nut('Nhập mô hình...', () => { dong(); moHopNhap(null); }, '', 'GLB / glTF / OBJ + MTL / FBX / DAE - tối ưu ngay trong trình duyệt'),
+        ng.moDung ? nut('Dựng mô hình mới...', () => { dong(); ng.moDung!(null); }, '', 'Trình dựng: khối tham số, đẩy / kéo, khoét, sơn, dây LED') : '',
         ng.coMay() ? nut('Nạp lại thư viện', () => void napMay().then(ve)) : ''),
     );
     document.body.append(hop);
@@ -203,7 +207,11 @@ export const taoThuVien = (ng: NguCanhThuVien) => {
     return [
       mau ? tao('div', { lop: 'hang mau-dang-chon' }, oTheMau(mau), tao('div', {}, tao('strong', { textContent: mau.ten }), tao('p', { lop: 'tam', textContent: `${NHAN_NHOM[mau.nhom]} · ${mau.tamGiac.toLocaleString('vi-VN')} tam giác` })))
         : tao('p', { lop: 'tam', textContent: 'Chưa chọn mẫu.' }),
-      tao('div', { lop: 'hang' }, nut(mau ? 'Đổi mẫu...' : 'Chọn mô hình...', () => moHopDat(), 'chinh', 'Mở hộp "Đặt mô hình 3D" (tab theo nhóm)')),
+      tao('div', { lop: 'hang' }, nut(mau ? 'Đổi mẫu...' : 'Chọn mô hình...', () => moHopDat(), 'chinh', 'Mở hộp "Đặt mô hình 3D" (tab theo nhóm)'),
+        // ST11: quản trị đổi kiểu dáng mẫu đang chọn (mục thư viện -> phiên bản mới); mẫu dựng sẵn -> dựng mục MỚI từ nó.
+        mau && ng.moDung && ng.sua() ? (mau.may
+          ? nut('Đổi kiểu dáng...', () => ng.moDung!({ ma: mau.ma, ten: mau.ten, tep: mau.may!.tep, doiKieu: true }), '', 'Mở trong trình dựng, lưu thành phiên bản mới: mọi bản đặt dùng phiên bản đó')
+          : nut('Dựng từ mẫu này...', () => ng.moDung!({ ma: mau.ma, ten: mau.ten, tep: null, doiKieu: false }), '', 'Mẫu dựng sẵn: dựng một mục thư viện MỚI từ mẫu này')) : ''),
       sua ? bangSua(sua) : '',
       dang ? tao('div', { lop: 'o' },
         tao('h3', { textContent: `Đã đặt "${tenCua(dang)}": ${ban.length} bản` }),
@@ -271,5 +279,17 @@ export const taoThuVien = (ng: NguCanhThuVien) => {
     hop.showModal();
   };
 
-  return { bang, napMay, dsMay: () => may, tenCua, moHopNhap, moHopDat, dsMau, dangMoHop: () => Boolean(hopDat?.open) };
+  /** ST11: tải mô hình của trình dựng lên thư viện (mục mới hoặc phiên bản mới của `goc`). Trả lỗi hoặc null. */
+  const taiLenDung = async (kq: { glb: Uint8Array; anh: Uint8Array | null; tamGiac: number; ten: string; nhom: NhomTn; the: string[]; nguon: string }, goc: { ma: string } | null): Promise<string | null> => {
+    if (!ng.coMay() || !ng.sua()) return ng.coMay() ? 'Cần vai trò Biên tập để lưu vào thư viện.' : 'Chưa nối máy chủ studio - không tải lên được.';
+    const { sangBase64 } = await import('./nhap-mo-hinh');
+    const than = { ten: kq.ten, nhom: kq.nhom, the: kq.the, tiLe: 1, tep: sangBase64(kq.glb), anh: kq.anh ? sangBase64(kq.anh) : undefined, tamGiac: kq.tamGiac, nguon: kq.nguon };
+    const r = goc ? await ng.api<{ ma: string }>(`/api/studio/tai-nguyen/${goc.ma}/phien-ban`, 'POST', than) : await ng.api<{ ma: string }>('/api/studio/tai-nguyen', 'POST', than);
+    if (!r.ok) return r.message ?? 'Không tải lên được.';
+    await napMay();
+    if (r.data?.ma && laMaTn(r.data.ma)) ng.chonMau(r.data.ma); else ng.veLai();
+    return null;
+  };
+
+  return { bang, napMay, dsMay: () => may, tenCua, moHopNhap, moHopDat, dsMau, taiLenDung, dangMoHop: () => Boolean(hopDat?.open) };
 };

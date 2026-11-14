@@ -20,7 +20,7 @@ export type HanhDongRibbon =
   | { bang: string }
   | { phim: string; ctrl?: boolean; shift?: boolean }
   | { nut: string }
-  | { lenh: 'an-giao-dien' | 'thu-gon-trai' | 'dan' | LenhSua | LenhTP }
+  | { lenh: 'an-giao-dien' | 'thu-gon-trai' | 'dan' | 'dung-mo-hinh' | LenhSua | LenhTP }
   | { tuy: 'cap' | 'kieuHt' | 'kieuNha' | 'kieuVk'; gt: string }
   | { lop: string }
   | { khoi: string }
@@ -166,6 +166,8 @@ export const NUT_RIBBON: readonly NutRibbon[] = [
   // Đối tượng
   // ST1 (e): Cây / Phương tiện / ... là TAB trong modal "Đặt mô hình 3D" (không còn mục trùng ở ribbon).
   n('doi-tuong', 'Thư viện', 'mo-hinh', 'Mô hình', 'Đặt mô hình 3D - hộp chọn mẫu, tab theo nhóm (Nhà, Thực vật, Phương tiện...)', { cc: 'mo-hinh' }, '5', true, 'mo-hinh'),
+  // ST11: trình dựng mô hình 3D (khối tham số, đẩy / kéo, khoét CSG, sơn PBR + mài mòn, dây LED) -> mục thư viện mới.
+  n('doi-tuong', 'Thư viện', 'dung-mo-hinh', 'Dựng mô hình', 'Trình dựng mô hình 3D: khối tham số, đẩy / kéo mặt, khoét / giao, sơn PBR + mài mòn, dây LED nhiều màu, nhóm / tách -> lưu vào thư viện', { lenh: 'dung-mo-hinh' }, undefined, true, 'dung-mo-hinh'),
   // ST4: mặt bằng + vạch kẻ đặt tự do.
   n('doi-tuong', 'Mặt đường', 'mat-bang', 'Mặt bằng', 'Mặt bằng: bãi xe, sân, lối đi - nhựa, bê tông, gạch, đá, đất, cát, sỏi, cỏ nhân tạo; bó vỉa, độ dốc', { cc: 'mat-bang' }, undefined, true, 'mat-bang'),
   n('doi-tuong', 'Mặt đường', 'vach-ke', 'Vạch kẻ', 'Vạch kẻ: nét, ô đỗ xe, mũi tên, vạch người đi bộ, chữ, đảo giao thông', { cc: 'vach-ke' }, undefined, true, 'vach-ke', 'm-vach-ke'),
