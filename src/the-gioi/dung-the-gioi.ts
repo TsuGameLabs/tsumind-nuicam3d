@@ -80,8 +80,8 @@ import { ganBoTriNut } from '../giao-dien/chinh-nut';
 import { lonNhat, nhoNhat, noiVao } from '../loi/mang';
 import { CAC_NUT, NHAN_VIEC, huongMan, nutNguCanh, type MaNut, type ViecNut } from '../loi/bo-tri-nut';
 import { boCuc, doiTruc, mucFps } from '../loi/bo-cuc';
-import { chuanBiDuong, taoChiMucDuong, taoMatDi } from '../loi/mat-duong';
-import { tuyenNganNhat } from '../loi/hinh-duong';
+import { taoChiMucDuong, taoMatDi } from '../loi/mat-duong';
+import { duongNhuTroChoi } from '../loi/tai-nguyen-sinh';
 import { buocXe, nghiengXe, thamSoXe, tronGoc, type TrangThaiXe } from '../loi/lai-xe';
 import { DEN_THAT } from '../loi/den-duong';
 import { TI_LE_NGHIENG_CAMERA, buocLoXo, buocLoXoGoc, deMem, matNguoiLai, matTheoDau, nangCung, nenAnDau, quyGoc, thoiGianChuyen, type LoXo } from '../loi/chuyen-canh';
@@ -154,9 +154,8 @@ export const chuanBiTheGioi = async (v: DauVaoChuanBi) => {
   // nhà / cây đè lên đường, cột điện (Phase 6), âm thanh.
   // "Đường lên Núi Cấm - Chùa Vạn Linh" (đợt 3 ngày 14/10/2026): OSM không đặt tên tuyến - là đường ngắn nhất trên mạng đường từ
   // đường tỉnh lên tới chùa (tệp tạm `poi.json` luôn có chùa, kể cả khi máy chủ địa danh không trả lời).
-  const chuaVanLinh = dlPoi.diem.find((q: { ten: string }) => q.ten === 'Chùa Vạn Linh');
-  const lenNui = new Set(chuaVanLinh ? tuyenNganNhat(dlDuongTho.duong, (q) => q.cap === 'secondary', chuaVanLinh) : []);
-  const dlDuong = { duong: chuanBiDuong(dlDuongTho.duong, lenNui) };
+  // ST10: cùng hàm studio dùng để liệt kê bản thể ảo ven đường (`loi/tai-nguyen-sinh.ts`).
+  const dlDuong = { duong: duongNhuTroChoi(dlDuongTho.duong, dlPoi.diem) };
   const matDuong = taoChiMucDuong(dlDuong.duong);
   khoetLongHo(d, dlNuoc.ho);
   const nuoc = taoLopNuoc(dlNuoc.ho);
@@ -168,7 +167,7 @@ export const chuanBiTheGioi = async (v: DauVaoChuanBi) => {
   // khối nhà). Khuôn viên + biển cổng vẫn dựng theo `poiGoc` (vị trí ghim) - gắn tòa không làm thế giới đổi dáng.
   const poi = tg?.ganToa.length ? thuLop('gan-toa', () => gopTheoToa(poiGoc, tg.ganToa, (x, z) => caoTai(d, x, z)), poiGoc) : poiGoc;
   const nguonPoi = tuMay.length ? 'may-chu' : 'tep-tam';
-  return { htMod, htLop, ctLop, trongCtts, trongRuong, lenNui, dlDuong, matDuong, nuoc, noiDungMayChu, poi, poiGoc, nguonPoi };
+  return { htMod, htLop, ctLop, trongCtts, trongRuong, dlDuong, matDuong, nuoc, noiDungMayChu, poi, poiGoc, nguonPoi };
 };
 export type ChuanBiTheGioi = Awaited<ReturnType<typeof chuanBiTheGioi>>;
 

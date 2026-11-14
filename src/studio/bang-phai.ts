@@ -143,6 +143,7 @@ export const khoiBangPhai = (nc: NguCanh) => {
         o('haTang', 'Hạ tầng + hư hỏng'), o('nuoc', 'Hồ (chọn để chỉnh mực nước)'), o('ranh', 'Ranh giới xã (TẠM, chưa duyệt)'),
         o('luoi', 'Lưới ô 256 m (đơn vị lưu gói)'), o('congTrinh', 'Công trình (trụ sở, trường, chợ, chùa, cổng chào)'),
         khoiCayLoai(nc), // ST2 (a)
+        nc.banThe.khoi(), // ST10
         tao('h3', { textContent: 'Độ mờ + khóa lớp' }),
         ...(([['nha', 'Nhà + công trình'], ['duong', 'Đường'], ['vung', 'Vùng'], ['moHinh', 'Mô hình đặt thêm'], ['haTang', 'Hạ tầng']] as const).map(([k, nhan]) => {
           const nhomL = (): THREE.Object3D[] => (k === 'nha' ? [nc.nhaLuoi, nc.nhomCtts] : k === 'duong' ? [nc.luoiDuong] : k === 'vung' ? [nc.nhomVung] : k === 'moHinh' ? [nc.nhomThem] : [nc.nhomHt]).filter((x): x is THREE.Object3D => Boolean(x));

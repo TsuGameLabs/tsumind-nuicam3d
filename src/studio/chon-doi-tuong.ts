@@ -13,6 +13,7 @@ export const khoiChonDoiTuong = (nc: NguCanh) => {
     if (c.kieu === 'duong-sinh') { const x = nc.duongHien.find((q) => q.id === c.id); return x ? x.d.diem[Math.floor(x.d.diem.length / 2)] : null; }
     if (c.kieu === 'nha-sinh') { const x = nc.nhaHien.find((q) => q.id === c.id); return x ? tamDaGiac(x.n.vong) : null; }
     if (c.kieu === 'cong-trinh') return nc.kv?.viTri(c.id) ?? null;
+    if (c.kieu === 'ban-the') return nc.banThe.viTri(c.id);
     if (c.kieu === 'ho') return nc.dlHo.ho.find((h) => `ho:${h.osm}` === c.id)?.tam ?? null;
     const t = nc.opCua(c.id) ?? nc.gocHt.ds.find((q) => q.id === c.id);
     if (!t) return null;
@@ -31,7 +32,7 @@ export const khoiChonDoiTuong = (nc: NguCanh) => {
     if ((c?.kieu === 'tao' && nc.opCua(c.id)?.loai === 'them') || nc.instTheo.size) void nc.veThem().then(() => { if (!c) return; const o = nc.vatThe.get(c.id); if (o && nc.chon?.id === c.id) { if (nc.cc === 'mo-hinh' && nc.moDangChon) nc.gizmo.detach(); else nc.gizmo.attach(o); } nc.veVien(); });
     // Đợt 9 Q18: KHÓA MỀM - người khác đang chọn đối tượng này thì nhắc (vẫn cho sửa, tránh hai người ghi đè nhau).
     if (c) { const ai2 = nc.khoaMemCua(c.id); if (ai2) nc.bao(`${ai2} đang sửa đối tượng này (khóa mềm) - phối hợp trước khi sửa.`); if (nc.quyen.coMay) void nc.baoHienDien(); }
-    nc.veChon(); nc.veBangTrai();
+    nc.veChon(); nc.veBangTrai(); nc.banThe.hen();
     if (bay && c) { const p = viTriCua(c); if (p) nc.kn.bayToi(p[0], p[1]); }
   };
   const bayToiVanDe = (v: VanDe) => {

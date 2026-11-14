@@ -2,11 +2,12 @@
  * HẠ TẦNG trong cảnh (đợt 3 ngày 14/10/2026, Phase 13): cáp treo (ga, trụ, hai sợi cáp võng, cabin chạy vòng), đèn đường + cột
  * điện + dây điện dọc đường lớn, bảng tên địa danh khi tới gần, lan can quanh Hồ Thủy Liêm (kèm lưới va chạm).
  */
-import { tuyenCotDoc, type CotDoc } from '../loi/bien-bao';
+import { viTriVenDuong } from '../loi/tai-nguyen-sinh';
+import type { CotDoc } from '../loi/bien-bao';
 import * as THREE from 'three';
 import { LOP_XE_MINH } from '../loi/anh-sang';
-import { CAO_TRU, diemTrenCap, dungDiemTua, nhip, viTriCabin, datDoc, type DiemTua } from '../loi/cap-treo';
-import { chonDenGan, huongCanRaDuong, tamVungSang, thongSoDenDuong, type ThongSoDenDuong } from '../loi/den-duong';
+import { CAO_TRU, diemTrenCap, dungDiemTua, nhip, viTriCabin, type DiemTua } from '../loi/cap-treo';
+import { chonDenGan, type ThongSoDenDuong } from '../loi/den-duong';
 import { noiVao } from '../loi/mang';
 
 export const SO_CABIN = 18;
@@ -96,32 +97,10 @@ export const dungVenDuong = (
 ) => {
   const nhom = new THREE.Group();
   nhom.name = 'ven-duong';
-  const den: Array<{ x: number; z: number; huong: number; ts: ThongSoDenDuong; tam: { x: number; z: number }; y: number }> = [];
-  const cot: Array<{ x: number; z: number; huong: number }> = [];
-  for (const d of ds) {
-    // Đợt 9 Q10 (Z11): studio đặt CỘT HÀNG LOẠT cho tuyến (kiểu, khoảng cách, bên) - thay hẳn cách tự đặt theo vỉa hè của tuyến đó.
-    if (d.cotDoc) {
-      const ts = thongSoDenDuong(d.rong);
-      for (const t of tuyenCotDoc(d.diem, d.cotDoc)) {
-        if (d.cotDoc.kieu === 'den') {
-          for (const p0 of datDoc(t.diem, d.cotDoc.cach, d.rong / 2 + 0.6, t.soLe)) {
-            const huong = huongCanRaDuong(p0.huong);
-            den.push({ x: p0.x, z: p0.z, huong, ts, tam: tamVungSang(p0.x, p0.z, huong, ts.can), y: caoMat(p0.x, p0.z) });
-          }
-        } else noiVao(cot, datDoc(t.diem, d.cotDoc.cach, d.rong / 2 + (d.viaHe ?? 0) + 0.6, t.soLe));
-      }
-      continue;
-    }
-    if (!d.viaHe) continue;
-    const ts = thongSoDenDuong(d.rong);
-    for (const p0 of datDoc(d.diem, 32, d.rong / 2 + 0.6, true)) {
-      const huong = huongCanRaDuong(p0.huong);
-      const tam0 = tamVungSang(p0.x, p0.z, huong, ts.can);
-      if (hopLe && !hopLe(p0.x, p0.z, tam0.x, tam0.z)) continue;
-      den.push({ x: p0.x, z: p0.z, huong, ts, tam: tamVungSang(p0.x, p0.z, huong, ts.can), y: caoMat(p0.x, p0.z) });
-    }
-    noiVao(cot, datDoc(d.diem, 45, d.rong / 2 + d.viaHe - 0.3));
-  }
+  // ST10: vị trí đèn + cột điện = `viTriVenDuong` (lõi thuần, studio liệt kê CÙNG hàm thành bản thể ảo `sinh:den-duong:...`).
+  const vt = viTriVenDuong(ds, hopLe);
+  const den: Array<{ x: number; z: number; huong: number; ts: ThongSoDenDuong; tam: { x: number; z: number }; y: number }> = vt.den.map((q) => ({ ...q, y: caoMat(q.x, q.z) }));
+  const cot: Array<{ x: number; z: number; huong: number }> = vt.cot;
   const thep = new THREE.MeshLambertMaterial({ color: '#8a9297' });
   const mt = new THREE.Matrix4();
   const q = new THREE.Quaternion();

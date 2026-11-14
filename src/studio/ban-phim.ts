@@ -1,4 +1,5 @@
 /** BÀN PHÍM: phím tắt của World Editor (bảng đổi phím riêng, giữ phím, lối tắt công cụ / thành phần / dán). Tách từ closure `khoiDong` của main.ts (phase T1) - biến dùng chung qua `nc` (ngu-canh.ts). */
+import { anBanThe } from '../loi/tai-nguyen-sinh';
 import * as CN from '../loi/chon-nhieu';
 import * as L from '../loi/loc-chon-studio';
 import * as BD from '../loi/bien-doi-hinh';
@@ -64,6 +65,8 @@ export const khoiBanPhim = (nc: NguCanh) => {
       // ST2 (b): chọn nhiều (khung / Shift) -> Delete xóa cả nhóm, một bước hoàn tác.
       const ids = nc.idDangChon();
       if (nc.chonThem.length && ids.length > 1) { let r = nc.ds; for (const id of ids) r = TS.xoaDoiTuong(r, id); nc.apLenh(r); nc.chonThem = []; nc.datChon(null); nc.bao(`Đã xóa ${ids.length} đối tượng (Ctrl+Z để hoàn tác).`); return; }
+      // ST10: bản thể sinh từ mã -> ẩn (patch `an`), chọn vẫn giữ để bảng hiện "Hiện lại".
+      if (nc.chon.kieu === 'ban-the') { nc.apLenh(anBanThe(nc.ds, nc.chon.id)); nc.veBangTrai(); return; }
       if (nc.chon.kieu === 'tao' || nc.chon.kieu === 'nha-sinh' || nc.chon.kieu === 'duong-sinh') { nc.apLenh(TS.xoaDoiTuong(nc.ds, nc.chon.id)); nc.datChon(null); }
       return;
     }

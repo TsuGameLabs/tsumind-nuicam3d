@@ -13,7 +13,7 @@ import { trongDaGiac } from './kiem-the-gioi';
 type D = [number, number];
 
 /** Thao tác KHÔNG phải đối tượng tạo (ẩn đối tượng sinh, sửa đối tượng sinh, khuôn viên công trình) - không vào cây / không chọn khung. */
-const KHONG_TAO = new Set(['an', 'sua-nha', 'sua-duong', 'sua-ho', 'cong-trinh']);
+const KHONG_TAO = new Set(['an', 'sua-sinh', 'sua-nha', 'sua-duong', 'sua-ho', 'cong-trinh']);
 export const laTao = (t: ThaoTac): boolean => !KHONG_TAO.has(t.loai);
 
 /** Kiểu con của thao tác: mẫu mô hình (`mo`), rồi `kieu`, rồi vật liệu mặt bằng (`vl`, ST4); không có -> null. */

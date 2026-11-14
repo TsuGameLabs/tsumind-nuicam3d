@@ -218,7 +218,7 @@ export const saoDuongSinh = (ds: readonly ThaoTac[], goc: { id: string; cap: str
 export const hoanDoiTuong = (ds: readonly ThaoTac[], id: string): ThaoTac[] => ds.filter((t) => t.id !== id);
 
 export const NHAN_LOAI: Record<ThaoTac['loai'], string> = {
-  an: 'Ẩn đối tượng', 'sua-nha': 'Sửa nhà', 'sua-duong': 'Sửa đường', them: 'Đặt mô hình', 'do-cao': 'Nét địa hình', vung: 'Vùng',
+  an: 'Ẩn đối tượng', 'sua-sinh': 'Sửa bản thể sinh', 'sua-nha': 'Sửa nhà', 'sua-duong': 'Sửa đường', them: 'Đặt mô hình', 'do-cao': 'Nét địa hình', vung: 'Vùng',
   'them-duong': 'Đường mới', 'them-nha': 'Nhà mới', 'gan-toa': 'Gắn tòa nhà', 'chen-dinh': 'Điểm nối vào đường', 'cong-trinh': 'Sửa khuôn viên', 'bien-bao': 'Biển báo', 'ha-tang': 'Hạ tầng theo tuyến', 'hu-hong': 'Hư hỏng mặt đường', 'sua-ho': 'Mực nước hồ', 'cong-trinh-ts': 'Công trình tham số', 'net-co': 'Nét cọ địa hình', 'san-nen': 'San nền', 'luoi-cao': 'Lưới cao độ nhập', 'son-dat': 'Sơn mặt đất', rai: 'Rải cây / đá', 'mat-bang': 'Mặt bằng', 'vach-ke': 'Vạch kẻ', 'cau-thang': 'Cầu thang', 'nen-mong': 'Nền móng', 'co-rai': 'Rải thảm cỏ',
 };
 /** Danh sách thay đổi (mỗi đối tượng một dòng - thao tác cuối cùng quyết định nhãn). */

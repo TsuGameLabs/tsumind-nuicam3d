@@ -81,7 +81,7 @@ export const kiemDeXuat = (tho: unknown, ng: NguCanhKiem, daCo: readonly ThaoTac
   const nhan: ThaoTac[] = [];
   let tamGiac = 0;
   for (const t of Object.values(r.patch.o).flat()) {
-    if (maDaCo.has(t.id) && t.loai !== 'an' && t.loai !== 'sua-duong' && t.loai !== 'sua-nha') { loi.push(`${t.id}: trùng mã đã có trong bản nháp.`); continue; }
+    if (maDaCo.has(t.id) && t.loai !== 'an' && t.loai !== 'sua-sinh' && t.loai !== 'sua-duong' && t.loai !== 'sua-nha') { loi.push(`${t.id}: trùng mã đã có trong bản nháp.`); continue; }
     if (t.loai === 'them') {
       const tg = ng.moHinh[t.mo];
       if (tg === undefined) { loi.push(`${t.id}: mô hình "${t.mo}" không có trong thư viện.`); continue; }
