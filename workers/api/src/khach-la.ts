@@ -11,6 +11,7 @@
  *  - IP thô KHÔNG bao giờ ra log Worker (không console) - chỉ vào D1 (90 ngày).
  */
 import type { CsdlGhi, Lenh } from './csdl';
+import { dayTrucTiep } from './truc-tiep';
 import { kiemDauVao, type LuocDo } from '../../../src/loi/kiem-dau-vao';
 import {
   bienDichChan, chamDiemKhach, chuanHoaCidr, cidrQuaRong, docCidr, docIp, khopChan, maChan, nenGhi, trongCidr, type BoChan, type KetQuaKhach, type QuyTacChan,
@@ -60,12 +61,15 @@ export const chamYeuCau = (req: Request, choCheoTrang = false): KetQuaKhach => {
 /** Ghi một sự kiện (chống lặp). Trả Promise để gọi qua `waitUntil`; lỗi D1 nuốt im. */
 export const ghiSuKien = async (db: CsdlGhi, s: SuKienAnNinh, bayGio = Date.now()): Promise<void> => {
   if (!nenGhi(daGhi, `${s.loai}|${s.ip ?? ''}|${s.thietBi ?? ''}|${s.tuyen}`, bayGio)) return;
+  const chiTiet = s.chiTiet === undefined ? null : JSON.stringify(s.chiTiet).slice(0, 1000);
+  let r: { id: number; luc: string } | undefined;
   try {
-    await db.chayLo([{
-      sql: 'INSERT INTO su_kien_an_ninh (loai, muc, ip, quoc_gia, thiet_bi_id, tuyen, ua, chi_tiet) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)',
-      thamSo: [s.loai, s.muc, s.ip, s.quocGia, s.thietBi ?? null, s.tuyen.slice(0, 120), (s.ua ?? '').slice(0, 300) || null, s.chiTiet === undefined ? null : JSON.stringify(s.chiTiet).slice(0, 1000)],
-    }]);
-  } catch { /* bảng chưa có / D1 lỗi */ }
+    // SEC2: trigger 0030 cộng dồn `an_ninh_tong` trong CÙNG câu; RETURNING lấy id + giờ để đẩy trực tiếp tới trạm.
+    [r] = await db.tatCa<{ id: number; luc: string }>(
+      'INSERT INTO su_kien_an_ninh (loai, muc, ip, quoc_gia, thiet_bi_id, tuyen, ua, chi_tiet) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) RETURNING id, luc',
+      s.loai, s.muc, s.ip, s.quocGia, s.thietBi ?? null, s.tuyen.slice(0, 120), (s.ua ?? '').slice(0, 300) || null, chiTiet);
+  } catch { return; /* bảng chưa có / D1 lỗi */ }
+  if (r) await dayTrucTiep({ nguon: 'su-kien', id: Number(r.id), loai: s.loai.slice(0, 60), muc: s.muc, ip: s.ip, quocGia: s.quocGia, thietBi: s.thietBi ?? null, chiTiet, ai: null, luc: r.luc }, bayGio);
 };
 
 export const thanChan = (ma: number, hetHanMs: number) => ({

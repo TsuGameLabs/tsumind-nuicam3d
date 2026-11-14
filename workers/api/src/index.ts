@@ -24,6 +24,8 @@ import { donKiemToan } from './kiem-toan';
 import { donChanTb, kiemChanTb, xuLyMaThietBi, type MoiTruongChan } from './chan-thiet-bi';
 import { donLienKet, kiemKyTuyen, xuLyUrlKy } from './url-ky';
 import { donBaoCaoCsp, xuLyBaoCaoCsp } from './bao-cao-csp';
+import { datKenhTrucTiep } from './truc-tiep';
+import { donTongHop } from './an-ninh';
 
 interface Env extends MoiTruong, MoiTruongStudio, MoiTruongChan { DB: D1Database }
 
@@ -36,6 +38,9 @@ const boc = (d: D1Database): CsdlGhi => ({
 export default {
   async fetch(req: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const hoan = (p: Promise<unknown>) => { if (ctx) ctx.waitUntil(p); else void p; };
+    // SEC2: sự kiện an ninh ghi trong yêu cầu này được đẩy (gom 2 s) tới trạm An ninh của Worker phòng qua Service Binding.
+    const phong = env.PHONG;
+    datKenhTrucTiep(phong?.dayAnNinh ? (ds) => phong.dayAnNinh!(ds) : null);
     try {
       if (env.DB) {
         const db = boc(env.DB);
@@ -70,7 +75,7 @@ export default {
           const chan = await kiemGioiHan(req, db, env.PHIEN_KHOA, tb);
           if (chan) { hoan(ghiSuKien(db, { loai: 'tan-suat', muc: 'thong-tin', ip: ipCua(req), quocGia: quocGiaCua(req), thietBi: tb, tuyen: `${req.method} ${new URL(req.url).pathname}`, ua: req.headers.get('user-agent') })); return chan; }
         }
-        const r = (await xuLyDanhTinh(req, db, env)) ?? (await xuLyDiem(req, db, env)) ?? (await xuLyToCao(req, db, env)) ?? (await xuLyBaoSai(req, db, env)) ?? (await xuLyBaoLoi(req, db)) ?? (await xuLyDangKy(req, db)) ?? (await xuLyBaoMat(req, db, env));
+        const r = (await xuLyDanhTinh(req, db, env)) ?? (await xuLyDiem(req, db, env, Date.now(), hoan)) ?? (await xuLyToCao(req, db, env)) ?? (await xuLyBaoSai(req, db, env)) ?? (await xuLyBaoLoi(req, db)) ?? (await xuLyDangKy(req, db)) ?? (await xuLyBaoMat(req, db, env));
         if (r) return r;
       }
       if (!env.DB) { const bd = await xuLyBanDoCongKhai(req, null); if (bd) return bd; }
@@ -94,6 +99,8 @@ export default {
     ctx.waitUntil(donAnNinh(boc(env.DB)).catch(() => {}));
     // Kế hoạch Q2: đăng nhập studio (kèm IP thô) 90 ngày.
     ctx.waitUntil(donDangNhapStudio(boc(env.DB)).catch(() => {}));
+    // Phase SEC2: bảng tổng hợp an ninh - khung 5 phút giữ 48 giờ, khung giờ 90 ngày.
+    ctx.waitUntil(donTongHop(boc(env.DB)).catch(() => {}));
     // Phase AN1: nhật ký kiểm toán (kèm IP người thao tác) 365 ngày.
     ctx.waitUntil(donKiemToan(boc(env.DB)).catch(() => {}));
     // Kế hoạch Q1: lịch sử truy cập - IP thô 90 ngày (giữ bản băm), dòng 365 ngày.

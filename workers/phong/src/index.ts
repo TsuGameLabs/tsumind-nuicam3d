@@ -12,11 +12,17 @@ import type { CsdlGhi } from '../../api/src/csdl';
 import { chamYeuCau, ghiSuKien, ipCua, khopChanYeuCau, quocGiaCua } from '../../api/src/khach-la';
 import { maChan } from '../../../src/loi/khach-la';
 import type { KetNoiTrucTuyen } from '../../../src/loi/nguoi-choi';
+import { docVeTram } from '../../api/src/ve-phong';
+import { datKenhTrucTiep } from '../../api/src/truc-tiep';
+import {
+  DONG_TRAM, GIAO_THUC_TRAM, HAN_KET_NOI_TRAM, kiemLoTrucTiep, laNguonTram, TOI_DA_KET_NOI_TRAM, veTuGiaoThuc, type DongTrucTiep,
+} from '../../../src/loi/an-ninh-tong-hop';
 
 // PHIEN_KHOA: cùng khóa bí mật với Worker API (đợt 4 Phase G3) - có thì BẮT BUỘC vé phòng hợp lệ, không có thì chạy như trước.
 // DB (kế hoạch B3): CÙNG D1 `ban-do-3d` với Worker API - chỉ đọc `chan_ip` (bộ đệm 60 s) + ghi `su_kien_an_ninh`. Thiếu thì bỏ qua.
 // SO_DANH (kế hoạch Q1): MỘT Durable Object ghi tên các phòng đang có người - entrypoint `NoiBo` hỏi từng phòng ai đang chơi.
-interface Env { PHONG: DurableObjectNamespace<PhongChoi>; SO_DANH?: DurableObjectNamespace<SoDanh>; PHIEN_KHOA?: string; DB?: D1Database }
+// TRAM (SEC2): MỘT Durable Object (tên cố định `tram`) - kênh WebSocket thời gian thực của thẻ An ninh studio.
+interface Env { PHONG: DurableObjectNamespace<PhongChoi>; SO_DANH?: DurableObjectNamespace<SoDanh>; TRAM?: DurableObjectNamespace<TramAnNinh>; PHIEN_KHOA?: string; DB?: D1Database }
 
 const boc = (d: D1Database): CsdlGhi => ({
   tatCa: async <T>(sql: string, ...thamSo: unknown[]) => (await d.prepare(sql).bind(...thamSo).all<T>()).results,
@@ -24,11 +30,12 @@ const boc = (d: D1Database): CsdlGhi => ({
 });
 
 /** WebSocket không đọc được mã HTTP: nhận nâng cấp rồi ĐÓNG NGAY với mã 4003 + lý do `chan-ip CB-<n>` để trang hiện "Kết nối bị chặn". */
-const dongNgay = (ma: number, lyDo: string): Response => {
+const dongNgay = (ma: number, lyDo: string, giaoThuc?: string): Response => {
   const [khach, may] = Object.values(new WebSocketPair());
   may.accept();
   may.close(ma, lyDo);
-  return new Response(null, { status: 101, webSocket: khach });
+  // Trình duyệt đã xin giao thức con thì phải được trả lại đúng giao thức đó, không thì nó bỏ mã đóng (chỉ thấy 1006).
+  return new Response(null, { status: 101, webSocket: khach, ...(giaoThuc ? { headers: { 'Sec-WebSocket-Protocol': giaoThuc } } : {}) });
 };
 const TOI_DA = 40;
 /** Nguồn được mở phòng: `src/loi/ten-mien.ts`. */
@@ -164,6 +171,55 @@ export class SoDanh extends DurableObject<Env> {
 }
 
 /**
+ * TRẠM AN NINH (phase SEC2): MỘT Durable Object (tên cố định `tram`) giữ các WebSocket của thẻ An ninh studio, NGỦ ĐÔNG giữa hai lô.
+ *  - Bắt tay (ở `fetch` mặc định bên dưới): nguồn = studio, giao thức con `an-ninh, <vé>`; vé do Worker api cấp SAU khi kiểm Access +
+ *    quyền xem An ninh (`/api/studio/an-ninh/ve-truc-tiep`, sống 60 s). Thiếu `PHIEN_KHOA` -> 503 (đóng khi lỗi).
+ *  - Tối đa 3 kết nối / tài khoản: kết nối thứ 4 bị đóng 4008 (trang không tự nối lại - không giành giật với thẻ đang mở).
+ *  - Nhịp tim 20 s: máy khách gửi `ping`, trạm trả `pong` bằng auto-response (KHÔNG đánh thức Durable Object).
+ *  - Kết nối sống tối đa 1 giờ: lô kế tiếp đóng 4001 -> trang xin vé mới (kiểm lại vai trò).
+ *  - `phat` (RPC từ `NoiBo.dayAnNinh` / Worker phòng): gửi lô cho mọi kết nối còn hạn; trả số kết nối (0 -> bên gửi nghỉ 10 s).
+ */
+interface TheTram { email: string; qt: boolean; het: number }
+export class TramAnNinh extends DurableObject<Env> {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+  }
+  async fetch(req: Request): Promise<Response> {
+    const email = req.headers.get('x-tram-email') ?? '';
+    const qt = req.headers.get('x-tram-qt') === '1';
+    const [khach, may] = Object.values(new WebSocketPair());
+    const dau = { status: 101, webSocket: khach, headers: { 'Sec-WebSocket-Protocol': GIAO_THUC_TRAM } };
+    if (this.ctx.getWebSockets(email).length >= TOI_DA_KET_NOI_TRAM) {
+      may.accept();
+      may.close(DONG_TRAM.quaGioiHan, 'qua-gioi-han');
+      return new Response(null, dau);
+    }
+    this.ctx.acceptWebSocket(may, [email]);
+    may.serializeAttachment({ email, qt, het: Date.now() + HAN_KET_NOI_TRAM } satisfies TheTram);
+    may.send(JSON.stringify({ t: 'chao', tg: Date.now() }));
+    return new Response(null, dau);
+  }
+  async phat(ds: DongTrucTiep[]): Promise<number> {
+    const lo = kiemLoTrucTiep(ds);
+    const bay = Date.now();
+    let n = 0;
+    const s = lo.length ? JSON.stringify({ t: 'su-kien', ds: lo }) : '';
+    for (const w of this.ctx.getWebSockets()) {
+      const t = w.deserializeAttachment() as TheTram | null;
+      if (!t || t.het < bay) { try { w.close(DONG_TRAM.hetHan, 'het-han'); } catch { /* đã đóng */ } continue; }
+      n += 1;
+      if (s) { try { w.send(s); } catch { /* đã đóng */ } }
+    }
+    return n;
+  }
+  async webSocketMessage(): Promise<void> { /* trạm chỉ phát; `ping` đã có auto-response */ }
+  async webSocketClose(ws: WebSocket, ma: number): Promise<void> { try { ws.close(ma === 1005 ? 1000 : ma, 'dong'); } catch { /* đã đóng */ } }
+  async webSocketError(): Promise<void> { /* hibernation tự gỡ */ }
+}
+const tram = (env: Env) => env.TRAM?.get(env.TRAM.idFromName('tram'));
+
+/**
  * ENTRYPOINT NỘI BỘ (kế hoạch Q1) cho Worker api qua Service Binding (`workers/api/wrangler.toml` `[[services]] entrypoint = "NoiBo"`).
  * Entrypoint có tên KHÔNG có đường vào từ Internet (`fetch` công khai bên dưới không đụng tới nó) - chỉ Worker được bind gọi được.
  * Hợp đồng: `PhongNoiBo` trong `workers/api/src/nguoi-choi.ts`.
@@ -180,6 +236,11 @@ export class NoiBo extends WorkerEntrypoint<Env> {
     if (trong.length) this.ctx.waitUntil(Promise.resolve(so.boTrong(trong)).catch(() => undefined));
     return kq.flatMap((k) => (k.ds ?? []).map((x) => ({ ...x, phong: k.ten })));
   }
+  /** SEC2: Worker api đẩy lô sự kiện an ninh (đã gom 2 s) -> trạm phát cho studio. Trả số kết nối đang xem. */
+  async dayAnNinh(ds: DongTrucTiep[]): Promise<number> {
+    const t = tram(this.env);
+    return t ? t.phat(kiemLoTrucTiep(ds)) : 0;
+  }
   async da(tb: string[], lyDo: string): Promise<number> {
     const so = soDanh(this.env);
     const ma = (Array.isArray(tb) ? tb : []).filter((x) => typeof x === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(x)).slice(0, 200);
@@ -189,9 +250,25 @@ export class NoiBo extends WorkerEntrypoint<Env> {
   }
 }
 
+/** Bắt tay trạm An ninh: nguồn studio + vé hợp lệ -> chuyển vào Durable Object kèm email / cờ quản trị (header nội bộ ĐẶT LẠI ở đây). */
+const moTram = async (req: Request, env: Env): Promise<Response> => {
+  if (req.headers.get('Upgrade') !== 'websocket') return new Response('can websocket', { status: 426 });
+  if (!env.PHIEN_KHOA || !env.TRAM) return new Response('tram chua san sang', { status: 503 });
+  if (!laNguonTram(req.headers.get('Origin'))) return new Response('nguon khong duoc phep', { status: 403 });
+  const ve = await docVeTram(env.PHIEN_KHOA, veTuGiaoThuc(req.headers.get('Sec-WebSocket-Protocol')));
+  if (!ve) return dongNgay(DONG_TRAM.tuChoi, 've-khong-hop-le', GIAO_THUC_TRAM);
+  const h = new Headers(req.headers);
+  h.set('x-tram-email', ve.email); h.set('x-tram-qt', ve.quanTri ? '1' : '0');
+  return env.TRAM.get(env.TRAM.idFromName('tram')).fetch(new Request(req.url, { method: 'GET', headers: h }));
+};
+
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
+    // SEC2: sự kiện chặn do CHÍNH Worker này ghi cũng tới trạm (gom 2 s, gọi thẳng Durable Object).
+    const t0 = tram(env);
+    datKenhTrucTiep(t0 ? (ds) => t0.phat(ds) : null);
+    if (url.pathname === '/tram-an-ninh') return moTram(req, env);
     const m = url.pathname.match(/^\/phong\/(o-?\d+_-?\d+)$/);
     if (!m) return new Response('khong co', { status: 404 });
     const ws = req.headers.get('Upgrade') === 'websocket';

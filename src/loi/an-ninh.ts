@@ -22,6 +22,8 @@ export interface LocAnNinh {
   nguon: NguonAnNinh[]; muc: MucSuKien[]; loai: string | null; ip: string | null; thietBi: string | null;
   /** UTC `YYYY-MM-DD HH:MM:SS`; `tu` mặc định 7 ngày trước, không xa hơn 90 ngày (cron xóa). */
   tu: string; den: string | null; truoc: CotTro | null;
+  /** SEC2: chỉ dòng MỚI HƠN con trỏ (hỏi lại khi mất WebSocket / bù khi quay lại thẻ) - cũ -> mới. */
+  sau?: CotTro | null;
 }
 
 const NGAY = 86_400_000;
@@ -59,7 +61,7 @@ export const docLocAnNinh = (sp: URLSearchParams, bayGio: number, quanTri: boole
   return {
     nguon: nguon.length ? nguon : [...duoc], muc: danhSach(sp.get('muc'), MUC_AN_NINH),
     loai: chu('loai', 60), ip: /^[\da-fA-F.:]+$/.test(chu('ip', 64) ?? '') ? chu('ip', 64) : null, thietBi: chu('tb', 64),
-    tu: tu < san ? san : tu, den: docLuc(sp.get('den')), truoc: docCotTro(sp.get('truoc')),
+    tu: tu < san ? san : tu, den: docLuc(sp.get('den')), truoc: docCotTro(sp.get('truoc')), sau: docCotTro(sp.get('sau')),
   };
 };
 
@@ -86,8 +88,13 @@ export const sqlDongAnNinh = (l: LocAnNinh, co = 100): { sql: string; thamSo: un
     const [a, b, c] = [them(l.truoc.luc), them(l.truoc.nguon), them(l.truoc.id)];
     dk.push(`(luc < ${a} OR (luc = ${a} AND (nguon < ${b} OR (nguon = ${b} AND id < ${c}))))`);
   }
+  if (l.sau) {
+    const [a, b, c] = [them(l.sau.luc), them(l.sau.nguon), them(l.sau.id)];
+    dk.push(`(luc > ${a} OR (luc = ${a} AND (nguon > ${b} OR (nguon = ${b} AND id > ${c}))))`);
+  }
   const hop = l.nguon.map((n) => CHON[n]).join(' UNION ALL ');
-  return { sql: `SELECT * FROM (${hop})${dk.length ? ` WHERE ${dk.join(' AND ')}` : ''} ORDER BY luc DESC, nguon DESC, id DESC LIMIT ${co}`, thamSo };
+  const chieu = l.sau ? 'ASC' : 'DESC';
+  return { sql: `SELECT * FROM (${hop})${dk.length ? ` WHERE ${dk.join(' AND ')}` : ''} ORDER BY luc ${chieu}, nguon ${chieu}, id ${chieu} LIMIT ${co}`, thamSo };
 };
 
 /** Biểu đồ: số sự kiện theo GIỜ trong 7 ngày (168 cột, cũ -> mới), mỗi cột tách theo mức. Cột thiếu = 0. */

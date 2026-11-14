@@ -471,7 +471,7 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
     // Q1: thẻ Người chơi (danh sách / chi tiết / thao tác thiết bị, ai đang chơi).
     const nc = await xuLyNguoiChoiStudio(p, m, { db, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), giamSat: giayChoPhep(vaiTro, GIAM_SAT), url, muoi: env.PHIEN_KHOA, phong: env.PHONG, ok, loi, ghiNhatKy, than });
     if (nc) return nc;
-    const an = await xuLyAnNinhQ2(p, m, { db, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), giamSat: giayChoPhep(vaiTro, GIAM_SAT), url, bayGio, chuSoHuu: chu0, ok, loi, ghiNhatKy, than, anNinh, kiemToan });
+    const an = await xuLyAnNinhQ2(p, m, { db, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), giamSat: giayChoPhep(vaiTro, GIAM_SAT), url, bayGio, chuSoHuu: chu0, ok, loi, ghiNhatKy, than, anNinh, kiemToan, phienKhoa: env.PHIEN_KHOA });
     if (an) return an;
     const kt = await xuLyKiemToan(p, m, { db, xem: anNinh.xem, quanTri: giayChoPhep(vaiTro, QUAN_TRI), url, ok, loi });
     if (kt) return kt;

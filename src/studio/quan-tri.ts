@@ -7,7 +7,7 @@ import { docNhanSu, nhanVaiTro, quyenCua, vietNhanSu, type NhanSu, type Quyen, t
 import { noiVao } from '../loi/mang';
 import { nhanLoaiSuKien, nhanMucSuKien, tomTatChiTiet, type MucSuKien } from '../loi/su-kien-an-ninh';
 import {
-  chuCanhBao, hinhBieuDo, MUC_AN_NINH, NGUON_AN_NINH, NHAN_NGUON_AN_NINH, nhanLoaiTheoNguon, THU_TU_CHONG,
+  chuCanhBao, chuoiCotTro, MUC_AN_NINH, NGUON_AN_NINH, NHAN_NGUON_AN_NINH, nhanLoaiTheoNguon,
   type CanhBao, type CotGio, type NguongAnNinh, type NguonAnNinh, type TaiKhoan,
 } from '../loi/an-ninh';
 import { BO_LOC, CO_TRANG, NHAN_BO_LOC, NHAN_CHON, soTrang, taoCsv, thamSoLoc, thoiLuong, TRAN_XUAT, type BoLoc, type KhoaChon, type LocNguoiChoi } from '../loi/nguoi-choi';
@@ -21,6 +21,7 @@ import { apChuDeDaLuu, ganNutChuDe } from '../chung/chu-de';
 import { ghiStudio } from '../chung/studio-ghi';
 import { CON_QT, duongCua, khopDuong, NHOM_QT, tieuDeQt, timThe, tuHashCu, type TheQt } from '../loi/dinh-tuyen-studio';
 import { bangChuan, type TuyChonBang } from './bang';
+import { dongBangTrucTiep, veBangTrucTiep } from './an-ninh-truc-tiep';
 import { dungFormDong, type VeDacBiet } from './form-dong';
 import { veTrangDanhMuc, veTrangLuocDo, type DuLieuLuocDo, type PhuThuocLd } from './luoc-do-trang';
 import { veTrangDichVu, veTrangNhanSu, type PhuThuocDv } from './dich-vu-trang';
@@ -641,7 +642,6 @@ const veChanThietBi = (): HTMLElement[] => {
 // qua vượt ngưỡng (`cau_hinh` nguong_an_ninh) - kiểm khi mở studio + 5 phút một lần.
 interface DongAnNinh { nguon: NguonAnNinh; id: number; loai: string; muc: string; ip: string | null; quocGia: string | null; thietBi: string | null; chiTiet: string | null; ai: string | null; luc: string }
 interface ThongKeAnNinh { cot: CotGio[]; dem60: Record<string, number>; nguong: NguongAnNinh; canhBao: CanhBao[] }
-const MAU_MUC: Record<MucSuKien, string> = { chan: 'var(--do)', 'khach-la': 'var(--vang)', nghi: 'var(--nhan)', 'thong-tin': 'var(--chu-phu)' };
 const bannerAnNinh = tao('p', { lop: 'canh-bao do', hidden: true });
 bannerAnNinh.setAttribute('role', 'alert');
 const apCanhBao = (tk: ThongKeAnNinh) => {
@@ -652,34 +652,6 @@ const apCanhBao = (tk: ThongKeAnNinh) => {
   if (so) { const n = tk.canhBao.reduce((t, c) => t + c.so, 0); so.textContent = n ? String(n) : ''; so.hidden = !n; }
 };
 const kiemCanhBao = async () => { try { apCanhBao(await api<ThongKeAnNinh>('an-ninh/thong-ke')); } catch { /* studio vẫn dùng được */ } };
-
-const svg = (the: string, thuoc: Record<string, string | number>): SVGElement => {
-  const e = document.createElementNS('http://www.w3.org/2000/svg', the);
-  for (const [k, v] of Object.entries(thuoc)) e.setAttribute(k, String(v));
-  return e;
-};
-const veBieuDo = (tk: ThongKeAnNinh): HTMLElement => {
-  const R = 840; const C = 140;
-  const h = hinhBieuDo(tk.cot, R, C);
-  const s = svg('svg', { viewBox: `0 0 ${R} ${C + 18}`, class: 'bieu-do', role: 'img', 'aria-label': `Sự kiện an ninh theo giờ trong 7 ngày, cột cao nhất ${h.max}` });
-  for (const v of h.vach) {
-    s.append(svg('line', { x1: v.x, x2: v.x, y1: 0, y2: C, class: 'vach' }));
-    const t = svg('text', { x: v.x + 3, y: C + 14, class: 'nhan-truc' }); t.textContent = v.nhan; s.append(t);
-  }
-  for (const c of h.cot) {
-    if (!c.tong) continue;
-    const g = svg('g', {});
-    const tt = svg('title', {}); tt.textContent = `${c.gio}:00 UTC - ${c.tong} sự kiện`; g.append(tt);
-    for (const k of c.khoi) g.append(svg('rect', { x: c.x, y: k.y, width: c.w, height: Math.max(0.5, k.h), fill: MAU_MUC[k.muc] }));
-    s.append(g);
-  }
-  const t = svg('text', { x: R - 2, y: 11, class: 'nhan-truc', 'text-anchor': 'end' }); t.textContent = `max ${h.max}/giờ`; s.append(t);
-  return tao('div', { lop: 'o rong' },
-    tao('h3', { textContent: 'Sự kiện theo giờ - 7 ngày (máy chủ + máy khách)' }),
-    s as unknown as HTMLElement,
-    tao('p', { lop: 'hang tam' }, ...THU_TU_CHONG.map((m) => tao('span', { lop: 'chu-giai' }, (() => { const i = tao('i'); i.style.background = MAU_MUC[m]; return i; })(), `${nhanMucSuKien(m)}: ${tk.dem60[m] ?? 0} / 60 phút`))),
-  );
-};
 
 const veNguong = (n: NguongAnNinh): HTMLElement => {
   const ten: Array<keyof NguongAnNinh> = ['chan', 'khach-la', 'nghi'];
@@ -695,7 +667,9 @@ const veNguong = (n: NguongAnNinh): HTMLElement => {
   );
 };
 
-const veDongAnNinh = (dienIp: (ip: string) => void): HTMLElement => {
+/** SEC2: bảng trực tiếp chèn dòng mới lên đầu + lọc theo mã thiết bị từ bảng top (gán khi dựng `veDongAnNinh`). */
+interface NoiDongAnNinh { chen?: (ds: DongAnNinh[]) => void; locTb?: (ma: string) => void }
+const veDongAnNinh = (dienIp: (ip: string) => void, noi: NoiDongAnNinh = {}): HTMLElement => {
   const ds: DongAnNinh[] = [];
   let tiep: string | null = null;
   const vung0 = tao('div');
@@ -744,6 +718,20 @@ const veDongAnNinh = (dienIp: (ip: string) => void): HTMLElement => {
   };
   for (const x of chip) x.c.addEventListener('change', () => { void nap(true); });
   mucChon.addEventListener('change', () => { void nap(true); });
+  // SEC2: dòng trực tiếp chỉ chèn khi danh sách đang xem "mới nhất" theo cùng nguồn / mức và KHÔNG lọc chi tiết (không thì người
+  // xem đang tra cứu - giữ nguyên, bấm Lọc để tải lại).
+  noi.chen = (moi) => {
+    const q = thamSo();
+    if (['ip', 'tb', 'loai', 'tu', 'den'].some((k) => q.has(k))) return;
+    const n = new Set(chip.filter((x) => x.c.checked).map((x) => x.n));
+    const hop = moi.filter((x) => n.has(x.nguon) && (!mucChon.value || mucChon.value === x.muc));
+    if (!hop.length) return;
+    const cu = ds.splice(0, ds.length);
+    noiVao(ds, hop.slice().reverse()); noiVao(ds, cu);
+    if (ds.length > 500) { ds.length = 500; tiep = chuoiCotTro(ds[499]); }
+    ve();
+  };
+  noi.locTb = (ma) => { oTb.value = ma; void nap(true); vung0.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
   void nap(true);
   return tao('div', {},
     tao('h2', { textContent: 'Nhật ký an ninh' }),
@@ -855,16 +843,15 @@ const veAnNinh = async (khung: HTMLElement) => {
   const tk = await api<ThongKeAnNinh>('an-ninh/thong-ke');
   apCanhBao(tk);
   const ci = veChanIp();
+  const noiDong: NoiDongAnNinh = {};
   // X2: thẻ con `/an-ninh/<con>` = cùng trang, cuộn tới phần đó (AN2-AN4 tách thành trang riêng).
   const phan = (id: string, ...con: HTMLElement[]) => { const d = tao('div', { lop: 'rong', id: `an-ninh-${id}` }, ...con); return d; };
   khung.append(
     tao('div', { lop: 'hang' }, tao('h2', { textContent: 'An ninh' }), nut('Tải lại', () => { void veLai(); })),
     theCon('an-ninh'),
-    kpi([
-      ['Bị chặn (60 phút)', tk.dem60.chan ?? 0, 'do'], ['Khách lạ (60 phút)', tk.dem60['khach-la'] ?? 0, 'vang'], ['Nghi vấn (60 phút)', tk.dem60.nghi ?? 0],
-      ['Cảnh báo đang vượt ngưỡng', tk.canhBao.length, tk.canhBao.length ? 'do' : 'xanh'],
-    ]),
-    veBieuDo(tk), phan('nguong', veNguong(tk.nguong)), phan('chan-ip', ...ci.phan), phan('chan-thiet-bi', ...veChanThietBi()), phan('lien-ket', ...veLienKet()), phan('csp', ...veBaoCaoCsp()), phan('su-kien', veDongAnNinh(ci.dien)), phan('kiem-toan', veKiemToan()),
+    // SEC2: KPI + biểu đồ + kênh trực tiếp (`an-ninh-truc-tiep.ts`, uPlot nạp trễ).
+    veBangTrucTiep({ api, khiCoDong: (ds) => noiDong.chen?.(ds), locThietBi: (ma) => noiDong.locTb?.(ma), coQuyenNguong: quyen.anNinhNguong }),
+    phan('nguong', veNguong(tk.nguong)), phan('chan-ip', ...ci.phan), phan('chan-thiet-bi', ...veChanThietBi()), phan('lien-ket', ...veLienKet()), phan('csp', ...veBaoCaoCsp()), phan('su-kien', veDongAnNinh(ci.dien, noiDong)), phan('kiem-toan', veKiemToan()),
   );
 };
 
@@ -1196,6 +1183,8 @@ const theCon = (ma: TheQt): HTMLElement => {
   return tao('nav', { lop: 'the-con' }, lk('', 'Tổng quan'), ...Object.entries(ds).map(([c, n]) => lk(c, n)));
 };
 const veLai = async (): Promise<void> => {
+  // SEC2: rời / vẽ lại thẻ An ninh -> đóng kênh trực tiếp cũ ngay (veAnNinh mở kênh mới).
+  dongBangTrucTiep();
   const muc = mucCua(dangMo) ?? MUC[0];
   if (muc.ma !== dangMo) dangCon = '';
   dangMo = muc.ma;

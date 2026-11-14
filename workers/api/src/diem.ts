@@ -9,6 +9,7 @@
  *   POST /api/mua      {ma}              -> mua (chỉ online): bút toán âm + sở hữu trong MỘT lô
  *   GET  /api/noi-dung                   -> gói nội dung mới nhất (KHÔNG có đáp án)
  */
+import { dayTrucTiep } from './truc-tiep';
 import type { CsdlGhi, Lenh } from './csdl';
 import { NGUON_DUOC, docCookie, type MoiTruong } from './danh-tinh';
 import { capTuXp, chamLo, docLo, type NguCanhCham } from './so-cai';
@@ -26,7 +27,7 @@ const tong = async (db: CsdlGhi, chu: string) => {
   return { ...t, ...capTuXp(t.xp) };
 };
 
-export const xuLyDiem = async (req: Request, db: CsdlGhi, env: MoiTruong, bayGio = Date.now()): Promise<Response | null> => {
+export const xuLyDiem = async (req: Request, db: CsdlGhi, env: MoiTruong, bayGio = Date.now(), hoan?: (p: Promise<unknown>) => void): Promise<Response | null> => {
   const p = new URL(req.url).pathname;
   if (p === '/api/noi-dung' && req.method === 'GET') {
     const [g] = await db.tatCa<{ noiDung: string }>('SELECT noi_dung AS noiDung FROM goi_noi_dung WHERE moi_nhat = 1 LIMIT 1');
@@ -47,7 +48,12 @@ export const xuLyDiem = async (req: Request, db: CsdlGhi, env: MoiTruong, bayGio
     const loai = ['webdriver', 'tu-dong', 'devtools'].includes(String(tho.loai)) ? String(tho.loai) : null;
     if (!loai) return json('Loại tín hiệu không hợp lệ.', 400);
     const [gan] = await db.tatCa<{ n: number }>("SELECT COUNT(*) AS n FROM tin_hieu WHERE thiet_bi_id IS ?1 AND loai = ?2 AND luc > datetime('now', '-1 hour')", tb, loai);
-    if (!gan?.n) await db.chayLo([{ sql: 'INSERT INTO tin_hieu (thiet_bi_id, loai, chi_tiet) VALUES (?1, ?2, ?3)', thamSo: [tb, loai, String(tho.chiTiet ?? '').slice(0, 200)] }]);
+    if (!gan?.n) {
+      // SEC2: trigger 0030 cộng dồn `an_ninh_tong`; RETURNING -> đẩy trực tiếp tới trạm An ninh (gom 2 s, qua `waitUntil`).
+      const chiTiet = String(tho.chiTiet ?? '').slice(0, 200);
+      const [r] = await db.tatCa<{ id: number; luc: string }>('INSERT INTO tin_hieu (thiet_bi_id, loai, chi_tiet) VALUES (?1, ?2, ?3) RETURNING id, luc', tb, loai, chiTiet);
+      if (r && hoan) hoan(dayTrucTiep({ nguon: 'tin-hieu', id: Number(r.id), loai, muc: 'nghi', ip: null, quocGia: null, thietBi: tb, chiTiet: chiTiet || null, ai: null, luc: r.luc }, bayGio));
+    }
     return json({ ok: true });
   }
   if (!['/api/su-kien', '/api/diem', '/api/cua-hang', '/api/mua'].includes(p)) return null;
