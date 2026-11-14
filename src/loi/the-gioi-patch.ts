@@ -52,8 +52,14 @@ export interface SuaDuong extends MatCat { ten?: string | null; rong?: number; t
  */
 export interface SuaPhan { an?: boolean; dx?: number; dy?: number; dz?: number; xoay?: number; co?: number; mau?: Array<[string, string]> }
 
+/** ST10: sửa một BẢN THỂ sinh từ mã (`loi/tai-nguyen-sinh.ts`): dời (m), xoay (rad), co - quanh vị trí trò chơi tự đặt. */
+export interface SuaSinh { dx?: number; dz?: number; xoay?: number; co?: number }
+
 export type ThaoTac =
   | { loai: 'an'; id: string }
+  // ST10 (14/11/2026): CỤ THỂ HÓA bản thể sinh `sinh:<loại>:...` (đèn đường, cột điện, thùng rác, biển thi công, cây); `x`, `z` = vị
+  // trí gốc lúc sửa (gom ô). Ẩn bản thể = `an` cùng mã. Trò chơi dựng ở ST10g; trước đó `apPatch` gom vào `anSinh` / `suaSinh`.
+  | { loai: 'sua-sinh'; id: string; x: number; z: number; gt: SuaSinh }
   | { loai: 'sua-nha'; id: string; gt: SuaNha }
   | { loai: 'sua-duong'; id: string; gt: SuaDuong }
   // Đợt 9 Q12 (W4.3): `tuyen` + `toc` (km/h) = mô hình (phương tiện) CHẠY đi chạy lại theo tuyến đó trong trò chơi.
@@ -173,9 +179,18 @@ const docSuaPhan = (x: unknown): SuaPhan | null => {
 /**
  * Đợt 9 Q16 (Outliner / Inspector): mọi thao tác TẠO có thể mang NHÓM (thư mục), THẺ, TÊN chung - thêm sau khi kiểm từng loại.
  */
+/** ST10: kiểm + kẹp giá trị sửa bản thể (dời <= 30 m, xoay rad, co 0,2-5); trường hỏng / mặc định bị bỏ, không còn gì -> null. */
+export const docSuaSinh = (g: unknown): SuaSinh | null => {
+  if (!g || typeof g !== 'object') return null;
+  const o = g as Record<string, unknown>; const ra: SuaSinh = {};
+  for (const [k, min, max] of [['dx', -30, 30], ['dz', -30, 30], ['xoay', -7, 7], ['co', 0.2, 5]] as const) { const v = so(o[k], min, max); if (v !== null && !(k === 'co' ? v === 1 : v === 0)) ra[k] = v; }
+  return Object.keys(ra).length ? ra : null;
+};
+const MA_SINH = /^sinh:[a-z-]+:-?\d+_-?\d+$/;
+
 const docThaoTac = (t: Record<string, unknown>): ThaoTac | null => {
   const r = docThaoTacLoai(t);
-  if (!r || ['an', 'sua-nha', 'sua-duong', 'sua-ho', 'cong-trinh', 'gan-toa'].includes(r.loai)) return r;
+  if (!r || ['an', 'sua-nha', 'sua-duong', 'sua-ho', 'cong-trinh', 'gan-toa', 'sua-sinh'].includes(r.loai)) return r;
   const o = r as ThaoTac & { nhom?: string; the?: string[]; ten?: string | null };
   if (typeof t.nhom === 'string' && t.nhom.trim() && t.nhom.length <= 60) o.nhom = t.nhom.trim();
   if (Array.isArray(t.the)) { const th = [...new Set(t.the.filter((x): x is string => typeof x === 'string').map((x) => x.trim().toLowerCase()).filter((x) => x && x.length <= 30))].slice(0, 12); if (th.length) o.the = th; }
@@ -187,6 +202,10 @@ const docThaoTacLoai = (t: Record<string, unknown>): ThaoTac | null => {
   if (!id) return null;
   switch (t.loai) {
     case 'an': return { loai: 'an', id };
+    case 'sua-sinh': {
+      const x = so(t.x, -TAM, TAM); const z = so(t.z, -TAM, TAM); const gt = docSuaSinh(t.gt);
+      return MA_SINH.test(id) && x !== null && z !== null && gt ? { loai: 'sua-sinh', id, x, z, gt } : null;
+    }
     case 'sua-nha': {
       const cao = so((t.gt as SuaNha | undefined)?.cao, 2, 120);
       return cao === null ? null : { loai: 'sua-nha', id, gt: { cao } };
@@ -381,7 +400,7 @@ export const diTruPatch = (tho: unknown): { patch: WorldPatch; hong: number } | 
   for (const [k0, t] of ds) {
     const tt = docThaoTac(t as Record<string, unknown>);
     if (!tt) { hong += 1; continue; }
-    const k = k0 && /^-?\d+_-?\d+$/.test(k0) ? k0 : tt.loai === 'them' || tt.loai === 'do-cao' || tt.loai === 'bien-bao' || tt.loai === 'hu-hong' || tt.loai === 'cong-trinh-ts' || tt.loai === 'gan-toa' ? khoaO(tt.x, tt.z) : tt.loai === 'ha-tang' || tt.loai === 'net-co' || tt.loai === 'son-dat' ? oCua(tt.diem) : tt.loai === 'rai' ? oCua(tt.vong ?? tt.diem!) : tt.loai === 'san-nen' ? oCua(tt.vong) : tt.loai === 'luoi-cao' ? khoaO(tt.x0, tt.z0) : tt.loai === 'vung' || tt.loai === 'them-nha' || tt.loai === 'mat-bang' || tt.loai === 'nen-mong' ? oCua(tt.vong) : tt.loai === 'vach-ke' || tt.loai === 'cau-thang' || tt.loai === 'co-rai' ? oCua(tt.diem) : tt.loai === 'them-duong' ? oCua(tt.diem) : tt.loai === 'chen-dinh' ? khoaO(tt.diem[0], tt.diem[1]) : '0_0';
+    const k = k0 && /^-?\d+_-?\d+$/.test(k0) ? k0 : tt.loai === 'them' || tt.loai === 'sua-sinh' || tt.loai === 'do-cao' || tt.loai === 'bien-bao' || tt.loai === 'hu-hong' || tt.loai === 'cong-trinh-ts' || tt.loai === 'gan-toa' ? khoaO(tt.x, tt.z) : tt.loai === 'ha-tang' || tt.loai === 'net-co' || tt.loai === 'son-dat' ? oCua(tt.diem) : tt.loai === 'rai' ? oCua(tt.vong ?? tt.diem!) : tt.loai === 'san-nen' ? oCua(tt.vong) : tt.loai === 'luoi-cao' ? khoaO(tt.x0, tt.z0) : tt.loai === 'vung' || tt.loai === 'them-nha' || tt.loai === 'mat-bang' || tt.loai === 'nen-mong' ? oCua(tt.vong) : tt.loai === 'vach-ke' || tt.loai === 'cau-thang' || tt.loai === 'co-rai' ? oCua(tt.diem) : tt.loai === 'them-duong' ? oCua(tt.diem) : tt.loai === 'chen-dinh' ? khoaO(tt.diem[0], tt.diem[1]) : '0_0';
     (patch.o[k] ??= []).push(tt);
   }
   return { patch, hong };
@@ -415,6 +434,10 @@ export interface KetQuaAp {
   cauThang: Array<Extract<ThaoTac, { loai: 'cau-thang' }>>;
   nenMong: Array<Extract<ThaoTac, { loai: 'nen-mong' }>>;
   coRai: Array<Extract<ThaoTac, { loai: 'co-rai' }>>;
+  /** ST10: bản thể sinh từ mã bị ẩn (`an` mã `sinh:...`) / cụ thể hóa (`sua-sinh`, gộp theo mã, sau thắng) - dựng ở ST10g. KHÔNG tính
+   *  vào `boQua` (danh sách bản thể ở lớp dựng, không ở đây). */
+  anSinh: Set<string>;
+  suaSinh: Map<string, SuaSinh>;
   /** Thao tác tro vào đối tượng sinh không còn tồn tại (dữ liệu nguồn đã đổi). */
   boQua: string[];
 }
@@ -424,13 +447,14 @@ export const apPatch = (p: WorldPatch, nha: Nha[], duong: Duong[]): KetQuaAp => 
   const an = new Set<string>();
   const suaNha = new Map<string, SuaNha>();
   const suaDuong = new Map<string, SuaDuong>();
-  const kq: KetQuaAp = { nha: [], duong: [], them: [], doCao: [], vung: [], boQua: [], congTrinh: new Map(), bienBao: [], haTang: [], huHong: [], suaHo: new Map(), congTrinhTs: [], suaDat: [], sonDat: [], rai: [], ganToa: [], matBang: [], vachKe: [], cauThang: [], nenMong: [], coRai: [] };
+  const kq: KetQuaAp = { nha: [], duong: [], them: [], doCao: [], vung: [], boQua: [], congTrinh: new Map(), bienBao: [], haTang: [], huHong: [], suaHo: new Map(), congTrinhTs: [], suaDat: [], sonDat: [], rai: [], ganToa: [], matBang: [], vachKe: [], cauThang: [], nenMong: [], coRai: [], anSinh: new Set(), suaSinh: new Map() };
   const chen = new Map<string, Array<[number, number]>>();
   const duongMoi = new Map<string, Extract<ThaoTac, { loai: 'them-duong' }>>();
   const nhaMoi = new Map<string, Extract<ThaoTac, { loai: 'them-nha' }>>();
   const tro = new Set<string>();
   for (const ds of Object.values(p.o)) for (const t of ds) {
-    if (t.loai === 'an') { an.add(t.id); tro.add(t.id); }
+    if (t.loai === 'an') { if (MA_SINH.test(t.id)) kq.anSinh.add(t.id); else { an.add(t.id); tro.add(t.id); } }
+    else if (t.loai === 'sua-sinh') kq.suaSinh.set(t.id, { ...kq.suaSinh.get(t.id), ...t.gt });
     else if (t.loai === 'sua-nha') { suaNha.set(t.id, { ...suaNha.get(t.id), ...t.gt }); tro.add(t.id); }
     else if (t.loai === 'sua-duong') { suaDuong.set(t.id, { ...suaDuong.get(t.id), ...t.gt }); tro.add(t.id); }
     else if (t.loai === 'them') { if (!an.has(t.id)) kq.them.push(t); }

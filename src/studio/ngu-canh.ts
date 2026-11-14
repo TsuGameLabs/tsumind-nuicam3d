@@ -305,6 +305,8 @@ export interface NguCanh {
   hoNuoc: import('../loi/nuoc').Ho[];
   /** ST3: dựng 3D bằng bộ dựng trò chơi, trễ 150 ms (`dung-3d.ts`). */
   readonly dung3d: ReturnType<typeof import('./dung-3d').khoiDung3d>;
+  /** ST10: bản thể ảo của tài nguyên sinh từ mã (`ban-the.ts`). */
+  readonly banThe: ReturnType<typeof import('./ban-the').khoiBanThe>;
   /** ST3 (b): đặt mô hình mới - xếp chồng lên đỉnh bao mô hình dưới hoặc bám mặt đất. */
   cheDoDat: import('../loi/dung-3d-studio').CheDoDat;
   readonly yDatMoi: (mo: string, x: number, z: number) => Promise<number | undefined>;

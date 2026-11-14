@@ -23,6 +23,7 @@ import { dungCanh, dungDiaHinh, napAnhVeTinh } from '../the-gioi/canh';
 import { dungDuong, dungNha, type Duong, type Nha } from '../the-gioi/duong-nha';
 import { banSaoMau, datNgoai, khoiTao, lay, tiLeNgoai } from '../tai-nguyen/quan-ly';
 import { taoThuVien } from './thu-vien';
+import { khoiBanThe } from './ban-the';
 import { dungRibbon } from './ribbon';
 import type { HanhDongRibbon, KhiNgu, LenhSua, LenhTP } from './ribbon-ds';
 import { taoHangCho, taoTuLuu } from './luu-tu-dong';
@@ -372,6 +373,7 @@ const khoiDong = async (): Promise<void> => {
     get khoaDuong() { return khoaDuong; }, set khoaDuong(v) { khoaDuong = v; },
     get hoNuoc() { return hoNuoc; }, set hoNuoc(v) { hoNuoc = v; },
     get dung3d() { return dung3d; },
+    get banThe() { return banThe; },
     get cheDoDat() { return cheDoDat; }, set cheDoDat(v) { cheDoDat = v; },
     get yDatMoi() { return yDatMoi; },
     get toi() { return toi; },
@@ -547,6 +549,7 @@ const khoiDong = async (): Promise<void> => {
   const { nhomVung, nhomNet, nhomRanh, nhomVe, nhomThem, nhomGhim, nhomChon, huy, net, veVung, veLuoi, veNetDat, nhomHt, MAU_HT, veHaTang, nhomCtts, xemTang, veCtts, nhomRai, veRai, veDo, veSon, veBienBao } = khoiLopPhu(nc);
   const { veTrangThai } = khoiLopTrangThai(nc);
   const dung3d = khoiDung3d(nc);
+  const banThe = khoiBanThe(nc);
 
   let chon: Chon = null;
   let bamMat = (() => { try { return kho?.getItem('ban-do-3d.studio-bam-mat') !== '0'; } catch { return true; } })();
@@ -729,6 +732,8 @@ const khoiDong = async (): Promise<void> => {
     chonNhieu, dangChon: idDangChon, rb: ribbon, tuyChon,
     // ST3: số vật thể của từng lớp 3D dựng bằng bộ dựng trò chơi + số hồ lớp nước + chế độ đặt; `dungNgay` bỏ qua chờ 150 ms.
     st3: () => ({ lop: (window as unknown as { __st3?: unknown }).__st3 ?? null, ho: hoNuoc.length, khoet: hoNuoc.filter((h) => h.osm === -1).map((h) => [h.muc, h.tam[0], h.tam[1]]), cheDoDat }),
+    // ST10: bản thể sinh từ mã - số theo loại, loại đang hiện, số điểm đánh dấu đã vẽ; `veNgay` bỏ qua chờ 150 ms.
+    st10: () => banThe.so(), st10Bat: (l: import('../loi/tai-nguyen-sinh').LoaiBanThe, v: boolean) => banThe.batLoai(l, v), st10Tim: (id: string) => banThe.hienTai(id), st10Goc: (id: string) => banThe.tim(id), st10VeNgay: () => banThe.ve(),
     st3Dung: () => dung3d.dungNgay(), chonMau: (ma: string) => { datCongCu('mo-hinh'); moDangChon = ma; for (const h of document.querySelectorAll('dialog[open]')) (h as HTMLDialogElement).close(); },
     tp: () => ({ cheDo: tpBat() ? cheDoTP : null, dinh: dinhTP(), canh: tpCanh }), datTP,
     dan: () => ({ dat: datDan ? { quay: datDan.quay, tai: datDan.tai } : null, goc: gocSao, bong: nhomBong.children.length, layDiem: layDiem?.viec ?? null }),

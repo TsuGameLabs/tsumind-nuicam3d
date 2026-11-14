@@ -46,6 +46,8 @@ export const khoiChieuTia = (nc: NguCanh) => {
     if (g) return g.startsWith('npc:') ? { kieu: 'npc', id: g.slice(4) } : { kieu: g.startsWith('dd:') ? 'dia-danh' : 'don-vi', id: g.slice(3) };
     tia.setFromCamera(ndc(cx, cy), nc.may);
     if (nc.lop.moHinh) { const m = tia.intersectObjects(nc.nhomThem.children, true)[0]; if (m) { const ids = m.object.userData.idsInst as string[] | undefined; const id = ids && m.instanceId !== undefined ? ids[m.instanceId] : m.object.userData.idThem as string; if (id) return { kieu: 'tao', id }; } }
+    // ST10: điểm đánh dấu bản thể sinh từ mã (chỉ khi đã bật loại ở bảng Lớp).
+    { const b = nc.banThe.trung(tia); if (b) return { kieu: 'ban-the', id: b }; }
     if (!p) return null;
     // ST4: vạch kẻ (trên mặt đường / bãi xe) trước đường và mặt bằng - gần nét điểm vẽ (9 px) hoặc trúng hình vạch.
     if (nc.lop.duong) {

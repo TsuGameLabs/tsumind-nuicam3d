@@ -195,6 +195,6 @@ export const boCucCvn = (neo: NeoCvn, nha: ReadonlyArray<Pick<Nha, 'loai' | 'von
 export const apBoCucCvn = (ds: readonly ThaoTac[], kq: KetQuaCvn, viTri: (t: ThaoTac) => Diem | null): { ds: ThaoTac[]; trongKhu: ThaoTac[] } => {
   const anMoi = new Set(kq.an);
   const giu = ds.filter((t) => !t.id.startsWith(TIEN_TO_CVN) && !(t.loai === 'an' && anMoi.has(t.id)));
-  const trongKhu = giu.filter((t) => t.loai !== 'an' && t.loai !== 'sua-nha' && t.loai !== 'sua-duong' && t.loai !== 'sua-ho' && t.loai !== 'gan-toa' && t.loai !== 'chen-dinh' && t.loai !== 'cong-trinh' && (() => { const p = viTri(t); return Boolean(p && trong(p[0], p[1], kq.ranh)); })());
+  const trongKhu = giu.filter((t) => t.loai !== 'an' && t.loai !== 'sua-sinh' && t.loai !== 'sua-nha' && t.loai !== 'sua-duong' && t.loai !== 'sua-ho' && t.loai !== 'gan-toa' && t.loai !== 'chen-dinh' && t.loai !== 'cong-trinh' && (() => { const p = viTri(t); return Boolean(p && trong(p[0], p[1], kq.ranh)); })());
   return { ds: [...giu, ...kq.ops], trongKhu };
 };

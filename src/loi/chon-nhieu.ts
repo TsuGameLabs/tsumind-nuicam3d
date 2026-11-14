@@ -116,4 +116,4 @@ export const datNhom = (ds: readonly ThaoTac[], ids: readonly string[], nhom: st
   return ds.map((t) => { if (!s.has(t.id)) return t; const o = { ...t } as ThaoTac & { nhom?: string }; if (nhom) o.nhom = nhom.slice(0, 60); else delete o.nhom; return o; });
 };
 /** Thao tác TẠO có thể chọn / dời / nhân bản (không gồm sửa đối tượng sinh và ẩn). */
-export const laOpTao = (t: ThaoTac): boolean => !['an', 'sua-nha', 'sua-duong', 'sua-ho', 'cong-trinh'].includes(t.loai);
+export const laOpTao = (t: ThaoTac): boolean => !['an', 'sua-sinh', 'sua-nha', 'sua-duong', 'sua-ho', 'cong-trinh'].includes(t.loai);

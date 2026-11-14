@@ -34,6 +34,11 @@ const DIA_HINH = T('src/the-gioi/canh.ts', 'dungDiaHinh');
 
 export const BANG_DUNG_3D: Readonly<Record<LoaiThaoTac, MucDung3d>> = {
   an: { kieu: 'chi-du-lieu', boDung: [], ghiChu: 'Ẩn đối tượng khác (đường / nhà / mô hình / biển) - các bộ dựng tương ứng bỏ qua mã bị ẩn.' },
+  'sua-sinh': {
+    kieu: 'tro-choi', boDung: [T('src/loi/tai-nguyen-sinh.ts', 'viTriVenDuong'), T('src/loi/tai-nguyen-sinh.ts', 'apBanThe')],
+    thieu: 'mô hình thật của bản thể (đèn, cột, thùng, cây) ở chỗ mới là phần trò chơi ST10g - studio vẽ điểm đánh dấu theo loại',
+    ghiChu: 'Cụ thể hóa bản thể sinh từ mã (ST10): vị trí tính lại bằng chính hàm trò chơi, áp dời / xoay / co.',
+  },
   'sua-nha': { kieu: 'tro-choi', boDung: [NHA], ghiChu: 'Chiều cao nhà OSM - dựng lại lưới nhà.' },
   'sua-duong': {
     kieu: 'tro-choi', boDung: [DUONG, T('src/loi/dai-phan-cach.ts', 'dungDaiPhanCach')],
@@ -60,7 +65,7 @@ export const BANG_DUNG_3D: Readonly<Record<LoaiThaoTac, MucDung3d>> = {
   'mat-bang': {
     kieu: 'tro-choi', boDung: [T('src/loi/mat-bang.ts', 'luoiMatBang')],
     thieu: 'vân thủ tục theo vật liệu (nhựa có vá, vệt bánh xe, mép mòn) + va chạm mặt là phần trò chơi ST4g - studio tô màu vật liệu',
-    ghiChu: 'Mặt bằng: lưới phủ địa hình (hoặc mặt phẳng có độ dốc thoát nước) + bó vỉa - cùng hàm thuần trò chơi ST4g dùng.',
+    ghiChu: 'Mặt bằng: lưới phủ địa hình (hoặc mặt phẳng có độ dốc thóat nước) + bó vỉa - cùng hàm thuần trò chơi ST4g dùng.',
   },
   'vach-ke': { kieu: 'tro-choi', boDung: [T('src/loi/vach-ke-mat.ts', 'gopVachTheoO'), T('src/loi/mat-bang.ts', 'caoCoMatBang')], ghiChu: 'Vạch kẻ đặt tự do: một lưới decal mỗi ô 256 m, nằm trên mặt bằng nếu có.' },
   'cau-thang': {

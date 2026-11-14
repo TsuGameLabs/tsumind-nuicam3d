@@ -518,6 +518,7 @@ export const khoiThanhPhan = (nc: NguCanh) => {
       ]);
       return;
     }
+    if (c.kieu === 'ban-the') { ghiBang([...nc.banThe.bang(c.id), nc.nutChung()]); return; }
     if (c.kieu === 'nha-sinh') {
       const x = nc.nhaHien.find((q) => q.id === c.id);
       if (!x) { ghiBang([tao('p', { lop: 'tam', textContent: 'Nhà đã ẩn.' }), nut('Hiện lại', () => nc.apLenh(TS.hienLai(nc.ds, c.id)))]); return; }
