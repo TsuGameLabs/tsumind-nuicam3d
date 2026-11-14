@@ -5,6 +5,11 @@
  *        (nguồn `dang-nhap` - IP của cán bộ - chỉ quản trị thấy)
  *   GET  /api/studio/an-ninh/thong-ke     [quan-tri, giam-sat] 168 cột theo giờ (7 ngày) + đếm 60 phút + ngưỡng + cảnh báo (banner đỏ)
  *   GET  /api/studio/an-ninh/nguong, PUT {nghi, khach-la, chan}  [đọc: quan-tri, giam-sat; sửa: quan-tri]  (`cau_hinh` nguong_an_ninh)
+ *   SEC2 (lõi `src/loi/an-ninh-tong-hop.ts`, bảng `an_ninh_tong` 0030):
+ *   GET  /api/studio/an-ninh/tong-hop?khung=&tu=&den=&nguon=&muc=&loai=&qg=&ip=  [xem] cột xếp chồng 4 mức, độ phân giải tự động + KPI
+ *   GET  /api/studio/an-ninh/chan-tb?khung=&tu=&den=   [xem] vi phạm có MÃ THIẾT BỊ theo khung + bậc 1..4, 10 mã nhiều nhất
+ *   POST /api/studio/an-ninh/ve-truc-tiep               [xem] vé 60 s bắt tay WebSocket với `TramAnNinh` (Worker phòng)
+ *   GET  /api/studio/an-ninh/dong?sau=<con trỏ>         chỉ dòng mới hơn (hỏi lại khi mất WebSocket / bù khi quay lại thẻ)
  *   GET  /api/studio/tai-khoan            [quan-tri] mọi email có vai trò / từng đăng nhập: lần đầu, lần cuối, số IP, số thao tác
  *   GET  /api/studio/tai-khoan/:email     [quan-tri] 100 lần đăng nhập + 50 thao tác gần nhất (thu hồi vai trò = PUT /nguoi-dung/:email)
  *
@@ -18,6 +23,12 @@ import {
   canGhiDangNhap, canhBaoNguong, chuoiCotTro, cotTheoGio, docLocAnNinh, docNguong, gopTaiKhoan, lucD1, NGUONG_MAC_DINH, sqlDongAnNinh,
   SQL_DEM_MUC, SQL_THEO_GIO, type CotTro, type NguongAnNinh,
 } from '../../../src/loi/an-ninh';
+import {
+  chonBuoc, cotTheoBuoc, docBoLoc, sqlChanTb, SQL_TOP_TB, sqlTongHop, HAN_VE_TRAM, type KpiAnNinh,
+} from '../../../src/loi/an-ninh-tong-hop';
+import { MUC_AN_NINH as MUC } from '../../../src/loi/an-ninh';
+import { PHONG_WSS } from '../../../src/loi/ten-mien';
+import { taoVeTram } from './ve-phong';
 
 const boDemDangNhap = new Map<string, number>();
 
@@ -37,6 +48,12 @@ export const ghiDangNhapStudio = async (db: CsdlGhi, req: Request, email: string
 /** Cron: đăng nhập studio (kèm IP thô) giữ 90 ngày - cùng hạn với sự kiện an ninh. */
 export const donDangNhapStudio = (db: CsdlGhi) => db.chayLo([{ sql: "DELETE FROM dang_nhap_studio WHERE luc < datetime('now', '-90 days')", thamSo: [] }]);
 
+/** Cron (SEC2): `an_ninh_tong` - khung 5 phút quá 48 giờ, khung giờ quá 90 ngày. */
+export const donTongHop = (db: CsdlGhi) => db.chayLo([
+  { sql: "DELETE FROM an_ninh_tong WHERE buoc = '5p' AND moc < datetime('now', '-48 hours')", thamSo: [] },
+  { sql: "DELETE FROM an_ninh_tong WHERE buoc = 'gio' AND moc < datetime('now', '-90 days')", thamSo: [] },
+]);
+
 export const docNguongDb = async (db: CsdlGhi): Promise<NguongAnNinh> => {
   const [r] = await db.tatCa<{ g: string }>("SELECT gia_tri AS g FROM cau_hinh WHERE khoa = 'nguong_an_ninh'");
   try { return (r && docNguong(JSON.parse(r.g))) || { ...NGUONG_MAC_DINH }; } catch { return { ...NGUONG_MAC_DINH }; }
@@ -51,7 +68,26 @@ interface NguCanh {
   anNinh?: { xem: boolean; nguong: boolean };
   /** AN1: một dòng `kiem_toan` (trước / sau) chạy CÙNG LÔ với thay đổi. */
   kiemToan?: (hanhDong: string, doiTuong: string | null, truoc: unknown, sau: unknown) => Lenh;
+  /** SEC2: khóa ký vé trạm (`PHIEN_KHOA`, dùng chung Worker phòng). Vắng -> 503 (đóng khi lỗi). */
+  phienKhoa?: string;
 }
+
+const BAC_TB = ['1', '2', '3', '4'] as const;
+
+/** KPI 60 phút + số IP / mã đang chặn + lượt bị chặn 24 giờ (bảng tổng - không quét bảng thô). */
+const docKpi = async (db: CsdlGhi, bayGio: number): Promise<KpiAnNinh> => {
+  const bay = lucD1(bayGio);
+  const [gan, nguong, ip, ma, c24] = await Promise.all([
+    db.tatCa<{ muc: string; so: number }>(SQL_DEM_MUC, lucD1(bayGio - 3_600_000)),
+    docNguongDb(db),
+    db.tatCa<{ n: number }>('SELECT COUNT(*) AS n FROM chan_ip WHERE het_han IS NULL OR het_han > ?1', bay).catch(() => [{ n: 0 }]),
+    db.tatCa<{ n: number }>('SELECT COUNT(*) AS n FROM chan_thiet_bi WHERE het_han > ?1', bay).catch(() => [{ n: 0 }]),
+    db.tatCa<{ n: number }>("SELECT COALESCE(SUM(so), 0) AS n FROM an_ninh_tong WHERE buoc = 'gio' AND muc = 'chan' AND moc >= ?1", lucD1(Math.floor(bayGio / 3_600_000) * 3_600_000 - 23 * 3_600_000)).catch(() => [{ n: 0 }]),
+  ]);
+  const dem60 = Object.fromEntries(MUC.map((m) => [m, 0])) as KpiAnNinh['dem60'];
+  for (const r of gan) if (r.muc in dem60) dem60[r.muc as keyof typeof dem60] = Number(r.so) || 0;
+  return { dem60, nguong, ipDangChan: Number(ip[0]?.n ?? 0), maDangChan: Number(ma[0]?.n ?? 0), chan24h: Number(c24[0]?.n ?? 0) };
+};
 
 export const xuLyAnNinhQ2 = async (p: string[], m: string, c: NguCanh): Promise<Response | null> => {
   const { db, ok, loi } = c;
@@ -71,6 +107,28 @@ export const xuLyAnNinhQ2 = async (p: string[], m: string, c: NguCanh): Promise<
       ]);
       const dem = Object.fromEntries(gan.map((r) => [r.muc, Number(r.so)]));
       return ok({ cot: cotTheoGio(theoGio, c.bayGio), dem60: dem, nguong, canhBao: canhBaoNguong(dem, nguong) });
+    }
+    if (p[1] === 'tong-hop' && m === 'GET') {
+      const l = docBoLoc(c.url.searchParams, c.bayGio);
+      const buoc = chonBuoc(l.tu, l.den, c.bayGio);
+      const q = sqlTongHop(l, buoc);
+      const [dong, kpi] = await Promise.all([db.tatCa<{ moc: string; muc: string; so: number }>(q.sql, ...q.thamSo), docKpi(db, c.bayGio)]);
+      return ok({ loc: l, cot: cotTheoBuoc(dong, l.tu, l.den, buoc, MUC), kpi });
+    }
+    if (p[1] === 'chan-tb' && m === 'GET') {
+      const l = docBoLoc(c.url.searchParams, c.bayGio);
+      const buoc = chonBuoc(l.tu, l.den, c.bayGio);
+      const q = sqlChanTb(l.tu, l.den, buoc);
+      const [dong, top] = await Promise.all([
+        db.tatCa<{ moc: string; muc: number; so: number }>(q.sql, ...q.thamSo),
+        db.tatCa<{ ma: string; lan: number; bac: number; cuoi: string }>(SQL_TOP_TB, lucD1(l.tu), lucD1(l.den)),
+      ]);
+      return ok({ loc: l, cot: cotTheoBuoc(dong, l.tu, l.den, buoc, BAC_TB), top });
+    }
+    if (p[1] === 've-truc-tiep') {
+      if (m !== 'POST') return loi(405, 'Phương thức không hợp lệ.');
+      if (!c.phienKhoa) return loi(503, 'Máy chủ chưa cấu hình khóa phiên - không mở được kênh trực tiếp.');
+      return ok({ ve: await taoVeTram(c.phienKhoa, c.email, c.quanTri, c.bayGio), url: `${PHONG_WSS}/tram-an-ninh`, het: c.bayGio + HAN_VE_TRAM });
     }
     if (p[1] === 'nguong') {
       if (m === 'GET') return ok(await docNguongDb(db));

@@ -32,3 +32,13 @@ class_name = "SoDanh"
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["SoDanh"]
+
+# Phase SEC2 (14/11/2026): TRAM AN NINH (mot DO ten co dinh `tram`) - WebSocket ngu dong cua the An ninh studio. Worker api day lo su
+# kien (gom 2 s) qua entrypoint `NoiBo.dayAnNinh`; studio bat tay bang ve 60 s do api cap. Deploy Worker NAY TRUOC Worker api.
+[[durable_objects.bindings]]
+name = "TRAM"
+class_name = "TramAnNinh"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["TramAnNinh"]

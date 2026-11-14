@@ -26,7 +26,14 @@ describe('cấu hình bản phát hành', () => {
 describe('tín hiệu trình duyệt tự động', () => {
   const csdl = () => {
     const ghi: Lenh[] = [];
-    const db: CsdlGhi = { tatCa: async (sql: string) => (sql.includes('FROM tin_hieu') ? [{ n: ghi.length }] : []) as never, chayLo: async (l) => { ghi.push(...l); } };
+    // SEC2: ghi tín hiệu bằng `INSERT ... RETURNING` (đẩy trực tiếp tới trạm An ninh) - đi qua `tatCa`.
+    const db: CsdlGhi = {
+      tatCa: async (sql: string, ...thamSo: unknown[]) => {
+        if (sql.startsWith('INSERT INTO tin_hieu')) { ghi.push({ sql, thamSo }); return [{ id: ghi.length, luc: '2026-11-14 10:00:00' }] as never; }
+        return (sql.includes('FROM tin_hieu') ? [{ n: ghi.length }] : []) as never;
+      },
+      chayLo: async (l) => { ghi.push(...l); },
+    };
     return { db, ghi };
   };
   const yc = (body: unknown, origin = 'https://nuicam3d.tsudev.com') => new Request('https://nuicam3d.tsudev.com/api/tin-hieu', { method: 'POST', body: JSON.stringify(body), headers: { origin } });

@@ -16,6 +16,7 @@
  * chơi" trả rỗng, không chặn phần còn lại.
  * Mọi thao tác GHI thêm `nhat_ky` (mỗi thiết bị một dòng) trong cùng lô.
  */
+import type { DongTrucTiep } from '../../../src/loi/an-ninh-tong-hop';
 import type { CsdlGhi, Lenh } from './csdl';
 import { bamIp } from './gioi-han';
 import { locTenThietBi } from './danh-tinh';
@@ -26,6 +27,8 @@ export interface PhongNoiBo {
   trucTuyen(): Promise<KetNoiTrucTuyen[]>;
   /** Đóng (4009) mọi kết nối của các thiết bị; trả số kết nối đã đóng. */
   da(tb: string[], lyDo: string): Promise<number>;
+  /** SEC2: đẩy lô sự kiện an ninh tới `TramAnNinh`; trả số kết nối studio đang xem (0 -> isolate nghỉ đẩy 10 s). */
+  dayAnNinh?(ds: DongTrucTiep[]): Promise<number>;
 }
 
 interface NguCanh {
