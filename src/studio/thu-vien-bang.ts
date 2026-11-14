@@ -22,8 +22,35 @@ export const khoiThuVienBang = (nc: NguCanh) => {
     bayToi: (x, z) => nc.kn.bayToi(x, z, 120), bao: (x) => nc.bao(x), veLai: () => nc.veBangTrai(),
     khiDanhMuc: (dm) => { datNgoai(dm); void nc.veThem(); },
     chupMau: async (ma) => { const g = await lay(ma, 9); return g ? anhXemTruoc(banSaoMau(g)) : null; },
+    moDung: (m) => void moDung(m),
   });
   void thuVien.napMay().then(() => { if (nc.cc === 'mo-hinh') nc.veBangTrai(); });
+  // ---- ST11: TRÌNH DỰNG MÔ HÌNH 3D (nạp trễ) - mô hình mới, "Đổi kiểu dáng" (phiên bản mới của mục thư viện), dựng từ mẫu dựng sẵn.
+  const layMauDung = async (ma: string, tep: string | null) => {
+    if (tep && /^mo-hinh\/[0-9a-f]{64}\.glb$/.test(tep)) {
+      // Đúng PHIÊN BẢN đó (khóa R2 bất biến) - không qua bộ đệm theo mã (mã trỏ tới phiên bản mới nhất).
+      const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')]);
+      return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/api/tep/${tep}`)).scene;
+    }
+    const g = await lay(ma, 9);
+    return g ? g.scene.clone(true) : null;
+  };
+  const moDung = async (m: { ma: string; ten: string; tep: string | null; doiKieu: boolean } | null) => {
+    const [{ moTrinhDung, docTaiLieuTuMoHinh }, D] = await Promise.all([import('./trinh-dung'), import('../loi/dung-mo-hinh')]);
+    const ngDung = {
+      layMau: layMauDung,
+      dsMau: () => thuVien.dsMau().map((x) => ({ ma: x.ma, ten: x.ten, tep: x.may?.tep ?? null })),
+      luu: thuVien.taiLenDung,
+      coLuu: () => nc.quyen.coMay && nc.quyen.sua,
+      bao: (s: string) => nc.bao(s),
+    };
+    if (!m) { moTrinhDung(ngDung); return; }
+    const o = await layMauDung(m.ma, m.tep).catch(() => null);
+    const daCo = o ? docTaiLieuTuMoHinh(o) : null;
+    // Mẫu không do trình dựng tạo (nhập / dựng sẵn): mở như MỘT khối "mẫu thư viện" ghim đúng phiên bản hiện tại - thêm khối, sơn, LED quanh nó.
+    const tl = daCo ?? (() => { const t = D.taiLieuMoi(m.ten); return { ...t, khoi: [D.khoiMoi(t, 'mau', [0, 0, 0], { ma: m.ma, tep: m.tep })] }; })();
+    moTrinhDung(ngDung, m.doiKieu ? { tl, goc: { ma: m.ma, ten: m.ten } } : { tl: { ...tl, ten: `${m.ten} (mới)`.slice(0, 120) } });
+  };
   // E1: ribbon dựng TRƯỚC các bộ nghe `#cong-cu button[data-cc|data-nhom]` bên dưới. Nút kiểu `phim` phát lại phím (đã đổi theo người
   // dùng) qua bộ xử lý phím chung nên hành vi y như bấm phím; bảng phụ / lệnh gọi thẳng.
   // Bật / tắt một lớp đã đổi trong `lop` (bảng Lớp + menu Lớp của ribbon).
@@ -38,7 +65,7 @@ export const khoiThuVienBang = (nc: NguCanh) => {
   const lamRibbon = (h: HanhDongRibbon) => {
     if ('bang' in h) nc.moBangPhai(h.bang);
     else if ('phim' in h) dispatchEvent(new KeyboardEvent('keydown', { key: h.ctrl ? h.phim : (nc.phimRieng[h.phim] ?? h.phim), ctrlKey: !!h.ctrl, shiftKey: !!h.shift }));
-    else if ('lenh' in h) { if (h.lenh === 'an-giao-dien') document.body.classList.add('an-giao-dien'); else if (h.lenh === 'dan') nc.vaoDatDan(); else if (h.lenh === 'thu-gon-trai') thuGonBen.doiTrai(); else if (h.lenh.startsWith('tp-')) nc.lenhTP(h.lenh as LenhTP); else nc.suaRibbon(h.lenh as LenhSua); }
+    else if ('lenh' in h) { if (h.lenh === 'an-giao-dien') document.body.classList.add('an-giao-dien'); else if (h.lenh === 'dan') nc.vaoDatDan(); else if (h.lenh === 'dung-mo-hinh') void moDung(null); else if (h.lenh === 'thu-gon-trai') thuGonBen.doiTrai(); else if (h.lenh.startsWith('tp-')) nc.lenhTP(h.lenh as LenhTP); else nc.suaRibbon(h.lenh as LenhSua); }
     // E1b: menu Đường / Nhà / Hạ tầng = công cụ vẽ kèm tùy chọn; menu Lớp = bật / tắt lớp; nút mở hộp nhóm = khối bảng trái.
     else if ('tuy' in h) {
       if (h.tuy === 'cap') { nc.tuyChon.cap = h.gt as CapDuong; nc.datCongCu('duong'); } else if (h.tuy === 'kieuHt') { nc.tuyChon.kieuHt = h.gt as KieuHt; nc.datCongCu('ha-tang'); } else if (h.tuy === 'kieuVk') { nc.tuyChon.vk.kieu = h.gt as typeof nc.tuyChon.vk.kieu; nc.datCongCu('vach-ke'); } else { nc.tuyChon.kieuNha = h.gt as 'chua'; nc.datCongCu('nha'); }
