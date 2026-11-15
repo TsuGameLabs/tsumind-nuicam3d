@@ -14,7 +14,7 @@ export const MUC_AN_NINH: readonly MucSuKien[] = ['thong-tin', 'nghi', 'khach-la
 export const THAO_TAC_AN_NINH = [
   'khoa-thiet-bi', 'mo-khoa-thiet-bi', 'da-khoi-phong', 'xoa-thiet-bi', 'chan-ip', 'go-chan-ip', 'sua-han-chan-ip',
   'dat-vai-tro', 'sua-cau-hinh-bao-mat', 'sua-nguong-an-ninh', 'tra-ma-truy-vet', 'xuat-csv-nguoi-choi',
-  'chan-thiet-bi', 'mo-chan-thiet-bi', 'sua-chan-tu-dong', 'thu-hoi-lien-ket', 'tao-ve-thao-tac',
+  'chan-thiet-bi', 'mo-chan-thiet-bi', 'sua-chan-tu-dong', 'thu-hoi-lien-ket', 'tao-ve-thao-tac', 'huy-chan-ip', 'sua-cho-phep-ip', 'xac-nhan-canh-bao',
 ] as const;
 
 export interface CotTro { luc: string; nguon: NguonAnNinh; id: number }
@@ -118,24 +118,41 @@ export const cotTheoGio = (ds: Array<{ gio: string; muc: string; so: number }>, 
   return cot;
 };
 
-/** Ngưỡng cảnh báo: số sự kiện mỗi mức trong 60 phút gần nhất (0 = tắt). Lưu ở `cau_hinh` khóa `nguong_an_ninh`. */
-export type NguongAnNinh = Record<'nghi' | 'khach-la' | 'chan', number>;
-export const NGUONG_MAC_DINH: NguongAnNinh = { nghi: 30, 'khach-la': 20, chan: 50 };
+/**
+ * Ngưỡng cảnh báo: số sự kiện mỗi mức trong `cuaSo` phút gần nhất (0 = tắt). Lưu ở `cau_hinh` khóa `nguong_an_ninh`.
+ * SEC3 (= AN3): thêm mức "Thông tin", cửa sổ phút, thời gian chờ giữa hai cảnh báo cùng mức (`lamMoi` phút) - trong thời gian chờ chỉ
+ * báo lại khi số tăng >= `tang` % so với lần báo trước - và công tắc gửi Telegram. Bản lưu cũ (3 mức) đọc vẫn đúng (thiếu = mặc định).
+ */
+export const MUC_NGUONG = ['thong-tin', 'nghi', 'khach-la', 'chan'] as const;
+export type MucNguong = (typeof MUC_NGUONG)[number];
+export type NguongAnNinh = Record<MucNguong, number> & { cuaSo: number; lamMoi: number; tang: number; telegram: boolean };
+export const NGUONG_MAC_DINH: NguongAnNinh = { 'thong-tin': 0, nghi: 30, 'khach-la': 20, chan: 50, cuaSo: 60, lamMoi: 15, tang: 50, telegram: true };
+/** Miền giá trị từng trường số (kiểm cả studio - tại chỗ - lẫn Worker). */
+export const MIEN_NGUONG: Record<Exclude<keyof NguongAnNinh, 'telegram'>, { min: number; max: number }> = {
+  'thong-tin': { min: 0, max: 100_000 }, nghi: { min: 0, max: 100_000 }, 'khach-la': { min: 0, max: 100_000 }, chan: { min: 0, max: 100_000 },
+  cuaSo: { min: 5, max: 1440 }, lamMoi: { min: 1, max: 1440 }, tang: { min: 10, max: 1000 },
+};
+/** Một trường: số nguyên trong miền -> null; sai -> câu lỗi hiện ngay cạnh ô. */
+export const loiTruongNguong = (k: keyof typeof MIEN_NGUONG, x: unknown): string | null => {
+  const { min, max } = MIEN_NGUONG[k];
+  const n = typeof x === 'string' && x.trim() === '' ? NaN : Number(x);
+  return Number.isInteger(n) && n >= min && n <= max ? null : `Nhập số nguyên ${min}..${max.toLocaleString('vi-VN')}.`;
+};
 export const docNguong = (x: unknown): NguongAnNinh | null => {
   if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
   const o = x as Record<string, unknown>;
   const kq = { ...NGUONG_MAC_DINH };
-  for (const k of Object.keys(NGUONG_MAC_DINH) as Array<keyof NguongAnNinh>) {
+  for (const k of Object.keys(MIEN_NGUONG) as Array<keyof typeof MIEN_NGUONG>) {
     if (o[k] === undefined) continue;
-    const n = Number(o[k]);
-    if (!Number.isInteger(n) || n < 0 || n > 100_000) return null;
-    kq[k] = n;
+    if (loiTruongNguong(k, o[k])) return null;
+    kq[k] = Number(o[k]);
   }
+  if (o.telegram !== undefined) { if (typeof o.telegram !== 'boolean') return null; kq.telegram = o.telegram; }
   return kq;
 };
-export interface CanhBao { muc: keyof NguongAnNinh; so: number; nguong: number }
-export const canhBaoNguong = (dem: Partial<Record<string, number>>, n: NguongAnNinh): CanhBao[] =>
-  (Object.keys(n) as Array<keyof NguongAnNinh>).filter((k) => n[k] > 0 && (dem[k] ?? 0) >= n[k]).map((k) => ({ muc: k, so: dem[k] ?? 0, nguong: n[k] }));
+export interface CanhBao { muc: MucNguong; so: number; nguong: number }
+export const canhBaoNguong = (dem: Partial<Record<string, number>>, n: Partial<NguongAnNinh>): CanhBao[] =>
+  MUC_NGUONG.filter((k) => (n[k] ?? 0) > 0 && (dem[k] ?? 0) >= (n[k] ?? 0)).map((k) => ({ muc: k, so: dem[k] ?? 0, nguong: n[k] ?? 0 }));
 
 /** Ghi đăng nhập studio: lần đầu (email, IP, ngày) trong isolate thì ghi, sau đó tối đa 10 phút / lần (chỉ cập nhật lần cuối). */
 export const CHU_KY_DANG_NHAP = 600_000;
@@ -181,6 +198,7 @@ const NHAN_THAO_TAC: Record<(typeof THAO_TAC_AN_NINH)[number], string> = {
   'sua-cau-hinh-bao-mat': 'Sửa cấu hình bảo mật', 'sua-nguong-an-ninh': 'Sửa ngưỡng cảnh báo', 'tra-ma-truy-vet': 'Tra mã thủy vân', 'xuat-csv-nguoi-choi': 'Xuất CSV người chơi',
   'chan-thiet-bi': 'Chặn mã thiết bị', 'mo-chan-thiet-bi': 'Mở chặn mã thiết bị', 'sua-chan-tu-dong': 'Sửa ngưỡng chặn tự động',
   'thu-hoi-lien-ket': 'Thu hồi liên kết chia sẻ', 'tao-ve-thao-tac': 'Tạo vé thao tác một lần',
+  'huy-chan-ip': 'Hủy chặn IP', 'sua-cho-phep-ip': 'Sửa danh sách cho phép', 'xac-nhan-canh-bao': 'Xác nhận cảnh báo',
 };
 /** Nhãn loại theo nguồn (sự kiện máy chủ: bảng Q0 `nhanLoai`). Loại lạ hiện nguyên mã. */
 export const nhanLoaiTheoNguon = (nguon: string, loai: string, nhanSuKien: (l: string) => string): string => {
@@ -221,5 +239,5 @@ export const hinhBieuDo = (cot: CotGio[], rong: number, cao: number): HinhBieuDo
 };
 
 /** Một câu cho banner đỏ đầu studio; rỗng = không cảnh báo. */
-export const chuCanhBao = (ds: CanhBao[], nhanMuc: (m: string) => string): string =>
-  ds.length ? `Cảnh báo an ninh - 60 phút qua: ${ds.map((c) => `${nhanMuc(c.muc)} ${c.so} sự kiện (ngưỡng ${c.nguong})`).join('; ')}.` : '';
+export const chuCanhBao = (ds: CanhBao[], nhanMuc: (m: string) => string, cuaSo = 60): string =>
+  ds.length ? `Cảnh báo an ninh - ${cuaSo} phút qua: ${ds.map((c) => `${nhanMuc(c.muc)} ${c.so} sự kiện (ngưỡng ${c.nguong})`).join('; ')}.` : '';

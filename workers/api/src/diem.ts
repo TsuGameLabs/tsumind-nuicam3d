@@ -9,6 +9,7 @@
  *   POST /api/mua      {ma}              -> mua (chỉ online): bút toán âm + sở hữu trong MỘT lô
  *   GET  /api/noi-dung                   -> gói nội dung mới nhất (KHÔNG có đáp án)
  */
+import { kiemNguongSauSuKien } from './canh-bao';
 import { dayTrucTiep } from './truc-tiep';
 import type { CsdlGhi, Lenh } from './csdl';
 import { NGUON_DUOC, docCookie, type MoiTruong } from './danh-tinh';
@@ -53,6 +54,8 @@ export const xuLyDiem = async (req: Request, db: CsdlGhi, env: MoiTruong, bayGio
       const chiTiet = String(tho.chiTiet ?? '').slice(0, 200);
       const [r] = await db.tatCa<{ id: number; luc: string }>('INSERT INTO tin_hieu (thiet_bi_id, loai, chi_tiet) VALUES (?1, ?2, ?3) RETURNING id, luc', tb, loai, chiTiet);
       if (r && hoan) hoan(dayTrucTiep({ nguon: 'tin-hieu', id: Number(r.id), loai, muc: 'nghi', ip: null, quocGia: null, thietBi: tb, chiTiet: chiTiet || null, ai: null, luc: r.luc }, bayGio));
+      // SEC3: tín hiệu máy khách cũng tính vào ngưỡng "Đáng ngờ" -> kiểm cảnh báo (tối đa 30 s / isolate).
+      if (r && hoan) hoan(kiemNguongSauSuKien(db, bayGio));
     }
     return json({ ok: true });
   }

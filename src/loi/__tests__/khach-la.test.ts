@@ -158,7 +158,7 @@ describe.skipIf(!coPython())('Worker B3 trên SQLite thật (đủ migration 001
   };
   const TD = { 'user-agent': CHROME, origin: 'https://nuicam3d.tsudev.com', 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors', 'accept-language': 'vi' };
   const studio = (p: string[], m: string, than: Record<string, unknown> = {}, quanTri = true, q = '') => xuLyAnNinhStudio(p, m, {
-    db, email: 'chu@xa.vn', quanTri, giamSat: true, url: new URL(`https://noi-bo/api/studio/${p.join('/')}${q}`), than: async () => than,
+    db, email: 'chu@xa.vn', quanTri, giamSat: true, phienIat: Math.floor(Date.now() / 1000), url: new URL(`https://noi-bo/api/studio/${p.join('/')}${q}`), than: async () => than,
     ok: (d, s = 200) => new Response(JSON.stringify({ status: 'success', data: d }), { status: s }),
     loi: (s, mes) => new Response(JSON.stringify({ status: 'error', message: mes }), { status: s }),
     ghiNhatKy: (nguoi, hanhDong, doiTuong, chiTiet) => ({ sql: 'INSERT INTO nhat_ky (nguoi, hanh_dong, doi_tuong, chi_tiet) VALUES (?1, ?2, ?3, ?4)', thamSo: [nguoi, hanhDong, doiTuong, JSON.stringify(chiTiet ?? null)] }),
@@ -192,13 +192,15 @@ describe.skipIf(!coPython())('Worker B3 trên SQLite thật (đủ migration 001
     await db.chayLo([{ sql: "INSERT INTO truy_vet (ma, thiet_bi_id, ip, trang) VALUES ('AAAAAAAA', 'tb-a', '198.51.100.20', 'tro-choi'), ('BBBBBBBB', 'tb-b', '198.51.100.21', 'tro-choi'), ('CCCCCCCC', 'tb-c', '203.0.113.99', 'tro-choi')", thamSo: [] }]);
     const xem = await (await studio(['chan-ip', 'xem'], 'GET', {}, true, '?muc=198.51.100.0/24'))!.json();
     // 3 phiên: hai thiết bị + một phiên khách (không cookie) của bài trước ở 198.51.100.1.
-    expect(xem.data).toEqual({ muc: '198.51.100.0/24', soPhien: 3, soThietBi: 2 });
+    expect(xem.data).toMatchObject({ muc: '198.51.100.0/24', soPhien: 3, soThietBi: 2 });
     expect((await studio(['chan-ip'], 'POST', { muc: '10.0.0.0/7' }))!.status).toBe(400);
     expect((await studio(['chan-ip'], 'POST', { muc: 'VN' }))!.status).toBe(400);
     expect((await studio(['chan-ip'], 'POST', { muc: 'rac' }))!.status).toBe(400);
     expect((await studio(['chan-ip'], 'POST', { muc: '1.2.3.4', gio: 99999 }))!.status).toBe(400);
     expect((await studio(['chan-ip'], 'POST', { muc: '1.2.3.4' }, false))!.status).toBe(403);
-    const tao = await studio(['chan-ip'], 'POST', { muc: '198.51.100.77/24', lyDo: '  quét   tuyến ' });
+    // SEC3: mẫu lý do bắt buộc.
+    expect((await studio(['chan-ip'], 'POST', { muc: '198.51.100.77/24', lyDo: 'x' }))!.status).toBe(400);
+    const tao = await studio(['chan-ip'], 'POST', { muc: '198.51.100.77/24', mau: 'tan-cong', lyDo: '  quét   tuyến ' });
     expect(tao!.status).toBe(201);
     const { data: q } = await tao!.json();
     expect(q).toMatchObject({ cidr: '198.51.100.0/24', quocGia: null, gio: 24 });
@@ -213,26 +215,29 @@ describe.skipIf(!coPython())('Worker B3 trên SQLite thật (đủ migration 001
     expect(await kiemKhach(yc('studio/toi', { ip: '198.51.100.5' }), db, (p) => hoan.push(p))).toBeNull();
     expect(await kiemKhach(yc('ban-do-3d/public', { ip: '198.51.101.5', h: TD }), db, (p) => hoan.push(p))).toBeNull();
     // Quốc gia + vĩnh viễn.
-    const qg = await (await studio(['chan-ip'], 'POST', { muc: 'kp', gio: 0 }))!.json();
+    // SEC3: quốc gia + vĩnh viễn = xác nhận lần hai (428 khi thiếu).
+    expect((await studio(['chan-ip'], 'POST', { muc: 'kp', gio: 0, mau: 'spam' }))!.status).toBe(428);
+    const qg = await (await studio(['chan-ip'], 'POST', { muc: 'kp', gio: 0, mau: 'spam', xacNhan: true }))!.json();
     expect((await kiemKhach(yc('toi', { ip: '1.1.1.1', qg: 'KP', h: TD }), db, (p) => hoan.push(p)))?.status).toBe(403);
     const ds = await (await studio(['chan-ip'], 'GET'))!.json();
     expect(ds.data.map((x: { ma: number }) => x.ma)).toEqual([qg.data.ma, q.ma]);
     expect(ds.data[0]).toMatchObject({ quocGia: 'KP', hetHan: null, boi: 'chu@xa.vn' });
     expect(ds.data[1].lyDo).toBe('quét tuyến');
-    expect((await studio(['chan-ip', String(q.ma)], 'DELETE'))!.status).toBe(200);
+    expect((await studio(['chan-ip', String(q.ma)], 'DELETE'))!.status).toBe(400); // SEC3: hủy cần lý do
+    expect((await studio(['chan-ip', String(q.ma)], 'DELETE', { lyDo: 'nhầm mạng' }))!.status).toBe(200);
     expect(await kiemKhach(yc('ban-do-3d/public', { ip: '198.51.100.5', h: TD }), db, (p) => hoan.push(p))).toBeNull();
     await choGhi();
     const nk = await db.tatCa<{ hanh_dong: string }>("SELECT hanh_dong FROM nhat_ky WHERE hanh_dong LIKE '%chan-ip' ORDER BY id");
-    expect(nk.map((x) => x.hanh_dong)).toEqual(['chan-ip', 'chan-ip', 'go-chan-ip']);
+    expect(nk.map((x) => x.hanh_dong)).toEqual(['chan-ip', 'chan-ip', 'huy-chan-ip']);
     const sk = await (await studio(['an-ninh'], 'GET'))!.json();
     expect(sk.data.some((x: { loai: string; muc: string }) => x.loai === 'ip-bi-chan' && x.muc === 'chan')).toBe(true);
   });
-  it('bộ đệm 60 s: quy tắc thêm thẳng vào D1 chưa có hiệu lực trong isolate tới khi hết hạn bộ đệm', async () => {
+  it('SEC3 hiệu lực <= 5 s: quy tắc thêm thẳng vào D1 (isolate khác) có hiệu lực ở lần kiểm phiên bản kế tiếp', async () => {
     const t0 = Date.now();
     expect(await kiemKhach(yc('toi', { ip: '192.0.2.200', h: TD }), db, (p) => hoan.push(p), null, t0)).toBeNull();
     await db.chayLo([{ sql: "INSERT INTO chan_ip (cidr, boi) VALUES ('192.0.2.200', 'thu')", thamSo: [] }]);
-    expect(await kiemKhach(yc('toi', { ip: '192.0.2.200', h: TD }), db, (p) => hoan.push(p), null, t0 + 30_000)).toBeNull();
-    expect((await kiemKhach(yc('toi', { ip: '192.0.2.200', h: TD }), db, (p) => hoan.push(p), null, t0 + 61_000))?.status).toBe(403);
+    expect(await kiemKhach(yc('toi', { ip: '192.0.2.200', h: TD }), db, (p) => hoan.push(p), null, t0 + 3_000)).toBeNull();
+    expect((await kiemKhach(yc('toi', { ip: '192.0.2.200', h: TD }), db, (p) => hoan.push(p), null, t0 + 5_100))?.status).toBe(403);
     await choGhi();
   });
   it('cron: sự kiện > 90 ngày và quy tắc hết hạn > 90 ngày bị xóa', async () => {
