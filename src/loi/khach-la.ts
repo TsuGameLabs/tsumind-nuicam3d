@@ -179,7 +179,8 @@ export const cidrQuaRong = (c: Cidr): boolean => c.tien < (c.ban === 4 ? 8 : 16)
 
 export interface QuyTacChan { ma: number; cidr: string | null; quocGia: string | null; hetHan: string | null }
 interface QuyTacDich { ma: number; cidr: Cidr | null; quocGia: string | null; hetHanMs: number }
-export interface BoChan { ds: QuyTacDich[] }
+/** SEC3: `choPhep` = DANH SÁCH CHO PHÉP (`cau_hinh` cho_phep_ip) - IP trong đó không bao giờ bị quy tắc nào chặn (kể cả tự động). */
+export interface BoChan { ds: QuyTacDich[]; choPhep?: Cidr[] }
 
 /** `YYYY-MM-DD HH:MM:SS` (UTC, dạng `datetime('now')` của D1) hoặc ISO -> ms; null / rác -> Infinity (không hết hạn). */
 export const msHetHan = (s: string | null): number => {
@@ -188,7 +189,8 @@ export const msHetHan = (s: string | null): number => {
   return Number.isFinite(t) ? t : Infinity;
 };
 
-export const bienDichChan = (ds: QuyTacChan[]): BoChan => ({
+export const bienDichChan = (ds: QuyTacChan[], choPhep: readonly string[] = []): BoChan => ({
+  choPhep: choPhep.map((x) => docCidr(x)).filter((c): c is Cidr => c !== null),
   ds: ds.map((q) => ({ ma: q.ma, cidr: q.cidr ? docCidr(q.cidr) : null, quocGia: q.quocGia ? q.quocGia.toUpperCase() : null, hetHanMs: msHetHan(q.hetHan) }))
     .filter((q) => q.cidr || q.quocGia),
 });
@@ -197,6 +199,7 @@ export const bienDichChan = (ds: QuyTacChan[]): BoChan => ({
 export const khopChan = (bo: BoChan, ipTho: string | null, quocGia: string | null, bayGio: number): { ma: number; hetHanMs: number } | null => {
   const ip = ipTho ? docIp(ipTho) : null;
   const qg = quocGia ? quocGia.toUpperCase() : null;
+  if (ip && bo.choPhep?.some((c) => trongCidr(ip, c))) return null;
   for (const q of bo.ds) {
     if (q.hetHanMs <= bayGio) continue;
     if ((q.cidr && ip && trongCidr(ip, q.cidr)) || (q.quocGia && qg && q.quocGia === qg)) return { ma: q.ma, hetHanMs: q.hetHanMs };

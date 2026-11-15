@@ -175,7 +175,11 @@ describe.skipIf(!coPython())('Worker Q2 trên SQLite thật (đủ migration 002
   it('sửa hạn chặn IP: tính lại từ bây giờ, 0 = vĩnh viễn, ghi nhật ký', async () => {
     const [r] = await db.tatCa<{ ma: number }>("INSERT INTO chan_ip (cidr, het_han, boi) VALUES ('192.0.2.0/24', datetime('now', '+1 hours'), 'qt@xa.vn') RETURNING ma");
     const c = ngu(['chan-ip', String(r.ma)], 'PUT', { than: { gio: 0 } });
-    expect((await xuLyAnNinhStudio(['chan-ip', String(r.ma)], 'PUT', { ...c, quanTri: true }))!.status).toBe(200);
+    // SEC3: vĩnh viễn = xác nhận lần hai + phiên Access <= 5 phút.
+    expect((await xuLyAnNinhStudio(['chan-ip', String(r.ma)], 'PUT', { ...c, quanTri: true }))!.status).toBe(428);
+    const c1 = ngu(['chan-ip', String(r.ma)], 'PUT', { than: { gio: 0, xacNhan: true } });
+    expect((await xuLyAnNinhStudio(['chan-ip', String(r.ma)], 'PUT', { ...c1, quanTri: true, phienIat: Math.floor(Date.now() / 1000) - 600 }))!.status).toBe(428);
+    expect((await xuLyAnNinhStudio(['chan-ip', String(r.ma)], 'PUT', { ...c1, quanTri: true, phienIat: Math.floor(Date.now() / 1000) }))!.status).toBe(200);
     expect((await db.tatCa<{ h: string | null }>('SELECT het_han AS h FROM chan_ip WHERE ma = ?1', r.ma))[0].h).toBeNull();
     const c2 = ngu(['chan-ip', String(r.ma)], 'PUT', { than: { gio: 99999 } });
     expect((await xuLyAnNinhStudio(['chan-ip', String(r.ma)], 'PUT', c2))!.status).toBe(400);

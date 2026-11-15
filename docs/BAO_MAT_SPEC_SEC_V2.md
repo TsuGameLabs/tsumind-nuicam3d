@@ -85,8 +85,8 @@ những gì SPEC yêu cầu ở tầng đó thì Cloudflare gánh, hoặc thay b
 | IAM-05 | Đã có | Vai trò D1 + quyền An ninh tách theo hành động (AN1), kiểm ở Worker từng tuyến |
 | IAM-06 | Không áp dụng | Không có mật khẩu (Access OTP / Google) |
 | IAM-07 | Đã có | Bí mật Worker (`wrangler secret`), không trong repo (gitleaks pre-commit) |
-| IAM-08 | SEC3 | Cảnh báo đăng nhập studio bất thường (dữ liệu đã có ở Q2) |
-| IAM-09 | Đã có + SEC3 | Kiểm toán mọi thao tác nhạy cảm (AN1), lý do bắt buộc khi mở chặn / thu hồi; vé thao tác một lần (AN-B) dùng ở SEC3 / SEC4 |
+| IAM-08 | Đã có (SEC3) + Lệch có lý do | Đăng nhập studio từ QUỐC GIA MỚI so với 90 ngày của tài khoản -> cảnh báo + Telegram (`canh-bao.ts` `kiemDangNhapLa`). Xác thực bổ sung = Cloudflare Access (OTP / Google); "impossible travel" theo tọa độ không làm (Access không cho vị trí) |
+| IAM-09 | Đã có (SEC3) | Kiểm toán mọi thao tác nhạy cảm (AN1); SEC3: mẫu lý do bắt buộc khi chặn, lý do bắt buộc khi hủy chặn (hủy MỀM - giữ dòng + người hủy), chặn quốc gia / vĩnh viễn / mạng rộng = xác nhận lần hai + phiên Access <= 5 phút |
 
 ### 2.6 Ứng dụng (SPEC 3.6)
 
@@ -125,8 +125,8 @@ những gì SPEC yêu cầu ở tầng đó thì Cloudflare gánh, hoặc thay b
 | DAT-06 | Đã có | D1 không có cổng mạng, chỉ binding |
 | MON-01 | Đã có + Lệch có lý do | Sự kiện an ninh, kiểm toán, báo lỗi, báo cáo CSP ở D1 (JSON, giờ UTC). SIEM ngoài: Không áp dụng (0 đồng) - studio An ninh là bảng điều khiển |
 | MON-02 | SEC4 | Kiểm toán chỉ thêm (không tuyến sửa / xóa); bất biến thật (chuỗi băm / xuất R2) ở SEC4 |
-| MON-03 | SEC3 | Cảnh báo Telegram |
-| MON-04 | Đã có + SEC3 | Tự chặn leo thang + mở chặn có lý do (AN-A); đẩy luật lên WAF qua API (tùy chọn) ở SEC3 |
+| MON-03 | Đã có (SEC3) + Lệch có lý do | Cảnh báo theo ngưỡng 4 mức / cửa sổ phút / thời gian chờ + tăng %, đăng nhập studio lạ, đổi cấu hình nhạy cảm (trigger kiểm toán) -> banner + toast giữ tới khi xác nhận + Telegram (hàng đợi `canh_bao_an_ninh`, không IP trong tin). Slack / Email / PagerDuty: Không áp dụng (0 đồng, một kênh đủ). 4xx / 5xx vượt ngưỡng + honeypot: chưa đếm ở Worker - luật WAF (mục 4.4) chặn đường quét |
+| MON-04 | Đã có (SEC3) | Tự chặn leo thang + mở chặn có lý do (AN-A); danh sách cho phép (không bao giờ chặn, kể cả tự động); hiệu lực <= 5 s (`phien_ban_chan`); đẩy IP / CIDR còn hiệu lực lên Cloudflare IP List (TÙY CHỌN - mục 4.7) |
 | MON-05 | Đã có + SEC2 | Thẻ An ninh studio; thời gian thực + biểu đồ ở SEC2 |
 | MON-06 | SEC4 | Theo dõi sẵn sàng |
 | MON-07 | SEC4 | IR playbook |
@@ -229,6 +229,21 @@ Danh sách preload của trình duyệt CHỈ nhận tên miền gốc (`tsudev.
 tên miền con của `tsudev.com` chạy HTTPS (kể cả nội bộ / thử nghiệm): cho `https://tsudev.com` gửi
 `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`, rồi đăng ký ở https://hstspreload.org. Gỡ khỏi danh sách mất
 hàng tháng - đây là quyết định của chủ hệ, không phải của sản phẩm này. Tiêu đề của Núi Cấm 3D đã đủ điều kiện, không phải sửa thêm.
+
+### 4.7 SEC3: Telegram + đẩy luật lên WAF (tùy chọn)
+Telegram (BẬT khi có bí mật; công tắc ở studio An ninh > Ngưỡng):
+1. Telegram: nhắn `@BotFather` -> `/newbot` -> lấy token. Thêm bot vào nhóm trực, gửi một tin, mở
+   `https://api.telegram.org/bot<token>/getUpdates` lấy `chat.id` (nhóm là số âm).
+2. `cd workers/api && npx wrangler secret put TELEGRAM_BOT_TOKEN` rồi `npx wrangler secret put TELEGRAM_CHAT_ID` (nạp
+   `~/.config/tsudev/cloudflare.env` trước). Studio > An ninh > Kênh cảnh báo > "Gửi tin thử".
+Tin nhắn không chứa IP / mã thiết bị (dịch vụ ngoài) - chỉ mức, số, cửa sổ, quốc gia, email đã che + liên kết studio.
+
+WAF (TÙY CHỌN - không cấu hình thì Worker vẫn chặn như cũ, chỉ không chặn ở biên):
+1. Manage Account > Configurations > Lists > Create list: kiểu IP, tên `nuicam3d_chan`. Lấy id danh sách (32 ký tự hex) từ URL.
+2. Luật custom `nuicam3d` sẵn có (mục 4.4 - zone chỉ còn đúng một chỗ luật): thêm `or (ip.src in $nuicam3d_chan)` vào trong ngoặc theo host.
+3. My Profile > API Tokens > Create custom token: CHỈ quyền `Account - Account Filter Lists - Edit`, giới hạn đúng tài khoản tsudev.
+4. `npx wrangler secret put CF_WAF_TOKEN`, `CF_TAI_KHOAN` (account id), `CF_DS_IP` (id danh sách). Studio > "Đồng bộ ngay".
+Worker đẩy (thay cả danh sách) khi danh sách chặn đổi + 15 phút một lần (gỡ mục hết hạn). IPv6 hẹp hơn /64 không đẩy (giới hạn Lists).
 
 ## 5. Kết quả đo
 

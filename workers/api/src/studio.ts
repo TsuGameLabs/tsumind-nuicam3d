@@ -48,6 +48,8 @@ import { xuLyLienKetStudio } from './url-ky';
 import { xuLyBaoCaoCspStudio } from './bao-cao-csp';
 import { daKhoiPhong, xuLyNguoiChoiStudio, type PhongNoiBo } from './nguoi-choi';
 import { ghiDangNhapStudio, xuLyAnNinhQ2 } from './an-ninh';
+import { xuLyCanhBaoStudio } from './canh-bao';
+import { ipCua } from './khach-la';
 import { xuLyDangKyStudio } from './dang-ky';
 import { chuLoiVung, kiemVungSua } from '../../../src/loi/vung-sua';
 import { bangNhau, dsNguon, laTuyenAnNinh, nguonHopLe, quyenAnNinh } from '../../../src/loi/bao-ve-studio';
@@ -471,6 +473,9 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
     // Q1: thẻ Người chơi (danh sách / chi tiết / thao tác thiết bị, ai đang chơi).
     const nc = await xuLyNguoiChoiStudio(p, m, { db, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), giamSat: giayChoPhep(vaiTro, GIAM_SAT), url, muoi: env.PHIEN_KHOA, phong: env.PHONG, ok, loi, ghiNhatKy, than });
     if (nc) return nc;
+    // SEC3: cảnh báo (xác nhận) + trạng thái kênh Telegram / WAF (`canh-bao.ts`).
+    const cb = await xuLyCanhBaoStudio(p, m, { db, email: ai.email, bayGio, url, anNinh, ok, loi, ghiNhatKy, than });
+    if (cb) return cb;
     const an = await xuLyAnNinhQ2(p, m, { db, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), giamSat: giayChoPhep(vaiTro, GIAM_SAT), url, bayGio, chuSoHuu: chu0, ok, loi, ghiNhatKy, than, anNinh, kiemToan, phienKhoa: env.PHIEN_KHOA });
     if (an) return an;
     const kt = await xuLyKiemToan(p, m, { db, xem: anNinh.xem, quanTri: giayChoPhep(vaiTro, QUAN_TRI), url, ok, loi });
@@ -484,7 +489,7 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
     // Phase SEC1: báo cáo CSP / Trusted Types (chỉ đọc).
     const bc = await xuLyBaoCaoCspStudio(p, m, { db, anNinh, ok, loi });
     if (bc) return bc;
-    const bm = await xuLyBaoMatStudio(p, m, { db, req, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), giamSat: giayChoPhep(vaiTro, GIAM_SAT), ok, loi, ghiNhatKy, than, anNinh, kiemToan });
+    const bm = await xuLyBaoMatStudio(p, m, { ipQuanTri: ipCua(req), phienIat: ai.iat, bayGio, db, req, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), giamSat: giayChoPhep(vaiTro, GIAM_SAT), ok, loi, ghiNhatKy, than, anNinh, kiemToan });
     if (bm) return bm;
     // Kế hoạch G2: đăng ký nhận tin phát hành (`dang-ky.ts`).
     const dk = await xuLyDangKyStudio(p, m, { db, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), ok, loi, ghiNhatKy, than });

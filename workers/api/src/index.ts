@@ -18,6 +18,7 @@ import { saoLuuHangNgay } from './sao-luu';
 import { xuLyBanDoCongKhai } from './ranh-ap';
 import { donTruyVet, xuLyBaoMat } from './bao-mat';
 import { donAnNinh, ghiSuKien, ipCua, kiemKhach, quocGiaCua } from './khach-la';
+import { cronCanhBao, datMoiTruongCanhBao, sauGhiStudio, type MoiTruongCanhBao } from './canh-bao';
 import { donTruyCap } from './truy-cap';
 import { donDangNhapStudio } from './an-ninh';
 import { donKiemToan } from './kiem-toan';
@@ -27,7 +28,7 @@ import { donBaoCaoCsp, xuLyBaoCaoCsp } from './bao-cao-csp';
 import { datKenhTrucTiep } from './truc-tiep';
 import { donTongHop } from './an-ninh';
 
-interface Env extends MoiTruong, MoiTruongStudio, MoiTruongChan { DB: D1Database }
+interface Env extends MoiTruong, MoiTruongStudio, MoiTruongChan, MoiTruongCanhBao { DB: D1Database }
 
 const boc = (d: D1Database): CsdlGhi => ({
   tatCa: async <T>(sql: string, ...thamSo: unknown[]) => (await d.prepare(sql).bind(...thamSo).all<T>()).results,
@@ -41,6 +42,8 @@ export default {
     // SEC2: sự kiện an ninh ghi trong yêu cầu này được đẩy (gom 2 s) tới trạm An ninh của Worker phòng qua Service Binding.
     const phong = env.PHONG;
     datKenhTrucTiep(phong?.dayAnNinh ? (ds) => phong.dayAnNinh!(ds) : null);
+    // SEC3: bí mật Telegram / WAF cho cảnh báo của isolate (Worker phòng không đặt - chỉ api gửi).
+    datMoiTruongCanhBao(env);
     try {
       if (env.DB) {
         const db = boc(env.DB);
@@ -66,7 +69,11 @@ export default {
         if (tep) return tep;
         // Đợt 4 Phase C3: tuyến studio - chỉ Pages Function của studio gọi tới; danh tính = JWT Cloudflare Access (studio.ts).
         const st = await xuLyStudio(req, db, env);
-        if (st) return st;
+        if (st) {
+          // SEC3: sau lượt GHI của studio - gửi cảnh báo trigger 0031 vừa xếp hàng (đổi cấu hình nhạy cảm) + đẩy WAF nếu danh sách đổi.
+          if (req.method !== 'GET' && req.method !== 'HEAD') hoan(sauGhiStudio(db));
+          return st;
+        }
         // Kế hoạch M (20/10/2026): API bản đồ công khai, CHỈ ĐỌC (ranh 7 ấp, ranh xã) - cho trang nhúng và web khác cùng hệ thống.
         const bd = await xuLyBanDoCongKhai(req, db);
         if (bd) return bd;
@@ -111,6 +118,9 @@ export default {
     ctx.waitUntil(donLienKet(boc(env.DB)).catch(() => {}));
     // Phase SEC1: kiểu vi phạm CSP không lặp lại quá 30 ngày.
     ctx.waitUntil(donBaoCaoCsp(boc(env.DB)).catch(() => {}));
+    // Phase SEC3: vét hàng đợi Telegram + đẩy danh sách chặn lên WAF (nếu cấu hình) + xóa cảnh báo quá 90 ngày.
+    datMoiTruongCanhBao(env);
+    ctx.waitUntil(cronCanhBao(boc(env.DB)).catch(() => {}));
     // Đợt 9 Q18 (W7): sao lưu D1 -> R2 một lần mỗi ngày, giữ 30 bản.
     ctx.waitUntil(saoLuuHangNgay(boc(env.DB), env.TEP).catch(() => null));
   },

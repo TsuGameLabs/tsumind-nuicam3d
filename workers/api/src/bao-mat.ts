@@ -85,9 +85,11 @@ interface NguCanhStudio {
   db: CsdlGhi; req: Request; email: string; quanTri: boolean; giamSat: boolean;
   /** AN1: quyền An ninh tách theo hành động + kiểm toán - chuyển thẳng cho `xuLyAnNinhStudio`. */
   anNinh?: { xem: boolean; chan: boolean }; kiemToan?: (hanhDong: string, doiTuong: string | null, truoc: unknown, sau: unknown) => Lenh;
-  ok: (d: unknown, s?: number) => Response; loi: (s: number, m: string) => Response;
+  ok: (d: unknown, s?: number) => Response; loi: (s: number, m: string, ma?: string) => Response;
   ghiNhatKy: (nguoi: string, hanhDong: string, doiTuong: string | null, chiTiet: unknown) => Lenh;
   than: () => Promise<Record<string, unknown>>;
+  /** SEC3: chống tự chặn mình + phiên Access mới cho thao tác nặng (chuyển cho `xuLyAnNinhStudio`). */
+  ipQuanTri?: string | null; phienIat?: number; bayGio?: number;
 }
 
 export const xuLyBaoMatStudio = async (p: string[], m: string, c: NguCanhStudio): Promise<Response | null> => {

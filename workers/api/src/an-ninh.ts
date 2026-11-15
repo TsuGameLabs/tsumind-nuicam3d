@@ -29,6 +29,7 @@ import {
 import { MUC_AN_NINH as MUC } from '../../../src/loi/an-ninh';
 import { PHONG_WSS } from '../../../src/loi/ten-mien';
 import { taoVeTram } from './ve-phong';
+import { kiemDangNhapLa, xoaBoDemCanhBao } from './canh-bao';
 
 const boDemDangNhap = new Map<string, number>();
 
@@ -37,11 +38,13 @@ export const ghiDangNhapStudio = async (db: CsdlGhi, req: Request, email: string
   const ngay = ngayVn(bayGio);
   if (!canGhiDangNhap(boDemDangNhap, `${email}|${ip}|${ngay}`, bayGio)) return;
   try {
-    await db.chayLo([{
-      sql: `INSERT INTO dang_nhap_studio (email, ip, quoc_gia, ua, ngay) VALUES (?1, ?2, ?3, ?4, ?5)
-            ON CONFLICT (email, ip, ngay) DO UPDATE SET lan_cuoi = datetime('now'), so_lan = so_lan + 1, ua = excluded.ua`,
-      thamSo: [email, ip, quocGiaCua(req), (req.headers.get('user-agent') ?? '').slice(0, 300) || null, ngay],
-    }]);
+    const qg = quocGiaCua(req);
+    const [r] = await db.tatCa<{ id: number; so: number }>(
+      `INSERT INTO dang_nhap_studio (email, ip, quoc_gia, ua, ngay) VALUES (?1, ?2, ?3, ?4, ?5)
+       ON CONFLICT (email, ip, ngay) DO UPDATE SET lan_cuoi = datetime('now'), so_lan = so_lan + 1, ua = excluded.ua RETURNING id, so_lan AS so`,
+      email, ip, qg, (req.headers.get('user-agent') ?? '').slice(0, 300) || null, ngay);
+    // SEC3 (IAM-08): dòng MỚI (email, IP, ngày) -> so quốc gia với lịch sử 90 ngày; quốc gia lạ -> cảnh báo + Telegram.
+    if (r && Number(r.so) === 1) await kiemDangNhapLa(db, email, qg, Number(r.id), bayGio);
   } catch { /* thiếu migration 0020 / D1 lỗi: không chặn studio */ }
 };
 
@@ -100,10 +103,11 @@ export const xuLyAnNinhQ2 = async (p: string[], m: string, c: NguCanh): Promise<
       return ok({ ds, tiep: ds.length === 100 ? chuoiCotTro(ds[99]) : null, loc: { ...l, truoc: undefined } });
     }
     if (p[1] === 'thong-ke' && m === 'GET') {
-      const [theoGio, gan, nguong] = await Promise.all([
+      const nguong = await docNguongDb(db);
+      const [theoGio, gan] = await Promise.all([
         db.tatCa<{ gio: string; muc: string; so: number }>(SQL_THEO_GIO, lucD1(Math.floor(c.bayGio / 3_600_000) * 3_600_000 - 167 * 3_600_000)),
-        db.tatCa<{ muc: string; so: number }>(SQL_DEM_MUC, lucD1(c.bayGio - 3_600_000)),
-        docNguongDb(db),
+        // SEC3: đếm theo CỬA SỔ cấu hình (mặc định 60 phút) - tên trường `dem60` giữ cho bản studio cũ.
+        db.tatCa<{ muc: string; so: number }>(SQL_DEM_MUC, lucD1(c.bayGio - nguong.cuaSo * 60_000)),
       ]);
       const dem = Object.fromEntries(gan.map((r) => [r.muc, Number(r.so)]));
       return ok({ cot: cotTheoGio(theoGio, c.bayGio), dem60: dem, nguong, canhBao: canhBaoNguong(dem, nguong) });
@@ -139,13 +143,14 @@ export const xuLyAnNinhQ2 = async (p: string[], m: string, c: NguCanh): Promise<
       const la = Object.keys(tho).find((k) => !(k in NGUONG_MAC_DINH));
       if (la !== undefined) return loi(400, `Trường lạ: ${la.slice(0, 40)}.`);
       const n = docNguong(tho);
-      if (!n) return loi(400, 'Ngưỡng là số nguyên 0..100000 (0 = tắt) cho nghi / khach-la / chan.');
+      if (!n) return loi(400, 'Ngưỡng là số nguyên 0..100000 (0 = tắt) cho từng mức; cửa sổ 5..1440 phút; chờ 1..1440 phút; tăng 10..1000 %; telegram bật / tắt.');
       const cu = c.kiemToan ? await docNguongDb(db) : null;
       await db.chayLo([
         ...(c.kiemToan ? [c.kiemToan('sua-nguong-an-ninh', 'nguong_an_ninh', cu, n)] : []),
         { sql: "INSERT INTO cau_hinh (khoa, gia_tri, cap_nhat_luc, sua_boi) VALUES ('nguong_an_ninh', ?1, datetime('now'), ?2) ON CONFLICT (khoa) DO UPDATE SET gia_tri = excluded.gia_tri, cap_nhat_luc = excluded.cap_nhat_luc, sua_boi = excluded.sua_boi", thamSo: [JSON.stringify(n), c.email] },
         c.ghiNhatKy(c.email, 'sua-nguong-an-ninh', 'nguong_an_ninh', n),
       ]);
+      xoaBoDemCanhBao();
       return ok(n);
     }
     return null;

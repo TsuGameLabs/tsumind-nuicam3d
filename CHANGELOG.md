@@ -3,6 +3,18 @@
 Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs/VERSIONING.md` mục 3). Nhật ký kỹ thuật từng phase
 (trước 12/11/2026 và về sau) ở `AGENTS_LOG.md`; số phiên bản trong `package.json`.
 
+## 16/11/2026
+
+- Studio (v0.71.0) > **An ninh**: cảnh báo vượt ngưỡng nay lưu lại và giữ tới khi có người xác nhận - banner đỏ, thông báo nổi,
+  số trên thẻ "An ninh" và "(n) An ninh" ở tiêu đề tab, âm báo tùy chọn (tắt sẵn). Ngưỡng thêm mức "Thông tin", cửa sổ đếm theo
+  phút, thời gian chờ giữa hai lần báo (mặc định 15 phút, báo sớm khi tăng từ 50 %), bật / tắt gửi Telegram. Báo thêm khi có
+  đăng nhập studio từ quốc gia mới và khi có thay đổi nhạy cảm (ngưỡng, vai trò, chặn quốc gia / vĩnh viễn).
+- **Chặn IP / quốc gia** làm lại: tìm, lọc theo loại + trạng thái, sắp xếp, 25 dòng / trang, cột số lượt bị từ chối; chọn nhiều
+  để hủy chặn (bắt buộc ghi lý do), gia hạn nhanh. Form chặn kiểm ngay khi gõ, nút hạn nhanh 1 giờ / 24 giờ / 7 ngày / 30 ngày /
+  vĩnh viễn, mẫu lý do (Tấn công / Gian lận / Spam / Khác), ước tính số thiết bị bị ảnh hưởng. Không chặn được IP của chính mình,
+  mạng nội bộ hay mục trong **danh sách cho phép** mới; chặn mạng rộng, cả quốc gia hoặc vĩnh viễn cần xác nhận lần hai và phiên
+  đăng nhập trong 5 phút. Lệnh chặn có hiệu lực trong khoảng 5 giây.
+
 ## 14/11/2026
 
 - Studio (v0.69.0) > World Editor > Đối tượng > **Dựng mô hình**: trình dựng mô hình 3D ngay trong studio. Thêm hộp, trụ, nón,

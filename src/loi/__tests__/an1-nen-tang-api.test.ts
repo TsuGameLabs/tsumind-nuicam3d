@@ -198,10 +198,10 @@ describe.skipIf(!coPython())('Worker studio trên SQLite thật (đủ migration
     expect((await goi('bt@xa.vn', 'kiem-toan')).s).toBe(403);
     expect((await goi('gs@xa.vn', 'an-ninh/nguong', { method: 'PUT', body: { chan: 5, nghi: 1, 'khach-la': 2 } })).s).toBe(403);
     expect((await goi('gs@xa.vn', 'chan-ip', { method: 'POST', body: { muc: '203.0.113.1' } })).s).toBe(403);
-    const c = await goi('chan@xa.vn', 'chan-ip', { method: 'POST', body: { muc: '203.0.113.1', gio: 24, lyDo: 'dò quét' } });
+    const c = await goi('chan@xa.vn', 'chan-ip', { method: 'POST', body: { muc: '203.0.113.1', gio: 24, mau: 'tan-cong', lyDo: 'dò quét' } });
     expect(c.s).toBe(201);
     expect((await goi('chan@xa.vn', `chan-ip/${c.b.data.ma}`, { method: 'PUT', body: { gio: 48 } })).s).toBe(200);
-    expect((await goi('chan@xa.vn', `chan-ip/${c.b.data.ma}`, { method: 'DELETE', body: {} })).s).toBe(200);
+    expect((await goi('chan@xa.vn', `chan-ip/${c.b.data.ma}`, { method: 'DELETE', body: { lyDo: 'hết nguy cơ' } })).s).toBe(200);
     expect((await goi('chan@xa.vn', 'an-ninh/nguong', { method: 'PUT', body: { chan: 5, nghi: 1, 'khach-la': 2 } })).s).toBe(403);
     expect((await goi('nguong@xa.vn', 'an-ninh/nguong', { method: 'PUT', body: { chan: 7, nghi: 1, 'khach-la': 2 } })).s).toBe(200);
     expect((await goi('nguong@xa.vn', 'chan-ip', { method: 'POST', body: { muc: '203.0.113.2' } })).s).toBe(403);
@@ -211,11 +211,11 @@ describe.skipIf(!coPython())('Worker studio trên SQLite thật (đủ migration
     const qt = await goi('chu@xa.vn', 'kiem-toan');
     expect(qt.s).toBe(200);
     const theo = (h: string) => qt.b.data.ds.find((d: { hanhDong: string }) => d.hanhDong === h);
-    expect(qt.b.data.ds.map((d: { hanhDong: string }) => d.hanhDong)).toEqual(expect.arrayContaining(['chan-ip', 'sua-han-chan-ip', 'go-chan-ip', 'sua-nguong-an-ninh', 'dat-vai-tro']));
+    expect(qt.b.data.ds.map((d: { hanhDong: string }) => d.hanhDong)).toEqual(expect.arrayContaining(['chan-ip', 'sua-han-chan-ip', 'huy-chan-ip', 'sua-nguong-an-ninh', 'dat-vai-tro']));
     expect(JSON.parse(theo('chan-ip').sau)).toMatchObject({ cidr: '203.0.113.1', gio: 24, lyDo: 'dò quét' });
     expect(theo('chan-ip').truoc).toBeNull();
     expect(JSON.parse(theo('sua-han-chan-ip').sau)).toMatchObject({ gio: 48 });
-    expect(JSON.parse(theo('go-chan-ip').truoc)).toMatchObject({ cidr: '203.0.113.1' });
+    expect(JSON.parse(theo('huy-chan-ip').truoc)).toMatchObject([{ cidr: '203.0.113.1' }]);
     expect(JSON.parse(theo('sua-nguong-an-ninh').truoc)).toMatchObject({ chan: 50 });
     expect(JSON.parse(theo('sua-nguong-an-ninh').sau)).toMatchObject({ chan: 7 });
     expect(theo('chan-ip')).toMatchObject({ email: 'chan@xa.vn', ip: '198.51.100.7', ua: 'Thu/1.0' });
