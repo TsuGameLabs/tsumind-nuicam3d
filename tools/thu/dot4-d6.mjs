@@ -74,8 +74,9 @@ await chay({
     let n = await p.evaluate(() => window.__npc());
     for (let i = 0; i < 10 && !n.gan; i += 1) { await doLai(p); n = await p.evaluate(() => window.__npc()); }
     kiem(n.so === 1 && n.gan === 'cskv-1', 'NPC đặt đúng chỗ; đứng gần thì nhận ra', JSON.stringify(n));
-    kiem(await p.isVisible('#npc-noi') && /Cảnh sát/.test(await p.textContent('#npc-noi')), 'nút "Trò chuyện với ..." hiện');
-    await p.click('#npc-noi');
+    // NPC1: nút "Trò chuyện" thành GỢI Ý - mở bằng phím E (hoặc bấm vào NPC, `dot-npc1.mjs`).
+    kiem(await p.isVisible('#npc-noi') && /Cảnh sát/.test(await p.textContent('#npc-noi')), 'gợi ý trò chuyện hiện');
+    await p.keyboard.press('e');
     await p.waitForSelector('#hoi-dap-npc[open]');
     await p.click('#hoi-dap-npc .ht-than > button');
     await p.click('#hoi-dap-npc .ht-chon button:has-text("Đội mũ bảo hiểm")');
