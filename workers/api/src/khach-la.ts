@@ -129,6 +129,8 @@ export const kiemKhach = async (req: Request, db: CsdlGhi, hoan: Hoan, thietBi: 
     if (k) { demTuChoi.them(k.ma); hoan(ghiTuChoi(db, bayGio)); hoan(ghiSuKien(db, { loai: 'ip-bi-chan', muc: 'chan', ip, quocGia: qg, thietBi, tuyen: `${req.method} ${duong}`, ua, chiTiet: { quyTac: maChan(k.ma) } }, bayGio)); return phanHoiChan(k.ma, k.hetHanMs); }
   }
   if (req.headers.get('x-khach') !== '1') return null;
+  // SEC4 (MON-06): tuyến sức khỏe chỉ đọc, không dữ liệu - máy theo dõi sẵn sàng (cron, dịch vụ ngoài) không bị chấm khách lạ.
+  if (duong === '/api/suc-khoe' && req.method === 'GET') return null;
   const c = chamYeuCau(req);
   if (c.muc === 'sach') return null;
   const ghi = !['GET', 'HEAD', 'OPTIONS'].includes(req.method);

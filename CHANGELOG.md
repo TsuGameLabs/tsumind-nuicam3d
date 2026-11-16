@@ -5,6 +5,12 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 
 ## 16/11/2026
 
+- Studio (v0.72.0) > **An ninh**: bấm một cột biểu đồ để lọc nhật ký đúng mốc đó; nút "Chi tiết" ở từng dòng sự kiện / kiểm
+  toán mở toàn bộ nội dung; "Tải PNG" lưu ảnh biểu đồ; "Tải CSV" (nhật ký an ninh, kiểm toán) hỏi xác nhận trước vì có dữ liệu cá
+  nhân. Kiểm toán lọc được theo ngày và tìm chữ. **Nhật ký kiểm toán được niêm phong** mỗi 15 phút bằng chuỗi băm + bản sao không
+  sửa được - nút "Xác minh toàn vẹn" phát hiện dòng bị sửa / xóa; máy chủ tự xác minh mỗi đêm. Trang mới **Sẵn sàng**: tỷ lệ chạy
+  được của trang, API và phòng chơi (24 giờ / 7 / 30 ngày), báo đỏ + Telegram khi hỏng hai lần liền. **Sao lưu** có mã băm và nút
+  "Kiểm" (diễn tập khôi phục). Thêm sổ tay ứng phó sự cố và hướng dẫn an ninh cho người vận hành.
 - Studio (v0.71.0) > **An ninh**: cảnh báo vượt ngưỡng nay lưu lại và giữ tới khi có người xác nhận - banner đỏ, thông báo nổi,
   số trên thẻ "An ninh" và "(n) An ninh" ở tiêu đề tab, âm báo tùy chọn (tắt sẵn). Ngưỡng thêm mức "Thông tin", cửa sổ đếm theo
   phút, thời gian chờ giữa hai lần báo (mặc định 15 phút, báo sớm khi tăng từ 50 %), bật / tắt gửi Telegram. Báo thêm khi có

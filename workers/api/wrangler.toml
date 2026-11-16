@@ -14,9 +14,10 @@ database_name = "ban-do-3d"
 database_id = "1401277c-b110-4264-83c9-da238b75b428"
 migrations_dir = "migrations"
 
-# Cron 15 phut (mien phi): chi don bo dem gioi han tan suat (dong bo tu nguon cu da bo tu 17/10/2026).
+# Cron 15 phut (mien phi): don dep + canh bao. SEC4: cron thu hai lech 5 phut (niem phong kiem toan, theo doi san sang, sao luu)
+# - chuoi PHAI trung CRON_SEC4 trong src/niem-phong.ts; tach de moi luot khong vuot tran 50 truy van D1 / luot goi (goi Free).
 [triggers]
-crons = ["*/15 * * * *"]
+crons = ["*/15 * * * *", "5-59/15 * * * *"]
 
 # Dot 9 Q8: tep tai len tu studio (logo co quan) - R2 mien phi (10 GB). Doc cong khai qua /api/tep/<khoa> (Worker, co cache).
 [[r2_buckets]]

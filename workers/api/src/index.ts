@@ -27,6 +27,8 @@ import { donLienKet, kiemKyTuyen, xuLyUrlKy } from './url-ky';
 import { donBaoCaoCsp, xuLyBaoCaoCsp } from './bao-cao-csp';
 import { datKenhTrucTiep } from './truc-tiep';
 import { donTongHop } from './an-ninh';
+import { CRON_SEC4, kiemSanSang, niemPhongKiemToan, xacMinhHangNgay } from './niem-phong';
+import { guiHangDoi } from './canh-bao';
 
 interface Env extends MoiTruong, MoiTruongStudio, MoiTruongChan, MoiTruongCanhBao { DB: D1Database }
 
@@ -94,7 +96,21 @@ export default {
   },
   // Cron 15 phút: chỉ dọn bộ đếm giới hạn tần suất (G2). Từ 17/10/2026 (phase C4) KHÔNG còn kéo dữ liệu từ hệ thống nguồn cũ -
   // trò chơi là project độc lập, dữ liệu sửa ở studio.
-  async scheduled(_e: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+  async scheduled(e: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    if (e.cron === CRON_SEC4) {
+      const db = boc(env.DB);
+      datMoiTruongCanhBao(env);
+      // Tuần tự (một chuỗi waitUntil): niêm kiểm toán -> mẫu sẵn sàng -> xác minh hằng ngày (03:05 giờ VN) -> sao lưu -> gửi Telegram.
+      ctx.waitUntil((async () => {
+        await niemPhongKiemToan(db, env.TEP).catch(() => null);
+        await kiemSanSang(db).catch(() => []);
+        await xacMinhHangNgay(db, env.TEP).catch(() => null);
+        // Đợt 9 Q18 (W7): sao lưu D1 -> R2 một lần mỗi ngày, giữ 30 bản (SEC4: chuyển sang cron này + mã băm).
+        await saoLuuHangNgay(db, env.TEP).catch(() => null);
+        await guiHangDoi(db).catch(() => 0);
+      })());
+      return;
+    }
     ctx.waitUntil(donGioiHan(boc(env.DB)).catch(() => {}));
     // 20/10/2026: báo lỗi trò chơi không lặp lại quá 30 ngày.
     ctx.waitUntil(donBaoLoi(boc(env.DB)).catch(() => {}));
@@ -121,7 +137,5 @@ export default {
     // Phase SEC3: vét hàng đợi Telegram + đẩy danh sách chặn lên WAF (nếu cấu hình) + xóa cảnh báo quá 90 ngày.
     datMoiTruongCanhBao(env);
     ctx.waitUntil(cronCanhBao(boc(env.DB)).catch(() => {}));
-    // Đợt 9 Q18 (W7): sao lưu D1 -> R2 một lần mỗi ngày, giữ 30 bản.
-    ctx.waitUntil(saoLuuHangNgay(boc(env.DB), env.TEP).catch(() => null));
   },
 };

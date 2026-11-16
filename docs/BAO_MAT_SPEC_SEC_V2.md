@@ -81,7 +81,7 @@ những gì SPEC yêu cầu ở tầng đó thì Cloudflare gánh, hoặc thay b
 | IAM-01 | Đã có | Studio: Cloudflare Access (IdP chuẩn). Người chơi: Google OAuth (E1) |
 | IAM-02 | Đã có | JWT Access ký RS256, kiểm `iss / aud / exp` + JWKS xoay khóa (`workers/api/src/access.ts`). Refresh do Access quản lý |
 | IAM-03 | Đã có | Phiên studio là cookie HttpOnly của Access, hạn phiên đặt trong Access; thu hồi = Access > Revoke |
-| IAM-04 | SEC4 + Người dùng | Access + passkey / Google 2 bước - hướng dẫn ở SEC4 |
+| IAM-04 | Đã có (SEC4 hướng dẫn) + Người dùng | Access + Google (passkey + 2 bước, không SMS), phiên 8 giờ, thao tác nguy hiểm đòi phiên <= 5 phút (SEC3): `HUONG_DAN_AN_NINH.md` mục 3.3 - người dùng bật trong Zero Trust / tài khoản Google |
 | IAM-05 | Đã có | Vai trò D1 + quyền An ninh tách theo hành động (AN1), kiểm ở Worker từng tuyến |
 | IAM-06 | Không áp dụng | Không có mật khẩu (Access OTP / Google) |
 | IAM-07 | Đã có | Bí mật Worker (`wrangler secret`), không trong repo (gitleaks pre-commit) |
@@ -120,16 +120,16 @@ những gì SPEC yêu cầu ở tầng đó thì Cloudflare gánh, hoặc thay b
 | DAT-01 | Đã có | D1 / R2 mã hóa at-rest AES-256 bởi Cloudflare |
 | DAT-02 | Không áp dụng | Không lưu mật khẩu |
 | DAT-03 | Đã có | IP thô chỉ Quản trị thấy, giữ 90 ngày rồi chỉ còn băm (Q1, AN-A); thủy vân không chứa dữ liệu cá nhân |
-| DAT-04 | Đã có + SEC4 | Sao lưu D1 -> R2 mỗi ngày, giữ 30 bản (Q18). SEC4: Time Travel + diễn tập khôi phục |
+| DAT-04 | Đã có (SEC4) + Người dùng | Ba lớp: D1 Time Travel 7 ngày (RPO ~1 phút), JSON hằng ngày ở R2 giữ 30 bản + SHA-256 lúc ghi (`sao_luu_bam`) + nút "Kiểm" (diễn tập không đụng dữ liệu thật, vào kiểm toán), bản tải về máy. WORM = R2 Bucket Lock (người dùng bật - `HUONG_DAN_AN_NINH.md` 3.4). Mã hóa: AES-256 at-rest của Cloudflare. RTO <= 4 giờ theo quy trình mục 6 |
 | DAT-05 | Đã có | Kiểm toán 365 ngày (AN1); dọn theo hạn ở cron |
 | DAT-06 | Đã có | D1 không có cổng mạng, chỉ binding |
 | MON-01 | Đã có + Lệch có lý do | Sự kiện an ninh, kiểm toán, báo lỗi, báo cáo CSP ở D1 (JSON, giờ UTC). SIEM ngoài: Không áp dụng (0 đồng) - studio An ninh là bảng điều khiển |
-| MON-02 | SEC4 | Kiểm toán chỉ thêm (không tuyến sửa / xóa); bất biến thật (chuỗi băm / xuất R2) ở SEC4 |
+| MON-02 | Đã có (SEC4) | Kiểm toán chỉ thêm (trigger) + NIÊM PHONG: chuỗi SHA-256 mỗi 15 phút (`niem_kiem_toan`, chỉ thêm) + bản sao từng niêm ở R2 `kiem-toan/` (Bucket Lock 365 ngày); xác minh tay ở studio + tự động 03:05 VN mỗi ngày -> cảnh báo "toàn vẹn" + Telegram |
 | MON-03 | Đã có (SEC3) + Lệch có lý do | Cảnh báo theo ngưỡng 4 mức / cửa sổ phút / thời gian chờ + tăng %, đăng nhập studio lạ, đổi cấu hình nhạy cảm (trigger kiểm toán) -> banner + toast giữ tới khi xác nhận + Telegram (hàng đợi `canh_bao_an_ninh`, không IP trong tin). Slack / Email / PagerDuty: Không áp dụng (0 đồng, một kênh đủ). 4xx / 5xx vượt ngưỡng + honeypot: chưa đếm ở Worker - luật WAF (mục 4.4) chặn đường quét |
 | MON-04 | Đã có (SEC3) | Tự chặn leo thang + mở chặn có lý do (AN-A); danh sách cho phép (không bao giờ chặn, kể cả tự động); hiệu lực <= 5 s (`phien_ban_chan`); đẩy IP / CIDR còn hiệu lực lên Cloudflare IP List (TÙY CHỌN - mục 4.7) |
 | MON-05 | Đã có + SEC2 | Thẻ An ninh studio; thời gian thực + biểu đồ ở SEC2 |
-| MON-06 | SEC4 | Theo dõi sẵn sàng |
-| MON-07 | SEC4 | IR playbook |
+| MON-06 | Đã có (SEC4) + Lệch có lý do | Cron 15 phút kiểm trang / API (qua Pages Function -> Worker -> D1) / phòng, 2 lần hỏng liền -> cảnh báo + Telegram, phục hồi -> báo; studio An ninh > Sẵn sàng (24 giờ / 7 / 30 ngày, thiếu mẫu). Worker api chết thì cron không báo được: khuyên máy giám sát ngoài miễn phí gọi `/api/suc-khoe` (`HUONG_DAN_AN_NINH.md` 3.5) |
+| MON-07 | Đã có (SEC4) | `docs/UNG_PHO_SU_CO.md`: 4 mức, vai trò, kênh, Phát hiện -> Cô lập -> Loại bỏ -> Khôi phục -> Rút kinh nghiệm, NĐ 13/2023, 4 kịch bản diễn tập + nhật ký (>= 2 lần / năm) |
 | MON-08 | SEC1 | `/.well-known/security.txt` (RFC 9116, Contact `mailto:security@tsudev.com` + trang tsudev.com, hạn 13/11/2027 - bài thử chặn khi còn < 60 ngày) |
 
 ### 2.9 Phiếu "Giai đoạn 2" (HG3D-1028-155941) - xong trước SEC1

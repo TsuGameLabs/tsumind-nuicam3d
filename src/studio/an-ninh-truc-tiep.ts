@@ -19,6 +19,7 @@ import {
 } from '../loi/an-ninh-tong-hop';
 import { taoBieuDoCot, gioVn, type ChuoiCot } from './bieu-do-cot';
 import { nut, tao } from './dom';
+import { taiBlob, tenTep } from './an-ninh-sec4';
 
 type GoiApi = <T>(duong: string, phuongThuc?: string, than?: unknown) => Promise<T>;
 export interface NguCanhTrucTiep {
@@ -27,6 +28,8 @@ export interface NguCanhTrucTiep {
   khiCoDong: (ds: DongTrucTiep[]) => void;
   /** Bấm mã thiết bị ở bảng top -> lọc nhật ký theo mã đó. */
   locThietBi: (ma: string) => void;
+  /** SEC4: bấm một cột biểu đồ -> lọc nhật ký an ninh đúng khoảng [tu, den) của cột (mili giây). */
+  locMoc?: (tuMs: number, denMs: number) => void;
   coQuyenNguong: boolean;
 }
 
@@ -142,10 +145,14 @@ export const veBangTrucTiep = (nc: NguCanhTrucTiep): HTMLElement => {
 
   // ------------------------------------------------ biểu đồ
   const bdSuKien = taoBieuDoCot<MucSuKien>({
-    ten: 'Biểu đồ sự kiện', chuoi: CHUOI_MUC, thuLai: () => { void napTong(); },
+    ten: 'Biểu đồ sự kiện', chuoi: CHUOI_MUC, thuLai: () => { void napTong(); }, khiChonMoc: nc.locMoc,
     nguong: () => (tong && tong.kpi.nguong.chan > 0 ? { so: tong.kpi.nguong.chan, nhan: 'Ngưỡng bị chặn' } : null),
   });
-  const bdTb = taoBieuDoCot<Bac>({ ten: 'Biểu đồ chặn theo mã thiết bị', chuoi: CHUOI_BAC, thuLai: () => { void napTb(); } });
+  const bdTb = taoBieuDoCot<Bac>({ ten: 'Biểu đồ chặn theo mã thiết bị', chuoi: CHUOI_BAC, thuLai: () => { void napTb(); }, khiChonMoc: nc.locMoc });
+  // SEC4: xuất PNG (biểu đồ chỉ có số đếm theo mốc - không dữ liệu cá nhân, không cần hộp cảnh báo).
+  const nutPng = (bd: { xuatPng: (t: string) => Promise<Blob | null> }, td: HTMLElement, goc0: string) => nut('Tải PNG', () => {
+    void bd.xuatPng(td.textContent ?? goc0).then((b) => { if (b) taiBlob(tenTep(goc0, 'png'), b); });
+  }, '', 'Lưu biểu đồ thành ảnh PNG (kèm tiêu đề, chú giải, giờ xuất)');
   const tdSuKien = tao('h3', {});
   const tdTb = tao('h3', {});
   const vungTop = tao('div', {});
@@ -325,9 +332,9 @@ export const veBangTrucTiep = (nc: NguCanhTrucTiep): HTMLElement => {
 
   goc.append(
     thanhTt, thanhLoc, vungKpi,
-    tao('div', { lop: 'o rong' }, tdSuKien, bdSuKien.el,
-      tao('p', { lop: 'tam', textContent: 'Kéo chọn trên biểu đồ để phóng to, bấm đúp để về toàn khoảng. Bấm mục chú giải để ẩn / hiện (trục dọc tự co).' })),
-    tao('div', { lop: 'o rong', id: 'an-ninh-chan-tb-bieu-do' }, tdTb, bdTb.el, tao('h3', { textContent: '10 mã thiết bị vi phạm nhiều nhất' }), vungTop),
+    tao('div', { lop: 'o rong' }, tao('div', { lop: 'hang' }, tdSuKien, nutPng(bdSuKien, tdSuKien, 'bieu-do-su-kien')), bdSuKien.el,
+      tao('p', { lop: 'tam', textContent: 'Kéo chọn trên biểu đồ để phóng to, bấm đúp để về toàn khoảng. Bấm một cột để lọc Nhật ký an ninh đúng mốc đó. Bấm mục chú giải để ẩn / hiện (trục dọc tự co).' })),
+    tao('div', { lop: 'o rong', id: 'an-ninh-chan-tb-bieu-do' }, tao('div', { lop: 'hang' }, tdTb, nutPng(bdTb, tdTb, 'bieu-do-chan-thiet-bi')), bdTb.el, tao('h3', { textContent: '10 mã thiết bị vi phạm nhiều nhất' }), vungTop),
   );
   ghiO(); veTt(); tieuDe();
   void napHet();

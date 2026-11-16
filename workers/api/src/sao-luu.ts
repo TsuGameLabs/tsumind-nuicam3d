@@ -43,19 +43,73 @@ export const taoSaoLuu = async (db: CsdlGhi, bayGio: number): Promise<Record<str
   };
 };
 
-/** Ghi bản sao lưu của ngày (ghi đè nếu đã có) + xóa bản cũ quá `GIU_SAO_LUU`. Trả khóa. */
-export const saoLuu = async (db: CsdlGhi, kho: KhoTep, bayGio: number): Promise<string> => {
-  const khoa = `sao-luu/${ngayCua(bayGio)}.json`;
-  await kho.put(khoa, new TextEncoder().encode(JSON.stringify(await taoSaoLuu(db, bayGio))), { httpMetadata: { contentType: 'application/json' } });
+/**
+ * Ghi bản sao lưu (cron: `sao-luu/<ngày>.json`; bấm tay: `sao-luu/<ngày>-<HHMM>.json` - khóa MỚI, không ghi đè được khi bucket bật
+ * Bucket Lock) + SEC4: SHA-256 + cỡ vào `sao_luu_bam` (DAT-04 - phát hiện bản bị sửa) + xóa bản cũ quá `GIU_SAO_LUU` (bản còn trong
+ * hạn khóa R2 từ chối xóa -> bỏ qua, lượt sau thử lại). Trả khóa.
+ */
+export const saoLuu = async (db: CsdlGhi, kho: KhoTep, bayGio: number, tay = false): Promise<string> => {
+  const khoa = tay ? `sao-luu/${ngayCua(bayGio)}-${new Date(bayGio).toISOString().slice(11, 16).replace(':', '')}.json` : `sao-luu/${ngayCua(bayGio)}.json`;
+  const byte = new TextEncoder().encode(JSON.stringify(await taoSaoLuu(db, bayGio)));
+  await kho.put(khoa, byte, { httpMetadata: { contentType: 'application/json' } });
+  try {
+    await db.chayLo([{ sql: 'INSERT OR REPLACE INTO sao_luu_bam (khoa, bam, co) VALUES (?1, ?2, ?3)', thamSo: [khoa, await bamByte(byte), byte.length] }]);
+  } catch { /* thiếu 0032 */ }
   if (kho.list && kho.delete) {
     const ds = (await kho.list({ prefix: 'sao-luu/' })).objects.map((o) => o.key).sort().reverse();
-    for (const k of ds.slice(GIU_SAO_LUU)) await kho.delete(k);
+    for (const k of ds.slice(GIU_SAO_LUU)) { try { await kho.delete(k); } catch { /* Bucket Lock còn hạn */ } }
   }
   return khoa;
 };
-/** Cron 15 phút: sao lưu MỘT lần mỗi ngày (bỏ qua nếu tệp của hôm nay đã có). */
+/** Cron: sao lưu MỘT lần mỗi ngày (bỏ qua nếu tệp của hôm nay đã có). */
 export const saoLuuHangNgay = async (db: CsdlGhi, kho: KhoTep | undefined, bayGio = Date.now()): Promise<string | null> => {
   if (!kho) return null;
   if (await kho.get(`sao-luu/${ngayCua(bayGio)}.json`)) return null;
   return saoLuu(db, kho, bayGio);
+};
+
+const hex = (b: ArrayBuffer): string => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
+export const bamByte = async (b: Uint8Array): Promise<string> => hex(await crypto.subtle.digest('SHA-256', b));
+export const KHOA_SAO_LUU = /^\d{4}-\d{2}-\d{2}(-\d{4})?$/;
+
+/** Các phần phải có trong bản sao lưu phiên bản 1 (mảng) - dùng khi KIỂM (diễn tập khôi phục). */
+const PHAN = ['diaDanh', 'donVi', 'cauHinh', 'taiNguyen', 'vaiTro', 'phamVi'] as const;
+export interface KetQuaKiemSaoLuu { khoa: string; co: number; bam: string; bamGhi: string | null; khop: boolean | null; dem: Record<string, number>; loi: string[]; theGioi: string | null }
+
+/**
+ * KIỂM một bản sao lưu (SEC4 DAT-04 - diễn tập khôi phục không đụng dữ liệu thật): đọc lại từ R2, băm lại + so với mã băm lúc ghi,
+ * phân tích JSON, đếm từng phần, kiểm các phần bắt buộc và gói thế giới. Ghi kết quả vào `sao_luu_bam` (lần kiểm gần nhất).
+ */
+export const kiemSaoLuu = async (db: CsdlGhi, kho: KhoTep, ten: string, email: string): Promise<KetQuaKiemSaoLuu | null> => {
+  const khoa = `sao-luu/${ten}.json`;
+  const o = await kho.get(khoa);
+  if (!o) return null;
+  const byte = new Uint8Array(await new Response(o.body).arrayBuffer());
+  const bam = await bamByte(byte);
+  let bamGhi: string | null = null;
+  try { bamGhi = (await db.tatCa<{ bam: string }>('SELECT bam FROM sao_luu_bam WHERE khoa = ?1', khoa))[0]?.bam ?? null; } catch { /* thiếu 0032 */ }
+  const loi: string[] = [];
+  const dem: Record<string, number> = {};
+  let theGioi: string | null = null;
+  try {
+    const d = JSON.parse(new TextDecoder().decode(byte)) as Record<string, unknown>;
+    if (d.phienBan !== 1) loi.push(`Phiên bản định dạng lạ: ${String(d.phienBan)}.`);
+    for (const k of PHAN) { if (Array.isArray(d[k])) dem[k] = (d[k] as unknown[]).length; else loi.push(`Thiếu phần "${k}".`); }
+    for (const [k, v] of Object.entries(d)) if (Array.isArray(v) && !(k in dem)) dem[k] = v.length;
+    const g = d.theGioi as { bam?: unknown; patch?: unknown } | null | undefined;
+    if (g && (typeof g.bam !== 'string' || !g.patch || typeof g.patch !== 'object')) loi.push('Gói thế giới trong bản sao lưu bị hỏng.');
+    theGioi = g && typeof g.bam === 'string' ? g.bam.slice(0, 16) : null;
+    if (!dem.vaiTro) loi.push('Không có vai trò studio nào - khôi phục xong sẽ không ai đăng nhập được với quyền Quản trị.');
+  } catch { loi.push('Không phân tích được JSON (tệp hỏng).'); }
+  const khop = bamGhi ? bamGhi === bam : null;
+  if (khop === false) loi.unshift('Mã băm KHÁC lúc ghi - tệp đã bị sửa / hỏng sau khi sao lưu.');
+  const kq: KetQuaKiemSaoLuu = { khoa, co: byte.length, bam, bamGhi, khop, dem, loi, theGioi };
+  try {
+    await db.chayLo([{
+      sql: `INSERT INTO sao_luu_bam (khoa, bam, co, kiem_luc, kiem_boi, kiem_ket_qua) VALUES (?1, ?2, ?3, datetime('now'), ?4, ?5)
+            ON CONFLICT (khoa) DO UPDATE SET kiem_luc = datetime('now'), kiem_boi = ?4, kiem_ket_qua = ?5`,
+      thamSo: [khoa, bam, byte.length, email, JSON.stringify({ khop, loi: loi.slice(0, 10), dem }).slice(0, 2000)],
+    }]);
+  } catch { /* thiếu 0032 */ }
+  return kq;
 };

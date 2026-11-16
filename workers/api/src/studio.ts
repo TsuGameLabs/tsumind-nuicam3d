@@ -37,7 +37,7 @@ import type { CsdlGhi, Lenh } from './csdl';
 import { kiemJwtAccess, type CauHinhAccess, type LayKhoa } from './access';
 import { diTruPatch } from '../../../src/loi/the-gioi-patch';
 import { luuAnhXem, luuLogo, luuMoHinh, khoaHopLe, type KhoTep } from './tep';
-import { saoLuu } from './sao-luu';
+import { KHOA_SAO_LUU, kiemSaoLuu, saoLuu } from './sao-luu';
 import { docTaiNguyenVao, laMaTn } from '../../../src/loi/thu-vien';
 import { dsThaoTac, laVongPhamVi, ngoaiPhamVi, soSanhPhienBan } from '../../../src/loi/phien-ban';
 import type { WorldPatch } from '../../../src/loi/the-gioi-patch';
@@ -55,6 +55,7 @@ import { chuLoiVung, kiemVungSua } from '../../../src/loi/vung-sua';
 import { bangNhau, dsNguon, laTuyenAnNinh, nguonHopLe, quyenAnNinh } from '../../../src/loi/bao-ve-studio';
 import { kiemDauVao, maLoiCua, type LuocDo } from '../../../src/loi/kiem-dau-vao';
 import { kiemTranAnNinh, lenhKiemToan, maCsrf, xuLyKiemToan } from './kiem-toan';
+import { xuLyNiemPhongStudio } from './niem-phong';
 import { docDanhMuc, docLuocDo as docLuocDoForm, maTrongBo, xuLyLuocDoStudio } from './luoc-do';
 import { xuLyDichVuStudio } from './dich-vu';
 import { xuLyTaiSanStudio } from './tai-san';
@@ -478,6 +479,9 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
     if (cb) return cb;
     const an = await xuLyAnNinhQ2(p, m, { db, email: ai.email, quanTri: giayChoPhep(vaiTro, QUAN_TRI), giamSat: giayChoPhep(vaiTro, GIAM_SAT), url, bayGio, chuSoHuu: chu0, ok, loi, ghiNhatKy, than, anNinh, kiemToan, phienKhoa: env.PHIEN_KHOA });
     if (an) return an;
+    // SEC4: xác minh chuỗi niêm phong kiểm toán + theo dõi sẵn sàng (`niem-phong.ts`) - TRƯỚC `kiem-toan` (tuyến con).
+    const np = await xuLyNiemPhongStudio(p, m, { db, kho: env.TEP, anNinh, url, bayGio, ok, loi });
+    if (np) return np;
     const kt = await xuLyKiemToan(p, m, { db, xem: anNinh.xem, quanTri: giayChoPhep(vaiTro, QUAN_TRI), url, ok, loi });
     if (kt) return kt;
     // Phase AN-A: chặn theo mã thiết bị (danh sách, chặn tay, mở khóa có lý do, ngưỡng tự động).
@@ -759,9 +763,20 @@ export const xuLyStudio = async (req: Request, db: CsdlGhi, env: MoiTruongStudio
     if (p[0] === 'sao-luu') {
       const c = can(QUAN_TRI); if (c) return c;
       if (!env.TEP?.list) return loi(503, 'Máy chủ chưa nối kho tệp (R2).');
-      if (m === 'GET' && p.length === 1) return ok((await env.TEP.list({ prefix: 'sao-luu/' })).objects.map((o) => ({ khoa: o.key, co: o.size })).sort((a, b) => b.khoa.localeCompare(a.khoa)));
-      if (m === 'GET' && p.length === 2 && /^\d{4}-\d{2}-\d{2}$/.test(p[1])) { const o = await env.TEP.get(`sao-luu/${p[1]}.json`); if (!o) return loi(404, 'Không có bản sao lưu ngày này.'); return new Response(o.body, { headers: { ...HDR, 'content-disposition': `attachment; filename="sao-luu-${p[1]}.json"` } }); }
-      if (m === 'POST' && p.length === 1) { const k = await saoLuu(db, env.TEP, bayGio); await db.chayLo([ghiNhatKy(ai.email, 'sao-luu', k, undefined)]); return ok({ khoa: k }, 201); }
+      if (m === 'GET' && p.length === 1) {
+        // SEC4: kèm mã băm lúc ghi + lần KIỂM gần nhất (thiếu 0032 -> chỉ danh sách R2 như cũ).
+        let bam: Array<{ khoa: string; bam: string; kiemLuc: string | null; kiemBoi: string | null; kiemKetQua: string | null }> = [];
+        try { bam = await db.tatCa('SELECT khoa, bam, kiem_luc AS kiemLuc, kiem_boi AS kiemBoi, kiem_ket_qua AS kiemKetQua FROM sao_luu_bam'); } catch { /* thiếu 0032 */ }
+        return ok((await env.TEP.list({ prefix: 'sao-luu/' })).objects.map((o) => { const b = bam.find((x) => x.khoa === o.key); return { khoa: o.key, co: o.size, bam: b?.bam ?? null, kiemLuc: b?.kiemLuc ?? null, kiemBoi: b?.kiemBoi ?? null, kiemKetQua: b?.kiemKetQua ?? null }; }).sort((a, b) => b.khoa.localeCompare(a.khoa)));
+      }
+      if (m === 'POST' && p.length === 3 && p[2] === 'kiem' && KHOA_SAO_LUU.test(p[1])) {
+        const kq = await kiemSaoLuu(db, env.TEP, p[1], ai.email);
+        if (!kq) return loi(404, 'Không có bản sao lưu này.');
+        await db.chayLo([kiemToan('kiem-sao-luu', kq.khoa, null, { khop: kq.khop, loi: kq.loi.length, co: kq.co })]);
+        return ok(kq);
+      }
+      if (m === 'GET' && p.length === 2 && KHOA_SAO_LUU.test(p[1])) { const o = await env.TEP.get(`sao-luu/${p[1]}.json`); if (!o) return loi(404, 'Không có bản sao lưu ngày này.'); return new Response(o.body, { headers: { ...HDR, 'content-disposition': `attachment; filename="sao-luu-${p[1]}.json"` } }); }
+      if (m === 'POST' && p.length === 1) { const k = await saoLuu(db, env.TEP, bayGio, true); await db.chayLo([ghiNhatKy(ai.email, 'sao-luu', k, undefined)]); return ok({ khoa: k }, 201); }
     }
 
     if (p[0] === 'nguoi-dung') {
