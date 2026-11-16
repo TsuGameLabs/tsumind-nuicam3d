@@ -12,6 +12,7 @@ import { quyGoc, thoiGianChuyen } from '../loi/chuyen-canh';
 import { NHAN_LOAI_DU, docLoaiDu, type GocNhin } from '../loi/camera';
 import { LOP_XE_MINH } from '../loi/anh-sang';
 import { t } from '../loi/ngon-ngu';
+import { dsLoaiHinh, docHoSoCk, docTuoi, locHoSo, luuHoSoCk, type LoaiHinhNguoiChoi } from '../loi/ho-so-cong-khai';
 import type { NguCanh } from './ngu-canh';
 
 export const khoiNhanVatModal = (nc: NguCanh) => {
@@ -49,8 +50,10 @@ export const khoiNhanVatModal = (nc: NguCanh) => {
     const toc = het ? Object.keys(NHAN_TOC) as KieuToc[] : [...new Set([...TOC_THEO_GIOI[g], nc.cauHinhNv.toc])];
     datLuaChon(o.toc, toc.map((k) => [k, NHAN_TOC[k]]));
     const mon = <T extends string>(ds: Record<T, string>, chiNu: T[], dang: T) => [...new Set([...(het ? Object.keys(ds) as T[] : monTheoGioi(ds, chiNu, g)), dang])].map((k): [string, string] => [k, ds[k]]);
-    datLuaChon(o.ao, mon(NHAN_AO, CHI_NU.ao, nc.cauHinhNv.ao));
-    datLuaChon(o.quan, mon(NHAN_QUAN, CHI_NU.quan, nc.cauHinhNv.quan));
+    // NV1: "Không áo / quần ngoài" (lộ lớp nền nội y) đứng ngay sau "theo bộ" - `monTheoGioi` không gồm món này.
+    const voiKhong = (ds: Array<[string, string]>, nhan: string) => [ds[0], ['khong', nhan] as [string, string], ...ds.slice(1).filter(([k]) => k !== 'khong')];
+    datLuaChon(o.ao, voiKhong(mon(NHAN_AO, CHI_NU.ao, nc.cauHinhNv.ao), NHAN_AO.khong));
+    datLuaChon(o.quan, voiKhong(mon(NHAN_QUAN, CHI_NU.quan, nc.cauHinhNv.quan), NHAN_QUAN.khong));
     datLuaChon(o.giay, mon(NHAN_GIAY, CHI_NU.giay, nc.cauHinhNv.giay));
   };
   const nhanCao = hoi('#nv-cao-nhan');
@@ -76,6 +79,35 @@ export const khoiNhanVatModal = (nc: NguCanh) => {
     b.addEventListener('click', () => doiVaGhi({ bieuCam: k as BieuCam }));
     oBieuCam.append(b);
   }
+  // NV1 (b): thanh "Khoảng cách hai chân" - kéo thì đổi ngay, thả tay ghi MỘT bước lịch sử (như chiều cao).
+  const oKhoangChan = hoi<HTMLInputElement>('#nv-khoang-chan');
+  const nhanKhoangChan = hoi('#nv-khoang-chan-nhan');
+  const veNhanKhoangChan = () => {
+    const k = Number(oKhoangChan.value) / 100;
+    nhanKhoangChan.textContent = t(k <= 0.02 ? 'Sát nhau' : k < 0.4 ? 'Hẹp' : k < 0.7 ? 'Vừa' : 'Rộng');
+    oKhoangChan.setAttribute('aria-valuetext', nhanKhoangChan.textContent);
+  };
+  oKhoangChan.addEventListener('input', () => { doiNhanVat({ khoangChan: Number(oKhoangChan.value) / 100 }); veNhanKhoangChan(); });
+  oKhoangChan.addEventListener('change', () => doiVaGhi({ khoangChan: Number(oKhoangChan.value) / 100 }));
+  // NV1 (c): hồ sơ công khai - lưu riêng trên thiết bị (không vào mã chia sẻ / lịch sử nhân vật), gửi phòng khi đóng hộp.
+  const oTuoi = hoi<HTMLInputElement>('#nv-tuoi');
+  const oLoaiHinh = hoi<HTMLSelectElement>('#nv-loai-hinh');
+  const oQue = hoi<HTMLInputElement>('#nv-que');
+  const veHoSoCk = () => {
+    const h = docHoSoCk(kho);
+    datLuaChon(oLoaiHinh, [['', 'Không khai'], ...dsLoaiHinh()]);
+    oTuoi.value = h.tuoi ? String(h.tuoi) : '';
+    oLoaiHinh.value = h.loai ?? '';
+    oQue.value = h.que ?? '';
+  };
+  const ghiHoSoCk = () => {
+    const sach = luuHoSoCk(kho, { tuoi: docTuoi(oTuoi.value), loai: (oLoaiHinh.value || undefined) as LoaiHinhNguoiChoi | undefined, que: oQue.value });
+    // Quê quán bị lọc (ký tự lạ / từ không phù hợp) thì báo và để trống - không âm thầm gửi đi.
+    if (oQue.value.trim() && !sach.que) baoNv.textContent = t('Quê quán chỉ gồm chữ, số, dấu phẩy, dấu chấm, gạch nối (tối đa 40 ký tự) và không chứa từ không phù hợp.');
+    oTuoi.setCustomValidity(oTuoi.value.trim() && !sach.tuoi ? t('Tuổi từ 6 đến 90') : '');
+    return locHoSo(sach);
+  };
+  for (const x of [oTuoi, oLoaiHinh, oQue]) x.addEventListener('change', ghiHoSoCk);
   const nutHoanTac = hoi<HTMLButtonElement>('#nv-hoan-tac');
   const nutLamLai = hoi<HTMLButtonElement>('#nv-lam-lai');
   let lichSu = new LichSuNv(nc.cauHinhNv);
@@ -91,6 +123,11 @@ export const khoiNhanVatModal = (nc: NguCanh) => {
     const khoa = slotKhoa(c);
     for (const x of [o.ao, o.hoaVanAo]) x.disabled = khoa.ao;
     for (const x of [o.quan, o.hoaVanQuan, o.mauQuan]) x.disabled = khoa.quan;
+    // NV1: "Không ... ngoài" thì màu / hoa văn của lớp ngoài không áp dụng.
+    if (c.ao === 'khong') o.hoaVanAo.disabled = true;
+    if (c.quan === 'khong') { o.hoaVanQuan.disabled = true; o.mauQuan.disabled = true; }
+    oKhoangChan.value = String(Math.round(c.khoangChan * 100));
+    veNhanKhoangChan();
     o.mauGiay.disabled = c.giay === 'theo-bo' || GIAY_LUOI[c.giay].chanTran;
     for (const [k, r] of oMat) r.value = String(c.mat[k]);
     for (const b of oBieuCam.querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-checked', String(b.dataset.bc === c.bieuCam));
@@ -289,6 +326,7 @@ export const khoiNhanVatModal = (nc: NguCanh) => {
     if (hopNv.open || nc.nvSapMo) return;
     lichSu = new LichSuNv(nc.cauHinhNv);
     baoNv.textContent = '';
+    veHoSoCk();
     // Đợt 8 P2 (Y14): nhân vật GIỮ hướng đang quay mặt (trước đây `huongLucMo = dk.xoay + PI` làm nhân vật giật quay lại phía
     // camera); CAMERA quay vòng quanh nhân vật ra trước mặt (đi cung ngắn nhất), xong mới mở hộp.
     doVaoO(); kcTruocKhiTao = dk.khoangCach; nc.huongLucMo = nc.nv.rotation.y;
@@ -306,7 +344,7 @@ export const khoiNhanVatModal = (nc: NguCanh) => {
   /** Đang quay vòng camera ra trước mặt nhân vật trước khi mở hộp "Nhân vật của bạn". */
   hoi('#mo-nhan-vat').addEventListener('click', moTaoNv);
   hopNv.addEventListener('close', () => {
-    luuHoSo(kho, nc.cauHinhNv); dk.khoangCach = kcTruocKhiTao; nc.nangNhinMat = 0; dk.lucKeo = 0;
+    luuHoSo(kho, nc.cauHinhNv); ghiHoSoCk(); dk.khoangCach = kcTruocKhiTao; nc.nangNhinMat = 0; dk.lucKeo = 0;
     vung.classList.remove('tao-nv');
     nhieuNguoi.guiHinh();
     // Bay ngược về góc nhìn cũ (lái xe ở góc thứ nhất thì về lại ghế lái).

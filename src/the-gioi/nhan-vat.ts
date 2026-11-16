@@ -8,6 +8,8 @@
 import * as THREE from 'three';
 import { MAU_AO, MAU_DA, MAU_TOC, type CauHinhNhanVat } from '../loi/nhan-vat';
 import { MAU_AO_KHMER, mauXaRong } from '../loi/nhan-vat-that';
+import { MAU_NOI_Y } from '../loi/noi-y';
+import type { HoSoV2 } from '../loi/nhan-vat-v2';
 
 export interface NhanVat {
   nhom: THREE.Group;
@@ -40,8 +42,13 @@ export const dungNhanVat = (c: CauHinhNhanVat): NhanVat => {
     khmer: { ao: MAU_AO_KHMER, quan: mauXaRong(mauChinh), tayDai: true },
   };
   const bo = B[c.trangPhuc] ?? { ao: '#a7ad78', quan: '#5d6440', tayDai: true };
-  const ao = vl(bo.ao);
-  const quan = vl(bo.quan);
+  // NV1: "Không áo / quần ngoài" ở hình khối (xa): nam cởi trần (thân màu da), nữ thân màu nội y; chân màu da, hông màu nội y.
+  const v2 = c as Partial<HoSoV2>;
+  const khongAo = v2.ao === 'khong' && !['ao-dai', 'khmer', 'cskv'].includes(c.trangPhuc);
+  const khongQuan = v2.quan === 'khong' && !['ao-dai', 'khmer', 'cskv'].includes(c.trangPhuc);
+  const ao = khongAo ? (c.gioiTinh === 'nu' ? vl(MAU_NOI_Y.nu) : da) : vl(bo.ao);
+  const quan = khongQuan ? da : vl(bo.quan);
+  if (khongAo) bo.tayDai = false;
   const tatCa: THREE.Mesh[] = [];
   const khoi = (hinh: THREE.BufferGeometry, m: THREE.Material, cha: THREE.Object3D, x: number, y: number, z = 0): THREE.Mesh => {
     const l = new THREE.Mesh(hinh, m);
@@ -65,6 +72,7 @@ export const dungNhanVat = (c: CauHinhNhanVat): NhanVat => {
     return g;
   });
 
+  if (khongQuan) khoi(new THREE.SphereGeometry(0.2 * rong, 10, 8), vl(MAU_NOI_Y[c.gioiTinh]), than, 0, 0.84).scale.set(1, 0.55, 0.8);
   // Thân: nữ eo thon hơn, hông rộng hơn một chút.
   const vai = 0.24 * rong * (c.gioiTinh === 'nu' ? 0.92 : 1.04);
   khoi(new THREE.CapsuleGeometry(vai, 0.4, 4, 10), ao, than, 0, 1.13);

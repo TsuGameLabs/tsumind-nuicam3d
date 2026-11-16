@@ -1,4 +1,5 @@
 /** CÀI ỨNG DỤNG (G4), DỮ LIỆU OFFLINE (E3, Cache API), TÀI KHOẢN (E1: khách / Google), Outbox sự kiện điểm, phòng nhiều người. Tách từ closure `khoiDong` của main.ts (phase T2) - biến dùng chung qua `nc` (ngu-canh.ts). */
+import { docHoSoCk } from '../loi/ho-so-cong-khai';
 import { nenTaiNgam } from '../loi/thiet-bi';
 import { maChiaSe } from '../loi/nhan-vat-v2';
 import { taoNhieuNguoi } from '../giao-dien/nhieu-nguoi';
@@ -133,6 +134,7 @@ export const khoiTaiKhoanOffline = (nc: NguCanh) => {
     else if (kq === 'loi') setTimeout(() => nc.bao(t('Đăng nhập Google chưa thành công - thử lại sau.')), 1500);
   }
   // Đợt 5 P4: gửi kèm MÃ NHÂN VẬT v2 - người khác dựng đúng nhân vật đã tạo bằng mô hình thật (ngân sách theo mức đồ họa).
-  const nhieuNguoi = taoNhieuNguoi(PHONG_URL, () => oTen.value, () => nc.cauHinhNv, () => maChiaSe(nc.cauHinhNv));
+  // NV1: + hồ sơ công khai (tuổi / loại hình / quê quán tự khai) - đọc lại từ thiết bị mỗi lần gửi (chào / đổi hình).
+  const nhieuNguoi = taoNhieuNguoi(PHONG_URL, () => oTen.value, () => nc.cauHinhNv, () => maChiaSe(nc.cauHinhNv), () => docHoSoCk(nc.kho));
   return { nhieuNguoi };
 };

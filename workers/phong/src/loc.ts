@@ -35,7 +35,48 @@ export interface TinCau { t: 'cau'; i: number; b?: number }
 export interface TinXinDi { t: 'xin-di'; den: number }
 export interface TinTraLoiDi { t: 'tra-loi-di'; den: number; ok: boolean }
 export interface TinDoVat { t: 'do-vat'; ma: string; x: number; z: number; vx: number; vz: number }
-export type TinVao = TinVaoTri | TinCau | TinXinDi | TinTraLoiDi | TinDoVat | { t: 'chao'; ten: string; hinh: unknown; ve?: string; maNv?: string } | { t: 'hinh'; hinh: unknown; maNv?: string };
+export type TinVao = TinVaoTri | TinCau | TinXinDi | TinTraLoiDi | TinDoVat | { t: 'chao'; ten: string; hinh: unknown; ve?: string; maNv?: string; hs?: HoSoCongKhai } | { t: 'hinh'; hinh: unknown; maNv?: string; hs?: HoSoCongKhai };
+
+/**
+ * NV1 (16/11/2026): HỒ SƠ CÔNG KHAI người chơi tự khai - hiện ở bảng "Người đang chơi" của người cùng phòng. Mọi trường TÙY CHỌN; không
+ * có IP / mã thiết bị. `loai` = mã danh mục hệ thống `loai-hinh-nguoi-choi` (ST9; `src/loi/tai-san.ts`
+ * LOAI_HINH_NGUOI_CHOI_GOC lấy nhãn gốc từ đây - một nguồn). Quê quán tự nhập: <= 40 ký tự, chữ / số / khoảng trắng / , . - và qua bộ lọc từ ngữ như tên.
+ */
+export const LOAI_HINH_NGUOI_CHOI = ['khach-du-lich', 'khach-hanh-huong', 'nguoi-dan', 'hoc-sinh-sinh-vien', 'khac'] as const;
+export type LoaiHinhNguoiChoi = (typeof LOAI_HINH_NGUOI_CHOI)[number];
+/** Nhãn GỐC (mã lạ / studio chưa sửa) - MỘT nguồn: `src/loi/tai-san.ts` LOAI_HINH_NGUOI_CHOI_GOC trỏ về đây. */
+export const NHAN_LOAI_HINH_GOC: Record<LoaiHinhNguoiChoi, string> = {
+  'khach-du-lich': 'Khách du lịch', 'khach-hanh-huong': 'Khách hành hương', 'nguoi-dan': 'Người dân địa phương', 'hoc-sinh-sinh-vien': 'Học sinh - sinh viên', khac: 'Khác',
+};
+export const TUOI = { min: 6, max: 90 } as const;
+export const DAI_QUE = 40;
+export interface HoSoCongKhai { tuoi?: number; loai?: LoaiHinhNguoiChoi; que?: string }
+
+/** Từ ngữ không phù hợp (cùng luật với tên): từ chặn ngắn chỉ khi là CẢ một từ, từ dài khi xuất hiện bất kỳ đâu. THUẦN. */
+export const coTuChan = (s: string): boolean => {
+  const tu = boDau(s).toLowerCase().split(/[\s,.\-]+/).filter(Boolean);
+  const gon = tu.join('');
+  return TU_CHAN.some((c) => (c.length <= 4 ? tu.includes(c) : gon.includes(c)));
+};
+/** Quê quán: chuẩn hóa khoảng trắng; sai ký tự / quá dài / từ chặn -> '' (bỏ trường). THUẦN. */
+export const locQue = (tho: unknown): string => {
+  if (typeof tho !== 'string') return '';
+  const s = tho.normalize('NFC').replace(/\s+/g, ' ').trim();
+  if (s.length < 2 || s.length > DAI_QUE || !/^[\p{L}\p{N} ,.\-]+$/u.test(s) || coTuChan(s)) return '';
+  return s;
+};
+/** Lọc hồ sơ công khai từ trình duyệt (máy chủ phòng + máy nhận cùng gọi). Không còn trường nào -> undefined. THUẦN. */
+export const locHoSo = (tho: unknown): HoSoCongKhai | undefined => {
+  if (!tho || typeof tho !== 'object') return undefined;
+  const o = tho as Record<string, unknown>;
+  const ra: HoSoCongKhai = {};
+  const tuoi = typeof o.tuoi === 'number' ? Math.round(o.tuoi) : NaN;
+  if (tuoi >= TUOI.min && tuoi <= TUOI.max) ra.tuoi = tuoi;
+  if (typeof o.loai === 'string' && (LOAI_HINH_NGUOI_CHOI as readonly string[]).includes(o.loai)) ra.loai = o.loai as LoaiHinhNguoiChoi;
+  const que = locQue(o.que);
+  if (que) ra.que = que;
+  return Object.keys(ra).length ? ra : undefined;
+};
 /** Mã nhân vật hợp lệ (cùng dạng `docMaChiaSe` của trò chơi kiểm); sai dạng thì bỏ - máy nhận dựng hình theo `hinh` v1. THUẦN. */
 export const locMaNv = (v: unknown): string | undefined => (typeof v === 'string' && /^NC2\.[A-Za-z0-9_-]{8,1400}\.[0-9a-z]{4}$/.test(v) ? v : undefined);
 
@@ -51,7 +92,7 @@ const chuoi = (v: unknown, max: number): string | null => (typeof v === 'string'
 
 /** Kiểm một tin từ trình duyệt: sai kiểu / ngoài khoảng thì bỏ. THUẦN. */
 export const kiemTin = (tho: string): TinVao | null => {
-  if (tho.length > 3600) return null; // đợt 5 P4: tin chào mang thêm mã nhân vật v2 (<= ~1.4 kB)
+  if (tho.length > 3800) return null; // đợt 5 P4: tin chào mang thêm mã nhân vật v2 (<= ~1.4 kB); NV1: + hồ sơ công khai (<= ~150 B)
   let o: Record<string, unknown>;
   try { o = JSON.parse(tho); } catch { return null; }
   if (o.t === 'vt') {
@@ -65,10 +106,10 @@ export const kiemTin = (tho: string): TinVao | null => {
   }
   // `ve`: vé phòng do Worker API cấp (đợt 4 Phase G3) - chuỗi base64url, phòng tự giải / kiểm.
   if (o.t === 'chao' && typeof o.ten === 'string') {
-    const maNv = locMaNv(o.maNv);
-    return { t: 'chao', ten: o.ten, hinh: o.hinh, ...(typeof o.ve === 'string' && o.ve.length <= 600 ? { ve: o.ve } : {}), ...(maNv ? { maNv } : {}) };
+    const maNv = locMaNv(o.maNv); const hs = locHoSo(o.hs);
+    return { t: 'chao', ten: o.ten, hinh: o.hinh, ...(typeof o.ve === 'string' && o.ve.length <= 600 ? { ve: o.ve } : {}), ...(maNv ? { maNv } : {}), ...(hs ? { hs } : {}) };
   }
-  if (o.t === 'hinh') { const maNv = locMaNv(o.maNv); return { t: 'hinh', hinh: o.hinh, ...(maNv ? { maNv } : {}) }; }
+  if (o.t === 'hinh') { const maNv = locMaNv(o.maNv); const hs = locHoSo(o.hs); return { t: 'hinh', hinh: o.hinh, ...(maNv ? { maNv } : {}), ...(hs ? { hs } : {}) }; }
   if (o.t === 'xin-di') { const den = so(o.den, 1, 1e10); return den === null ? null : { t: 'xin-di', den: Math.floor(den) }; }
   if (o.t === 'tra-loi-di') { const den = so(o.den, 1, 1e10); return den === null || typeof o.ok !== 'boolean' ? null : { t: 'tra-loi-di', den: Math.floor(den), ok: o.ok }; }
   if (o.t === 'do-vat') {

@@ -87,7 +87,9 @@ export const trongSoKhoa = (h: Partial<Pick<HoSoV2, 'mat' | 'bieuCam'>>): Record
 };
 import { clone as nhanBan } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { MAU_AO, MAU_DA, MAU_TOC, type CauHinhNhanVat, type GioiTinh } from '../loi/nhan-vat';
-import { ikHaiXuong, xoayQuanhTruc } from '../loi/ik';
+import { ikHaiXuong, xoayQuanhTruc, xoayTheGioi } from '../loi/ik';
+import { KHOANG_CHAN_MAC_DINH, doiMoiChan, dungTrenHaiChan, khoangChanDich, manhNoiYHien } from '../loi/noi-y';
+import { doBanKinhMatCa, dungNoiY } from './noi-y';
 import { coDich, coMuTheoToc, dinhNghi, ganCoMu, ganEpToc, maTranNghi, soDoDau, tinhVuaMu } from './vua-mu';
 import { LUOI_DONG, MAU_AO_CSKV, MAU_AO_KHMER, MAU_PHU_KIEN, laLuoiDau, luoiHien, mauQuan, mauXaRong, phaTrang, type TrangThaiNv } from '../loi/nhan-vat-that';
 
@@ -243,6 +245,14 @@ export const napBoNhanVat = (): BoNhanVat => {
         if (ten.startsWith('ao-') && v2.hoaVanAo) ganHoaVan(vl, v2.hoaVanAo);
         if ((ten.startsWith('quan') || ten === 'xa-rong') && v2.hoaVanQuan) ganHoaVan(vl, v2.hoaVanQuan);
       });
+      // NV1: NỘI Y lớp nền - chỉ dựng khi ô áo / quần là "Không ..." (lớp ngoài che hết thì không vẽ). Lưới sinh từ thân (`noi-y.ts`).
+      {
+        const than0 = (theoTen.get('than') ?? [])[0] as THREE.SkinnedMesh | undefined;
+        const manh = manhNoiYHien({ gioiTinh: c.gioiTinh, ao: v2.ao, quan: v2.quan });
+        if (than0?.isSkinnedMesh && manh.length) {
+          for (const l of dungNoiY(than0, manh, c.gioiTinh)) { rieng.push(l.material as THREE.Material); theoTen.set(l.name, [l]); }
+        }
+      }
       // Mũ ôm đầu + ép tóc (đợt 4 Phase B4) - xem `vua-mu.ts`. Đo lúc xương còn ở tư thế nghỉ (trước bộ trộn hoạt ảnh).
       const epToc: Array<{ value: number }> = [];
       {
@@ -350,6 +360,27 @@ export const napBoNhanVat = (): BoNhanVat => {
         return x.getWorldQuaternion(new THREE.Quaternion()).premultiply(qNhom.invert());
       };
       for (const ten of ['head', 'spine_03']) { const q0 = soVoiThan(ten); if (q0) nghi.set(ten, q0); }
+      // NV1: KHOẢNG CÁCH HAI CHÂN. Đo (một lần) bán kính mắt cá trên lưới + khoảng cách hai mắt cá ở dáng ĐỨNG của hoạt ảnh (hệ của
+      // nhóm, đã bỏ co giãn) -> khoảng đích theo thanh trượt; mỗi khung `capNhat` dời cả dáng đi (dich - dung), không cho mắt cá chồng.
+      const [vChanT, vChanP, vHong, vTu, vDen] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+      const ngangChan = (): number | null => {
+        const [bT, bP] = [CHAN.trai[2], CHAN.phai[2]];
+        if (!bT || !bP) return null;
+        nhom.updateMatrixWorld(true);
+        nhom.worldToLocal(bT.getWorldPosition(vChanT));
+        nhom.worldToLocal(bP.getWorldPosition(vChanP));
+        // Hệ của nhóm: nhìn -Z, bên trái là -X -> dương khi chân trái ở bên trái.
+        return vChanP.x - vChanT.x;
+      };
+      const than0 = (theoTen.get('than') ?? [])[0] as THREE.SkinnedMesh | undefined;
+      const rMatCa = than0?.isSkinnedMesh ? doBanKinhMatCa(than0, ((theoTen.get('giay') ?? []) as THREE.SkinnedMesh[]).filter((m) => m.isSkinnedMesh)) : 0.04;
+      let chanDung = ngangChan() ?? 0.2;
+      {
+        const a = hd.get('dung');
+        if (a) { a.reset().play(); tron.update(0); chanDung = ngangChan() ?? chanDung; a.stop(); }
+      }
+      const chanDich = khoangChanDich((c as Partial<HoSoV2>).khoangChan ?? KHOANG_CHAN_MAC_DINH, rMatCa, chanDung);
+      nhom.userData.khoangChan = { rMatCa, chanDung, chanDich }; // móc kiểm (tools/thu/dot-nv1.mjs)
       return {
         nhom,
         capNhat(dt, trangThai, ngoi, bayDung = 0, phaClip, tayDung, dangToc) {
@@ -426,6 +457,24 @@ export const napBoNhanVat = (): BoNhanVat => {
               for (const x of [t1, t2, t3]) if (!daChinh.some(([y]) => y === x)) daChinh.push([x, x.quaternion.clone()]);
               t3.getWorldPosition(vDich).lerp(tayDung[ben], Math.min(1, bam));
               ikHaiXuong(t1, t2, t3, vDich, cuc.copy(LEN).multiplyScalar(-1).addScaledVector(vTraiThan, (ben === 'trai' ? 1 : -1) * 0.45).addScaledVector(vTruocThan, -0.25));
+            }
+          }
+          // NV1: khoảng cách hai chân - xoay ĐÙI quanh khớp hông cho bàn chân dời ngang `s` (cả gối / bàn chân đi theo, dáng bước giữ).
+          if (!ngoi && bayDung <= 0 && dungTrenHaiChan(trangThai)) {
+            const d = ngangChan();
+            const s = d === null ? 0 : doiMoiChan(d, chanDung, chanDich, rMatCa);
+            if (Math.abs(s) > 1e-4) {
+              for (const [dui, ban, dau] of [[CHAN.trai[0], CHAN.trai[2], -1], [CHAN.phai[0], CHAN.phai[2], 1]] as const) {
+                if (!dui || !ban) continue;
+                if (!daChinh.some(([y]) => y === dui)) daChinh.push([dui, dui.quaternion.clone()]);
+                dui.getWorldPosition(vHong);
+                ban.getWorldPosition(vTu);
+                nhom.worldToLocal(vDen.copy(vTu)).x += dau * s;
+                nhom.localToWorld(vDen);
+                vTu.sub(vHong).normalize();
+                vDen.sub(vHong).normalize();
+                xoayTheGioi(dui, vTu, vDen);
+              }
             }
           }
           if (!ngoi || !chau) return;

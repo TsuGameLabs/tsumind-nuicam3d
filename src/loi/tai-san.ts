@@ -15,6 +15,7 @@
  * Gói giữ CẢ bản ghi lịch tương lai: trò chơi tự bật / tắt theo ngày (`dangBat`) - không phải xuất bản lại mỗi ngày.
  */
 import { bamDapAn } from './noi-dung';
+import { NHAN_LOAI_HINH_GOC } from '../../workers/phong/src/loc';
 
 export class LoiTaiSan extends Error {}
 
@@ -71,9 +72,7 @@ export const LOAI_SAN_PHAM_GOC: Record<string, string> = {
   ocop: 'Sản phẩm OCOP', 'dac-san': 'Đặc sản', 'thu-cong': 'Thủ công mỹ nghệ', 'am-thuc': 'Ẩm thực', 'dich-vu': 'Dịch vụ du lịch', khac: 'Khác',
 };
 /** NV1: loại hình người chơi (hồ sơ nhân vật) - danh mục hệ thống ST9, trò chơi đọc nhãn qua gói công khai `danhMuc`. */
-export const LOAI_HINH_NGUOI_CHOI_GOC: Record<string, string> = {
-  'khach-du-lich': 'Khách du lịch', 'khach-hanh-huong': 'Khách hành hương', 'nguoi-dan': 'Người dân địa phương', 'hoc-sinh-sinh-vien': 'Học sinh - sinh viên', khac: 'Khác',
-};
+export const LOAI_HINH_NGUOI_CHOI_GOC: Record<string, string> = NHAN_LOAI_HINH_GOC;
 export const BAN_KINH = { min: 5, max: 2000 } as const;
 export const SO_LUONG_ROI = { min: 1, max: 50 } as const;
 export const THUONG = { diem: 500, xp: 1000 } as const;

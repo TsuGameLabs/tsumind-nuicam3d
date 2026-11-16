@@ -78,6 +78,21 @@ export const khoiMocThu = (nc: NguCanh) => {
     };
   };
   (window as any).__thanBay = () => { if (!nc.nvThat) return null; const s = nc.nvThat.soDo(); return { hien: nc.nvThat.nhom.visible, may: may.position.toArray(), nhin: huongNhin(dk.xoay, dk.ngang90), goc: nc.nvThat.nhom.position.toArray(), tay: s.tayTrai?.toArray(), tayP: s.tayPhai?.toArray(), vai: s.vai?.toArray(), chau: s.chau?.toArray(), dau: s.dau?.toArray(), chanT: s.chanTrai?.toArray(), chanP: s.chanPhai?.toArray() }; };
+  // NV1 (tools/thu/dot-nv1.mjs): khoảng cách hai chân (số đo + khoảng ngang hai bàn chân hiện tại, hệ thân), các mảnh nội y đang có;
+  // `__nv1Them` đặt một người cùng phòng GIẢ (không qua mạng) để thử bảng "Người đang chơi".
+  (window as any).__nv1 = () => {
+    const n = nc.nvThat?.nhom;
+    if (!n) return null;
+    const s = nc.nvThat!.soDo();
+    const ngang = s.chanTrai && s.chanPhai ? n.worldToLocal(s.chanPhai.clone()).x - n.worldToLocal(s.chanTrai.clone()).x : null;
+    const noiY: Array<{ ten: string; hien: boolean; mat: number }> = [];
+    n.traverse((o) => { if (o.name.startsWith('noi-y-')) noiY.push({ ten: o.name, hien: o.visible, mat: ((o as THREE.Mesh).geometry.index?.count ?? 0) / 3 }); });
+    return { ...(n.userData.khoangChan ?? {}), ngang, noiY, hoSo: nc.cauHinhNv, viTri: { x: nc.nv.position.x, z: nc.nv.position.z } };
+  };
+  (window as any).__nv1Doi = (c: Partial<import('../loi/nhan-vat-v2').HoSoV2>) => nc.doiNhanVat(c);
+  (window as any).__nv1Them = (k: { id: number; ten: string; hinh: Record<string, string | number>; x: number; z: number; hs?: unknown }) => {
+    nhieuNguoi.khac.set(k.id, { ...k, hs: k.hs as never, h: 0, tt: 'dung', pt: 'di-bo', xt: k.x, zt: k.z, ht: 0, luc: Date.now() + 3600_000, cau: null });
+  };
   // Dò tư thế (Phase 4 đợt 2): ghi tư thế nhân vật thật ở MỖI khung hình vào một vòng đệm; `__tuThe(true)` xóa và bắt đầu lại.
   // Đợt 8 P1 (bài thử): bong bóng câu chào của chính mình - vị trí so với đầu + độ mờ + tọa độ trên màn hình.
   (window as any).__bongToi = () => {
