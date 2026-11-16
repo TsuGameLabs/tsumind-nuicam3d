@@ -558,7 +558,9 @@ input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; a
 #nhac-vp button { min-height: 2rem; padding: 0.25rem 0.6rem; border-radius: var(--bo-nho); border: 1px solid #fecaca; background: rgb(0 0 0 / 0.25); color: #fff; font: inherit; cursor: var(--ct-chi); }
 
 /* Hội thoại NPC + trắc nghiệm (đợt 4 Phase D6). */
-#npc-noi { pointer-events: auto; align-self: center; min-height: 2.4rem; padding: 0.35rem 0.9rem; border-radius: 999px; border: 1px solid #93c5fd; background: rgb(30 64 175 / 0.92); color: #fff; font: inherit; font-weight: 600; cursor: var(--ct-chi); }
+/* NPC1 (b): GOI Y (khong phai nut) - mo hoi thoai bang bam / cham vao NPC hoac phim E. Khong bat con tro: cu cham xuyen xuong canh. */
+#npc-noi { pointer-events: none; align-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.15rem 0.45rem; margin: 0; max-width: calc(100% - 1rem); min-height: 2.2rem; box-sizing: border-box; align-items: center; padding: 0.3rem 0.9rem; border-radius: 999px; border: 1px solid #93c5fd; background: rgb(30 64 175 / 0.92); color: #fff; font-weight: 600; text-align: center; }
+#npc-noi b { font-weight: 800; }
 #npc-noi[hidden] { display: none; }
 #hoi-dap-npc { max-width: min(30rem, calc(100% - 2rem)); }
 #hoi-dap-npc .ht-chon { display: flex; flex-direction: column; gap: 0.4rem; margin: 0.6rem 0; }
@@ -708,6 +710,15 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 #hoi-dap-npc .ht-chon button, #hoi-dap-npc .ht-than > button { border-color: rgb(242 184 75 / 0.3); background: rgb(255 255 255 / 0.04); transition: background 0.15s, border-color 0.15s, transform 0.12s var(--ra); }
 #hoi-dap-npc .ht-chon button:hover, #hoi-dap-npc .ht-than > button:hover { border-color: var(--vang); background: rgb(242 184 75 / 0.12); transform: translateX(2px); }
 #npc-noi { border-color: rgb(253 230 138 / 0.8); background: linear-gradient(180deg, #f8d27a, #c98a22); color: #1f1503; box-shadow: 0 4px 14px rgb(0 0 0 / 0.4), var(--phat-sang); animation: nhip 1.8s ease-in-out infinite; }
+#npc-noi span { font-weight: 600; font-size: 0.88em; }
+/* NPC1 (c): khung ten vang bo goc (dung chung CSKV + NPC hoi dap) co DUOI bong bong o goc duoi trai - SVG mot duong lien noi tiep vien
+   duoi, cong xuong roi chech ra ngoai, cung mau / do day vien (stroke = currentColor), long duoi = mau day khung. `duoi-bong.ts`. */
+#hoi-dap-npc { overflow: visible; }
+#hoi-dap-npc .ht-than { max-height: calc(88cqh - 7.5rem); overflow-y: auto; overscroll-behavior: contain; }
+#hoi-dap-npc .ht-ten { position: relative; display: inline-block; max-width: 100%; box-sizing: border-box; margin: 0 0 0.85rem; padding: 0.22rem 0.85rem 0.24rem; border: 1px solid rgb(253 230 138 / 0.75); border-radius: 999px; background: linear-gradient(180deg, #f8d27a, #c98a22); color: #1f1503; font-size: 0.92rem; font-weight: 800; letter-spacing: 0.03em; text-shadow: none; box-shadow: 0 3px 10px rgb(0 0 0 / 0.4); overflow-wrap: anywhere; }
+#hoi-dap-npc .ht-ten::after { content: none; }
+.ht-ten .duoi-bong, .hoi-thoai-ten .duoi-bong { position: absolute; left: 0.7rem; top: calc(100% - 1px); width: 16px; height: 13px; overflow: visible; color: rgb(253 230 138 / 0.75); pointer-events: none; }
+.duoi-bong path { fill: #c98a22; stroke: currentColor; stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
 @keyframes nhip { 50% { transform: translateY(-2px); box-shadow: 0 6px 18px rgb(0 0 0 / 0.4), 0 0 22px rgb(242 184 75 / 0.55); } }
 
 /* ---- Hop "Nhan vat cua ban": bang rong hon tren may tinh, the XUONG DONG (khong can cuon ngang - dien thoai thay du the). */

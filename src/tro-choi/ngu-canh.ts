@@ -400,6 +400,10 @@ export interface NguCanh {
   phaBuoc: number;
   bienDoBuoc: number;
   khiBamPhimTat: (ma: string, e: KeyboardEvent) => void;
+  /** NPC1: do `khoiViPhamNpc` gán - phím E trò chuyện với NPC gần (`false` = không ai, E làm việc cũ). */
+  troChuyenNpc: () => boolean;
+  /** NPC1: bấm / chạm cảnh trúng NPC (tia gốc `o`, hướng `h`, tới vật cản đầu tiên `toiDa` m) - `true` = đã xử lý cú bấm. */
+  bamTrungNpc: (o: { x: number; y: number; z: number }, h: { x: number; y: number; z: number }, toiDa: number) => boolean;
   readonly moHop: (h: HTMLDialogElement) => void;
   readonly quanLop: import('../giao-dien/quan-lop').QuanLop;
   readonly benDiDong: import('../giao-dien/ben-di-dong').BenDiDong;

@@ -588,6 +588,8 @@ const khoiDong = async (): Promise<void> => {
     get phaBuoc() { return phaBuoc; }, set phaBuoc(v) { phaBuoc = v; },
     get bienDoBuoc() { return bienDoBuoc; }, set bienDoBuoc(v) { bienDoBuoc = v; },
     get khiBamPhimTat() { return khiBamPhimTat; }, set khiBamPhimTat(v) { khiBamPhimTat = v; },
+    get troChuyenNpc() { return troChuyenNpc; }, set troChuyenNpc(v) { troChuyenNpc = v; },
+    get bamTrungNpc() { return bamTrungNpc; }, set bamTrungNpc(v) { bamTrungNpc = v; },
     get moHop() { return moHop; },
     get quanLop() { return quanLop; },
     get benDiDong() { return benDiDong; },
@@ -1181,6 +1183,8 @@ const khoiDong = async (): Promise<void> => {
   let bongToi: { s: THREE.Sprite; luc: number; song: number } | null = null;
   let truocTrenKhong = false;
   let khiBamPhimTat: (ma: string, e: KeyboardEvent) => void = () => {};
+  let troChuyenNpc: () => boolean = () => false;
+  let bamTrungNpc: NguCanh['bamTrungNpc'] = () => false;
   let khiNhaL = () => {};
   // U2 (f): do `khoiCaiDat` gán (thanh "Khoảng cách camera").
   let dongBoKcCam = () => {};

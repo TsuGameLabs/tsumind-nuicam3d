@@ -19,7 +19,8 @@ export const khoiDieuKhienPhim = (nc: NguCanh) => {
     if (ma === 'KeyX') doiXe();
     else if (ma === 'KeyV') doiCamera();
     else if (ma === 'KeyB') doiCheDo();
-    else if (ma === 'KeyE') xuongXe();
+    // NPC1: đứng gần NPC (đi bộ) thì E = trò chuyện; không thì E = xuống xe như cũ.
+    else if (ma === 'KeyE') { if (!nc.troChuyenNpc()) xuongXe(); }
     else if (ma === 'KeyG') hoi<HTMLButtonElement>('#dong-tac').click();
     else if (ma === 'KeyT') hoi<HTMLButtonElement>('#cau-mau').click();
     else if (ma === 'KeyF') anGiaoDien(!vung.classList.contains('an-gd'));

@@ -172,6 +172,8 @@ export const khoiBangDiaDanh = (nc: NguCanh) => {
     const v = xoay ? rc.right - cx : cy - rc.top;
     vBam.set((u / Math.max(1, khung.clientWidth)) * 2 - 1, 1 - (v / Math.max(1, khung.clientHeight)) * 2, 0.5).unproject(may).sub(may.position).normalize();
     const kc = vl.tia(may.position, vBam, 1500);
+    // NPC1 (b): trúng NPC (trước vật cản đầu tiên) thì mở hội thoại, không đi tới - cả Góc nhìn thứ nhất lẫn thứ ba.
+    if (nc.bamTrungNpc(may.position, vBam, kc ?? 1500)) return;
     if (kc === null) return;
     const x = may.position.x + vBam.x * kc;
     const z = may.position.z + vBam.z * kc;

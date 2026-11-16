@@ -342,6 +342,10 @@ export const TU_DIEN_EN: Record<string, string> = {
   // Đợt 4 Phase D6: hội thoại NPC.
   "Điểm tạm tính": "Provisional points",
   "Trò chuyện với": "Talk to",
+  // NPC1: gợi ý trò chuyện (bấm / chạm NPC hoặc phím E).
+  "Chạm vào NPC để trò chuyện": "Tap the character to talk",
+  "Bấm E hoặc bấm vào NPC để trò chuyện": "Press E or click the character to talk",
+  "Lại gần hơn để trò chuyện với": "Move closer to talk to",
   "Câu hỏi": "Question",
   "Chính xác!": "Correct!",
   "Chưa đúng.": "Not quite.",

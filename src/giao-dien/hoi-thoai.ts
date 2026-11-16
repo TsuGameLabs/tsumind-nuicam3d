@@ -15,10 +15,14 @@ const tao = <K extends keyof HTMLElementTagNameMap>(the: K, chu?: string, lop?: 
 
 export const diemTam = (kho: Pick<Storage, 'getItem'> | null): number => { try { return Number(kho?.getItem('ban-do-3d.diem-tam')) || 0; } catch { return 0; } };
 
-/** Mở hộp hội thoại với một NPC. `xong` nhận số điểm tạm cộng thêm trong lượt. */
-export const moHoiThoai = (hop: HTMLDialogElement, npc: Npc, goi: GoiNoiDung, t: T, kho: Storage | null, xong: (diem: number) => void, ghiTraLoi: (cauHoi: string, chon: number) => void = () => {}): void => {
+/**
+ * Mở hộp hội thoại với một NPC. `xong` nhận số điểm tạm cộng thêm trong lượt. `mo` = cách mở hộp: trò chơi truyền `moHop` của ngăn
+ * xếp lớp nổi (NPC1: hộp GIỮA màn, đóng các hộp khác, không chồng); studio để mặc định `showModal`.
+ */
+export const moHoiThoai = (hop: HTMLDialogElement, npc: Npc, goi: GoiNoiDung, t: T, kho: Storage | null, xong: (diem: number) => void, ghiTraLoi: (cauHoi: string, chon: number) => void = () => {}, mo: (h: HTMLDialogElement) => void = (h) => { if (!h.open) h.showModal(); }): void => {
   const than = hop.querySelector('.ht-than') as HTMLElement;
-  hop.querySelector('.ht-ten')!.textContent = npc.ten;
+  // NPC1 (c): khung tên có đuôi bong bóng (SVG con) - chỉ đổi phần chữ, không xóa đuôi.
+  (hop.querySelector('.ht-ten-chu') ?? hop.querySelector('.ht-ten'))!.textContent = npc.ten;
   let cong = 0;
   const cauTheoId = new Map(goi.cauHoi.map((c) => [c.id, c]));
   const luatTheoId = new Map(goi.luat.map((l) => [l.id, l]));
@@ -63,5 +67,5 @@ export const moHoiThoai = (hop: HTMLDialogElement, npc: Npc, goi: GoiNoiDung, t:
     else veLuaChon();
   };
   nutThoai(npc.thoai[0]?.id ?? '');
-  if (!hop.open) hop.showModal();
+  mo(hop);
 };

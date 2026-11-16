@@ -1,6 +1,8 @@
 /** NHẮC VI PHẠM giao thông (D6, chỉ nhắc) + NPC trắc nghiệm (gói nội dung đã xuất bản). Tách từ closure `khoiDong` của main.ts (phase T2) - biến dùng chung qua `nc` (ngu-canh.ts). */
 import * as THREE from 'three';
 import { nguoiDuocNhin } from '../loi/npc-tat-dinh';
+import { CAO_DAU, TAM_BAM, TAM_DAU, TAM_GOI_Y, dauCuaNpc, goiYTroChuyen, nhunDau, npcGanNhat, phaTuMa, tiaTrungNpc, type DauNpc, type ViTriNpc } from '../loi/npc-cau-hoi';
+import { ganDuoiBong } from '../giao-dien/duoi-bong';
 import { dungNhanVat } from '../the-gioi/nhan-vat';
 import { chuanHoa, type CauHinhNhanVat } from '../loi/nhan-vat';
 import { t } from '../loi/ngon-ngu';
@@ -87,13 +89,49 @@ export const khoiViPhamNpc = (nc: NguCanh) => {
   });
   (window as any).__viPham = { hien: hienViPham, sanSang: () => Boolean(nc.boViPham) };
   // ---- NPC + trắc nghiệm (đợt 4 Phase D6): gói nội dung ĐÃ XUẤT BẢN (chưa có thì không có NPC nào). Nạp sau khởi động, không chặn.
+  // NPC1 (11/11): dấu "?" trên đầu NPC có câu hỏi; tới gần CHỈ hiện gợi ý - mở hội thoại bằng bấm / chạm vào NPC hoặc phím E; hộp
+  // mở qua ngăn xếp lớp nổi (giữa màn, không chồng hộp khác). Lõi thuần: `loi/npc-cau-hoi.ts`.
   const hopHt = hoi<HTMLDialogElement>('#hoi-dap-npc');
-  const nutNpc = hoi<HTMLButtonElement>('#npc-noi');
-  let dsNpc: Array<{ npc: import('../loi/noi-dung').Npc; hinh: THREE.Object3D }> = [];
+  const goiY = hoi('#npc-noi');
+  ganDuoiBong(hoi('#hoi-dap-npc-td'));
+  ganDuoiBong(hoi('#hoi-thoai .hoi-thoai-ten'));
+  type MucNpc = { npc: import('../loi/noi-dung').Npc; hinh: THREE.Object3D; dau: THREE.Sprite | null; pha: number };
+  let dsNpc: MucNpc[] = [];
+  let viTriNpc: ViTriNpc[] = [];
   let goiNd: import('../loi/noi-dung').GoiNoiDung | null = null;
-  let npcGan: (typeof dsNpc)[number] | null = null;
+  let npcGan: MucNpc | null = null;
   let demNpc = 0;
+  let dongHoNpc = 0;
   hoi('#dong-hoi-dap-npc').addEventListener('click', () => hopHt.close());
+  /** Vật liệu dấu "?" / "!" - vẽ MỘT lần mỗi dấu (canvas -> texture), mọi NPC dùng chung. */
+  const vlDau = new Map<DauNpc, THREE.SpriteMaterial>();
+  const layVlDau = (k: DauNpc): THREE.SpriteMaterial => {
+    const co = vlDau.get(k);
+    if (co) return co;
+    const cv = document.createElement('canvas');
+    cv.width = 128; cv.height = 128;
+    const g = cv.getContext('2d')!;
+    g.font = '900 104px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineJoin = 'round';
+    g.shadowColor = 'rgba(242, 184, 75, 0.85)';
+    g.shadowBlur = 14;
+    g.lineWidth = 12;
+    g.strokeStyle = '#1f1503';
+    g.strokeText(k, 64, 70);
+    g.shadowBlur = 0;
+    const tr = g.createLinearGradient(0, 18, 0, 118);
+    tr.addColorStop(0, '#fde68a');
+    tr.addColorStop(1, '#e0a12c');
+    g.fillStyle = tr;
+    g.fillText(k, 64, 70);
+    const tx = new THREE.CanvasTexture(cv);
+    tx.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false });
+    vlDau.set(k, m);
+    return m;
+  };
   void layJson<{ data?: unknown } | null>('/api/noi-dung', null).then((tho) => {
     const g = (tho?.data ?? null) as import('../loi/noi-dung').GoiNoiDung | null;
     if (!g || g.v !== 1 || !Array.isArray(g.npc) || !g.npc.length) return;
@@ -104,21 +142,57 @@ export const khoiViPhamNpc = (nc: NguCanh) => {
       hinh.position.set(npc.x, caoMat(npc.x, npc.z), npc.z);
       hinh.name = `npc:${npc.id}`;
       canh.add(hinh);
-      return { npc, hinh };
+      const k = dauCuaNpc(npc);
+      let dau: THREE.Sprite | null = null;
+      if (k) {
+        dau = new THREE.Sprite(layVlDau(k));
+        dau.scale.set(0.5, 0.5, 1);
+        dau.name = `npc-dau:${npc.id}`;
+        dau.visible = false;
+        dau.position.set(npc.x, hinh.position.y + CAO_DAU, npc.z);
+        canh.add(dau);
+      }
+      return { npc, hinh, dau, pha: phaTuMa(npc.id) };
     });
+    viTriNpc = dsNpc.map((n) => n.hinh.position);
   });
-  nutNpc.addEventListener('click', () => {
-    if (!npcGan || !goiNd) return;
-    nutNpc.hidden = true;
-    void import('../giao-dien/hoi-thoai').then(({ moHoiThoai }) => moHoiThoai(hopHt, npcGan!.npc, goiNd!, t, kho, (d) => { if (d > 0) bao(`${t('Điểm tạm tính')} +${d}`); }, (cauHoi, chon) => nc.ghiSuKien({ loai: 'tra-loi', cauHoi, chon })));
-  });
-  /** Gọi mỗi khung: hiện nút "Trò chuyện" khi đứng gần NPC (đi bộ). */
+  const moVoi = (n: MucNpc) => {
+    if (!goiNd || hopHt.open) return;
+    goiY.hidden = true;
+    const g = goiNd;
+    void import('../giao-dien/hoi-thoai').then(({ moHoiThoai }) => moHoiThoai(hopHt, n.npc, g, t, kho, (d) => { if (d > 0) bao(`${t('Điểm tạm tính')} +${d}`); }, (cauHoi, chon) => nc.ghiSuKien({ loai: 'tra-loi', cauHoi, chon }), moHop));
+  };
+  const diBoDuoc = () => nc.phuongTien === 'di-bo' && nc.cheDoDC !== 'bay' && !nc.du && !nc.tour && !nc.diCung;
+  /** Phím E (đi bộ): trò chuyện với NPC gần nhất trong tầm gợi ý. `false` = không có ai -> phím E làm việc cũ (xuống xe). */
+  nc.troChuyenNpc = () => {
+    if (!npcGan || !goiNd || hopHt.open || !diBoDuoc()) return false;
+    moVoi(npcGan);
+    return true;
+  };
+  /** Bấm / chạm cảnh: tia trúng thân NPC (trước vật cản đầu tiên `toiDa`) và người chơi trong `TAM_BAM` m -> mở hội thoại. */
+  nc.bamTrungNpc = (o, h, toiDa) => {
+    if (!dsNpc.length || !goiNd || hopHt.open || nc.coHopMo() || !diBoDuoc()) return false;
+    const i = tiaTrungNpc(o.x, o.y, o.z, h.x, h.y, h.z, viTriNpc, toiDa);
+    if (i < 0) return false;
+    const q = vl.viTri();
+    const n = dsNpc[i];
+    if (Math.hypot(n.npc.x - q.x, n.npc.z - q.z) > TAM_BAM) { bao(`${t('Lại gần hơn để trò chuyện với')} ${n.npc.ten}`); return true; }
+    moVoi(n);
+    return true;
+  };
+  /** Gọi mỗi khung: dấu trên đầu nhún + ẩn ngoài tầm; gợi ý trò chuyện khi đứng gần NPC (đi bộ). */
   // Đợt 9 Q5 (Y16): NPC quay sang NGƯỜI ĐẾN SAU trong tầm 3,5 m (mình hoặc người cùng phòng); cuộc trò chuyện đang mở không bị đóng.
   const denNpc = new Map<string, Map<number, number>>();
   const nhinNpc = new Map<string, { x: number; z: number }>();
   const buocNpc = (dt: number, x: number, z: number, diBo: boolean) => {
     if (!dsNpc.length) return;
+    dongHoNpc += dt;
     for (const n of dsNpc) {
+      if (n.dau) {
+        const thay = Math.hypot(n.npc.x - x, n.npc.z - z) < TAM_DAU;
+        n.dau.visible = thay;
+        if (thay) n.dau.position.y = n.hinh.position.y + CAO_DAU + nhunDau(dongHoNpc, n.pha);
+      }
       const d = nhinNpc.get(n.npc.id);
       if (!d) continue;
       const h = Math.atan2(-(d.x - n.npc.x), -(d.z - n.npc.z));
@@ -131,17 +205,24 @@ export const khoiViPhamNpc = (nc: NguCanh) => {
     for (const n of dsNpc) {
       if (Math.hypot(n.npc.x - x, n.npc.z - z) > 80) { nhinNpc.delete(n.npc.id); continue; }
       const gan: number[] = [];
-      if (Math.hypot(n.npc.x - x, n.npc.z - z) < 3.5) gan.push(-1);
-      for (const k of nhieuNguoi.khac.values()) if (Number.isFinite(k.x) && Math.hypot(n.npc.x - k.x, n.npc.z - k.z) < 3.5) gan.push(k.id);
+      if (Math.hypot(n.npc.x - x, n.npc.z - z) < TAM_GOI_Y) gan.push(-1);
+      for (const k of nhieuNguoi.khac.values()) if (Number.isFinite(k.x) && Math.hypot(n.npc.x - k.x, n.npc.z - k.z) < TAM_GOI_Y) gan.push(k.id);
       const den = denNpc.get(n.npc.id) ?? denNpc.set(n.npc.id, new Map()).get(n.npc.id)!;
       const ai = nguoiDuocNhin(den, gan, bay);
       const k = ai === null ? null : ai === -1 ? { x, z } : nhieuNguoi.khac.get(ai) ?? null;
       if (k) nhinNpc.set(n.npc.id, { x: k.x, z: k.z }); else nhinNpc.delete(n.npc.id);
     }
-    npcGan = diBo && !hopHt.open ? dsNpc.find((n) => Math.hypot(n.npc.x - x, n.npc.z - z) < 3.5) ?? null : null;
-    nutNpc.hidden = !npcGan;
-    if (npcGan) nutNpc.textContent = `${t('Trò chuyện với')} ${npcGan.npc.ten}`;
+    const i = diBo && !hopHt.open ? npcGanNhat(viTriNpc, x, z, TAM_GOI_Y) : -1;
+    const moi = i < 0 ? null : dsNpc[i];
+    if (moi !== npcGan) {
+      npcGan = moi;
+      if (moi) {
+        hoi('#npc-noi-ten').textContent = moi.npc.ten;
+        hoi('#npc-noi-goi-y').textContent = t(goiYTroChuyen(window.matchMedia('(pointer: coarse)').matches));
+      }
+    }
+    goiY.hidden = !npcGan;
   };
-  (window as any).__npc = () => ({ so: dsNpc.length, gan: npcGan?.npc.id ?? null });
+  (window as any).__npc = () => ({ so: dsNpc.length, gan: npcGan?.npc.id ?? null, dau: dsNpc.filter((n) => n.dau?.visible).length });
   return { oNhacVp, hienViPham, buocNpc };
 };
