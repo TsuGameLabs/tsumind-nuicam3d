@@ -5,6 +5,12 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 
 ## 16/11/2026
 
+- Trò chơi (v0.74.0) > **Nhân vật**: thẻ Cơ bản có thanh **Khoảng cách hai chân** - mặc định đứng khép gọn hơn trước, kéo về
+  hết là hai mắt cá vừa chạm (không bao giờ chồng nhau), áp cho cả lúc đứng, đi và chạy. Ô "Áo" / "Quần" có thêm **Không áo
+  ngoài** / **Không quần ngoài**: lộ lớp nội y nền màu trung tính (nam quần đùi bó; nữ áo ngực ngắn + quần bikini) - trang phục
+  mặc định không đổi. Có thể tự khai **tuổi, "Bạn là"** (khách du lịch, khách hành hương, người dân địa phương, học sinh - sinh
+  viên...) và **quê quán** (để trống nếu không muốn). Nút mới **Người chơi** mở bảng "Người đang chơi" cùng khu vực: tên, giới
+  tính, tuổi, loại hình, quê quán, khoảng cách và nút **Bay tới**; không hiện IP hay mã thiết bị.
 - Trò chơi (v0.73.0) > **NPC câu hỏi**: người có câu hỏi mang dấu "?" vàng nhún nhẹ trên đầu, thấy từ xa 40 m. Tới gần chỉ hiện
   gợi ý - muốn trò chuyện thì bấm / chạm vào chính người đó hoặc bấm phím E; hộp hội thoại mở giữa màn và không chồng lên hộp
   khác. Khung tên vàng của mọi NPC (cả cảnh sát khu vực) có thêm đuôi bong bóng chat ở góc dưới trái.

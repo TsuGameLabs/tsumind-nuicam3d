@@ -600,4 +600,16 @@ export const TU_DIEN_EN: Record<string, string> = {
   "góc thứ nhất: chạm mặt đất để đi tới": "first-person: tap the ground to walk there",
   "góc thứ nhất: bấm để bay tới": "first-person: click to fly there",
   "góc thứ nhất: chạm để bay tới": "first-person: tap to fly there",
+  // NV1 (16/11/2026): nội y, khoảng cách hai chân, hồ sơ công khai, bảng "Người đang chơi".
+  "Không áo ngoài": "No outer top", "Không quần ngoài": "No outer bottoms",
+  "Khoảng cách hai chân:": "Stance width:", "Khoảng cách": "Distance", "Sát nhau": "Together", "Hẹp": "Narrow", "Rộng": "Wide",
+  "Tên": "Name", "Tuổi": "Age", "Bạn là": "You are", "Quê quán": "Hometown", "Không khai": "Not stated",
+  "Khách du lịch": "Tourist", "Khách hành hương": "Pilgrim", "Người dân địa phương": "Local resident", "Học sinh - sinh viên": "Student",
+  "Tuổi từ 6 đến 90": "Age from 6 to 90",
+  "Quê quán chỉ gồm chữ, số, dấu phẩy, dấu chấm, gạch nối (tối đa 40 ký tự) và không chứa từ không phù hợp.": "Hometown may only contain letters, digits, commas, periods and hyphens (up to 40 characters) and no inappropriate words.",
+  "Người đang chơi": "Players online", "Thao tác": "Actions", "Bay tới": "Fly to", "Đã tới cạnh": "Arrived next to",
+  "Chưa kết nối phòng chơi nhiều người - bạn đang chơi một mình.": "Not connected to a multiplayer room - you are playing alone.",
+  "người cùng khu vực": "players in this area", "Chưa có ai khác trong khu vực này.": "Nobody else is in this area yet.",
+  "Người cùng khu vực (ô 600 m). Chỉ hiện thông tin người chơi tự khai - không có IP, mã thiết bị.": "Players in the same area (600 m cell). Only information players chose to share - no IP or device ID.",
+  "Tuổi, \"Bạn là\" và quê quán (thẻ Cơ bản) hiện cho người cùng phòng ở bảng \"Người đang chơi\" - để trống nếu không muốn khai. Không ai thấy địa chỉ IP hay mã thiết bị của bạn.": "Age, \"You are\" and hometown (Basics tab) are shown to players in the same room in the \"Players online\" table - leave them empty if you prefer. Nobody sees your IP address or device ID.",
 };

@@ -209,6 +209,14 @@ dialog h2 { margin: 0 0 0.7rem; font-size: var(--co-td); }
 }
 #ban-do-lon { width: min(64rem, 96vw); width: min(64rem, 96cqw); }
 #huong-dan { width: min(34rem, 92vw); width: min(34rem, 92cqw); }
+/* NV1: bảng "Người đang chơi" - cuộn ngang trong khung khi màn hẹp, không tràn hộp. */
+#nguoi-dang-choi { width: min(46rem, 96vw); width: min(46rem, 96cqw); }
+#nguoi-dang-choi .ndc-khung { overflow-x: auto; max-height: 55cqh; overflow-y: auto; }
+#ndc-bang { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+#ndc-bang th, #ndc-bang td { padding: 0.35rem 0.45rem; text-align: left; border-bottom: 1px solid rgba(127, 127, 127, 0.25); white-space: nowrap; }
+#ndc-bang td.que { white-space: normal; min-width: 6rem; }
+#ndc-bang td.hanh-dong { text-align: right; }
+#ndc-bang button { padding: 0.25rem 0.6rem; }
 /* Hop thoai KHONG modal (vung choi dang bi quay: hop modal thuoc lop tren cung cua trinh duyet nen KHONG quay theo). */
 dialog:not(:modal) { position: absolute; inset: 0; margin: auto; height: fit-content; z-index: 30; box-shadow: var(--bong), var(--vien-sang), 0 0 0 200vmax rgb(2 6 23 / 0.6); }
 /* Hop "Nhan vat cua ban": phu kin man hinh, trong suot - mot KHUNG XEM nhin thang ra nhan vat trong canh (camera duoc doi tam vao

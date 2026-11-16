@@ -5,7 +5,7 @@
  * Đường: GET /phong/<ten-phong> (Upgrade: websocket). Nguồn gốc chỉ nhận gốc trò chơi, bản xem trước Pages và localhost (`src/loi/ten-mien.ts`).
  */
 import { DurableObject, WorkerEntrypoint } from 'cloudflare:workers';
-import { duocNoiCau, kiemTin, locHinh, locMaNv, locTen } from './loc';
+import { duocNoiCau, kiemTin, locHinh, locMaNv, locTen, type HoSoCongKhai } from './loc';
 import { docVe, taoMaToCao } from '../../api/src/ve-phong';
 import { laNguonTroChoi } from '../../../src/loi/ten-mien';
 import type { CsdlGhi } from '../../api/src/csdl';
@@ -42,7 +42,8 @@ const TOI_DA = 40;
 const NGUON_DUOC = [{ test: (o: string): boolean => laNguonTroChoi(o) }];
 
 /** `phong` + `vao` (Q1): tên ô phòng và lúc vào - cho danh sách "đang chơi" của studio (đính kèm sống qua hibernation). */
-interface The { id: number; ten: string; hinh: Record<string, string | number>; tin: number; moc: number; tb?: string; maNv?: string; phong?: string; vao?: number; cau?: number }
+/** `hs` (NV1): hồ sơ công khai đã lọc (`locHoSo`) - gửi một lần lúc chào + khi đổi, phát kèm `vao` / `chao-mung` / `hinh`. */
+interface The { id: number; ten: string; hinh: Record<string, string | number>; tin: number; moc: number; tb?: string; maNv?: string; phong?: string; vao?: number; cau?: number; hs?: HoSoCongKhai }
 const LAI_DO_DA = ['da', 'khoa', 'xoa'];
 const soDanh = (env: Env) => env.SO_DANH?.get(env.SO_DANH.idFromName('so-danh'));
 
@@ -58,7 +59,7 @@ export class PhongChoi extends DurableObject<Env> {
     may.serializeAttachment(the);
     // Người mới nhận danh sách người đang có.
     const bi = this.env.PHIEN_KHOA;
-    const dang = await Promise.all(this.ctx.getWebSockets().filter((w) => w !== may).map((w) => w.deserializeAttachment() as The).map(async (t) => ({ id: t.id, ten: t.ten, hinh: t.hinh, ...(t.maNv ? { maNv: t.maNv } : {}), ...(bi && t.tb ? { ma: await taoMaToCao(bi, t.tb) } : {}) })));
+    const dang = await Promise.all(this.ctx.getWebSockets().filter((w) => w !== may).map((w) => w.deserializeAttachment() as The).map(async (t) => ({ id: t.id, ten: t.ten, hinh: t.hinh, ...(t.maNv ? { maNv: t.maNv } : {}), ...(t.hs ? { hs: t.hs } : {}), ...(bi && t.tb ? { ma: await taoMaToCao(bi, t.tb) } : {}) })));
     // `tg` (đợt 9 Q5): giờ máy chủ (ms) - máy khách đo độ lệch đồng hồ, người tự động tất định chạy theo ĐỒNG HỒ CHUNG.
     may.send(JSON.stringify({ t: 'chao-mung', id: the.id, dang, tg: Date.now() }));
     return new Response(null, { status: 101, webSocket: khach });
@@ -94,9 +95,9 @@ export class PhongChoi extends DurableObject<Env> {
           this.phat(w, { t: 'ra', id: cu.id });
         }
       }
-      the.ten = locTen(tin.ten, the.id % 1000); the.hinh = locHinh(tin.hinh); the.maNv = locMaNv(tin.maNv); ws.serializeAttachment(the);
+      the.ten = locTen(tin.ten, the.id % 1000); the.hinh = locHinh(tin.hinh); the.maNv = locMaNv(tin.maNv); the.hs = tin.hs; ws.serializeAttachment(the);
       // Mã tố cáo mã hóa RIÊNG cho từng người nhận (IV ngẫu nhiên) - không lộ, không so khớp được mã thiết bị.
-      for (const w of this.ctx.getWebSockets()) if (w !== ws) { try { w.send(JSON.stringify({ t: 'vao', id: the.id, ten: the.ten, hinh: the.hinh, ...(the.maNv ? { maNv: the.maNv } : {}), ...(bi && the.tb ? { ma: await taoMaToCao(bi, the.tb) } : {}) })); } catch { /* đã đóng */ } }
+      for (const w of this.ctx.getWebSockets()) if (w !== ws) { try { w.send(JSON.stringify({ t: 'vao', id: the.id, ten: the.ten, hinh: the.hinh, ...(the.maNv ? { maNv: the.maNv } : {}), ...(the.hs ? { hs: the.hs } : {}), ...(bi && the.tb ? { ma: await taoMaToCao(bi, the.tb) } : {}) })); } catch { /* đã đóng */ } }
       ws.send(JSON.stringify({ t: 'ten', ten: the.ten }));
       // Q1: báo sổ danh bạ "phòng này có người" (SAU lời chào; lỗi sổ không được làm hỏng phòng chơi).
       const so = soDanh(this.env);
@@ -105,8 +106,8 @@ export class PhongChoi extends DurableObject<Env> {
     }
     if (tin.t === 'hinh') {
       // Đổi nhân vật giữa chừng (đợt 5 P4): lưu rồi phát cho cả phòng - người khác dựng lại đúng nhân vật mới.
-      the.hinh = locHinh(tin.hinh); the.maNv = locMaNv(tin.maNv); ws.serializeAttachment(the);
-      this.phat(ws, { t: 'hinh', id: the.id, hinh: the.hinh, ...(the.maNv ? { maNv: the.maNv } : {}) });
+      the.hinh = locHinh(tin.hinh); the.maNv = locMaNv(tin.maNv); the.hs = tin.hs; ws.serializeAttachment(the);
+      this.phat(ws, { t: 'hinh', id: the.id, hinh: the.hinh, ...(the.maNv ? { maNv: the.maNv } : {}), ...(the.hs ? { hs: the.hs } : {}) });
       return;
     }
     ws.serializeAttachment(the);

@@ -144,6 +144,8 @@ import { khoiNhieuNguoi } from './tro-choi/nhieu-nguoi';
 import { khoiBangDiaDanh } from './tro-choi/bang-dia-danh';
 import { khoiCaiDat } from './tro-choi/cai-dat';
 import { khoiNhanVatModal } from './tro-choi/nhan-vat-modal';
+import { khoiNguoiDangChoi } from './tro-choi/nguoi-dang-choi';
+import { datDanhMucLoaiHinh } from './loi/ho-so-cong-khai';
 import { khoiViPhamNpc } from './tro-choi/vi-pham-npc';
 import { khoiPhuongTien } from './tro-choi/phuong-tien';
 import { khoiBay } from './tro-choi/bay';
@@ -715,6 +717,8 @@ const khoiDong = async (): Promise<void> => {
   // Đợt 9 Q14: + nét cọ, lưới nhập, san nền - đúng thứ tự gói.
   if (tgMod && tg?.suaDat.length) thuLop('sua-dat', () => tgMod.apSuaDat(d, tg.suaDat), undefined);
   // Kế hoạch P2 (22/10/2026): dữ liệu + dựng thế giới tĩnh ở `the-gioi/dung-the-gioi.ts` (dùng chung với bản đồ 3D nhúng).
+  // NV1: nhãn "loại hình người chơi" do studio đặt (danh mục ST9) - hồ sơ công khai + bảng "Người đang chơi".
+  datDanhMucLoaiHinh((dlMayChu as { data?: { danhMuc?: unknown } } | null)?.data?.danhMuc);
   const cb = await chuanBiTheGioi({ d, mt, ranh, tg, tgMod, dlNuoc, dlDuongTho, dlPoi, dlMayChu, thuLop, baoLop });
   const { ctLop, dlDuong, matDuong, nuoc, noiDungMayChu, poi, nguonPoi } = cb;
 
@@ -1290,6 +1294,7 @@ const khoiDong = async (): Promise<void> => {
   let nvSapMo = false;
   let xoayMo: { tu: number; den: number; ngTu: number; t: number; dai: number } | null = null;
   const { hopNv, khungXem, denMatNv, vChuyenDich, qChuyenDich, vChoNgoi, lechXem, lechXemTu, giamCdCam, batChuyenCanh, moHopNvNgay, moTaoNv } = khoiNhanVatModal(nc);
+  khoiNguoiDangChoi(nc); // NV1
 
   // ---- Phương tiện: nút mở MENU tám lựa chọn (Phase 7); phím X vẫn đổi vòng (`THU_TU_PT`).
   const nutXe = hoi('#doi-xe');

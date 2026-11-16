@@ -57,11 +57,11 @@ export const canMuBaoHiem = (pt: string): boolean => pt === 'xe-may' || pt === '
  * SLOT v2 (đợt 4 Phase B3) -> lưới. Món trùng dáng với lưới đã có thì dùng lại (thun cổ tròn = áo ngắn tay, quần tây = quần dài,
  * chân váy = xà rông...). Tên lưới là HỢP ĐỒNG với `tools/blender/nhan-vat.py`.
  */
-export const AO_LUOI: Record<Exclude<Ao, 'theo-bo'>, string> = {
+export const AO_LUOI: Record<Exclude<Ao, 'theo-bo' | 'khong'>, string> = {
   'thun-co-tron': 'ao-ngan-tay', 'coc-tay': 'ao-ngan-tay', polo: 'ao-polo', 'so-mi': 'ao-so-mi', 'so-mi-cach-dieu': 'ao-so-mi',
   'dai-tay': 'ao-dai-tay', croptop: 'ao-croptop', 'ba-ba': 'ao-ba-ba', khoac: 'ao-khoac',
 };
-export const QUAN_LUOI: Record<Exclude<Quan, 'theo-bo'>, string[]> = {
+export const QUAN_LUOI: Record<Exclude<Quan, 'theo-bo' | 'khong'>, string[]> = {
   dai: ['quan'], tay: ['quan'], 'the-thao': ['quan'], 'ong-loe': ['quan-rong'], lung: ['quan-lung'], dui: ['quan-dui'], boi: ['quan-boi'],
   'chan-vay': ['xa-rong'], vay: ['xa-rong'],
 };
@@ -77,8 +77,9 @@ const laQuan = (t: string) => t.startsWith('quan') || t === 'xa-rong';
 export const luoiHien = (c: Pick<CauHinhNhanVat, 'toc' | 'trangPhuc'> & Partial<Pick<CauHinhNhanVat, 'mu' | 'che'>> & Partial<Pick<HoSoV2, 'ao' | 'quan' | 'giay'>>): { bat: Set<string>; tatCa: Set<string> } => {
   let bo = [...BO[c.trangPhuc]];
   // Slot v2 khác "theo bộ" thay phần áo / quần của bộ (đồ toàn thân đã bị `chuanHoaV2` ép về theo bộ).
-  if (c.ao && c.ao !== 'theo-bo') bo = [...bo.filter((t) => !laAo(t)), AO_LUOI[c.ao]];
-  if (c.quan && c.quan !== 'theo-bo') bo = [...bo.filter((t) => !laQuan(t)), ...QUAN_LUOI[c.quan]];
+  // NV1: "Không áo / quần ngoài" bỏ lớp ngoài - lớp nền nội y (`loi/noi-y.ts`) lộ ra.
+  if (c.ao && c.ao !== 'theo-bo') bo = [...bo.filter((t) => !laAo(t)), ...(c.ao === 'khong' ? [] : [AO_LUOI[c.ao]])];
+  if (c.quan && c.quan !== 'theo-bo') bo = [...bo.filter((t) => !laQuan(t)), ...(c.quan === 'khong' ? [] : QUAN_LUOI[c.quan])];
   if (c.quan === 'vay' && (!c.ao || c.ao === 'theo-bo')) bo = [...bo.filter((t) => !laAo(t)), 'ao-ngan-tay'];
   const de = c.giay && c.giay !== 'theo-bo' ? GIAY_LUOI[c.giay].de : undefined;
   if (de) bo.push(de);

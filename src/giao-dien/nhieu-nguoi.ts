@@ -6,7 +6,7 @@
  *  - Phòng đầy / hết hạn mức / mất mạng: TỰ LUI về chơi một mình, thử lại sau 2 phút - không báo lỗi chặn màn hình.
  */
 import { lechDongHo } from '../loi/npc-tat-dinh';
-import { locTen, tenPhong } from '../../workers/phong/src/loc';
+import { locHoSo, locTen, tenPhong, type HoSoCongKhai } from '../../workers/phong/src/loc';
 
 /** B3: thân 403 / lý do đóng 4003 của IP bị chặn -> màn "Kết nối bị chặn" (module nạp trễ). */
 const hienChan = (tho: unknown): void => { void import('./ket-noi-bi-chan').then((m) => { const tt = m.docThongTinChan(tho); if (tt) m.hienKetNoiBiChan(tt); }); };
@@ -15,7 +15,8 @@ export const CAU_MAU_MAC_DINH = ['Xin chào!', 'Rất vui được gặp bạn!'
 export const NHIP_GUI = 1 / 3;
 
 export interface NguoiKhac { id: number; ten: string; hinh: Record<string, string | number>; x: number; z: number; h: number; tt: string; pt: string; xt: number; zt: number; ht: number; luc: number; cau: { i: number; luc: number; b?: number } | null; /** Mã tố cáo do phòng cấp (đợt 4 Phase G3), mã hóa - không lộ mã thiết bị. */ ma?: string;
-  /** Đợt 5 P4: mã chia sẻ nhân vật v2 (dựng mô hình thật đúng như người đó tạo) + lần đổi hình gần nhất (dựng lại). */ maNv?: string; doiHinh?: number }
+  /** Đợt 5 P4: mã chia sẻ nhân vật v2 (dựng mô hình thật đúng như người đó tạo) + lần đổi hình gần nhất (dựng lại). */ maNv?: string; doiHinh?: number;
+  /** NV1: hồ sơ công khai (tuổi, loại hình, quê quán) - đã lọc lại ở máy nhận. */ hs?: HoSoCongKhai }
 
 /** Có nên gửi vị trí mới không: đủ nhịp VÀ đã đi > 0,25 m hoặc quay > 0,15 rad hoặc đổi trạng thái. THUẦN. */
 /**
@@ -46,7 +47,7 @@ export const cauBiDa = (l: LyDoBiDa, khoa: { den: string; lyDo: string | null } 
 /** Nội suy về vị trí đích theo thời gian (bắt kịp trong ~0,35 giây). THUẦN. */
 export const noiSuy = (hien: number, dich: number, dt: number): number => hien + (dich - hien) * Math.min(1, dt / 0.35);
 
-export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh: () => unknown, layMaNv: () => string | undefined = () => undefined) => {
+export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh: () => unknown, layMaNv: () => string | undefined = () => undefined, layHs: () => HoSoCongKhai | undefined = () => undefined) => {
   const khac = new Map<number, NguoiKhac>();
   let ws: WebSocket | null = null;
   let phong = '';
@@ -100,7 +101,7 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
       moKetNoi(ws, ve);
     });
     const moKetNoi = (w: WebSocket, ve: string | null) => {
-    w.onopen = () => { mo = true; loi = 0; guiChaoLuc = Date.now(); w.send(JSON.stringify({ t: 'chao', ten: locTen(layTen(), 0), hinh: layHinh(), maNv: layMaNv(), ...(ve ? { ve } : {}) })); cuoi = null; };
+    w.onopen = () => { mo = true; loi = 0; guiChaoLuc = Date.now(); w.send(JSON.stringify({ t: 'chao', ten: locTen(layTen(), 0), hinh: layHinh(), maNv: layMaNv(), hs: locHoSo(layHs()), ...(ve ? { ve } : {}) })); cuoi = null; };
     w.onmessage = (e) => {
       let m: any;
       try { m = JSON.parse(String(e.data)); } catch { return; }
@@ -110,10 +111,10 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
       if (m.t === 'chao-mung') {
         if (guiChaoLuc) treMs = Date.now() - guiChaoLuc;
         if (typeof m.tg === 'number' && guiChaoLuc) lechMs = lechDongHo([{ gui: guiChaoLuc, nhan: Date.now(), mayChu: m.tg }]);
-        toiId = m.id; khac.delete(m.id); for (const d of m.dang ?? []) if (d.id !== m.id) khac.set(d.id, { id: d.id, ten: d.ten, hinh: d.hinh ?? {}, maNv: d.maNv, x: NaN, z: NaN, h: 0, tt: 'dung', pt: 'di-bo', xt: NaN, zt: NaN, ht: 0, luc: Date.now(), cau: null, ma: d.ma }); }
+        toiId = m.id; khac.delete(m.id); for (const d of m.dang ?? []) if (d.id !== m.id) khac.set(d.id, { id: d.id, ten: d.ten, hinh: d.hinh ?? {}, maNv: d.maNv, hs: locHoSo(d.hs), x: NaN, z: NaN, h: 0, tt: 'dung', pt: 'di-bo', xt: NaN, zt: NaN, ht: 0, luc: Date.now(), cau: null, ma: d.ma }); }
       else if (m.t === 'ten') tenDuyet = m.ten;
-      else if (m.t === 'hinh') { const k = khac.get(m.id); if (k) { k.hinh = m.hinh ?? {}; k.maNv = m.maNv; k.doiHinh = Date.now(); } }
-      else if (m.t === 'vao') khac.set(m.id, { id: m.id, ten: m.ten, hinh: m.hinh ?? {}, maNv: m.maNv, x: NaN, z: NaN, h: 0, tt: 'dung', pt: 'di-bo', xt: NaN, zt: NaN, ht: 0, luc: Date.now(), cau: null, ma: m.ma });
+      else if (m.t === 'hinh') { const k = khac.get(m.id); if (k) { k.hinh = m.hinh ?? {}; k.maNv = m.maNv; k.hs = locHoSo(m.hs); k.doiHinh = Date.now(); } }
+      else if (m.t === 'vao') khac.set(m.id, { id: m.id, ten: m.ten, hinh: m.hinh ?? {}, maNv: m.maNv, hs: locHoSo(m.hs), x: NaN, z: NaN, h: 0, tt: 'dung', pt: 'di-bo', xt: NaN, zt: NaN, ht: 0, luc: Date.now(), cau: null, ma: m.ma });
       else if (m.t === 'ra') khac.delete(m.id);
       else if (m.t === 'vt') {
         const k = khac.get(m.id) ?? { id: m.id, ten: '...', hinh: {}, x: NaN, z: NaN, h: 0, tt: 'dung', pt: 'di-bo', xt: NaN, zt: NaN, ht: 0, luc: 0, cau: null };
@@ -178,7 +179,7 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
       }
     },
     /** Đợt 5 P4: nhân vật vừa đổi (bấm Xong ở "Nhân vật của bạn") - báo cả phòng dựng lại. */
-    guiHinh() { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'hinh', hinh: layHinh(), maNv: layMaNv() })); },
+    guiHinh() { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'hinh', hinh: layHinh(), maNv: layMaNv(), hs: locHoSo(layHs()) })); },
     nghe,
     /** Đồng hồ CHUNG (giây) - giờ máy + độ lệch đo với phòng (chưa nối phòng: giờ máy). */
     dongHo: () => (Date.now() + lechMs) / 1000,
