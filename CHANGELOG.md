@@ -5,6 +5,8 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 
 ## 16/11/2026
 
+- Máy chủ (v0.72.1): sửa lỗi bản v0.72.0 không đăng ký được lịch chạy thứ hai (gói miễn phí chỉ cho 5 lịch / tài khoản) làm sao lưu hằng
+  ngày tạm ngừng. Nay dùng chung một lịch: niêm phong kiểm toán, theo dõi sẵn sàng và sao lưu chạy mỗi 30 phút xen kẽ với việc dọn dẹp.
 - Studio (v0.72.0) > **An ninh**: bấm một cột biểu đồ để lọc nhật ký đúng mốc đó; nút "Chi tiết" ở từng dòng sự kiện / kiểm
   toán mở toàn bộ nội dung; "Tải PNG" lưu ảnh biểu đồ; "Tải CSV" (nhật ký an ninh, kiểm toán) hỏi xác nhận trước vì có dữ liệu cá
   nhân. Kiểm toán lọc được theo ngày và tìm chữ. **Nhật ký kiểm toán được niêm phong** mỗi 15 phút bằng chuỗi băm + bản sao không

@@ -124,11 +124,11 @@ những gì SPEC yêu cầu ở tầng đó thì Cloudflare gánh, hoặc thay b
 | DAT-05 | Đã có | Kiểm toán 365 ngày (AN1); dọn theo hạn ở cron |
 | DAT-06 | Đã có | D1 không có cổng mạng, chỉ binding |
 | MON-01 | Đã có + Lệch có lý do | Sự kiện an ninh, kiểm toán, báo lỗi, báo cáo CSP ở D1 (JSON, giờ UTC). SIEM ngoài: Không áp dụng (0 đồng) - studio An ninh là bảng điều khiển |
-| MON-02 | Đã có (SEC4) | Kiểm toán chỉ thêm (trigger) + NIÊM PHONG: chuỗi SHA-256 mỗi 15 phút (`niem_kiem_toan`, chỉ thêm) + bản sao từng niêm ở R2 `kiem-toan/` (Bucket Lock 365 ngày); xác minh tay ở studio + tự động 03:05 VN mỗi ngày -> cảnh báo "toàn vẹn" + Telegram |
+| MON-02 | Đã có (SEC4) | Kiểm toán chỉ thêm (trigger) + NIÊM PHONG: chuỗi SHA-256 mỗi 30 phút (`niem_kiem_toan`, chỉ thêm) + bản sao từng niêm ở R2 `kiem-toan/` (Bucket Lock 365 ngày); xác minh tay ở studio + tự động 03:15 VN mỗi ngày -> cảnh báo "toàn vẹn" + Telegram |
 | MON-03 | Đã có (SEC3) + Lệch có lý do | Cảnh báo theo ngưỡng 4 mức / cửa sổ phút / thời gian chờ + tăng %, đăng nhập studio lạ, đổi cấu hình nhạy cảm (trigger kiểm toán) -> banner + toast giữ tới khi xác nhận + Telegram (hàng đợi `canh_bao_an_ninh`, không IP trong tin). Slack / Email / PagerDuty: Không áp dụng (0 đồng, một kênh đủ). 4xx / 5xx vượt ngưỡng + honeypot: chưa đếm ở Worker - luật WAF (mục 4.4) chặn đường quét |
 | MON-04 | Đã có (SEC3) | Tự chặn leo thang + mở chặn có lý do (AN-A); danh sách cho phép (không bao giờ chặn, kể cả tự động); hiệu lực <= 5 s (`phien_ban_chan`); đẩy IP / CIDR còn hiệu lực lên Cloudflare IP List (TÙY CHỌN - mục 4.7) |
 | MON-05 | Đã có + SEC2 | Thẻ An ninh studio; thời gian thực + biểu đồ ở SEC2 |
-| MON-06 | Đã có (SEC4) + Lệch có lý do | Cron 15 phút kiểm trang / API (qua Pages Function -> Worker -> D1) / phòng, 2 lần hỏng liền -> cảnh báo + Telegram, phục hồi -> báo; studio An ninh > Sẵn sàng (24 giờ / 7 / 30 ngày, thiếu mẫu). Worker api chết thì cron không báo được: khuyên máy giám sát ngoài miễn phí gọi `/api/suc-khoe` (`HUONG_DAN_AN_NINH.md` 3.5) |
+| MON-06 | Đã có (SEC4) + Lệch có lý do | Cron 30 phút (gói Free: 5 cron / tài khoản, dùng chung cron `*/15` chia lượt) kiểm trang / API (qua Pages Function -> Worker -> D1) / phòng, 2 lần hỏng liền -> cảnh báo + Telegram, phục hồi -> báo; studio An ninh > Sẵn sàng (24 giờ / 7 / 30 ngày, thiếu mẫu). Worker api chết thì cron không báo được: khuyên máy giám sát ngoài miễn phí gọi `/api/suc-khoe` (`HUONG_DAN_AN_NINH.md` 3.5) |
 | MON-07 | Đã có (SEC4) | `docs/UNG_PHO_SU_CO.md`: 4 mức, vai trò, kênh, Phát hiện -> Cô lập -> Loại bỏ -> Khôi phục -> Rút kinh nghiệm, NĐ 13/2023, 4 kịch bản diễn tập + nhật ký (>= 2 lần / năm) |
 | MON-08 | SEC1 | `/.well-known/security.txt` (RFC 9116, Contact `mailto:security@tsudev.com` + trang tsudev.com, hạn 13/11/2027 - bài thử chặn khi còn < 60 ngày) |
 
@@ -243,7 +243,7 @@ WAF (TÙY CHỌN - không cấu hình thì Worker vẫn chặn như cũ, chỉ k
 2. Luật custom `nuicam3d` sẵn có (mục 4.4 - zone chỉ còn đúng một chỗ luật): thêm `or (ip.src in $nuicam3d_chan)` vào trong ngoặc theo host.
 3. My Profile > API Tokens > Create custom token: CHỈ quyền `Account - Account Filter Lists - Edit`, giới hạn đúng tài khoản tsudev.
 4. `npx wrangler secret put CF_WAF_TOKEN`, `CF_TAI_KHOAN` (account id), `CF_DS_IP` (id danh sách). Studio > "Đồng bộ ngay".
-Worker đẩy (thay cả danh sách) khi danh sách chặn đổi + 15 phút một lần (gỡ mục hết hạn). IPv6 hẹp hơn /64 không đẩy (giới hạn Lists).
+Worker đẩy (thay cả danh sách) khi danh sách chặn đổi + 30 phút một lần (v0.72.1) (gỡ mục hết hạn). IPv6 hẹp hơn /64 không đẩy (giới hạn Lists).
 
 ## 5. Kết quả đo
 

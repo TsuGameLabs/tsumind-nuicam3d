@@ -769,7 +769,7 @@ const veKiemToan = (): HTMLElement => {
   void nap(null);
   return tao('div', { lop: 'o' },
     tao('h3', { textContent: 'Nhật ký kiểm toán' }),
-    tao('p', { lop: 'tam', textContent: 'Chặn, gỡ chặn, sửa hạn, đổi ngưỡng, đặt vai trò, xuất bản... - kèm giá trị trước / sau. Chỉ thêm, không sửa / xóa được; giữ 365 ngày. Mỗi 15 phút máy chủ NIÊM PHONG các dòng mới bằng chuỗi băm SHA-256 + bản sao không sửa được ở R2 - "Xác minh toàn vẹn" băm lại để phát hiện dòng bị sửa / xóa ngay cả khi kẻ xấu có quyền vào CSDL.' }),
+    tao('p', { lop: 'tam', textContent: 'Chặn, gỡ chặn, sửa hạn, đổi ngưỡng, đặt vai trò, xuất bản... - kèm giá trị trước / sau. Chỉ thêm, không sửa / xóa được; giữ 365 ngày. Mỗi 30 phút máy chủ NIÊM PHONG các dòng mới bằng chuỗi băm SHA-256 + bản sao không sửa được ở R2 - "Xác minh toàn vẹn" băm lại để phát hiện dòng bị sửa / xóa ngay cả khi kẻ xấu có quyền vào CSDL.' }),
     veXacMinh(api),
     tao('div', { lop: 'hang' }, oEmail, oHd, oTu, oDen, oQ, nut('Lọc', () => { void nap(null); }, 'chinh'), nut('Tải CSV', () => xuatCoCanhBao(`Xuất ${ds.length} dòng kiểm toán đang hiện ra CSV.`, quyen.quanTri, () => {
       taiVe(tenTep('kiem-toan', 'csv'), taoCsv([['id', 'Mã'], ['luc', 'Lúc (UTC)'], ['email', 'Người'], ['hanhDong', 'Hành động'], ['doiTuong', 'Đối tượng'], ['truoc', 'Trước'], ['sau', 'Sau'], ['ip', 'IP'], ['ua', 'Trình duyệt']], ds.map((d) => ({ ...d }))), 'text/csv;charset=utf-8');

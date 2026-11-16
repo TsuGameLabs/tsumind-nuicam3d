@@ -14,10 +14,10 @@ database_name = "ban-do-3d"
 database_id = "1401277c-b110-4264-83c9-da238b75b428"
 migrations_dir = "migrations"
 
-# Cron 15 phut (mien phi): don dep + canh bao. SEC4: cron thu hai lech 5 phut (niem phong kiem toan, theo doi san sang, sao luu)
-# - chuoi PHAI trung CRON_SEC4 trong src/niem-phong.ts; tach de moi luot khong vuot tran 50 truy van D1 / luot goi (goi Free).
+# Cron 15 phut (mien phi) - MOT cron duy nhat (goi Free: 5 cron / TAI KHOAN, tsudev da het). Chia luot theo phut: 0 / 30 don dep +
+# canh bao, 15 / 45 niem phong kiem toan + san sang + sao luu (laLuotSec4 trong src/niem-phong.ts). KHONG them cron thu hai.
 [triggers]
-crons = ["*/15 * * * *", "5-59/15 * * * *"]
+crons = ["*/15 * * * *"]
 
 # Dot 9 Q8: tep tai len tu studio (logo co quan) - R2 mien phi (10 GB). Doc cong khai qua /api/tep/<khoa> (Worker, co cache).
 [[r2_buckets]]
