@@ -279,3 +279,20 @@ dialog.choi-thu-npc { width: min(32rem, calc(100vw - 2rem)); }
 input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--do); outline-color: var(--do); }
 button.chip[aria-pressed="true"] { border-color: var(--nhan); color: var(--chu); background: var(--chon); }
 .cuon-bang { overflow-x: auto; }
+/* SEC4: chi tiết dòng, xác minh toàn vẹn, sẵn sàng. */
+.canh-bao.xanh { border-color: var(--xanh); color: var(--xanh); }
+dialog.hop-sec4 { width: min(46rem, calc(100vw - 2rem)); }
+dialog.hop-sec4 h3 { margin-top: 0; color: var(--chu); }
+dl.chi-tiet { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.9rem; margin: 0 0 0.6rem; }
+dl.chi-tiet dt { color: var(--chu-phu); }
+dl.chi-tiet dd { margin: 0; overflow-wrap: anywhere; }
+pre.json { max-height: 40vh; overflow: auto; margin: 0.2rem 0 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--vien); border-radius: 8px; background: var(--nen-2); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.xac-minh code, .san-sang code { overflow-wrap: anywhere; }
+.san-sang .dai { display: grid; grid-template-columns: minmax(8rem, 16rem) 1fr; gap: 0.6rem; align-items: center; margin-top: 0.5rem; }
+.dai-mau { display: flex; flex-wrap: wrap; gap: 2px; }
+.o-mau { display: inline-grid; place-items: center; width: 10px; height: 18px; border-radius: 2px; background: var(--xanh); color: var(--nen); font-size: 10px; line-height: 1; }
+.o-mau.cham { background: var(--vang); }
+.o-mau.hong { background: var(--do); }
+@media (max-width: 640px) { .san-sang .dai { grid-template-columns: 1fr; gap: 0.2rem; } dl.chi-tiet { grid-template-columns: 1fr; } }
+@media (forced-colors: active) { .o-mau { border: 1px solid CanvasText; } }
+.nhan.vang { color: var(--vang); border-color: var(--vang); }

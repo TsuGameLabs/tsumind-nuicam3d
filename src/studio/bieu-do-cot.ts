@@ -31,6 +31,8 @@ export interface TuyChonCot<K extends string> {
   /** Ngưỡng / 60 phút (vẽ quy theo độ dài khung); 0 / vắng = không vẽ. */
   nguong?: () => { so: number; nhan: string } | null;
   thuLai: () => void;
+  /** SEC4: bấm (không kéo) vào một cột -> khoảng [tu, den) của cột đó, mili giây. */
+  khiChonMoc?: (tuMs: number, denMs: number) => void;
 }
 export interface BieuDoCot<K extends string> {
   el: HTMLElement;
@@ -40,6 +42,8 @@ export interface BieuDoCot<K extends string> {
   /** Dữ liệu đã đổi tại chỗ (sự kiện trực tiếp) - vẽ lại, giữ khoảng đang thu phóng nếu có. */
   veLai: () => void;
   huy: () => void;
+  /** SEC4: ảnh PNG (nền trang + tiêu đề + chú giải chữ + khoảng) - null khi chưa vẽ. */
+  xuatPng: (tieuDe: string) => Promise<Blob | null>;
 }
 
 const mauCss = (v: string): string => {
@@ -178,6 +182,19 @@ export const taoBieuDoCot = <K extends string>(o: TuyChonCot<K>): BieuDoCot<K> =
     }, duLieuU() as never, nenVe);
     u.over.append(tip);
     u.over.addEventListener('mouseleave', () => { tip.hidden = true; });
+    // SEC4: bấm một cột (nhấn - nhả cùng chỗ, không phải kéo thu phóng) -> lọc nhật ký đúng mốc đó.
+    let xuong: number | null = null;
+    u.over.addEventListener('mousedown', (e) => { xuong = e.clientX; });
+    u.over.addEventListener('click', (e) => {
+      const keo = xuong !== null && Math.abs(e.clientX - xuong) > 4;
+      xuong = null;
+      if (keo || !o.khiChonMoc || !u || !d) return;
+      const i = u.cursor.idx;
+      if (i == null) return;
+      const tu = d.moc[i] * 1000;
+      o.khiChonMoc(tu, tu + DO_DAI_BUOC[d.buoc]);
+    });
+    if (o.khiChonMoc) u.over.title = 'Bấm một cột để lọc nhật ký theo mốc đó; kéo ngang để thu phóng';
     quan = new ResizeObserver(() => { if (u) u.setSize({ width: Math.max(280, nenVe.clientWidth), height: 220 }); });
     quan.observe(nenVe);
     requestAnimationFrame(() => goc.classList.add('bd-hien'));
@@ -204,5 +221,22 @@ export const taoBieuDoCot = <K extends string>(o: TuyChonCot<K>): BieuDoCot<K> =
     },
     veLai: () => apDuLieu(),
     huy: () => { quan?.disconnect(); u?.destroy(); u = null; },
+    xuatPng: async (tieuDe) => {
+      if (!u || !d) return null;
+      const nguon = u.ctx.canvas;
+      const tl = nguon.width / Math.max(1, u.width);
+      const dongChu = [tieuDe, o.chuoi.filter((c) => hien.has(c.khoa)).map((c) => `${c.kyHieu} ${c.nhan}`).join('   '),
+        `Xuất lúc ${gioVn(Date.now() / 1000)} (giờ VN) - Núi Cấm 3D studio`];
+      const dem = Math.round(18 * tl);
+      const c = document.createElement('canvas');
+      c.width = nguon.width + 2 * dem; c.height = nguon.height + dem * (dongChu.length + 2);
+      const g = c.getContext('2d');
+      if (!g) return null;
+      g.fillStyle = mauCss('var(--nen)'); g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = mauCss('var(--chu)'); g.textBaseline = 'top';
+      dongChu.forEach((t, i) => { g.font = `${i === 0 ? '600 ' : ''}${Math.round((i === 0 ? 14 : 12) * tl)}px system-ui, sans-serif`; g.fillText(t, dem, dem * (i + 0.6)); });
+      g.drawImage(nguon, dem, dem * (dongChu.length + 1));
+      return new Promise((r) => { c.toBlob((b) => r(b), 'image/png'); });
+    },
   };
 };

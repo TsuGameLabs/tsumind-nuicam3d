@@ -22,6 +22,8 @@ import { ghiStudio } from '../chung/studio-ghi';
 import { CON_QT, duongCua, khopDuong, NHOM_QT, tieuDeQt, timThe, tuHashCu, type TheQt } from '../loi/dinh-tuyen-studio';
 import { bangChuan, type TuyChonBang } from './bang';
 import { dongBangTrucTiep, veBangTrucTiep } from './an-ninh-truc-tiep';
+import { moChiTiet, tenTep, veSanSang, veXacMinh, xuatCoCanhBao } from './an-ninh-sec4';
+import { gioVn } from './bieu-do-cot';
 import { taoQuanLyCanhBao, veChanIpSec3, veChoPhep, veKetNoi, veNguongSec3, type NguCanhChan, type QuanLyCanhBao } from './an-ninh-chan';
 import { dungFormDong, type VeDacBiet } from './form-dong';
 import { veTrangDanhMuc, veTrangLuocDo, type DuLieuLuocDo, type PhuThuocLd } from './luoc-do-trang';
@@ -29,6 +31,9 @@ import { veTrangDichVu, veTrangNhanSu, type PhuThuocDv } from './dich-vu-trang';
 import { veTrangTaiSan, type PhuThuocTs } from './tai-san-trang';
 import { veTrangNd, type PhuThuocNd } from './npc-trang';
 import { nhanDanhMuc, type LoaiTaiNguyen } from '../loi/luoc-do-form';
+
+/** SEC4: thời điểm ISO -> 'dd/mm hh:mm' giờ VN (chip mốc biểu đồ). */
+const gioVnNgan = (iso: string): string => gioVn(Date.parse(iso) / 1000);
 
 // X1: chủ đề Sáng / Tối đã nhớ - đặt TRƯỚC khi dựng giao diện (giảm nháy màu).
 apChuDeDaLuu();
@@ -101,7 +106,7 @@ const rongLaNull = (s: string): string | null => (s ? s : null);
 
 // X2: bảng chuẩn dùng chung (`./bang.ts`): sắp xếp theo cột, lọc khi dài, phân trang.
 const bang = (cot: string[], dong: Array<Array<Node | string>>, tc?: TuyChonBang): HTMLElement => bangChuan(cot, dong, tc);
-const nut = (nhan: string, bam: () => void, lop = '') => { const b = tao('button', { type: 'button', textContent: nhan, lop }); b.addEventListener('click', bam); return b; };
+const nut = (nhan: string, bam: () => void, lop = '', title = '') => { const b = tao('button', { type: 'button', textContent: nhan, lop }); if (title) b.title = title; b.addEventListener('click', bam); return b; };
 const xacNhan = (cau: string, lam: () => Promise<void>, nhanLuu = 'Xác nhận') => moHop('Xác nhận', tao('p', { textContent: cau }), async () => { await lam(); }, nhanLuu);
 /** X2: thông báo nổi góc dưới (tự tắt 4 s; lỗi giữ 8 s). */
 const thongBao = (chu: string, loi = false): void => {
@@ -222,11 +227,26 @@ const veSaoLuu = async (khung: HTMLElement) => {
     tao('h2', { textContent: 'Sao lưu dữ liệu trò chơi' }),
     await (async () => {
       // Đợt 9 Q18 (W7): bản sao lưu TỰ ĐỘNG mỗi ngày ở R2 (giữ 30 bản) - tải về / tạo ngay. Khôi phục: tải tệp rồi dùng ô "Khôi phục" bên dưới.
-      let ds: Array<{ khoa: string; co: number }> = [];
+      let ds: Array<{ khoa: string; co: number; bam?: string | null; kiemLuc?: string | null; kiemBoi?: string | null; kiemKetQua?: string | null }> = [];
       try { ds = await api<typeof ds>('sao-luu'); } catch { /* chưa có quyền / chưa nối R2 */ }
       const ngay = (k: string) => k.replace(/^sao-luu\/|\.json$/g, '');
       return tao('div', { lop: 'o' }, tao('h3', { textContent: `Sao lưu tự động hằng ngày (${ds.length} bản, giữ 30)` }),
-        ds.length ? bang(['Ngày', 'Cỡ', ''], ds.map((x) => [ngay(x.khoa), `${Math.round(x.co / 1024)} kB`, tao('a', { lop: 'nut', href: `/api/studio/sao-luu/${ngay(x.khoa)}`, textContent: 'Tải về', download: `sao-luu-${ngay(x.khoa)}.json` })])) : tao('p', { lop: 'tam', textContent: 'Chưa có bản nào (cron chạy mỗi 15 phút, tạo một bản mỗi ngày).' }),
+        tao('p', { lop: 'tam', textContent: 'SEC4: mỗi bản có mã băm SHA-256 lúc ghi. "Kiểm" = DIỄN TẬP KHÔI PHỤC không đụng dữ liệu thật: máy chủ đọc lại tệp từ R2, băm lại, phân tích và đếm từng phần (nên làm ít nhất mỗi quý - ghi vào nhật ký kiểm toán). Khôi phục thật cả CSDL: Time Travel của D1 (docs/HUONG_DAN_AN_NINH.md).' }),
+        ds.length ? bang(['Bản', 'Cỡ', 'Mã băm', 'Kiểm gần nhất', ''], ds.map((x) => {
+          const kt = (() => { try { return x.kiemKetQua ? JSON.parse(x.kiemKetQua) as { khop: boolean | null; loi: string[] } : null; } catch { return null; } })();
+          const o = tao('span', { textContent: x.kiemLuc ? `${x.kiemLuc} UTC - ${kt?.loi.length ? `LỖI: ${kt.loi[0]}` : 'tốt'}${x.kiemBoi ? ` (${x.kiemBoi})` : ''}` : 'Chưa kiểm' });
+          if (kt?.loi.length) o.className = 'loi';
+          return [ngay(x.khoa), `${Math.round(x.co / 1024)} kB`, x.bam ? tao('code', { textContent: `${x.bam.slice(0, 12)}…`, title: x.bam }) : '-', o,
+            tao('span', { lop: 'hang' }, nut('Kiểm', async () => {
+              o.textContent = 'Đang kiểm...';
+              try {
+                const r = await api<{ khop: boolean | null; loi: string[]; dem: Record<string, number>; co: number }>(`sao-luu/${ngay(x.khoa)}/kiem`, 'POST', {});
+                o.className = r.loi.length ? 'loi' : '';
+                o.textContent = r.loi.length ? `LỖI: ${r.loi.join(' ')}` : `Tốt${r.khop === null ? ' (bản cũ chưa có mã băm)' : ', mã băm khớp'}: ${Object.entries(r.dem).map(([k, v]) => `${k} ${v}`).join(', ')}.`;
+              } catch (e) { o.className = 'loi'; o.textContent = (e as Error).message; }
+            }, '', 'Diễn tập khôi phục: đọc lại + băm lại + kiểm cấu trúc'),
+            tao('a', { lop: 'nut', href: `/api/studio/sao-luu/${ngay(x.khoa)}`, textContent: 'Tải về', download: `sao-luu-${ngay(x.khoa)}.json` }))];
+        })) : tao('p', { lop: 'tam', textContent: 'Chưa có bản nào (cron chạy mỗi 15 phút, tạo một bản mỗi ngày).' }),
         nut('Sao lưu ngay', async () => { await api('sao-luu', 'POST', {}); await veLai(); }),
         // Khôi phục GÓI THẾ GIỚI từ tệp sao lưu (khi D1 mất - bình thường dùng "Dùng lại bản này" ở mục Thế giới).
         (() => {
@@ -607,7 +627,7 @@ let qlCanhBao: QuanLyCanhBao | null = null;
 const kiemCanhBao = async () => { try { apCanhBao(await api<ThongKeAnNinh>('an-ninh/thong-ke')); } catch { /* studio vẫn dùng được */ } };
 
 /** SEC2: bảng trực tiếp chèn dòng mới lên đầu + lọc theo mã thiết bị từ bảng top (gán khi dựng `veDongAnNinh`). */
-interface NoiDongAnNinh { chen?: (ds: DongAnNinh[]) => void; locTb?: (ma: string) => void }
+interface NoiDongAnNinh { chen?: (ds: DongAnNinh[]) => void; locTb?: (ma: string) => void; locMoc?: (tuMs: number, denMs: number) => void }
 const veDongAnNinh = (dienIp: (ip: string) => void, noi: NoiDongAnNinh = {}): HTMLElement => {
   const ds: DongAnNinh[] = [];
   let tiep: string | null = null;
@@ -623,13 +643,29 @@ const veDongAnNinh = (dienIp: (ip: string) => void, noi: NoiDongAnNinh = {}): HT
   const oChu = (nhan: string, ph: string, kieu = 'text') => { const i = tao('input', { type: kieu, placeholder: ph, maxLength: 64 }); i.setAttribute('aria-label', nhan); return i; };
   const oIp = oChu('Lọc IP', 'IP (113.161. = tiền tố)'); const oTb = oChu('Lọc thiết bị', 'Mã thiết bị'); const oLoai = oChu('Lọc loại', 'Mã loại (khach-la...)');
   const oTu = oChu('Từ ngày', '', 'date'); const oDen = oChu('Đến ngày (không gồm)', '', 'date');
+  // SEC4: bấm một cột biểu đồ -> lọc ĐÚNG mốc đó (thời điểm ISO, thắng ô ngày); bỏ bằng chip "x" hoặc Bỏ lọc.
+  let moc: { tu: string; den: string } | null = null;
+  const chipMoc = tao('span', { lop: 'hang', hidden: true });
+  const datMoc = (m: typeof moc) => {
+    moc = m;
+    chipMoc.hidden = !m;
+    chipMoc.replaceChildren(m ? tao('span', { lop: 'chip', textContent: `Mốc biểu đồ: ${gioVnNgan(m.tu)} - ${gioVnNgan(m.den)} (giờ VN)` }) : '', m ? nut('Bỏ mốc', () => { datMoc(null); void nap(true); }, '', 'Bỏ lọc theo mốc biểu đồ') : '');
+  };
   const thamSo = () => {
     const q = new URLSearchParams();
     const n = chip.filter((x) => x.c.checked).map((x) => x.n);
     if (n.length && n.length < chip.length) q.set('nguon', n.join(','));
-    for (const [k, v] of [['muc', mucChon.value], ['ip', oIp.value.trim()], ['tb', oTb.value.trim()], ['loai', oLoai.value.trim()], ['tu', oTu.value], ['den', oDen.value]] as const) if (v) q.set(k, v);
+    for (const [k, v] of [['muc', mucChon.value], ['ip', oIp.value.trim()], ['tb', oTb.value.trim()], ['loai', oLoai.value.trim()], ['tu', moc?.tu ?? oTu.value], ['den', moc?.den ?? oDen.value]] as const) if (v) q.set(k, v);
     return q;
   };
+  const xemChiTiet = (x: DongAnNinh) => moChiTiet(`Sự kiện an ninh #${x.id}`, [
+    ['Lúc (UTC)', x.luc], ['Nguồn', NHAN_NGUON_AN_NINH[x.nguon] ?? x.nguon], ['Mức', nhanMucSuKien(x.muc)], ['Loại', `${nhanLoaiTheoNguon(x.nguon, x.loai, nhanLoaiSuKien)} (${x.loai})`],
+    ['IP', x.ip ?? (quyen.quanTri ? '-' : 'Ẩn (chỉ Quản trị xem IP)')], ['Quốc gia', x.quocGia ?? '-'], ['Mã thiết bị', x.thietBi ?? '-'], ['Người', x.ai ?? '-'],
+  ], [['Chi tiết', x.chiTiet]]);
+  const xuatCsv = () => xuatCoCanhBao(`Xuất ${ds.length} dòng đang hiện (theo bộ lọc hiện tại, tối đa 500 - bấm "Xem cũ hơn" để thêm) ra CSV.`, quyen.quanTri, () => {
+    taiVe(tenTep('su-kien-an-ninh', 'csv'), taoCsv([['luc', 'Lúc (UTC)'], ['nguon', 'Nguồn'], ['muc', 'Mức'], ['loai', 'Loại'], ['ip', 'IP'], ['quocGia', 'Quốc gia'], ['thietBi', 'Mã thiết bị'], ['ai', 'Người'], ['chiTiet', 'Chi tiết']],
+      ds.map((x) => ({ ...x }))), 'text/csv;charset=utf-8');
+  });
   const ve = () => {
     vung0.replaceChildren(bang(['Lúc (UTC)', 'Nguồn', 'Mức', 'Loại', 'IP / quốc gia', 'Thiết bị', 'Người / chi tiết', ''], ds.map((x) => {
       const ct = x.nguon === 'dang-nhap' ? (x.chiTiet ?? '') : tomTatChiTiet(x.chiTiet);
@@ -639,7 +675,7 @@ const veDongAnNinh = (dienIp: (ip: string) => void, noi: NoiDongAnNinh = {}): HT
         x.luc, NHAN_NGUON_AN_NINH[x.nguon] ?? x.nguon, tao('span', { lop: `nhan ${x.muc === 'chan' || x.muc === 'khach-la' ? 'do' : ''}`, textContent: nhanMucSuKien(x.muc) }),
         nhanLoaiTheoNguon(x.nguon, x.loai, nhanLoaiSuKien), `${x.ip ?? '-'} / ${x.quocGia ?? '-'}`,
         x.thietBi ? nut(x.thietBi.slice(0, 8), () => { oTb.value = x.thietBi!; void nap(true); }, 'ma-ngan') : '-', chiTiet,
-        quyen.anNinhChan && x.ip && x.nguon !== 'dang-nhap' ? nut('Chặn IP này', () => dienIp(x.ip!)) : '',
+        tao('span', { lop: 'hang' }, nut('Chi tiết', () => xemChiTiet(x), '', 'Xem đầy đủ dòng này'), quyen.anNinhChan && x.ip && x.nguon !== 'dang-nhap' ? nut('Chặn IP này', () => dienIp(x.ip!)) : ''),
       ];
     }), { co: 0 }));
     them.replaceChildren(tiep ? nut('Xem cũ hơn', () => { void nap(false); }) : tao('span', { lop: 'tam', textContent: ds.length ? 'Hết (giữ 90 ngày).' : '' }));
@@ -671,24 +707,31 @@ const veDongAnNinh = (dienIp: (ip: string) => void, noi: NoiDongAnNinh = {}): HT
     ve();
   };
   noi.locTb = (ma) => { oTb.value = ma; void nap(true); vung0.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+  noi.locMoc = (tu, den) => { datMoc({ tu: new Date(tu).toISOString(), den: new Date(den).toISOString() }); void nap(true); vung0.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
   void nap(true);
   return tao('div', {},
     tao('h2', { textContent: 'Nhật ký an ninh' }),
-    tao('p', { lop: 'tam', textContent: 'Mặc định 7 ngày gần nhất. Bấm mã thiết bị để lọc theo thiết bị đó. Cùng IP + loại + tuyến (máy chủ) chỉ ghi một lần mỗi 10 phút; giữ 90 ngày.' }),
+    tao('p', { lop: 'tam', textContent: 'Mặc định 7 ngày gần nhất. Bấm mã thiết bị để lọc theo thiết bị đó, bấm một cột biểu đồ để lọc đúng mốc đó, "Chi tiết" để xem đầy đủ. Cùng IP + loại + tuyến (máy chủ) chỉ ghi một lần mỗi 10 phút; giữ 90 ngày. IP chỉ Quản trị thấy.' }),
     tao('div', { lop: 'hang loc-nc' }, ...chip.map((x) => x.nhan)),
     tao('div', { lop: 'loc-chon' }, mucChon, oIp, oTb, oLoai, oTu, oDen),
+    chipMoc,
     tao('div', { lop: 'hang' }, nut('Lọc', () => { void nap(true); }, 'chinh'), nut('Bỏ lọc', () => {
       for (const x of chip) x.c.checked = true;
       mucChon.value = ''; for (const i of [oIp, oTb, oLoai, oTu, oDen]) i.value = '';
+      datMoc(null);
       void nap(true);
-    })),
+    }), nut('Tải CSV', xuatCsv, '', 'Xuất các dòng đang hiện ra CSV')),
     vung0, them,
   );
 };
 
 // AN1: NHẬT KÝ KIỂM TOÁN (chỉ đọc - API không có tuyến sửa / xóa). IP / trình duyệt của người thao tác chỉ Quản trị thấy (máy chủ che).
 interface DongKiemToan { id: number; luc: string; email: string; hanhDong: string; doiTuong: string | null; truoc: string | null; sau: string | null; ip: string | null; ua: string | null }
-const NHAN_KIEM_TOAN: Record<string, string> = { 'chan-ip': 'Chặn', 'sua-han-chan-ip': 'Sửa hạn chặn', 'go-chan-ip': 'Gỡ chặn', 'sua-nguong-an-ninh': 'Đổi ngưỡng', 'dat-vai-tro': 'Đặt vai trò', 'chan-thiet-bi': 'Chặn thiết bị', 'mo-chan-thiet-bi': 'Mở chặn thiết bị', 'sua-chan-tu-dong': 'Đổi ngưỡng chặn tự động' };
+const NHAN_KIEM_TOAN: Record<string, string> = {
+  'chan-ip': 'Chặn', 'sua-han-chan-ip': 'Sửa hạn chặn', 'go-chan-ip': 'Gỡ chặn', 'sua-nguong-an-ninh': 'Đổi ngưỡng', 'dat-vai-tro': 'Đặt vai trò', 'chan-thiet-bi': 'Chặn thiết bị',
+  'mo-chan-thiet-bi': 'Mở chặn thiết bị', 'sua-chan-tu-dong': 'Đổi ngưỡng chặn tự động', 'sua-cho-phep-ip': 'Sửa danh sách cho phép', 'thu-hoi-lien-ket': 'Thu hồi liên kết',
+  'tao-ve-thao-tac': 'Tạo vé thao tác', 'kiem-sao-luu': 'Kiểm bản sao lưu', 'xuat-ban-noi-dung': 'Xuất bản nội dung', 'xuat-ban-luoc-do': 'Xuất bản lược đồ', 'xuat-ban-tai-san': 'Xuất bản tài sản',
+};
 const veKiemToan = (): HTMLElement => {
   const vung = tao('div');
   const them = tao('p');
@@ -696,6 +739,10 @@ const veKiemToan = (): HTMLElement => {
   oEmail.setAttribute('aria-label', 'Lọc kiểm toán theo email');
   const oHd = tao('select', {}, tao('option', { value: '', textContent: 'Mọi hành động' }), ...Object.entries(NHAN_KIEM_TOAN).map(([v, n]) => tao('option', { value: v, textContent: n })));
   oHd.setAttribute('aria-label', 'Lọc kiểm toán theo hành động');
+  // SEC4: khoảng ngày (giờ VN, "đến" không gồm) + tìm chữ trong đối tượng / trước / sau.
+  const oTu = tao('input', { type: 'date' }); oTu.setAttribute('aria-label', 'Kiểm toán từ ngày');
+  const oDen = tao('input', { type: 'date' }); oDen.setAttribute('aria-label', 'Kiểm toán đến ngày (không gồm)');
+  const oQ = tao('input', { type: 'search', placeholder: 'Tìm trong đối tượng / giá trị', maxLength: 100 }); oQ.setAttribute('aria-label', 'Tìm trong nhật ký kiểm toán');
   const ds: DongKiemToan[] = [];
   const gon = (x: string | null) => (x ? (x.length > 160 ? `${x.slice(0, 160)}...` : x) : '');
   const nap = async (tiep: number | null) => {
@@ -703,21 +750,30 @@ const veKiemToan = (): HTMLElement => {
     if (tiep) q.set('truoc', String(tiep));
     if (oEmail.value.trim()) q.set('email', oEmail.value.trim());
     if (oHd.value) q.set('hanhDong', oHd.value);
+    if (oTu.value) q.set('tu', oTu.value);
+    if (oDen.value) q.set('den', oDen.value);
+    if (oQ.value.trim()) q.set('q', oQ.value.trim());
     try {
       const r = await api<{ ds: DongKiemToan[]; tiep: number | null }>(`kiem-toan${q.toString() ? `?${q.toString()}` : ''}`);
       if (!tiep) ds.length = 0;
       noiVao(ds, r.ds);
-      vung.replaceChildren(ds.length ? bang(['Lúc (UTC)', 'Người', 'Hành động', 'Đối tượng', 'Trước', 'Sau', ...(quyen.quanTri ? ['IP', 'Trình duyệt'] : [])], ds.map((d) => [
+      vung.replaceChildren(ds.length ? bang(['Lúc (UTC)', 'Người', 'Hành động', 'Đối tượng', 'Trước', 'Sau', ...(quyen.quanTri ? ['IP', 'Trình duyệt'] : []), ''], ds.map((d) => [
         d.luc, d.email, NHAN_KIEM_TOAN[d.hanhDong] ?? d.hanhDong, d.doiTuong ?? '', gon(d.truoc), gon(d.sau), ...(quyen.quanTri ? [d.ip ?? '', gon(d.ua)] : []),
-      ])) : tao('p', { lop: 'tam', textContent: 'Chưa có thao tác nhạy cảm nào.' }));
+        nut('Chi tiết', () => moChiTiet(`Kiểm toán #${d.id}`, [['Lúc (UTC)', d.luc], ['Người', d.email], ['Hành động', `${NHAN_KIEM_TOAN[d.hanhDong] ?? d.hanhDong} (${d.hanhDong})`], ['Đối tượng', d.doiTuong ?? '-'],
+          ...(quyen.quanTri ? [['IP', d.ip ?? '-'], ['Trình duyệt', d.ua ?? '-']] as Array<[string, string]> : [])], [['Trước', d.truoc], ['Sau', d.sau]]), '', 'Xem đầy đủ giá trị trước / sau'),
+      ])) : tao('p', { lop: 'tam', textContent: 'Không có dòng nào khớp.' }));
       them.replaceChildren(r.tiep ? nut('Xem cũ hơn', () => { void nap(r.tiep); }) : '');
     } catch (e) { vung.replaceChildren(tao('p', { lop: 'loi', textContent: (e as Error).message })); }
   };
+  oQ.addEventListener('keydown', (e) => { if (e.key === 'Enter') void nap(null); });
   void nap(null);
   return tao('div', { lop: 'o' },
     tao('h3', { textContent: 'Nhật ký kiểm toán' }),
-    tao('p', { lop: 'tam', textContent: 'Chặn, gỡ chặn, sửa hạn, đổi ngưỡng, đặt vai trò - kèm giá trị trước / sau. Chỉ thêm, không sửa / xóa được; giữ 365 ngày.' }),
-    tao('div', { lop: 'hang' }, oEmail, oHd, nut('Lọc', () => { void nap(null); })),
+    tao('p', { lop: 'tam', textContent: 'Chặn, gỡ chặn, sửa hạn, đổi ngưỡng, đặt vai trò, xuất bản... - kèm giá trị trước / sau. Chỉ thêm, không sửa / xóa được; giữ 365 ngày. Mỗi 15 phút máy chủ NIÊM PHONG các dòng mới bằng chuỗi băm SHA-256 + bản sao không sửa được ở R2 - "Xác minh toàn vẹn" băm lại để phát hiện dòng bị sửa / xóa ngay cả khi kẻ xấu có quyền vào CSDL.' }),
+    veXacMinh(api),
+    tao('div', { lop: 'hang' }, oEmail, oHd, oTu, oDen, oQ, nut('Lọc', () => { void nap(null); }, 'chinh'), nut('Tải CSV', () => xuatCoCanhBao(`Xuất ${ds.length} dòng kiểm toán đang hiện ra CSV.`, quyen.quanTri, () => {
+      taiVe(tenTep('kiem-toan', 'csv'), taoCsv([['id', 'Mã'], ['luc', 'Lúc (UTC)'], ['email', 'Người'], ['hanhDong', 'Hành động'], ['doiTuong', 'Đối tượng'], ['truoc', 'Trước'], ['sau', 'Sau'], ['ip', 'IP'], ['ua', 'Trình duyệt']], ds.map((d) => ({ ...d }))), 'text/csv;charset=utf-8');
+    }), '', 'Xuất các dòng đang hiện ra CSV')),
     vung, them,
   );
 };
@@ -789,9 +845,9 @@ const veAnNinh = async (khung: HTMLElement) => {
     tao('div', { lop: 'hang' }, tao('h2', { textContent: 'An ninh' }), nut('Tải lại', () => { void veLai(); })),
     theCon('an-ninh'),
     // SEC2: KPI + biểu đồ + kênh trực tiếp (`an-ninh-truc-tiep.ts`, uPlot nạp trễ).
-    veBangTrucTiep({ api, khiCoDong: (ds) => noiDong.chen?.(ds), locThietBi: (ma) => noiDong.locTb?.(ma), coQuyenNguong: quyen.anNinhNguong }),
+    veBangTrucTiep({ api, khiCoDong: (ds) => noiDong.chen?.(ds), locThietBi: (ma) => noiDong.locTb?.(ma), locMoc: (tu, den) => noiDong.locMoc?.(tu, den), coQuyenNguong: quyen.anNinhNguong }),
     phan('nguong', veNguongSec3(nguCanhChan(), tk.nguong, () => qlCanhBao?.kiem() ?? kiemCanhBao()), veKetNoi(nguCanhChan(), qlCanhBao?.nutAm() ?? tao('span'))),
-    phan('chan-ip', ...ci.phan, veChoPhep(nguCanhChan(), (ds, ip) => { choPhepHienTai = ds; ipCuaBan = ip; })), phan('chan-thiet-bi', ...veChanThietBi()), phan('lien-ket', ...veLienKet()), phan('csp', ...veBaoCaoCsp()), phan('su-kien', veDongAnNinh(ci.dien, noiDong)), phan('kiem-toan', veKiemToan()),
+    phan('chan-ip', ...ci.phan, veChoPhep(nguCanhChan(), (ds, ip) => { choPhepHienTai = ds; ipCuaBan = ip; })), phan('chan-thiet-bi', ...veChanThietBi()), phan('lien-ket', ...veLienKet()), phan('csp', ...veBaoCaoCsp()), phan('su-kien', veDongAnNinh(ci.dien, noiDong)), phan('kiem-toan', veKiemToan()), phan('san-sang', veSanSang(api)),
   );
 };
 

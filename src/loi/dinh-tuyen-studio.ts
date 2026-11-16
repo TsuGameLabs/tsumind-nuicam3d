@@ -25,7 +25,7 @@ export const CON_QT: Partial<Record<TheQt, Record<string, string>>> = {
   'noi-dung': { npc: 'NPC', 'cau-hoi': 'Câu hỏi', luat: 'Văn bản luật', 'cho-duyet': 'Chờ duyệt & xuất bản' },
   // ST9: Tài sản & Nhiệm vụ - trang chính là vật phẩm, thẻ con: sản phẩm địa phương, nhiệm vụ, xuất bản vào gói nội dung.
   'tai-san': { 'san-pham': 'Sản phẩm địa phương', 'nhiem-vu': 'Nhiệm vụ', 'xuat-ban': 'Xuất bản' },
-  'an-ninh': { 'su-kien': 'Sự kiện', nguong: 'Ngưỡng', 'chan-ip': 'Chặn IP', 'chan-thiet-bi': 'Chặn thiết bị', 'lien-ket': 'Liên kết ký', csp: 'Báo cáo CSP', 'kiem-toan': 'Kiểm toán' },
+  'an-ninh': { 'su-kien': 'Sự kiện', nguong: 'Ngưỡng', 'chan-ip': 'Chặn IP', 'chan-thiet-bi': 'Chặn thiết bị', 'lien-ket': 'Liên kết ký', csp: 'Báo cáo CSP', 'kiem-toan': 'Kiểm toán', 'san-sang': 'Sẵn sàng' },
 };
 
 export type NhomQt = 'noi-dung' | 'nguoi-choi' | 'an-ninh' | 'he-thong';

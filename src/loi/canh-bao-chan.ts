@@ -37,7 +37,8 @@ export const lenhCanhBaoNguong = (c: CanhBao, n: NguongAnNinh, bayGio: number): 
   thamSo: [c.muc, c.so, c.nguong, n.cuaSo, n.telegram ? 'cho' : 'tat', lucD1(bayGio - n.lamMoi * PHUT), 1 + n.tang / 100],
 });
 
-export const LOAI_CANH_BAO = ['nguong', 'dang-nhap-la', 'cau-hinh'] as const;
+// SEC4 (0032): 'san-sang' (mất / phục hồi sẵn sàng - MON-06), 'toan-ven' (chuỗi niêm phong kiểm toán hỏng - MON-02).
+export const LOAI_CANH_BAO = ['nguong', 'dang-nhap-la', 'cau-hinh', 'san-sang', 'toan-ven'] as const;
 export type LoaiCanhBao = (typeof LOAI_CANH_BAO)[number];
 export interface DongCanhBao {
   id: number; loai: LoaiCanhBao; muc: MucNguong; so: number; nguong: number; cuaSo: number; chiTiet: string | null;
@@ -63,6 +64,8 @@ export const cauCanhBao = (d: Pick<DongCanhBao, 'loai' | 'muc' | 'so' | 'nguong'
   const ct = docJson(d.chiTiet);
   if (d.loai === 'nguong') return `${nhanMuc(d.muc)}: ${d.so} sự kiện trong ${d.cuaSo} phút (ngưỡng ${d.nguong}).`;
   if (d.loai === 'dang-nhap-la') return `Đăng nhập studio từ quốc gia mới (${String(ct.quocGia ?? '?')}): ${String(ct.email ?? '')}.`;
+  if (d.loai === 'san-sang') return typeof ct.cau === 'string' ? ct.cau : 'Thay đổi trạng thái sẵn sàng.';
+  if (d.loai === 'toan-ven') return `Nhật ký kiểm toán MẤT TOÀN VẸN (${Array.isArray(ct.loi) ? ct.loi.length : 0} niêm lệch) - mở An ninh > Kiểm toán > Xác minh, làm theo sổ tay ứng phó sự cố.`;
   return `Thay đổi nhạy cảm: ${NHAN_HANH_DONG_TB[String(ct.hanhDong)] ?? String(ct.hanhDong ?? '')} bởi ${String(ct.email ?? '')}.`;
 };
 
@@ -70,7 +73,8 @@ export const cauCanhBao = (d: Pick<DongCanhBao, 'loai' | 'muc' | 'so' | 'nguong'
 export const noiDungTelegram = (d: Pick<DongCanhBao, 'loai' | 'muc' | 'so' | 'nguong' | 'cuaSo' | 'chiTiet' | 'luc'>, gocStudio: string): string => {
   const ct = docJson(d.chiTiet);
   const ra = { ...d, chiTiet: JSON.stringify({ ...ct, email: typeof ct.email === 'string' ? anEmail(ct.email) : ct.email }) };
-  const dau = d.loai === 'nguong' ? (d.muc === 'chan' || d.muc === 'khach-la' ? '[KHẨN]' : '[CẢNH BÁO]') : d.loai === 'dang-nhap-la' ? '[ĐĂNG NHẬP LẠ]' : '[THAY ĐỔI]';
+  const dau = d.loai === 'nguong' ? (d.muc === 'chan' || d.muc === 'khach-la' ? '[KHẨN]' : '[CẢNH BÁO]') : d.loai === 'dang-nhap-la' ? '[ĐĂNG NHẬP LẠ]'
+    : d.loai === 'san-sang' ? (d.muc === 'chan' ? '[MẤT SẴN SÀNG]' : '[PHỤC HỒI]') : d.loai === 'toan-ven' ? '[KHẨN - TOÀN VẸN]' : '[THAY ĐỔI]';
   const gio = new Date(Date.parse(`${d.luc.replace(' ', 'T')}Z`) + 7 * 3_600_000).toISOString().slice(0, 16).replace('T', ' ');
   return `${dau} Núi Cấm 3D - ${cauCanhBao(ra)}\nLúc ${gio} (giờ VN).\nXem: ${gocStudio}/an-ninh/su-kien`;
 };
