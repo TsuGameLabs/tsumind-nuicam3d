@@ -8,6 +8,8 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 - Trò chơi (v0.73.0) > **NPC câu hỏi**: người có câu hỏi mang dấu "?" vàng nhún nhẹ trên đầu, thấy từ xa 40 m. Tới gần chỉ hiện
   gợi ý - muốn trò chuyện thì bấm / chạm vào chính người đó hoặc bấm phím E; hộp hội thoại mở giữa màn và không chồng lên hộp
   khác. Khung tên vàng của mọi NPC (cả cảnh sát khu vực) có thêm đuôi bong bóng chat ở góc dưới trái.
+- Máy chủ (v0.73.1): sửa lỗi bản v0.72.0 không đăng ký được lịch chạy thứ hai (gói miễn phí chỉ cho 5 lịch / tài khoản) làm sao lưu hằng
+  ngày tạm ngừng. Nay dùng chung một lịch: niêm phong kiểm toán, theo dõi sẵn sàng và sao lưu chạy mỗi 30 phút xen kẽ với việc dọn dẹp.
 - Studio (v0.72.0) > **An ninh**: bấm một cột biểu đồ để lọc nhật ký đúng mốc đó; nút "Chi tiết" ở từng dòng sự kiện / kiểm
   toán mở toàn bộ nội dung; "Tải PNG" lưu ảnh biểu đồ; "Tải CSV" (nhật ký an ninh, kiểm toán) hỏi xác nhận trước vì có dữ liệu cá
   nhân. Kiểm toán lọc được theo ngày và tìm chữ. **Nhật ký kiểm toán được niêm phong** mỗi 15 phút bằng chuỗi băm + bản sao không

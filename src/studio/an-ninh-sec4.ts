@@ -98,7 +98,7 @@ export const veSanSang = (api: GoiApi): HTMLElement => {
   void nap();
   return tao('div', {},
     tao('div', { lop: 'hang' }, tao('h2', { textContent: 'Sẵn sàng' }), nut('Tải lại', () => { void nap(); })),
-    tao('p', { lop: 'tam', textContent: 'Máy chủ tự kiểm mỗi 15 phút: trang trò chơi, API (qua Pages Function -> Worker -> CSDL) và phòng nhiều người. Hỏng 2 lần liền -> cảnh báo đỏ + Telegram; chạy lại -> báo phục hồi. "Thiếu mẫu" nhiều = chính bộ hẹn giờ của máy chủ không chạy - xem sổ tay ứng phó sự cố.' }),
+    tao('p', { lop: 'tam', textContent: 'Máy chủ tự kiểm mỗi 30 phút: trang trò chơi, API (qua Pages Function -> Worker -> CSDL) và phòng nhiều người. Hỏng 2 lần liền -> cảnh báo đỏ + Telegram; chạy lại -> báo phục hồi. "Thiếu mẫu" nhiều = chính bộ hẹn giờ của máy chủ không chạy - xem sổ tay ứng phó sự cố.' }),
     vung);
 };
 
@@ -111,11 +111,11 @@ export const veXacMinh = (api: GoiApi): HTMLElement => {
     kq.replaceChildren(tao('p', { lop: 'tam', textContent: 'Đang băm lại toàn bộ chuỗi...' }));
     try {
       const r = await api<KqXm>(`kiem-toan/xac-minh${r2 ? '?r2=1' : ''}`);
-      const tom = `${r.soNiem} niêm, ${r.soDongDaNiem} dòng đã băm lại${r.hetHan ? `, ${r.hetHan} niêm đã hết hạn 365 ngày (bỏ qua)` : ''}, ${r.chuaNiem} dòng chờ niêm (cron 15 phút)${r.banSao !== null ? `, ${r.banSao} bản sao R2 khớp` : ''}${r.gioiHan ? ' - CHỈ xác minh 15 000 dòng đầu (giới hạn một lượt)' : ''}.`;
+      const tom = `${r.soNiem} niêm, ${r.soDongDaNiem} dòng đã băm lại${r.hetHan ? `, ${r.hetHan} niêm đã hết hạn 365 ngày (bỏ qua)` : ''}, ${r.chuaNiem} dòng chờ niêm (cron 30 phút)${r.banSao !== null ? `, ${r.banSao} bản sao R2 khớp` : ''}${r.gioiHan ? ' - CHỈ xác minh 15 000 dòng đầu (giới hạn một lượt)' : ''}.`;
       kq.replaceChildren(
         tao('p', { lop: `canh-bao ${r.nguyenVen ? 'xanh' : 'do'}`, textContent: r.nguyenVen ? `Nguyên vẹn: ${tom}` : `MẤT TOÀN VẸN: ${tom}` }),
         r.loi.length ? tao('ul', {}, ...r.loi.map((l) => tao('li', { textContent: `Niêm tới #${l.denId}: ${NHAN_LOI_NIEM[l.loai as LoiNiem] ?? l.loai}` }))) : '',
-        r.dauChuoi ? tao('p', { lop: 'tam' }, 'Đầu chuỗi (ghi vào sổ tay làm mốc ngoài): ', tao('code', { textContent: `#${r.dauChuoi.denId} ${r.dauChuoi.bam}` }), ` - ${r.dauChuoi.luc} UTC`) : tao('p', { lop: 'tam', textContent: 'Chưa có niêm nào (cron niêm mỗi 15 phút khi có dòng mới).' }),
+        r.dauChuoi ? tao('p', { lop: 'tam' }, 'Đầu chuỗi (ghi vào sổ tay làm mốc ngoài): ', tao('code', { textContent: `#${r.dauChuoi.denId} ${r.dauChuoi.bam}` }), ` - ${r.dauChuoi.luc} UTC`) : tao('p', { lop: 'tam', textContent: 'Chưa có niêm nào (cron niêm mỗi 30 phút khi có dòng mới).' }),
       );
     } catch (e) { kq.replaceChildren(tao('p', { lop: 'loi', textContent: (e as Error).message })); }
   };

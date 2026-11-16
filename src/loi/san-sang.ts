@@ -1,7 +1,7 @@
 /**
  * Phase SEC4 (16/11/2026): THEO DÕI SẴN SÀNG (SPEC MON-06). THUẦN.
  *
- * Cron 15 phút của Worker api gọi ba mục tiêu (trang tĩnh của trò chơi, API qua Pages Function -> Worker -> D1, Worker phòng) và ghi một
+ * Cron của Worker api (lượt SEC4, 30 phút / lần) gọi ba mục tiêu (trang tĩnh của trò chơi, API qua Pages Function -> Worker -> D1, Worker phòng) và ghi một
  * mẫu / mục tiêu vào `san_sang`. Cảnh báo khi HAI mẫu liền nhau hỏng sau một mẫu tốt (chống báo nhầm vì một lượt chập chờn), báo
  * phục hồi khi tốt lại sau hai mẫu hỏng - không cần lưu trạng thái riêng. Cron KHÔNG chạy (Worker api chết) thì không ai báo: thiếu mẫu
  * hiện rõ trên studio ("thiếu"), và hướng dẫn khuyên thêm một máy giám sát ngoài miễn phí gọi `/api/suc-khoe` (docs/HUONG_DAN_AN_NINH.md).
@@ -14,7 +14,8 @@ export const NHAN_MUC_TIEU: Record<MucTieuSanSang, string> = {
 };
 /** Đường dẫn kiểm của từng mục tiêu (gốc lấy ở `src/loi/ten-mien.ts`). */
 export const DUONG_KIEM: Record<MucTieuSanSang, string> = { trang: '/manifest.webmanifest', api: '/api/suc-khoe', phong: '/' };
-export const CHU_KY_PHUT = 15;
+/** Lượt SEC4 của cron chạy ở phút 15 / 45 (v0.73.1) - một mẫu / 30 phút. */
+export const CHU_KY_PHUT = 30;
 export const CHAM_MS = 4000;
 export const HET_GIO_MS = 10_000;
 

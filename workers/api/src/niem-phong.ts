@@ -5,7 +5,7 @@
  *   GET /api/studio/kiem-toan/xac-minh[?r2=1]   [Xem An ninh] băm lại cả chuỗi; `r2=1` đối chiếu thêm 20 bản sao R2 mới nhất
  *   GET /api/studio/an-ninh/san-sang            [Xem An ninh] tỷ lệ sẵn sàng 24 giờ / 7 / 30 ngày + 96 mẫu gần nhất / mục tiêu
  *
- * Chạy ở cron SEC4 (`5-59/15`, TÁCH khỏi cron dọn cũ để mỗi lượt không vượt trần 50 truy vấn D1 / lượt gọi của gói Free).
+ * Chạy ở lượt SEC4 của cron 15 phút (phút 15 / 45 - `laLuotSec4`), tách khỏi lượt dọn dẹp để mỗi lượt dưới trần 50 truy vấn D1.
  */
 import type { CsdlGhi } from './csdl';
 import type { KhoTep } from './tep';
@@ -18,8 +18,12 @@ import {
 import { GOC_TRO_CHOI, PHONG_WSS } from '../../../src/loi/ten-mien';
 import { lucD1 } from '../../../src/loi/an-ninh';
 
-/** Cron RIÊNG (lệch 5 phút) - PHẢI trùng chuỗi trong `wrangler.toml` [triggers]. */
-export const CRON_SEC4 = '5-59/15 * * * *';
+/**
+ * v0.73.1: gói Free chỉ cho 5 cron / TÀI KHOẢN (tsudev đã dùng hết - deploy 16/11 báo 10072) nên KHÔNG thêm cron thứ hai. Dùng chung
+ * cron 15 phút duy nhất và CHIA LƯỢT theo phút: 0 / 30 = dọn dẹp + cảnh báo (như trước), 15 / 45 = phần SEC4 + sao lưu. Mỗi lượt vẫn dưới trần
+ * 50 truy vấn D1 / lượt gọi. THUẦN.
+ */
+export const laLuotSec4 = (scheduledTime: number): boolean => Math.floor(new Date(scheduledTime).getUTCMinutes() / 15) % 2 === 1;
 
 const COT_KT = 'id, luc, email, hanh_dong, doi_tuong, truoc, sau, ip, ua';
 const COT_NIEM = 'den_id, tu_id, so_dong, bam_truoc, bam, luc_dau, luc_cuoi, luc, r2_luc';
@@ -104,7 +108,7 @@ export const xacMinhKiemToan = async (db: CsdlGhi, kho: KhoTep | undefined, r2: 
   return { ...kq, gioiHan, banSao };
 };
 
-/** Cron hằng ngày (lượt đầu sau 03:00 giờ VN): xác minh chuỗi + bản sao; hỏng -> cảnh báo "toàn vẹn" mức Bị chặn (Telegram). */
+/** Cron hằng ngày (lượt SEC4 03:15 giờ VN): xác minh chuỗi + bản sao; hỏng -> cảnh báo "toàn vẹn" mức Bị chặn (Telegram). */
 export const xacMinhHangNgay = async (db: CsdlGhi, kho: KhoTep | undefined, bayGio = Date.now()): Promise<KetQuaXacMinh | null> => {
   const gioVn = new Date(bayGio + 7 * 3_600_000).getUTCHours();
   if (gioVn !== 3 || new Date(bayGio).getUTCMinutes() >= 20) return null;
