@@ -27,7 +27,7 @@ import { donLienKet, kiemKyTuyen, xuLyUrlKy } from './url-ky';
 import { donBaoCaoCsp, xuLyBaoCaoCsp } from './bao-cao-csp';
 import { datKenhTrucTiep } from './truc-tiep';
 import { donTongHop } from './an-ninh';
-import { CRON_SEC4, kiemSanSang, niemPhongKiemToan, xacMinhHangNgay } from './niem-phong';
+import { laLuotSec4, kiemSanSang, niemPhongKiemToan, xacMinhHangNgay } from './niem-phong';
 import { guiHangDoi } from './canh-bao';
 
 interface Env extends MoiTruong, MoiTruongStudio, MoiTruongChan, MoiTruongCanhBao { DB: D1Database }
@@ -94,13 +94,14 @@ export default {
       return new Response(JSON.stringify({ status: 'error', message: 'Lỗi máy chủ.' }), { status: 503, headers: { 'content-type': 'application/json; charset=utf-8', 'x-nguon': 'trong' } });
     }
   },
-  // Cron 15 phút: chỉ dọn bộ đếm giới hạn tần suất (G2). Từ 17/10/2026 (phase C4) KHÔNG còn kéo dữ liệu từ hệ thống nguồn cũ -
+  // Lượt dọn dẹp (phút 0 / 30 - từ v0.72.1 mỗi 30 phút; lượt 15 / 45 ở trên là SEC4): dọn bộ đếm giới hạn tần suất (G2)... Từ 17/10/2026 (phase C4) KHÔNG còn kéo dữ liệu từ hệ thống nguồn cũ -
   // trò chơi là project độc lập, dữ liệu sửa ở studio.
   async scheduled(e: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    if (e.cron === CRON_SEC4) {
+    // SEC4 (v0.72.1): một cron, chia lượt theo phút - 15 / 45 = niêm phong, sẵn sàng, xác minh, sao lưu; 0 / 30 = dọn dẹp + cảnh báo.
+    if (laLuotSec4(e.scheduledTime)) {
       const db = boc(env.DB);
       datMoiTruongCanhBao(env);
-      // Tuần tự (một chuỗi waitUntil): niêm kiểm toán -> mẫu sẵn sàng -> xác minh hằng ngày (03:05 giờ VN) -> sao lưu -> gửi Telegram.
+      // Tuần tự (một chuỗi waitUntil): niêm kiểm toán -> mẫu sẵn sàng -> xác minh hằng ngày (03:15 giờ VN) -> sao lưu -> gửi Telegram.
       ctx.waitUntil((async () => {
         await niemPhongKiemToan(db, env.TEP).catch(() => null);
         await kiemSanSang(db).catch(() => []);

@@ -14,7 +14,7 @@
 | Đăng nhập studio | Cloudflare Access (OTP / Google) + vai trò D1 | Chủ project (Access), Quản trị (vai trò) |
 | Nhật ký kiểm toán + niêm phong | D1 `kiem_toan` + `niem_kiem_toan`, bản sao R2 `kiem-toan/` | Chỉ thêm - không ai sửa được |
 | Sao lưu | R2 `ban-do-3d-tep/sao-luu/` mỗi ngày + D1 Time Travel | Tự động; khôi phục: Quản trị + chủ project |
-| Sẵn sàng | Cron SEC4 15 phút -> D1 `san_sang` -> studio An ninh > Sẵn sàng | Tự động |
+| Sẵn sàng | Cron (lượt SEC4, 30 phút) -> D1 `san_sang` -> studio An ninh > Sẵn sàng | Tự động |
 
 Bí mật Worker `ban-do-3d-api` (`npx wrangler secret put <TÊN>` trong `workers/api`): `PHIEN_KHOA` (dùng CHUNG với `workers/phong`),
 `MA_TB_KHOA` (mã thiết bị; vắng thì dùng `PHIEN_KHOA`), `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `STUDIO_CHU`, `TELEGRAM_BOT_TOKEN`,
@@ -30,7 +30,7 @@ Bí mật Worker `ban-do-3d-api` (`npx wrangler secret put <TÊN>` trong `worker
 3. **Tải CSV** (nhật ký an ninh, kiểm toán, người chơi): hộp cảnh báo DỮ LIỆU CÁ NHÂN hiện trước. Tệp có IP (chỉ khi bạn là Quản trị),
    mã thiết bị, email cán bộ - chỉ lưu trên máy được bảo vệ, không gửi qua kênh công khai, xóa khi xong việc (NĐ 13/2023). Ô bắt đầu
    bằng `= + - @` được thêm dấu `'` để Excel không chạy công thức do kẻ xấu gài vào User-Agent / chi tiết.
-4. **Hằng tuần**: An ninh > Kiểm toán > "Xác minh + đối chiếu bản sao R2" (máy chủ cũng tự xác minh lúc 03:05 giờ VN mỗi ngày, hỏng thì
+4. **Hằng tuần**: An ninh > Kiểm toán > "Xác minh + đối chiếu bản sao R2" (máy chủ cũng tự xác minh lúc 03:15 giờ VN mỗi ngày, hỏng thì
    báo đỏ + Telegram). Ghi "đầu chuỗi" (`#<id> <băm 64 ký tự>`) vào sổ tay ngoài máy (giấy / ghi chú điện thoại) - mốc này giúp phát hiện
    cả trường hợp kẻ xấu viết lại toàn bộ chuỗi.
 5. **Hằng tuần**: An ninh > Sẵn sàng. "Thiếu mẫu" > 8 / 24 giờ nghĩa là chính cron của Worker api không chạy đều.
@@ -132,13 +132,13 @@ Studio > Sao lưu: "Khôi phục từ tệp sao lưu" (địa danh, đơn vị, 
 tài sản / NPC: theo `docs/HUONG_DAN_STUDIO_DOT_9.md`. Mục tiêu RTO <= 4 giờ.
 
 ## 7. Niêm phong kiểm toán (MON-02) - cách hoạt động
-- Mỗi 15 phút (cron `5-59/15`), các dòng `kiem_toan` mới được gom thành một **niêm**: băm SHA-256 nối tiếp từng dòng, bắt đầu từ băm của
+- Mỗi 30 phút (lượt phút 15 / 45 của cron `*/15` - gói Free chỉ có 5 cron / tài khoản nên không thêm cron riêng), các dòng `kiem_toan` mới được gom thành một **niêm**: băm SHA-256 nối tiếp từng dòng, bắt đầu từ băm của
   niêm trước. Niêm ghi vào D1 `niem_kiem_toan` (chỉ thêm) và một tệp R2 `kiem-toan/<id>.json` (bất biến khi bật Bucket Lock).
 - "Xác minh toàn vẹn" băm lại mọi dòng: **sửa** (băm lệch), **xóa** trước hạn 365 ngày, **chen** dòng lạ, **cắt chuỗi**; "đối chiếu bản
   sao R2" phát hiện cả trường hợp kẻ có quyền D1 viết lại toàn bộ chuỗi trong D1.
 - Dòng quá 365 ngày bị cron dọn hợp lệ (dữ liệu cá nhân) - niêm của chúng hiện "hết hạn", không tính là hỏng.
 
 ## 8. Sẵn sàng (MON-06)
-Ba mục tiêu mỗi 15 phút: trang (`/manifest.webmanifest`), API (`/api/suc-khoe` qua Pages Function -> Worker -> D1), phòng (Worker phòng).
+Ba mục tiêu mỗi 30 phút: trang (`/manifest.webmanifest`), API (`/api/suc-khoe` qua Pages Function -> Worker -> D1), phòng (Worker phòng).
 Chậm > 4 giây = "Chậm"; trang / API khác 2xx hoặc phòng >= 500 / không kết nối = "Hỏng". Hai lần hỏng liền -> cảnh báo đỏ + Telegram;
-tốt lại -> "Phục hồi". Mẫu giữ 35 ngày.
+tốt lại -> "Phục hồi". Mẫu giữ 35 ngày. Việc dọn dẹp + vét cảnh báo / đồng bộ WAF chạy ở lượt phút 0 / 30 (cũng 30 phút / lần); cảnh báo do sự kiện vẫn gửi ngay.
