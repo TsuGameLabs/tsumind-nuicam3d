@@ -1,32 +1,28 @@
 /**
  * NHIỀU NGƯỜI CHƠI - phía trình duyệt (đợt 3 ngày 14/10/2026, Phase 16). Máy chủ: `workers/phong` (Durable Objects, gói miễn phí).
  *  - Mỗi ô khu vực 600 m một phòng (`tenPhong`); đi sang ô khác thì đổi phòng.
- *  - Gửi vị trí 3 lần / giây và CHỈ khi đã di chuyển / quay đáng kể; người khác được NỘI SUY mượt giữa hai tin.
+ *  - MP1 (16/11/2026): vị trí đi bằng GÓI NHỊ PHÂN (`loi/dong-bo.ts`) - 20 Hz khi đi / 10 Hz khi đứng nếu có người ở gần, thưa hơn
+ *    khi chỉ có người ở xa / một mình; người khác vẽ từ BỘ ĐỆM NỘI SUY 100 ms + ngoại suy <= 250 ms + làm mượt sai số, theo ĐỒNG HỒ
+ *    CHUNG đo bằng ping / pong (vòng trễ = chấm mạng HUD). Xe, đèn, còi, phanh đi kèm gói. Phòng cũ (JSON) vẫn đọc được.
  *  - Trao đổi chỉ bằng CÂU MẪU (chỉ số trong bảng câu) - không có chữ tự gõ (quyết định 13/10).
  *  - Phòng đầy / hết hạn mức / mất mạng: TỰ LUI về chơi một mình, thử lại sau 2 phút - không báo lỗi chặn màn hình.
  */
 import { lechDongHo } from '../loi/npc-tat-dinh';
+import {
+  GIAO_THUC, GOI, KHOANG_KHOA, dangDiChuyen, giaiPong, giaiVtPhat, khoangGui, khoangPing, loaiGoi, maPing, maVt, mucXem, taoBoDem,
+  themMauDongHo, themMauVt, veKhung, type BoDemVt, type DiemVe, type GoiVt, type MaDen, type MauDongHo, type MucXem, type TrangThaiVt,
+} from '../loi/dong-bo';
 import { locHoSo, locTen, tenPhong, type HoSoCongKhai } from '../../workers/phong/src/loc';
 
 /** B3: thân 403 / lý do đóng 4003 của IP bị chặn -> màn "Kết nối bị chặn" (module nạp trễ). */
 const hienChan = (tho: unknown): void => { void import('./ket-noi-bi-chan').then((m) => { const tt = m.docThongTinChan(tho); if (tt) m.hienKetNoiBiChan(tt); }); };
 
 export const CAU_MAU_MAC_DINH = ['Xin chào!', 'Rất vui được gặp bạn!', 'Đẹp quá!', 'Cảm ơn bạn!', 'Đi cùng nhé!', 'Hẹn gặp lại!', 'Bạn từ đâu tới?', 'Chụp ảnh chung nhé!'];
-export const NHIP_GUI = 1 / 3;
 
 export interface NguoiKhac { id: number; ten: string; hinh: Record<string, string | number>; x: number; z: number; h: number; tt: string; pt: string; xt: number; zt: number; ht: number; luc: number; cau: { i: number; luc: number; b?: number } | null; /** Mã tố cáo do phòng cấp (đợt 4 Phase G3), mã hóa - không lộ mã thiết bị. */ ma?: string;
   /** Đợt 5 P4: mã chia sẻ nhân vật v2 (dựng mô hình thật đúng như người đó tạo) + lần đổi hình gần nhất (dựng lại). */ maNv?: string; doiHinh?: number;
-  /** NV1: hồ sơ công khai (tuổi, loại hình, quê quán) - đã lọc lại ở máy nhận. */ hs?: HoSoCongKhai }
-
-/** Có nên gửi vị trí mới không: đủ nhịp VÀ đã đi > 0,25 m hoặc quay > 0,15 rad hoặc đổi trạng thái. THUẦN. */
-/**
- * Đợt 9 Q5: đổi PHƯƠNG TIỆN (`pt`, kể cả lên xe người khác) cũng gửi ngay - trước đây lên xe đứng yên thì người khác không biết; và
- * đứng yên vẫn gửi NHỊP SỐNG mỗi `NHIP_SONG` giây - trước đây người đứng yên quá 20 giây bị máy khác coi là đã rời đi (biến mất), người
- * mới vào phòng không bao giờ thấy họ.
- */
-export const NHIP_SONG = 5;
-export const nenGui = (cu: { x: number; z: number; h: number; tt: string; pt?: string } | null, moi: { x: number; z: number; h: number; tt: string; pt?: string }, tuLan: number): boolean =>
-  tuLan >= NHIP_GUI && (!cu || tuLan >= NHIP_SONG || Math.hypot(moi.x - cu.x, moi.z - cu.z) > 0.25 || Math.abs(moi.h - cu.h) > 0.15 || moi.tt !== cu.tt || moi.pt !== cu.pt);
+  /** NV1: hồ sơ công khai (tuổi, loại hình, quê quán) - đã lọc lại ở máy nhận. */ hs?: HoSoCongKhai;
+  /** MP1: bộ đệm nội suy (thiếu = đứng yên ở `x`, `z` - người giả của phép thử), đèn xe, còi, phanh. */ bd?: BoDemVt; den?: MaDen; coi?: boolean; phanh?: boolean }
 
 /**
  * Q1: phòng đóng 4009 `bi-da <da|khoa|xoa>` = quản trị studio đưa thiết bị này ra khỏi phòng. Trả lý do (lạ -> 'da'), hoặc null khi
@@ -44,8 +40,21 @@ export const cauBiDa = (l: LyDoBiDa, khoa: { den: string; lyDo: string | null } 
     : l === 'khoa' ? `${t('Thiết bị bị tạm khóa phòng chơi nhiều người')}${khoa?.den ? ` (${t('tới')} ${khoa.den} UTC)` : ''}${khoa?.lyDo ? `. ${t('Lý do')}: ${khoa.lyDo}` : ''}. ${t('Bạn vẫn chơi một mình bình thường.')}`
       : `${t('Quản trị đã đưa bạn ra khỏi phòng chơi nhiều người.')} ${t('Bạn vẫn chơi một mình bình thường.')}`);
 
-/** Nội suy về vị trí đích theo thời gian (bắt kịp trong ~0,35 giây). THUẦN. */
-export const noiSuy = (hien: number, dich: number, dt: number): number => hien + (dich - hien) * Math.min(1, dt / 0.35);
+/** Trạng thái MÌNH gửi mỗi khung (MP1: kèm đèn / còi / phanh khi lái). */
+export interface TrangThaiToi { x: number; z: number; h: number; tt: string; pt: string; den?: MaDen; coi?: boolean; phanh?: boolean }
+/** Tạo mục người khác (chưa có chỗ = NaN) - một chỗ cho `chao-mung` / `vao` / gói vị trí đến trước lời chào. */
+const moiKhac = (id: number, ten: string, hinh: Record<string, string | number>, them: Partial<NguoiKhac> = {}): NguoiKhac => ({
+  id, ten, hinh, x: NaN, z: NaN, h: 0, tt: 'dung', pt: 'di-bo', xt: NaN, zt: NaN, ht: 0, luc: Date.now(), cau: null, bd: taoBoDem(), den: 0, coi: false, phanh: false, ...them,
+});
+/** Đặt chỗ đã biết (trạng thái phòng lưu / tin JSON cũ) vào bộ đệm ở mốc `t`. Vận tốc ước từ mẫu trước (JSON không mang vận tốc). */
+const datCho = (k: NguoiKhac, t: number, v: Pick<TrangThaiVt, 'x' | 'z' | 'h' | 'tt' | 'pt'> & { den?: MaDen }): void => {
+  const truoc = Number.isFinite(k.xt) && k.bd?.n ? k.bd.o[(k.bd.dau + k.bd.n - 1) % k.bd.o.length] : null;
+  const dtS = truoc ? Math.max(0.05, (t - truoc.t) / 1000) : 1;
+  const vx = truoc && dtS < 2 ? (v.x - truoc.x) / dtS : 0; const vz = truoc && dtS < 2 ? (v.z - truoc.z) / dtS : 0;
+  if (k.bd) themMauVt(k.bd, t, v.x, v.z, v.h, vx, vz);
+  k.xt = v.x; k.zt = v.z; k.ht = v.h; k.tt = v.tt; k.pt = v.pt; if (v.den !== undefined) k.den = v.den; k.luc = Date.now();
+  if (Number.isNaN(k.x)) { k.x = v.x; k.z = v.z; k.h = v.h; }
+};
 
 export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh: () => unknown, layMaNv: () => string | undefined = () => undefined, layHs: () => HoSoCongKhai | undefined = () => undefined) => {
   const khac = new Map<number, NguoiKhac>();
@@ -53,17 +62,26 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
   let phong = '';
   let nghiToi = 0;
   let loi = 0;
-  let cuoi: { x: number; z: number; h: number; tt: string; pt: string } | null = null;
-  let tuLan = 0;
-  let guiLuc = 0;
   let toiId = 0;
   let tenDuyet = '';
-  // Đợt 9 Q5: độ lệch đồng hồ so với máy chủ phòng (ms) - mốc gửi lời chào và lúc nhận `chao-mung` (mang giờ máy chủ).
+  // Độ lệch đồng hồ so với máy chủ phòng (ms): đo thô bằng `chao-mung` (đợt 9 Q5), rồi chính xác bằng ping / pong (MP1).
   let lechMs = 0;
   let guiChaoLuc = 0;
-  // U1: ĐỘ TRỄ tới phòng (ms) cho chấm MẠNG trên HUD - vòng gửi `chao` -> nhận `chao-mung`, đo MỘT lần mỗi lần nối (giao thức hiện
-  // tại chưa có nhịp tim hai chiều; MP1 thay bằng đo liên tục). `null` = chưa nối / mất kết nối.
+  const mauDh: MauDongHo[] = [];
+  // Chấm MẠNG trên HUD (U1): vòng trễ ping / pong gần nhất (MP1 đo liên tục). `null` = chưa nối / mất kết nối.
   let treMs: number | null = null;
+  // MP1: phòng đã nhận lời chào (tin `ten`) -> mới gửi gói vị trí; trạng thái đã gửi (delta), mốc gói khóa, ping, vận tốc của mình.
+  let sanSang = false;
+  let seq = 0;
+  let guiLuc = 0;
+  let khoaLuc = 0;
+  let canKhoa = true;
+  let pingLuc = 0;
+  let muc: MucXem = 'mot-minh';
+  const daGui = { tt: '', pt: '', den: -1, coi: false, phanh: false };
+  const vanToc = { x: NaN, z: NaN, h: 0, luc: 0, vx: 0, vz: 0, quay: 0 };
+  const goi: GoiVt = { seq: 0, t: 0, x: 0, z: 0, h: 0, vx: 0, vz: 0, coi: false, phanh: false };
+  const diem: DiemVe = { x: 0, z: 0, h: 0, kieu: 'trong' };
   /** Nơi nghe tin đi nhờ xe / vật bị tông (main.ts gắn). */
   const nghe: { xinDi?: (tuId: number) => void; traLoiDi?: (tuId: number, ok: boolean) => void; doVat?: (v: { ma: string; x: number; z: number; vx: number; vz: number; id: number }) => void; biDa?: (l: LyDoBiDa, khoa: { den: string; lyDo: string | null } | null) => void } = {};
   /** Thiết bị đang bị tạm khóa phòng chơi (đợt 4 Phase G3) - API từ chối cấp vé. */
@@ -81,7 +99,24 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
       return r.ok ? ((await r.json()) as { data?: { ve?: string } }).data?.ve ?? null : null;
     } catch { return null; }
   };
-  const dong = () => { try { ws?.close(); } catch { /* bỏ qua */ } ws = null; treMs = null; khac.clear(); };
+  const datLai = () => { ws = null; treMs = null; sanSang = false; mauDh.length = 0; khac.clear(); };
+  const dong = () => { try { ws?.close(); } catch { /* bỏ qua */ } datLai(); };
+  const dongHoMs = () => Date.now() + lechMs;
+  /** Gói vị trí nhị phân từ phòng (MP1). */
+  const nhanVt = (b: ArrayBuffer) => {
+    const r = giaiVtPhat(b);
+    if (!r || r.id === toiId) return;
+    const { id, g } = r;
+    let k = khac.get(id);
+    if (!k) { k = moiKhac(id, '...', {}, { luc: 0 }); khac.set(id, k); }
+    if (k.bd) themMauVt(k.bd, g.t, g.x, g.z, g.h, g.vx, g.vz);
+    k.xt = g.x; k.zt = g.z; k.ht = g.h; k.luc = Date.now();
+    if (g.tt !== undefined) k.tt = g.tt;
+    if (g.pt !== undefined) k.pt = g.pt;
+    if (g.den !== undefined) k.den = g.den;
+    k.coi = g.coi; k.phanh = g.phanh;
+    if (Number.isNaN(k.x)) { k.x = g.x; k.z = g.z; k.h = g.h; }
+  };
   const ketNoi = (p: string) => {
     if (!url || Date.now() < nghiToi) return;
     dong();
@@ -97,29 +132,59 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
       if (ve === 'khoa') { nghiToi = Date.now() + 3600_000; return; }
       if (phong !== p) return;
       try { ws = new WebSocket(`${url}/phong/${p}`); } catch { nghiToi = Date.now() + 120000; return; }
+      ws.binaryType = 'arraybuffer';
       nghiToi = 0;
       moKetNoi(ws, ve);
     });
     const moKetNoi = (w: WebSocket, ve: string | null) => {
-    w.onopen = () => { mo = true; loi = 0; guiChaoLuc = Date.now(); w.send(JSON.stringify({ t: 'chao', ten: locTen(layTen(), 0), hinh: layHinh(), maNv: layMaNv(), hs: locHoSo(layHs()), ...(ve ? { ve } : {}) })); cuoi = null; };
+    w.onopen = () => {
+      mo = true; loi = 0; guiChaoLuc = Date.now();
+      w.send(JSON.stringify({ t: 'chao', gt: GIAO_THUC, ten: locTen(layTen(), 0), hinh: layHinh(), maNv: layMaNv(), hs: locHoSo(layHs()), ...(ve ? { ve } : {}) }));
+      // Ping đầu tiên ngay: đồng hồ chung + chấm mạng có số trước khi gửi vị trí.
+      pingLuc = Date.now(); w.send(maPing(pingLuc));
+      canKhoa = true;
+    };
     w.onmessage = (e) => {
+      if (e.data instanceof ArrayBuffer) {
+        const loai = loaiGoi(e.data);
+        if (loai === GOI.vtPhat) nhanVt(e.data);
+        else if (loai === GOI.pong) {
+          const p = giaiPong(e.data);
+          if (p) { const kq = themMauDongHo(mauDh, { gui: p.t0, nhan: Date.now(), mayChu: p.mayChu }); lechMs = kq.lech; treMs = kq.tre; }
+        }
+        return;
+      }
       let m: any;
       try { m = JSON.parse(String(e.data)); } catch { return; }
       // Đợt 5 P4: KHÔNG BAO GIỜ đưa chính mình vào danh sách người khác (mã của mình, hoặc tin mang mã của mình) - bản cũ chỉ lọc ở
       // `danhSach()`, còn lớp vẽ thì vẽ mọi mục: một hình khối đứng ngay chỗ người chơi.
       if (m.t !== 'chao-mung' && m.t !== 'ten' && m.id === toiId) return;
       if (m.t === 'chao-mung') {
-        if (guiChaoLuc) treMs = Date.now() - guiChaoLuc;
-        if (typeof m.tg === 'number' && guiChaoLuc) lechMs = lechDongHo([{ gui: guiChaoLuc, nhan: Date.now(), mayChu: m.tg }]);
-        toiId = m.id; khac.delete(m.id); for (const d of m.dang ?? []) if (d.id !== m.id) khac.set(d.id, { id: d.id, ten: d.ten, hinh: d.hinh ?? {}, maNv: d.maNv, hs: locHoSo(d.hs), x: NaN, z: NaN, h: 0, tt: 'dung', pt: 'di-bo', xt: NaN, zt: NaN, ht: 0, luc: Date.now(), cau: null, ma: d.ma }); }
-      else if (m.t === 'ten') tenDuyet = m.ten;
+        if (typeof m.tg === 'number' && guiChaoLuc && !mauDh.length) { lechMs = lechDongHo([{ gui: guiChaoLuc, nhan: Date.now(), mayChu: m.tg }]); treMs ??= Date.now() - guiChaoLuc; }
+        toiId = m.id; khac.delete(m.id);
+        for (const d of m.dang ?? []) {
+          if (d.id === m.id) continue;
+          const k = moiKhac(d.id, d.ten, d.hinh ?? {}, { maNv: d.maNv, hs: locHoSo(d.hs), ma: d.ma });
+          // MP1: phòng lưu chỗ đứng gần nhất - người đứng yên hiện NGAY, không chờ nhịp tim của họ.
+          const v = d.vt;
+          if (v && typeof v.x === 'number' && typeof v.z === 'number' && typeof v.h === 'number') datCho(k, dongHoMs(), { x: v.x, z: v.z, h: v.h, tt: String(v.tt ?? 'dung'), pt: String(v.pt ?? 'di-bo'), den: v.den === 1 || v.den === 2 ? v.den : 0 });
+          khac.set(d.id, k);
+        }
+      } else if (m.t === 'ten') { tenDuyet = m.ten; sanSang = true; canKhoa = true; guiLuc = 0; }
       else if (m.t === 'hinh') { const k = khac.get(m.id); if (k) { k.hinh = m.hinh ?? {}; k.maNv = m.maNv; k.hs = locHoSo(m.hs); k.doiHinh = Date.now(); } }
-      else if (m.t === 'vao') khac.set(m.id, { id: m.id, ten: m.ten, hinh: m.hinh ?? {}, maNv: m.maNv, hs: locHoSo(m.hs), x: NaN, z: NaN, h: 0, tt: 'dung', pt: 'di-bo', xt: NaN, zt: NaN, ht: 0, luc: Date.now(), cau: null, ma: m.ma });
-      else if (m.t === 'ra') khac.delete(m.id);
+      else if (m.t === 'vao') {
+        // Gói vị trí có thể tới TRƯỚC lời chào (phòng chuyển song song): giữ bộ đệm đã có, chỉ điền tên / hình.
+        const cu = khac.get(m.id);
+        const k = cu ?? moiKhac(m.id, m.ten, m.hinh ?? {});
+        Object.assign(k, { ten: m.ten, hinh: m.hinh ?? {}, maNv: m.maNv, hs: locHoSo(m.hs), ma: m.ma, luc: Date.now() });
+        khac.set(m.id, k);
+        // Người mới vào chưa biết trạng thái của mình: gói kế tiếp là gói KHOÁ, gửi ngay.
+        canKhoa = true; guiLuc = 0;
+      } else if (m.t === 'ra') khac.delete(m.id);
       else if (m.t === 'vt') {
-        const k = khac.get(m.id) ?? { id: m.id, ten: '...', hinh: {}, x: NaN, z: NaN, h: 0, tt: 'dung', pt: 'di-bo', xt: NaN, zt: NaN, ht: 0, luc: 0, cau: null };
-        Object.assign(k, { xt: m.x, zt: m.z, ht: m.h, tt: m.tt, pt: m.pt, luc: Date.now() });
-        if (Number.isNaN(k.x)) { k.x = m.x; k.z = m.z; k.h = m.h; }
+        // Máy khách JSON cũ (giữ một bản): không có mốc giờ - đặt theo lúc nhận.
+        const k = khac.get(m.id) ?? moiKhac(m.id, '...', {}, { luc: 0 });
+        datCho(k, dongHoMs(), { x: m.x, z: m.z, h: m.h, tt: m.tt, pt: m.pt });
         khac.set(m.id, k);
       } else if (m.t === 'cau') { const k = khac.get(m.id); if (k) k.cau = { i: m.i, luc: Date.now(), b: m.b }; }
       else if (m.t === 'xin-di' && khac.has(m.id)) nghe.xinDi?.(m.id);
@@ -129,7 +194,7 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
     w.onclose = (e) => {
       // Kết nối CŨ bị phòng thay (4001) đóng sau khi kết nối mới đã mở: không được xóa kết nối mới.
       if (ws !== w) return;
-      ws = null; treMs = null; khac.clear();
+      datLai();
       // B3: phòng chơi đóng 4003 `chan-ip CB-n` = IP bị chặn -> không thử lại trong phiên này.
       if (e.code === 4003 && e.reason.startsWith('chan-ip ')) { nghiToi = Infinity; hienChan(e.reason); return; }
       // Q1: studio đá khỏi phòng (4009) -> không nối lại trong phiên này; bị khóa thì xin vé một lần để đọc hạn + lý do.
@@ -144,36 +209,64 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
     };
     };
   };
+  /** Gửi một gói vị trí; trường ít đổi chỉ kèm khi đổi hoặc tới hạn gói khóa (delta theo khung). */
+  const guiVt = (w: WebSocket, toi: TrangThaiToi, bay: number) => {
+    const khoa = canKhoa || bay - khoaLuc >= KHOANG_KHOA;
+    const den = toi.den ?? 0;
+    seq = (seq + 1) & 0xffff;
+    goi.seq = seq; goi.t = bay + lechMs; goi.x = toi.x; goi.z = toi.z; goi.h = toi.h; goi.vx = vanToc.vx; goi.vz = vanToc.vz;
+    goi.coi = Boolean(toi.coi); goi.phanh = Boolean(toi.phanh);
+    goi.tt = khoa || toi.tt !== daGui.tt ? toi.tt : undefined;
+    goi.pt = khoa || toi.pt !== daGui.pt ? toi.pt : undefined;
+    goi.den = khoa || den !== daGui.den ? den : undefined;
+    w.send(maVt(goi));
+    daGui.tt = toi.tt; daGui.pt = toi.pt; daGui.den = den; daGui.coi = goi.coi; daGui.phanh = goi.phanh;
+    guiLuc = bay;
+    if (khoa) { khoaLuc = bay; canKhoa = false; }
+  };
   return {
     khac,
     dangKetNoi: () => ws?.readyState === WebSocket.OPEN,
-    /** U1: độ trễ tới phòng (ms) cho chấm MẠNG; `null` khi chưa nối phòng / mất kết nối. */
+    /** U1 + MP1: vòng trễ ping / pong gần nhất tới phòng (ms) cho chấm MẠNG; `null` khi chưa nối phòng / mất kết nối. */
     treMs: () => (ws?.readyState === WebSocket.OPEN ? treMs : null),
     tenCuaToi: () => tenDuyet,
     biKhoa: () => biKhoa,
     /** Người cùng phòng có mã tố cáo (đợt 4 Phase G3). */
     danhSach: () => [...khac.values()].filter((k) => k.id !== toiId).map((k) => ({ id: k.id, ten: k.ten, ma: k.ma })),
     id: () => toiId,
-    /** Mỗi khung hình. */
-    capNhat(dt: number, toi: { x: number; z: number; h: number; tt: string; pt: string }) {
+    /** MP1: số đo cho phép thử - mức xem, số gói đã gửi, độ lệch đồng hồ. */
+    soDo: () => ({ muc, seq, lechMs, treMs, sanSang }),
+    /** Mỗi khung. */
+    capNhat(dt: number, toi: TrangThaiToi) {
       if (!url) return;
       const p = tenPhong(toi.x, toi.z);
       if ((p !== phong && !dangXinVe) || (!ws && !dangXinVe && Date.now() >= nghiToi)) ketNoi(p);
-      // Đợt 9 Q5: nhịp gửi theo GIỜ THẬT (máy nhận xóa người im lặng 20 giây theo giờ thật) - `dt` của trò chơi bị kẹp khi khung
-      // hình chậm (máy yếu 1-3 khung/giây: 5 giây trò chơi = gần một phút thật -> người đứng yên biến mất khỏi máy khác).
-      tuLan = (Date.now() - guiLuc) / 1000;
-      if (ws?.readyState === WebSocket.OPEN && nenGui(cuoi, toi, tuLan)) {
-        guiLuc = Date.now();
-        ws.send(JSON.stringify({ t: 'vt', x: Math.round(toi.x * 10) / 10, z: Math.round(toi.z * 10) / 10, h: Math.round(toi.h * 100) / 100, tt: toi.tt, pt: toi.pt }));
-        cuoi = { ...toi };
-        tuLan = 0;
-      }
+      // Nhịp theo GIỜ THẬT (máy yếu 1-3 khung/giây vẫn gửi đúng nhịp); vận tốc của mình đo theo giờ thật để người khác ngoại suy.
       const bay = Date.now();
+      if (Number.isFinite(vanToc.x) && bay > vanToc.luc) {
+        const dtS = (bay - vanToc.luc) / 1000;
+        const k = Math.min(1, dtS / 0.15);
+        const nx = (toi.x - vanToc.x) / dtS; const nz = (toi.z - vanToc.z) / dtS;
+        // Dịch chuyển tức thời (> 60 m/s): không phải vận tốc.
+        if (Math.hypot(nx, nz) < 60) { vanToc.vx += (nx - vanToc.vx) * k; vanToc.vz += (nz - vanToc.vz) * k; } else { vanToc.vx = 0; vanToc.vz = 0; }
+        vanToc.quay += (Math.atan2(Math.sin(toi.h - vanToc.h), Math.cos(toi.h - vanToc.h)) / dtS - vanToc.quay) * k;
+      }
+      vanToc.x = toi.x; vanToc.z = toi.z; vanToc.h = toi.h; vanToc.luc = bay;
+      muc = mucXem(toi, khac.values());
+      if (ws?.readyState === WebSocket.OPEN) {
+        if (bay - pingLuc >= khoangPing(muc)) { pingLuc = bay; ws.send(maPing(bay)); }
+        if (sanSang) {
+          const doi = toi.tt !== daGui.tt || toi.pt !== daGui.pt || (toi.den ?? 0) !== daGui.den || Boolean(toi.coi) !== daGui.coi || Boolean(toi.phanh) !== daGui.phanh;
+          const han = khoangGui(dangDiChuyen(vanToc.vx, vanToc.vz, vanToc.quay), muc);
+          // Trạng thái đổi (lên xe, bật đèn, bóp còi...) gửi ngay nhưng không dày hơn 20 Hz.
+          if (bay - guiLuc >= han || canKhoa || (doi && bay - guiLuc >= 50)) guiVt(ws, toi, bay);
+        }
+      }
+      const bayChung = bay + lechMs;
       for (const k of khac.values()) {
         // Chưa từng gửi vị trí mà im lặng quá 30 giây (kết nối ma còn trong danh sách phòng): bỏ.
         if (Number.isNaN(k.xt)) { if (bay - k.luc > 30000) khac.delete(k.id); continue; }
-        k.x = noiSuy(k.x, k.xt, dt); k.z = noiSuy(k.z, k.zt, dt);
-        k.h += Math.atan2(Math.sin(k.ht - k.h), Math.cos(k.ht - k.h)) * Math.min(1, dt / 0.25);
+        if (k.bd?.n) { veKhung(k.bd, bayChung, dt, diem); k.x = diem.x; k.z = diem.z; k.h = diem.h; }
         // Im lặng quá 20 giây: coi như đã rời đi.
         if (bay - k.luc > 20000) khac.delete(k.id);
       }
@@ -182,7 +275,7 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
     guiHinh() { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'hinh', hinh: layHinh(), maNv: layMaNv(), hs: locHoSo(layHs()) })); },
     nghe,
     /** Đồng hồ CHUNG (giây) - giờ máy + độ lệch đo với phòng (chưa nối phòng: giờ máy). */
-    dongHo: () => (Date.now() + lechMs) / 1000,
+    dongHo: () => dongHoMs() / 1000,
     xinDi(den: number) { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'xin-di', den })); },
     traLoiDi(den: number, ok: boolean) { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'tra-loi-di', den, ok })); },
     guiDoVat(v: { ma: string; x: number; z: number; vx: number; vz: number }) {

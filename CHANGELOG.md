@@ -3,6 +3,13 @@
 Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs/VERSIONING.md` mục 3). Nhật ký kỹ thuật từng phase
 (trước 12/11/2026 và về sau) ở `AGENTS_LOG.md`; số phiên bản trong `package.json`.
 
+## 17/11/2026
+
+- Trò chơi (v0.75.0) > **Nhiều người chơi**: người khác di chuyển mượt và đúng chỗ hơn - vị trí gửi bằng gói nhị phân gọn tới 20
+  lần / giây khi có người ở gần, mọi máy cùng theo một đồng hồ chung và vẽ người khác trễ 100 ms để không giật. Người đang đứng yên
+  hiện ngay khi bạn vào khu vực. Xe của người khác bật đèn cos / pha, sáng đèn hậu khi phanh, và bạn nghe tiếng còi của họ khi ở
+  gần. Chấm **Mạng** trên HUD đo độ trễ liên tục. Người ở xa vẫn thấy nhau nhưng cập nhật thưa hơn để tiết kiệm.
+
 ## 16/11/2026
 
 - Trò chơi (v0.74.0) > **Nhân vật**: thẻ Cơ bản có thanh **Khoảng cách hai chân** - mặc định đứng khép gọn hơn trước, kéo về

@@ -78,7 +78,8 @@ export interface NguCanh {
   phuongTien: import('../loi/phuong-tien').PhuongTien;
   cauHinhNv: import('../loi/nhan-vat-v2').HoSoV2;
   nvThat: import('../the-gioi/mo-hinh').NhanVatThat | null;
-  readonly nhieuNguoi: { khac: Map<number, import('../giao-dien/nhieu-nguoi').NguoiKhac>; dangKetNoi: () => boolean; tenCuaToi: () => string; biKhoa: () => { den: string; lyDo: string | null; } | null; danhSach: () => { id: number; ten: string; ma: string | undefined; }[]; id: () => number; capNhat(dt: number, toi: { x: number; z: number; h: number; tt: string; pt: string; }): void; guiHinh(): void; nghe: { xinDi?: ((tuId: number) => void) | undefined; traLoiDi?: ((tuId: number, ok: boolean) => void) | undefined; doVat?: ((v: { ma: string; x: number; z: number; vx: number; vz: number; id: number; }) => void) | undefined; biDa?: ((l: import('../giao-dien/nhieu-nguoi').LyDoBiDa, khoa: { den: string; lyDo: string | null; } | null) => void) | undefined; }; dongHo: () => number; treMs: () => number | null; xinDi(den: number): void; traLoiDi(den: number, ok: boolean): void; guiDoVat(v: { ma: string; x: number; z: number; vx: number; vz: number; }): void; noiCau(i: number, b?: number | undefined): void; };
+  /** MP1: kiểu lấy thẳng từ `taoNhieuNguoi` (một nguồn - trước đây chép tay, thiếu `soDo` / trường đèn còi của `capNhat`). */
+  readonly nhieuNguoi: ReturnType<typeof import('../giao-dien/nhieu-nguoi').taoNhieuNguoi>;
   diCung: { id: number; ten: string; } | null;
   xinDen: { id: number; luc: number; } | null;
   readonly nutXinDi: HTMLButtonElement;

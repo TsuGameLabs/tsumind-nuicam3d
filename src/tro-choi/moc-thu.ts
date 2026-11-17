@@ -49,7 +49,13 @@ export const khoiMocThu = (nc: NguCanh) => {
     diCung: nc.diCung?.id ?? null, nv: [nc.nv.position.x, nc.nv.position.z], dongHo: nhieuNguoi.dongHo(), lech: nhieuNguoi.dongHo() - Date.now() / 1000, npc: nc.nguoi?.soDo().gan ?? [],
     xinDen: nc.xinDen?.id ?? null, nutXin: !nutXinDi.hidden,
   });
-  (window as any).__lichNpc = (t: number) => nc.nguoi?.lichTai(t) ?? [];
+  // Phép thử MP1 (tools/thu/dot-mp1.mjs): mức xem / nhịp gửi / đồng hồ chung, chỗ vẽ từng người khác + mốc vẽ `tVe` (đồng hồ chung, ms)
+  // để so với quỹ đạo thật của khách giả, đèn / còi / phanh xe, chấm mạng HUD, còi người khác vừa kêu.
+  (window as any).__mp1 = () => ({
+    ...nhieuNguoi.soDo(), noi: nhieuNguoi.dangKetNoi(), id: nhieuNguoi.id(), nv: [nc.nv.position.x, nc.nv.position.z], mang: nc.hudGhi.mucMang, coi: nc.coiNpc?.loai ?? null,
+    khac: [...nhieuNguoi.khac.values()].map((k) => ({ id: k.id, ten: k.ten, x: k.x, z: k.z, h: k.h, tt: k.tt, pt: k.pt, den: k.den, coi: k.coi, phanh: k.phanh, n: k.bd?.n ?? 0, tVe: k.bd?.tVe ?? null, tCuoi: k.bd?.n ? k.bd.o[(k.bd.dau + k.bd.n - 1) % k.bd.o.length].t : null, tDau: k.bd?.n ? k.bd.o[k.bd.dau].t : null, lx: k.bd?.lx ?? 0, lz: k.bd?.lz ?? 0, luc: k.luc })), bay: Date.now(),
+  });
+  (window as any).__lichNpc =(t: number) => nc.nguoi?.lichTai(t) ?? [];
   // Phép thử đợt 9 Q6: vật đang đổ; giả lập tin `do-vat` từ người cùng phòng.
   (window as any).__q6 = { so: () => nc.phaHuy?.so() ?? 0, tin: (m: { ma: string; x: number; z: number; vx: number; vz: number; id: number }) => nhieuNguoi.nghe.doVat?.(m), thung: () => thungRac.slice(0, 400).map((t, i) => ({ i, x: t.x, z: t.z })), tru: () => nc.viTriTru };
   (window as any).__q2 = {

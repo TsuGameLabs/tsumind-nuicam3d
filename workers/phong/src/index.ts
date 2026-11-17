@@ -1,7 +1,9 @@
 /**
  * PHÒNG CHƠI NHIỀU NGƯỜI (đợt 3 ngày 14/10/2026, Phase 16). Một Durable Object cho mỗi ô khu vực 600 m (`tenPhong`), tối đa
  * `TOI_DA` người. Dùng WebSocket HIBERNATION: phòng ngủ khi không ai gửi gì - không tốn thời lượng tính toán.
- * Máy chủ KHÔNG lưu gì xuống đĩa: chỉ chuyển tiếp vị trí / câu mẫu giữa những người cùng phòng; lọc tên; giới hạn 8 tin / giây / người.
+ * Máy chủ KHÔNG lưu gì xuống đĩa: chỉ chuyển tiếp vị trí / câu mẫu giữa những người cùng phòng; lọc tên; giới hạn 8 tin JSON / giây /
+ * người. MP1 (16/11/2026): vị trí đi bằng GÓI NHỊ PHÂN (`src/loi/dong-bo.ts`, <= 30 gói / giây / người) + lưới quan tâm 64 m + ping
+ * đồng hồ chung; máy khách JSON cũ vẫn chạy (giữ một bản).
  * Đường: GET /phong/<ten-phong> (Upgrade: websocket). Nguồn gốc chỉ nhận gốc trò chơi, bản xem trước Pages và localhost (`src/loi/ten-mien.ts`).
  */
 import { DurableObject, WorkerEntrypoint } from 'cloudflare:workers';
@@ -14,6 +16,9 @@ import { maChan } from '../../../src/loi/khach-la';
 import type { KetNoiTrucTuyen } from '../../../src/loi/nguoi-choi';
 import { docVeTram } from '../../api/src/ve-phong';
 import { datKenhTrucTiep } from '../../api/src/truc-tiep';
+import {
+  GIAO_THUC, GOI, HAN_JSON, HAN_NHI_PHAN, KHOANG_KHOA, doiThat, ganNhau, giaiPing, giaiVt, goiDu, gopVt, loaiGoi, maPong, maVt, maVtPhat, nenChuyen, type TrangThaiVt,
+} from '../../../src/loi/dong-bo';
 import {
   DONG_TRAM, GIAO_THUC_TRAM, HAN_KET_NOI_TRAM, kiemLoTrucTiep, laNguonTram, TOI_DA_KET_NOI_TRAM, veTuGiaoThuc, type DongTrucTiep,
 } from '../../../src/loi/an-ninh-tong-hop';
@@ -43,12 +48,31 @@ const NGUON_DUOC = [{ test: (o: string): boolean => laNguonTroChoi(o) }];
 
 /** `phong` + `vao` (Q1): tên ô phòng và lúc vào - cho danh sách "đang chơi" của studio (đính kèm sống qua hibernation). */
 /** `hs` (NV1): hồ sơ công khai đã lọc (`locHoSo`) - gửi một lần lúc chào + khi đổi, phát kèm `vao` / `chao-mung` / `hinh`. */
-interface The { id: number; ten: string; hinh: Record<string, string | number>; tin: number; moc: number; tb?: string; maNv?: string; phong?: string; vao?: number; cau?: number; hs?: HoSoCongKhai }
+/**
+ * MP1: `gt` = giao thức máy khách (2 = nhị phân, thiếu = JSON cũ); `vt` = trạng thái vị trí gần nhất (người mới vào thấy NGAY người
+ * đứng yên); `nb` = số gói nhị phân trong cửa sổ 1 giây (hạn mức riêng với tin JSON `tin`); `xa` / `js` = lúc gần nhất chuyển gói
+ * của người này tới người ở xa / tới máy khách JSON cũ.
+ */
+interface The { id: number; ten: string; hinh: Record<string, string | number>; tin: number; moc: number; tb?: string; maNv?: string; phong?: string; vao?: number; cau?: number; hs?: HoSoCongKhai;
+  gt?: number; vt?: TrangThaiVt; nb?: number; xa?: number; js?: number; chao?: boolean; luu?: number }
 const LAI_DO_DA = ['da', 'khoa', 'xoa'];
 const soDanh = (env: Env) => env.SO_DANH?.get(env.SO_DANH.idFromName('so-danh'));
+/** Tin JSON `vt` cho máy khách cũ / người mới vào từ trạng thái phòng lưu. */
+const jsonVt = (id: number, v: TrangThaiVt) => ({ t: 'vt', id, x: Math.round(v.x * 10) / 10, z: Math.round(v.z * 10) / 10, h: Math.round(v.h * 100) / 100, tt: v.tt, pt: v.pt });
 
 export class PhongChoi extends DurableObject<Env> {
   private dem = 0;
+  /**
+   * MP1: bản sao trong bộ nhớ của đính kèm từng kết nối - 20 gói / giây / người x 40 người thì đọc `deserializeAttachment` cho mỗi
+   * người nhận là quá tốn. Đính kèm vẫn được GHI mỗi lần đổi (sống qua ngủ đông); thức dậy thì bản sao rỗng, đọc lại từ đính kèm.
+   */
+  private bo = new WeakMap<WebSocket, The>();
+  private doc(w: WebSocket): The {
+    let t = this.bo.get(w);
+    if (!t) { t = w.deserializeAttachment() as The; this.bo.set(w, t); }
+    return t;
+  }
+  private ghi(w: WebSocket, t: The): void { this.bo.set(w, t); w.serializeAttachment(t); }
   async fetch(req: Request): Promise<Response> {
     if (this.ctx.getWebSockets().length >= TOI_DA) return new Response('phong day', { status: 503 });
     const cap = new WebSocketPair();
@@ -56,10 +80,10 @@ export class PhongChoi extends DurableObject<Env> {
     this.dem += 1;
     const the: The = { id: Date.now() % 100000 * 100 + (this.dem % 100), ten: `Du khách ${this.dem}`, hinh: {}, tin: 0, moc: Date.now(), phong: new URL(req.url).pathname.slice('/phong/'.length), vao: Date.now() };
     this.ctx.acceptWebSocket(may);
-    may.serializeAttachment(the);
-    // Người mới nhận danh sách người đang có.
+    this.ghi(may, the);
+    // Người mới nhận danh sách người đang có (MP1: kèm chỗ đứng gần nhất `vt`).
     const bi = this.env.PHIEN_KHOA;
-    const dang = await Promise.all(this.ctx.getWebSockets().filter((w) => w !== may).map((w) => w.deserializeAttachment() as The).map(async (t) => ({ id: t.id, ten: t.ten, hinh: t.hinh, ...(t.maNv ? { maNv: t.maNv } : {}), ...(t.hs ? { hs: t.hs } : {}), ...(bi && t.tb ? { ma: await taoMaToCao(bi, t.tb) } : {}) })));
+    const dang = await Promise.all(this.ctx.getWebSockets().filter((w) => w !== may).map((w) => this.doc(w)).map(async (t) => ({ id: t.id, ten: t.ten, hinh: t.hinh, ...(t.maNv ? { maNv: t.maNv } : {}), ...(t.hs ? { hs: t.hs } : {}), ...(t.vt ? { vt: t.vt } : {}), ...(bi && t.tb ? { ma: await taoMaToCao(bi, t.tb) } : {}) })));
     // `tg` (đợt 9 Q5): giờ máy chủ (ms) - máy khách đo độ lệch đồng hồ, người tự động tất định chạy theo ĐỒNG HỒ CHUNG.
     may.send(JSON.stringify({ t: 'chao-mung', id: the.id, dang, tg: Date.now() }));
     return new Response(null, { status: 101, webSocket: khach });
@@ -68,13 +92,60 @@ export class PhongChoi extends DurableObject<Env> {
     const s = JSON.stringify(tin);
     for (const w of this.ctx.getWebSockets()) if (w !== tu) { try { w.send(s); } catch { /* đã đóng */ } }
   }
+  /**
+   * MP1: gói nhị phân - `ping` trả `pong` kèm giờ máy chủ (đồng hồ chung + đo trễ); `vt` lưu trạng thái rồi chuyển theo LƯỚI QUAN
+   * TÂM: người gần nhận đủ nhịp, người xa tối đa 1 gói / giây ĐẦY ĐỦ trạng thái (hoặc khi trạng thái đổi thật), máy khách JSON cũ nhận tin `vt` <= 4 / giây.
+   */
+  private nhiPhan(ws: WebSocket, the: The, b: ArrayBuffer, bay: number): void {
+    const loai = loaiGoi(b);
+    if (loai === GOI.ping) {
+      const t0 = giaiPing(b);
+      if (t0 !== null) { try { ws.send(maPong(t0, bay)); } catch { /* đã đóng */ } }
+      return;
+    }
+    if (loai !== GOI.vt || !the.chao) return;
+    const g = giaiVt(b);
+    // Mốc giờ lệch quá 30 giây so với máy chủ = máy khách chưa đồng bộ đồng hồ / gói giả: bỏ.
+    if (!g || Math.abs(g.t - bay) > 30_000) return;
+    const doi = doiThat(the.vt, g);
+    the.vt = gopVt(the.vt, g);
+    const choXa = nenChuyen(false, doi, bay, the.xa ?? 0);
+    const choJs = doi || bay - (the.js ?? 0) >= 250;
+    let phat: ArrayBuffer | null = null;
+    let phatXa: ArrayBuffer | null = null;
+    let js: string | null = null;
+    let daXa = false; let daJs = false;
+    for (const w of this.ctx.getWebSockets()) {
+      if (w === ws) continue;
+      const n = this.doc(w);
+      const gan = ganNhau(the.vt, n.vt);
+      if (!gan && !choXa) continue;
+      if (!gan) daXa = true;
+      try {
+        // Người xa: gói ĐẦY ĐỦ trạng thái (`goiDu`) - họ hầu như không nhận được gói khóa của người gửi.
+        if (n.gt === GIAO_THUC) { if (gan) { phat ??= maVtPhat(the.id, b); w.send(phat); } else { phatXa ??= maVtPhat(the.id, maVt(goiDu(g, the.vt))); w.send(phatXa); } }
+        else if (choJs) { js ??= JSON.stringify(jsonVt(the.id, the.vt)); w.send(js); daJs = true; }
+      } catch { /* đã đóng */ }
+    }
+    if (daXa) the.xa = bay;
+    if (daJs) the.js = bay;
+    // Bản sao trong bộ nhớ đã đổi (cùng đối tượng); chỉ GHI đính kèm (structured clone) khi trạng thái đổi hoặc mỗi `KHOANG_KHOA` ms -
+    // ghi 20 lần / giây / người là phần tốn nhất của phòng. Phòng chỉ ngủ đông sau ~10 giây im lặng nên chỗ đã ghi luôn đủ mới.
+    if (doi || bay - (the.luu ?? 0) >= KHOANG_KHOA) { the.luu = bay; this.ghi(ws, the); }
+  }
   async webSocketMessage(ws: WebSocket, tho: string | ArrayBuffer): Promise<void> {
-    if (typeof tho !== 'string') return;
-    const the = ws.deserializeAttachment() as The;
+    const the = this.doc(ws);
     const bay = Date.now();
-    if (bay - the.moc > 1000) { the.moc = bay; the.tin = 0; }
+    if (bay - the.moc > 1000) { the.moc = bay; the.tin = 0; the.nb = 0; }
+    if (typeof tho !== 'string') {
+      the.nb = (the.nb ?? 0) + 1;
+      // Vượt hạn mức: bỏ gói (bộ đếm nằm ở bản sao trong bộ nhớ - không cần ghi đính kèm cho mỗi gói bị bỏ).
+      if (the.nb > HAN_NHI_PHAN || tho.byteLength > 96) return;
+      this.nhiPhan(ws, the, tho, bay);
+      return;
+    }
     the.tin += 1;
-    if (the.tin > 8) { ws.serializeAttachment(the); return; }
+    if (the.tin > HAN_JSON) { this.ghi(ws, the); return; }
     const tin = kiemTin(tho);
     if (!tin) return;
     if (tin.t === 'chao') {
@@ -89,13 +160,15 @@ export class PhongChoi extends DurableObject<Env> {
         // không bao giờ được phát - người cùng phòng (và chính thiết bị này qua `chao-mung`) giữ một bóng đứng ở chỗ cũ. Phát `ra` tại đây.
         for (const w of this.ctx.getWebSockets()) {
           if (w === ws) continue;
-          const cu = w.deserializeAttachment() as The;
+          const cu = this.doc(w);
           if (cu.tb !== tb) continue;
           try { w.close(4001, 'thay ket noi'); } catch { /* đã đóng */ }
           this.phat(w, { t: 'ra', id: cu.id });
         }
       }
-      the.ten = locTen(tin.ten, the.id % 1000); the.hinh = locHinh(tin.hinh); the.maNv = locMaNv(tin.maNv); the.hs = tin.hs; ws.serializeAttachment(the);
+      the.ten = locTen(tin.ten, the.id % 1000); the.hinh = locHinh(tin.hinh); the.maNv = locMaNv(tin.maNv); the.hs = tin.hs; the.chao = true;
+      if (tin.gt !== undefined) the.gt = tin.gt;
+      this.ghi(ws, the);
       // Mã tố cáo mã hóa RIÊNG cho từng người nhận (IV ngẫu nhiên) - không lộ, không so khớp được mã thiết bị.
       for (const w of this.ctx.getWebSockets()) if (w !== ws) { try { w.send(JSON.stringify({ t: 'vao', id: the.id, ten: the.ten, hinh: the.hinh, ...(the.maNv ? { maNv: the.maNv } : {}), ...(the.hs ? { hs: the.hs } : {}), ...(bi && the.tb ? { ma: await taoMaToCao(bi, the.tb) } : {}) })); } catch { /* đã đóng */ } }
       ws.send(JSON.stringify({ t: 'ten', ten: the.ten }));
@@ -106,26 +179,28 @@ export class PhongChoi extends DurableObject<Env> {
     }
     if (tin.t === 'hinh') {
       // Đổi nhân vật giữa chừng (đợt 5 P4): lưu rồi phát cho cả phòng - người khác dựng lại đúng nhân vật mới.
-      the.hinh = locHinh(tin.hinh); the.maNv = locMaNv(tin.maNv); the.hs = tin.hs; ws.serializeAttachment(the);
+      the.hinh = locHinh(tin.hinh); the.maNv = locMaNv(tin.maNv); the.hs = tin.hs; this.ghi(ws, the);
       this.phat(ws, { t: 'hinh', id: the.id, hinh: the.hinh, ...(the.maNv ? { maNv: the.maNv } : {}), ...(the.hs ? { hs: the.hs } : {}) });
       return;
     }
-    ws.serializeAttachment(the);
+    // Máy khách JSON cũ (giữ MỘT bản, MP1): vị trí cũng lưu vào trạng thái phòng cho người mới vào.
+    if (tin.t === 'vt') the.vt = { x: tin.x, z: tin.z, h: tin.h, tt: tin.tt, pt: tin.pt, den: the.vt?.den ?? 0 };
+    this.ghi(ws, the);
     // Đợt 9 Q5 (Z20): xin đi nhờ / trả lời chỉ tới đúng một người trong phòng.
     if (tin.t === 'xin-di' || tin.t === 'tra-loi-di') {
       const s = JSON.stringify({ ...tin, id: the.id });
-      for (const w of this.ctx.getWebSockets()) if (w !== ws && (w.deserializeAttachment() as The).id === tin.den) { try { w.send(s); } catch { /* đã đóng */ } }
+      for (const w of this.ctx.getWebSockets()) if (w !== ws && this.doc(w).id === tin.den) { try { w.send(s); } catch { /* đã đóng */ } }
       return;
     }
     if (tin.t === 'cau') {
       if (!duocNoiCau(the.cau, bay)) return;
-      the.cau = bay; ws.serializeAttachment(the);
+      the.cau = bay; this.ghi(ws, the);
     }
     this.phat(ws, { ...tin, id: the.id });
   }
   /** Q1 (RPC, chỉ `NoiBo` gọi): kết nối đang mở của phòng. */
   async dsKetNoi(): Promise<KetNoiTrucTuyen[]> {
-    return this.ctx.getWebSockets().filter((w) => w.readyState === WebSocket.OPEN).map((w) => w.deserializeAttachment() as The)
+    return this.ctx.getWebSockets().filter((w) => w.readyState === WebSocket.OPEN).map((w) => this.doc(w))
       .map((t) => ({ tb: t.tb ?? null, ten: t.ten, phong: t.phong ?? '', vao: t.vao ?? t.moc }));
   }
   /**
@@ -136,7 +211,7 @@ export class PhongChoi extends DurableObject<Env> {
     const bo = new Set(tb);
     let n = 0;
     for (const w of this.ctx.getWebSockets()) {
-      const t = w.deserializeAttachment() as The;
+      const t = this.doc(w);
       if (!t.tb || !bo.has(t.tb)) continue;
       try { w.close(4009, `bi-da ${LAI_DO_DA.includes(lyDo) ? lyDo : 'da'}`); } catch { /* đã đóng */ }
       this.phat(w, { t: 'ra', id: t.id });
@@ -145,7 +220,8 @@ export class PhongChoi extends DurableObject<Env> {
     return n;
   }
   async webSocketClose(ws: WebSocket): Promise<void> {
-    const the = ws.deserializeAttachment() as The;
+    const the = this.doc(ws);
+    this.bo.delete(ws);
     this.phat(ws, { t: 'ra', id: the.id });
   }
   async webSocketError(ws: WebSocket): Promise<void> { await this.webSocketClose(ws); }

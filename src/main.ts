@@ -1162,7 +1162,9 @@ const khoiDong = async (): Promise<void> => {
   // ---- NHIỀU NGƯỜI CHƠI (Phase 16): phòng chơi Durable Objects (`workers/phong`); kiosk thì không nối. Câu mẫu: máy chủ CMS hoặc mặc định.
   // Máy dev (localhost) không tự nối máy chủ thật - máy chủ từ chối nguồn lạ và mỗi lượt thử lại tốn hạn mức; `?nhieu=1` thì nối.
   const laMayDev = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
-  const PHONG_URL = kiosk || nhungChoi || thamSo.get('nhieu') === '0' || (laMayDev && thamSo.get('nhieu') !== '1') ? null : PHONG_WSS;
+  // MP1: máy dev thử với phòng CỤC BỘ (`wrangler dev` ở workers/phong): `?nhieu=1&phong=ws://localhost:<cổng>` - chỉ localhost.
+  const phongDev = laMayDev ? /^ws:\/\/localhost:\d+$/.exec(thamSo.get('phong') ?? '')?.[0] : undefined;
+  const PHONG_URL = kiosk || nhungChoi || thamSo.get('nhieu') === '0' || (laMayDev && thamSo.get('nhieu') !== '1') ? null : phongDev ?? PHONG_WSS;
   const cauMau = (): string[] => {
     return noiDungMayChu.cauMau ?? CAU_MAU_MAC_DINH;
   };

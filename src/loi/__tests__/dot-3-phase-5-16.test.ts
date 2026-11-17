@@ -14,7 +14,7 @@ import { CAU_MAC_DINH, KC_TRO_CHUYEN, cauThu, giuKhoangCach } from '../cskv';
 import { canXoa } from '../../giao-dien/album';
 import { CAO_TRU, diemTrenCap, dungDiemTua, nhip, viTriCabin, datDoc } from '../cap-treo';
 import { amTheoKhoangCach, buocMet, tanSoMay } from '../../am-thanh/mo-rong';
-import { nenGui, noiSuy } from '../../giao-dien/nhieu-nguoi';
+import { khoangGui, mauTai, taoBoDem, themMauVt } from '../dong-bo';
 import { kiemTin, locHinh, locTen, tenPhong } from '../../../workers/phong/src/loc';
 import { KHUNG_BONG, doSaoHien, khopO } from '../../the-gioi/mat-troi';
 import { noiDungTroChoi } from '../dia-danh-may-chu';
@@ -198,12 +198,12 @@ describe('Phase 16 - nhiều người chơi', () => {
     expect(tenPhong(10, 10)).toBe(tenPhong(599, 599));
     expect(tenPhong(10, 10)).not.toBe(tenPhong(601, 10));
   });
-  it('gửi có điều tiết: chỉ khi đủ nhịp VÀ đã đổi; nội suy mượt', () => {
-    const cu = { x: 0, z: 0, h: 0, tt: 'di' };
-    expect(nenGui(cu, { ...cu }, 1)).toBe(false);
-    expect(nenGui(cu, { ...cu, x: 1 }, 0.1)).toBe(false);
-    expect(nenGui(cu, { ...cu, x: 1 }, 0.4)).toBe(true);
-    const v = noiSuy(0, 10, 0.1);
+  it('gửi có điều tiết (MP1: theo mức có người xem); nội suy mượt giữa hai gói', () => {
+    expect(khoangGui(true, 'gan')).toBeLessThan(khoangGui(false, 'gan'));
+    expect(khoangGui(true, 'mot-minh')).toBeGreaterThan(khoangGui(true, 'xa'));
+    const b = taoBoDem();
+    themMauVt(b, 0, 0, 0, 0, 0, 0); themMauVt(b, 100, 10, 0, 0, 0, 0);
+    const v = mauTai(b, 10, { x: 0, z: 0, h: 0, kieu: 'trong' }).x;
     expect(v).toBeGreaterThan(0);
     expect(v).toBeLessThan(10);
   });

@@ -17,6 +17,8 @@ export const trangThaiDen = (c: CheDoDen, nhayPha = false): { bat: boolean; pha:
   const bat = c !== 'tat' || nhayPha;
   return { bat, pha: bat && (c === 'pha' || nhayPha) };
 };
+/** MP1: mã đèn gửi qua phòng nhiều người (0 tắt, 1 cos, 2 pha / đang nháy pha) - `loi/dong-bo.ts` MaDen. */
+export const maDenMp = (c: CheDoDen, nhayPha = false): 0 | 1 | 2 => { const d = trangThaiDen(c, nhayPha); return d.bat ? (d.pha ? 2 : 1) : 0; };
 /**
  * Thông số đèn chiếu (SpotLight) của xe người chơi: cos soi gần, chúc xuống; pha xa + (đợt 8 P4, Y4) chùm RỘNG hơn cos và vệt sáng
  * mặt đường sáng hơn (người dùng: pha cũ hẹp, mặt đường tối).
