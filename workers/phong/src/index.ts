@@ -186,8 +186,8 @@ export class PhongChoi extends DurableObject<Env> {
     // Máy khách JSON cũ (giữ MỘT bản, MP1): vị trí cũng lưu vào trạng thái phòng cho người mới vào.
     if (tin.t === 'vt') the.vt = { x: tin.x, z: tin.z, h: tin.h, tt: tin.tt, pt: tin.pt, den: the.vt?.den ?? 0 };
     this.ghi(ws, the);
-    // Đợt 9 Q5 (Z20): xin đi nhờ / trả lời chỉ tới đúng một người trong phòng.
-    if (tin.t === 'xin-di' || tin.t === 'tra-loi-di') {
+    // Đợt 9 Q5 (Z20): xin đi nhờ / trả lời chỉ tới đúng một người trong phòng. MP2: `dc` (đi chung xe) cùng đường đó.
+    if (tin.t === 'xin-di' || tin.t === 'tra-loi-di' || tin.t === 'dc') {
       const s = JSON.stringify({ ...tin, id: the.id });
       for (const w of this.ctx.getWebSockets()) if (w !== ws && this.doc(w).id === tin.den) { try { w.send(s); } catch { /* đã đóng */ } }
       return;

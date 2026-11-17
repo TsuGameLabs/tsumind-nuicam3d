@@ -80,8 +80,13 @@ export interface NguCanh {
   nvThat: import('../the-gioi/mo-hinh').NhanVatThat | null;
   /** MP1: kiểu lấy thẳng từ `taoNhieuNguoi` (một nguồn - trước đây chép tay, thiếu `soDo` / trường đèn còi của `capNhat`). */
   readonly nhieuNguoi: ReturnType<typeof import('../giao-dien/nhieu-nguoi').taoNhieuNguoi>;
-  diCung: { id: number; ten: string; } | null;
-  xinDen: { id: number; luc: number; } | null;
+  /** MP2: đang đi cùng xe người khác - mã tài xế, tên, SỐ CHỖ đang ngồi và loại xe (chỗ ngồi suy từ gói của tài xế). */
+  diCung: { id: number; ten: string; cho: number; loai: import('../loi/phuong-tien').LoaiXe; } | null;
+  /** MP2: vừa NHẬN tay lái - xe chạy tiếp từ hướng / tốc độ này (vòng lặp đọc một lần rồi xóa), không bị đặt lại về 0. */
+  nhanLai: { huong: number; toc: number; } | null;
+  /** MP2: tài xế đã chấp nhận "đề nghị dừng" của khách - nhả ga + phanh tới khi xe đứng (hoặc tài xế đạp ga lại). */
+  dungTheoKhach: boolean;
+  readonly diChung: ReturnType<typeof import('./di-chung-xe').khoiDiChungXe>;
   readonly nutXinDi: HTMLButtonElement;
   bongToi: { s: import('three').Sprite<import('three').Object3DEventMap>; luc: number; song: number; } | null;
   readonly may: import('three').PerspectiveCamera;
@@ -226,11 +231,9 @@ export interface NguCanh {
   readonly matDuoiNpc: (x: number, z: number, y: number) => number;
   readonly tatDinhNpc: { dongHo: number; diDuocTinh: (x: number, z: number, tx?: number | undefined, tz?: number | undefined) => boolean; };
   ghiSuKien: (s: Record<string, unknown>) => void;
-  xinDang: { id: number; luc: number; } | null;
   readonly timChuXe: (id: number) => { x: number; z: number; h: number; pt: string; } | null;
   readonly tenKhac: (id: number) => string;
   ganXin: number | null;
-  readonly traLoiXin: (ok: boolean) => void;
   readonly xuongDiCung: (baoLyDo?: string | undefined) => void;
   readonly nguoiKhac: { nhom: import('three').Group<import('three').Object3DEventMap>; capNhat(dt: number, khac: Map<number, import('../giao-dien/nhieu-nguoi').NguoiKhac>, caoMat: (x: number, z: number) => number, toi?: { x: number; z: number; } | undefined, cam?: import('three').Vector3 | undefined, chuXe?: ((id: number) => { x: number; z: number; h: number; pt: string; } | null) | undefined): void; so: () => number; soThat: () => number; };
   readonly muiTen: import('../the-gioi/mui-ten-dinh-vi').MuiTenDinhVi;

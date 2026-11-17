@@ -35,7 +35,16 @@ export interface TinCau { t: 'cau'; i: number; b?: number }
 export interface TinXinDi { t: 'xin-di'; den: number }
 export interface TinTraLoiDi { t: 'tra-loi-di'; den: number; ok: boolean }
 export interface TinDoVat { t: 'do-vat'; ma: string; x: number; z: number; vx: number; vz: number }
-export type TinVao = TinVaoTri | TinCau | TinXinDi | TinTraLoiDi | TinDoVat | { t: 'chao'; ten: string; hinh: unknown; ve?: string; maNv?: string; hs?: HoSoCongKhai; gt?: number } | { t: 'hinh'; hinh: unknown; maNv?: string; hs?: HoSoCongKhai };
+/**
+ * MP2 (18/11/2026) - ĐI CHUNG XE: MỘT loại tin `dc` cho cả sáu thao tác, chuyển tới ĐÚNG người `den` (không phát cả phòng).
+ * `ma` = loại yêu cầu (`moi` / `xin` / `doi-lai` / `doi-cho` / `dung`); thiếu `ok` = lời yêu cầu, có `ok` = lời trả lời.
+ * `cho` = số chỗ (0 = tay lái), `loai` = loại xe, `ds` = danh sách khách bàn giao khi đổi tay lái ([mã, chỗ]).
+ * Phòng KHÔNG giữ trạng thái chuyến đi: mỗi máy tự chạy máy trạng thái thuần `src/loi/di-cung.ts` (phòng chỉ chuyển tin).
+ */
+export const MA_DI_CUNG = ['moi', 'xin', 'doi-lai', 'doi-cho', 'dung'] as const;
+export type MaDiCung = (typeof MA_DI_CUNG)[number];
+export interface TinDiCung { t: 'dc'; den: number; ma: MaDiCung; ok?: boolean; cho?: number; loai?: string; ds?: Array<[number, number]> }
+export type TinVao = TinVaoTri | TinCau | TinXinDi | TinTraLoiDi | TinDoVat | TinDiCung | { t: 'chao'; ten: string; hinh: unknown; ve?: string; maNv?: string; hs?: HoSoCongKhai; gt?: number } | { t: 'hinh'; hinh: unknown; maNv?: string; hs?: HoSoCongKhai };
 
 /**
  * NV1 (16/11/2026): HỒ SƠ CÔNG KHAI người chơi tự khai - hiện ở bảng "Người đang chơi" của người cùng phòng. Mọi trường TÙY CHỌN; không
@@ -114,6 +123,23 @@ export const kiemTin = (tho: string): TinVao | null => {
   if (o.t === 'hinh') { const maNv = locMaNv(o.maNv); const hs = locHoSo(o.hs); return { t: 'hinh', hinh: o.hinh, ...(maNv ? { maNv } : {}), ...(hs ? { hs } : {}) }; }
   if (o.t === 'xin-di') { const den = so(o.den, 1, 1e10); return den === null ? null : { t: 'xin-di', den: Math.floor(den) }; }
   if (o.t === 'tra-loi-di') { const den = so(o.den, 1, 1e10); return den === null || typeof o.ok !== 'boolean' ? null : { t: 'tra-loi-di', den: Math.floor(den), ok: o.ok }; }
+  if (o.t === 'dc') {
+    const den = so(o.den, 1, 1e10);
+    const ma = MA_DI_CUNG.includes(o.ma as MaDiCung) ? (o.ma as MaDiCung) : null;
+    if (den === null || ma === null) return null;
+    // Trường CÓ MẶT mà sai kiểu / ngoài khoảng thì BỎ CẢ TIN, không âm thầm gỡ trường: `ok: 'co'` gỡ đi sẽ biến một lời TRẢ LỜI
+    // thành một lời YÊU CẦU mới ở máy nhận, còn `cho: 99` gỡ đi thành lời xin ghế mặc định - cả hai đều là tin của máy khách lạ.
+    const cho = o.cho === undefined ? undefined : so(o.cho, 0, 15);
+    const loai = o.loai === undefined ? undefined : chuoi(o.loai, 20);
+    const ds = o.ds === undefined ? undefined
+      : Array.isArray(o.ds) && o.ds.length <= 16 && o.ds.every((c) => Array.isArray(c) && c.length === 2 && so(c[0], 1, 1e10) !== null && so(c[1], 0, 15) !== null)
+        ? (o.ds as Array<[number, number]>).map(([i, c]) => [Math.floor(i), Math.floor(c)] as [number, number]) : null;
+    if (cho === null || loai === null || ds === null || (o.ok !== undefined && typeof o.ok !== 'boolean')) return null;
+    return {
+      t: 'dc', den: Math.floor(den), ma, ...(o.ok === undefined ? {} : { ok: o.ok as boolean }),
+      ...(cho === undefined ? {} : { cho: Math.floor(cho) }), ...(loai === undefined ? {} : { loai }), ...(ds === undefined ? {} : { ds }),
+    };
+  }
   if (o.t === 'do-vat') {
     const ma = typeof o.ma === 'string' && o.ma.length <= 40 && /^[a-z0-9:_-]+$/.test(o.ma) ? o.ma : null;
     const x = so(o.x, -20000, 20000); const z = so(o.z, -20000, 20000); const vx = so(o.vx, -80, 80); const vz = so(o.vz, -80, 80);

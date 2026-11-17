@@ -6,7 +6,6 @@ import { taoChieuRaDa } from '../the-gioi/chieu-ra-da';
 import { choTha } from '../loi/cho-tha';
 import { nenToanManHinh } from '../loi/thiet-bi';
 import { kieuDo, loaiCuaMa } from '../loi/pha-huy';
-import { xuLyXin } from '../loi/di-cung';
 import { type MucDoHoa } from '../loi/chat-luong';
 import { luoiTuMoHinh } from '../the-gioi/va-cham';
 import { taoMenu } from '../giao-dien/menu';
@@ -29,12 +28,9 @@ const LUAT_XEP = ['hop-bao-sai', 'xem-anh'];
 
 export const khoiNhieuNguoi = (nc: NguCanh) => {
   const { KHOA_TU_XOAY, hoi, kho, ranh, tg, d, ctLop, ve, canh, choVaCham, nhaMau, kichNha, congTrinh, luoiNhaOsm, hinhDuongVl, hinhBacVl, hinhPcVl, hinhHtVl, caoMat, boNv, boXe, themVatDo, thamSo, bx, bz, tuDaLuu, vl, coVaCham, cauMau, nhieuNguoi } = nc;
-  // ---- ĐI NHỜ XE (đợt 9 Q5, Z20 - `loi/di-cung.ts`): `diCung` = đang ngồi xe của người chơi khác; `xinDang` = đã xin, chờ trả lời.
+  // ---- ĐI CHUNG XE (MP2 - `loi/di-cung.ts` + `di-chung-xe.ts`; đợt 9 Q5 Z20 là bản đầu): `diCung` = đang ngồi xe người khác.
+  // Mọi luật (sáu thao tác x hai vai x nhận / từ chối / hết hạn / mất kết nối) nằm trong MÁY TRẠNG THÁI THUẦN, không ở đây.
   const nutXinDi = hoi<HTMLButtonElement>('#xin-di');
-  const loiXinDi = hoi('#loi-xin-di');
-  const oChoDiCung = hoi<HTMLInputElement>('#cho-di-cung');
-  try { oChoDiCung.checked = kho?.getItem('ban-do-3d.cho-di-cung') === '1'; } catch { /* riêng tư */ }
-  oChoDiCung.addEventListener('change', () => { try { kho?.setItem('ban-do-3d.cho-di-cung', oChoDiCung.checked ? '1' : '0'); } catch { /* riêng tư */ } });
   // Chủ xe của một người đang đi cùng (vẽ người khách ở ghế khách): chính mình hoặc người cùng phòng. Tạo một lần.
   const toiLaChu = { x: 0, z: 0, h: 0, pt: 'di-bo' };
   const timChuXe = (id: number) => {
@@ -42,24 +38,10 @@ export const khoiNhieuNguoi = (nc: NguCanh) => {
     return nhieuNguoi.khac.get(id) ?? null;
   };
   const tenKhac = (id: number) => nhieuNguoi.khac.get(id)?.ten ?? t('Người chơi');
-  nutXinDi.addEventListener('click', () => {
-    if (nc.ganXin === null) return;
-    nhieuNguoi.xinDi(nc.ganXin);
-    nc.xinDang = { id: nc.ganXin, luc: performance.now() };
-    nutXinDi.hidden = true;
-    nc.bao(`${t('Đã xin đi cùng')} ${tenKhac(nc.ganXin)} - ${t('chờ trả lời...')}`);
-  });
-  const traLoiXin = (ok: boolean) => { if (!nc.xinDen) return; nhieuNguoi.traLoiDi(nc.xinDen.id, ok); nc.xinDen = null; loiXinDi.hidden = true; };
-  hoi('#xin-di-co').addEventListener('click', () => traLoiXin(true));
-  hoi('#xin-di-khong').addEventListener('click', () => traLoiXin(false));
-  nhieuNguoi.nghe.xinDi = (tuId) => {
-    const kq = xuLyXin(nc.phuongTien !== 'di-bo', oChoDiCung.checked);
-    if (kq !== 'hoi') { nhieuNguoi.traLoiDi(tuId, kq === 'nhan'); if (kq === 'nhan') nc.bao(`${tenKhac(tuId)} ${t('đã lên xe cùng bạn')}`); return; }
-    if (nc.xinDen) nhieuNguoi.traLoiDi(nc.xinDen.id, false);
-    nc.xinDen = { id: tuId, luc: performance.now() };
-    hoi('#loi-xin-di-chu').textContent = `${tenKhac(tuId)} ${t('xin đi cùng')}`;
-    loiXinDi.hidden = false;
-  };
+  // Nút dưới địa danh: đi bộ cạnh người đang lái -> "Xin đi cùng"; đang lái cạnh người đi bộ -> "Mời đi cùng" (vòng lặp đặt nhãn).
+  // Máy trạng thái + hộp "Đi chung xe" ở `di-chung-xe.ts` (main.ts dựng SAU module này - đọc qua `nc.diChung`).
+  nutXinDi.addEventListener('click', () => { if (nc.ganXin !== null) nc.diChung.gui(nc.phuongTien === 'di-bo' ? 'xin' : 'moi', nc.ganXin); });
+  const xuongDiCung = (baoLyDo?: string) => { nc.diChung.roiXe(); if (baoLyDo) nc.bao(baoLyDo); };
   // Q1: quản trị đá khỏi phòng / khóa / xóa thiết bị -> báo lý do (thông báo dài hơn mặc định để kịp đọc).
   nhieuNguoi.nghe.biDa = (l, khoa) => { nc.bao(cauBiDa(l, khoa, t)); };
   // Đợt 9 Q6 (Z24): người cùng phòng tông đổ một vật -> máy này vẽ đúng vật đó văng / cong rồi tổ công nhân dựng lại.
@@ -68,23 +50,6 @@ export const khoiNhieuNguoi = (nc: NguCanh) => {
     if (!loai || nc.phaHuy?.dangDo(m.ma)) return;
     const kieu = kieuDo(loai, Math.hypot(m.vx, m.vz));
     if (kieu !== 'rung') themVatDo({ ma: m.ma, loai, kieu, x0: m.x, z0: m.z, vx: m.vx, vz: m.vz, t0: nhieuNguoi.dongHo() });
-  };
-  nhieuNguoi.nghe.traLoiDi = (tuId, ok) => {
-    if (!nc.xinDang || nc.xinDang.id !== tuId) return;
-    nc.xinDang = null;
-    if (!ok) { nc.bao(`${tenKhac(tuId)} ${t('đã từ chối')}`); return; }
-    if (nc.phuongTien !== 'di-bo') nc.xuongXe();
-    if (nc.cheDoDC === 'bay') nc.roiBay(false);
-    nc.diCung = { id: tuId, ten: tenKhac(tuId) };
-    nc.bao(`${t('Đang đi cùng')} ${nc.diCung.ten} - ${t('bấm Đi bộ (E) để xuống xe')}`);
-  };
-  /** Thôi đi cùng: bước xuống bên phải xe (người khách ngồi ghế phụ / yên sau). */
-  const xuongDiCung = (baoLyDo?: string) => {
-    if (!nc.diCung) return;
-    const k = nhieuNguoi.khac.get(nc.diCung.id);
-    nc.diCung = null;
-    if (k && Number.isFinite(k.x)) nc.denNoi(k.x + Math.cos(k.h) * 2, k.z - Math.sin(k.h) * 2);
-    if (baoLyDo) nc.bao(baoLyDo);
   };
   const NGAN_SACH_KHAC: Record<MucDoHoa, { so: number; tam: number }> = { thap: { so: 0, tam: 0 }, vua: { so: 6, tam: 90 }, cao: { so: 12, tam: 150 } };
   const nguoiKhac = dungNguoiChoiKhac(cauMau, {
@@ -210,5 +175,5 @@ export const khoiNhieuNguoi = (nc: NguCanh) => {
   const quanLop = taoQuanLop(vung);
   for (const h of document.querySelectorAll<HTMLDialogElement>('dialog')) quanLop.dangKyHop(h, LUAT_XEP.includes(h.id) ? 'xep' : 'doc-quyen');
   const moHop = (h: HTMLDialogElement) => quanLop.mo(h);
-  return { nutXinDi, timChuXe, tenKhac, traLoiXin, xuongDiCung, nguoiKhac, muiTen, raDa, vMuiTen, muiTenDap, vDap, may, vung, dk, kichVung, doiCo, moHop, quanLop };
+  return { nutXinDi, timChuXe, tenKhac, xuongDiCung, nguoiKhac, muiTen, raDa, vMuiTen, muiTenDap, vDap, may, vung, dk, kichVung, doiCo, moHop, quanLop };
 };

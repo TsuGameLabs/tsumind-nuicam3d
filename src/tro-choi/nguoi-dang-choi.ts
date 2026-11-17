@@ -1,9 +1,11 @@
 /**
  * NV1 (16/11/2026) - HỘP "NGƯỜI ĐANG CHƠI": người cùng phòng (ô 600 m) với tên, giới tính, tuổi, loại hình, quê quán (tự khai) và
- * khoảng cách; nút "Bay tới" dịch chuyển tới cạnh người đó (qua `denNoi` - kẹp trong xã, tránh nhà). "Mời đi cùng" thuộc MP2.
+ * khoảng cách; nút "Bay tới" dịch chuyển tới cạnh người đó (qua `denNoi` - kẹp trong xã, tránh nhà). MP2 (18/11/2026): thêm
+ * nút "Mời đi cùng" - chỉ hiện khi MÌNH đang lái và còn chỗ trống (máy trạng thái `loi/di-cung.ts` quyết, không phải chỗ này).
  * Không hiện IP / mã thiết bị (phòng không gửi các trường đó). Phần thuần: `loi/ho-so-cong-khai.ts`.
  */
 import { diemBayToi, dongNguoiDangChoi } from '../loi/ho-so-cong-khai';
+import { duocGui, nhanYeuCau } from '../loi/di-cung';
 import { t } from '../loi/ngon-ngu';
 import type { NguCanh } from './ngu-canh';
 
@@ -35,6 +37,14 @@ export const khoiNguoiDangChoi = (nc: NguCanh) => {
       });
       const hd = o('', 'hanh-dong');
       hd.append(nut);
+      // MP2: mời người này lên xe mình đang lái (họ thấy hộp Chấp nhận / Từ chối đếm ngược 15 giây).
+      if (duocGui(nc.diChung.tt(), 'moi')) {
+        const moi = document.createElement('button');
+        Object.assign(moi, { type: 'button', textContent: t(nhanYeuCau('moi')) });
+        moi.setAttribute('aria-label', `${t(nhanYeuCau('moi'))} ${d.ten}`);
+        moi.addEventListener('click', () => { nc.diChung.gui('moi', d.id); hop.close(); });
+        hd.append(moi);
+      }
       tr.append(o(d.ten), o(t(d.gioi)), o(d.tuoi), o(d.loai ? t(d.loai) : ''), o(d.que, 'que'), o(d.chuXa), hd);
       return tr;
     }));

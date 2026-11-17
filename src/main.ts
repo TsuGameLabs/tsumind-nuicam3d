@@ -141,6 +141,7 @@ const hoi = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s
 import type { NguCanh } from './tro-choi/ngu-canh';
 import { khoiTaiKhoanOffline } from './tro-choi/tai-khoan-offline';
 import { khoiNhieuNguoi } from './tro-choi/nhieu-nguoi';
+import { khoiDiChungXe } from './tro-choi/di-chung-xe';
 import { khoiBangDiaDanh } from './tro-choi/bang-dia-danh';
 import { khoiCaiDat } from './tro-choi/cai-dat';
 import { khoiNhanVatModal } from './tro-choi/nhan-vat-modal';
@@ -274,7 +275,9 @@ const khoiDong = async (): Promise<void> => {
     get nvThat() { return nvThat; }, set nvThat(v) { nvThat = v; },
     get nhieuNguoi() { return nhieuNguoi; },
     get diCung() { return diCung; }, set diCung(v) { diCung = v; },
-    get xinDen() { return xinDen; }, set xinDen(v) { xinDen = v; },
+    get nhanLai() { return nhanLai; }, set nhanLai(v) { nhanLai = v; },
+    get dungTheoKhach() { return dungTheoKhach; }, set dungTheoKhach(v) { dungTheoKhach = v; },
+    get diChung() { return diChung; },
     get nutXinDi() { return nutXinDi; },
     get bongToi() { return bongToi; }, set bongToi(v) { bongToi = v; },
     get may() { return may; },
@@ -417,11 +420,9 @@ const khoiDong = async (): Promise<void> => {
     get matDuoiNpc() { return matDuoiNpc; },
     get tatDinhNpc() { return tatDinhNpc; },
     get ghiSuKien() { return ghiSuKien; }, set ghiSuKien(v) { ghiSuKien = v; },
-    get xinDang() { return xinDang; }, set xinDang(v) { xinDang = v; },
     get timChuXe() { return timChuXe; },
     get tenKhac() { return tenKhac; },
     get ganXin() { return ganXin; }, set ganXin(v) { ganXin = v; },
-    get traLoiXin() { return traLoiXin; },
     get xuongDiCung() { return xuongDiCung; },
     get nguoiKhac() { return nguoiKhac; },
     get muiTen() { return muiTen; },
@@ -1180,9 +1181,10 @@ const khoiDong = async (): Promise<void> => {
   } catch { /* riêng tư */ }
   let ghiSuKien: (s: Record<string, unknown>) => void = () => {};
   const { nhieuNguoi } = khoiTaiKhoanOffline(nc);
-  let diCung: { id: number; ten: string } | null = null;
-  let xinDang: { id: number; luc: number } | null = null;
-  let xinDen: { id: number; luc: number } | null = null;
+  let diCung: { id: number; ten: string; cho: number; loai: LoaiXe } | null = null;
+  // MP2: xem `ngu-canh.ts` - bàn giao tay lái (hướng / tốc độ xe) và lệnh dừng theo đề nghị của khách.
+  let nhanLai: { huong: number; toc: number } | null = null;
+  let dungTheoKhach = false;
   let ganXin: number | null = null;
   let dangBong: DangBong = (() => { try { return docBong(kho?.getItem(KHOA_BONG)); } catch { return { ...BONG_MAC_DINH }; } })();
   let giayBong = (() => { try { return docGiayBong(kho?.getItem(KHOA_GIAY_BONG)); } catch { return GIAY_BONG_TOI_THIEU; } })();
@@ -1208,7 +1210,9 @@ const khoiDong = async (): Promise<void> => {
   const KHOA_TU_XOAY = 'ban-do-3d.tu-xoay';
   let tuXoay = thamSo.get('xoay') !== '0' && (() => { try { return kho?.getItem(KHOA_TU_XOAY) !== '0'; } catch { return true; } })();
   let daVeKhungDau = false;
-  const { nutXinDi, timChuXe, tenKhac, traLoiXin, xuongDiCung, nguoiKhac, muiTen, raDa, vMuiTen, muiTenDap, vDap, may, vung, dk, kichVung, doiCo, moHop, quanLop } = khoiNhieuNguoi(nc);
+  const { nutXinDi, timChuXe, tenKhac, xuongDiCung, nguoiKhac, muiTen, raDa, vMuiTen, muiTenDap, vDap, may, vung, dk, kichVung, doiCo, moHop, quanLop } = khoiNhieuNguoi(nc);
+  // MP2: đi chung xe - máy trạng thái thuần + hộp "Đi chung xe"; dựng SAU `khoiNhieuNguoi` (đọc `timChuXe` / `tenKhac` của nó).
+  const diChung = khoiDiChungXe(nc);
 
   /*
    * U4 (b) (c) DI ĐỘNG BỀN (`giao-dien/ben-di-dong.ts`). Wake Lock xin NGAY ở đây - trước U4 chỉ xin sau khi tải xong nên màn tắt
