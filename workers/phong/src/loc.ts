@@ -35,7 +35,7 @@ export interface TinCau { t: 'cau'; i: number; b?: number }
 export interface TinXinDi { t: 'xin-di'; den: number }
 export interface TinTraLoiDi { t: 'tra-loi-di'; den: number; ok: boolean }
 export interface TinDoVat { t: 'do-vat'; ma: string; x: number; z: number; vx: number; vz: number }
-export type TinVao = TinVaoTri | TinCau | TinXinDi | TinTraLoiDi | TinDoVat | { t: 'chao'; ten: string; hinh: unknown; ve?: string; maNv?: string; hs?: HoSoCongKhai } | { t: 'hinh'; hinh: unknown; maNv?: string; hs?: HoSoCongKhai };
+export type TinVao = TinVaoTri | TinCau | TinXinDi | TinTraLoiDi | TinDoVat | { t: 'chao'; ten: string; hinh: unknown; ve?: string; maNv?: string; hs?: HoSoCongKhai; gt?: number } | { t: 'hinh'; hinh: unknown; maNv?: string; hs?: HoSoCongKhai };
 
 /**
  * NV1 (16/11/2026): HỒ SƠ CÔNG KHAI người chơi tự khai - hiện ở bảng "Người đang chơi" của người cùng phòng. Mọi trường TÙY CHỌN; không
@@ -107,7 +107,9 @@ export const kiemTin = (tho: string): TinVao | null => {
   // `ve`: vé phòng do Worker API cấp (đợt 4 Phase G3) - chuỗi base64url, phòng tự giải / kiểm.
   if (o.t === 'chao' && typeof o.ten === 'string') {
     const maNv = locMaNv(o.maNv); const hs = locHoSo(o.hs);
-    return { t: 'chao', ten: o.ten, hinh: o.hinh, ...(typeof o.ve === 'string' && o.ve.length <= 600 ? { ve: o.ve } : {}), ...(maNv ? { maNv } : {}), ...(hs ? { hs } : {}) };
+    // MP1: `gt` = phiên bản giao thức máy khách (2 = gói vị trí nhị phân); thiếu = máy khách JSON cũ.
+    const gt = so(o.gt, 1, 99);
+    return { t: 'chao', ten: o.ten, hinh: o.hinh, ...(typeof o.ve === 'string' && o.ve.length <= 600 ? { ve: o.ve } : {}), ...(maNv ? { maNv } : {}), ...(hs ? { hs } : {}), ...(gt === null ? {} : { gt: Math.floor(gt) }) };
   }
   if (o.t === 'hinh') { const maNv = locMaNv(o.maNv); const hs = locHoSo(o.hs); return { t: 'hinh', hinh: o.hinh, ...(maNv ? { maNv } : {}), ...(hs ? { hs } : {}) }; }
   if (o.t === 'xin-di') { const den = so(o.den, 1, 1e10); return den === null ? null : { t: 'xin-di', den: Math.floor(den) }; }

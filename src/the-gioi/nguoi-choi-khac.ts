@@ -6,13 +6,16 @@
  *    GẦN NHẤT trong `nganSach().tam` mét (Cao: 12 người / 150 m, Vừa: 6 / 90 m, Thấp: 0);
  *  - hình khối (rẻ) cho phần còn lại / máy chưa nạp mô hình.
  * Đang lái xe thì ngồi trên chính loại xe đó (mô hình xe thật nếu có), tay chân bám mốc yên / tay lái.
+ * MP1 (16/11/2026): xe người khác có ĐÈN (tắt / cos / pha, đèn hậu khi phanh) theo gói đồng bộ; họ bóp còi trong `TAM_COI` m thì máy
+ * này nghe tiếng còi đúng loại xe (`khiCoi`).
  * Tên vẽ bằng canvas (đã lọc ở máy chủ, đặt bằng `fillText`, không HTML). Đợt 9 Q2 (Z21): bảng tên bám XƯƠNG ĐẦU (nằm, ngồi, bò,
  * lái đều đúng trên đầu) và to dần theo khoảng cách tới camera (`loi/nhan-ten.ts`).
  */
 import * as THREE from 'three';
 import { chuanHoa, type CauHinhNhanVat } from '../loi/nhan-vat';
 import { docMaChiaSe } from '../loi/nhan-vat-v2';
-import { CAC_LOAI_XE, mauXeNguoiChoi, type LoaiXe } from '../loi/phuong-tien';
+import { CAC_LOAI_XE, coBanDap, laHaiBanh, mauXeNguoiChoi, type LoaiXe } from '../loi/phuong-tien';
+import { ganDenXe, type DenXe } from './den-xe';
 import type { TrangThaiNv } from '../loi/nhan-vat-that';
 import { dungNhanVat, type NhanVat } from './nhan-vat';
 import type { NhanVatThat, TuTheNgoi } from './mo-hinh';
@@ -63,11 +66,17 @@ export interface TuyChonNguoiKhac {
   nganSach: () => { so: number; tam: number };
   /** Sau khi dựng mô hình thật / xe (đánh dấu đổ bóng...). */
   khiDung?: (o: THREE.Object3D) => void;
+  /** MP1: người gần đang bóp còi (gọi mỗi khung khi còn bóp) - loại tiếng còi theo xe. */
+  khiCoi?: (loai: 'chuong' | 'xe-may' | 'o-to') => void;
 }
+/** MP1: tầm nghe còi của người chơi khác (m). */
+export const TAM_COI = 60;
+/** Loại tiếng còi theo xe (cùng luật với còi của chính mình ở vòng lặp). THUẦN. */
+export const loaiCoi = (loai: LoaiXe): 'chuong' | 'xe-may' | 'o-to' => (coBanDap(loai) ? 'chuong' : laHaiBanh(loai) ? 'xe-may' : 'o-to');
 
 interface Ve {
   g: THREE.Group; khoi: NhanVat; that: NhanVatThat | null; hoSo: CauHinhNhanVat; doiHinh: number;
-  xe: THREE.Group | null; xeLoai: LoaiXe | null; ngoi: TuTheNgoi;
+  xe: THREE.Group | null; xeLoai: LoaiXe | null; den: DenXe | null; ngoi: TuTheNgoi;
   ten: THREE.Sprite; tenChu: string; tenRong: number; cau: THREE.Sprite | null; cauLuc: number; cauSong: number; cauDau: number; pha: number; kc: number;
 }
 
@@ -77,7 +86,12 @@ export const dungNguoiChoiKhac = (cauMau: () => string[], tc: TuyChonNguoiKhac =
   const ds = new Map<number, Ve>();
   const qXe = new THREE.Quaternion();
   const boThat = (v: Ve) => { if (!v.that) return; v.g.remove(v.that.nhom); v.that.huy(); v.that = null; };
-  const boXe = (v: Ve) => { if (!v.xe) return; v.g.remove(v.xe); v.xe = null; v.xeLoai = null; };
+  const boXe = (v: Ve) => {
+    if (!v.xe) return;
+    // Quầng đèn (SpriteMaterial riêng từng xe) - giải phóng cùng xe.
+    v.xe.getObjectByName('den-xe')?.traverse((o) => { if (o instanceof THREE.Sprite) o.material.dispose(); });
+    v.g.remove(v.xe); v.xe = null; v.xeLoai = null; v.den = null;
+  };
   const huy = (v: Ve) => { boThat(v); boXe(v); v.khoi.huy(); boSprite(v.ten); if (v.cau) boBongBong(v.cau); nhom.remove(v.g); };
   const mocTg = (xe: THREE.Group, m: THREE.Vector3) => xe.localToWorld(m.clone());
   const vDau = new THREE.Vector3();
@@ -103,7 +117,7 @@ export const dungNguoiChoiKhac = (cauMau: () => string[], tc: TuyChonNguoiKhac =
           g.add(ten);
           nhom.add(g);
           v = {
-            g, khoi, that: null, hoSo, doiHinh: k.doiHinh ?? 0, xe: null, xeLoai: null, ten, tenChu: k.ten, tenRong: ten.scale.x, cau: null, cauLuc: 0, cauSong: 0, cauDau: 0, pha: 0, kc: Infinity,
+            g, khoi, that: null, hoSo, doiHinh: k.doiHinh ?? 0, xe: null, xeLoai: null, den: null, ten, tenChu: k.ten, tenRong: ten.scale.x, cau: null, cauLuc: 0, cauSong: 0, cauDau: 0, pha: 0, kc: Infinity,
             ngoi: { yen: new THREE.Vector3(), truoc: new THREE.Vector3(), trai: new THREE.Vector3(), len: new THREE.Vector3() },
           };
           ds.set(k.id, v);
@@ -146,8 +160,11 @@ export const dungNguoiChoiKhac = (cauMau: () => string[], tc: TuyChonNguoiKhac =
         if (v.xeLoai !== loai) {
           boXe(v);
           const mau = loai ? tc.boXe?.[loai] : undefined;
-          if (loai && mau) { v.xe = mau.tao(mauXeNguoiChoi(loai)); v.xeLoai = loai; v.g.add(v.xe); tc.khiDung?.(v.xe); }
+          if (loai && mau) { v.xe = mau.tao(mauXeNguoiChoi(loai)); v.xeLoai = loai; v.g.add(v.xe); tc.khiDung?.(v.xe); v.den = ganDenXe(v.xe, laHaiBanh(loai)); }
         }
+        // MP1: đèn + phanh + còi theo gói đồng bộ (máy khách cũ không gửi -> tắt).
+        if (v.den) { const bat = (k.den ?? 0) > 0; v.den.dat(bat, Boolean(k.phanh)); v.den.choi(bat ? 0.5 : 0, k.den === 2); }
+        if (k.coi && loai && v.kc < TAM_COI) tc.khiCoi?.(loaiCoi(loai));
         const tt = trangThaiNguoiKhac(k.tt, k.pt);
         const di = tt === 'di' || tt === 'chay';
         v.pha += dt * (tt === 'chay' ? 13 : 8.5) * (di ? 1 : 0);

@@ -29,7 +29,7 @@ import { banKinh, trongKhuonVien } from '../loi/cong-trinh';
 import { vatChan, type VatCan } from '../loi/giao-thong';
 import { HE_SO_TANG_TOC, kmh as sangKmh, thoiGiuToc, tocDinh, tranTheoBien } from '../loi/toc-do';
 import { TOC_DO_MAC_DINH } from '../loi/vi-pham';
-import { THONG_SO_DEN, dangPhanh, giayLen, huongToiCua, phaLen, trangThaiDen, tuTheChan, viTriGoi, type GoiXe } from '../loi/goi-xe';
+import { THONG_SO_DEN, dangPhanh, giayLen, huongToiCua, maDenMp, phaLen, trangThaiDen, tuTheChan, viTriGoi, type GoiXe } from '../loi/goi-xe';
 import { anhSangLuc, buocGio, chuGio, laGioBatDenXe } from '../loi/thoi-gian';
 import { gioBuoi, chuToaDo, sangLonLat } from '../loi/toa-do';
 import { datDaiChuAnh } from '../loi/anh-chup';
@@ -677,7 +677,7 @@ export const khoiVongLap = (nc: NguCanh) => {
     nc.quanCho?.capNhat(dt, tgNay, nv.position, nc.muc === 'thap' || nhungChoi ? -1 : nc.muc === 'vua' ? 3 : 5);
     capTreo?.capNhat(tgNay);
     nc.toSang?.capNhat((window as any).__tg ?? 0);
-    nhieuNguoi.capNhat(dt, { x: p.x, z: p.z, h: nv.rotation.y, tt: nc.diCung ? 'ngoi' : dangDi ? (vao.chay ? 'chay' : 'di') : vl.dangBoi() ? 'boi' : 'dung', pt: nc.diCung ? ptDiCung(nc.diCung.id) : ptDung });
+    nhieuNguoi.capNhat(dt, { x: p.x, z: p.z, h: nv.rotation.y, tt: nc.diCung ? 'ngoi' : dangDi ? (vao.chay ? 'chay' : 'di') : vl.dangBoi() ? 'boi' : 'dung', pt: nc.diCung ? ptDiCung(nc.diCung.id) : ptDung, ...(dangLai ? { den: maDenMp(nc.cheDoDen, performance.now() < nc.henPassing), coi: dk.coi && !dung, phanh: nc.denHauCuoi } : {}) }); // MP1: xe + đèn + còi
     // Nút "Xin đi cùng" (4 lần / giây đủ) + lời xin quá hạn tự từ chối / thôi chờ.
     {
       nc.ganXin = nc.xinDang ? null : aiChoXin({ x: p.x, z: p.z, diBo: ptDung === 'di-bo' && !bay && !nc.du && !nc.diCap, dangCung: Boolean(nc.diCung) }, nhieuNguoi.khac.values());

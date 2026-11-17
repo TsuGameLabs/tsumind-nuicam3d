@@ -21,7 +21,7 @@ export const br = await chromium.launch({
 });
 let hong = 0;
 export const kiem = (dung, ten, chiTiet = '') => { if (!dung) hong += 1; console.log(`${dung ? '  ✓' : '  ❌'} ${ten}${chiTiet ? ` - ${chiTiet}` : ''}`); };
-export const sanSang = (p) => p.waitForFunction(() => window.__do && window.__do.fps !== undefined, null, { timeout: 180000 });
+export const sanSang = (p) => p.waitForFunction(() => window.__do && window.__do.fps !== undefined, null, { timeout: Math.max(180000, Number(process.env.HAN_TAI ?? 0)) });
 /**
  * Số đo của một nhịp đo MỚI (trang thay `__do` mỗi giây thời gian khung hình). Chờ theo đồng hồ là sai trên máy chậm: đánh dấu
  * bản đang có rồi chờ tới khi nó bị thay.
@@ -39,11 +39,12 @@ export const cach = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
  * Mở một phiên MỚI (localStorage trống + `kho`). `mayChu` = đường dẫn tệp JSON trả cho `/api/ban-do-3d/public`, hoặc `null` =
  * máy chủ địa danh không trả lời (trang lùi về tệp tạm). Lỗi JS trên trang tính là một mục hỏng.
  */
-export const moi = async (duong, { kho = DA_QUA_MAN_DAU, mayChu = null, khung = { width: 1100, height: 700 }, camUng = false, choGame = true, truoc = null, tuyen = [] } = {}) => {
+export const moi = async (duong, { kho = DA_QUA_MAN_DAU, mayChu = null, khung = { width: 1100, height: 700 }, camUng = false, choGame = true, truoc = null, tuyen = [], ua = undefined } = {}) => {
   // Đợt 4 Phase A5: chọn xe ở menu có hoạt cảnh gọi xe (vài giây). Phép thử cũ cần lên xe NGAY nên mặc định tắt; bài thử
   // hoạt cảnh tự bật bằng `'ban-do-3d.hoat-canh-xe': '1'`.
   kho = { 'ban-do-3d.hoat-canh-xe': '0', ...kho };
-  const ctx = await br.newContext({ viewport: khung, hasTouch: camUng, isMobile: camUng });
+  // `ua` (MP1): user agent thường thay HeadlessChrome - phòng chơi chặn UA tự động (`UA_TU_DONG`) ở bắt tay WebSocket.
+  const ctx = await br.newContext({ viewport: khung, hasTouch: camUng, isMobile: camUng, ...(ua ? { userAgent: ua } : {}) });
   // Chỉ gieo localStorage ở lần mở ĐẦU của phiên - các lần nạp lại phải thấy đúng thứ trang đã tự ghi.
   await ctx.addInitScript((k) => {
     if (sessionStorage.getItem('_da-gieo')) return;
@@ -63,7 +64,8 @@ export const moi = async (duong, { kho = DA_QUA_MAN_DAU, mayChu = null, khung = 
   } else await p.route('**/api/ban-do-3d/public*', (r) => (mayChu ? r.fulfill({ path: mayChu, contentType: 'application/json' }) : r.fulfill({ status: 502, body: '{}' })));
   // `tuyen` (B1): [mẫu, xử lý] giả lập tuyến máy chủ khác, đặt TRƯỚC khi mở trang (trang gọi ngay lúc khởi động).
   for (const [mau, xl] of tuyen) await p.route(mau, xl);
-  await p.goto(GOC + duong);
+  // HAN_TAI= (ms): hạn nạp trang khi máy dùng chung quá tải (mặc định 30 giây của Playwright).
+  await p.goto(GOC + duong, { timeout: Number(process.env.HAN_TAI ?? 30000) });
   // `choGame: false` cho trang không phải trò chơi (studio - đợt 4 Phase D2).
   if (choGame) await sanSang(p);
   return p;

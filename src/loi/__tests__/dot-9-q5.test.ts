@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { LUOT, TOC_DI_TD, doBanDoDi, lechDongHo, ngauNhienTd, nguoiDuocNhin, trangThaiTai, type TrangThaiTd } from '../npc-tat-dinh';
 import { TAM_XIN, aiChoXin, gheKhach, maChuXe, ptDiCung, viTriGhe, xuLyXin } from '../di-cung';
 import { kiemTin } from '../../../workers/phong/src/loc';
-import { NHIP_SONG, nenGui } from '../../giao-dien/nhieu-nguoi';
+import { khoangGui } from '../dong-bo';
 import { nguonGame } from './nguon-game';
 
 const ra = (): TrangThaiTd => ({ x: 0, z: 0, huong: 0, viec: 'dung', da: 0 });
@@ -93,9 +93,9 @@ describe('Đợt 9 Q5 - Z20 đi nhờ xe', () => {
     expect(w).toContain("if (tin.t === 'xin-di' || tin.t === 'tra-loi-di') {");
   });
   it('gửi vị trí khi đổi phương tiện và nhịp sống khi đứng yên (không biến mất sau 20 giây)', () => {
-    const cu = { x: 0, z: 0, h: 0, tt: 'dung', pt: 'di-bo' };
-    expect(nenGui(cu, { ...cu }, 1)).toBe(false);
-    expect(nenGui(cu, { ...cu, pt: 'o-to' }, 0.4)).toBe(true);
-    expect(nenGui(cu, { ...cu }, NHIP_SONG)).toBe(true);
+    // MP1: đổi trạng thái (pt...) gửi ngay ở `capNhat`; đứng yên vẫn có nhịp tim, thưa nhất (khi có người cùng phòng) dưới 20 giây.
+    expect(readFileSync('src/giao-dien/nhieu-nguoi.ts', 'utf8')).toContain('toi.pt !== daGui.pt');
+    expect(khoangGui(false, 'xa')).toBeLessThan(20000);
+    expect(khoangGui(false, 'gan')).toBeLessThanOrEqual(100);
   });
 });

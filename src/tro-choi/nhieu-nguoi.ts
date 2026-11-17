@@ -90,6 +90,8 @@ export const khoiNhieuNguoi = (nc: NguCanh) => {
   const nguoiKhac = dungNguoiChoiKhac(cauMau, {
     taoThat: boNv ? (c) => boNv.tao(c) : undefined, boXe: (boXe ?? null) as import('../the-gioi/mo-hinh-xe').BoXe | null,
     nganSach: () => NGAN_SACH_KHAC[nc.muc], khiDung: (o) => danhDauBong(o, true, false),
+    // MP1: người gần bóp còi -> dùng kênh còi sẵn có của âm thanh (như còi NPC), giữ 0,2 giây sau gói cuối.
+    khiCoi: (loai) => { nc.coiNpc = { loai, den: performance.now() + 200 }; },
   });
   canh.add(nguoiKhac.nhom);
   // Đợt 8 P1: chọn câu là bong bóng hiện NGAY trên đầu mình (không chờ phòng chơi) - kiểu / màu chọn ở thẻ "Câu chào" của modal
