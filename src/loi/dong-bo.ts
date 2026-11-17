@@ -192,6 +192,13 @@ export const taoBoDem = (): BoDemVt => ({
 });
 const oThu = (b: BoDemVt, i: number): MauVt => b.o[(b.dau + i) % SO_O_DEM];
 
+/** MP2: vận tốc ở mẫu MỚI NHẤT của bộ đệm (m/s) - dùng khi nhận tay lái / nhảy khỏi xe đang chạy. THUẦN. */
+export const vanTocCuoi = (b: BoDemVt): { vx: number; vz: number } => {
+  if (!b.n) return { vx: 0, vz: 0 };
+  const m = oThu(b, b.n - 1);
+  return { vx: m.vx, vz: m.vz };
+};
+
 export interface DiemVe { x: number; z: number; h: number; /** 'noi' giữa hai gói, 'ngoai' ngoại suy, 'giu' đứng chờ, 'trong' chưa có gói. */ kieu: 'noi' | 'ngoai' | 'giu' | 'trong' }
 /** Chỗ theo bộ đệm ở thời điểm `tVe` (đồng hồ chung, ms) - ghi vào `ra`, không cấp phát. THUẦN. */
 export const mauTai = (b: BoDemVt, tVe: number, ra: DiemVe): DiemVe => {

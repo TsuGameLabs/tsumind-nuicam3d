@@ -90,7 +90,8 @@ describe('Đợt 9 Q5 - Z20 đi nhờ xe', () => {
     expect(kiemTin(JSON.stringify({ t: 'do-vat', ma: 'thung:12', x: 1, z: 2, vx: 3, vz: -4 }))).toEqual({ t: 'do-vat', ma: 'thung:12', x: 1, z: 2, vx: 3, vz: -4 });
     expect(kiemTin(JSON.stringify({ t: 'do-vat', ma: '<script>', x: 1, z: 2, vx: 3, vz: 4 }))).toBe(null);
     const w = readFileSync('workers/phong/src/index.ts', 'utf8');
-    expect(w).toContain("if (tin.t === 'xin-di' || tin.t === 'tra-loi-di') {");
+    // MP2 thêm `dc` vào CÙNG đường tin điểm-tới-điểm đó (đợt 9 Q5 vẫn chạy nguyên).
+    expect(w).toContain("if (tin.t === 'xin-di' || tin.t === 'tra-loi-di' || tin.t === 'dc') {");
   });
   it('gửi vị trí khi đổi phương tiện và nhịp sống khi đứng yên (không biến mất sau 20 giây)', () => {
     // MP1: đổi trạng thái (pt...) gửi ngay ở `capNhat`; đứng yên vẫn có nhịp tim, thưa nhất (khi có người cùng phòng) dưới 20 giây.

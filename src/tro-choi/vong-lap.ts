@@ -16,7 +16,7 @@ import { trongVong } from '../loi/gan-toa';
 import { HE_SO_TOC_MAT } from '../loi/loai-mat';
 import { boKhung, mucSauDoDau } from '../loi/thiet-bi';
 import { heSoTocSauVa, kieuDo, loaiCuaMa } from '../loi/pha-huy';
-import { CHO_TRA_LOI, aiChoXin, laXe, ptDiCung, viTriGhe } from '../loi/di-cung';
+import { laXe, ptDiCung, viTriCho } from '../loi/di-cung';
 import { THAM_SO, heSoMay, tamNhanTrenKhong } from '../loi/chat-luong';
 import { buocMet } from '../am-thanh/mo-rong';
 import { dungNhanVat } from '../the-gioi/nhan-vat';
@@ -58,7 +58,7 @@ import { chonThietBi } from '../loi/goi-y-thao-tac';
 import type { NguCanh } from './ngu-canh';
 
 export const khoiVongLap = (nc: NguCanh) => {
-  const { hoi, nhungChoi, kho, manTai, ranh, dlNuoc, mt, anh, dlNha, d, poi, matDuong, nuoc, nguonPoi, dlDuong, boTuDong, khung, ve, canh, bauTroi, bong, troiSao, sTroi, thamVom, vHuongTroi, vMatTroiThat, doDau, apThayDoi, mauMoi, caoMat, heSoHH, luoiVatCan, capTreo, lomHH, vlNuoc, ruong, capNhatChay, rac, camRac, venDuong, lanCan, poiBang, huongBangTen, diaDanh, cay, khuDanCu, congTrinh, vatLieuUot, ganNha, trongCongTrinh, thamCo, viTriCongTrinh, nhaMauTho, boNv, boXe, amThanh, thoiTiet, mayThap, xeCo, BAN_KINH_LUA, BAN_KINH_RAC, nutLenCap, mauDuoiNuoc, SO_CO, CAY_GAN, BAN_KINH_VEN_DUONG, xe, denNguoiChoi, denChieu, vaoDang, kqDang, mocTheGioi, tatDong, themVatDo, phatManhVo, lxDau, vDauXe, vDauCam, qXeCam, eXeCam, vMatXe, viTriTruoc, tuTheNgoi, kiosk, diemVao, vl, coVaCham, matDuoiNpc, tatDinhNpc, nhieuNguoi, nutXinDi, timChuXe, tenKhac, traLoiXin, xuongDiCung, nguoiKhac, muiTen, raDa, vMuiTen, muiTenDap, vDap, may, vung, dk, kichVung, doiCo, hudFps, hudFpsO, hudCao, hudMangO, hudMang, hudGioO, hudGioSo, hudGhi, datCanhBaoRanh, bang, bangTen, bangLoai, bangMoTa, bangLienKet, bangAnh, bangNhan, veDonVi, moTenDiaDanh, trangThai, banDo, tdLl, tdXz, dhGio, dhBuoi, hudToaDo, dongHoTocEl, dhTocSo, dhTocKim, dhTocDen, dongHoToc, dhTocMin, dhTocBien, dhTocGiu, capNhatGoiY, hop, bao, sanTai, dichDen, timDuong, theoDuong, camBamDi, hetGioTim, vDichCuoi, bayToiRa, huyBamDi, khoiTim, tuTheLen, viTriBay, nghiengBay, denNoi, ghiViTri, hopCaiDat, capNhatGhiChu, amThanh2, oNhac, datAmLuong, hopHd, oGio, nhanGio, hopNv, khungXem, denMatNv, vChuyenDich, qChuyenDich, vChoNgoi, lechXem, lechXemTu, giamCdCam, batChuyenCanh, moHopNvNgay, oNhacVp, hienViPham, buocNpc, menuXe, xongLap, menuCheDo, thoiDongTacNay, menuDongTac, hinhDay, day, datNutNguCanh, tienDoTour, dungTour, giamChuyenDong, batTour, datGiuToc, datNutTourDu, choKiosk, album, denFlash, vFlash, mayAnh, loeManHinh, bayVaoAlbum, dsCskv, hoiThoai, dlMayChuCskv, hopBanDo, banDoLon, nutYeuThich, nutNghe, coGiong, dungDoc, coHopMo } = nc;
+  const { hoi, nhungChoi, kho, manTai, ranh, dlNuoc, mt, anh, dlNha, d, poi, matDuong, nuoc, nguonPoi, dlDuong, boTuDong, khung, ve, canh, bauTroi, bong, troiSao, sTroi, thamVom, vHuongTroi, vMatTroiThat, doDau, apThayDoi, mauMoi, caoMat, heSoHH, luoiVatCan, capTreo, lomHH, vlNuoc, ruong, capNhatChay, rac, camRac, venDuong, lanCan, poiBang, huongBangTen, diaDanh, cay, khuDanCu, congTrinh, vatLieuUot, ganNha, trongCongTrinh, thamCo, viTriCongTrinh, nhaMauTho, boNv, boXe, amThanh, thoiTiet, mayThap, xeCo, BAN_KINH_LUA, BAN_KINH_RAC, nutLenCap, mauDuoiNuoc, SO_CO, CAY_GAN, BAN_KINH_VEN_DUONG, xe, denNguoiChoi, denChieu, vaoDang, kqDang, mocTheGioi, tatDong, themVatDo, phatManhVo, lxDau, vDauXe, vDauCam, qXeCam, eXeCam, vMatXe, viTriTruoc, tuTheNgoi, kiosk, diemVao, vl, coVaCham, matDuoiNpc, tatDinhNpc, nhieuNguoi, nutXinDi, timChuXe, tenKhac, xuongDiCung, nguoiKhac, muiTen, raDa, vMuiTen, muiTenDap, vDap, may, vung, dk, kichVung, doiCo, hudFps, hudFpsO, hudCao, hudMangO, hudMang, hudGioO, hudGioSo, hudGhi, datCanhBaoRanh, bang, bangTen, bangLoai, bangMoTa, bangLienKet, bangAnh, bangNhan, veDonVi, moTenDiaDanh, trangThai, banDo, tdLl, tdXz, dhGio, dhBuoi, hudToaDo, dongHoTocEl, dhTocSo, dhTocKim, dhTocDen, dongHoToc, dhTocMin, dhTocBien, dhTocGiu, capNhatGoiY, hop, bao, sanTai, dichDen, timDuong, theoDuong, camBamDi, hetGioTim, vDichCuoi, bayToiRa, huyBamDi, khoiTim, tuTheLen, viTriBay, nghiengBay, denNoi, ghiViTri, hopCaiDat, capNhatGhiChu, amThanh2, oNhac, datAmLuong, hopHd, oGio, nhanGio, hopNv, khungXem, denMatNv, vChuyenDich, qChuyenDich, vChoNgoi, lechXem, lechXemTu, giamCdCam, batChuyenCanh, moHopNvNgay, oNhacVp, hienViPham, buocNpc, menuXe, xongLap, menuCheDo, thoiDongTacNay, menuDongTac, hinhDay, day, datNutNguCanh, tienDoTour, dungTour, giamChuyenDong, batTour, datGiuToc, datNutTourDu, choKiosk, album, denFlash, vFlash, mayAnh, loeManHinh, bayVaoAlbum, dsCskv, hoiThoai, dlMayChuCskv, hopBanDo, banDoLon, nutYeuThich, nutNghe, coGiong, dungDoc, coHopMo } = nc;
   const [vBay, vPhai, vLenCam, LEN_TROI, mtBay] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0), new THREE.Matrix4()];
   const [vTam, vGoc, vPhaiVai, vDinhDau] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   const pBayXem = { x: 0, y: 0, z: 0 };
@@ -335,7 +335,10 @@ export const khoiVongLap = (nc: NguCanh) => {
     const soBuoc = Math.max(1, Math.ceil(dt / 0.05));
     if (dangLai !== nc.laiTruoc || (dangLai && ptDung !== nc.ptTruoc)) {
       // Vừa lên xe / đổi xe: xe quay theo hướng nhân vật đang nhìn, đứng yên; thân va chạm to theo bề ngang xe.
-      nc.trangThaiXe = { huong: nv.rotation.y, toc: 0, lai: 0 };
+      // MP2: vừa NHẬN tay lái từ người khác -> xe chạy TIẾP (hướng + tốc độ cuối của xe), không đứng sững giữa đường.
+      nc.trangThaiXe = { huong: nc.nhanLai?.huong ?? nv.rotation.y, toc: nc.nhanLai?.toc ?? 0, lai: 0 };
+      nc.nhanLai = null;
+      nc.diChung.dongBoLai(dangLai ? (ptDung as LoaiXe) : null);
       vl.datBanKinh(dangLai ? KICH_XE[ptDung as LoaiXe].rong / 2 : 0.3);
       nc.laiTruoc = dangLai; nc.ptTruoc = ptDung;
     }
@@ -354,14 +357,16 @@ export const khoiVongLap = (nc: NguCanh) => {
         // Đợt 9 Q10 (Z6): mặt lầy / cát / đất / đang thi công làm xe chậm lại (nhựa, bê tông như cũ).
         nc.heSoMatDang = g?.mat ? HE_SO_TOC_MAT[g.mat] : 1;
       }
-      const phanhNgay = tuDo && (vao.nhay || dk.phanh);
+      // MP2: tài xế đã nhận "đề nghị dừng" của khách -> nhả ga + phanh tới khi xe đứng (`di-chung-xe.ts` giữ luật).
+      const dungKhach = nc.diChung.lenhDung(nc.trangThaiXe.toc, vao.doc);
+      const phanhNgay = (tuDo && (vao.nhay || dk.phanh)) || dungKhach;
       if (nc.giuToc !== null && (!tuDo || thoiGiuToc({ phanh: phanhNgay, ga: vao.doc, toc: nc.trangThaiXe.toc, giu: nc.giuToc }))) datGiuToc(false);
       const tran0 = tranTheoBien(nc.batGioiHan, nc.gioiHanDang);
       // Đợt 9 Q11 (Z2): đi qua ổ gà / sụt lún / sạt lở thì chậm thêm (tra mỗi khung - ổ gà chỉ nửa mét, 4 lần / giây sẽ trượt qua).
       const heSoMat = nc.heSoMatDang * heSoHH(nv.position.x, nv.position.z);
       const tran = heSoMat < 1 ? Math.min(tran0 ?? Infinity, tocDinh(ptDung as LoaiXe) * heSoMat) : tran0;
       nc.trangThaiXe = buocXe(nc.trangThaiXe, {
-        ga: tuDo ? vao.doc : 0, lai: tuDo ? -vao.ngang : 0, nhanh: vao.chay, phanhTay: phanhNgay,
+        ga: tuDo && !dungKhach ? vao.doc : 0, lai: tuDo ? -vao.ngang : 0, nhanh: vao.chay && !dungKhach, phanhTay: phanhNgay,
         heSoNhanh: HE_SO_TANG_TOC[ptDung as LoaiXe], tran, giu: nc.giuToc, goKet: nc.choLuiTuDo,
       }, dt, ts);
       const [fx, fz] = [-Math.sin(nc.trangThaiXe.huong), -Math.cos(nc.trangThaiXe.huong)];
@@ -538,7 +543,7 @@ export const khoiVongLap = (nc: NguCanh) => {
     if (bay && xemNv) { pBayXem.x = viTriBay.x; pBayXem.y = viTriBay.y - cauHinhNv.cao * 0.43; pBayXem.z = viTriBay.z; p = pBayXem; }
     const chuXe = nc.diCung ? nhieuNguoi.khac.get(nc.diCung.id) : undefined;
     if (nc.diCung && chuXe && laXe(chuXe.pt)) {
-      const g = viTriGhe(chuXe, chuXe.pt);
+      const g = viTriCho(chuXe, chuXe.pt, nc.diCung.cho);
       const y = caoMat(g.x, g.z) + g.y - 0.53 * cauHinhNv.cao;
       nv.position.set(g.x, y, g.z);
       p = { x: g.x, y: y + cauHinhNv.cao / 2, z: g.z };
@@ -677,16 +682,10 @@ export const khoiVongLap = (nc: NguCanh) => {
     nc.quanCho?.capNhat(dt, tgNay, nv.position, nc.muc === 'thap' || nhungChoi ? -1 : nc.muc === 'vua' ? 3 : 5);
     capTreo?.capNhat(tgNay);
     nc.toSang?.capNhat((window as any).__tg ?? 0);
-    nhieuNguoi.capNhat(dt, { x: p.x, z: p.z, h: nv.rotation.y, tt: nc.diCung ? 'ngoi' : dangDi ? (vao.chay ? 'chay' : 'di') : vl.dangBoi() ? 'boi' : 'dung', pt: nc.diCung ? ptDiCung(nc.diCung.id) : ptDung, ...(dangLai ? { den: maDenMp(nc.cheDoDen, performance.now() < nc.henPassing), coi: dk.coi && !dung, phanh: nc.denHauCuoi } : {}) }); // MP1: xe + đèn + còi
-    // Nút "Xin đi cùng" (4 lần / giây đủ) + lời xin quá hạn tự từ chối / thôi chờ.
-    {
-      nc.ganXin = nc.xinDang ? null : aiChoXin({ x: p.x, z: p.z, diBo: ptDung === 'di-bo' && !bay && !nc.du && !nc.diCap, dangCung: Boolean(nc.diCung) }, nhieuNguoi.khac.values());
-      nutXinDi.hidden = nc.ganXin === null;
-      if (nc.ganXin !== null) nutXinDi.textContent = `${t('Xin đi cùng')} ${tenKhac(nc.ganXin)}`;
-      const bayMs = performance.now();
-      if (nc.xinDen && bayMs - nc.xinDen.luc > CHO_TRA_LOI * 1000) traLoiXin(false);
-      if (nc.xinDang && bayMs - nc.xinDang.luc > CHO_TRA_LOI * 1000) { nc.xinDang = null; bao(t('Chưa có trả lời - thử lại sau.')); }
-    }
+    nhieuNguoi.capNhat(dt, { x: p.x, z: p.z, h: nv.rotation.y, tt: nc.diCung ? 'ngoi' : dangDi ? (vao.chay ? 'chay' : 'di') : vl.dangBoi() ? 'boi' : 'dung', pt: nc.diCung ? ptDiCung(nc.diCung.id, nc.diCung.cho) : ptDung, ...(dangLai ? { den: maDenMp(nc.cheDoDen, performance.now() < nc.henPassing), coi: dk.coi && !dung, phanh: nc.denHauCuoi } : {}) }); // MP1: xe + đèn + còi
+    // MP2: nhịp đi chung xe - hết hạn 15 giây, đếm ngược hộp, nút "Xin / Mời đi cùng", danh sách khách trên xe mình.
+    nc.ganXin = nc.diChung.nhip(performance.now(), { x: p.x, z: p.z, loai: dangLai ? (ptDung as LoaiXe) : null, diBo: ptDung === 'di-bo' && !bay && !nc.du && !nc.diCap });
+    nc.diChung.dongBoKhach(performance.now());
     nguoiKhac.capNhat(dt, nhieuNguoi.khac, caoMat, p, may.position, timChuXe);
     if (nc.bongToi) {
       if (nc.bongToi.luc < 0) nc.bongToi.luc = performance.now() / 1000;

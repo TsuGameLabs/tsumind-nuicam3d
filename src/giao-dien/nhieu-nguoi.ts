@@ -13,6 +13,12 @@ import {
   themMauDongHo, themMauVt, veKhung, type BoDemVt, type DiemVe, type GoiVt, type MaDen, type MauDongHo, type MucXem, type TrangThaiVt,
 } from '../loi/dong-bo';
 import { locHoSo, locTen, tenPhong, type HoSoCongKhai } from '../../workers/phong/src/loc';
+import { CAC_YEU_CAU, type KhachNgoi, type MaYeuCau } from '../loi/di-cung';
+
+/** MP2: một tin đi chung xe (thiếu `ok` = lời yêu cầu, có `ok` = lời trả lời). `ds` = khách bàn giao khi đổi tay lái. */
+export interface TinDiCungNhan { ma: MaYeuCau; ok?: boolean; cho?: number; loai?: string; ds?: Array<[number, number]> }
+/** Danh sách khách -> dạng gọn để gửi qua phòng. */
+export const nenKhach = (ds: KhachNgoi[]): Array<[number, number]> => ds.map((k) => [k.id, k.cho]);
 
 /** B3: thân 403 / lý do đóng 4003 của IP bị chặn -> màn "Kết nối bị chặn" (module nạp trễ). */
 const hienChan = (tho: unknown): void => { void import('./ket-noi-bi-chan').then((m) => { const tt = m.docThongTinChan(tho); if (tt) m.hienKetNoiBiChan(tt); }); };
@@ -82,8 +88,13 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
   const vanToc = { x: NaN, z: NaN, h: 0, luc: 0, vx: 0, vz: 0, quay: 0 };
   const goi: GoiVt = { seq: 0, t: 0, x: 0, z: 0, h: 0, vx: 0, vz: 0, coi: false, phanh: false };
   const diem: DiemVe = { x: 0, z: 0, h: 0, kieu: 'trong' };
-  /** Nơi nghe tin đi nhờ xe / vật bị tông (main.ts gắn). */
-  const nghe: { xinDi?: (tuId: number) => void; traLoiDi?: (tuId: number, ok: boolean) => void; doVat?: (v: { ma: string; x: number; z: number; vx: number; vz: number; id: number }) => void; biDa?: (l: LyDoBiDa, khoa: { den: string; lyDo: string | null } | null) => void } = {};
+  /** Nơi nghe tin đi nhờ xe / đi chung xe (MP2) / vật bị tông / rời phòng (main.ts gắn). */
+  const nghe: {
+    xinDi?: (tuId: number) => void; traLoiDi?: (tuId: number, ok: boolean) => void;
+    diCung?: (tuId: number, m: TinDiCungNhan) => void; raPhong?: (id: number) => void;
+    doVat?: (v: { ma: string; x: number; z: number; vx: number; vz: number; id: number }) => void;
+    biDa?: (l: LyDoBiDa, khoa: { den: string; lyDo: string | null } | null) => void;
+  } = {};
   /** Thiết bị đang bị tạm khóa phòng chơi (đợt 4 Phase G3) - API từ chối cấp vé. */
   let biKhoa: { den: string; lyDo: string | null } | null = null;
   let dangXinVe = false;
@@ -180,7 +191,7 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
         khac.set(m.id, k);
         // Người mới vào chưa biết trạng thái của mình: gói kế tiếp là gói KHOÁ, gửi ngay.
         canKhoa = true; guiLuc = 0;
-      } else if (m.t === 'ra') khac.delete(m.id);
+      } else if (m.t === 'ra') { khac.delete(m.id); nghe.raPhong?.(m.id); }
       else if (m.t === 'vt') {
         // Máy khách JSON cũ (giữ một bản): không có mốc giờ - đặt theo lúc nhận.
         const k = khac.get(m.id) ?? moiKhac(m.id, '...', {}, { luc: 0 });
@@ -189,6 +200,8 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
       } else if (m.t === 'cau') { const k = khac.get(m.id); if (k) k.cau = { i: m.i, luc: Date.now(), b: m.b }; }
       else if (m.t === 'xin-di' && khac.has(m.id)) nghe.xinDi?.(m.id);
       else if (m.t === 'tra-loi-di' && khac.has(m.id)) nghe.traLoiDi?.(m.id, m.ok === true);
+      // MP2: đi chung xe - một loại tin cho cả sáu thao tác, phòng đã chuyển đúng người nhận.
+      else if (m.t === 'dc' && khac.has(m.id) && CAC_YEU_CAU.includes(m.ma)) nghe.diCung?.(m.id, { ma: m.ma, ok: m.ok, cho: m.cho, loai: m.loai, ds: m.ds });
       else if (m.t === 'do-vat' && typeof m.ma === 'string') nghe.doVat?.({ ma: m.ma, x: m.x, z: m.z, vx: m.vx, vz: m.vz, id: m.id });
     };
     w.onclose = (e) => {
@@ -268,7 +281,7 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
         if (Number.isNaN(k.xt)) { if (bay - k.luc > 30000) khac.delete(k.id); continue; }
         if (k.bd?.n) { veKhung(k.bd, bayChung, dt, diem); k.x = diem.x; k.z = diem.z; k.h = diem.h; }
         // Im lặng quá 20 giây: coi như đã rời đi.
-        if (bay - k.luc > 20000) khac.delete(k.id);
+        if (bay - k.luc > 20000) { khac.delete(k.id); nghe.raPhong?.(k.id); }
       }
     },
     /** Đợt 5 P4: nhân vật vừa đổi (bấm Xong ở "Nhân vật của bạn") - báo cả phòng dựng lại. */
@@ -278,6 +291,11 @@ export const taoNhieuNguoi = (url: string | null, layTen: () => string, layHinh:
     dongHo: () => dongHoMs() / 1000,
     xinDi(den: number) { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'xin-di', den })); },
     traLoiDi(den: number, ok: boolean) { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'tra-loi-di', den, ok })); },
+    /** MP2: gửi một yêu cầu / trả lời đi chung xe tới ĐÚNG một người (phòng không giữ trạng thái chuyến đi). */
+    guiDiCung(den: number, m: TinDiCungNhan) {
+      if (ws?.readyState !== WebSocket.OPEN) return;
+      ws.send(JSON.stringify({ t: 'dc', den, ma: m.ma, ...(m.ok === undefined ? {} : { ok: m.ok }), ...(m.cho === undefined ? {} : { cho: m.cho }), ...(m.loai ? { loai: m.loai } : {}), ...(m.ds ? { ds: m.ds } : {}) }));
+    },
     guiDoVat(v: { ma: string; x: number; z: number; vx: number; vz: number }) {
       if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'do-vat', ma: v.ma, x: Math.round(v.x * 10) / 10, z: Math.round(v.z * 10) / 10, vx: Math.round(v.vx * 10) / 10, vz: Math.round(v.vz * 10) / 10 }));
     },

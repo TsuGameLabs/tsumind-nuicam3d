@@ -1005,6 +1005,16 @@ html.giam-hu #tai .tai-khoi { backdrop-filter: none; -webkit-backdrop-filter: no
 #loi-xin-di button { min-height: 2.2rem; padding: 0.25rem 0.8rem; border-radius: var(--bo-nho); border: 1px solid #bbf7d0; background: rgb(0 0 0 / 0.25); color: #fff; font: inherit; cursor: var(--ct-chi); }
 #loi-xin-di #xin-di-co { background: #f8d27a; color: #1f1503; border-color: #f8d27a; font-weight: 700; }
 
+/* MP2 (18/11/2026) - ĐI CHUNG XE: hộp yêu cầu có vòng đếm ngược 15 giây; hộp "Đi chung xe" liệt kê từng chỗ ngồi. */
+#loi-xin-di-dem { margin-right: auto; display: inline-grid; place-items: center; min-width: 3.4rem; min-height: 1.7rem; padding: 0 0.45rem; border-radius: 999px; font-variant-numeric: tabular-nums; font-weight: 700; color: #052e16; background: linear-gradient(90deg, #f8d27a calc(var(--phan, 1) * 100%), rgb(255 255 255 / 0.35) calc(var(--phan, 1) * 100%)); }
+#dcx-cho { list-style: none; margin: 0.2rem 0 0.6rem; padding: 0; display: grid; gap: 0.3rem; }
+#dcx-cho .dcx-o { display: flex; gap: 0.5rem; align-items: center; justify-content: space-between; padding: 0.3rem 0.55rem; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen-2); }
+#dcx-cho .dcx-o.lai { border-color: #f8d27a; }
+#dcx-cho .dcx-o.toi { outline: 2px solid var(--chinh); outline-offset: 1px; }
+#dcx-cho .dcx-o button { min-height: 2.1rem; padding: 0.2rem 0.6rem; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen); color: var(--chu); font: inherit; cursor: var(--ct-chi); }
+#dcx-nut { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: flex-end; margin-bottom: 0.5rem; }
+#dcx-nut button { min-height: 2.4rem; padding: 0.3rem 0.8rem; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit; cursor: var(--ct-chi); }
+
 /* ĐỢT 9 Q6 (Z12): biển tốc độ TỐI THIỂU (tròn xanh, số trắng) dưới biển tối đa. */
 #dong-ho-toc .dht-min { position: absolute; right: -0.55rem; top: 1.9rem; width: 1.8rem; height: 1.8rem; border-radius: 50%; display: grid; place-items: center; background: rgb(29 78 216); color: #fff; border: 0.12rem solid #fff; font: 800 0.7rem/1 system-ui, sans-serif; box-shadow: 0 1px 4px rgb(0 0 0 / 0.45); }
 #dong-ho-toc .dht-min[hidden] { display: none; }
@@ -1012,7 +1022,7 @@ html.giam-hu #tai .tai-khoi { backdrop-filter: none; -webkit-backdrop-filter: no
 
 /* Ke hoach P4 (22/10/2026): CHOI NHUNG trong khung ban do (/nhung-choi) - menu RUT GON (nguoi dung chot): bo album, chup / che do anh,
    tour, cau mau + xin di nho (nhieu nguoi), chon thoi tiet, tai khoan / du lieu ngoai tuyen / cai ung dung. Nut "Ve ban do" o goc trai. */
-:root[data-che-do="nhung-choi"] :is(#mo-album, #checkin, #chup-anh, #che-do-anh, #tour, #tour-tien-do, #cau-mau, #doi-thoi-tiet, #xin-di, #cd-the-tai-khoan, #cd-the-du-lieu, #cai-ung-dung-hang) { display: none !important; }
+:root[data-che-do="nhung-choi"] :is(#mo-album, #checkin, #chup-anh, #che-do-anh, #tour, #tour-tien-do, #cau-mau, #doi-thoi-tiet, #xin-di, #mo-di-chung, #cd-the-tai-khoan, #cd-the-du-lieu, #cai-ung-dung-hang) { display: none !important; }
 .nut-ve-ban-do { position: absolute; z-index: 30; left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); padding: 8px 14px; border: 1px solid rgba(253, 230, 138, 0.6); border-radius: 10px; background: rgba(15, 23, 42, 0.88); color: #fff8e7; font: 700 14px/1.2 system-ui, sans-serif; cursor: var(--ct-chi); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
 .nut-ve-ban-do::before { content: "\2190  "; }
 .nut-ve-ban-do:hover, .nut-ve-ban-do:focus-visible { background: rgba(30, 41, 59, 0.95); outline: 2px solid #38bdf8; }

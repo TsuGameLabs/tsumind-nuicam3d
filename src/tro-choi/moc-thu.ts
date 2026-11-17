@@ -11,6 +11,7 @@ import { phaTrang } from '../loi/bau-troi';
 import { SAU_BAC, dungBacCong } from '../loi/bac-cong';
 import { type MaDongTac } from '../loi/dong-tac';
 import { t } from '../loi/ngon-ngu';
+import { CHO_HOI, choXe, viTriCho } from '../loi/di-cung';
 import type { NguCanh } from './ngu-canh';
 
 export const khoiMocThu = (nc: NguCanh) => {
@@ -47,8 +48,30 @@ export const khoiMocThu = (nc: NguCanh) => {
   (window as any).__q5 = () => ({
     noi: nhieuNguoi.dangKetNoi(), id: nhieuNguoi.id(), khac: [...nhieuNguoi.khac.values()].map((k) => ({ id: k.id, pt: k.pt, x: k.x, z: k.z })),
     diCung: nc.diCung?.id ?? null, nv: [nc.nv.position.x, nc.nv.position.z], dongHo: nhieuNguoi.dongHo(), lech: nhieuNguoi.dongHo() - Date.now() / 1000, npc: nc.nguoi?.soDo().gan ?? [],
-    xinDen: nc.xinDen?.id ?? null, nutXin: !nutXinDi.hidden,
+    xinDen: nc.diChung.tt().den?.id ?? null, nutXin: !nutXinDi.hidden,
   });
+  // Phép thử MP2 (tools/thu/dot-mp2.mjs): trạng thái đi chung xe của máy này + nhãn nút / hộp đếm ngược.
+  (window as any).__mp2 = () => {
+    const tt = nc.diChung.tt();
+    return {
+      id: nhieuNguoi.id(), vai: tt.vai, chu: tt.chu, loai: tt.loai, cho: tt.cho, khach: tt.khach,
+      gui: tt.gui ? { ma: tt.gui.ma, id: tt.gui.id } : null, den: tt.den ? { ma: tt.den.ma, id: tt.den.id } : null,
+      dem: (document.getElementById('loi-xin-di-dem') as HTMLElement | null)?.textContent ?? '',
+      hopBao: !(document.getElementById('loi-xin-di') as HTMLElement | null)?.hidden,
+      nutXin: nutXinDi.hidden ? null : nutXinDi.textContent, nutMo: !(document.getElementById('mo-di-chung') as HTMLElement | null)?.hidden,
+      pt: nc.phuongTien, diCung: nc.diCung ? { id: nc.diCung.id, cho: nc.diCung.cho, loai: nc.diCung.loai } : null,
+      dungTheoKhach: nc.dungTheoKhach, nv: [nc.nv.position.x, nc.nv.position.z], h: nc.nv.rotation.y, toc: nc.trangThaiXe.toc,
+      quyenVatLy: nc.diChung.quyenVatLy(), hoi: CHO_HOI,
+    };
+  };
+  // Chỗ ngồi MONG ĐỢI của mình trong hệ thế giới, tính bằng chính hàm thuần `viTriCho` từ chỗ / hướng xe của tài xế.
+  (window as any).__mp2Ghe = (x: number, z: number, h: number) => {
+    if (!nc.diCung) return null;
+    const g = viTriCho({ x, z, h }, nc.diCung.loai, nc.diCung.cho);
+    return { x: g.x, z: g.z, nhan: choXe(nc.diCung.loai)[nc.diCung.cho]?.nhan ?? '' };
+  };
+  (window as any).__mp2Gui = (ma: string, id: number) => nc.diChung.gui(ma as import('../loi/di-cung').MaYeuCau, id);
+  (window as any).__mp2Dap = (ok: boolean) => (document.getElementById(ok ? 'xin-di-co' : 'xin-di-khong') as HTMLButtonElement | null)?.click();
   // Phép thử MP1 (tools/thu/dot-mp1.mjs): mức xem / nhịp gửi / đồng hồ chung, chỗ vẽ từng người khác + mốc vẽ `tVe` (đồng hồ chung, ms)
   // để so với quỹ đạo thật của khách giả, đèn / còi / phanh xe, chấm mạng HUD, còi người khác vừa kêu.
   (window as any).__mp1 = () => ({

@@ -29,9 +29,11 @@ export const quyDao = ({ loai = 'vong', i = 0, cx = X0, cz = Z0, r = 10, them = 
 export const khach = (url, { ten, gt = 2, quy, nhip = 50, phong = TEN_PHONG, tim = 0 }) => new Promise((xong, hong) => {
   const ws = new WebSocket(`${url}/phong/${phong}`, { headers: DAU });
   ws.binaryType = 'arraybuffer';
-  const k = { ws, id: 0, ten, nhan: [], json: [], tre: [], lech: 0, pong: 0, seq: 0, chaoMung: null };
+  // MP2: `dc` = tin đi chung xe nhận được (bài thử `dot-mp2.mjs` đọc / gửi qua `guiDc`).
+  const k = { ws, id: 0, ten, nhan: [], json: [], tre: [], dc: [], lech: 0, pong: 0, seq: 0, chaoMung: null };
   let hen = null;
-  const q = typeof quy === 'function' ? quy : quyDao(quy);
+  k.quy = typeof quy === 'function' ? quy : quyDao(quy);
+  const q = (t) => k.quy(t);
   const guiMot = () => {
     if (ws.readyState !== 1) return;
     const t = Date.now() + k.lech;
@@ -56,12 +58,17 @@ export const khach = (url, { ten, gt = 2, quy, nhip = 50, phong = TEN_PHONG, tim
     let m; try { m = JSON.parse(String(e.data)); } catch { return; }
     if (m.t === 'chao-mung') { k.id = m.id; k.chaoMung = m; }
     else if (m.t === 'vt') k.json.push({ id: m.id, luc: bay });
+    else if (m.t === 'dc') k.dc.push(m);
     else if (m.t === 'ten') { guiMot(); if (tim) hen = setInterval(guiMot, tim); xong(k); }
   });
   ws.addEventListener('error', () => hong(new Error(`khách ${ten} không nối được`)));
   // Không treo bài thử khi phòng không trả lời lời chào.
   setTimeout(() => hong(new Error(`khách ${ten}: phòng không trả lời chào sau 60 giây`)), 60000).unref();
   k.guiMot = guiMot;
+  /** MP2: gửi một tin đi chung xe tới người `den` (phòng chuyển đúng một người). */
+  k.guiDc = (tin) => { if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'dc', ...tin })); };
+  /** MP2: đổi quỹ đạo giữa bài (vd khách giả thành tài xế ô tô đứng yên cho trang xin đi cùng). */
+  k.datQuy = (q) => { k.quy = typeof q === 'function' ? q : quyDao(q); };
   // Bắt đầu nhịp gửi SAU khi mọi khách đã nối (nối trong lúc phòng đang chuyển 20 Hz làm bắt tay chậm trên máy dùng chung).
   // `tim` ms: NHỊP TIM trước `batDau` (như người chơi thật đứng chờ - trang xóa người im lặng quá 20 giây).
   k.batDau = () => { if (hen) clearInterval(hen); hen = nhip ? setInterval(guiMot, nhip) : null; return k; };
