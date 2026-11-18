@@ -347,6 +347,10 @@ export interface NguCanh {
   viTriQd: { x: number; z: number; } | null;
   metQd: number;
   readonly buocNpc: (dt: number, x: number, z: number, diBo: boolean) => void;
+  /** ST6g: chỉ số CSKV "cứng" bị NPC của studio thay (soát lại 4 lần / giây - gói tới sau khi vào trò chơi). */
+  readonly cskvBiThay: (dt: number) => ReadonlySet<number>;
+  /** ST6g: NPC của gói xuất bản đã kiểm (dùng để bỏ CSKV "cứng" bị thay). */
+  readonly npcGoi: () => import('../loi/npc-goi').NpcDung[];
   readonly xongLap: () => void;
   readonly menuCheDo: import('../giao-dien/menu').Menu<import('../loi/camera').CheDoDiChuyen>;
   giayCuChiMet: number;
