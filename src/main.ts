@@ -535,6 +535,7 @@ const khoiDong = async (): Promise<void> => {
     get viTriQd() { return viTriQd; }, set viTriQd(v) { viTriQd = v; },
     get metQd() { return metQd; }, set metQd(v) { metQd = v; },
     get buocNpc() { return buocNpc; },
+    get npcGoi() { return npcGoi; },
     get xongLap() { return xongLap; },
     get menuCheDo() { return menuCheDo; },
     get giayCuChiMet() { return giayCuChiMet; }, set giayCuChiMet(v) { giayCuChiMet = v; },
@@ -574,6 +575,7 @@ const khoiDong = async (): Promise<void> => {
     get loeManHinh() { return loeManHinh; },
     get bayVaoAlbum() { return bayVaoAlbum; },
     get dsCskv() { return dsCskv; },
+    get cskvBiThay() { return cskvBiThay; },
     get hoiThoai() { return hoiThoai; },
     get cskvDangNoi() { return cskvDangNoi; }, set cskvDangNoi(v) { cskvDangNoi = v; },
     get dlMayChuCskv() { return dlMayChuCskv; },
@@ -1323,7 +1325,7 @@ const khoiDong = async (): Promise<void> => {
   let demVp = 0;
   let viTriQd: { x: number; z: number } | null = null;
   let metQd = 0;
-  const { oNhacVp, hienViPham, buocNpc } = khoiViPhamNpc(nc);
+  const { oNhacVp, hienViPham, buocNpc, npcGoi } = khoiViPhamNpc(nc);
   let henBayXe = 0;
   const { menuXe, doiXe, xuongXe, menuCamera, doiCamera, loiBayXe, dongBayXe } = khoiPhuongTien(nc);
   let dongTac: MaDongTac | 'khong' = 'khong';
@@ -1356,7 +1358,7 @@ const khoiDong = async (): Promise<void> => {
   let quayPhim: { ap: () => void; sauVe: () => void; dong: () => void; dangGhi: () => boolean } | null = null;
   let cskvDangNoi: (typeof dsCskv)[number] | null = null;
   const { album, denFlash, vFlash, mayAnh, loeManHinh, bayVaoAlbum } = khoiChupQuay(nc);
-  const { dsCskv, hoiThoai, dlMayChuCskv, hopBanDo, banDoLon, moBanDo, nutYeuThich, nutNghe, coGiong, dungDoc } = khoiCanhSat(nc);
+  const { dsCskv, cskvBiThay, hoiThoai, dlMayChuCskv, hopBanDo, banDoLon, moBanDo, nutYeuThich, nutNghe, coGiong, dungDoc } = khoiCanhSat(nc);
 
   /*
    * U4 (a) MENU NGỮ CẢNH: chuột phải (PC, bấm một lần) / chạm giữ 500 ms -> menu nổi tại điểm bấm. Cây mục do

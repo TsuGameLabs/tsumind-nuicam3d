@@ -8,6 +8,7 @@ import { chumHaiNgon, taoBanDoNho } from '../giao-dien/ban-do-nho';
 import { DS_KIEU_BAN_DO, NHAN_KIEU_BAN_DO, docKieuBanDo, luuKieuBanDo, type KieuBanDo } from '../loi/ban-do-kieu';
 import { chuToaDo, docToaDo, sangLonLat } from '../loi/toa-do';
 import { LOAI_CO_CSKV, cauThu } from '../loi/cskv';
+import { boCskvTrung } from '../loi/npc-goi';
 import { doiYeuThich } from '../loi/so-tay';
 import { t } from '../loi/ngon-ngu';
 import type { NguCanh } from './ngu-canh';
@@ -25,6 +26,17 @@ export const khoiCanhSat = (nc: NguCanh) => {
     if (coVaCham) vl.themHop({ x: vt.x, y: caoMat(vt.x, vt.z) + 0.9, z: vt.z, nuaX: 1.1, nuaY: 0.9, nuaZ: 1.1, huong });
     return { ...vt, huong, c, goc, that: null as null | { nhom: THREE.Group; capNhat: (dt: number, tt: TrangThaiNv) => void }, khoi: null as NhanVat | null, chao: 0, cau: 0 };
   });
+  /**
+   * ST6g: chỉ số CSKV "cứng" ở trên bị NPC của studio THAY (gói `/api/noi-dung` có công an đứng cùng chỗ). Gói tới SAU khi vào
+   * trò chơi nên soát lại 4 lần / giây - rẻ (<= 8 CSKV x vài NPC công an) và không cấp phát khi danh sách không đổi.
+   */
+  let boCskv = new Set<number>();
+  let demBoCskv = 0;
+  const cskvBiThay = (dt: number): ReadonlySet<number> => {
+    demBoCskv -= dt;
+    if (demBoCskv <= 0) { demBoCskv = 0.25; boCskv = boCskvTrung(dsCskv, nc.npcGoi()); }
+    return boCskv;
+  };
   const hoiThoai = hoi('#hoi-thoai');
   hoi('#hoi-thoai-tiep').addEventListener('click', () => { if (nc.cskvDangNoi) { nc.cskvDangNoi.cau += 1; hoi('#hoi-thoai-chu').textContent = t(cauThu(nc.cskvDangNoi.cau, dlMayChuCskv)); } });
   hoi('#hoi-thoai-dong').addEventListener('click', () => { hoiThoai.hidden = true; if (nc.cskvDangNoi) nc.cskvDangNoi.chao = 99; });
@@ -151,5 +163,5 @@ export const khoiCanhSat = (nc: NguCanh) => {
     nutNghe.textContent = t('Dừng đọc');
     nutNghe.setAttribute('aria-pressed', 'true');
   });
-  return { dsCskv, hoiThoai, dlMayChuCskv, hopBanDo, banDoLon, moBanDo, nutYeuThich, nutNghe, coGiong, dungDoc };
+  return { dsCskv, cskvBiThay, hoiThoai, dlMayChuCskv, hopBanDo, banDoLon, moBanDo, nutYeuThich, nutNghe, coGiong, dungDoc };
 };

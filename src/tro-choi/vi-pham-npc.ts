@@ -4,12 +4,14 @@ import { nguoiDuocNhin } from '../loi/npc-tat-dinh';
 import { CAO_DAU, TAM_BAM, TAM_DAU, TAM_GOI_Y, dauCuaNpc, goiYTroChuyen, nhunDau, npcGanNhat, phaTuMa, tiaTrungNpc, type DauNpc, type ViTriNpc } from '../loi/npc-cau-hoi';
 import { ganDuoiBong } from '../giao-dien/duoi-bong';
 import { dungNhanVat } from '../the-gioi/nhan-vat';
-import { chuanHoa, type CauHinhNhanVat } from '../loi/nhan-vat';
+import { danhDauBong } from '../the-gioi/mat-troi';
+import { BAN_KINH_NPC, CAO_NPC, huongNpc, locNpcGoi, mucHienNpc, type NpcDung } from '../loi/npc-goi';
+import type { TrangThaiNv } from '../loi/nhan-vat-that';
 import { t } from '../loi/ngon-ngu';
 import type { NguCanh } from './ngu-canh';
 
 export const khoiViPhamNpc = (nc: NguCanh) => {
-  const { hoi, kho, layJson, matDuong, canh, caoMat, vl, nhieuNguoi, moHop, bao } = nc;
+  const { hoi, kho, layJson, matDuong, canh, caoMat, vl, coVaCham, boNv, ranh, nhieuNguoi, moHop, bao } = nc;
   // ---- Nhắc vi phạm giao thông (đợt 4 Phase D6). Chỉ nhắc, không phạt. Lời nhắc chỉ kèm trích luật khi gói nội dung có văn bản
   // ĐÃ THẨM ĐỊNH (Q6) - chưa có thì chỉ hướng dẫn cách làm đúng, không bịa trích dẫn.
   const oNhacVp = hoi<HTMLInputElement>('#nhac-vi-pham');
@@ -95,7 +97,15 @@ export const khoiViPhamNpc = (nc: NguCanh) => {
   const goiY = hoi('#npc-noi');
   ganDuoiBong(hoi('#hoi-dap-npc-td'));
   ganDuoiBong(hoi('#hoi-thoai .hoi-thoai-ten'));
-  type MucNpc = { npc: import('../loi/noi-dung').Npc; hinh: THREE.Object3D; dau: THREE.Sprite | null; pha: number };
+  /**
+   * ST6g: mỗi NPC của gói có MỘT gốc (`hinh`) chứa hình KHỐI (xa) và mô hình THẬT (gần, dựng khi người chơi tới trong
+   * `TAM_THAT` m). `hoSo` là hồ sơ v2 do biên tập viên tạo ở studio (gói cũ: sinh tất định theo mã).
+   */
+  type MucNpc = {
+    npc: import('../loi/noi-dung').Npc; hinh: THREE.Group; dau: THREE.Sprite | null; pha: number;
+    hoSo: import('../loi/nhan-vat-v2').HoSoV2; huong: number;
+    khoi: ReturnType<typeof dungNhanVat> | null; that: { nhom: THREE.Group; capNhat: (dt: number, tt: TrangThaiNv) => void } | null;
+  };
   let dsNpc: MucNpc[] = [];
   let viTriNpc: ViTriNpc[] = [];
   let goiNd: import('../loi/noi-dung').GoiNoiDung | null = null;
@@ -136,12 +146,15 @@ export const khoiViPhamNpc = (nc: NguCanh) => {
     const g = (tho?.data ?? null) as import('../loi/noi-dung').GoiNoiDung | null;
     if (!g || g.v !== 1 || !Array.isArray(g.npc) || !g.npc.length) return;
     goiNd = g;
-    const TP: Record<string, CauHinhNhanVat['trangPhuc']> = { cskv: 'cskv', csgt: 'cskv', 'truong-ap': 'du-khach', 'huong-dan-vien': 'ao-ba-ba', 'nguoi-dan': 'du-khach' };
-    dsNpc = g.npc.filter((n) => Number.isFinite(n.x) && Number.isFinite(n.z)).map((npc) => {
-      const hinh = dungNhanVat(chuanHoa({ gioiTinh: 'nam', trangPhuc: TP[npc.vai] ?? 'du-khach' })).nhom;
+    // ST6g: dựng theo HỒ SƠ của studio (`hoSo` trong gói, gói cũ sinh tất định theo mã) + `huong`; bản ghi sai bị bỏ.
+    dsNpc = locNpcGoi(g.npc, ranh).map(({ npc, hoSo, huong }: NpcDung) => {
+      const hinh = new THREE.Group();
       hinh.position.set(npc.x, caoMat(npc.x, npc.z), npc.z);
+      hinh.rotation.y = huong + Math.PI;
       hinh.name = `npc:${npc.id}`;
       canh.add(hinh);
+      // Va chạm: NPC là viên nang đứng - người chơi / xe không đi xuyên qua (ST6g).
+      if (coVaCham) vl.themHop({ x: npc.x, y: caoMat(npc.x, npc.z) + CAO_NPC / 2, z: npc.z, nuaX: BAN_KINH_NPC, nuaY: CAO_NPC / 2, nuaZ: BAN_KINH_NPC, huong: 0 });
       const k = dauCuaNpc(npc);
       let dau: THREE.Sprite | null = null;
       if (k) {
@@ -152,7 +165,7 @@ export const khoiViPhamNpc = (nc: NguCanh) => {
         dau.position.set(npc.x, hinh.position.y + CAO_DAU, npc.z);
         canh.add(dau);
       }
-      return { npc, hinh, dau, pha: phaTuMa(npc.id) };
+      return { npc, hinh, dau, pha: phaTuMa(npc.id), hoSo, huong, khoi: null, that: null };
     });
     viTriNpc = dsNpc.map((n) => n.hinh.position);
   });
@@ -180,6 +193,8 @@ export const khoiViPhamNpc = (nc: NguCanh) => {
     moVoi(n);
     return true;
   };
+  /** ST6g: NPC của gói đã kiểm - `canh-sat.ts` đọc để BỎ các CSKV "cứng" bị NPC studio thay (không dựng hai người chồng nhau). */
+  const npcGoi = (): NpcDung[] => dsNpc.map((n) => ({ npc: n.npc, hoSo: n.hoSo, huong: n.huong }));
   /** Gọi mỗi khung: dấu trên đầu nhún + ẩn ngoài tầm; gợi ý trò chuyện khi đứng gần NPC (đi bộ). */
   // Đợt 9 Q5 (Y16): NPC quay sang NGƯỜI ĐẾN SAU trong tầm 3,5 m (mình hoặc người cùng phòng); cuộc trò chuyện đang mở không bị đóng.
   const denNpc = new Map<string, Map<number, number>>();
@@ -188,15 +203,26 @@ export const khoiViPhamNpc = (nc: NguCanh) => {
     if (!dsNpc.length) return;
     dongHoNpc += dt;
     for (const n of dsNpc) {
+      const kc = Math.hypot(n.npc.x - x, n.npc.z - z);
       if (n.dau) {
-        const thay = Math.hypot(n.npc.x - x, n.npc.z - z) < TAM_DAU;
+        const thay = kc < TAM_DAU;
         n.dau.visible = thay;
         if (thay) n.dau.position.y = n.hinh.position.y + CAO_DAU + nhunDau(dongHoNpc, n.pha);
       }
-      const d = nhinNpc.get(n.npc.id);
-      if (!d) continue;
-      const h = Math.atan2(-(d.x - n.npc.x), -(d.z - n.npc.z));
-      n.hinh.rotation.y += Math.atan2(Math.sin(h - n.hinh.rotation.y), Math.cos(h - n.hinh.rotation.y)) * Math.min(1, dt * 4);
+      // ST6g: mức dựng theo khoảng cách - mô hình THẬT (hồ sơ của studio) khi gần, hình khối ở xa, ẩn hẳn ngoài tầm.
+      const muc = mucHienNpc(kc, Boolean(boNv));
+      n.hinh.visible = muc !== 'an';
+      if (muc !== 'an') {
+        if (muc === 'that' && !n.that) { const h = boNv?.tao(n.hoSo); if (h) { n.that = h as never; n.hinh.add(h.nhom); danhDauBong(h.nhom, true, false); } }
+        if (!n.that && !n.khoi) { n.khoi = dungNhanVat(n.hoSo); n.hinh.add(n.khoi.nhom); }
+        if (n.khoi) n.khoi.nhom.visible = !n.that;
+        // Người chơi đứng gần thì NPC kể chuyện (tay nói), không thì đứng nghiêm.
+        n.that?.capNhat(dt, (kc < TAM_GOI_Y ? 'ke-chuyen' : 'nghiem') as TrangThaiNv);
+      }
+      // Hướng: quay sang người vừa tới (Y16) hoặc giữ `huong` của studio (ST6g).
+      const d = nhinNpc.get(n.npc.id) ?? null;
+      const dich = huongNpc(n.npc, n.huong, d) + Math.PI;
+      n.hinh.rotation.y += Math.atan2(Math.sin(dich - n.hinh.rotation.y), Math.cos(dich - n.hinh.rotation.y)) * Math.min(1, dt * 4);
     }
     demNpc += dt;
     if (demNpc < 0.25) return;
@@ -224,5 +250,5 @@ export const khoiViPhamNpc = (nc: NguCanh) => {
     goiY.hidden = !npcGan;
   };
   (window as any).__npc = () => ({ so: dsNpc.length, gan: npcGan?.npc.id ?? null, dau: dsNpc.filter((n) => n.dau?.visible).length });
-  return { oNhacVp, hienViPham, buocNpc };
+  return { oNhacVp, hienViPham, buocNpc, npcGoi };
 };

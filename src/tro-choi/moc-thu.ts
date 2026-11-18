@@ -72,6 +72,26 @@ export const khoiMocThu = (nc: NguCanh) => {
   };
   (window as any).__mp2Gui = (ma: string, id: number) => nc.diChung.gui(ma as import('../loi/di-cung').MaYeuCau, id);
   (window as any).__mp2Dap = (ok: boolean) => (document.getElementById(ok ? 'xin-di-co' : 'xin-di-khong') as HTMLButtonElement | null)?.click();
+  // Phép thử ST6g (tools/thu/dot-st6g.mjs): NPC của gói xuất bản - hồ sơ + hướng + mức dựng + va chạm; CSKV cứng bị thay.
+  (window as any).__st6g = () => {
+    const ds = nc.npcGoi();
+    const q = nc.nv.position;
+    return {
+      so: ds.length,
+      npc: ds.slice(0, 40).map((n) => {
+        const o = canh.getObjectByName(`npc:${n.npc.id}`);
+        const that = o?.getObjectByName('nhan-vat-that') ?? null;
+        return {
+          id: n.npc.id, ten: n.npc.ten, vai: n.npc.vai, x: n.npc.x, z: n.npc.z, huong: n.huong,
+          hoSo: { v: n.hoSo.v, gioiTinh: n.hoSo.gioiTinh, trangPhuc: n.hoSo.trangPhuc },
+          hien: o?.visible === true, that: Boolean(that), thatHien: that?.visible === true,
+          goc: o ? o.rotation.y : null, kc: Math.hypot(n.npc.x - q.x, n.npc.z - q.z),
+        };
+      }),
+      cskv: nc.dsCskv.map((c) => ({ x: c.x, z: c.z, hien: c.goc.visible })),
+      nv: [q.x, q.z],
+    };
+  };
   // Phép thử NPC2 (tools/thu/dot-npc2.mjs): điều phối sự cố + đội NPC dịch vụ (modal tông cột, hàng đợi, xe chạy làn phải).
   (window as any).__npc2 = () => {
     const d = nc.suCo.soDo();
