@@ -1,8 +1,8 @@
-# Chuyển tên miền + tài khoản Cloudflare sang tsudev (phiếu 20261112-01 bước 5, phiếu 20261112-02)
+# Chuyển tên miền + tài khoản Cloudflare sang TsuDEV (phiếu 20261112-01 bước 5, phiếu 20261112-02)
 
 > **12/11/2026 tối - đổi slug sang `nuicam3d`**: gốc hiện hành là `https://nuicam3d.tsudev.com`, studio
 > `https://studio-nuicam3d.tsudev.com`, phòng `wss://phong-nuicam3d.tsudev.com`, Pages `tsudev-nuicam3d(-studio)` (cùng tài
-> khoản tsudev, cùng ứng dụng Access). Thế hệ `ban-do-3d.tsudev.com` chỉ còn trả 301. Phần dưới là hồ sơ lần chuyển trước.
+> khoản TsuDEV, cùng ứng dụng Access). Thế hệ `ban-do-3d.tsudev.com` chỉ còn trả 301. Phần dưới là hồ sơ lần chuyển trước.
 
 Mọi tên miền / tên project chỉ ở `src/loi/ten-mien.ts`:
 
@@ -13,7 +13,7 @@ Mọi tên miền / tên project chỉ ở `src/loi/ten-mien.ts`:
 | Phòng nhiều người | `wss://phong-ban-do-3d.tsudev.com` (Custom Domain của Worker `ban-do-3d-phong`) | `workers.dev` của tài khoản cũ |
 | Pages project | `tsudev-ban-do-3d`, `tsudev-ban-do-3d-studio` (`DU_AN_DANG_PHUC_VU`) | project cũ ở tài khoản cũ |
 
-Từ 12/11/2026 việc chuyển ĐÃ XONG (phiếu 20261112-02 mục 5): mã chỉ nhận tên miền tsudev; tên miền cũ trả 301 nhờ hai Pages
+Từ 12/11/2026 việc chuyển ĐÃ XONG (phiếu 20261112-02 mục 5): mã chỉ nhận tên miền TsuDEV; tên miền cũ trả 301 nhờ hai Pages
 project cũ chỉ chứa `_redirects`. Các bước dưới là hồ sơ.
 
 ## Tài khoản Cloudflare (phiếu 20261112-02)

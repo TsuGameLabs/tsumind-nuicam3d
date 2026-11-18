@@ -1,6 +1,6 @@
 # Chính sách bảo mật
 
-Repo này thuộc hệ sinh thái [tsudev](https://tsudev.com) và tuân theo chính sách chung tại
+Repo này thuộc hệ sinh thái [TsuDEV](https://tsudev.com) và tuân theo chính sách chung tại
 [`.standards/SECURITY.md`](.standards/SECURITY.md) cùng chuẩn
 [`.standards/docs/SECURITY_BASELINE.md`](.standards/docs/SECURITY_BASELINE.md).
 
