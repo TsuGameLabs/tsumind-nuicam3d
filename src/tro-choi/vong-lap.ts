@@ -411,7 +411,8 @@ export const khoiVongLap = (nc: NguCanh) => {
           if (kieu !== 'xe-dich') phatManhVo(va.x, caoMat(va.x, va.z) + 0.5, va.z, hx * chieu, hz * chieu, toc);
           nc.demVaCham += 1;
           nc.trangThaiXe.toc *= heSoTocSauVa(kieu);
-          if (kieu === 'cong') nc.biChanTruoc = true;
+          // NPC2: tông đổ CỘT -> modal "Xử lý thế nào?" (gọi thợ / báo điện lực / gọi Công an xã / chờ / bỏ đi).
+          if (kieu === 'cong') { nc.biChanTruoc = true; nc.suCo.tongCot(loaiDo === 'cot' ? 'cot' : 'den', va.x, va.z); }
         } else if (va) {
           const muc = mucVaCham(Math.abs(nc.trangThaiXe.toc));
           if (muc > 0) {
@@ -678,14 +679,13 @@ export const khoiVongLap = (nc: NguCanh) => {
     // Đợt 9 Q6 (Z24): rác bị xe hất bay; vật bị tông (thùng văng, cột cong, tổ công nhân dựng lại) theo đồng hồ chung.
     if (dangLai) rac.daXe(nv.position.x - Math.sin(nc.trangThaiXe.huong) * KICH_XE[ptDung as LoaiXe].dai * 0.45, nv.position.z - Math.cos(nc.trangThaiXe.huong) * KICH_XE[ptDung as LoaiXe].dai * 0.45, -Math.sin(nc.trangThaiXe.huong), -Math.cos(nc.trangThaiXe.huong), Math.abs(nc.trangThaiXe.toc));
     rac.capNhatBay(dt);
-    nc.phaHuy?.capNhat(nhieuNguoi.dongHo(), dt);
+    nc.phaHuy?.capNhat(nhieuNguoi.dongHo(), dt); nc.suCo.nhip(nhieuNguoi.dongHo(), dt); // NPC2: điều phối + xe dịch vụ + tuần tra
     nc.quanCho?.capNhat(dt, tgNay, nv.position, nc.muc === 'thap' || nhungChoi ? -1 : nc.muc === 'vua' ? 3 : 5);
     capTreo?.capNhat(tgNay);
     nc.toSang?.capNhat((window as any).__tg ?? 0);
     nhieuNguoi.capNhat(dt, { x: p.x, z: p.z, h: nv.rotation.y, tt: nc.diCung ? 'ngoi' : dangDi ? (vao.chay ? 'chay' : 'di') : vl.dangBoi() ? 'boi' : 'dung', pt: nc.diCung ? ptDiCung(nc.diCung.id, nc.diCung.cho) : ptDung, ...(dangLai ? { den: maDenMp(nc.cheDoDen, performance.now() < nc.henPassing), coi: dk.coi && !dung, phanh: nc.denHauCuoi } : {}) }); // MP1: xe + đèn + còi
     // MP2: nhịp đi chung xe - hết hạn 15 giây, đếm ngược hộp, nút "Xin / Mời đi cùng", danh sách khách trên xe mình.
     nc.ganXin = nc.diChung.nhip(performance.now(), { x: p.x, z: p.z, loai: dangLai ? (ptDung as LoaiXe) : null, diBo: ptDung === 'di-bo' && !bay && !nc.du && !nc.diCap });
-    nc.diChung.dongBoKhach(performance.now());
     nguoiKhac.capNhat(dt, nhieuNguoi.khac, caoMat, p, may.position, timChuXe);
     if (nc.bongToi) {
       if (nc.bongToi.luc < 0) nc.bongToi.luc = performance.now() / 1000;

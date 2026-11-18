@@ -117,7 +117,10 @@ export const taoQuanLop = (vung: HTMLElement): QuanLop => {
         conMo: () => h.open,
       });
       // Người chơi đóng bằng Esc / nút Đóng: ngăn xếp phải biết (nếu chính ngăn xếp vừa đóng thì `dangLam` chặn vòng lặp).
-      h.addEventListener('close', () => { if (!dangLam) thiHanh(dongLop(tt, h.id), null); });
+      // `!h.open` (NPC2, 18/11/2026): sự kiện `close` phát KHÔNG đồng bộ, nên lượt ĐÓNG cũ có thể tới SAU khi hộp đó vừa được
+      // MỞ LẠI (đo bằng `dot-npc2.mjs`: modal "tông cột" mở rồi tắt ngay sau ~0,5 giây khi mở lại nhanh) - tin DOM thật, bỏ
+      // sự kiện cũ đã lỗi thời.
+      h.addEventListener('close', () => { if (!dangLam && !h.open) thiHanh(dongLop(tt, h.id), null); });
     },
     dangKyPop: (el, neo, ts = {}) => {
       if (lop.has(el.id)) return;

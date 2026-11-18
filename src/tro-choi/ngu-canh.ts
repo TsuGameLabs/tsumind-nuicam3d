@@ -87,6 +87,8 @@ export interface NguCanh {
   /** MP2: tài xế đã chấp nhận "đề nghị dừng" của khách - nhả ga + phanh tới khi xe đứng (hoặc tài xế đạp ga lại). */
   dungTheoKhach: boolean;
   readonly diChung: ReturnType<typeof import('./di-chung-xe').khoiDiChungXe>;
+  /** NPC2: điều phối sự cố + đội NPC dịch vụ (modal tông cột, bảng sự cố, xe dịch vụ). */
+  readonly suCo: ReturnType<typeof import('./su-co').khoiSuCo>;
   readonly nutXinDi: HTMLButtonElement;
   bongToi: { s: import('three').Sprite<import('three').Object3DEventMap>; luc: number; song: number; } | null;
   readonly may: import('three').PerspectiveCamera;

@@ -72,6 +72,23 @@ export const khoiMocThu = (nc: NguCanh) => {
   };
   (window as any).__mp2Gui = (ma: string, id: number) => nc.diChung.gui(ma as import('../loi/di-cung').MaYeuCau, id);
   (window as any).__mp2Dap = (ok: boolean) => (document.getElementById(ok ? 'xin-di-co' : 'xin-di-khong') as HTMLButtonElement | null)?.click();
+  // Phép thử NPC2 (tools/thu/dot-npc2.mjs): điều phối sự cố + đội NPC dịch vụ (modal tông cột, hàng đợi, xe chạy làn phải).
+  (window as any).__npc2 = () => {
+    const d = nc.suCo.soDo();
+    const hop = document.getElementById('hop-su-co') as HTMLDialogElement | null;
+    return {
+      ...d,
+      hopMo: hop?.open === true,
+      trangThai: [...(document.getElementById('sc-trang-thai')?.children ?? [])].map((e) => e.textContent ?? ''),
+      nut: [...(document.getElementById('sc-nut')?.children ?? [])].map((e) => e.textContent ?? ''),
+      bang: [...(document.getElementById('sc-bang')?.children ?? [])].map((e) => e.textContent ?? ''),
+      nutBang: !(document.getElementById('mo-su-co') as HTMLElement | null)?.hidden,
+      nv: [nc.nv.position.x, nc.nv.position.z], dongHo: nhieuNguoi.dongHo(),
+    };
+  };
+  (window as any).__npc2Tong = (x: number, z: number, loai: 'cot' | 'den' = 'cot') => nc.suCo.tongCot(loai, x, z);
+  (window as any).__npc2Them = (loai: string, x: number, z: number) => nc.suCo.themSuCo(loai as import('../loi/dieu-phoi-su-co').LoaiSuCo, x, z);
+  (window as any).__npc2Chon = (i: number) => ((document.getElementById('sc-nut')?.children[i] as HTMLButtonElement | undefined)?.click());
   // Phép thử MP1 (tools/thu/dot-mp1.mjs): mức xem / nhịp gửi / đồng hồ chung, chỗ vẽ từng người khác + mốc vẽ `tVe` (đồng hồ chung, ms)
   // để so với quỹ đạo thật của khách giả, đèn / còi / phanh xe, chấm mạng HUD, còi người khác vừa kêu.
   (window as any).__mp1 = () => ({

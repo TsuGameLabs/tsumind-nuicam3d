@@ -1013,6 +1013,13 @@ html.giam-hu #tai .tai-khoi { backdrop-filter: none; -webkit-backdrop-filter: no
 #dcx-cho .dcx-o.toi { outline: 2px solid var(--chinh); outline-offset: 1px; }
 #dcx-cho .dcx-o button { min-height: 2.1rem; padding: 0.2rem 0.6rem; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen); color: var(--chu); font: inherit; cursor: var(--ct-chi); }
 #dcx-nut { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: flex-end; margin-bottom: 0.5rem; }
+/* NPC2 (18/11/2026) - sự cố + đội NPC dịch vụ: modal tông cột (trạng thái thật của đội) + bảng sự cố đang xử lý. */
+#sc-trang-thai, #sc-bang { list-style: none; margin: 0.2rem 0 0.6rem; padding: 0; display: grid; gap: 0.3rem; }
+#sc-trang-thai li, #sc-bang li { padding: 0.3rem 0.55rem; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen-2); }
+#sc-bang li.sc-doi { background: transparent; border-style: dashed; color: var(--chu-phu); }
+#sc-nut { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: flex-end; margin-bottom: 0.5rem; }
+#sc-nut button { min-height: 2.4rem; padding: 0.3rem 0.8rem; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit; cursor: var(--ct-chi); }
+#sc-nut button:first-child { background: var(--chinh); color: #fff; border-color: var(--chinh); font-weight: 700; }
 #dcx-nut button { min-height: 2.4rem; padding: 0.3rem 0.8rem; border-radius: var(--bo-nho); border: 1px solid var(--vien); background: var(--nen-2); color: var(--chu); font: inherit; cursor: var(--ct-chi); }
 
 /* ĐỢT 9 Q6 (Z12): biển tốc độ TỐI THIỂU (tròn xanh, số trắng) dưới biển tối đa. */
@@ -1022,7 +1029,7 @@ html.giam-hu #tai .tai-khoi { backdrop-filter: none; -webkit-backdrop-filter: no
 
 /* Ke hoach P4 (22/10/2026): CHOI NHUNG trong khung ban do (/nhung-choi) - menu RUT GON (nguoi dung chot): bo album, chup / che do anh,
    tour, cau mau + xin di nho (nhieu nguoi), chon thoi tiet, tai khoan / du lieu ngoai tuyen / cai ung dung. Nut "Ve ban do" o goc trai. */
-:root[data-che-do="nhung-choi"] :is(#mo-album, #checkin, #chup-anh, #che-do-anh, #tour, #tour-tien-do, #cau-mau, #doi-thoi-tiet, #xin-di, #mo-di-chung, #cd-the-tai-khoan, #cd-the-du-lieu, #cai-ung-dung-hang) { display: none !important; }
+:root[data-che-do="nhung-choi"] :is(#mo-album, #checkin, #chup-anh, #che-do-anh, #tour, #tour-tien-do, #cau-mau, #doi-thoi-tiet, #xin-di, #mo-di-chung, #mo-su-co, #cd-the-tai-khoan, #cd-the-du-lieu, #cai-ung-dung-hang) { display: none !important; }
 .nut-ve-ban-do { position: absolute; z-index: 30; left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); padding: 8px 14px; border: 1px solid rgba(253, 230, 138, 0.6); border-radius: 10px; background: rgba(15, 23, 42, 0.88); color: #fff8e7; font: 700 14px/1.2 system-ui, sans-serif; cursor: var(--ct-chi); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
 .nut-ve-ban-do::before { content: "\2190  "; }
 .nut-ve-ban-do:hover, .nut-ve-ban-do:focus-visible { background: rgba(30, 41, 59, 0.95); outline: 2px solid #38bdf8; }

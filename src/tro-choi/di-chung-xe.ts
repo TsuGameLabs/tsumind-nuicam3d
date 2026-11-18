@@ -29,6 +29,9 @@ export const khoiDiChungXe = (nc: NguCanh) => {
   const hop = hoi<HTMLDialogElement>('#hop-di-chung');
   const nutMo = hoi<HTMLButtonElement>('#mo-di-chung');
   const nutXin = hoi<HTMLButtonElement>('#xin-di');
+  // Đóng QUA NGĂN LỚP (xem `su-co.ts`): `dialog.close()` trực tiếp để lại mã hộp trong ngăn tới khi sự kiện `close` async tới -
+  // mở lại hộp đó ngay sau đó sẽ bị sự kiện cũ đóng mất.
+  const dongHop = () => { if (hop.open) nc.quanLop.dong(hop); };
   const oVai = hoi('#dcx-vai');
   const oCho = hoi('#dcx-cho');
   const oNut = hoi('#dcx-nut');
@@ -162,7 +165,7 @@ export const khoiDiChungXe = (nc: NguCanh) => {
     const tren = tt.vai !== 'ngoai';
     nutMo.hidden = !tren;
     if (!hop.open) return;
-    if (!tren) { hop.close(); return; }
+    if (!tren) { dongHop(); return; }
     const loai = tt.loai;
     if (!loai) return;
     oVai.textContent = tt.vai === 'lai'
@@ -190,14 +193,14 @@ export const khoiDiChungXe = (nc: NguCanh) => {
     const nuts: HTMLButtonElement[] = [];
     if (tt.vai === 'khach') {
       nuts.push(nut(t(nhanYeuCau('dung')), () => { if (tt.chu !== null) buoc({ k: 'gui', ma: 'dung', id: tt.chu, luc: performance.now() }); }, tt.gui !== null));
-      nuts.push(nut(t('Rời xe ngay'), () => { buoc({ k: 'xuong', dangChay: tocChuXe() > 1 }); hop.close(); }));
+      nuts.push(nut(t('Rời xe ngay'), () => { buoc({ k: 'xuong', dangChay: tocChuXe() > 1 }); dongHop(); }));
     } else {
-      nuts.push(nut(t('Xuống xe'), () => { nc.xuongXe(); hop.close(); }));
+      nuts.push(nut(t('Xuống xe'), () => { nc.xuongXe(); dongHop(); }));
     }
     oNut.replaceChildren(...nuts);
   };
   nutMo.addEventListener('click', () => { nc.moHop(hop); veHop(); });
-  hoi('#dong-di-chung').addEventListener('click', () => hop.close());
+  hoi('#dong-di-chung').addEventListener('click', () => dongHop());
 
   // ---- Tin từ phòng chơi.
   nhieuNguoi.nghe.diCung = (tuId, m) => {
@@ -213,6 +216,28 @@ export const khoiDiChungXe = (nc: NguCanh) => {
   };
   nhieuNguoi.nghe.raPhong = (id) => { xinCu.delete(id); choRa.delete(id); buoc({ k: 'mat', id }); };
 
+  /**
+   * Khách trên xe MÌNH lái: suy từ gói `pt` của phòng (một nguồn - không ai gửi riêng danh sách). Vừa đồng ý thì gói `pt` mới của
+   * khách cần một nhịp mạng mới tới - chờ 2 giây rồi mới bỏ khỏi danh sách.
+   */
+  const dongBoKhach = (luc: number) => {
+    if (tt.vai !== 'lai') { if (choRa.size) choRa.clear(); return; }
+    const toi = nhieuNguoi.id();
+    for (const k of nhieuNguoi.khac.values()) {
+      if (maChuXe(k.pt) !== toi) continue;
+      choRa.delete(k.id);
+      const cho = choTrongPt(k.pt);
+      if (!tt.khach.some((x) => x.id === k.id && x.cho === cho)) buoc({ k: 'khach-len', id: k.id, cho });
+    }
+    for (const x of tt.khach) {
+      const n = nhieuNguoi.khac.get(x.id);
+      if (n && maChuXe(n.pt) === toi) continue;
+      const t0 = choRa.get(x.id) ?? luc;
+      choRa.set(x.id, t0);
+      if (luc - t0 > 2000) { choRa.delete(x.id); buoc({ k: 'khach-ra', id: x.id }); }
+    }
+  };
+
   return {
     /** Trạng thái đi chung xe (vòng lặp đọc để biết quyền vật lý / chỗ ngồi). */
     tt: () => tt,
@@ -223,6 +248,7 @@ export const khoiDiChungXe = (nc: NguCanh) => {
      */
     nhip: (luc: number, o: { x: number; z: number; loai: LoaiXe | null; diBo: boolean }): number | null => {
       if (tt.gui !== null || tt.den !== null) buoc({ k: 'nhip', luc });
+      dongBoKhach(luc);
       veDem(luc);
       // Hộp đang mở: vẽ lại mỗi giây - người khác đổi ghế / lên xe không sinh sự kiện ở máy này.
       if (nutMo.hidden !== (tt.vai === 'ngoai') || (hop.open && luc - veLuc > 1000)) { veLuc = luc; veHop(); }
@@ -255,24 +281,8 @@ export const khoiDiChungXe = (nc: NguCanh) => {
     },
     /** Người chơi rời xe (nút "Rời xe ngay" / chuyển sang Đi bộ) - xe đang chạy thì NHẢY xuống lề phải. */
     roiXe: (dangChay = tocChuXe() > 1) => buoc({ k: 'xuong', dangChay }),
-    /** Khách trên xe MÌNH lái: suy từ gói `pt` của phòng (một nguồn - không ai gửi riêng danh sách). */
-    dongBoKhach: (luc: number) => {
-      if (tt.vai !== 'lai') { if (choRa.size) choRa.clear(); return; }
-      const toi = nhieuNguoi.id();
-      for (const k of nhieuNguoi.khac.values()) {
-        if (maChuXe(k.pt) !== toi) continue;
-        choRa.delete(k.id);
-        const cho = choTrongPt(k.pt);
-        if (!tt.khach.some((x) => x.id === k.id && x.cho === cho)) buoc({ k: 'khach-len', id: k.id, cho });
-      }
-      for (const x of tt.khach) {
-        const n = nhieuNguoi.khac.get(x.id);
-        if (n && maChuXe(n.pt) === toi) continue;
-        const t0 = choRa.get(x.id) ?? luc;
-        choRa.set(x.id, t0);
-        if (luc - t0 > 2000) { choRa.delete(x.id); buoc({ k: 'khach-ra', id: x.id }); }
-      }
-    },
+    /** Khách trên xe MÌNH lái (`nhip` đã gọi mỗi khung; xuất ra cho phép thử). */
+    dongBoKhach,
     veHop,
   };
 };
