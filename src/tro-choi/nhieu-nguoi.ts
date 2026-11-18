@@ -27,7 +27,7 @@ import type { NguCanh } from './ngu-canh';
 const LUAT_XEP = ['hop-bao-sai', 'xem-anh'];
 
 export const khoiNhieuNguoi = (nc: NguCanh) => {
-  const { KHOA_TU_XOAY, hoi, kho, ranh, tg, d, ctLop, ve, canh, choVaCham, nhaMau, kichNha, congTrinh, luoiNhaOsm, hinhDuongVl, hinhBacVl, hinhPcVl, hinhHtVl, caoMat, boNv, boXe, themVatDo, thamSo, bx, bz, tuDaLuu, vl, coVaCham, cauMau, nhieuNguoi } = nc;
+  const { KHOA_TU_XOAY, hoi, kho, ranh, tg, d, ctLop, ve, canh, choVaCham, nhaMau, kichNha, congTrinh, luoiNhaOsm, hinhDuongVl, hinhBacVl, hinhPcVl, hinhHtVl, hinhMbVl, caoMat, boNv, boXe, themVatDo, thamSo, bx, bz, tuDaLuu, vl, coVaCham, cauMau, nhieuNguoi } = nc;
   // ---- ĐI CHUNG XE (MP2 - `loi/di-cung.ts` + `di-chung-xe.ts`; đợt 9 Q5 Z20 là bản đầu): `diCung` = đang ngồi xe người khác.
   // Mọi luật (sáu thao tác x hai vai x nhận / từ chối / hết hạn / mất kết nối) nằm trong MÁY TRẠNG THÁI THUẦN, không ở đây.
   const nutXinDi = hoi<HTMLButtonElement>('#xin-di');
@@ -99,6 +99,8 @@ export const khoiNhieuNguoi = (nc: NguCanh) => {
     if (hinhBacVl) vl.themLuoi(...luoiCua(hinhBacVl), null, true);
     if (hinhPcVl) vl.themLuoi(...luoiCua(hinhPcVl));
     if (hinhHtVl) vl.themLuoi(...luoiCua(hinhHtVl), null, true);
+    // ST4g: phần MẶT của mặt bằng studio đặt (bãi xe, sân, lối đi) - chân người / bánh xe đứng đúng trên bãi, không chìm xuống đất.
+    if (hinhMbVl) vl.themLuoi(...luoiCua(hinhMbVl), null, true);
     if (ctLop?.vc) vl.themLuoi(...luoiCua(ctLop.vc), null, true);
     // Sạt lở (đợt 9 Q11): đống đất đá chắn một phần đường - ba khối tất định quanh tâm.
     for (const h of tg?.huHong ?? []) if (h.kieu === 'sat-lo') for (let k = 0; k < 3; k += 1) {

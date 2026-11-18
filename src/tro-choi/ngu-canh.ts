@@ -486,6 +486,7 @@ export interface NguCanh {
   readonly hinhBacVl: import('three').BufferGeometry<import('three').NormalBufferAttributes> | null;
   readonly hinhPcVl: null;
   readonly hinhHtVl: null;
+  readonly hinhMbVl: import('three').BufferGeometry<import('three').NormalBufferAttributes> | null;
   readonly bx: number;
   readonly bz: number;
   readonly tuDaLuu: import('../loi/vi-tri').ViTriLuu | null;
