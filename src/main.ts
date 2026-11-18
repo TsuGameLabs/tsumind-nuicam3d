@@ -142,6 +142,7 @@ import type { NguCanh } from './tro-choi/ngu-canh';
 import { khoiTaiKhoanOffline } from './tro-choi/tai-khoan-offline';
 import { khoiNhieuNguoi } from './tro-choi/nhieu-nguoi';
 import { khoiDiChungXe } from './tro-choi/di-chung-xe';
+import { khoiSuCo } from './tro-choi/su-co';
 import { khoiBangDiaDanh } from './tro-choi/bang-dia-danh';
 import { khoiCaiDat } from './tro-choi/cai-dat';
 import { khoiNhanVatModal } from './tro-choi/nhan-vat-modal';
@@ -278,6 +279,7 @@ const khoiDong = async (): Promise<void> => {
     get nhanLai() { return nhanLai; }, set nhanLai(v) { nhanLai = v; },
     get dungTheoKhach() { return dungTheoKhach; }, set dungTheoKhach(v) { dungTheoKhach = v; },
     get diChung() { return diChung; },
+    get suCo() { return suCo; },
     get nutXinDi() { return nutXinDi; },
     get bongToi() { return bongToi; }, set bongToi(v) { bongToi = v; },
     get may() { return may; },
@@ -1213,6 +1215,8 @@ const khoiDong = async (): Promise<void> => {
   const { nutXinDi, timChuXe, tenKhac, xuongDiCung, nguoiKhac, muiTen, raDa, vMuiTen, muiTenDap, vDap, may, vung, dk, kichVung, doiCo, moHop, quanLop } = khoiNhieuNguoi(nc);
   // MP2: đi chung xe - máy trạng thái thuần + hộp "Đi chung xe"; dựng SAU `khoiNhieuNguoi` (đọc `timChuXe` / `tenKhac` của nó).
   const diChung = khoiDiChungXe(nc);
+  // NPC2: điều phối sự cố + đội NPC dịch vụ (đồ thị đường + lớp hình dựng TRỄ ở sự cố đầu tiên).
+  const suCo = khoiSuCo(nc);
 
   /*
    * U4 (b) (c) DI ĐỘNG BỀN (`giao-dien/ben-di-dong.ts`). Wake Lock xin NGAY ở đây - trước U4 chỉ xin sau khi tải xong nên màn tắt

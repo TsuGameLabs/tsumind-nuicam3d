@@ -19,6 +19,6 @@
 - CSP THAT CHI CO O PAGES: KTX2 / worker / wasm moi phai thu tren https://<id>.<du-an-game>.pages.dev truoc (16/10 treo production 10 phut). find KTX2
 - DEV SERVER :3010 (doi tu 3008 ngay 17/10 - 3008 la cong cua app khac tren may dung chung). Sua src/ giua luot thu trinh duyet = hong gia. find CONG 3010
 - PHIEN_KHOA dung CHUNG workers/api + workers/phong: xoay thi dat lai CA HAI. find PHIEN_KHOA
-- GOI KHOI DONG 212 / 300 kB gzip (do 18/11 MP2; 184 kB do 27/10 T2 - plugin thu-gon-nc doi ten truong nc luc build; KHONG truy cap nc dong); MapLibre 2D 283 / 300 kB moi sat tran: module moi nang -> import() tre. find NGAN SACH
+- GOI KHOI DONG 220 / 300 kB gzip (do 18/11 NPC2; 184 kB do 27/10 T2 - plugin thu-gon-nc doi ten truong nc luc build; KHONG truy cap nc dong); MapLibre 2D 283 / 300 kB moi sat tran: module moi nang -> import() tre. find NGAN SACH
 
 > Board = TRẠNG THÁI SỐNG, chỉ ghi CÁI BẪY + từ khoá; bản đầy đủ: `./agents.sh find "<từ khoá>"`.
