@@ -40,7 +40,7 @@ for (const d of ra) {
   if (trung) loi.push(`${tep}:${so} [${trung.ten}] ${noi.trim().slice(0, 140)}`);
 }
 if (loi.length) {
-  console.error(`❌ Dấu vết hệ thống cũ (${loi.length} dòng) - tên miền tsudev duy nhất ở src/loi/ten-mien.ts:`);
+  console.error(`❌ Dấu vết hệ thống cũ (${loi.length} dòng) - tên miền TsuDEV duy nhất ở src/loi/ten-mien.ts:`);
   for (const l of loi.slice(0, 60)) console.error(`  ${l}`);
   if (loi.length > 60) console.error(`  ... còn ${loi.length - 60} dòng`);
   process.exit(1);

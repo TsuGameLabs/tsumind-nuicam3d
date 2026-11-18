@@ -177,7 +177,7 @@ Reporting-Endpoints: csp="/api/csp-bao-cao"                 # studio: "<gốc tr
 
 ## 4. Tầng biên: hiện trạng (đo 13/11/2026) + việc còn lại của người dùng
 
-Zone `tsudev.com` DÙNG CHUNG cho khoảng 20 sản phẩm của hệ tsudev - mọi luật WAF dưới đây PHẢI giới hạn theo `http.host` của Núi Cấm 3D,
+Zone `tsudev.com` DÙNG CHUNG cho khoảng 20 sản phẩm của hệ TsuDEV - mọi luật WAF dưới đây PHẢI giới hạn theo `http.host` của Núi Cấm 3D,
 không đặt luật toàn zone. Đo 13/11/2026 bằng API zone; WAF / Bot đọc + ghi bằng token tạm quyền hẹp do người dùng tạo (đã xóa sau khi dùng).
 
 ### 4.1 DNSSEC (EDG-06) - ĐÃ CÓ
@@ -190,7 +190,7 @@ Trạng thái `active`, bản ghi DS (`2371 13 2 ...`) đã ở `.com`, truy v�
 
 ### 4.3 Khóa nhà đăng ký + tài khoản (EDG-06)
 - ĐÃ CÓ: nhà đăng ký Spaceship, RDAP trả `client transfer prohibited`.
-- ĐÃ CÓ (người dùng báo 13/11/2026): xác thực 2 bước cho tài khoản Cloudflare tsudev và Spaceship. Trước đó API `/user` báo
+- ĐÃ CÓ (người dùng báo 13/11/2026): xác thực 2 bước cho tài khoản Cloudflare TsuDEV và Spaceship. Trước đó API `/user` báo
   `two_factor_authentication_enabled: false`. Kiểm lại cần token có quyền `User Details: Read` (token tạm WAF đã roll - người dùng
   nên XÓA hẳn, hạn cũ 20/11/2026).
 

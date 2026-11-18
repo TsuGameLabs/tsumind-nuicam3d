@@ -2,7 +2,7 @@
 
 > Bàn giao của phase SEC4 (16/11/2026). Đọc cùng: `docs/UNG_PHO_SU_CO.md` (sổ tay ứng phó sự cố - MON-07),
 > `docs/BAO_MAT_SPEC_SEC_V2.md` (ma trận SPEC-SEC-2026-V2 + tầng biên), `docs/HUONG_DAN_STUDIO_C3.md` (dựng studio + Access).
-> Mọi lệnh `wrangler` chạy với tài khoản Cloudflare tsudev: `set -a; . ~/.config/tsudev/cloudflare.env; set +a` trước.
+> Mọi lệnh `wrangler` chạy với tài khoản Cloudflare TsuDEV: `set -a; . ~/.config/tsudev/cloudflare.env; set +a` trước.
 
 ## 1. Bức tranh tổng thể
 
