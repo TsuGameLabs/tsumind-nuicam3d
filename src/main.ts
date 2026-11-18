@@ -677,6 +677,7 @@ const khoiDong = async (): Promise<void> => {
     get hinhBacVl() { return hinhBacVl; },
     get hinhPcVl() { return hinhPcVl; },
     get hinhHtVl() { return hinhHtVl; },
+    get hinhMbVl() { return hinhMbVl; },
     get bx() { return bx; },
     get bz() { return bz; },
     get tuDaLuu() { return tuDaLuu; },
@@ -889,7 +890,7 @@ const khoiDong = async (): Promise<void> => {
     vaChamHop: (h) => { if (themVaChamHop) themVaChamHop(h); else choHop.push(h); },
     vaChamTru: (t) => { if (themVaChamTru) themVaChamTru(t); else choTru.push(t); } });
   const {
-    caoMat, vatLieuUot, vlNuoc, hinhDuongVl, hinhPcVl, hinhHtVl, hinhBacVl, lomHH, heSoHH, capNhatChay, viTriCongTrinh, soCongTrinhDoi, trongCongTrinh,
+    caoMat, vatLieuUot, vlNuoc, hinhDuongVl, hinhPcVl, hinhHtVl, hinhMbVl, hinhBacVl, lomHH, heSoHH, capNhatChay, viTriCongTrinh, soCongTrinhDoi, trongCongTrinh,
     nhaOsm, luoiNhaOsm, congTrinh, hinhCongTrinh, kichNha, nhaMauTho, nhaMau, ganNha, cay, vaoRuong, thamCo, ruong, thungRac, rac, camRac, dsQuan,
     capTreo, venDuong, luoiVatCan, poiBang, huongBangTen, diaDanh, khuDanCu, lanCan,
   } = tgw;

@@ -147,6 +147,10 @@ export const chuanBiTheGioi = async (v: DauVaoChuanBi) => {
   }, undefined);
   // Đợt 9 Q13: CÔNG TRÌNH THAM SỐ (nạp trễ) - dựng trước vật lý; mặt bằng dùng chung bộ lọc "không mọc đè" với ruộng.
   const ctLop = tg?.congTrinhTs.length ? await import('./cong-trinh-ts').then((m) => m.dungLopCongTrinhTs(tg.congTrinhTs, (x, z) => caoTai(d, x, z))).catch((e) => { baoLop('cong-trinh-ts', e); return null; }) : null;
+  // ST4g: lớp MẶT BẰNG + VẠCH KẺ nạp TRỄ (lõi hình học + vật liệu thủ tục nặng, gói khởi động đang sát trần) nhưng nạp Ở ĐÂY để
+  // `dungTheGioi` dựng được ĐỒNG BỘ - phần mặt phải có trong vật lý ngay lượt đầu, không phải sau khi người chơi đã vào.
+  const mbLop = tg && (tg.matBang.length || tg.vachKe.length)
+    ? await import('./mat-bang').catch((e) => { baoLop('mat-bang-nap', e); return null; }) : null;
   const trongCtts = taoTrongVung(ctLop?.vien ?? []);
   // Đợt 9 Q11 (Z10): vùng RUỘNG LÚA studio khoanh - cây / nhà mẫu không mọc trong ruộng, lúa luôn cấy.
   const trongRuong = taoTrongVung(tg ? tg.vung.filter((v) => v.kieu === 'ruong-lua').map((v) => v.vong) : []);
@@ -167,7 +171,7 @@ export const chuanBiTheGioi = async (v: DauVaoChuanBi) => {
   // khối nhà). Khuôn viên + biển cổng vẫn dựng theo `poiGoc` (vị trí ghim) - gắn tòa không làm thế giới đổi dáng.
   const poi = tg?.ganToa.length ? thuLop('gan-toa', () => gopTheoToa(poiGoc, tg.ganToa, (x, z) => caoTai(d, x, z)), poiGoc) : poiGoc;
   const nguonPoi = tuMay.length ? 'may-chu' : 'tep-tam';
-  return { htMod, htLop, ctLop, trongCtts, trongRuong, dlDuong, matDuong, nuoc, noiDungMayChu, poi, poiGoc, nguonPoi };
+  return { htMod, htLop, ctLop, mbLop, trongCtts, trongRuong, dlDuong, matDuong, nuoc, noiDungMayChu, poi, poiGoc, nguonPoi };
 };
 export type ChuanBiTheGioi = Awaited<ReturnType<typeof chuanBiTheGioi>>;
 
@@ -197,7 +201,7 @@ export interface DauVaoTheGioi extends DauVaoChuanBi {
 
 export const dungTheGioi = async (v: DauVaoTheGioi) => {
   const { d, ranh, tg, tgMod, dlNuoc, dlDuongTho, dlPoi, thuLop, baoLop, canh, anh, dlNha, dlCapTreo, muc } = v;
-  const { htLop, ctLop, trongCtts, trongRuong, dlDuong, matDuong, nuoc, poi, poiGoc } = v.cb;
+  const { htLop, ctLop, mbLop, trongCtts, trongRuong, dlDuong, matDuong, nuoc, poi, poiGoc } = v.cb;
   void tgMod; void dlPoi;
   // Bản đồ (P2 mục 3.2): nhường luồng chính giữa các lớp nặng - bản đồ vẫn kéo / phóng mượt trong lúc dựng. Trò chơi (màn tải) không nhường.
   const nghi = (): Promise<void> => (v.dong === false ? new Promise((xong) => { setTimeout(xong, 0); }) : Promise.resolve());
@@ -207,7 +211,10 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
   let hinhDuongVl: THREE.BufferGeometry | null = null;
   let hinhPcVl: THREE.BufferGeometry | null = null;
   // Đợt 3 (14/10/2026): mặt đường + hè + ta luy là VẬT CẢN THẬT trong vật lý - ngoài lưới đường thì mặt đi chính là địa hình.
-  const caoMat = (x: number, z: number) => matDi(x, z) ?? caoTai(d, x, z);
+  // ST4g: MẶT BẰNG studio đặt (bãi xe, sân, lối đi, nền) NÂNG mặt đi lên - gán sau khi có mặt đường nên bãi xe trùm lên lòng
+  // đường vẫn lấy đúng cao độ mặt đường làm gốc. Không có mặt bằng nào thì giữ nguyên đường đi cũ (không thêm lượt gọi hàm).
+  let caoCoMb: ((x: number, z: number) => number) | null = null;
+  const caoMat = (x: number, z: number) => (caoCoMb ? caoCoMb(x, z) : matDi(x, z) ?? caoTai(d, x, z));
   // Mặt nước gợn sóng (bản đồ pháp tuyến trôi + phản chiếu trời theo góc nhìn).
   // Mặt đường / mặt đất ƯỚT khi mưa (đợt 4 Phase A7): tối màu + bóng hơn theo độ ướt.
   const vatLieuUot: Array<{ m: THREE.MeshStandardMaterial; mau?: THREE.Color; nham: number; k: number; nhamUot: number }> = [];
@@ -246,6 +253,25 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
     }, undefined);
     matDi = taoMatDi((luoiDuong.geometry.attributes.position as THREE.BufferAttribute).array);
   }
+  // ---- MẶT BẰNG + VẠCH KẺ (ST4g): đa giác phủ vật liệu + vạch sơn studio đặt. Vật liệu thủ tục (vá, vệt bánh, mép mòn) ở
+  // `loi/van-mat-bang.ts`; phần MẶT vào vật lý (`hinhMbVl`) để người / xe đứng đúng trên bãi; `caoCoMb` nâng `caoMat` lên mặt bằng.
+  const coMb = Boolean(mbLop && tg && (tg.matBang.length || tg.vachKe.length));
+  const datMat = (x: number, z: number) => matDi(x, z) ?? caoTai(d, x, z);
+  if (mbLop && tg && coMb) caoCoMb = mbLop.caoCoMatBang(tg.matBang, datMat);
+  const lopMb = mbLop && tg && coMb ? thuLop('mat-bang', () => mbLop.dungLopMatBang(tg.matBang, tg.vachKe, datMat), null) : null;
+  const hinhMbVl: THREE.BufferGeometry | null = lopMb?.vc ?? null;
+  if (lopMb) {
+    danhDauBong(lopMb.nhom, false, true);
+    canh.add(lopMb.nhom);
+    noiVao(vatLieuUot, lopMb.vatLieu.map((m) => ({ m, mau: m.color.clone(), nham: m.roughness, k: 0.72, nhamUot: Math.min(m.roughness, 0.3) })));
+  }
+  (window as any).__st4g = () => ({
+    mb: tg?.matBang.length ?? 0, vk: tg?.vachKe.length ?? 0,
+    ...(lopMb?.so ?? { matBang: 0, vachKeO: 0, tgMat: 0, tgVach: 0, dinhMon: 0 }),
+    vatCan: hinhMbVl ? hinhMbVl.attributes.position.count / 3 : 0,
+    cao: (x: number, z: number) => caoMat(x, z),
+    dat: (x: number, z: number) => caoTai(d, x, z),
+  });
   await nghi();
   // ---- HẠ TẦNG THEO TUYẾN (đợt 9 Q11 - Z1): cầu, cống, bờ đất, đường ruộng, rãnh, mương, dây điện, mốc ranh giới (sông đã vào lớp
   // nước ở trên). Một lưới màu theo đỉnh + mặt nước mương + dây; phần đi được / vật cản thành lưới Rapier (`hinhHtVl`).
@@ -611,7 +637,7 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
     lanCan.push({ nhom: lc.nhom, x: cx, z: cz, r: lonNhat(h.vong.map((q) => Math.hypot(q[0] - cx, q[1] - cz))), vaCham: lc.vaCham });
   }
   return {
-    caoMat, vatLieuUot, matNuoc, vlNuoc, hinhDuongVl, hinhPcVl, hinhHtVl, hinhBacVl,
+    caoMat, vatLieuUot, matNuoc, vlNuoc, hinhDuongVl, hinhPcVl, hinhHtVl, hinhBacVl, hinhMbVl,
     lomHH: (x: number, z: number) => lomHH(x, z), heSoHH: (x: number, z: number) => heSoHH(x, z),
     capNhatChay: (t: number) => capNhatChay?.(t),
     soThemInst: () => soThemInst, soRai: () => soRai, soVatVung: () => soVatVung,
