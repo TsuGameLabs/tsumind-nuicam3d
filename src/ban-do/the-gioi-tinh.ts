@@ -84,6 +84,8 @@ export const dungTheGioiTinh = async (v: DauVaoTheGioiTinh): Promise<TheGioiTinh
     ...dau, cb, canh: nhom, anh: v.anh, dlNha: { nha: tg?.nha ?? (v.nhaGoc as Nha[]) }, dlCapTreo, muc: v.muc, mauMoi: true, dong: false,
     giuThem: (t) => laMoHinhTinh(t, nhomTn), vaCham: () => { soThem += 1; }, ranhDo: false,
   });
+  // ST5g: cỏ rải của studio - bản đồ không có vật lý nên ô cấm chỉ lọc theo hình (như bản xem trước của studio).
+  W.dungCoKc(null);
   let doiDat = false;
   for (let i = 0; i < caoTruoc.length; i += 1) if (caoTruoc[i] !== v.d.cao[i]) { doiDat = true; break; }
   const caoMat = W.caoMat;

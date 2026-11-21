@@ -212,7 +212,8 @@ describe('ST4g - trò chơi thực sự dựng và cho va chạm', () => {
     expect(dtg).toContain("await import('./mat-bang')");
     expect(dtg).toContain("mbLop.caoCoMatBang(tg.matBang, datMat)");
     expect(dtg).toContain("mbLop.dungLopMatBang(tg.matBang, tg.vachKe, datMat)");
-    expect(dtg).toContain("const caoMat = (x: number, z: number) => (caoCoMb ? caoCoMb(x, z) : matDi(x, z) ?? caoTai(d, x, z));");
+    // ST5g chèn sàn nền móng lên trước mặt bằng trong cùng chuỗi; mặt bằng vẫn thắng mặt đường / địa hình.
+    expect(dtg).toContain("caoCoMb ? caoCoMb(x, z) : matDi(x, z) ?? caoTai(d, x, z)");
     expect(dtg).toContain('__st4g');
     // Không được nhập tĩnh lõi mặt bằng / vạch kẻ vào bộ dựng chính.
     expect(dtg).not.toMatch(/^import .*from '\.\.\/loi\/(mat-bang|vach-ke-mat|van-mat-bang)'/m);

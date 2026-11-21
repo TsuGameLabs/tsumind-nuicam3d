@@ -151,6 +151,10 @@ export const chuanBiTheGioi = async (v: DauVaoChuanBi) => {
   // `dungTheGioi` dựng được ĐỒNG BỘ - phần mặt phải có trong vật lý ngay lượt đầu, không phải sau khi người chơi đã vào.
   const mbLop = tg && (tg.matBang.length || tg.vachKe.length)
     ? await import('./mat-bang').catch((e) => { baoLop('mat-bang-nap', e); return null; }) : null;
+  // ST5g: lớp KẾT CẤU (nền móng, cầu thang, cỏ rải) cũng nạp TRỄ nhưng Ở ĐÂY - sàn nền móng + bậc thang phải có trong vật lý và
+  // trong `caoMat` ngay lượt đầu (xe lấy cao độ bốn điểm tiếp đất từ đó).
+  const kcLop = tg && (tg.nenMong.length || tg.cauThang.length || tg.coRai.length)
+    ? await import('./ket-cau').catch((e) => { baoLop('ket-cau-nap', e); return null; }) : null;
   const trongCtts = taoTrongVung(ctLop?.vien ?? []);
   // Đợt 9 Q11 (Z10): vùng RUỘNG LÚA studio khoanh - cây / nhà mẫu không mọc trong ruộng, lúa luôn cấy.
   const trongRuong = taoTrongVung(tg ? tg.vung.filter((v) => v.kieu === 'ruong-lua').map((v) => v.vong) : []);
@@ -171,7 +175,7 @@ export const chuanBiTheGioi = async (v: DauVaoChuanBi) => {
   // khối nhà). Khuôn viên + biển cổng vẫn dựng theo `poiGoc` (vị trí ghim) - gắn tòa không làm thế giới đổi dáng.
   const poi = tg?.ganToa.length ? thuLop('gan-toa', () => gopTheoToa(poiGoc, tg.ganToa, (x, z) => caoTai(d, x, z)), poiGoc) : poiGoc;
   const nguonPoi = tuMay.length ? 'may-chu' : 'tep-tam';
-  return { htMod, htLop, ctLop, mbLop, trongCtts, trongRuong, dlDuong, matDuong, nuoc, noiDungMayChu, poi, poiGoc, nguonPoi };
+  return { htMod, htLop, ctLop, mbLop, kcLop, trongCtts, trongRuong, dlDuong, matDuong, nuoc, noiDungMayChu, poi, poiGoc, nguonPoi };
 };
 export type ChuanBiTheGioi = Awaited<ReturnType<typeof chuanBiTheGioi>>;
 
@@ -201,7 +205,7 @@ export interface DauVaoTheGioi extends DauVaoChuanBi {
 
 export const dungTheGioi = async (v: DauVaoTheGioi) => {
   const { d, ranh, tg, tgMod, dlNuoc, dlDuongTho, dlPoi, thuLop, baoLop, canh, anh, dlNha, dlCapTreo, muc } = v;
-  const { htLop, ctLop, mbLop, trongCtts, trongRuong, dlDuong, matDuong, nuoc, poi, poiGoc } = v.cb;
+  const { htLop, ctLop, mbLop, kcLop, trongCtts, trongRuong, dlDuong, matDuong, nuoc, poi, poiGoc } = v.cb;
   void tgMod; void dlPoi;
   // Bản đồ (P2 mục 3.2): nhường luồng chính giữa các lớp nặng - bản đồ vẫn kéo / phóng mượt trong lúc dựng. Trò chơi (màn tải) không nhường.
   const nghi = (): Promise<void> => (v.dong === false ? new Promise((xong) => { setTimeout(xong, 0); }) : Promise.resolve());
@@ -214,7 +218,9 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
   // ST4g: MẶT BẰNG studio đặt (bãi xe, sân, lối đi, nền) NÂNG mặt đi lên - gán sau khi có mặt đường nên bãi xe trùm lên lòng
   // đường vẫn lấy đúng cao độ mặt đường làm gốc. Không có mặt bằng nào thì giữ nguyên đường đi cũ (không thêm lượt gọi hàm).
   let caoCoMb: ((x: number, z: number) => number) | null = null;
-  const caoMat = (x: number, z: number) => (caoCoMb ? caoCoMb(x, z) : matDi(x, z) ?? caoTai(d, x, z));
+  // ST5g: SÀN NỀN MÓNG studio đặt là mặt đi CAO NHẤT (thắng cả mặt bằng) - cầu thang dẫn lên sàn, xe / người đứng đúng trên sàn.
+  let caoCoKc: ((x: number, z: number) => number) | null = null;
+  const caoMat = (x: number, z: number) => (caoCoKc ? caoCoKc(x, z) : caoCoMb ? caoCoMb(x, z) : matDi(x, z) ?? caoTai(d, x, z));
   // Mặt nước gợn sóng (bản đồ pháp tuyến trôi + phản chiếu trời theo góc nhìn).
   // Mặt đường / mặt đất ƯỚT khi mưa (đợt 4 Phase A7): tối màu + bóng hơn theo độ ướt.
   const vatLieuUot: Array<{ m: THREE.MeshStandardMaterial; mau?: THREE.Color; nham: number; k: number; nhamUot: number }> = [];
@@ -272,6 +278,21 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
     cao: (x: number, z: number) => caoMat(x, z),
     dat: (x: number, z: number) => caoTai(d, x, z),
   });
+  // ---- KẾT CẤU (ST5g): NỀN MÓNG + sàn, CẦU THANG, CỎ RẢI của studio. Nền móng dựng trên mặt đi sẵn có (gồm mặt bằng của ST4g),
+  // cầu thang đặt LÊN sàn nền qua `caoCoNenMong`; sàn vào vật lý bằng lưới (`hinhKcVl`), bậc / lan can / cột bằng hộp (`hopKc`).
+  // Cỏ dựng SAU (xem `dungCoKc` ở cuối) vì ô cấm cần cả vật lý - cỏ không có va chạm nên không cần có ngay khung đầu.
+  const coKc = Boolean(kcLop && tg && (tg.nenMong.length || tg.cauThang.length || tg.coRai.length));
+  const caoTruocKc = (x: number, z: number) => (caoCoMb ? caoCoMb(x, z) : datMat(x, z));
+  const lopKc = kcLop && tg && coKc
+    ? thuLop('ket-cau', () => kcLop.dungLopKetCau(tg, ranh, caoTruocKc, datMat), null) : null;
+  const hinhKcVl: THREE.BufferGeometry | null = lopKc?.vc ?? null;
+  const hopKc = lopKc?.hop ?? [];
+  if (lopKc) {
+    caoCoKc = lopKc.caoSan;
+    danhDauBong(lopKc.nhom, true, true);
+    canh.add(lopKc.nhom);
+    noiVao(vatLieuUot, lopKc.vatLieu.map((m) => ({ m, mau: m.color.clone(), nham: m.roughness, k: 0.74, nhamUot: Math.min(m.roughness, 0.3) })));
+  }
   await nghi();
   // ---- HẠ TẦNG THEO TUYẾN (đợt 9 Q11 - Z1): cầu, cống, bờ đất, đường ruộng, rãnh, mương, dây điện, mốc ranh giới (sông đã vào lớp
   // nước ở trên). Một lưới màu theo đỉnh + mặt nước mương + dây; phần đi được / vật cản thành lưới Rapier (`hinhHtVl`).
@@ -636,8 +657,21 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
     const [cx, cz] = [h.vong.reduce((a, q) => a + q[0], 0) / h.vong.length, h.vong.reduce((a, q) => a + q[1], 0) / h.vong.length];
     lanCan.push({ nhom: lc.nhom, x: cx, z: cz, r: lonNhat(h.vong.map((q) => Math.hypot(q[0] - cx, q[1] - cz))), vaCham: lc.vaCham });
   }
+  // ---- CỎ RẢI (ST5g): dựng SAU cùng - ô cấm cần cả lưới đường / nhà / khuôn viên / vật ven đường ở trên, và cần thế giới vật lý
+  // (trò chơi gọi `dungCoKc` với hàm dò `vl.camTai` sau khi dựng vật lý; bản đồ gọi với `null`).
+  const camCoRe = (x: number, z: number): boolean => matDuong.tren(x, z, 0.6) || nuoc.mucTai(x, z) !== null
+    || trongCongTrinh(x, z, 0.5) || ganNha(x, z, 2.5) || luoiVatCan.cham(x, z, 0.4) || trongCtts(x, z);
+  const dungCoKc = (camDat: ((x: number, z: number) => boolean) | null): void => { lopKc?.dungCo(camCoRe, camDat); };
+  (window as any).__st5g = () => ({
+    goiNm: tg?.nenMong.length ?? 0, goiCt: tg?.cauThang.length ?? 0, goiCo: tg?.coRai.length ?? 0,
+    ...(lopKc?.so() ?? { nm: 0, ct: 0, co: 0, nenMong: 0, cauThang: 0, tgSan: 0, hopBac: 0, hopLanCan: 0, cotNm: 0, coO: 0, buiCo: 0, doVatLy: 0, lechXa: 0, bacCao: 0 }),
+    hop: hopKc.length,
+    vatCan: hinhKcVl ? hinhKcVl.attributes.position.count / 3 : 0,
+    cao: (x: number, z: number) => caoMat(x, z),
+    dat: (x: number, z: number) => caoTai(d, x, z),
+  });
   return {
-    caoMat, vatLieuUot, matNuoc, vlNuoc, hinhDuongVl, hinhPcVl, hinhHtVl, hinhBacVl, hinhMbVl,
+    caoMat, vatLieuUot, matNuoc, vlNuoc, hinhDuongVl, hinhPcVl, hinhHtVl, hinhBacVl, hinhMbVl, hinhKcVl, hopKc, dungCoKc,
     lomHH: (x: number, z: number) => lomHH(x, z), heSoHH: (x: number, z: number) => heSoHH(x, z),
     capNhatChay: (t: number) => capNhatChay?.(t),
     soThemInst: () => soThemInst, soRai: () => soRai, soVatVung: () => soVatVung,

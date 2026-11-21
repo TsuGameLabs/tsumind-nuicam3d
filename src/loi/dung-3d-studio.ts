@@ -64,23 +64,23 @@ export const BANG_DUNG_3D: Readonly<Record<LoaiThaoTac, MucDung3d>> = {
   'cong-trinh': { kieu: 'tro-choi', boDung: [T('src/studio/khuon-vien.ts', 'taoKhuonVien'), T('src/the-gioi/cong-trinh.ts', 'dungCongTrinh')], ghiChu: 'Khuôn viên công trình công cộng (bộ phận dời / ẩn / đổi màu).' },
   'mat-bang': {
     kieu: 'tro-choi', boDung: [T('src/loi/mat-bang.ts', 'luoiMatBang')],
-    thieu: 'vân thủ tục theo vật liệu (nhựa có vá, vệt bánh xe, mép mòn) + va chạm mặt là phần trò chơi ST4g - studio tô màu vật liệu',
+    thieu: 'vân thủ tục theo vật liệu (nhựa có vá, vệt bánh xe, mép mòn) + va chạm mặt là phần trò chơi (ST4g XONG 18/11) - studio tô màu vật liệu',
     ghiChu: 'Mặt bằng: lưới phủ địa hình (hoặc mặt phẳng có độ dốc thóat nước) + bó vỉa - cùng hàm thuần trò chơi ST4g dùng.',
   },
   'vach-ke': { kieu: 'tro-choi', boDung: [T('src/loi/vach-ke-mat.ts', 'gopVachTheoO'), T('src/loi/mat-bang.ts', 'caoCoMatBang')], ghiChu: 'Vạch kẻ đặt tự do: một lưới decal mỗi ô 256 m, nằm trên mặt bằng nếu có.' },
   'cau-thang': {
     kieu: 'tro-choi', boDung: [T('src/loi/cau-thang.ts', 'luoiCauThang')],
-    thieu: 'va chạm bậc (hộp `hop` / `hopLanCan`) + vân vật liệu là phần trò chơi ST5g - studio tô màu vật liệu',
+    thieu: 'vân vật liệu là phần trò chơi - studio tô màu vật liệu (va chạm bậc / lan can: ST5g XONG 21/11, `src/the-gioi/ket-cau.ts`)',
     ghiChu: 'Cầu thang theo tuyến: bậc / chiếu nghỉ / ô đệm góc + lan can - cùng hàm thuần trò chơi ST5g dùng.',
   },
   'nen-mong': {
     kieu: 'tro-choi', boDung: [T('src/loi/nen-mong.ts', 'luoiNenMong')],
-    thieu: 'va chạm sàn (`soTgSan`) + cột (`hop`) là phần trò chơi ST5g',
+    thieu: 'không (va chạm sàn `soTgSan` + cột `hop` và mặt đi `caoCoNenMong`: ST5g XONG 21/11, `src/the-gioi/ket-cau.ts`)',
     ghiChu: 'Nền móng: sàn phẳng trên điểm đất cao nhất, tường bao / cột chống xuống đất dốc, ván có khe.',
   },
   'co-rai': {
     kieu: 'tro-choi', boDung: [T('src/loi/co-rai.ts', 'gopCoTheoO'), T('src/loi/co-rai.ts', 'taoCamTai')],
-    thieu: 'gió lắc ngọn + ô cấm theo vật lý (camTai của tim-duong) là phần trò chơi ST5g - studio né theo hình vẽ',
+    thieu: 'studio né theo HÌNH VẼ; gió lắc ngọn + ô cấm hỏi thêm vật lý (`vl.camTai`) là phần trò chơi (ST5g XONG 21/11)',
     ghiChu: 'Thảm cỏ rải bằng cọ: điểm tất định trên lưới thế giới, một InstancedMesh mỗi ô 256 m mỗi dạng cỏ.',
   },
   'gan-toa': { kieu: 'chi-du-lieu', boDung: [], ghiChu: 'Liên kết địa danh / đơn vị <-> tòa nhà; trò chơi chỉ tô sáng tòa khi tới gần, studio hiện ở bảng Gắn tòa.' },
