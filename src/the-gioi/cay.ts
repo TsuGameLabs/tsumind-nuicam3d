@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { hienCoTre } from '../loi/quan-ly-o';
 import { ganGio } from './gio-nuoc';
 import { CAC_LOAI, sinhCay, soCayTheoMatDo, xepThua, type Cay, type DauVaoCay, type LoaiCay } from '../loi/cay';
+import { cayDaSua, type BanTheGoi } from '../loi/ban-the-goi';
 
 /** Ô cây NHỎ hơn ô địa hình (16 ô lưới = 480 m): ẩn theo khoảng cách chỉ hiệu quả khi ô nhỏ so với tầm vẽ. */
 const CANH_O = 16;
@@ -76,8 +77,12 @@ export interface LopCay {
 
 const TOI_DA_GAN = 90;
 
-/** `that`: hình .glb của từng loài (phải có màu theo đỉnh) - dùng cho cây ở GẦN. */
-export const dungCay = (v: DauVaoCay, that: Partial<Record<LoaiCay, THREE.BufferGeometry>> = {}): LopCay => {
+/**
+ * `that`: hình .glb của từng loài (phải có màu theo đỉnh) - dùng cho cây ở GẦN.
+ * `bt` (ST10g): bản thể cây studio đã ẩn / dời / xoay / co - áp ngay sau `sinhCay` của từng ô, trước khi xếp thưa / dựng hình, nên
+ * cây bị ẩn không chiếm chỗ trong `InstancedMesh` và cây dời có cả trụ va chạm (`quanh`) ở chỗ mới.
+ */
+export const dungCay = (v: DauVaoCay, that: Partial<Record<LoaiCay, THREE.BufferGeometry>> = {}, bt?: BanTheGoi | null): LopCay => {
   const { d } = v;
   const nhom = new THREE.Group();
   nhom.name = 'cay';
@@ -100,7 +105,7 @@ export const dungCay = (v: DauVaoCay, that: Partial<Record<LoaiCay, THREE.Buffer
     for (let c0 = 0; c0 < d.cot - 1; c0 += CANH_O) {
       const c1 = Math.min(d.cot - 1, c0 + CANH_O);
       const r1 = Math.min(d.hang - 1, r0 + CANH_O);
-      const cay = sinhCay(v, c0, r0, c1, r1);
+      const cay = cayDaSua(sinhCay(v, c0, r0, c1, r1), d, bt);
       if (!cay.length) continue;
       const g = new THREE.Group();
       const lo: Lo[] = [];
