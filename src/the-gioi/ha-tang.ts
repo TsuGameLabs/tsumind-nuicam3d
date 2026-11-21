@@ -3,6 +3,7 @@
  * điện + dây điện dọc đường lớn, bảng tên địa danh khi tới gần, lan can quanh Hồ Thủy Liêm (kèm lưới va chạm).
  */
 import { viTriVenDuong } from '../loi/tai-nguyen-sinh';
+import { venDuongDaSua, type BanTheGoi } from '../loi/ban-the-goi';
 import type { CotDoc } from '../loi/bien-bao';
 import * as THREE from 'three';
 import { LOP_XE_MINH } from '../loi/anh-sang';
@@ -94,11 +95,14 @@ export const dungCapTreo = (ds: Array<{ x: number; z: number; loai: string; ten:
 export const dungVenDuong = (
   ds: Array<{ rong: number; viaHe?: number; diem: Array<[number, number]>; cotDoc?: CotDoc | null }>, caoMat: (x: number, z: number) => number,
   soThat = 0, coBong = false, hopLe?: (x: number, z: number, tx: number, tz: number) => boolean,
+  /** ST10g: bản thể studio đã ẩn / dời / xoay / co (`anSinh`, `suaSinh` của gói). */
+  bt?: BanTheGoi | null,
 ) => {
   const nhom = new THREE.Group();
   nhom.name = 'ven-duong';
   // ST10: vị trí đèn + cột điện = `viTriVenDuong` (lõi thuần, studio liệt kê CÙNG hàm thành bản thể ảo `sinh:den-duong:...`).
-  const vt = viTriVenDuong(ds, hopLe);
+  // ST10g: rồi áp bản sửa của studio lên (ẩn / dời - tâm vùng sáng theo / xoay / co cả cột).
+  const vt = venDuongDaSua(viTriVenDuong(ds, hopLe), bt);
   const den: Array<{ x: number; z: number; huong: number; ts: ThongSoDenDuong; tam: { x: number; z: number }; y: number }> = vt.den.map((q) => ({ ...q, y: caoMat(q.x, q.z) }));
   const cot: Array<{ x: number; z: number; huong: number }> = vt.cot;
   const thep = new THREE.MeshLambertMaterial({ color: '#8a9297' });

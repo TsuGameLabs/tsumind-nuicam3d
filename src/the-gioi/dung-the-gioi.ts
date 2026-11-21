@@ -99,6 +99,7 @@ import { laRuong, taoTrongVung } from '../loi/ruong-lua';
 import { dungRac } from './rac';
 import type { LopDuoiNuoc } from './duoi-nuoc';
 import { datThungRac } from '../loi/duoi-nuoc';
+import { GOI_RONG, bienThiCongDaSua, loaiCoSua, thungRacDaSua, type BanTheGoi } from '../loi/ban-the-goi';
 import { SAU_BAC, dungBacCong } from '../loi/bac-cong';
 import { LOAI_CO_CSKV, TAM_MO_HOI_THOAI, cauThu } from '../loi/cskv';
 import { taoAlbum } from '../giao-dien/album';
@@ -209,6 +210,9 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
   void tgMod; void dlPoi;
   // Bản đồ (P2 mục 3.2): nhường luồng chính giữa các lớp nặng - bản đồ vẫn kéo / phóng mượt trong lúc dựng. Trò chơi (màn tải) không nhường.
   const nghi = (): Promise<void> => (v.dong === false ? new Promise((xong) => { setTimeout(xong, 0); }) : Promise.resolve());
+  // ---- BẢN THỂ SINH TỪ MÃ (ST10g): studio ẩn / dời / xoay / co từng cột đèn, cột điện, thùng rác, biển thi công, cây rừng mà trò
+  // chơi TỰ SINH. Một gói cho mọi bộ dựng dưới (`loi/ban-the-goi.ts` áp `apBanThe` của ST10); không có gói thì rỗng = không tốn gì.
+  const btSinh: BanTheGoi = tg ? { an: tg.anSinh, sua: tg.suaSinh } : GOI_RONG;
   /** Độ cao MẶT ĐI: địa hình + độ nâng của mặt đường. Mọi thứ đứng trên đường (người chơi, xe, người tự động) dùng hàm này. */
   // Trên đường: độ cao của CHÍNH lưới mặt đường đã vẽ (`taoMatDi`) - bánh xe chạm đúng mặt đường. Ngoài mép: vát dần về mặt đất.
   let matDi: (x: number, z: number) => number | null = () => null;
@@ -536,7 +540,7 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
     rung: (x, z) => { const [r, g, b] = layMau(x, z); return doRung(r, g, b); },
     // Không mọc trên mặt đường (lề 2 m), trong khuôn viên công trình, sát nhà mẫu / nhà OSM.
     cam: (x, z) => matDuong.tren(x, z, 2) || trongCongTrinh(x, z, 2) || ganNha(x, z, 7) || trongRuong(x, z) || trongCtts(x, z),
-  }, hinhCay) : null;
+  }, hinhCay, btSinh) : null;
   if (cay) { canh.add(cay.nhom); danhDauBong(cay.nhom, true, false); }
   // Đợt 9 Q17 (W4.3): RẢI CÂY / ĐÁ từ studio - nạp trễ, InstancedMesh.
   let soRai = 0;
@@ -566,7 +570,7 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
   // Ruộng lúa quanh người chơi trên đất trũng phẳng của đồng bằng (Phase 7); Thấp tắt.
   const ruong = dungRuongLua(vaoRuong);
   canh.add(ruong.nhom);
-  const thungRac = datThungRac(dlDuong.duong);
+  const thungRac = thungRacDaSua(datThungRac(dlDuong.duong), btSinh);
   const rac = dungRac(thungRac, caoMat);
   canh.add(rac.nhom);
   const camRac = (x: number, z: number) => matDuong.tren(x, z, 0.3) || nuoc.mucTai(x, z) !== null || trongCongTrinh(x, z, 2) || ganNha(x, z, 2.5);
@@ -580,7 +584,7 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
   // Cột đèn ở NGÃ BA / NGÃ TƯ: đầu cần gần đường khác hơn đường của mình (cần chĩa vào giữa giao lộ hoặc quay về hè đường kia) - bỏ.
   const denHopLe = (x: number, z: number, tx: number, tz: number) => { const a = matDuong.gan(x, z, 30); const b = matDuong.gan(tx, tz, 30); return Boolean(a && b && b.kc < a.kc); };
   await nghi();
-  const venDuong = dungVenDuong(dlDuong.duong, caoMat, DEN_THAT[muc].so, DEN_THAT[muc].bong, denHopLe);
+  const venDuong = dungVenDuong(dlDuong.duong, caoMat, DEN_THAT[muc].so, DEN_THAT[muc].bong, denHopLe, btSinh);
   canh.add(venDuong.nhom);
   // Đợt 8 P3 (Y1): cột đèn, cột điện, thùng rác là VẬT CẢN - xe người chơi va dừng lại, người đi bộ tự động đi vòng.
   const luoiVatCan = taoLuoiVatCan([...venDuong.vatCan(), ...thungRac.map((t, i) => ({ x: t.x, z: t.z, r: 0.38, maVat: `thung:${i}` }))]);
@@ -635,7 +639,8 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
   if (dsBien.length || coThiCong.length) {
     window.setTimeout(() => {
       void Promise.all([import('../loi/bien-bao'), import('./bien-bao')]).then(([L, V]) => {
-        for (const x of coThiCong) for (const b of L.bienThiCong(x.diem, x.rong)) dsBien.push({ ...b, kieu: 'thi-cong' });
+        // ST10g: biển "đang thi công" cũng là bản thể sinh từ mã - studio ẩn / dời được từng cái.
+        for (const b of bienThiCongDaSua(coThiCong.flatMap((x) => L.bienThiCong(x.diem, x.rong)), btSinh)) dsBien.push({ ...b, kieu: 'thi-cong' });
         const lop = V.dungBienBao(dsBien.map((b) => ({ ...b, y: caoMat(b.x, b.z) })));
         danhDauBong(lop.nhom, true, false);
         canh.add(lop.nhom);
@@ -669,6 +674,20 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
     vatCan: hinhKcVl ? hinhKcVl.attributes.position.count / 3 : 0,
     cao: (x: number, z: number) => caoMat(x, z),
     dat: (x: number, z: number) => caoTai(d, x, z),
+  });
+  // ST10g: mốc thử - gói sửa bản thể + số / vị trí vật sinh từ mã sau khi đã áp bản sửa (bài thử `tools/thu/dot-st10g.mjs`).
+  (window as any).__st10g = () => ({
+    an: tg?.anSinh.size ?? 0, sua: tg?.suaSinh.size ?? 0, loai: [...loaiCoSua(btSinh)],
+    luoi: { x0: d.x0, z0: d.z0, buoc: d.buoc },
+    soDen: venDuong.soDen, soCot: venDuong.soCot, soThung: thungRac.length, soCay: cay?.tongCay ?? 0,
+    den: venDuong.vatCan().filter((o) => o.maVat.startsWith('den:')).map((o) => ({ x: o.x, z: o.z, r: o.r })),
+    cot: venDuong.vatCan().filter((o) => o.maVat.startsWith('cot:')).map((o) => ({ x: o.x, z: o.z })),
+    thung: thungRac.map((t) => ({ x: t.x, z: t.z, huong: t.huong })),
+    bien: dsBien.map((b) => ({ x: b.x, z: b.z, kieu: b.kieu })),
+    cayQuanh: (x: number, z: number, r: number) => (cay?.quanh(x, z, r, 40) ?? []).map((c) => ({ x: c.x, y: c.y, z: c.z, tiLe: c.tiLe, xoay: c.xoay, loai: c.loai })),
+    soVatCan: luoiVatCan.so,
+    dat: (x: number, z: number) => caoTai(d, x, z),
+    canVat: (x: number, z: number, r: number) => luoiVatCan.cham(x, z, r),
   });
   return {
     caoMat, vatLieuUot, matNuoc, vlNuoc, hinhDuongVl, hinhPcVl, hinhHtVl, hinhBacVl, hinhMbVl, hinhKcVl, hopKc, dungCoKc,
