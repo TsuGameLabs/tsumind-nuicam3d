@@ -27,7 +27,7 @@ import type { NguCanh } from './ngu-canh';
 const LUAT_XEP = ['hop-bao-sai', 'xem-anh'];
 
 export const khoiNhieuNguoi = (nc: NguCanh) => {
-  const { KHOA_TU_XOAY, hoi, kho, ranh, tg, d, ctLop, ve, canh, choVaCham, nhaMau, kichNha, congTrinh, luoiNhaOsm, hinhDuongVl, hinhBacVl, hinhPcVl, hinhHtVl, hinhMbVl, caoMat, boNv, boXe, themVatDo, thamSo, bx, bz, tuDaLuu, vl, coVaCham, cauMau, nhieuNguoi } = nc;
+  const { KHOA_TU_XOAY, hoi, kho, ranh, tg, d, ctLop, ve, canh, choVaCham, nhaMau, kichNha, congTrinh, luoiNhaOsm, hinhDuongVl, hinhBacVl, hinhPcVl, hinhHtVl, hinhMbVl, hinhKcVl, hopKc, dungCoKc, caoMat, boNv, boXe, themVatDo, thamSo, bx, bz, tuDaLuu, vl, coVaCham, cauMau, nhieuNguoi } = nc;
   // ---- ĐI CHUNG XE (MP2 - `loi/di-cung.ts` + `di-chung-xe.ts`; đợt 9 Q5 Z20 là bản đầu): `diCung` = đang ngồi xe người khác.
   // Mọi luật (sáu thao tác x hai vai x nhận / từ chối / hết hạn / mất kết nối) nằm trong MÁY TRẠNG THÁI THUẦN, không ở đây.
   const nutXinDi = hoi<HTMLButtonElement>('#xin-di');
@@ -101,6 +101,10 @@ export const khoiNhieuNguoi = (nc: NguCanh) => {
     if (hinhHtVl) vl.themLuoi(...luoiCua(hinhHtVl), null, true);
     // ST4g: phần MẶT của mặt bằng studio đặt (bãi xe, sân, lối đi) - chân người / bánh xe đứng đúng trên bãi, không chìm xuống đất.
     if (hinhMbVl) vl.themLuoi(...luoiCua(hinhMbVl), null, true);
+    // ST5g: SÀN nền móng là mặt đi (lưới phẳng); bậc / chiếu nghỉ / ô đệm góc / lan can / cột chống là hộp tĩnh - nhân vật tự
+    // bước lên bậc <= BAC_DI_DUOC, lan can chắn ngang, xe không đi xuyên cột gầm sàn.
+    if (hinhKcVl) vl.themLuoi(...luoiCua(hinhKcVl), null, true);
+    for (const h of hopKc) vl.themHop(h);
     if (ctLop?.vc) vl.themLuoi(...luoiCua(ctLop.vc), null, true);
     // Sạt lở (đợt 9 Q11): đống đất đá chắn một phần đường - ba khối tất định quanh tâm.
     for (const h of tg?.huHong ?? []) if (h.kieu === 'sat-lo') for (let k = 0; k < 3; k += 1) {
@@ -127,6 +131,9 @@ export const khoiNhieuNguoi = (nc: NguCanh) => {
     const [vx, vz] = choTha(ranh, bx, bz, (a, b) => vl.matDuoi(a, b, caoTai(d, a, b) + 80), (a, b) => caoTai(d, a, b));
     if (vx !== bx || vz !== bz) vl.dichChuyen(vx, caoTai(d, vx, vz), vz);
   }
+  // ST5g: CỎ RẢI dựng Ở ĐÂY - ô cấm hỏi thêm `vl.camTai` (vật lý) cho những điểm mà hình vẽ của studio không biết là có vật
+  // (mô hình đặt thêm, nhà OSM, hàng rào); `?va=0` thì chỉ còn lọc theo hình. Ngân sách dò nằm trong `loi/ket-cau-goi.ts`.
+  dungCoKc(coVaCham ? (x, z) => vl.camTai(x, z, caoMat(x, z)) : null);
 
   const may = new THREE.PerspectiveCamera(60, 1, 0.3, 30000);
   may.layers.enable(LOP_XE_MINH); // AS1 (c): camera phải thấy lớp riêng của thân xe người chơi

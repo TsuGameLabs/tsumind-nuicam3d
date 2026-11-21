@@ -3,6 +3,14 @@
 Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs/VERSIONING.md` mục 3). Nhật ký kỹ thuật từng phase
 (trước 12/11/2026 và về sau) ở `AGENTS_LOG.md`; số phiên bản trong `package.json`.
 
+## 21/11/2026
+
+- Trò chơi (v0.80.0) > **Kết cấu dựng từ studio**: nền móng + sàn, cầu thang và thảm cỏ rải mà biên tập viên vẽ trong World
+  Editor nay hiện ngay trong trò chơi, đúng như bản xem trước của studio. Sàn nền móng là mặt đi THẬT (đứng, đi, đỗ xe trên sàn
+  được); mỗi bậc thang, chiếu nghỉ, thanh lan can và cột chống dưới gầm sàn đều có va chạm, nên bạn ĐI BỘ lên thang được và không
+  đi xuyên lan can hay cột. Thảm cỏ lắc ngọn theo gió và thời tiết như lúa và tán cây, không mọc đè lên nền, thang, lòng đường,
+  nhà hay mô hình đã đặt, và tránh các vách quá dốc.
+
 ## 17/11/2026
 
 - Trò chơi (v0.75.0) > **Nhiều người chơi**: người khác di chuyển mượt và đúng chỗ hơn - vị trí gửi bằng gói nhị phân gọn tới 20

@@ -487,6 +487,9 @@ export interface NguCanh {
   readonly hinhPcVl: null;
   readonly hinhHtVl: null;
   readonly hinhMbVl: import('three').BufferGeometry<import('three').NormalBufferAttributes> | null;
+  readonly hinhKcVl: import('three').BufferGeometry<import('three').NormalBufferAttributes> | null;
+  readonly hopKc: readonly import('../loi/ket-cau-goi').HopVl[];
+  readonly dungCoKc: (camDat: ((x: number, z: number) => boolean) | null) => void;
   readonly bx: number;
   readonly bz: number;
   readonly tuDaLuu: import('../loi/vi-tri').ViTriLuu | null;
