@@ -49,6 +49,23 @@ Bí mật Worker `ban-do-3d-api` (`npx wrangler secret put <TÊN>` trong `worker
 Xem `BAO_MAT_SPEC_SEC_V2.md` mục 4.7. Tin Telegram KHÔNG chứa IP / mã thiết bị.
 
 ### 3.3 Đăng nhập studio an toàn (IAM-04)
+
+> **Trạng thái 22/11/2026** (phiên luồng B, làm + đo bằng API Cloudflare):
+> - Bước 1 **XONG**: thêm phương thức đăng nhập **Google** (OIDC, IdP `ef6bba70`) bằng OAuth client của Google
+>   Cloud do chủ project cấp (redirect URI `https://purple-cake-8f2a.cloudflareaccess.com/cdn-cgi/access/callback`,
+>   client id / secret nằm ở `~/.config/tsudev/google-oidc.env`, NGOÀI repo). Ứng dụng studio nay có
+>   `allowed_idps` = [Email OTP, Google] và `auto_redirect_to_identity` = **false** - trang đăng nhập hiện CẢ HAI
+>   lựa chọn. Cố ý GIỮ Email OTP: nếu Google lỗi cấu hình thì vẫn không ai bị khoá ngoài studio.
+> - Bước 3 (chính sách `include` = ĐÚNG MỘT email chủ project, không "mọi @gmail.com") và bước 4 (session 8 giờ)
+>   **đã đúng sẵn**; destinations đã gồm `studio-nuicam3d.tsudev.com` + Pages project mới. Đối chiếu trước / sau
+>   khi sửa: `aud`, 6 destinations, cookie `strict`, session 8h, chính sách đều KHÔNG đổi (quan trọng - Worker
+>   kiểm JWT Access theo `aud`).
+> - **CÒN LẠI, chỉ chủ thiết bị làm được**: bước 2 - passkey trên tài khoản Google (`myaccount.google.com` >
+>   Bảo mật > Khoá truy cập) + xác minh 2 bước, và passkey cho tài khoản Cloudflare (My Profile >
+>   Authentication). Chưa có passkey thì Google chỉ mạnh bằng mật khẩu Google, chưa đạt "chống lừa đảo" IAM-04.
+> - Token Cloudflare dùng cho việc này cần quyền `Access: Organizations, Identity Providers, and Groups: Edit`
+>   + `Access: Apps and Policies: Edit`; token hạ tầng thường (`cloudflare.env`) CHỈ đọc được Access
+>   (`auth.forbidden 1010` khi ghi). Xong việc nên THU HỒI token phạm vi Access.
 Studio đứng sau Cloudflare Access (Zero Trust > Access > Applications > ứng dụng studio). Mục tiêu: mọi tài khoản Quản trị / An ninh
 đăng nhập bằng yếu tố chống lừa đảo (passkey / khóa bảo mật), không dùng SMS.
 
@@ -65,6 +82,12 @@ Studio đứng sau Cloudflare Access (Zero Trust > Access > Applications > ứng
 6. Tài khoản Cloudflare + Spaceship đã bật 2 bước (13/11/2026). Thêm passkey cho tài khoản Cloudflare: My Profile > Authentication.
 
 ### 3.4 Bucket Lock R2 (bất biến cho sao lưu + niêm phong - DAT-04 / MON-02)
+
+> **ĐÃ BẬT 22/11/2026** (phiên luồng B, sau khi deploy SEC4-sua). Đo lại bất cứ lúc nào:
+> `set -a; . ~/.config/tsudev/cloudflare.env; set +a; npx wrangler r2 bucket lock list ban-do-3d-tep`
+> -> phải thấy `kiem-toan` (prefix `kiem-toan/`, after 365 days, enabled) và `sao-luu` (prefix `sao-luu/`,
+> after 35 days, enabled). Đã kiểm trước khi bật: `workers/api/src/sao-luu.ts` bọc `kho.delete()` trong
+> try/catch nên cron giữ 30 bản bỏ qua êm khi bản cũ còn trong hạn khoá, không làm đứt chuỗi cron.
 Dashboard > R2 > `ban-do-3d-tep` > Settings > **Bucket lock rules** > Add rule (hoặc `npx wrangler r2 bucket lock --help`):
 - Quy tắc `kiem-toan`: prefix `kiem-toan/`, giữ **365 ngày** (bằng hạn giữ kiểm toán - sau đó cron xóa dữ liệu cá nhân được).
 - Quy tắc `sao-luu`: prefix `sao-luu/`, giữ **35 ngày** (cron giữ 30 bản mới nhất; bản còn trong hạn khóa thì cron bỏ qua lượt xóa).
@@ -75,6 +98,12 @@ Khi đã bật, KHÔNG ai (kể cả token của Worker, kể cả quản trị 
 Cron SEC4 tự kiểm sẵn sàng nhưng KHÔNG thể báo khi chính Worker api chết. Thêm một máy giám sát ngoài miễn phí (vd. gói free của một
 dịch vụ uptime) gọi `GET https://nuicam3d.tsudev.com/api/suc-khoe` mỗi 5 phút, báo về email / Telegram khi khác 200. Tuyến này chỉ
 đọc, không dữ liệu, không bị chấm "khách lạ".
+
+> **PHẢI đặt phương thức GET, KHÔNG dùng HEAD** (đo 22/11/2026 trên production): `GET` trả 200 +
+> `{"status":"success","data":{"ok":true,...}}`, còn `HEAD` và `POST` đều trả **403** (tuyến chỉ nhận GET,
+> và lớp chấm khách lạ chặn phương thức ghi). Nhiều dịch vụ uptime mặc định dùng HEAD - để nguyên sẽ báo
+> "sập" liên tục dù máy chủ tốt. Trước đó (đến 22/11/2026) chính `GET` cũng trả 404 vì Pages Function chưa
+> chuyển tiếp `suc-khoe` - xem mục SEC4-sua2 trong `AGENTS_LOG.md`.
 
 ## 4. Chặn nhầm - cách gỡ
 
