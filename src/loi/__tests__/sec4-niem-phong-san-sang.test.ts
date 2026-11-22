@@ -3,11 +3,11 @@
  * Lõi `src/loi/niem-phong.ts`, `src/loi/san-sang.ts`; Worker `niem-phong.ts`, `sao-luu.ts`, `kiem-toan.ts`; migration 0032.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import {
   bamNoi, chuoiDong, dungNiem, GOC_CHUOI, khoaR2Niem, taoBanSao, xacMinhBanSao, xacMinhChuoi, type DongKiemToanGoc, type NiemKiemToan,
 } from '../niem-phong';
-import { cauSanSang, phanLoai, quyetDinhCanhBao, tomTatSanSang, type MauSanSang } from '../san-sang';
+import { cauSanSang, DUONG_KIEM, phanLoai, quyetDinhCanhBao, tomTatSanSang, type MauSanSang } from '../san-sang';
 import { laLuotSec4, kiemSanSang, niemPhongKiemToan, xacMinhHangNgay, xacMinhKiemToan, xuLyNiemPhongStudio } from '../../../workers/api/src/niem-phong';
 import { kiemSaoLuu, saoLuu, KHOA_SAO_LUU } from '../../../workers/api/src/sao-luu';
 import { xuLyKiemToan } from '../../../workers/api/src/kiem-toan';
@@ -116,6 +116,25 @@ describe('cấu hình cron SEC4', () => {
     expect(KHOA_SAO_LUU.test('2026-11-16')).toBe(true);
     expect(KHOA_SAO_LUU.test('2026-11-16-0930')).toBe(true);
     expect(KHOA_SAO_LUU.test('../x')).toBe(false);
+  });
+  /*
+   * SEC4-sua2 (22/11/2026): cron SEC4 chưa bao giờ chạy trên production (lỗi 10072) nên KHÔNG ai thấy mục tiêu `api`
+   * của bộ theo dõi hỏng: `DUONG_KIEM.api` = `/api/suc-khoe` mà Pages Function KHÔNG chuyển tiếp đường đó -> 404 ở
+   * edge -> `phanLoai` xếp `hong` vĩnh viễn -> cảnh báo đỏ + Telegram SAI. Phép thử này giữ cho MỌI đường kiểm phải
+   * thật sự tới được: `trang` là tệp tĩnh có trong `public/`, `api` là tuyến Pages Function chuyển tiếp, `phong` là
+   * gốc của Worker phòng (bắt tay WebSocket, 426 được `phanLoai` miễn).
+   */
+  it('mọi DUONG_KIEM đều tới được thật: trang = tệp tĩnh, api = tuyến Pages Function chuyển tiếp', () => {
+    expect(existsSync(`public${DUONG_KIEM.trang}`)).toBe(true);
+    expect(DUONG_KIEM.api.startsWith('/api/')).toBe(true);
+    const duong = DUONG_KIEM.api.slice('/api/'.length);
+    const f = readFileSync('functions/api/[[path]].js', 'utf8');
+    // Chuyển tiếp dạng `duong === '<tên>'` hoặc nằm trong một Set tuyến (TUYEN_DANH_TINH / TUYEN_BAN_DO...).
+    const coNhanh = new RegExp(`duong === '${duong}'`).test(f);
+    const coSet = new RegExp(`TUYEN_[A-Z_]+ = new Set\\(\\[[^\\]]*'${duong}'`).test(f);
+    expect(coNhanh || coSet).toBe(true);
+    expect(f).toContain("'https://api.noi-bo/api/suc-khoe'"); // đúng Worker nội bộ, không ra Internet
+    expect(DUONG_KIEM.phong).toBe('/');
   });
 });
 

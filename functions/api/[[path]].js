@@ -174,6 +174,15 @@ export async function onRequest({ request, params, env }) {
     for (const k of ['content-type', 'cache-control', 'etag', 'vary', 'x-nguon', 'access-control-allow-origin', 'access-control-allow-methods', 'access-control-max-age']) { const v = tl.headers.get(k); if (v) ra.set(k, v); }
     return new Response(tl.body, { status: tl.status, headers: ra });
   }
+  // SEC4-sua2 (22/11/2026): `suc-khoe` PHẢI chuyển tiếp - mục tiêu `api` của bộ theo dõi sẵn sàng (SPEC MON-06) gọi
+  // `GET <gốc trò chơi>/api/suc-khoe` từ cron, mà trước đây đường này không có trong danh sách nào nên trả 404 ở edge
+  // -> `phanLoai` xếp là `hong` vĩnh viễn -> cảnh báo đỏ + Telegram SAI sau hai mẫu. Không ai thấy vì cron SEC4 chưa
+  // từng chạy (lỗi 10072, xem SEC4-sua). Chỉ GET, không tham số, không `dauHieu` nhận dạng: đây là tuyến kiểm sống.
+  if (request.method === 'GET' && duong === 'suc-khoe') {
+    if (!env?.API) return new Response(JSON.stringify({ status: 'error', message: 'Máy chủ chưa sẵn sàng.' }), { status: 503, headers: { ...JSON_CT, 'cache-control': 'no-store' } });
+    const tl = await env.API.fetch(new Request('https://api.noi-bo/api/suc-khoe', { headers: new Headers({ accept: 'application/json' }) }));
+    return new Response(tl.body, { status: tl.status, headers: traLai(tl, { ...JSON_CT, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }) });
+  }
   // ST8: giá dịch vụ (chỉ GET, không tham số). Khóa bộ đệm = đường dẫn cố định (bỏ query) -> không ai làm phình bộ đệm được.
   if (request.method === 'GET' && duong === 'gia-dich-vu') return giaDichVu(request, env);
   // Đợt 9 Q12: danh mục tài nguyên người dùng nhập (chỉ GET, không tham số).
