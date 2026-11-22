@@ -8,7 +8,7 @@ import {
   bamNoi, chuoiDong, dungNiem, GOC_CHUOI, khoaR2Niem, taoBanSao, xacMinhBanSao, xacMinhChuoi, type DongKiemToanGoc, type NiemKiemToan,
 } from '../niem-phong';
 import { cauSanSang, phanLoai, quyetDinhCanhBao, tomTatSanSang, type MauSanSang } from '../san-sang';
-import { CRON_SEC4, kiemSanSang, niemPhongKiemToan, xacMinhHangNgay, xacMinhKiemToan, xuLyNiemPhongStudio } from '../../../workers/api/src/niem-phong';
+import { laLuotSec4, kiemSanSang, niemPhongKiemToan, xacMinhHangNgay, xacMinhKiemToan, xuLyNiemPhongStudio } from '../../../workers/api/src/niem-phong';
 import { kiemSaoLuu, saoLuu, KHOA_SAO_LUU } from '../../../workers/api/src/sao-luu';
 import { xuLyKiemToan } from '../../../workers/api/src/kiem-toan';
 import type { KhoTep } from '../../../workers/api/src/tep';
@@ -99,18 +99,20 @@ describe('sẵn sàng (MON-06)', () => {
     const api = t.find((x) => x.muc === 'api')!;
     expect(api.tyLe.gio24).toBe(66.67);
     expect(api.tyLe.ngay7).toBe(75);
-    expect(api.thieu24).toBe(96 - 3);
+    expect(api.thieu24).toBe(48 - 3);
     expect(api.msTb24).toBe(2550);
     expect(t.find((x) => x.muc === 'trang')!.tyLe.gio24).toBeNull();
   });
 });
 
 describe('cấu hình cron SEC4', () => {
-  it('wrangler.toml có cron SEC4 đúng chuỗi trong mã; sao lưu chạy ở cron đó', () => {
+  it('MỘT cron (gói Free 5 cron / tài khoản); lượt SEC4 ở phút 15 / 45; sao lưu chạy ở lượt đó', () => {
     const w = readFileSync('workers/api/wrangler.toml', 'utf8');
-    expect(w).toContain(`"${CRON_SEC4}"`);
+    expect(w).toMatch(/crons = \["\*\/15 \* \* \* \*"\]/);
+    expect([0, 15, 30, 45].map((m) => laLuotSec4(Date.UTC(2026, 10, 16, 3, m)))).toEqual([false, true, false, true]);
     const i = readFileSync('workers/api/src/index.ts', 'utf8');
     expect(i.match(/saoLuuHangNgay\(/g)).toHaveLength(1);
+    expect(i).toContain('laLuotSec4(e.scheduledTime)');
     expect(KHOA_SAO_LUU.test('2026-11-16')).toBe(true);
     expect(KHOA_SAO_LUU.test('2026-11-16-0930')).toBe(true);
     expect(KHOA_SAO_LUU.test('../x')).toBe(false);
@@ -152,7 +154,7 @@ describe.skipIf(!coPython())('Worker SEC4 trên SQLite thật (đủ 0032)', { t
     await expect(db.chayLo([{ sql: 'DELETE FROM niem_kiem_toan', thamSo: [] }])).rejects.toThrow(/chi them/);
   });
 
-  it('kẻ có quyền D1 gỡ trigger rồi sửa dòng -> xác minh báo "sua" + cảnh báo toàn vẹn hằng ngày (03:05 VN)', async () => {
+  it('kẻ có quyền D1 gỡ trigger rồi sửa dòng -> xác minh báo "sua" + cảnh báo toàn vẹn hằng ngày (03:15 VN)', async () => {
     const kho = khoGia();
     await niemPhongKiemToan(db, kho, BAY);
     await db.chayLo([{ sql: 'DROP TRIGGER kiem_toan_khong_sua', thamSo: [] }]);
@@ -161,7 +163,7 @@ describe.skipIf(!coPython())('Worker SEC4 trên SQLite thật (đủ 0032)', { t
     expect(kq.nguyenVen).toBe(false);
     expect(kq.loi.map((x) => x.loai)).toContain('sua');
     expect(await xacMinhHangNgay(db, kho, Date.parse('2026-11-16T12:00:00Z'))).toBeNull();
-    const hn = await xacMinhHangNgay(db, kho, Date.parse('2026-11-16T20:05:00Z'));
+    const hn = await xacMinhHangNgay(db, kho, Date.parse('2026-11-16T20:15:00Z'));
     expect(hn?.nguyenVen).toBe(false);
     const cb = await db.tatCa<{ muc: string; chiTiet: string }>("SELECT muc, chi_tiet AS chiTiet FROM canh_bao_an_ninh WHERE loai = 'toan-ven'");
     expect(cb).toHaveLength(1);

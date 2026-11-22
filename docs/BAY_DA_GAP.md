@@ -127,3 +127,33 @@ chung giữa trò chơi và bản đồ nhúng -> xem cổng này trước khi p
 - Chuyển sang Org làm MẤT quyền cộng tác viên trực tiếp cũ (chỉ còn người chuyển). Mời lại bằng tay; auto mode CHẶN agent cấp quyền (`PUT collaborators`).
 - URL cũ `github.com/xanuicam/ban-do-3d` được GitHub chuyển hướng - KHÔNG tạo repo trùng tên dưới `xanuicam` (gãy chuyển hướng im lặng). Remote mới: `https://github.com/TsuGameLabs/ban-do-3d.git`.
 - Pages `ubnd-3d` / `ubnd-3d-studio` tải thẳng, không nối Git - chuyển repo không ảnh hưởng phát hành.
+
+## DONG HO GIA VITEST + WORKER QUA SO LOI - cổng gãy ở tệp không liên quan (18-22/11/2026)
+`npm run kiem-tra-phat-hanh` gãy HAI lượt liền ở `src/loi/__tests__/sec2-an-ninh-truc-tiep.test.ts` với
+`[vitest-worker]: Timeout calling "onTaskUpdate"` (1903/1913, 4 errors) dù mã đúng; chạy RIÊNG tệp đó thì xanh 24/24 và một lượt
+`npm test` trên máy rảnh cũng xanh 1913/1913. Mất thời gian vì trông như lỗi hạ tầng ngẫu nhiên.
+- Gốc rễ: tệp đó là tệp DUY NHẤT trong repo gọi `vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })`. Đồng hồ giả thay
+  `setTimeout` TOÀN CỤC của worker, mà kênh RPC worker -> tiến trình chính của vitest cũng hẹn chờ bằng `setTimeout`. Máy tải
+  nặng (dev server, nhiều lượt) thì RPC chậm; `advanceTimersByTimeAsync(2100)` tua luôn hẹn chờ RPC đang treo -> vitest tưởng
+  worker chết, cả TỆP mất báo cáo. Vì vậy nó chỉ hiện khi máy tải - không bao giờ hiện lúc chạy một tệp.
+- Cách làm đúng: CẮM bộ hẹn / đồng hồ vào mã, đừng giả toàn cục. `taoBoGom(gui, choMs, toiDa, hen)` đã có tham số `hen`;
+  `truc-tiep.ts` thêm `datHenTrucTiep()` + `choTrucTiep()`, `dayTrucTiep(d, bayGio)` đã nhận thời điểm. Phép thử chờ đủ dòng
+  vào lô bằng `vi.waitUntil(() => choTrucTiep() === 2)` rồi bắn hẹn bằng tay - không đua theo số nhịp của D1, nhanh hơn (534 ms
+  thay vì tua 4,2 s giả).
+- Cổng chống tái diễn: vitest `vệ sinh phép thử - không đồng hồ giả toàn cục` (trong tệp sec2) quét mọi `*.test.ts` của
+  `src/loi/__tests__`, chặn LỜI GỌI `vi.useFakeTimers` / `advanceTimersByTime(Async)` / `setSystemTime`. Đã thử đối chứng: thêm
+  một tệp gọi `vi.useFakeTimers()` thì cổng nêu đúng tên tệp.
+- Nếu cổng gãy kiểu này ở chỗ khác: tắt dev server trước (`ss -ltnp | grep :3010` - `npm run dev` để lại tiến trình con KHÁC PID)
+  rồi chạy lại; nhưng tìm `useFakeTimers` trước đã.
+- **GỐC RỄ THẬT, đo 22/11/2026**: bỏ đồng hồ giả KHÔNG hết bệnh - lượt cổng ngày 22/11 lại đổ 7 lỗi cùng kiểu nhưng ở
+  `an1-nen-tang-api.test.ts` (1945/1952 xanh, 158/159 tệp). Hạn chờ của kênh RPC worker -> tiến trình chính là **60 s**
+  (`DEFAULT_TIMEOUT` của birpc nhúng trong `vitest/dist/chunks/index.*.js`, KHÔNG khai báo được qua cấu hình). Máy này **4 lõi**,
+  vitest mặc định mở worker bằng số lõi, lại có nhóm phép thử gọi `python3` + SQLite thật (một tệp `dot-9-q18` mất 69 s) và
+  thường có phiên agent khác chạy song song -> tiến trình CHÍNH bị bỏ đói hơn 60 s -> `onTaskUpdate` hết hạn -> cả TỆP đang chạy
+  đổ "Unhandled Rejection" dù mọi phép thử trong đó đã xanh. Đồng hồ giả chỉ là chất xúc tác (nó tua luôn hẹn chờ RPC).
+- **Cách sửa đã áp**: thêm `vitest.config.ts` (gộp `vite.config.ts` bằng `mergeConfig`) đặt `maxWorkers = số lõi - 2` -
+  chừa một lõi cho tiến trình chính của vitest và một cho tiến trình con `python3`. Đổi cấu hình, KHÔNG đổi phép thử, nên áp
+  cho MỌI tệp chứ không riêng tệp nào. Chạy `npx vitest run` tay cũng được bảo vệ (vitest ưu tiên `vitest.config.ts`).
+- Dấu hiệu nhận ra NHANH lần sau: thông báo lỗi là `Timeout calling "onTaskUpdate"` / `onCollected` / `onUnhandledError`
+  (hạ tầng báo cáo), KHÔNG phải `expect` nào sai, và dòng `Tests  N passed` vẫn đẹp - chỉ có `Errors  N errors`. Đó là bỏ đói
+  tiến trình chính: giảm `maxWorkers` hoặc chờ máy rảnh, đừng đi sửa phép thử.
