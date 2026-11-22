@@ -3,13 +3,19 @@
 Mỗi mô hình là MỘT kịch bản Python; chạy lại lúc nào cũng ra đúng tệp `.glb` đó. Không ai phải mở Blender.
 
 ```bash
-npm run mo-hinh        # dựng lại MỌI tệp THÔ trong tai-nguyen-goc/models/ rồi tự chạy npm run tai-nguyen (đợt 4) (5 cây, 4 nhà, 7 xe, 9 công trình, 2 nhân vật; khoảng 5 phút)
+npm run mo-hinh        # dựng lại MỌI tệp THÔ trong tai-nguyen-goc/models/ rồi tự chạy npm run tai-nguyen (đợt 4) (5 cây, 4 nhà, 7 xe, 9 công trình, 3 cáp treo, 2 nhân vật; khoảng 5 phút)
 ~/tools/blender/blender.sh -b --python tools/blender/thot-not.py -- public/models /tmp/xem.png   # kèm ảnh xem thử
 ```
 
 ## Cài một lần (không cần sudo) - đã làm ở máy dev 13/10/2026
 
-1. Blender 4.2 LTS bản Linux giải nén vào `~/tools/blender/` (kiểm sha256 với tệp `.sha256` cùng thư mục tải).
+1. Blender 4.2 LTS bản Linux giải nén vào `~/tools/blender/` (kiểm sha256 với tệp `.sha256` cùng thư mục tải). Máy mới chưa có
+   thì tải `blender-4.2.13-linux-x64.tar.xz` (~350 MB) từ máy chủ phát hành của Blender, giải nén THẲNG vào `~/tools/blender/`
+   rồi viết `blender.sh` một dòng `exec "$HOME/tools/blender/blender" "$@"` (thêm `LD_LIBRARY_PATH` tới `libs/` nếu bước 2 cần).
+   Đo 22/11/2026 (CT1m): bản 4.2.13 chạy ngầm ĐƯỢC NGAY trên máy dev, không thiếu thư viện nào - bước 2 chỉ cần khi báo thiếu `.so`.
+   Mã băm: tệp `.sha256` của từng bản KHÔNG có (404), lấy ở tệp CHUNG của đợt phát hành
+   `https://download.blender.org/release/Blender4.2/blender-4.2.13.sha256` rồi `sha256sum` bản vừa tải (22/11/2026:
+   `ed0c872742d590b42fbe3b91286f60f6f18e0f69f6314fd47db9ff419c7ce2f6`, khớp - tải qua máy chủ gương vẫn kiểm bằng mã này).
 2. Thư viện hệ thống còn thiếu (`libSM`, `libICE`, `libXi`...): `apt-get download <gói>` rồi `dpkg -x` vào `~/tools/blender/libs`;
    `~/tools/blender/blender.sh` đặt `LD_LIBRARY_PATH` rồi gọi Blender. Biến `BLENDER` đổi được đường dẫn.
 3. MPFB2 (cho nhân vật): `blender.sh -b --command extension install-file -r user_default -e add-on-mpfb-v2.0.18.zip`.
@@ -80,3 +86,14 @@ npm run mo-hinh        # dựng lại MỌI tệp THÔ trong tai-nguyen-goc/mode
   rác, Rapier bẫy "unreachable").
 - Trước khi phát hành: `npm run kiem-tra-phat-hanh` (type-check + test + build + `tools/kiem-tra/ngan-sach.mjs`: .glb <= 5 MB, tổng
   mô hình gzip <= 2,5 MB, gói khởi động gzip <= 300 kB, không .map, CSP không `'unsafe-eval'`, ảnh <= 2048 px).
+
+## Đợt CT1m (22/11/2026) - cáp treo Núi Cấm
+
+- `cap-treo.py` dựng ba mô hình theo ba video tham khảo (số đo ở `docs/tham-khao/CAP_TREO.md`): `cap-treo-cabin` (cabin gondola
+  POMA, lưới `son` TRẮNG + `khac`, mốc `kep` / `san` / `cua-trai` / `cua-phai`), `cap-treo-tru` (trụ ống thuôn 20 m, hai cụm 8
+  puly, mốc `tua-trai` / `tua-phai`), `cap-treo-ga` (nhà ga 26 x 15 m, mốc `truc-cap` / `san-len`).
+- Mốc PHẢI khớp hằng số của `src/loi/cap-treo.ts` (`CAO_TRU` 20 m, `CAO_GA` 7 m, `LECH_CAP` 2,6 m) và sàn ga đặt đúng cao độ
+  sàn cabin (`CAO_GA` - 3,90 m) để khách bước NGANG vào cabin - vitest `ct1m-cap-treo` canh cả ba điều này.
+- Dựng riêng một mô hình: `CHI_CT=cabin ~/tools/blender/blender.sh -b --python tools/blender/cap-treo.py -- tai-nguyen-goc/models /tmp/xem`.
+- Nẹp cửa / đệm va phải đặt theo mặt thân (`x_vong`): thân cabin là ống siêu e-lip nên đặt x = nửa bề rộng thì nẹp LÒI hẳn ra
+  ngoài ở hai mép cửa (thấy ở ảnh xem thử lượt đầu).

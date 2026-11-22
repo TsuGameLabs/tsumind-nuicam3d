@@ -8,6 +8,27 @@
    "tamGiac": 1388,
    "hoatAnh": 0
   },
+  "cap-treo-cabin": {
+   "duong": "/models/cap-treo-cabin.95f24617.glb",
+   "co": 10056,
+   "coTho": 36872,
+   "tamGiac": 540,
+   "hoatAnh": 0
+  },
+  "cap-treo-ga": {
+   "duong": "/models/cap-treo-ga.998e483b.glb",
+   "co": 9504,
+   "coTho": 47628,
+   "tamGiac": 594,
+   "hoatAnh": 0
+  },
+  "cap-treo-tru": {
+   "duong": "/models/cap-treo-tru.52cdb9a6.glb",
+   "co": 9048,
+   "coTho": 48376,
+   "tamGiac": 604,
+   "hoatAnh": 0
+  },
   "cay-rung": {
    "duong": "/models/cay-rung.9e7289fe.glb",
    "co": 21580,
