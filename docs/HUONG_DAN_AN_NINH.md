@@ -92,6 +92,12 @@ Cron SEC4 tự kiểm sẵn sàng nhưng KHÔNG thể báo khi chính Worker api
 dịch vụ uptime) gọi `GET https://nuicam3d.tsudev.com/api/suc-khoe` mỗi 5 phút, báo về email / Telegram khi khác 200. Tuyến này chỉ
 đọc, không dữ liệu, không bị chấm "khách lạ".
 
+> **PHẢI đặt phương thức GET, KHÔNG dùng HEAD** (đo 22/11/2026 trên production): `GET` trả 200 +
+> `{"status":"success","data":{"ok":true,...}}`, còn `HEAD` và `POST` đều trả **403** (tuyến chỉ nhận GET,
+> và lớp chấm khách lạ chặn phương thức ghi). Nhiều dịch vụ uptime mặc định dùng HEAD - để nguyên sẽ báo
+> "sập" liên tục dù máy chủ tốt. Trước đó (đến 22/11/2026) chính `GET` cũng trả 404 vì Pages Function chưa
+> chuyển tiếp `suc-khoe` - xem mục SEC4-sua2 trong `AGENTS_LOG.md`.
+
 ## 4. Chặn nhầm - cách gỡ
 
 | Người dùng báo | Làm gì |
