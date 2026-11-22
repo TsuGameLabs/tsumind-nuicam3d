@@ -50,15 +50,22 @@ Xem `BAO_MAT_SPEC_SEC_V2.md` mục 4.7. Tin Telegram KHÔNG chứa IP / mã thi�
 
 ### 3.3 Đăng nhập studio an toàn (IAM-04)
 
-> **Trạng thái 22/11/2026** (phiên luồng B rà bằng API Cloudflare): bước 3 (chính sách `include` = ĐÚNG MỘT
-> email chủ project, không "mọi @gmail.com") và bước 4 (session 8 giờ) **đã đúng**; destinations của ứng dụng
-> đã gồm cả `studio-nuicam3d.tsudev.com` + Pages project mới. **CÒN THIẾU bước 1**: phương thức đăng nhập hiện
-> CHỈ có `Email OTP` (onetimepin), chưa có Google OIDC - nghĩa là độ an toàn của studio đang BẰNG độ an toàn của
-> hộp Gmail, mục tiêu "chống lừa đảo" của IAM-04 chưa đạt. Thêm Google OIDC cần OAuth client của Google Cloud
-> (ngoài Cloudflare, không token nào làm thay được): redirect URI phải là
-> `https://purple-cake-8f2a.cloudflareaccess.com/cdn-cgi/access/callback`; đặt `GOOGLE_OIDC_CLIENT_ID` /
-> `GOOGLE_OIDC_CLIENT_SECRET` vào tệp NGOÀI repo (`~/.config/tsudev/google-oidc.env`) rồi thêm IdP + gắn vào
-> ứng dụng studio, GIỮ Email OTP làm đường dự phòng để không ai bị khoá ngoài.
+> **Trạng thái 22/11/2026** (phiên luồng B, làm + đo bằng API Cloudflare):
+> - Bước 1 **XONG**: thêm phương thức đăng nhập **Google** (OIDC, IdP `ef6bba70`) bằng OAuth client của Google
+>   Cloud do chủ project cấp (redirect URI `https://purple-cake-8f2a.cloudflareaccess.com/cdn-cgi/access/callback`,
+>   client id / secret nằm ở `~/.config/tsudev/google-oidc.env`, NGOÀI repo). Ứng dụng studio nay có
+>   `allowed_idps` = [Email OTP, Google] và `auto_redirect_to_identity` = **false** - trang đăng nhập hiện CẢ HAI
+>   lựa chọn. Cố ý GIỮ Email OTP: nếu Google lỗi cấu hình thì vẫn không ai bị khoá ngoài studio.
+> - Bước 3 (chính sách `include` = ĐÚNG MỘT email chủ project, không "mọi @gmail.com") và bước 4 (session 8 giờ)
+>   **đã đúng sẵn**; destinations đã gồm `studio-nuicam3d.tsudev.com` + Pages project mới. Đối chiếu trước / sau
+>   khi sửa: `aud`, 6 destinations, cookie `strict`, session 8h, chính sách đều KHÔNG đổi (quan trọng - Worker
+>   kiểm JWT Access theo `aud`).
+> - **CÒN LẠI, chỉ chủ thiết bị làm được**: bước 2 - passkey trên tài khoản Google (`myaccount.google.com` >
+>   Bảo mật > Khoá truy cập) + xác minh 2 bước, và passkey cho tài khoản Cloudflare (My Profile >
+>   Authentication). Chưa có passkey thì Google chỉ mạnh bằng mật khẩu Google, chưa đạt "chống lừa đảo" IAM-04.
+> - Token Cloudflare dùng cho việc này cần quyền `Access: Organizations, Identity Providers, and Groups: Edit`
+>   + `Access: Apps and Policies: Edit`; token hạ tầng thường (`cloudflare.env`) CHỈ đọc được Access
+>   (`auth.forbidden 1010` khi ghi). Xong việc nên THU HỒI token phạm vi Access.
 Studio đứng sau Cloudflare Access (Zero Trust > Access > Applications > ứng dụng studio). Mục tiêu: mọi tài khoản Quản trị / An ninh
 đăng nhập bằng yếu tố chống lừa đảo (passkey / khóa bảo mật), không dùng SMS.
 
