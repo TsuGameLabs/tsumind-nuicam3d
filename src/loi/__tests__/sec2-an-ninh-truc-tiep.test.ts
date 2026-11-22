@@ -4,7 +4,7 @@
  * trạm `TramAnNinh` (`workers/phong`), studio `an-ninh-truc-tiep.ts` + `bieu-do-cot.ts`.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import {
   canHoiDinhKy, canNoi, chonBuoc, chongCot, chuoiBoLoc, chuyenTruc, congTrucTiep, cotTheoBuoc, dauKhung, docBoLoc, docTinTram, kiemDongTrucTiep,
   laNguonTram, MAY_TRUC_DAU, mauKpi, phanTramNguong, sqlTongHop, taoBoGom, treNoiLai, veTuGiaoThuc, type MayTruc, type SuKienTruc,
@@ -13,7 +13,7 @@ import { MUC_AN_NINH } from '../an-ninh';
 import { GOC_STUDIO, GOC_TRO_CHOI } from '../ten-mien';
 import { donTongHop, xuLyAnNinhQ2 } from '../../../workers/api/src/an-ninh';
 import { ghiSuKien, xoaBoDemChan } from '../../../workers/api/src/khach-la';
-import { datKenhTrucTiep, datLaiTrucTiep } from '../../../workers/api/src/truc-tiep';
+import { choTrucTiep, datHenTrucTiep, datKenhTrucTiep, datLaiTrucTiep } from '../../../workers/api/src/truc-tiep';
 import { docVe, docVeTram, taoVe, taoVeTram } from '../../../workers/api/src/ve-phong';
 import { coPython, taoCsdlThat } from './tro-giup/sqlite-python';
 
@@ -150,7 +150,7 @@ describe('kênh trực tiếp - máy khách', () => {
 });
 
 describe('kênh trực tiếp - Worker', () => {
-  afterEach(() => { vi.useRealTimers(); datLaiTrucTiep(); });
+  afterEach(() => { datLaiTrucTiep(); });
   it('bộ gom 2 s: một lô cho mọi sự kiện trong cửa sổ; đầy thì gửi ngay; lỗi gửi nuốt im', async () => {
     const hen: Array<() => void> = [];
     const gui = vi.fn(async (_ds: number[]) => { throw new Error('tram vang'); });
@@ -267,21 +267,32 @@ describe.skipIf(!coPython())('Worker SEC2 trên SQLite thật (đủ migration 0
     const moi = await goi(['an-ninh', 'dong'], 'GET', `?nguon=su-kien,tin-hieu&sau=${encodeURIComponent(ct)}`);
     expect(moi.d.ds.map((x: { ip: string }) => x.ip)).toEqual(['198.51.100.77', '198.51.100.78']);
   });
+  /*
+   * ĐỒNG HỒ: bài này KHÔNG dùng `vi.useFakeTimers`. Đồng hồ giả thay `setTimeout` TOÀN CỤC, mà kênh RPC worker -> chính của
+   * vitest cũng hẹn bằng `setTimeout`: máy tải nặng thì `advanceTimersByTime` tua luôn hẹn chờ RPC và cả tệp đổ
+   * `[vitest-worker]: Timeout calling "onTaskUpdate"` (gãy cổng hai lượt ngày 18/11). Thay vào đó bắn bộ hẹn 2 s bằng tay
+   * (`datHenTrucTiep`) và chờ đủ dòng vào lô bằng `choTrucTiep` - không phụ thuộc số nhịp của D1 nên không có đua.
+   * Phần "nghỉ đẩy 10 s" dùng `Date.now()` THẬT: cả bài chạy trong vài trăm ms nên luôn nằm trong cửa sổ nghỉ.
+   */
   it('ghi sự kiện -> đẩy tới trạm sau 2 s (một lô, có id thật); trạm báo 0 người xem -> nghỉ đẩy 10 s', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
-    vi.setSystemTime(new Date());
+    const cho: Array<() => void> = [];
+    const msDaHen: number[] = [];
+    datHenTrucTiep((f, ms) => { msDaHen.push(ms); cho.push(f); return 0; });
     const lo: unknown[][] = [];
     datKenhTrucTiep(async (ds) => { lo.push(ds); return 0; });
     const p1 = sk('khach-la', 'khach-la', '198.51.100.90');
     const p2 = sk('ip-bi-chan', 'chan', '198.51.100.91');
-    await vi.advanceTimersByTimeAsync(2100);
+    await vi.waitUntil(() => choTrucTiep() === 2, { timeout: 20000, interval: 10 });
+    expect(msDaHen).toEqual([2000]); // hẹn MỘT lần cho cả lô, đúng 2 s
+    cho.splice(0).forEach((f) => f());
     await Promise.all([p1, p2]);
     expect(lo).toHaveLength(1);
     expect(lo[0]).toHaveLength(2);
     expect(lo[0][0]).toMatchObject({ nguon: 'su-kien', loai: 'khach-la', muc: 'khach-la', ip: '198.51.100.90' });
     expect(Number((lo[0][0] as { id: number }).id)).toBeGreaterThan(0);
     await sk('nghi', 'nghi', '198.51.100.92'); // trong 10 s nghỉ: ghi D1 nhưng không gọi trạm
-    await vi.advanceTimersByTimeAsync(2100);
+    expect(choTrucTiep()).toBe(0); // không vào lô -> không có hẹn mới để bắn
+    expect(cho).toHaveLength(0);
     expect(lo).toHaveLength(1);
   });
   it('cron: khung 5 phút > 48 giờ và khung giờ > 90 ngày bị xóa', async () => {
@@ -314,5 +325,27 @@ describe('hạ tầng SEC2 (đọc tệp)', () => {
     const bd = readFileSync('src/studio/bieu-do-cot.ts', 'utf8');
     expect(bd).not.toMatch(/^import [^t].*from 'uplot'/m);
     expect(bd).toContain("import('uplot')");
+  });
+});
+
+/*
+ * CỔNG CHỐNG TÁI DIỄN (19/11/2026): đồng hồ giả của vitest thay `setTimeout` TOÀN CỤC, mà kênh RPC worker -> chính của vitest cũng
+ * hẹn bằng `setTimeout`. Máy tải nặng + `advanceTimersByTime` = tua luôn hẹn chờ RPC -> cả TỆP đổ `[vitest-worker]: Timeout
+ * calling "onTaskUpdate"` và cổng phát hành gãy dù mã đúng (gãy hai lượt ngày 18/11, không ai đoán ra ngay vì chạy riêng thì xanh).
+ * Cần giả thời gian thì CẮM bộ hẹn / đồng hồ vào mã (như `datHenTrucTiep`, `taoBoGom(..., hen)`, tham số `bayGio`), đừng giả toàn cục.
+ */
+describe('vệ sinh phép thử - không đồng hồ giả toàn cục', () => {
+  it('không tệp thử nào GỌI đồng hồ giả toàn cục (useFakeTimers / advanceTimersByTime / setSystemTime)', () => {
+    const goc = 'src/loi/__tests__';
+    const xau: string[] = [];
+    for (const f of readdirSync(goc)) {
+      if (!f.endsWith('.test.ts')) continue;
+      const ma = readFileSync(`${goc}/${f}`, 'utf8');
+      // Bỏ chú thích để chính lời giải thích ở trên không tự báo lỗi.
+      const code = ma.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+      // Chỉ bắt LỜI GỌI (có dấu mở ngoặc) - nhắc tên trong tiêu đề / lời giải thích thì không tính.
+      if (/\bvi\.(?:useFakeTimers|advanceTimersByTime(?:Async)?|setSystemTime)\s*\(/.test(code)) xau.push(f);
+    }
+    expect(xau).toEqual([]);
   });
 });
