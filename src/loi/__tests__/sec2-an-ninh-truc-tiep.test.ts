@@ -348,4 +348,14 @@ describe('vệ sinh phép thử - không đồng hồ giả toàn cục', () => 
     }
     expect(xau).toEqual([]);
   });
+  /*
+   * 22/11/2026: bỏ đồng hồ giả KHÔNG hết bệnh - cổng lại đổ 7 lỗi cùng kiểu ở `an1-nen-tang-api.test.ts`. Hạn chờ RPC worker ->
+   * tiến trình chính là 60 s (birpc, không khai báo được), nên máy 4 lõi + phép thử gọi `python3` / SQLite thật + phiên agent khác
+   * = tiến trình chính bị bỏ đói > 60 s. Phải CHỪA lõi cho nó: `vitest.config.ts` đặt `maxWorkers = số lõi - 2`.
+   */
+  it('vitest.config.ts chừa lõi cho tiến trình chính (maxWorkers = số lõi - 2)', () => {
+    const c = readFileSync('vitest.config.ts', 'utf8');
+    expect(c).toMatch(/maxWorkers:\s*SO_WORKER/);
+    expect(c).toMatch(/Math\.max\(1,\s*soLoi\s*-\s*2\)/);
+  });
 });
