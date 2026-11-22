@@ -49,6 +49,16 @@ Bí mật Worker `ban-do-3d-api` (`npx wrangler secret put <TÊN>` trong `worker
 Xem `BAO_MAT_SPEC_SEC_V2.md` mục 4.7. Tin Telegram KHÔNG chứa IP / mã thiết bị.
 
 ### 3.3 Đăng nhập studio an toàn (IAM-04)
+
+> **Trạng thái 22/11/2026** (phiên luồng B rà bằng API Cloudflare): bước 3 (chính sách `include` = ĐÚNG MỘT
+> email chủ project, không "mọi @gmail.com") và bước 4 (session 8 giờ) **đã đúng**; destinations của ứng dụng
+> đã gồm cả `studio-nuicam3d.tsudev.com` + Pages project mới. **CÒN THIẾU bước 1**: phương thức đăng nhập hiện
+> CHỈ có `Email OTP` (onetimepin), chưa có Google OIDC - nghĩa là độ an toàn của studio đang BẰNG độ an toàn của
+> hộp Gmail, mục tiêu "chống lừa đảo" của IAM-04 chưa đạt. Thêm Google OIDC cần OAuth client của Google Cloud
+> (ngoài Cloudflare, không token nào làm thay được): redirect URI phải là
+> `https://purple-cake-8f2a.cloudflareaccess.com/cdn-cgi/access/callback`; đặt `GOOGLE_OIDC_CLIENT_ID` /
+> `GOOGLE_OIDC_CLIENT_SECRET` vào tệp NGOÀI repo (`~/.config/tsudev/google-oidc.env`) rồi thêm IdP + gắn vào
+> ứng dụng studio, GIỮ Email OTP làm đường dự phòng để không ai bị khoá ngoài.
 Studio đứng sau Cloudflare Access (Zero Trust > Access > Applications > ứng dụng studio). Mục tiêu: mọi tài khoản Quản trị / An ninh
 đăng nhập bằng yếu tố chống lừa đảo (passkey / khóa bảo mật), không dùng SMS.
 
@@ -65,6 +75,12 @@ Studio đứng sau Cloudflare Access (Zero Trust > Access > Applications > ứng
 6. Tài khoản Cloudflare + Spaceship đã bật 2 bước (13/11/2026). Thêm passkey cho tài khoản Cloudflare: My Profile > Authentication.
 
 ### 3.4 Bucket Lock R2 (bất biến cho sao lưu + niêm phong - DAT-04 / MON-02)
+
+> **ĐÃ BẬT 22/11/2026** (phiên luồng B, sau khi deploy SEC4-sua). Đo lại bất cứ lúc nào:
+> `set -a; . ~/.config/tsudev/cloudflare.env; set +a; npx wrangler r2 bucket lock list ban-do-3d-tep`
+> -> phải thấy `kiem-toan` (prefix `kiem-toan/`, after 365 days, enabled) và `sao-luu` (prefix `sao-luu/`,
+> after 35 days, enabled). Đã kiểm trước khi bật: `workers/api/src/sao-luu.ts` bọc `kho.delete()` trong
+> try/catch nên cron giữ 30 bản bỏ qua êm khi bản cũ còn trong hạn khoá, không làm đứt chuỗi cron.
 Dashboard > R2 > `ban-do-3d-tep` > Settings > **Bucket lock rules** > Add rule (hoặc `npx wrangler r2 bucket lock --help`):
 - Quy tắc `kiem-toan`: prefix `kiem-toan/`, giữ **365 ngày** (bằng hạn giữ kiểm toán - sau đó cron xóa dữ liệu cá nhân được).
 - Quy tắc `sao-luu`: prefix `sao-luu/`, giữ **35 ngày** (cron giữ 30 bản mới nhất; bản còn trong hạn khóa thì cron bỏ qua lượt xóa).
