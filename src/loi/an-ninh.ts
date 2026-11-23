@@ -89,8 +89,14 @@ export const sqlDongAnNinh = (l: LocAnNinh, co = 100): { sql: string; thamSo: un
     dk.push(`(luc < ${a} OR (luc = ${a} AND (nguon < ${b} OR (nguon = ${b} AND id < ${c}))))`);
   }
   if (l.sau) {
+    // `luc` chỉ có độ phân giải MỘT GIÂY, nên KHÔNG được so theo thứ tự (luc, nguon, id) như `truoc`: con trỏ đứng ở
+    // nguồn `tin-hieu` mà một dòng `su-kien` ghi vào CÙNG GIÂY đó thì `'su-kien' > 'tin-hieu'` = sai -> dòng mới bị
+    // loại VĨNH VIỄN khỏi bảng trực tiếp (đo 22/11/2026: cổng CI nhanh thì gãy, máy chậm thì không - xem BAY_DA_GAP).
+    // Đúng là: tất cả dòng sau giây `a`, CỘNG mọi dòng trong giây `a` trừ chính nguồn của con trỏ tới `id` đó.
+    // Gửi lại vài dòng cùng giây của nguồn khác là chấp nhận được - máy khách chống trùng theo `nguon|id`
+    // (`daThay` trong `src/studio/an-ninh-truc-tiep.ts`), và `truoc` (lật trang về quá khứ) giữ nguyên thứ tự tổng.
     const [a, b, c] = [them(l.sau.luc), them(l.sau.nguon), them(l.sau.id)];
-    dk.push(`(luc > ${a} OR (luc = ${a} AND (nguon > ${b} OR (nguon = ${b} AND id > ${c}))))`);
+    dk.push(`(luc > ${a} OR (luc = ${a} AND NOT (nguon = ${b} AND id <= ${c})))`);
   }
   const hop = l.nguon.map((n) => CHON[n]).join(' UNION ALL ');
   const chieu = l.sau ? 'ASC' : 'DESC';
