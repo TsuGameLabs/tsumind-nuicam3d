@@ -261,11 +261,16 @@ describe.skipIf(!coPython())('Worker SEC2 trên SQLite thật (đủ migration 0
     const dau = await goi(['an-ninh', 'dong'], 'GET', '?nguon=su-kien,tin-hieu');
     const moiNhat = dau.d.ds[0];
     const ct = `${moiNhat.luc}|${moiNhat.nguon}|${moiNhat.id}`;
-    expect((await goi(['an-ninh', 'dong'], 'GET', `?nguon=su-kien,tin-hieu&sau=${encodeURIComponent(ct)}`)).d.ds).toEqual([]);
+    // Chưa ghi gì thêm: không dòng nào MỚI HƠN giây của con trỏ. (Dòng CÙNG giây của nguồn khác có thể trả lại -
+    // cố ý, xem `sqlDongAnNinh`; máy khách chống trùng theo `nguon|id`.)
+    const truoc = (await goi(['an-ninh', 'dong'], 'GET', `?nguon=su-kien,tin-hieu&sau=${encodeURIComponent(ct)}`)).d.ds as Array<{ ip: string | null; luc: string }>;
+    expect(truoc.every((x) => x.luc === moiNhat.luc)).toBe(true);
+    expect(truoc.some((x) => (x.ip ?? '').startsWith('198.51.100.7'))).toBe(false);
     await sk('khach-la', 'khach-la', '198.51.100.77');
     await sk('ip-bi-chan', 'chan', '198.51.100.78');
     const moi = await goi(['an-ninh', 'dong'], 'GET', `?nguon=su-kien,tin-hieu&sau=${encodeURIComponent(ct)}`);
-    expect(moi.d.ds.map((x: { ip: string }) => x.ip)).toEqual(['198.51.100.77', '198.51.100.78']);
+    const ds = (moi.d.ds as Array<{ ip: string | null }>).filter((x) => (x.ip ?? '').startsWith('198.51.100.7'));
+    expect(ds.map((x) => x.ip)).toEqual(['198.51.100.77', '198.51.100.78']);
   });
   /*
    * ĐỒNG HỒ: bài này KHÔNG dùng `vi.useFakeTimers`. Đồng hồ giả thay `setTimeout` TOÀN CỤC, mà kênh RPC worker -> chính của
@@ -304,6 +309,31 @@ describe.skipIf(!coPython())('Worker SEC2 trên SQLite thật (đủ migration 0
     await donTongHop(db);
     const r = await db.tatCa<{ buoc: string; n: number }>("SELECT buoc, COUNT(*) AS n FROM an_ninh_tong WHERE moc < datetime('now', '-48 hours') GROUP BY buoc");
     expect(r).toEqual([{ buoc: 'gio', n: 1 }]);
+  });
+  /*
+   * HỒI QUY 22/11/2026 - lỗi làm cổng CI nhấp nháy đỏ nhiều ngày và LÀM MẤT dòng thật trên bảng trực tiếp:
+   * `luc` chỉ có độ phân giải MỘT GIÂY. Điều kiện `sau=` cũ so theo thứ tự tổng (luc, nguon, id), nên khi con trỏ
+   * đứng ở nguồn `tin-hieu` mà một dòng `su-kien` ghi vào CÙNG GIÂY thì `'su-kien' > 'tin-hieu'` = sai -> dòng đó
+   * bị loại vĩnh viễn. Phép thử dưới đây ghi `luc` TƯỜNG MINH nên không phụ thuộc tốc độ máy.
+   */
+  it('dong?sau=: dòng CÙNG GIÂY của nguồn xếp trước con trỏ vẫn phải về (không mất dòng)', async () => {
+    // Giây CỐ ĐỊNH nhưng nằm trong 48 giờ gần nhất: trigger 0030 cộng vào `an_ninh_tong` nên nếu lấy mốc quá cũ
+    // thì làm sai phép thử cron dọn khung (các phép thử dùng CHUNG một CSDL).
+    const giay = new Date(Date.now() - 30 * 60_000).toISOString().slice(0, 19).replace('T', ' ');
+    await db.chayLo([
+      { sql: "INSERT INTO tin_hieu (thiet_bi_id, loai, luc) VALUES ('tb-cungiay', 'devtools', ?1)", thamSo: [giay] },
+    ]);
+    const tin = (await db.tatCa<{ id: number }>("SELECT id FROM tin_hieu WHERE thiet_bi_id = 'tb-cungiay'"))[0];
+    const ct = `${giay}|tin-hieu|${tin.id}`;
+    // `su-kien` xếp TRƯỚC `tin-hieu` theo chữ, cùng giây -> điều kiện cũ loại mất dòng này.
+    await db.chayLo([
+      { sql: "INSERT INTO su_kien_an_ninh (loai, muc, ip, quoc_gia, tuyen, ua, luc) VALUES ('ip-bi-chan', 'chan', '198.51.100.99', 'VN', 'GET /x', 'thu', ?1)", thamSo: [giay] },
+    ]);
+    const r = await goi(['an-ninh', 'dong'], 'GET', `?nguon=su-kien,tin-hieu&sau=${encodeURIComponent(ct)}`);
+    expect((r.d.ds as Array<{ ip: string | null }>).some((x) => x.ip === '198.51.100.99')).toBe(true);
+    // Dòng của CHÍNH nguồn con trỏ, id <= con trỏ: vẫn không trả lại (không lặp vô hạn).
+    // Dòng của CHÍNH nguồn con trỏ, CÙNG GIÂY, id <= con trỏ: vẫn không trả lại (không lặp vô hạn).
+    expect((r.d.ds as Array<{ nguon: string; id: number; luc: string }>).some((x) => x.luc === giay && x.nguon === 'tin-hieu' && x.id <= tin.id)).toBe(false);
   });
 });
 
