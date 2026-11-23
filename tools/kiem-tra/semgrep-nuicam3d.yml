@@ -1,0 +1,82 @@
+# Luật SAST riêng của repo (phase SEC5) - dùng với `npm run sast` (Semgrep). CHẠY ĐƯỢC KHÔNG MẠNG: không `--config auto`, không tải
+# luật từ registry. Mỗi luật dưới đây là một BẪY ĐÃ GẶP THẬT trong repo này (docs/BAY_DA_GAP.md / AGENTS_BOARD.md) hoặc một yêu cầu
+# P0 của SPEC-SEC-2026-V2. Thêm luật khi gặp bẫy mới; đừng thêm luật chung chung (mỗi dương tính giả là một lần người sau bỏ qua cổng).
+rules:
+  - id: csp-eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "CSP của trang KHÔNG có 'unsafe-eval' - eval / new Function làm trắng trang trên Pages (16/10/2026). Dùng cách khác."
+    patterns:
+      - pattern-either:
+          - pattern: eval(...)
+          - pattern: new Function(...)
+    paths:
+      include: ['src/', 'functions/', 'workers/']
+
+  - id: dom-html-dong
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Gán HTML động = đường XSS (SPEC mục 3.2). Dùng textContent hoặc bộ dựng `tao()`; nếu buộc phải dùng, chuỗi phải do mã này tạo và đã thoát."
+    patterns:
+      - pattern-either:
+          - pattern: $X.innerHTML = $V
+          - pattern: $X.outerHTML = $V
+          - pattern: $X.insertAdjacentHTML(...)
+      - pattern-not: $X.innerHTML = "..."
+    paths:
+      include: ['src/']
+
+  - id: sql-noi-chuoi
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "Câu SQL nối chuỗi = SQL injection. D1 chỉ nhận tham số `?1` (`db.tatCa('... WHERE x = ?1', x)`)."
+    patterns:
+      - pattern-either:
+          - pattern: $DB.tatCa(`...${...}...`, ...)
+          - pattern: $DB.prepare(`...${...}...`)
+    paths:
+      include: ['workers/']
+
+  - id: trai-mang-vao-doi-so
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "Trải mảng vào đối số tràn ngăn xếp với mảng lớn (production không mở được 20/10/2026) - dùng src/loi/mang.ts."
+    patterns:
+      - pattern-either:
+          - pattern: $A.push(...$B)
+          - pattern: Math.max(...$B)
+          - pattern: Math.min(...$B)
+      - pattern-not: $A.push(...[...])
+    paths:
+      include: ['src/', 'workers/']
+      exclude: ['src/loi/mang.ts']
+
+  - id: ngau-nhien-khong-an-toan
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "Math.random() không dùng được cho mã / token / nonce (đoán được) - dùng crypto.getRandomValues / crypto.randomUUID."
+    patterns:
+      - pattern-either:
+          - pattern-regex: (?i)(token|nonce|secret|khoa|ma_?bi_?mat|phien)\s*[:=][^;\n]*Math\.random\(\)
+    paths:
+      include: ['src/', 'functions/', 'workers/']
+
+  - id: import-meta-env-tran-trong-loi
+    languages: [typescript]
+    severity: ERROR
+    message: "Worker KHÔNG có import.meta.env: lõi src/loi/ mà Worker nhập phải dùng `import.meta.env?.X` (10021 lúc khởi động)."
+    patterns:
+      - pattern-regex: import\.meta\.env\.[A-Za-z_]
+    paths:
+      include: ['src/loi/']
+
+  - id: ghi-nhat-ky-du-lieu-ca-nhan
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Không ghi IP / email thô ra console của Worker (SPEC DAT-03 masking). Ghi vào bảng có hạn xóa 90 ngày."
+    patterns:
+      - pattern-either:
+          - pattern: console.log(..., $X.ip, ...)
+          - pattern: console.log(..., $X.email, ...)
+    paths:
+      include: ['workers/', 'functions/']

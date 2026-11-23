@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { canNonce, taoNonce, themNonce } from '../csp-nonce';
+import { BAY_TUYEN_PAGES } from '../tuyen-bay';
 // @ts-expect-error tệp JS của Pages Function
 import { onRequest as trungGianTroChoi } from '../../../functions/_middleware.js';
 // @ts-expect-error tệp JS của Pages Function
@@ -68,13 +69,19 @@ describe('nonce CSP', () => {
     }
     expect(goi).toEqual(['/', '/', '/', '-', '-', '-', '-']);
   });
-  it('_routes.json: Function chỉ chạy ở /api/* + đúng các trang HTML (không ở assets / models / data)', () => {
+  it('_routes.json: Function chỉ chạy ở /api/* + đúng các trang HTML + tuyến bẫy SEC5 (không ở assets / models / data)', () => {
     const kiem = (tep: string, html: string[]) => {
       const r = JSON.parse(readFileSync(tep, 'utf8')) as { version: number; include: string[]; exclude: string[] };
       expect(r.version).toBe(1);
       expect(r.include).toContain('/api/*');
       for (const h of html) expect(r.include, `${tep} ${h}`).toEqual(expect.arrayContaining(h === 'index' ? ['/', '/index.html'] : [`/${h}`, `/${h}.html`]));
-      expect(r.include.filter((x) => x.includes('*'))).toEqual(['/api/*']);
+      // SEC5: trang trò chơi thêm tuyến BẪY (`/wp-admin/*`...) - ĐÚNG danh sách của `src/loi/tuyen-bay.ts`, không hơn.
+      const sao = tep === 'public/_routes.json' ? ['/api/*', ...BAY_TUYEN_PAGES.filter((x) => x.includes('*'))] : ['/api/*'];
+      expect(r.include.filter((x) => x.includes('*'))).toEqual(sao);
+      // Tệp TĨNH không bao giờ được gọi Function (hạn mức 100.000 lượt / ngày của gói free).
+      for (const tinh of ['/assets', '/models', '/data', '/basis', '/sw.js']) {
+        expect(r.include.some((x) => (x.endsWith('/*') ? tinh.startsWith(x.slice(0, -1)) : x === tinh)), `${tep} ${tinh}`).toBe(false);
+      }
       expect(r.include.length).toBeLessThanOrEqual(100);
     };
     kiem('public/_routes.json', ['tham-quan', 'nhung', 'index']);

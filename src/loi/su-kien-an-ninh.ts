@@ -1,7 +1,8 @@
 /**
  * Q0 (23/10/2026): nhãn tiếng Việt cho bảng "Sự kiện an ninh gần đây" (thẻ Bảo mật studio) - lõi THUẦN, không DOM.
  * Nguồn sự kiện: `workers/api/src/khach-la.ts` (khach-la / ghi-tu-khach-la / ip-bi-chan), `workers/api/src/index.ts` (tan-suat),
- * `workers/phong/src/index.ts` (phong-khach-la / phong-nguon-la). Loại lạ (thêm sau) hiện nguyên mã.
+ * `workers/phong/src/index.ts` (phong-khach-la / phong-nguon-la), `workers/api/src/tuyen-bay.ts` (tuyen-bay).
+ * Loại lạ (thêm sau) hiện nguyên mã.
  */
 
 export type MucSuKien = 'thong-tin' | 'nghi' | 'khach-la' | 'chan';
@@ -21,6 +22,7 @@ export const NHAN_LOAI_SU_KIEN: Record<string, string> = {
   'chan-ip-tu-dong': 'IP vượt ngưỡng xa (CGNAT) - chặn tự động',
   'rui-ro-cao': 'Thiết bị có dấu hiệu tự động hóa (điểm rủi ro cao)',
   'ky-sai': 'Chữ ký URL thiếu / sai lặp lại - chặn tự động',
+  'tuyen-bay': 'Gọi tuyến bẫy (máy quét lỗ hổng) - chặn tự động',
 };
 
 const NHAN_LY_DO: Record<string, string> = {

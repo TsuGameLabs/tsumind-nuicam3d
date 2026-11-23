@@ -20,4 +20,17 @@ hoặc kênh nêu trong `.standards/SECURITY.md`. Kèm mô tả, bước tái hi
 - Bí mật (`PHIEN_KHOA`, khoá Access) chỉ ở `wrangler secret`, không bao giờ vào repo. Org gói Free nên repo private
   KHÔNG có secret scanning / push protection phía GitHub: lớp chặn là hook `.githooks/pre-commit` (gitleaks
   `--staged --ignore-gitleaks-allow`) + CI (gitleaks binary ghim sha256). Bật hook: `npm run prepare`.
+- Bí mật của người dùng (tài khoản Cloudflare) ở `~/.config/tsudev/cloudflare.env` - KHÔNG trong repo.
 - Phụ thuộc npm ghim bằng lockfile, cài bằng `npm ci`; `npm audit` trước phát hành.
+- Chuỗi cung ứng (phase SEC5, 23/11/2026) - `npm run kiem-tra-phat-hanh` bước cuối `tools/kiem-tra/chuoi-cung-ung.mjs`:
+  - gitleaks phải ĐÚNG mã băm ghim ở `tools/kiem-tra/cong-cu.json` (sha256 của CẢ tarball và binary, trùng với
+    `.github/workflows/standards.yml`) rồi quét cây làm việc (`gitleaks-cay-lam-viec.toml` - bỏ `node_modules` /
+    bản dựng / tài nguyên nhị phân: 7 giây thay vì 2 phút 20). Nâng phiên bản = đổi cả bốn chỗ.
+  - `osv-scanner --lockfile package-lock.json`: lỗ hổng Critical / High là CHẶN; chưa cài thì cổng chỉ cảnh báo.
+  - SBOM CycloneDX 1.5 -> `dist/sbom.cdx.json` (sinh từ lockfile, `src/loi/sbom.ts`).
+  - Quét TAY trước phát hành lớn: `npm run sast` (Semgrep) và `npm run dast [URL]` (OWASP ZAP baseline - KHÔNG quét
+    production, dùng bản xem trước Pages hoặc máy dev).
+  - Trạng thái 10 tiêu chí nghiệm thu của SPEC-SEC-2026-V2: `docs/20261123-SEC5-bao-cao-nghiem-thu-SPEC-muc-9.md`.
+- Tuyến BẪY (SEC5): `/wp-login.php`, `/api/admin`, `/x.php`... (`src/loi/tuyen-bay.ts`) - gọi một lượt là bị chặn bậc 2
+  (1 giờ). Phản hồi phải giống hệt đường không tồn tại; thêm đường bẫy dạng trang thì PHẢI khai trong
+  `public/_routes.json`.
