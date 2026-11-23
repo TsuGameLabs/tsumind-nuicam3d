@@ -73,8 +73,36 @@ Chọn ghim địa danh "KDL Lâm Viên Núi Cấm" (hoặc "Công viên nước
 Thanh Long"), ẩn nhà OSM cũ trong ranh, bay tới khu. Hoàn tác Ctrl+Z; áp lại thay đúng bộ `cvn-*`. Sau đó gửi duyệt / xuất bản như
 mọi thay đổi. Đối tượng đã vẽ trước nằm trong khu chỉ được báo số lượng, không bị xóa.
 
-## 5. Để lại cho CT2b / CT2m
+## 5. Mô hình Blender (CT2m, 23/11/2026) - `tools/blender/cong-vien-nuoc.py`
 
-Mô hình Blender (CT2m): tháp + ống máng xoắn (4 màu theo bảng trên), máng phao nhiều làn, cụm nhà chơi thủy cung, núi đá nhân tạo +
-thác, cổng lục giác panel màu (nếu thay cổng chào chung), dù / ghế / phao. CT2b: sóng hồ (shader nước + biên độ), vòi phun nhạc nước
-(tắt ở Thấp), va chạm lối đi / bậc, tường bao đá cột (chừa cổng).
+Trích khung lại hai video bằng `ffmpeg` tĩnh 7.0.2 (1 khung / 3 s cho ảnh ghép, thêm vài khung 1280 px để xem chi tiết tháp
+trượt, núi đá, máng phao, tòa nhà tạo sóng). Mười mô hình `.glb` (tổng 7 234 tam giác, 126 kB qua dây - Pages KHÔNG nén `.glb`):
+
+| Mô hình | Tam giác | Theo video | Lưới | Mốc rỗng |
+| --- | --- | --- | --- | --- |
+| `cvn-thap-truot` | 1 072 | tháp thép ~18 m, bốn cột + giằng chéo, ba sàn nghỉ, thang gấp khúc, mái nón ĐỎ viền VÀNG trên đỉnh | `chinh` | `san` (16,34 m), `san-giua` (12,42 m), `dinh` (18,60 m) |
+| `cvn-mang-xoan` | 884 | ống KÍN xoắn 1,75 vòng (bk 5,5 m), vỏ dải màu xen kẽ (ngọc/vàng, lam/cam, đỏ/kem) | `son-a`, `son-b` (TRẮNG - trò chơi nhân màu), `khac` | `vao`, `ra` |
+| `cvn-mang-thang` | 1 600 | bốn làn máng HỞ cho phao đôi, dài 26 m, bụng võng; mép đá nhân tạo ở cửa ra | `chinh` (vàng, cam, đỏ, lam) | `vao`, `ra` |
+| `cvn-mang-roi` | 296 | máng HỞ dốc (đường rơi tự do) từ sàn giữa tháp | `son` (TRẮNG), `khac` | `vao`, `ra` |
+| `cvn-nui-da` | 1 464 | núi đá nhân tạo 36 x 12 x ~16 m xếp lớp giật cấp, khe đá tối, HAI cửa hang, khe nước đổ răng cưa trên đỉnh | `chinh` | `dinh-thac`, `chan-thac` |
+| `cvn-nha-choi` | 620 | cụm nhà chơi thủy cung: khung thép lam, sàn 3,2 / 5,0 m, panel nhiều màu, THÙNG ĐỔ NƯỚC trên đỉnh, hai máng nhỏ | `chinh` | `thung`, `ra-trai`, `ra-phai` |
+| `cvn-tuong-cot-da` | 1 064 | MỘT đoạn tường bao 8 m bằng cột đá bazan cao 2,8-4,2 m, ốp hai mặt lõi kín | `chinh` | `noi` (đầu +X, nối đoạn kế) |
+| `cvn-du` / `cvn-ghe` / `cvn-phao` | 32 / 58 / 144 | dù che nắng, ghế tắm nằm, phao bơi (`son` TRẮNG để nhân màu) | `chinh` / `chinh` / `son` | - / - / - |
+
+**Hợp đồng với CT2b** (vitest `ct2m-cong-vien-nuoc` canh, đỏ ngay nếu lệch):
+
+- `vao` / `ra` của máng là LÒNG máng (chỗ người trượt chạm), không phải tim ống.
+- `vao` của `cvn-mang-xoan` = mốc `san` của tháp; `vao` của `cvn-mang-roi` = `san-giua`; `cvn-mang-thang` có sàn xuất phát riêng.
+- `ra` của CẢ BA máng = mặt nước bể đón (`CAO_BE` 0,90 m + lề 0,05 m) -> CT2b chỉ cần một bể đón.
+- Khuôn bao từng mô hình phải LỌT ô mà bố cục CT2a chừa trong `src/loi/cong-vien-nuoc.ts`: `chan-thap-truot` (20 x 18 m),
+  `nui-da` (36 x 12 m), `be-tre-em` (bể tròn 32 m).
+
+**Việc còn lại của CT2b** (ghép vào trò chơi - cần làn `tro-choi`): đặt mười mô hình theo bố cục; sóng hồ tạo sóng (shader
+nước + biên độ) và thác đổ ở `dinh-thac`; vòi phun nhạc nước (tắt ở mức đồ họa Thấp); va chạm lối đi / bậc / tường bao
+(chừa cổng); rải `cvn-du` / `cvn-ghe` / `cvn-phao` quanh hồ và bãi cát.
+
+**Không làm ở CT2m (có lý do)**: *tòa nhà tạo sóng* đã là CÔNG TRÌNH THAM SỐ trong `NHA_CVN` (24 x 12 m, 5 tầng, tường
+`#e8c547`, mái `#8a3b2a`) đúng như video - dựng thêm một mô hình Blender sẽ chồng lên nó, nên để CT2b quyết định có thay
+không. *Cổng lục giác panel màu* cũng vậy: khu dùng CỔNG CHÀO tự sinh của địa danh (`laCongKhu`), đổi là quyết định của
+CT2b. *Phễu (tornado)* mà kế hoạch gốc nêu: hai video KHÔNG có hạng mục này ở công viên Thanh Long - thay bằng
+`cvn-mang-roi` (máng hở dốc) đúng thứ có trong video.
