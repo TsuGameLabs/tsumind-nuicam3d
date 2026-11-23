@@ -39,6 +39,7 @@
  * không có lý do gì đi qua đây. Không chuyển cookie, không chuyển header của người gọi.
  */
 import { nguonGuiCheo, THAN_TOI_DA } from '../../src/loi/bao-cao-csp';
+import { laTuyenBay } from '../../src/loi/tuyen-bay';
 
 const JSON_CT = { 'content-type': 'application/json; charset=utf-8' };
 // E2 thêm điểm / cửa hàng / gói nội dung - cùng cách chuyển (cookie thiết bị).
@@ -68,6 +69,17 @@ const dauHieu = (request, h = new Headers()) => {
 const traLai = (tl, them) => {
   for (const k of ['x-ky', 'x-chan-tb', 'retry-after']) { const v = tl.headers.get(k); if (v) them[k] = v; }
   return them;
+};
+
+/**
+ * SEC5: tuyến BẪY (`/api/admin`, `/api/.env`, `/api/x.php`...) - báo về Worker (nó chặn bậc 2) rồi trả ĐÚNG cái 404 của đường không
+ * tồn tại. Không chờ Worker nếu có `waitUntil` (máy quét không được đo thấy đường nào chậm hơn đường khác).
+ */
+const baoBay = (request, env, duong) => {
+  if (!env?.API) return null;
+  const h = dauHieu(request, new Headers({ accept: 'application/json' }));
+  h.set('x-bay', duong.slice(0, 200));
+  return env.API.fetch(new Request('https://api.noi-bo/api/tuyen-bay', { method: 'POST', headers: h })).catch(() => null);
 };
 
 /** Worker trả `x-nguon: d1` mới coi là có dữ liệu; báo trống / lỗi / chưa có binding -> null (503 cho trang). */
@@ -120,8 +132,14 @@ const baoCaoCsp = async (request, env) => {
   } catch { return ra(204); }
 };
 
-export async function onRequest({ request, params, env }) {
+export async function onRequest({ request, params, env, waitUntil }) {
   const duong = Array.isArray(params.path) ? params.path.join('/') : String(params.path ?? '');
+  // SEC5: BẪY trước mọi thứ khác - không tuyến thật nào của danh sách dưới đây là tuyến bẫy (phép thử `sec5-tuyen-bay` đối chiếu).
+  if (laTuyenBay(`/api/${duong}`)) {
+    const p = baoBay(request, env, `/api/${duong}`);
+    if (p) { if (waitUntil) waitUntil(p); else await p; }
+    return new Response(JSON.stringify({ message: 'Không tìm thấy.' }), { status: 404, headers: JSON_CT });
+  }
   if (duong === 'csp-bao-cao') return baoCaoCsp(request, env);
   // Đợt 9 Q8: ẢNH tải lên ở studio (logo cơ quan trên biển cổng) - chỉ GET, đúng dạng khóa máy chủ tạo; không chuyển header nào.
   // Đợt 9 Q12: mô hình người dùng nhập + ảnh xem trước (R2) - cùng cách: chỉ GET, đúng dạng khóa.

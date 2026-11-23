@@ -1,6 +1,7 @@
 # Ma trận áp dụng SPEC-SEC-2026-V2 cho Núi Cấm 3D
 
-> Phase SEC1 (13/11/2026). Nguồn: bản yêu cầu SPEC-SEC-2026-V2 (bản nháp người dùng ở gốc repo, KHÔNG commit), kế hoạch
+> Phase SEC1 (13/11/2026), cập nhật SEC5 (23/11/2026 - INF-04/06/07, APP-06, CLI-05, EDG-05; báo cáo nghiệm thu SPEC mục 9:
+> [`20261123-SEC5-bao-cao-nghiem-thu-SPEC-muc-9.md`](20261123-SEC5-bao-cao-nghiem-thu-SPEC-muc-9.md)). Nguồn: bản yêu cầu SPEC-SEC-2026-V2 (bản nháp người dùng ở gốc repo, KHÔNG commit), kế hoạch
 > `docs/ke-hoach/KE_HOACH_NANG_CAP_11_11.md` mục 5 (SEC1-SEC5). Tệp này là MỘT nguồn trả lời "ID nào đã làm, ở đâu, ai làm".
 > Sửa trạng thái ở đây khi phase SEC kế hoàn thành.
 
@@ -29,7 +30,7 @@ những gì SPEC yêu cầu ở tầng đó thì Cloudflare gánh, hoặc thay b
 | EDG-02 | Đã có + Lệch có lý do | Managed Rules (OWASP CRS) chỉ có ở gói trả phí. Gói free: "Cloudflare Free Managed Ruleset" (tự bật) + luật custom `nuicam3d` (mục 4.4) |
 | EDG-03 | Đã có | Chống DDoS L3/L4/L7 tự động của Cloudflare (mọi gói, không giới hạn). Ngưỡng riêng từng tên miền cần gói trả phí |
 | EDG-04 | Đã có + Lệch có lý do | JavaScript Detections bật (script nội tuyến mang nonce - lý do có middleware nonce); máy chủ chấm phần mềm / terminal (B3, `workers/api/src/khach-la.ts`) + điểm rủi ro webdriver / headless (AN-A); WAF chặn UA công cụ ở tuyến ghi (mục 4.4). Bot Fight Mode TẮT và GIỮ TẮT: zone dùng chung, gói Free không đặt ngoại lệ được - bật là chặn cron / API máy-với-máy của sản phẩm khác |
-| EDG-05 | SEC5 | Turnstile cần site key + nới CSP `challenges.cloudflare.com` (người dùng tạo khóa); hoãn từ AN-A |
+| EDG-05 | **Người dùng** | Turnstile cần site key + nới CSP `challenges.cloudflare.com` - hoãn từ AN-A, SEC5 (23/11) vẫn CHƯA làm được: khóa thuộc tài khoản Cloudflare của người dùng. Chặn đã có (AN-A, bẫy SEC5), còn thiếu CHALLENGE |
 | EDG-06 | Đã có + Người dùng | Đo 13/11/2026: DNSSEC đang chạy (DS ở `.com`, phân giải có cờ AD), CAA chỉ Let's Encrypt / Google Trust Services / SSL.com + `iodef`, nhà đăng ký Spaceship `client transfer prohibited`. Xác thực 2 bước: tài khoản Cloudflare (API `/user` 13/11 báo chưa bật) + Spaceship - người dùng BÁO ĐÃ BẬT 13/11/2026 |
 | EDG-07 | Đã có | Studio sau Cloudflare Access (OTP) + vai trò D1; `/api/studio/*` thiếu cấu hình Access thì 503 (C3, `workers/api/src/access.ts`) |
 | EDG-08 | Không áp dụng | Zone hết chỗ luật custom (5/5); studio đã sau Access (EDG-07) nên bỏ luật Managed Challenge ngoài Việt Nam |
@@ -56,7 +57,7 @@ những gì SPEC yêu cầu ở tầng đó thì Cloudflare gánh, hoặc thay b
 | CLI-02 | Đã có | Không tải script / style từ CDN nào - mọi thư viện tự đóng gói (Vite). Không cần SRI |
 | CLI-03 | SEC1 (theo dõi) | `Content-Security-Policy-Report-Only: require-trusted-types-for 'script'` trên lượt tải được lấy mẫu (mục 3.2). Bật chặn khi studio > An ninh > Báo cáo CSP hết vi phạm "Theo dõi" (mã còn gán `innerHTML` - phase sau, mỗi làn dọn phần của mình) |
 | CLI-04 | Đã có | Build tối giản, không sourcemap, không console (`tools/kiem-tra/ve-sinh.mjs`), chunk làm rối bằng javascript-obfuscator an toàn CSP (B2, `vite.config.ts`) |
-| CLI-05 | Đã có + SEC5 | Điểm rủi ro webdriver / headless / không GPU (AN-A `src/loi/ma-thiet-bi.ts`), máy chủ chấm. SEC5: thêm tín hiệu hành vi + Turnstile |
+| CLI-05 | Đã có (SEC5 23/11) + chờ người dùng | Điểm rủi ro webdriver / headless / không GPU (AN-A `src/loi/ma-thiet-bi.ts`), máy chủ chấm. SEC5: gọi tuyến bẫy = tín hiệu hành vi mạnh nhất (`su_kien_an_ninh` loại `tuyen-bay`, mức `chan`). Turnstile: xem EDG-05 |
 | CLI-06 | Đã có | Mã thiết bị HMAC (AN-A) + khiếu nại / mở khóa ở studio + mục "Mã thiết bị và chặn tự động" trên trang giới thiệu (NĐ 13/2023). JA3 / JA4 cần gói Enterprise - Không áp dụng |
 | CLI-07 | Đã có | Phát hiện DevTools chỉ ghi tín hiệu (`src/loi/bao-ve.ts`) |
 | CLI-08 | Đã có | Link ký + hạn + thu hồi (AN-B), thủy vân động mã thiết bị (B1). Không có tài liệu tải về |
@@ -97,7 +98,7 @@ những gì SPEC yêu cầu ở tầng đó thì Cloudflare gánh, hoặc thay b
 | APP-03 | Đã có | Origin kiểm ở mọi tuyến ghi (`NGUON_DUOC`), studio có CSRF token (AN1), cookie SameSite |
 | APP-04 | Đã có | Worker không gọi URL do người dùng đưa (không SSRF); khóa R2 là SHA-256 do máy chủ tạo (không path traversal); không XML |
 | APP-05 | Đã có | Tải lên studio: kiểm GLB / ảnh theo byte đầu (`workers/api/src/tep.ts`), khóa = SHA-256, R2 riêng. ClamAV: Không áp dụng (không chạy được trên Worker; chỉ GLB / ảnh, không tệp thực thi) |
-| APP-06 | Đã có + SEC5 | Chặn theo thiết bị + chữ ký tuyến (AN-A, AN-B). SEC5: honeypot tuyến bẫy |
+| APP-06 | **Đã có** (SEC5 23/11) | Chặn theo thiết bị + chữ ký tuyến (AN-A, AN-B). SEC5: honeypot `src/loi/tuyen-bay.ts` + `workers/api/src/tuyen-bay.ts` - một lượt gọi `/wp-login.php`, `/api/admin`, `/x.php` = chặn bậc 2 (mã thiết bị khi có cookie, không thì `chan_ip` tự động), phản hồi giống hệt đường không tồn tại |
 | APP-07 | Đã có | Phân loại D0-D2 theo bộ quy ước (AGENTS.md B.1) |
 | APP-08 | Đã có | Vé thao tác dùng một lần nguyên tử (AN-B), sổ cái điểm chống trùng (E2) |
 | APP-09 | Đã có | Lỗi trả thông điệp chung, chi tiết chỉ ở D1 (báo lỗi trò chơi) |
@@ -108,9 +109,9 @@ những gì SPEC yêu cầu ở tầng đó thì Cloudflare gánh, hoặc thay b
 | ID | Trạng thái | Ở đâu / ghi chú |
 | --- | --- | --- |
 | INF-01, INF-02, INF-03, INF-05 | Không áp dụng | Không container, không máy chủ, không SSH, không OS tự quản. D1 / R2 / DO không mở ra Internet, chỉ binding |
-| INF-04 | Đã có + SEC5 | Bí mật bằng `wrangler secret`; gitleaks pre-commit + CI. SEC5: binary ghim sha256 trong cổng phát hành |
-| INF-06 | Đã có + SEC5 | Lockfile + `npm ci`, PR bắt buộc lên `main`. SEC5: osv-scanner + SBOM CycloneDX |
-| INF-07 | SEC5 | Semgrep + OWASP ZAP baseline |
+| INF-04 | **Đã có** (SEC5 23/11) | Bí mật bằng `wrangler secret`; gitleaks pre-commit + CI. SEC5: `tools/kiem-tra/cong-cu.json` ghim phiên bản + sha256 (tarball lẫn binary, trùng CI) và cổng phát hành quét CÂY LÀM VIỆC mỗi lượt (`chuoi-cung-ung.mjs`) |
+| INF-06 | **Đã có một phần** (SEC5 23/11) | Lockfile + `npm ci`, PR bắt buộc lên `main`. SEC5: SBOM CycloneDX 1.5 -> `dist/sbom.cdx.json` (lõi `src/loi/sbom.ts`, không phụ thuộc mới) + móc `osv-scanner` trong cổng - CHƯA cài osv-scanner trên máy nên cổng chỉ CẢNH BÁO. Ký artifact (cosign): không áp dụng (Pages tải thẳng, không registry) |
+| INF-07 | **Đã có kịch bản** (SEC5 23/11), chờ cài công cụ | `npm run sast` (Semgrep, luật riêng `tools/kiem-tra/semgrep-nuicam3d.yml` chạy không mạng) + `npm run dast` (ZAP baseline, từ chối quét production). Cả hai CHƯA cài trên máy -> bỏ qua có cảnh báo. IaC scan: không áp dụng (không Terraform; cấu hình là `wrangler.toml` + `_headers`, đã có vitest kiểm) |
 | INF-08 | Đã có + Người dùng | Mô hình / địa hình là tài nguyên công khai cache CDN (mã băm, bất biến); chống hotlink bằng luật WAF Referer (AN-B, mục 4.4 luật 2). Ký URL cho tệp tĩnh sẽ đốt hạn mức Function - cố ý không làm |
 
 ### 2.8 Dữ liệu và giám sát (SPEC 3.8, 4)
@@ -213,7 +214,9 @@ Zone dùng chung: 4/5 luật custom thuộc PTSAM (`b4djl1h`) và `la-ban` (comp
   Referer / Referer trò chơi, `security.txt`, báo cáo CSP, `GET /api/ky`. Sản phẩm khác không đổi (`tsudev.com/.env` vẫn 404). Bài thử
   trình duyệt `dot-sec1.mjs trinh-duyet` trên production 4/4.
 - Bỏ: Managed Challenge studio ngoài VN (hết chỗ, Access đã đủ); rate limit (chỗ duy nhất của PTSAM, ngưỡng chính ở máy chủ AN-A).
-- KHÔNG chặn `/wp-login.php`, `/api/admin`: SEC5 dùng làm tuyến bẫy.
+- KHÔNG chặn `/wp-login.php`, `/api/admin` ở WAF: SEC5 (23/11) dùng làm TUYẾN BẪY - gọi tới là bị chặn bậc 2 ở Worker. Các đường luật
+  này ĐÃ chặn (`/.git`, `/.env`, `/vendor`, `/cgi-bin`, `phpmyadmin`) nằm trong `BAY_WAF` của `src/loi/tuyen-bay.ts`: lõi vẫn nhận ra
+  chúng (nếu luật WAF bị sửa thì bẫy vẫn chạy) nhưng KHÔNG khai trong `public/_routes.json` vì không bao giờ tới được Pages Function.
 - Sửa / tắt: dashboard > Security > WAF > Custom rules > luật `nuicam3d: ...`. Thêm điều kiện mới thì sửa CHÍNH luật này (không còn chỗ).
 
 ### 4.5 TLS (TLS-01) - ĐÃ CÓ; Bot Fight Mode (EDG-04) - GIỮ TẮT

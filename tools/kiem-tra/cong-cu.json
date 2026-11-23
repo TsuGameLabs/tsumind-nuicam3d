@@ -1,0 +1,23 @@
+{
+  "ghiChu": "Cong cu ma nguon mo ghim phien ban + ma bam cho cong bao mat (SEC5, SPEC-SEC-2026-V2 muc 3.7 INF-04/06/07). Nang phien ban = doi CA phien ban lan ma bam o day VA bien GITLEAKS_VERSION / GITLEAKS_SHA256 trong .github/workflows/standards.yml. Ma bam lay tu tep gitleaks_<ver>_checksums.txt chinh thuc (tarball) va tu chinh tep nhi phan sau khi giai nen (binary, da doi chieu 23/11/2026).",
+  "gitleaks": {
+    "phienBan": "8.30.1",
+    "shaTarball": "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb",
+    "shaNhiPhan": {
+      "linux_x64": "88f91962aa2f93ac6ab281d553b9e125f5197bbbce38f9f2437f7299c32e5509"
+    },
+    "tai": "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz"
+  },
+  "osvScanner": {
+    "toiThieu": "1.9.0",
+    "tai": "https://github.com/google/osv-scanner/releases (binary tinh, khong can Go)"
+  },
+  "semgrep": {
+    "toiThieu": "1.90.0",
+    "tai": "pipx install semgrep  (hoac pip install --user semgrep)"
+  },
+  "zap": {
+    "toiThieu": "2.15.0",
+    "tai": "https://www.zaproxy.org/download/ (ban tinh Linux, chay zap.sh -cmd)"
+  }
+}

@@ -12,6 +12,10 @@
  * thời hạn, cách khiếu nại; lõi `src/loi/ma-thiet-bi.ts` `dongChan`). Worker lỗi / chưa có binding -> cho qua (không khóa người chơi
  * vì máy chủ lỗi).
  *
+ * Phase SEC5 (23/11/2026): đường BẪY dạng trang (`/wp-login.php`, `/.env`, `/phpmyadmin`... - `src/loi/tuyen-bay.ts`) báo về Worker
+ * qua service binding rồi trả nguyên phản hồi của Pages (404 như mọi đường không có) - Worker chặn bậc 2. Các đường đó PHẢI có trong
+ * `public/_routes.json` mới tới được Function; không đường nào trong số đó là trang thật của trò chơi.
+ *
  * Phase SEC1 (13/11/2026): `TI_LE_MAU.troChoi` lượt tải trang được gắn thêm `report-to csp` vào CSP, CSP Report-Only Trusted Types
  * (`require-trusted-types-for 'script'`) và `Reporting-Endpoints: csp="/api/csp-bao-cao"` (lõi `src/loi/bao-cao-csp.ts`). LẤY MẪU vì mỗi
  * lượt gửi báo cáo tốn một lượt Function + Worker của gói free; lượt không được chọn không có Report-Only (không rác console).
@@ -19,6 +23,7 @@
 import { canNonce, taoNonce, themNonce } from '../src/loi/csp-nonce';
 import { DUONG_BAO_CAO, layMau, TI_LE_MAU, tieuDeBaoCao } from '../src/loi/bao-cao-csp';
 import { dongChan } from '../src/loi/ma-thiet-bi';
+import { laTuyenBay } from '../src/loi/tuyen-bay';
 
 const DAU_HIEU = ['cf-connecting-ip', 'cf-ipcountry', 'user-agent', 'sec-fetch-site', 'sec-fetch-mode', 'accept-language'];
 const COOKIE_MA = /(?:^|;\s*)(__Host-tb=[0-9A-Z]{8}\.[A-Za-z0-9_-]{22,64})(?:;|$)/;
@@ -62,8 +67,25 @@ p.phu{color:var(--phu);font-size:.9rem}
   });
 };
 
-export async function onRequest({ request, env, next }) {
-  if (request.method === 'GET' && !new URL(request.url).pathname.startsWith('/api/')) {
+/** SEC5: báo một lượt bẫy về Worker (nó quyết chặn). Không bao giờ đổi phản hồi của trang. */
+const baoBay = (request, env, duong) => {
+  if (!env?.API) return null;
+  const h = new Headers({ accept: 'application/json', 'x-khach': '1', 'x-bay': duong.slice(0, 200) });
+  for (const k of DAU_HIEU) { const v = request.headers.get(k); if (v) h.set(k, v); }
+  const tb = COOKIE_MA.exec(request.headers.get('cookie') ?? '');
+  if (tb) h.set('cookie', tb[1]);
+  return env.API.fetch(new Request('https://api.noi-bo/api/tuyen-bay', { method: 'POST', headers: h })).catch(() => null);
+};
+
+export async function onRequest({ request, env, next, waitUntil }) {
+  const duongVao = new URL(request.url).pathname;
+  // `/api/<bẫy>` do `functions/api/[[path]].js` lo (nó cũng chạy sau middleware này) - không báo hai lần.
+  if (!duongVao.startsWith('/api/') && laTuyenBay(duongVao)) {
+    const p = baoBay(request, env, duongVao);
+    if (p) { if (waitUntil) waitUntil(p); else await p; }
+    return next();
+  }
+  if (request.method === 'GET' && !duongVao.startsWith('/api/')) {
     const chan = await kiemTrang(request, env);
     if (chan) return trangChan(chan);
   }

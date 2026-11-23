@@ -3,6 +3,15 @@
 Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs/VERSIONING.md` mục 3). Nhật ký kỹ thuật từng phase
 (trước 12/11/2026 và về sau) ở `AGENTS_LOG.md`; số phiên bản trong `package.json`.
 
+## 23/11/2026
+
+- Máy chủ (v0.83.0) > **Chặn máy quét lỗ hổng**: những đường mà trò chơi không bao giờ có (`/wp-login.php`, `/api/admin`, đường
+  đuôi `.php`...) nay là BẪY - phần mềm nào gọi tới là bị tạm dừng truy cập một giờ ngay từ lượt đầu, trong khi trang vẫn trả lời
+  đúng như một đường không tồn tại. Người chơi thật không bao giờ đi vào các đường đó nên không ai bị chặn oan; thiết bị bị chặn
+  vẫn thấy mã thiết bị và giờ tự mở lại như trước.
+- Nội bộ (v0.83.0) > cổng phát hành thêm bước **chuỗi cung ứng**: khóa quét bí mật phải đúng mã băm đã ghim, kiểm lỗ hổng của thư
+  viện, và kèm bản kê thành phần (SBOM) vào mỗi bản phát hành.
+
 ## 21/11/2026
 
 - Trò chơi (v0.80.0) > **Kết cấu dựng từ studio**: nền móng + sàn, cầu thang và thảm cỏ rải mà biên tập viên vẽ trong World

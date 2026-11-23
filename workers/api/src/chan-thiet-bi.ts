@@ -103,15 +103,20 @@ export const maDangChan = async (db: CsdlGhi, ma: string, bayGio: number) => {
 /**
  * Ghi MỘT vi phạm + áp bậc. Mã: upsert `chan_thiet_bi` (chỉ KÉO DÀI hạn, không rút ngắn hạn đang có). IP: thêm quy tắc `chan_ip`
  * (`boi = 'tu-dong'`) - Worker api + phòng chơi đã đọc bảng đó. `ch.bat = false` -> chỉ ghi vi phạm, không chặn.
+ *
+ * SEC5: `loai = 'bay'` (tuyến bẫy) + `mucToiThieu` = bậc SÀN cho lần này (bẫy vào thẳng bậc 2, không có bậc 1 "nhắc nhở"); `theoIp`
+ * tách khỏi `loai` vì một vi phạm bẫy có thể tính theo IP (máy quét không mang cookie mã thiết bị).
  */
-export const apViPham = async (db: CsdlGhi, v: { ma: string | null; ip: string | null; loai: 'api' | 'trang' | 'ip'; dem: number; lyDo?: string }, ch: CauHinhChan, bayGio: number) => {
-  const theoIp = v.loai === 'ip';
+export const apViPham = async (db: CsdlGhi, v: { ma: string | null; ip: string | null; loai: 'api' | 'trang' | 'ip' | 'bay'; dem: number; lyDo?: string; mucToiThieu?: 1 | 2 | 3 | 4; theoIp?: boolean }, ch: CauHinhChan, bayGio: number) => {
+  const theoIp = v.theoIp ?? v.loai === 'ip';
   const [lich] = await db.tatCa<{ lan: number; bac3: number }>(
     theoIp
-      ? "SELECT SUM(CASE WHEN luc > ?2 THEN 1 ELSE 0 END) AS lan, MAX(CASE WHEN muc >= 3 THEN 1 ELSE 0 END) AS bac3 FROM vi_pham_tan_suat WHERE loai = 'ip' AND ip = ?1 AND luc > ?3"
-      : "SELECT SUM(CASE WHEN luc > ?2 THEN 1 ELSE 0 END) AS lan, MAX(CASE WHEN muc >= 3 THEN 1 ELSE 0 END) AS bac3 FROM vi_pham_tan_suat WHERE loai IN ('api', 'trang', 'tay') AND ma_tb = ?1 AND luc > ?3",
+      ? "SELECT SUM(CASE WHEN luc > ?2 THEN 1 ELSE 0 END) AS lan, MAX(CASE WHEN muc >= 3 THEN 1 ELSE 0 END) AS bac3 FROM vi_pham_tan_suat WHERE loai IN ('ip', 'bay') AND ip = ?1 AND luc > ?3"
+      : "SELECT SUM(CASE WHEN luc > ?2 THEN 1 ELSE 0 END) AS lan, MAX(CASE WHEN muc >= 3 THEN 1 ELSE 0 END) AS bac3 FROM vi_pham_tan_suat WHERE loai IN ('api', 'trang', 'tay', 'bay') AND ma_tb = ?1 AND luc > ?3",
     theoIp ? v.ip : v.ma, lucD1(bayGio - 24 * 3_600_000), lucD1(bayGio - 90 * 24 * 3_600_000));
-  const bac = bacKeTiep(Number(lich?.lan ?? 0) + 1, Number(lich?.bac3 ?? 0) === 1, ch);
+  const tho = bacKeTiep(Number(lich?.lan ?? 0) + 1, Number(lich?.bac3 ?? 0) === 1, ch);
+  const muc = Math.max(tho.muc, v.mucToiThieu ?? 1) as 1 | 2 | 3 | 4;
+  const bac = muc === tho.muc ? tho : { muc, phut: ch.phut[muc - 1], chiQuanTri: muc === 4 };
   const den = bayGio + bac.phut * 60_000;
   const lenh: Lenh[] = [{ sql: 'INSERT INTO vi_pham_tan_suat (ma_tb, ip, loai, dem, muc, luc) VALUES (?1, ?2, ?3, ?4, ?5, ?6)', thamSo: [v.ma, v.ip, v.loai, v.dem, bac.muc, lucD1(bayGio)] }];
   if (ch.bat && !theoIp && v.ma) {

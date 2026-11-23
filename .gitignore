@@ -275,3 +275,6 @@ nang-cap-studio3d.*-studio/
 cap-treo-nui-cam/
 cong-vien-nuoc-thanh-long/
 /2026*.md
+
+# Bao cao quet bao mat chay tay (SEC5: ZAP / Semgrep) - khong commit
+bao-cao-bao-mat/

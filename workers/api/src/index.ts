@@ -23,6 +23,7 @@ import { donTruyCap } from './truy-cap';
 import { donDangNhapStudio } from './an-ninh';
 import { donKiemToan } from './kiem-toan';
 import { donChanTb, kiemChanTb, xuLyMaThietBi, type MoiTruongChan } from './chan-thiet-bi';
+import { xuLyTuyenBay } from './tuyen-bay';
 import { donLienKet, kiemKyTuyen, xuLyUrlKy } from './url-ky';
 import { donBaoCaoCsp, xuLyBaoCaoCsp } from './bao-cao-csp';
 import { datKenhTrucTiep } from './truc-tiep';
@@ -63,6 +64,10 @@ export default {
         if (ctb) return ctb;
         const mtb = await xuLyMaThietBi(req, db, env, hoan);
         if (mtb) return mtb;
+        // Phase SEC5: tuyến BẪY (`/api/admin`, `/wp-login.php`...) - Pages Function báo về đây qua service binding; một lượt = chặn
+        // bậc 2 (mã thiết bị khi có cookie, không thì IP). Trả 204 rỗng, Function trả cho máy quét đúng cái 404 nó vẫn nhận.
+        const bay = await xuLyTuyenBay(req, db, env, hoan);
+        if (bay) return bay;
         // Phase AN-B: chữ ký tuyến động (`x-ky`) + link chia sẻ ký + cấp chữ ký (`url-ky.ts`).
         const uk = (await kiemKyTuyen(req, db, env, hoan)) ?? (await xuLyUrlKy(req, db, env, hoan));
         if (uk) return uk;
