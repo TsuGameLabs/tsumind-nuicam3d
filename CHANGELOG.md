@@ -3,6 +3,13 @@
 Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs/VERSIONING.md` mục 3). Nhật ký kỹ thuật từng phase
 (trước 12/11/2026 và về sau) ở `AGENTS_LOG.md`; số phiên bản trong `package.json`.
 
+## 24/11/2026
+
+- Nội bộ (v0.84.0) > **Mô hình Công viên nước Thanh Long**: dựng xong mười mô hình 3D theo hai video tham khảo - tháp trượt thép
+  18 m có mái nón, ống trượt xoắn, máng phao bốn làn, máng rơi, núi đá nhân tạo có hang và khe thác, cụm nhà chơi trẻ em có thùng
+  đổ nước, tường bao cột đá bazan, dù, ghế tắm nắng và phao bơi. Mô hình mới chỉ nằm trong kho tài nguyên (thêm 126 kB), chưa
+  xuất hiện trong trò chơi - đợt sau mới ghép vào khu, kèm sóng hồ, thác và vòi phun nhạc nước.
+
 ## 23/11/2026
 
 - Máy chủ (v0.83.0) > **Chặn máy quét lỗ hổng**: những đường mà trò chơi không bao giờ có (`/wp-login.php`, `/api/admin`, đường

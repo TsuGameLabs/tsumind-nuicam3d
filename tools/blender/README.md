@@ -97,3 +97,19 @@ npm run mo-hinh        # dựng lại MỌI tệp THÔ trong tai-nguyen-goc/mode
 - Dựng riêng một mô hình: `CHI_CT=cabin ~/tools/blender/blender.sh -b --python tools/blender/cap-treo.py -- tai-nguyen-goc/models /tmp/xem`.
 - Nẹp cửa / đệm va phải đặt theo mặt thân (`x_vong`): thân cabin là ống siêu e-lip nên đặt x = nửa bề rộng thì nẹp LÒI hẳn ra
   ngoài ở hai mép cửa (thấy ở ảnh xem thử lượt đầu).
+
+## Đợt CT2m (23/11/2026) - công viên nước Thanh Long
+
+- `cong-vien-nuoc.py` dựng MƯỜI mô hình theo hai video tham khảo (số đo ở `docs/tham-khao/CONG_VIEN_NUOC.md` mục 2 và 5):
+  `cvn-thap-truot` (tháp thép 18 m, mái nón đỏ viền vàng, mốc `san` / `san-giua` / `dinh`), ba loại máng `cvn-mang-xoan`
+  (ống KÍN xoắn, hai lưới sơn TRẮNG `son-a` / `son-b` để nhân hai màu xen kẽ), `cvn-mang-thang` (bốn làn phao đôi, màu cố
+  định theo video), `cvn-mang-roi` (máng hở dốc, lưới `son`), rồi `cvn-nui-da`, `cvn-nha-choi`, `cvn-tuong-cot-da`,
+  `cvn-du`, `cvn-ghe`, `cvn-phao`.
+- HỢP ĐỒNG MỐC để CT2b ghép không phải đo tay: `vao` / `ra` của máng là LÒNG máng (chỗ người trượt chạm), `vao` của máng
+  xoắn = mốc `san` của tháp, `vao` của máng rơi = `san-giua`, `ra` của CẢ BA máng = mặt nước bể đón (`CAO_BE + LE_NUOC`).
+  Mỗi mô hình còn phải lọt ô mà bố cục CT2a chừa trong `src/loi/cong-vien-nuoc.ts` (`chan-thap-truot`, `nui-da`,
+  `be-tre-em`) - vitest `ct2m-cong-vien-nuoc` canh cả hai điều này.
+- Dựng riêng vài mô hình đang sửa: `CHI_CVN=nui-da,thap-truot ~/tools/blender/blender.sh -b --python tools/blender/cong-vien-nuoc.py -- tai-nguyen-goc/models /tmp/xem`.
+- Bẫy gặp lại ở đợt này: khối đá phủ lên khối đá mà mặt trên TRÙNG đúng cao độ thì ảnh kết xuất ra vệt ĐEN (z-fighting) -
+  cho lệch vài centimét; vành miệng ống phải dựng theo TRỤC ỐNG (lấy hai điểm cuối của đường), đặt theo trục đứng thì vành
+  nằm ngang chổng ra ngoài.

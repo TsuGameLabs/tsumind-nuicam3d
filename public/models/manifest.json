@@ -71,6 +71,76 @@
    "tamGiac": 240,
    "hoatAnh": 0
   },
+  "cvn-du": {
+   "duong": "/models/cvn-du.cb035499.glb",
+   "co": 2844,
+   "coTho": 3960,
+   "tamGiac": 32,
+   "hoatAnh": 0
+  },
+  "cvn-ghe": {
+   "duong": "/models/cvn-ghe.f38bc6cb.glb",
+   "co": 2988,
+   "coTho": 5652,
+   "tamGiac": 58,
+   "hoatAnh": 0
+  },
+  "cvn-mang-roi": {
+   "duong": "/models/cvn-mang-roi.5a311686.glb",
+   "co": 8156,
+   "coTho": 25784,
+   "tamGiac": 296,
+   "hoatAnh": 0
+  },
+  "cvn-mang-thang": {
+   "duong": "/models/cvn-mang-thang.be8add15.glb",
+   "co": 22348,
+   "coTho": 119716,
+   "tamGiac": 1600,
+   "hoatAnh": 0
+  },
+  "cvn-mang-xoan": {
+   "duong": "/models/cvn-mang-xoan.e1658913.glb",
+   "co": 17488,
+   "coTho": 71940,
+   "tamGiac": 884,
+   "hoatAnh": 0
+  },
+  "cvn-nha-choi": {
+   "duong": "/models/cvn-nha-choi.c2f34b91.glb",
+   "co": 11588,
+   "coTho": 52304,
+   "tamGiac": 620,
+   "hoatAnh": 0
+  },
+  "cvn-nui-da": {
+   "duong": "/models/cvn-nui-da.7dab78c7.glb",
+   "co": 26572,
+   "coTho": 127028,
+   "tamGiac": 1464,
+   "hoatAnh": 0
+  },
+  "cvn-phao": {
+   "duong": "/models/cvn-phao.008a9389.glb",
+   "co": 3356,
+   "coTho": 7168,
+   "tamGiac": 144,
+   "hoatAnh": 0
+  },
+  "cvn-thap-truot": {
+   "duong": "/models/cvn-thap-truot.a81a3df6.glb",
+   "co": 15264,
+   "coTho": 85632,
+   "tamGiac": 1072,
+   "hoatAnh": 0
+  },
+  "cvn-tuong-cot-da": {
+   "duong": "/models/cvn-tuong-cot-da.07a67210.glb",
+   "co": 18788,
+   "coTho": 84804,
+   "tamGiac": 1064,
+   "hoatAnh": 0
+  },
   "dua": {
    "duong": "/models/dua.e2e33bab.glb",
    "co": 10280,

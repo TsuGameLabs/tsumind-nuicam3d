@@ -1,6 +1,6 @@
 {
   "name": "tsudev-nuicam3d",
-  "version": "0.83.0",
+  "version": "0.84.0",
   "private": true,
   "type": "module",
   "description": "Núi Cấm 3D - trò chơi khám phá thế giới 3D dựng từ địa hình thật, chạy trong trình duyệt | tsudev.com",
@@ -18,7 +18,7 @@
     "vanh": "node tools/geo/dung-vanh-dai.mjs",
     "duong": "node tools/geo/dung-duong-nha.mjs",
     "cap-treo": "node tools/geo/dung-cap-treo.mjs",
-    "mo-hinh": "B=${BLENDER:-$HOME/tools/blender/blender.sh}; for m in thot-not nha-pho nha xe cong-trinh cap-treo; do $B -b --python tools/blender/$m.py -- tai-nguyen-goc/models || exit 1; done; for g in nu nam; do $B -b --python tools/blender/nhan-vat.py -- tai-nguyen-goc/models $g || exit 1; done; ${PYTHON:-python3} tools/tai-nguyen/nguon/cay/tao-cay.py tai-nguyen-goc/models || exit 1; npm run tai-nguyen",
+    "mo-hinh": "B=${BLENDER:-$HOME/tools/blender/blender.sh}; for m in thot-not nha-pho nha xe cong-trinh cap-treo cong-vien-nuoc; do $B -b --python tools/blender/$m.py -- tai-nguyen-goc/models || exit 1; done; for g in nu nam; do $B -b --python tools/blender/nhan-vat.py -- tai-nguyen-goc/models $g || exit 1; done; ${PYTHON:-python3} tools/tai-nguyen/nguon/cay/tao-cay.py tai-nguyen-goc/models || exit 1; npm run tai-nguyen",
     "tai-nguyen": "node tools/tai-nguyen/dung.mjs",
     "kiem-tra-phat-hanh": "tsc --noEmit && node tools/kiem-tra/mau-nguy-hiem.mjs && vitest run && vite build && node tools/kiem-tra/ngan-sach.mjs && node tools/kiem-tra/ve-sinh.mjs && node tools/kiem-tra/the-chia-se.mjs && node tools/kiem-tra/dong-bo-agents-md.mjs && node tools/kiem-tra/dau-vet.mjs && node tools/kiem-tra/chuoi-cung-ung.mjs",
     "kpi": "node tools/kiem-tra/kpi.mjs",
