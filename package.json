@@ -1,6 +1,6 @@
 {
   "name": "tsudev-nuicam3d",
-  "version": "0.89.0",
+  "version": "0.90.0",
   "private": true,
   "type": "module",
   "description": "Núi Cấm 3D - trò chơi khám phá thế giới 3D dựng từ địa hình thật, chạy trong trình duyệt | tsudev.com",
@@ -25,7 +25,13 @@
     "build:studio": "tsc --noEmit && vite build --config vite.studio.config.ts && node tools/kiem-tra/ve-sinh.mjs dist-studio",
     "sbom": "node tools/kiem-tra/chuoi-cung-ung.mjs",
     "sast": "node tools/kiem-tra/sast-semgrep.mjs",
-    "dast": "node tools/kiem-tra/dast-zap.mjs"
+    "dast": "node tools/kiem-tra/dast-zap.mjs",
+    "native": "bash tools/dong-goi/native.sh",
+    "native:dev": "bash tools/dong-goi/native.sh dev",
+    "native:android:init": "bash tools/dong-goi/native.sh android init",
+    "native:android": "bash tools/dong-goi/native.sh android build --apk --debug",
+    "tauri": "tauri",
+    "native:kiem": "node tools/dong-goi/cau-hinh-tauri.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.14.0",
@@ -39,6 +45,7 @@
     "@gltf-transform/core": "4.1.1",
     "@gltf-transform/extensions": "4.1.1",
     "@gltf-transform/functions": "4.1.1",
+    "@tauri-apps/cli": "^2.13.0",
     "@types/node": "^20.19.43",
     "@types/three": "0.170.0",
     "geotiff": "2.1.3",

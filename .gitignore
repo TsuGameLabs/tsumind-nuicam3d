@@ -278,3 +278,10 @@ cong-vien-nuoc-thanh-long/
 
 # Bao cao quet bao mat chay tay (SEC5: ZAP / Semgrep) - khong commit
 bao-cao-bao-mat/
+
+# NT2 (30/11/2026) - vỏ native: hiện vật build và cấu hình SINH RA không vào repo.
+native/target/
+native/gen/android/app/build/
+native/gen/android/.gradle/
+native/gen/android/local.properties
+native/gen/apple/build/
