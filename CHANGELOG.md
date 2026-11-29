@@ -5,6 +5,11 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 
 ## 30/11/2026
 
+- Studio (v0.88.0) > **Nhập số chính xác kiểu AutoCAD và chia đều tuyến**: đang vẽ mà gõ một con số là mở ngay ô nhập cạnh con
+  trỏ - gõ `35` để đi 35 m theo hướng con trỏ, `35<120` để đi 35 m theo góc 120 độ, `1200,-350` để nhảy tới toạ độ, `@30,-10` để
+  dịch tương đối; Enter đặt điểm và ô vẫn mở cho đoạn tiếp theo, Esc đóng ô mà không huỷ hình đang vẽ. Bảng Đường và Hạ tầng có
+  thêm "Chia đều" - chia tuyến thành N đoạn bằng nhau hoặc mỗi d mét, chèn điểm chia mà giữ nguyên hình, để đặt cột đèn / cây /
+  biển đúng khoảng cách.
 - Studio (v0.87.0) > **Thả nước theo mực và so sánh hai phiên bản**: bảng Địa hình có thêm "Thả nước theo mực" - đặt độ sâu
   rồi bấm một lần là nước tự lan ra khắp vùng thấp hơn mực đó theo đúng địa hình, đảo nhô lên thành lỗ của vùng, nước chảy tới biên
   bản đồ thì báo để hạ độ sâu chứ không tạo hồ nửa vời. Bảng Phiên bản cho tích HAI bản bất kỳ để so trực tiếp (trước đây chỉ so
@@ -16,7 +21,6 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
   cao thật, không còn mặc định 6 m. Chữ hướng dẫn ghi rõ thực thể đọc được và cách đưa bản vẽ DWG / SketchUp về định dạng nhập được.
 - Nội bộ (v0.85.0) > **Kế hoạch bộ cài native**: chốt công nghệ và lộ trình đưa trò chơi thành ứng dụng cài được (Android trước,
   rồi Windows, rồi iOS / macOS), kèm chỉ tiêu đo được về tốc độ và bảo mật của từng giai đoạn. Chưa có gì đổi với người chơi.
-
 ## 24/11/2026
 
 - Nội bộ (v0.84.0) > **Mô hình Công viên nước Thanh Long**: dựng xong mười mô hình 3D theo hai video tham khảo - tháp trượt thép
