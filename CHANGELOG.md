@@ -5,6 +5,11 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 
 ## 30/11/2026
 
+- Studio (v0.87.0) > **Thả nước theo mực và so sánh hai phiên bản**: bảng Địa hình có thêm "Thả nước theo mực" - đặt độ sâu
+  rồi bấm một lần là nước tự lan ra khắp vùng thấp hơn mực đó theo đúng địa hình, đảo nhô lên thành lỗ của vùng, nước chảy tới biên
+  bản đồ thì báo để hạ độ sâu chứ không tạo hồ nửa vời. Bảng Phiên bản cho tích HAI bản bất kỳ để so trực tiếp (trước đây chỉ so
+  được với bản nháp hoặc bản đang dùng), luôn đọc theo thứ tự thời gian cũ - mới, và mở được từng đối tượng để xem giá trị TRƯỚC /
+  SAU của đúng những trường đã đổi.
 - Studio (v0.86.0) > **Nhập bản vẽ CAD đầy đủ hơn**: tệp DXF từ AutoCAD nay đọc thêm mặt 3DFACE (mái / sàn, mang theo cao độ) và
   INSERT - tức là các cụm "block" lặp lại như cột đèn, trụ, ghế đá được bung ra thành từng đối tượng đúng vị trí, tỉ lệ và góc
   xoay thay vì bị bỏ qua. Bảng Nhập có thêm lựa chọn "Nhà (cao = cao độ của mặt 3DFACE)" nên nhập mái nhà từ bản vẽ ra đúng chiều

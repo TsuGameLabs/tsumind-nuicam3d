@@ -204,6 +204,7 @@ export interface NguCanh {
   readonly nutChung: () => HTMLDivElement;
   readonly khoiTocDo: (tocDo: number | undefined, tocMin: number | undefined, ghi: (gt: { tocDo?: number; tocMin?: number; }) => void) => HTMLDivElement;
   readonly khoiHeightmap: () => HTMLDivElement;
+  readonly khoiThaNuoc: () => HTMLDivElement;
   readonly nutSanNen: (vong: Diem[] | undefined) => HTMLButtonElement | "";
   readonly khoiCotDoc: (cd: CotDoc | null | undefined, ghi: (gt: { cotDoc?: CotDoc | null; }) => void) => HTMLDivElement;
   readonly khoiVachGach: (d: VachGachGt & { diem: readonly Diem[]; }, ghi: (gt: VachGachGt) => void) => HTMLDivElement;

@@ -274,6 +274,7 @@ const khoiDong = async (): Promise<void> => {
     get nutChung() { return nutChung; },
     get khoiTocDo() { return khoiTocDo; },
     get khoiHeightmap() { return khoiHeightmap; },
+    get khoiThaNuoc() { return khoiThaNuoc; },
     get nutSanNen() { return nutSanNen; },
     get khoiCotDoc() { return khoiCotDoc; },
     get khoiVachGach() { return khoiVachGach; },
@@ -665,7 +666,7 @@ const khoiDong = async (): Promise<void> => {
   khoiNetCo(nc);
   keoMH = khoiKeoMoHinh(nc);
   const { doDac, xemVanBan, capNhatCheDo, nutChung } = khoiBangTrai(nc);
-  const { khoiTocDo, khoiHeightmap, nutSanNen, khoiCotDoc, khoiVachGach, khoiDatBien, khoiMatCat, khoiSongSong, khoiCongCu } = khoiKhoiDuong(nc);
+  const { khoiTocDo, khoiHeightmap, khoiThaNuoc, nutSanNen, khoiCotDoc, khoiVachGach, khoiDatBien, khoiMatCat, khoiSongSong, khoiCongCu } = khoiKhoiDuong(nc);
   let locCay = '';
   let timCay = '';
   const { idDangChon, tenOp, chonNhieu, apBienDoi, batDauLayDiem, thoiLayDiem } = khoiTuongTac(nc);
