@@ -84,7 +84,7 @@ export const taoNhapXuat = (ng: NguCanhNhapXuat) => {
   const LUA_CHON: Record<DoiTuongGis['kieu'], Record<string, string>> = {
     diem: { 'bo-qua': 'Bỏ qua', 'mo:xoai': 'Mô hình: cây xoài', 'mo:dua': 'Mô hình: cây dừa', 'bien:nguy-hiem': 'Biển báo nguy hiểm' },
     duong: { 'bo-qua': 'Bỏ qua', ...Object.fromEntries(Object.entries(ng.NHAN_CAP).filter(([k]) => k !== 'track').map(([k, v]) => [`duong:${k}`, `Đường: ${v}`])), ...Object.fromEntries(Object.entries(NHAN_HT).map(([k, v]) => [`ht:${k}`, `Hạ tầng: ${v}`])) },
-    vung: { 'bo-qua': 'Bỏ qua', 'nha:6': 'Nhà (cao 6 m)', ...Object.fromEntries(Object.entries(ng.NHAN_VUNG).map(([k, v]) => [`vung:${k}`, `Vùng: ${v}`])) },
+    vung: { 'bo-qua': 'Bỏ qua', 'nha:6': 'Nhà (cao 6 m)', 'nha:z': 'Nhà (cao = cao độ của mặt 3DFACE)', ...Object.fromEntries(Object.entries(ng.NHAN_VUNG).map(([k, v]) => [`vung:${k}`, `Vùng: ${v}`])) },
   };
   const macDinh = (d: DoiTuongGis): string => {
     const t = d.thuocTinh;
@@ -107,7 +107,8 @@ export const taoNhapXuat = (ng: NguCanhNhapXuat) => {
       else if (loai === 'duong' && toa.length >= 2) { ds = TS.themDuongMoi(ds, toa, gt as CapDuong, ten).ds; them += 1; }
       else if (loai === 'ht' && toa.length >= 2) { const r = TS.themHaTang(ds, gt as KieuHt, toa); ds = r.ds; if (ten) ds = TS.suaThuocTinh(ds, r.id, { ten }); them += 1; }
       else if (loai === 'vung' && toa.length >= 3) { ds = TS.themVung(ds, gt as KieuVung, toa); const lo = (d.lo ?? []).map((l) => r1(l.map(sangCanhP))).filter((l) => l.length >= 3); if (lo.length || ten) ds = TS.suaThuocTinh(ds, ds[ds.length - 1].id, { ...(lo.length ? { lo } : {}), ...(ten ? { ten } : {}) }); them += 1; }
-      else if (loai === 'nha' && toa.length >= 3) { ds = TS.themNhaMoi(ds, toa, Number(gt) || 6, 'nha').ds; them += 1; }
+      // E4: `nha:z` lấy chiều cao từ cao độ của mặt 3DFACE (`thuocTinh.z` do `docDxf` tính) - nhập mái nhà từ bản vẽ CAD.
+      else if (loai === 'nha' && toa.length >= 3) { ds = TS.themNhaMoi(ds, toa, (gt === 'z' ? Number(d.thuocTinh.z) : Number(gt)) || 6, 'nha').ds; them += 1; }
       else bo += 1;
     }
     ng.apLenh(ds);
@@ -133,7 +134,7 @@ export const taoNhapXuat = (ng: NguCanhNhapXuat) => {
     }
     return tao('div', { lop: 'o' }, tao('h3', { textContent: 'Nhập dữ liệu bản đồ' }),
       tao('label', {}, 'GeoJSON, KML, GPX, Shapefile (.shp + .dbf + .prj), DXF', chon),
-      tao('p', { lop: 'tam', textContent: 'AutoCAD (DWG): lưu thành DXF rồi nhập. GPKG: xuất GeoJSON từ QGIS. Tọa độ VN-2000 chuyển bằng 7 tham số chuẩn.' }),
+      tao('p', { lop: 'tam', textContent: 'DXF đọc LINE, LWPOLYLINE, POLYLINE, POINT, 3DFACE (mặt mang cao độ) và INSERT (bung block theo điểm chèn / tỉ lệ / góc xoay). AutoCAD (DWG): lưu thành DXF rồi nhập. SketchUp (SKP): xuất DAE hoặc GLB rồi nhập ở "Nhập mô hình...". GPKG: xuất GeoJSON từ QGIS. Tọa độ VN-2000 chuyển bằng 7 tham số chuẩn.' }),
       ketQua);
   };
 
