@@ -28,6 +28,7 @@
 | `api` | `workers/api/` (cả `migrations/` + `MA_BAM.txt`), `functions/`, `public/_headers`, `public/_routes.json` |
 | `phong` | `workers/phong/` (phòng nhiều người, Durable Objects) |
 | `tai-nguyen` | `tools/blender/`, `tools/tai-nguyen/`, `public/models/` (Blender chạy lâu - một máy một lượt) |
+| `native` | `native/` (crate Rust Tauri), `src/nen-tang/`, `tools/dong-goi/`, `rust-toolchain.toml` - bộ cài Android / Windows / iOS / macOS (kế hoạch `docs/ke-hoach/KE_HOACH_NATIVE_29_11.md`) |
 | `tai-lieu` | phase CHỈ tài liệu / kế hoạch / công cụ (`docs/`, `tools/kiem-tra/`, `agents.sh`) |
 | `deploy-game`, `deploy-studio` | giữ TỰ ĐỘNG bởi `phat-hanh` trong lúc deploy |
 | `tep-<tên>` | khoá MỘT tệp chéo làn ngắn hạn, vd `tep-thuy-van` khi phase làn `api` cần sửa `src/loi/thuy-van.ts` |
@@ -56,6 +57,9 @@ Phase chéo làn đã TÁCH (11/11) để mỗi phần chỉ cần một làn ch
 | CT1m, CT2m | `tai-nguyen` | | Blender theo video, KHÔNG đụng `src/` |
 | CT1 | `tro-choi` | CT1m (+ ST8 để đọc giá; chưa có thì giá mặc định) | |
 | CT2b | `tro-choi` + `tai-nguyen` | CT2a, CT2m | |
+| NT1-NT4, NT8, NT9, NT11 | `native` | NT nối nhau (NT2 cần NT1...) | NT1 đụng `vite.config.ts`, NT3 `AssetManager`, NT4 `chat-luong.ts`, NT8 `index.html` -> `claim tep-<tên>` lúc sửa |
+| NT5, NT6, NT10 | `native` + `api` | xem CAN mục 6 | tuyến kiểm Play Integrity / manifest cập nhật ở Worker |
+| NT7 | `native` + `tai-lieu` | NT6 | cổng `kiem-tra-native` + báo cáo nghiệm thu |
 
 ### Luồng gợi ý (2-3 máy)
 | Lượt | Máy 1 - LUỒNG A (`tro-choi`, `phong`) | Máy 2 - LUỒNG B (`studio`, `api`) | Máy / terminal 3 - LUỒNG C (`tai-nguyen`, tuỳ) |
@@ -80,6 +84,10 @@ Phase chéo làn đã TÁCH (11/11) để mỗi phần chỉ cần một làn ch
 | 18 | CT2b | SEC4 | |
 | 19 | ST10g | SEC5 | |
 | 20 | G4 | E4 -> E5 -> E6 | |
+**LUỒNG D (làn `native`, từ 29/11/2026)** chạy SONG SONG với A / B / C, không tranh làn nào của chúng: NT1 -> NT2 -> NT3
+-> NT4 -> NT5 -> NT6 -> NT7 -> NT8 (phát hành Android) -> NT9 (phát hành Windows) -> NT10 -> NT11 (iOS / macOS).
+Nội dung: `docs/ke-hoach/KE_HOACH_NATIVE_29_11.md`. Máy nào rảnh thì gõ `/luong D`.
+
 Sau đó: O3 -> ... -> N1b (một máy, theo kế hoạch cũ). Luồng nào xong trước thì lấy việc ĐẦU hàng đợi của luồng kia mà làn
 còn trống. Chỉ có MỘT máy thì làm theo thứ tự chung ở kế hoạch mục 5.
 
@@ -122,13 +130,17 @@ git switch main && git pull --ff-only && ./agents.sh phat-hanh game   # (studio:
 Phase XONG = có dòng `| <phase> | XONG ...` ở mục 6 Tiến độ của kế hoạch (bản trên `origin/main`) - mỗi phase PHẢI ghi đúng
 dạng đó. Phase đang có khoá trên origin = máy / terminal khác đang làm. `CAN` = phải XONG trước. `SAU` = sau khi các luồng hết
 việc (một máy, làn đọc ở kế hoạch cũ).
+Mỗi luồng đọc bảng Tiến độ của ĐÚNG kế hoạch của nó: dòng `KEHOACH <luồng>: <đường dẫn>` (không khai thì dùng
+`docs/ke-hoach/KE_HOACH_NANG_CAP_11_11.md`). `tiep-luong.mjs` gộp Tiến độ của MỌI kế hoạch được khai nên `CAN` đi chéo luồng vẫn đúng.
 <!-- HANG-DOI -->
 ```
 LUONG A: U1 U2 U3 U4 VL1 CAM1 AS1 TT1 NPC1 NV1 MP1 MP2 NPC2 ST6g ST4g ST5g CT1 CT2b ST10g G4
 LUONG B: ST1 ST2 ST3 AN-A AN-B SEC1 ST7 ST8 ST9 ST6 ST4 ST5 CT2a ST10 ST11 SEC2 SEC3 SEC4 SEC5 E4 E5 E6
 LUONG C: CT1m CT2m
+LUONG D: NT1 NT2 NT3 NT4 NT5 NT6 NT7 NT8 NT9 NT10 NT11
+KEHOACH D: docs/ke-hoach/KE_HOACH_NATIVE_29_11.md
 SAU: O3 O4 O5 O6 O7 M1 M2 O8 N1a N1b
-CAN: U2<U1 U3<U2 U4<U3 MP2<MP1 NV1<U2 NPC1<U2 ST2<ST1 ST3<ST1 ST9<ST7 SEC1<AN-B ST6g<ST6 ST4g<ST4 ST5g<ST5 ST10g<ST10 CT1<CT1m CT2a<ST4 CT2b<CT2a,CT2m SEC3<SEC2 SEC4<SEC3 SEC5<SEC4 E5<E4 E6<E5
+CAN: U2<U1 U3<U2 U4<U3 MP2<MP1 NV1<U2 NPC1<U2 ST2<ST1 ST3<ST1 ST9<ST7 SEC1<AN-B ST6g<ST6 ST4g<ST4 ST5g<ST5 ST10g<ST10 CT1<CT1m CT2a<ST4 CT2b<CT2a,CT2m SEC3<SEC2 SEC4<SEC3 SEC5<SEC4 E5<E4 E6<E5 NT2<NT1 NT3<NT2 NT4<NT3 NT5<NT4 NT6<NT5 NT7<NT6 NT8<NT7 NT9<NT8 NT10<NT7 NT11<NT9
 LAN tro-choi: U1 U2 U3 U4 VL1 CAM1 AS1 TT1 NPC1 NPC2 G4 ST4g ST5g ST6g ST10g CT1
 LAN tro-choi,phong: NV1 MP1 MP2
 LAN tro-choi,tai-nguyen: CT2b
@@ -137,6 +149,9 @@ LAN api,studio: AN-A AN-B SEC1 ST6 ST7 ST8 ST9 ST11 SEC3 SEC4
 LAN api,studio,phong: SEC2
 LAN tai-lieu,api: SEC5
 LAN tai-nguyen: CT1m CT2m
+LAN native: NT1 NT2 NT3 NT4 NT8 NT9 NT11
+LAN native,api: NT5 NT6 NT10
+LAN native,tai-lieu: NT7
 ```
 <!-- /HANG-DOI -->
 
