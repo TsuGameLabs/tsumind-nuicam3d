@@ -36,7 +36,9 @@ const LAM_ROI = {
 
 // Hai trang: trang giới thiệu TĨNH (index.html - chữ + JSON-LD cho máy tìm kiếm, mục 4.3) và trang tham quan 3D.
 export default defineConfig({
-  define: { __KICH_THUOC__: JSON.stringify(kichThuoc), __PHIEN_BAN__: JSON.stringify(phienBan) },
+  // NT1: `__NEN_TANG__` = nền đang build ('web' | 'tauri'). `src/nen-tang/index.ts` gập hằng số này để nhánh vỏ native bị bỏ
+  // hẳn khỏi gói web. Bản studio dùng CHUNG khối define này (`vite.studio.config.ts` lấy `g.define`).
+  define: { __KICH_THUOC__: JSON.stringify(kichThuoc), __PHIEN_BAN__: JSON.stringify(phienBan), __NEN_TANG__: JSON.stringify(process.env.NEN_TANG === 'tauri' ? 'tauri' : 'web') },
   // Đợt 4 Phase G1 (vệ sinh bản build): bỏ console / debugger, bỏ chú thích giấy phép trong mã nén - ghi công đầy đủ phát hành kèm ở
   // `/LICENSES.md` (plugin bên dưới), không xoá khỏi phân phối. Không sourcemap. Kiểm bằng `tools/kiem-tra/ve-sinh.mjs`.
   esbuild: process.env.NODE_ENV === 'production' || process.argv.includes('build') ? { drop: ['console', 'debugger'], legalComments: 'none' } : {},

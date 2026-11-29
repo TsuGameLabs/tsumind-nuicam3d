@@ -5,6 +5,10 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 
 ## 30/11/2026
 
+- Nội bộ (v0.89.0) > **Lớp nền tảng cho bộ cài native**: tách một lớp trung gian để trò chơi không cần biết nó đang chạy trong
+  trình duyệt hay trong ứng dụng cài trên máy (nguồn tài nguyên, lưu trữ, mạng, chứng thực thiết bị, cập nhật), kèm bảng hạng máy
+  làm MỘT nguồn cho ngưỡng thiết bị tối thiểu công bố và chỉ tiêu khung hình từng hạng. Người chơi web chưa thấy gì đổi - gói
+  khởi động vẫn 223 kB trong hạn 300 kB và không chứa một byte nào của phần native.
 - Studio (v0.88.0) > **Nhập số chính xác kiểu AutoCAD và chia đều tuyến**: đang vẽ mà gõ một con số là mở ngay ô nhập cạnh con
   trỏ - gõ `35` để đi 35 m theo hướng con trỏ, `35<120` để đi 35 m theo góc 120 độ, `1200,-350` để nhảy tới toạ độ, `@30,-10` để
   dịch tương đối; Enter đặt điểm và ô vẫn mở cho đoạn tiếp theo, Esc đóng ô mà không huỷ hình đang vẽ. Bảng Đường và Hạ tầng có
