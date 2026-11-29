@@ -29,6 +29,8 @@ export const khoiBanPhim = (nc: NguCanh) => {
     const ctrl = e.ctrlKey || e.metaKey;
     const goc = ctrl ? undefined : Object.entries(phimRieng).find(([, v]) => v === k0)?.[0];
     const k = ctrl ? k0 : (goc ?? (phimRieng[k0] ? '' : k0));
+    // E6: đang vẽ mà gõ SỐ / @ / . / - thì mở Ô NHẬP SỐ ĐỘNG (kiểu AutoCAD) chứ không đổi công cụ.
+    if (nc.nhapSo.go(e)) return;
     // R = xoay bóng 90 độ theo kim đồng hồ (cùng chiều Xoay quanh điểm), Shift+R ngược lại.
     if (nc.datDan && !ctrl && k0 === 'r') { nc.datDan.quay += e.shiftKey ? 1 : -1; nc.veBong(); nc.goiYDan(); return; }
     if (ctrl && k0 === 'd') { e.preventDefault(); const ids = nc.idDangChon(); if (ids.length) { const r = CN.nhanBan(nc.ds, ids); nc.apLenh(r.ds); nc.chonNhieu(r.moi); nc.bao(`Đã nhân bản ${ids.length} đối tượng (lệch 5 m).`); } return; }

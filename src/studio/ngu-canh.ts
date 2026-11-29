@@ -203,6 +203,8 @@ export interface NguCanh {
   readonly xemVanBan: (t: unknown) => HTMLDetailsElement;
   readonly nutChung: () => HTMLDivElement;
   readonly khoiTocDo: (tocDo: number | undefined, tocMin: number | undefined, ghi: (gt: { tocDo?: number; tocMin?: number; }) => void) => HTMLDivElement;
+  /** E6: ô nhập số động cạnh con trỏ (chính xác kiểu AutoCAD) - `ban-phim.ts` gọi `go` trước mọi lối tắt một phím. */
+  readonly nhapSo: { go: (e: KeyboardEvent) => boolean; dong: () => void; dangMo: () => boolean };
   readonly khoiHeightmap: () => HTMLDivElement;
   readonly khoiThaNuoc: () => HTMLDivElement;
   readonly nutSanNen: (vong: Diem[] | undefined) => HTMLButtonElement | "";

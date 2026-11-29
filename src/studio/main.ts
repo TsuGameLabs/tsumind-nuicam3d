@@ -92,6 +92,7 @@ import { khoiBangPhai } from './bang-phai';
 import { khoiHoanTacTim } from './hoan-tac-tim';
 import { khoiBanDoNho } from './ban-do-nho';
 import { khoiDanBong } from './dan-bong';
+import { khoiNhapSoDong } from './nhap-so-dong';
 import { khoiBanPhim } from './ban-phim';
 import { khoiXuatBan } from './xuat-ban';
 import { khoiBoCuc } from './bo-cuc';
@@ -273,6 +274,7 @@ const khoiDong = async (): Promise<void> => {
     get xemVanBan() { return xemVanBan; },
     get nutChung() { return nutChung; },
     get khoiTocDo() { return khoiTocDo; },
+    get nhapSo() { return nhapSo; },
     get khoiHeightmap() { return khoiHeightmap; },
     get khoiThaNuoc() { return khoiThaNuoc; },
     get nutSanNen() { return nutSanNen; },
@@ -678,6 +680,7 @@ const khoiDong = async (): Promise<void> => {
   const { moBangPhai } = khoiBangPhai(nc);
   const { hop, moXuatBan } = khoiXuatBan(nc);
   const { hoanTac, lamLai, oTim } = khoiHoanTacTim(nc);
+  const nhapSo = khoiNhapSoDong(nc);
   const { phimGiu, PHIM_DOI, phimRieng, luuPhim } = khoiBanPhim(nc);
   const { veBdn, veThuoc } = khoiBanDoNho(nc);
 
@@ -736,6 +739,8 @@ const khoiDong = async (): Promise<void> => {
     // ST10: bản thể sinh từ mã - số theo loại, loại đang hiện, số điểm đánh dấu đã vẽ; `veNgay` bỏ qua chờ 150 ms.
     st10: () => banThe.so(), st10Bat: (l: import('../loi/tai-nguyen-sinh').LoaiBanThe, v: boolean) => banThe.batLoai(l, v), st10Tim: (id: string) => banThe.hienTai(id), st10Goc: (id: string) => banThe.tim(id), st10VeNgay: () => banThe.ve(),
     st3Dung: () => dung3d.dungNgay(), chonMau: (ma: string) => { datCongCu('mo-hinh'); moDangChon = ma; for (const h of document.querySelectorAll('dialog[open]')) (h as HTMLDialogElement).close(); },
+    // E6: công cụ đang dùng + điểm đang vẽ + ô nhập số động có đang mở (bài thử `dot-e6.mjs`).
+    e6: () => ({ cc, dangVe: dangVe.map((q) => [q[0], q[1]]), oNhap: nhapSo.dangMo() }),
     tp: () => ({ cheDo: tpBat() ? cheDoTP : null, dinh: dinhTP(), canh: tpCanh }), datTP,
     dan: () => ({ dat: datDan ? { quay: datDan.quay, tai: datDan.tai } : null, goc: gocSao, bong: nhomBong.children.length, layDiem: layDiem?.viec ?? null }),
     gan: () => ({ cho: ganCho, ghim: Object.fromEntries([...ghimViTri].map(([k, v]) => [k, [v.x, v.z]])), vien: nhomChon.children.length }),

@@ -84,8 +84,9 @@ export const khoiCongCuVe = (nc: NguCanh) => {
     };
     nc.goiY(g[nc.cc]);
   };
-  const huyVe = () => { nc.dangVe = []; nc.dangVeBat = []; veBat(null); nc.veDangVe(); capNhatGoiY(); };
+  const huyVe = () => { nc.nhapSo.dong(); nc.dangVe = []; nc.dangVeBat = []; veBat(null); nc.veDangVe(); capNhatGoiY(); };
   const datCongCu = (m: CongCu) => {
+    nc.nhapSo.dong();   // E6: đổi công cụ thì đóng ô nhập số động
     if (nc.datDan) nc.thoatDatDan();
     if (nc.layDiem) nc.thoiLayDiem();
     if (nc.ganCho) nc.thoiGan();
@@ -110,6 +111,7 @@ export const khoiCongCuVe = (nc: NguCanh) => {
     nc.bao('Đã rải - mỗi lần rải là một thao tác hoàn tác được.');
   };
   const xongVe = () => {
+    nc.nhapSo.dong();   // E6: xong hình thì đóng ô nhập số động
     // Đợt 9 Q17: vẽ LỖ cho vùng / đường TÁCH vùng (bấm từ bảng vùng).
     const cho = nc.tuyChon.veCho;
     if (cho && cho.kieu === 'lo' && nc.cc === 'vung' && nc.dangVe.length >= 3) {

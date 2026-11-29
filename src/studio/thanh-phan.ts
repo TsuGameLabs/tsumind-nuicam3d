@@ -15,6 +15,7 @@ import { KIEU_MAI, KIEU_THANG, mauNha, type CongTrinhTs } from '../loi/dung-cong
 import { chuToaDo } from '../loi/toa-do';
 import { chieuDai, chieuLenDoan, vuongGoc, type Diem } from '../loi/kiem-the-gioi';
 import { matCatCua } from '../loi/mat-duong';
+import { chenDiemChia } from '../loi/hinh-hoc-cad';
 import * as TS from './trinh-sua';
 import { hoi, nut, oChon, oChu, oSo, oTich, oTruot, tao } from './dom';
 import { chuoiNhiPhan, lonNhat, nhoNhat, noiVao } from '../loi/mang';
@@ -36,6 +37,23 @@ import { canhO, GIOI_HAN_CO, NHAN_KIEU_CO, type KieuCo as KieuCoRai } from '../l
 import { khoiBoCucCvn } from './bo-cuc-cvn';
 
 export const khoiThanhPhan = (nc: NguCanh) => {
+  /**
+   * E6: CHIA ĐỀU một tuyến (đường / hạ tầng) thành N đoạn bằng nhau - chèn điểm chia vào tuyến, giữ nguyên hình.
+   * Chia theo mỗi d mét cũng dùng chung ô này (đổi đơn vị bằng ô chọn).
+   */
+  const khoiChiaDeu = (id: string, diem: ReadonlyArray<[number, number]>) => {
+    const o = { kieu: 'phan' as 'phan' | 'moi', gt: 4 };
+    return tao('div', { lop: 'hang' },
+      oChon('Chia theo', o.kieu, { phan: 'Số phần bằng nhau', moi: 'Mỗi ... mét' }, (v) => { o.kieu = v; o.gt = v === 'phan' ? 4 : 20; nc.veBangTrai(); }),
+      oSo(o.kieu === 'phan' ? 'Số phần' : 'Mỗi (m)', o.gt, (v) => { o.gt = o.kieu === 'phan' ? Math.max(2, Math.min(200, Math.round(v))) : Math.max(0.5, v); }, { min: 0.5, buoc: o.kieu === 'phan' ? 1 : 1 }),
+      nut('Chia đều', () => {
+        const moi = chenDiemChia(diem, o.kieu === 'phan' ? { phan: o.gt } : { moi: o.gt });
+        if (moi.length <= diem.length) { nc.bao('Không chèn được điểm chia nào (số phần / khoảng cách không hợp lệ hoặc trùng đỉnh có sẵn).'); return; }
+        nc.apLenh(TS.thayHinh(nc.ds, id, moi));
+        nc.bao(`Đã chia đều: ${moi.length - diem.length} điểm chia mới, tuyến còn nguyên hình.`);
+      }, 'nho', 'Chèn các điểm chia vào tuyến (hình không đổi) - để đặt cột / cây / biển đúng khoảng cách'));
+  };
+
   // ---- E2b: CHẾ ĐỘ THÀNH PHẦN (đỉnh / cạnh / mặt) - các thao tác đều qua hàm THUẦN `bien-doi-hinh.ts`, một bước hoàn tác mỗi lần.
   const datTP = (m: BD.CheDoTP | null) => {
     if (m && !nc.coTP()) { nc.bao('Chọn MỘT đường / hạ tầng / nhà / vùng vẽ mới (công cụ Chọn) rồi bấm 1 / 2 / 3.'); return; }
@@ -551,6 +569,7 @@ export const khoiThanhPhan = (nc: NguCanh) => {
         nc.khoiMatCat(c.id, { ...t, diem: t.diem }, (gt) => ghi(gt), () => ghi({ viaHe: undefined, ranh: undefined, sauRanh: undefined, cachCong: undefined })),
         nc.khoiCongCu(t),
         nc.khoiSongSong({ diem: t.diem, rong: t.rong, viaHe: matCatCua(t).viaHe, ten: t.ten }),
+        khoiChiaDeu(c.id, t.diem),
         tao('div', { lop: 'hang' }, nut('Đảo chiều', () => nc.apLenh(TS.thayHinh(nc.ds, c.id, [...t.diem].reverse()))), xoaNut));
     } else if (t.loai === 'them-nha') {
       ra.push(nc.doDac(t.vong, true),
@@ -615,6 +634,7 @@ export const khoiThanhPhan = (nc: NguCanh) => {
           t.kieu === 'song' ? oSo('Mực nước (m, 0 = tự động)', t.muc ?? 0, (v) => ghi({ muc: v || undefined }), { buoc: 0.1 }) : ''),
         tao('p', { lop: 'tam', textContent: `Dốc trung bình ${doc.trungBinh.toFixed(1)}% · lớn nhất ${doc.lonNhat.toFixed(1)}% · chênh cao ${doc.chenh.toFixed(1)} m` }),
         nc.khoiCongCu(t),
+        khoiChiaDeu(c.id, t.diem),
         tao('div', { lop: 'hang' }, nut('Uốn cong (spline)', () => nc.apLenh(TS.thayHinh(nc.ds, c.id, catmullRom(t.diem))), '', 'Chèn điểm theo đường cong Catmull-Rom qua các đỉnh'), nut('Đảo chiều', () => nc.apLenh(TS.thayHinh(nc.ds, c.id, [...t.diem].reverse()))), xoaNut));
     } else if (t.loai === 'cong-trinh-ts') {
       const ts = t.ts;
