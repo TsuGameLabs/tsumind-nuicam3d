@@ -46,7 +46,15 @@ kiem(!tep.some((f) => f.endsWith('.map')), 'không có tệp .map trong bản ph
 // cả trang kia (vd main.ts của trò chơi trong /nhung: 22/10/2026 mô hình công trình / nhà mẫu không hiện trên bản xem trước).
 {
   const ten = (f) => f.split('/').pop();
-  const vao = Object.fromEntries(tep.filter((f) => /assets\/(tham-quan|nhung|index)-[A-Za-z0-9_-]+\.js$/.test(f)).map((f) => [ten(f).replace(/-[A-Za-z0-9_-]{8}\.js$/, ''), ten(f)]));
+  // Điểm vào của một trang = chunk mà CHÍNH tệp HTML của trang đó nạp. Trước 01/12/2026 chỗ này đoán theo TÊN TỆP
+  // (`assets/(tham-quan|nhung|index)-*.js`) - sai ngay khi có module nào tên `index.ts` trong `src/` (vd `src/nen-tang/web/index.ts`
+  // của NT1): Rollup đặt tên chunk theo tên tệp nên sinh ra chunk `index-*.js` thứ hai, bảng bị ghi đè và cổng báo đỏ oan.
+  const vao = {};
+  for (const h of ['tham-quan.html', 'nhung.html', 'index.html']) {
+    if (!existsSync(join('dist', h))) continue;
+    const m = /<script[^>]*\ssrc="\/assets\/([A-Za-z0-9_.-]+\.js)"/.exec(readFileSync(join('dist', h), 'utf8'));
+    if (m) vao[h.replace(/\.html$/, '')] = m[1];
+  }
   const con = (t) => { try { return [...readFileSync(join('dist/assets', t), 'utf8').matchAll(/["'(]\.\/([A-Za-z0-9_.-]+\.js)["')]/g)].map((m) => m[1]); } catch { return []; } };
   const sai = [];
   for (const [trang, goc] of Object.entries(vao)) {

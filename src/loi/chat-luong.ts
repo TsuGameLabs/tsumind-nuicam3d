@@ -109,6 +109,18 @@ export const NGUONG_THICH_UNG: Record<MucDoHoa, { ha: number; nang: number }> = 
   vua: { ha: 38, nang: 55 },
   cao: { ha: 50, nang: 57 },
 };
+/**
+ * NT4 (30/11/2026): ngưỡng cho MỨC ĐỀ NGHỊ của hạng máy (`src/loi/hang-may.ts`, bảng mục 6.1 kế hoạch native) thay vì bảng
+ * cố định ở trên. Bản web đoán mức từ GPU / lõi / bộ nhớ nên phải dùng ngưỡng chung; bản native biết hạng máy và CHỈ TIÊU
+ * FPS p95 đã công bố của hạng đó, vậy thì đo theo đúng chỉ tiêu ấy. Tỉ lệ lấy đúng như bảng web đang dùng: hạ ở 85 % chỉ
+ * tiêu (vua 38 / 45, cao 50 / 58), nâng khi vượt 115 % - và luôn chừa khoảng trễ >= 8 khung/giây giữa hạ và nâng.
+ */
+export const nguongTheoChiTieu = (chiTieu: number): { ha: number; nang: number } => {
+  const c = Number.isFinite(chiTieu) && chiTieu > 0 ? chiTieu : 60;
+  const ha = Math.round(c * 0.85);
+  return { ha, nang: Math.max(Math.round(c * 1.15), ha + 8) };
+};
+
 const CUA_SO_HA = 3;
 /** Giây nghỉ sau MỖI lần đổi (ảnh mới cần vài khung để ổn định + tránh đổi dồn). */
 const NGHI = 3;
@@ -145,7 +157,7 @@ export interface BoThichUng {
  * mức (không quá `tran` - hạng máy lúc khởi động). Chống dao động: nghỉ sau mỗi lần đổi, ngưỡng hạ / nâng cách xa nhau (trễ), nâng mức
  * rồi tụt lại ngay thì cấm mức đó, nâng bậc rồi tụt lại ngay thì chờ nâng lâu gấp đôi. THUẦN - đồng hồ là số lần `ghi`.
  */
-export const taoBoThichUng = (banDau: MucDoHoa, tranBanDau: MucDoHoa = banDau): BoThichUng => {
+export const taoBoThichUng = (banDau: MucDoHoa, tranBanDau: MucDoHoa = banDau, nguongRieng: Partial<Record<MucDoHoa, { ha: number; nang: number }>> = {}): BoThichUng => {
   const idx = (m: MucDoHoa) => THU_TU.indexOf(m);
   let muc = banDau;
   let bac = 0;
@@ -160,7 +172,8 @@ export const taoBoThichUng = (banDau: MucDoHoa, tranBanDau: MucDoHoa = banDau): 
   let lucNangMuc = -1e9;
   const ra = (lyDo: LyDoDoi): ThayDoi => { nghiDen = giay + NGHI; mau = []; du = 0; return { muc, heSo: BAC_PHAN_GIAI[bac], lyDo }; };
   const nguong = () => {
-    const n = NGUONG_THICH_UNG[muc];
+    // NT4: `nguongRieng` (bản native: ngưỡng theo chỉ tiêu của hạng máy) phủ lên bảng chung, mức nào không khai thì giữ bảng.
+    const n = nguongRieng[muc] ?? NGUONG_THICH_UNG[muc];
     return { ha: Math.min(n.ha, tranFps * 0.85), nang: n.nang <= tranFps * 0.95 ? n.nang : Infinity };
   };
   return {

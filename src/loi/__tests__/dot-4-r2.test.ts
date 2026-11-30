@@ -31,7 +31,10 @@ describe('manifest + tệp phát hành', () => {
   });
   it('bộ giải mã Basis ở cùng nguồn (/basis/), không tải từ CDN ngoài', () => {
     expect(existsSync('public/basis/basis_transcoder.js') && existsSync('public/basis/basis_transcoder.wasm')).toBe(true);
-    expect(readFileSync('src/tai-nguyen/quan-ly.ts', 'utf8')).toContain("setTranscoderPath('/basis/')");
+    // NT4 (30/11/2026): đường dẫn bộ giải mã chuyển thành hằng `DUONG_BASIS` của `src/nen-tang/do-hoa.ts` (một nguồn cho cả
+    // hai nền - bộ giải mã nằm RỜI trong bộ cài native, không vào `tn.pak`). Ý của phép thử không đổi: CÙNG NGUỒN, không CDN.
+    expect(readFileSync('src/tai-nguyen/quan-ly.ts', 'utf8')).toContain('setTranscoderPath(DUONG_BASIS)');
+    expect(readFileSync('src/nen-tang/do-hoa.ts', 'utf8')).toContain("DUONG_BASIS = '/basis/'");
   });
 });
 
