@@ -1,0 +1,6 @@
+# NT2 (30/11/2026): GHIM chuỗi công cụ Rust cho vỏ native - đúng khuôn "công cụ ngoài phải ghim, không `latest`"
+# của SEC5. Đổi ở đây thì đổi luôn `tools/kiem-tra/cong-cu.json` (vitest `nt2-vo-native` đối chiếu hai chỗ).
+[toolchain]
+channel = "1.97.1"
+components = ["rustfmt", "clippy"]
+targets = ["aarch64-linux-android", "armv7-linux-androideabi", "x86_64-linux-android"]

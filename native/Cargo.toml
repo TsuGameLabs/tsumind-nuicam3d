@@ -1,0 +1,28 @@
+# NT2 (30/11/2026): vỏ Tauri 2 của Núi Cấm 3D - Android, Windows, iOS, macOS dùng CHUNG crate này.
+# Phiên bản Rust ghim ở `rust-toolchain.toml` (gốc repo) + `tools/kiem-tra/cong-cu.json`.
+[package]
+name = "nuicam3d"
+version = "0.0.0"              # phiên bản thật lấy từ package.json qua tauri.conf.json
+description = "Nui Cam 3D"
+authors = ["TsuGameLabs"]
+edition = "2021"
+rust-version = "1.77"
+
+# Vỏ di động (Android / iOS) nạp thư viện này, nên phải có cả lib lẫn bin.
+[lib]
+name = "nuicam3d_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+# Bản phát hành: nhỏ + khó đọc hơn (lớp L4 của kế hoạch native). `panic = "abort"` bỏ bảng unwind.
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

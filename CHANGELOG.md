@@ -5,6 +5,10 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 
 ## 30/11/2026
 
+- Nội bộ (v0.90.0) > **Vỏ ứng dụng cài được (Android trước)**: dựng vỏ Tauri 2 dùng chung cho Android / Windows / iOS / macOS và
+  đã ra được tệp cài Android thử nghiệm đầu tiên trên máy dựng - đúng tên ứng dụng, chỉ xin duy nhất quyền truy cập mạng, có kiểm
+  thiết bị trước khi vào game (máy thiếu WebGL2 hoặc WebView quá cũ thì báo rõ cách cập nhật thay vì để trắng màn). Chưa phát hành
+  cho người chơi.
 - Nội bộ (v0.89.0) > **Lớp nền tảng cho bộ cài native**: tách một lớp trung gian để trò chơi không cần biết nó đang chạy trong
   trình duyệt hay trong ứng dụng cài trên máy (nguồn tài nguyên, lưu trữ, mạng, chứng thực thiết bị, cập nhật), kèm bảng hạng máy
   làm MỘT nguồn cho ngưỡng thiết bị tối thiểu công bố và chỉ tiêu khung hình từng hạng. Người chơi web chưa thấy gì đổi - gói
