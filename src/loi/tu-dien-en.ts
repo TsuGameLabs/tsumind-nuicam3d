@@ -252,7 +252,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   // CT1 (01/12/2026) - luồng vé cáp treo (nút nổi ở ga, hộp vé, thanh tiến độ).
   'Đi cáp treo?': 'Ride the cable car?', 'Mua vé và lên cabin cáp treo': 'Buy a ticket and board a cable car cabin',
   'Đi cáp treo lên núi?': 'Ride the cable car up the mountain?', 'Đi cáp treo xuống núi?': 'Ride the cable car down the mountain?',
-  'Cabin chỉ để NGẮM CẢNH: lên cabin là khoá điều khiển, nhân vật không tự di chuyển. Tới ga đích mới bước ra và đi tiếp.':
+  'Cabin chỉ để NGẮM CẢNH: lên cabin là khóa điều khiển, nhân vật không tự di chuyển. Tới ga đích mới bước ra và đi tiếp.':
     'The cabin is for SIGHTSEEING only: boarding locks the controls and your character cannot move. You step out at the far station.',
   'Giá do xã niêm yết, trò chơi không thu tiền. Tới ga đích cabin mới mở cửa.':
     'Prices are those posted by the commune; the game charges nothing. The cabin opens only at the far station.',

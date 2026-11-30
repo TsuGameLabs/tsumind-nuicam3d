@@ -1,6 +1,6 @@
 /**
  * CÁP TREO - LUỒNG KHÁCH (CT1, 30/11/2026): tới gần ga -> nút nổi giữa phía trên "Đi cáp treo?" -> hộp thoại mô tả + chọn loại vé
- * (giá + thời điểm giá của studio, ST8) -> lên cabin (khoá điều khiển, trạng thái `cap-treo`) -> thanh tiến độ + thời gian còn lại
+ * (giá + thời điểm giá của studio, ST8) -> lên cabin (khóa điều khiển, trạng thái `cap-treo`) -> thanh tiến độ + thời gian còn lại
  * -> tới ga đích thì bước ra.
  *
  * Lõi thuần: `loi/ve-cap-treo.ts` (lựa chọn vé, lượt về của vé khứ hồi) + `loi/cap-treo.ts` (`chonCabinRoiGa`, `tienDoCap`).
@@ -118,7 +118,7 @@ export const khoiCapTreoVe = (nc: NguCanh) => {
     if (!g2) return;
     gaDangMo = g2;
     oChu.textContent = g2.viTri === 'chan' ? t('Đi cáp treo lên núi?') : t('Đi cáp treo xuống núi?');
-    oMoTa.textContent = t('Cabin chỉ để NGẮM CẢNH: lên cabin là khoá điều khiển, nhân vật không tự di chuyển. Tới ga đích mới bước ra và đi tiếp.');
+    oMoTa.textContent = t('Cabin chỉ để NGẮM CẢNH: lên cabin là khóa điều khiển, nhân vật không tự di chuyển. Tới ga đích mới bước ra và đi tiếp.');
     oNut.textContent = '';
     const ds = mod.luaChonVe(g2.viTri, conLuotVe, goi);
     for (const c of ds) {
