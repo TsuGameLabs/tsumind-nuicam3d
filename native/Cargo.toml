@@ -1,5 +1,10 @@
 # NT2 (30/11/2026): vỏ Tauri 2 của Núi Cấm 3D - Android, Windows, iOS, macOS dùng CHUNG crate này.
 # Phiên bản Rust ghim ở `rust-toolchain.toml` (gốc repo) + `tools/kiem-tra/cong-cu.json`.
+# NT3 (30/11/2026): `tn-pak` la crate THUAN (khong phu thuoc tauri) nen `cargo test -p tn-pak` chay duoc tren may
+# KHONG co libwebkit2gtk-4.1-dev - crate vo thi khong the test tren Linux vi tauri can webkit.
+[workspace]
+members = ["tn-pak"]
+
 [package]
 name = "nuicam3d"
 version = "0.0.0"              # phiên bản thật lấy từ package.json qua tauri.conf.json
@@ -18,6 +23,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
+tn-pak = { path = "tn-pak" }
 
 # Bản phát hành: nhỏ + khó đọc hơn (lớp L4 của kế hoạch native). `panic = "abort"` bỏ bảng unwind.
 [profile.release]

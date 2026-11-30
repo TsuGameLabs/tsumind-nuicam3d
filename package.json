@@ -1,6 +1,6 @@
 {
   "name": "tsudev-nuicam3d",
-  "version": "0.90.0",
+  "version": "0.91.0",
   "private": true,
   "type": "module",
   "description": "Núi Cấm 3D - trò chơi khám phá thế giới 3D dựng từ địa hình thật, chạy trong trình duyệt | tsudev.com",
@@ -31,7 +31,8 @@
     "native:android:init": "bash tools/dong-goi/native.sh android init",
     "native:android": "bash tools/dong-goi/native.sh android build --apk --debug",
     "tauri": "tauri",
-    "native:kiem": "node tools/dong-goi/cau-hinh-tauri.mjs"
+    "native:kiem": "node tools/dong-goi/cau-hinh-tauri.mjs",
+    "native:test": "cd native && cargo test -p tn-pak"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.14.0",

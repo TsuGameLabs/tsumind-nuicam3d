@@ -1,0 +1,15 @@
+# NT3 (30/11/2026): LÕI THUẦN của gói tài nguyên mã hóa `tn.pak`. KHÔNG phụ thuộc tauri / webkit nên
+# `cargo test -p tn-pak` chạy được ở mọi máy (kể cả máy build không có libwebkit2gtk).
+[package]
+name = "tn-pak"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.77"
+
+[dependencies]
+aes-gcm = { version = "0.10", default-features = false, features = ["aes", "alloc"] }
+blake3 = { version = "1", default-features = false, features = ["std"] }
+hkdf = "0.12"
+sha2 = "0.10"
+zeroize = "1"
+getrandom = "0.2"        # muoi / tien to nonce: ngau nhien THAT cua he dieu hanh, da nen khong tu viet

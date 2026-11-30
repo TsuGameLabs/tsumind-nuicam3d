@@ -5,6 +5,9 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 
 ## 30/11/2026
 
+- Nội bộ (v0.91.0) > **Tài nguyên trong bộ cài được mã hóa**: mô hình 3D và dữ liệu địa hình trong tệp cài không còn nằm rõ -
+  chúng được gộp vào một gói mã hóa, chỉ giải mã trong lõi của ứng dụng khi cần dùng, và nếu gói bị sửa một byte thì ứng dụng từ
+  chối phục vụ thay vì nạp dữ liệu lạ. Đã kiểm trên tệp cài thật: không còn tệp mô hình nào đọc được bằng cách giải nén.
 - Nội bộ (v0.90.0) > **Vỏ ứng dụng cài được (Android trước)**: dựng vỏ Tauri 2 dùng chung cho Android / Windows / iOS / macOS và
   đã ra được tệp cài Android thử nghiệm đầu tiên trên máy dựng - đúng tên ứng dụng, chỉ xin duy nhất quyền truy cập mạng, có kiểm
   thiết bị trước khi vào game (máy thiếu WebGL2 hoặc WebView quá cũ thì báo rõ cách cập nhật thay vì để trắng màn). Chưa phát hành
