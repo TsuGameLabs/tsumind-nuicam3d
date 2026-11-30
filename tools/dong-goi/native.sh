@@ -33,5 +33,33 @@ fi
 
 # Kiểm cấu hình TRƯỚC (CSP thiếu wasm-unsafe-eval = vỏ trắng màn; tên miền lạ = lệch một nguồn).
 node tools/dong-goi/cau-hinh-tauri.mjs > /dev/null
+
+# NT3: với lệnh BUILD, script này tự lo CẢ chuỗi (dist -> gói mã hóa -> biên dịch) nên `tauri.conf.json` KHÔNG khai
+# `beforeBuildCommand`: nếu Tauri tự chạy `npm run build` thì nó dựng lại `dist/models` + `dist/data` SAU khi đã đóng gói
+# và xóa, thế là bộ cài lại có tài nguyên nằm rõ.
+la_build=0
+for x in "$@"; do [ "$x" = build ] && la_build=1; done
+if [ "$la_build" = 1 ]; then
+  echo "[1/3] npm run build (dist)"
+  npm run build
+  # Làm trên THƯ MỤC DÀN RIÊNG `dist-native/`: lệnh native KHÔNG được sửa `dist/` của bản web, kẻo ai deploy web ngay sau đó
+  # mà không build lại thì bản phát hành THIẾU models / data.
+  rm -rf dist-native
+  cp -r dist dist-native
+  echo "[2/3] đóng gói tài nguyên mã hóa -> dist-native/tn.pak"
+  # Bí mật build 32 byte, SINH MỖI LƯỢT: nhúng vào nhị phân lúc biên dịch và truyền y nguyên cho bộ đóng gói.
+  TN_PAK_BAM="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d " \n")"
+  export TN_PAK_BAM
+  bao="$(cd native && cargo run -q -p tn-pak --bin dong-goi -- \
+      --ra ../dist-native/tn.pak --goc ../dist-native --vao models --vao data --bam "$TN_PAK_BAM")" || exit 1
+  echo "$bao"
+  TN_PAK_GOC="$(printf '%s' "$bao" | sed -n 's/.*gốc Merkle: \([0-9a-f]\{64\}\).*/\1/p')"
+  [ -n "$TN_PAK_GOC" ] || { echo "✗ Không đọc được gốc Merkle từ bộ đóng gói." >&2; exit 1; }
+  export TN_PAK_GOC
+  # Tài nguyên nặng giờ nằm TRONG gói -> bỏ bản rõ khỏi thư mục dàn để Tauri không nhúng hai lần.
+  rm -rf dist-native/models dist-native/data
+  echo "[3/3] biên dịch vỏ (gốc Merkle ${TN_PAK_GOC:0:16}...)"
+fi
+
 cd native
 exec npx tauri "$@"

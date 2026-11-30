@@ -285,3 +285,8 @@ native/gen/android/app/build/
 native/gen/android/.gradle/
 native/gen/android/local.properties
 native/gen/apple/build/
+dist-native/
+# NT3 (30/11/2026): luật `bin/` ở trên khớp CẢ `src/bin/` - thư mục quy ước của Cargo cho tệp nhị phân phụ.
+# Không có dòng này thì bộ đóng gói `tn.pak` bị lặng lẽ loại khỏi repo (phát hiện 30/11 lúc commit NT3).
+!native/tn-pak/src/bin/
+!native/tn-pak/src/bin/*.rs

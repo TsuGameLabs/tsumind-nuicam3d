@@ -165,14 +165,15 @@ describe('NT1 - hiện thực web giữ đúng hành vi hiện tại', () => {
 });
 
 describe('NT1 - hiện thực tauri: chưa làm thì NÉM LỖI nói rõ phase', () => {
-  it('đường tài nguyên đi qua giao thức riêng `tg://`', () => {
+  it('đường tài nguyên đi qua giao thức riêng của vỏ', () => {
     expect(nenTangTauri.nen).toBe('tauri');
     expect(nenTangTauri.tep.trongMay).toBe(true);
-    expect(nenTangTauri.tep.duong('/models/cay.glb')).toBe('tg://tn/models/cay.glb');
+    // Dạng URL khác nhau theo nền (Windows: http://tg.localhost/) - kiểm kỹ ở `nt3-goi-tai-nguyen.test.ts`.
+    expect(nenTangTauri.tep.duong('/models/cay.glb')).toMatch(/\/tn\/models\/cay\.glb$/);
   });
 
   it('mỗi lối chưa có đều ném lỗi kèm MÃ PHASE - không trả giá trị giả lọt qua phép thử', async () => {
-    await expect(nenTangTauri.tep.byte('models/x.glb')).rejects.toThrow(/NT3/);
+    // `tep.byte` KHÔNG còn ở đây: NT3 đã hiện thực (đọc qua `tg://`) - xem `nt3-goi-tai-nguyen.test.ts`.
     await expect(nenTangTauri.mang.goi('/api/toi')).rejects.toThrow(/NT5/);
     await expect(nenTangTauri.chungThuc.the('x')).rejects.toThrow(/NT5/);
     await expect(nenTangTauri.capNhat.kiem()).rejects.toThrow(/NT6/);

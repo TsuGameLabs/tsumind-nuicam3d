@@ -17,7 +17,7 @@ import { tinhKhaNang } from '../../nen-tang/kha-nang';
 const tho = readFileSync('native/tauri.conf.json', 'utf8');
 const cf = JSON.parse(tho) as {
   identifier: string; version: string; productName: string;
-  build: { frontendDist: string; devUrl: string; beforeBuildCommand: string };
+  build: { frontendDist: string; devUrl: string; beforeBuildCommand?: string };
   app: { security: { csp: string; freezePrototype?: boolean }; windows: Array<{ title: string }> };
   bundle: { targets: string[]; windows?: { webviewInstallMode?: { type: string } } };
 };
@@ -29,7 +29,9 @@ describe('NT2 - cấu hình vỏ Tauri', () => {
   it('danh tính ứng dụng + phiên bản lấy từ package.json (không chép tay, không lệch)', () => {
     expect(cf.identifier).toBe('vn.tsudev.nuicam3d');
     expect(cf.version).toBe('../package.json');
-    expect(cf.build.frontendDist).toBe('../dist');
+    // NT3: build native chạy trên THƯ MỤC DÀN RIÊNG (gói mã hóa + xóa bản rõ) nên KHÔNG được sửa `dist/` của bản web.
+    expect(cf.build.frontendDist).toBe('../dist-native');
+    expect(cf.build.beforeBuildCommand).toBeUndefined();   // tools/dong-goi/native.sh lo cả chuỗi build
     expect(cf.build.devUrl).toBe('http://localhost:3010');   // cổng của repo này, KHÔNG phải 3008 của app khác
   });
 

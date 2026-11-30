@@ -2,7 +2,7 @@
  * NT1 (30/11/2026) - HIỆN THỰC TAURI: khung có KIỂU ĐẦY ĐỦ nhưng CHƯA có vỏ native (vỏ dựng ở NT2, giao thức `tg://` + giải mã
  * tài nguyên ở NT3, pin SPKI + Play Integrity ở NT5, bộ cập nhật ký Ed25519 ở NT6).
  *
- * Mỗi lối CHƯA làm đều NÉM LỖI nói rõ phase sẽ làm, KHÔNG trả giá trị giả: một lối im lặng trả `null` / `''` sẽ lọt qua phép thử
+ * Lối tài nguyên (`tep`) đã làm ở NT3. Mỗi lối CHƯA làm đều NÉM LỖI nói rõ phase sẽ làm, KHÔNG trả giá trị giả: một lối im lặng trả `null` / `''` sẽ lọt qua phép thử
  * rồi hỏng trên máy người chơi. Tệp này KHÔNG vào gói web - `index.ts` chỉ `import()` nó khi `__NEN_TANG__ === 'tauri'`.
  * Đây cũng là NƠI DUY NHẤT được phép đọc `window.__TAURI__` (vitest `nt1-nen-tang.test.ts` kiểm).
  */
@@ -16,10 +16,25 @@ const chuaCo = (phase: string, viec: string): never => {
   throw new Error(`Vỏ native chưa có phần "${viec}" - phase ${phase} của docs/ke-hoach/KE_HOACH_NATIVE_29_11.md.`);
 };
 
-/** NT3: `tg://tn/<tên>` -> giao thức riêng trong Rust đọc khối từ `tn.pak`, giải mã AES-256-GCM, trả luồng byte. */
+/**
+ * NT3: đường tài nguyên đi qua giao thức riêng của vỏ - Rust đọc khối trong `tn.pak`, giải mã AES-256-GCM rồi trả byte.
+ * WebView2 trên Windows KHÔNG nhận lược đồ lạ dạng `tg://`, nó ánh xạ thành `http://<lược đồ>.localhost/` - nên hai nền
+ * hai dạng URL. THUẦN để phép thử kiểm được cả hai.
+ */
+export const duongTg = (ten: string, laWindows: boolean): string => {
+  const t = ten.replace(/^\/+/, '');
+  return laWindows ? `http://tg.localhost/tn/${t}` : `tg://tn/${t}`;
+};
+
+const laWindows = () => (typeof navigator === 'undefined' ? false : /Windows/i.test(navigator.userAgent));
+
 const tep: NguonTep = {
-  duong: (ten) => `tg://tn/${ten.replace(/^\/+/, '')}`,
-  byte: async (ten) => chuaCo('NT3', `đọc tài nguyên đã mã hóa (${ten})`),
+  duong: (ten) => duongTg(ten, laWindows()),
+  byte: async (ten) => {
+    const r = await fetch(tep.duong(ten));
+    if (!r.ok) throw new Error(`Không đọc được tài nguyên "${ten}" từ gói (HTTP ${r.status}).`);
+    return new Uint8Array(await r.arrayBuffer());
+  },
   trongMay: true,
 };
 
