@@ -217,7 +217,7 @@ assets/_placeholder/            tài nguyên TẠM (mục 1.3) - hiện trống,
 
 ## Triển khai
 
-Repo riêng tư `TsuGameLabs/tsudev-nuicam3d`. Pages kiểu TẢI THẲNG (không nối Git) - tên project đang phục vụ: `DU_AN_DANG_PHUC_VU`
+Repo riêng tư `TsuGameLabs/tsumind-nuicam3d`. Pages kiểu TẢI THẲNG (không nối Git) - tên project đang phục vụ: `DU_AN_DANG_PHUC_VU`
 trong `src/loi/ten-mien.ts`. Phát hành một bản mới:
 
 ```bash

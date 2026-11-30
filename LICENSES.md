@@ -24,7 +24,7 @@ Mọi thứ trong bản đồ 3D đều là dữ liệu MỞ hoặc do dự án 
 | Nhà cấp bốn xám mái tôn cửa kéo + ghế đá, trụ sở có nội thất + cầu thang, ô tô / xe máy điện dáng hiện đại (đợt 3) | Kịch bản Blender của dự án (`nha-pho.py`, `cong-trinh.py`, `xe.py`) - xe theo dáng chung, KHÔNG logo, KHÔNG tên hãng | Của dự án | - | `public/models/nha-pho-ghe.glb` và các tệp đã có |
 | 26 hoạt ảnh nhân vật thêm ở đợt 3 (trườn, võ, yoga, thiền...) | `tools/blender/nhan-vat.py` | Của dự án | - | `public/models/nhan-vat-*.glb` |
 | Thuyết minh | Giọng đọc có sẵn của trình duyệt (Web Speech) | - | - | - |
-| Biểu tượng, favicon, ảnh xem trước khi chia sẻ link (từ 12/11/2026) | Bộ nhận diện tsudev, sinh bằng `tsudev-game-kit/tools/sinh-thuong-hieu.mjs` từ dây chuyền `tsudev-org/tsudev` | Của tsudev | - | `public/favicon*`, `public/apple-touch-icon.png`, `public/android-chrome-*`, `public/og-image.png` |
+| Biểu tượng, favicon, ảnh xem trước khi chia sẻ link (từ 12/11/2026) | Bộ nhận diện tsudev, sinh bằng `tsudev-game-kit/tools/sinh-thuong-hieu.mjs` từ dây chuyền `tsumind-org/tsumind` | Của tsudev | - | `public/favicon*`, `public/apple-touch-icon.png`, `public/android-chrome-*`, `public/og-image.png` |
 | Phông Be Vietnam Pro (Black, SemiBold) - CHỈ dùng lúc dựng ảnh xem trước, không nạp vào trang | The Be Vietnam Pro Project Authors (github.com/bettergui/BeVietnamPro, qua google/fonts) | SIL Open Font License 1.1 | không bắt buộc (giữ OFL kèm tệp) | `tools/tai-nguyen/nguon/phong/` (+ `OFL.txt`) |
 
 ## Thư viện mã nguồn

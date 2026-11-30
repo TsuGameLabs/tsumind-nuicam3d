@@ -103,7 +103,7 @@ cuối mỗi nhóm và KHÔNG `p.reload()` giữa bài; vitest flake đồng h�
 
 ### 2.2. Việc CHỈ người dùng làm được (nhắc 29/11/2026)
 
-1. **Merge PR #121** (https://github.com/TsuGameLabs/tsudev-nuicam3d/pull/121) - tài liệu nhắc việc này.
+1. **Merge PR #121** (https://github.com/TsuGameLabs/tsumind-nuicam3d/pull/121) - tài liệu nhắc việc này.
    Lệnh `gh pr merge` của phiên 22/11 bị trình phân loại quyền chặn.
 2. **Chạy `/luong C`** sau khi agent cài xong Blender (mục 2.1 B) - CT1m rồi CT2m. Cài được thì luồng A mới có
    CT1 / CT2b để làm.
