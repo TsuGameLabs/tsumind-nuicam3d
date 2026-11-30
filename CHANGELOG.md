@@ -3,6 +3,15 @@
 Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs/VERSIONING.md` mục 3). Nhật ký kỹ thuật từng phase
 (trước 12/11/2026 và về sau) ở `AGENTS_LOG.md`; số phiên bản trong `package.json`.
 
+## 01/12/2026
+
+- Trò chơi (v0.92.0) > **Đi cáp treo Núi Cấm**: ga, trụ và cabin của tuyến cáp treo giờ là mô hình dựng theo video thật (cabin ba
+  màu xanh lá / đỏ / vàng treo dưới cáp, trụ một ống thuôn có cụm puly, nhà ga có sàn lên cabin ngang sàn cabin). Tới gần ga,
+  giữa phía trên hiện nút "Đi cáp treo?": hộp thoại nói rõ cabin chỉ để ngắm cảnh - lên cabin là khoá điều khiển, nhân vật không
+  tự di chuyển, tới ga đích mới bước ra - rồi chọn vé Một chiều / Khứ hồi ở ga chân núi (Ga Lâm Viên) hoặc Cáp treo xuống núi ở
+  ga trên núi (Ga Ông Bướm); vé khứ hồi giữ lại lượt về. Giá và ngày áp dụng lấy từ trang Giá dịch vụ của studio, kèm dòng "Giá
+  niêm yết tham khảo tại ngày ..." - trò chơi không thu tiền. Trong cabin có thanh tiến độ và thời gian còn lại của chuyến.
+
 ## 30/11/2026
 
 - Nội bộ (v0.91.0) > **Tài nguyên trong bộ cài được mã hóa**: mô hình 3D và dữ liệu địa hình trong tệp cài không còn nằm rõ -

@@ -86,3 +86,14 @@ trò chơi chỉ cần xoay quanh trục đứng theo `atan2(dx, dz)`; xà trụ
 
 Phần GHÉP vào trò chơi (thay hình khối tạm trong `src/the-gioi/ha-tang.ts`, luồng vé, cabin chở người) thuộc phase **CT1** -
 CT1m KHÔNG đụng `src/`.
+
+## 6. Đã ghép vào trò chơi (CT1, 01/12/2026)
+
+- `src/the-gioi/ha-tang.ts` `dungCapTreo`: ga / trụ / cabin đặt theo hướng tuyến (`atan2(dx, dz)` - mặt trước mô hình là hướng
+  chạy), cabin treo dưới điểm trên cáp đúng `CAO_KEP` = 3,90 m (hằng số mới ở `src/loi/cap-treo.ts`), lưới `son` của cabin nhân
+  ba màu `MAU_CABIN` theo số hiệu. Mô hình nạp TRỄ (`napMoHinh()`, bộ nạp `.glb` không được vào gói khởi động); tệp hỏng hoặc
+  `?mau-moi=0` thì giữ hình khối tạm như trước.
+- Luồng vé + chuyến đi: `src/tro-choi/cap-treo-ve.ts` (nút nổi, hộp thoại, thanh tiến độ) trên lõi thuần
+  `src/loi/ve-cap-treo.ts` (lựa chọn vé theo giá studio ST8, lượt về của vé khứ hồi) và `src/loi/cap-treo.ts`
+  (`gaChanNui`, `chonCabinRoiGa`, `tienDoCap`). Kiểm: vitest `ct1-cap-treo` + `tools/thu/dot-ct1.mjs`.
+- Ga chân núi / ga trên núi phân biệt theo CAO ĐỘ (`gaChanNui`), không theo tên - đổi dữ liệu OSM vẫn đúng.

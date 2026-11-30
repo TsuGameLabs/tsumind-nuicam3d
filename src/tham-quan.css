@@ -991,6 +991,18 @@ html.giam-hu #tai .tai-khoi { backdrop-filter: none; -webkit-backdrop-filter: no
   #tai::after { background: radial-gradient(80% 60% at 50% 72%, rgb(2 6 23 / 0.18), rgb(2 6 23 / 0.72)); }
 }
 
+/* CT1 (30/11/2026) - CÁP TREO: nút nổi giữa phía trên khi tới gần ga, thanh tiến độ chuyến đi, hộp mua vé. */
+#len-cap { pointer-events: auto; align-self: center; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.4rem; padding: 0.35rem 0.9rem; border-radius: 999px; border: 1px solid rgb(253 230 138 / 0.8); background: linear-gradient(180deg, #fde68a, #d97706); color: #2a1a02; font: inherit; font-weight: 700; cursor: var(--ct-chi); box-shadow: 0 4px 14px rgb(0 0 0 / 0.4); }
+#len-cap .bt { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#cap-tien-do { pointer-events: auto; align-self: center; display: flex; flex-direction: column; gap: 0.25rem; min-width: min(18rem, 100%); max-width: 100%; box-sizing: border-box; margin: 0; padding: 0.35rem 0.7rem; border-radius: var(--bo-nho); background: var(--kinh); font-size: var(--co-nho); font-weight: 600; text-align: center; }
+#cap-tien-do-thanh { display: block; height: 0.45rem; border-radius: 999px; background: linear-gradient(90deg, #fde68a calc(var(--phan, 0) * 100%), rgb(255 255 255 / 0.3) calc(var(--phan, 0) * 100%)); }
+#len-cap[hidden], #cap-tien-do[hidden] { display: none; }
+#hcp-nut { display: flex; flex-direction: column; gap: 0.45rem; margin: 0.6rem 0 0; }
+#hcp-nut .hcp-muc { display: flex; flex-direction: column; gap: 0.15rem; }
+#hcp-nut button { min-height: 2.4rem; padding: 0.3rem 0.8rem; border-radius: var(--bo-nho); border: 1px solid #fde68a; background: rgb(0 0 0 / 0.25); color: var(--chu); font: inherit; font-weight: 700; cursor: var(--ct-chi); }
+#hcp-nut button:hover { background: rgb(253 230 138 / 0.22); }
+#hcp-nut .hcp-chu-gia { font-size: var(--co-nho); font-weight: 400; color: var(--chu-phu); }
+
 /* ĐỢT 9 Q5 (Z20) - đi nhờ xe: nút "Xin đi cùng" như nút trò chuyện NPC; lời xin đi cùng như hộp nhắc (xanh). */
 #xin-di { pointer-events: auto; align-self: center; min-height: 2.4rem; padding: 0.35rem 0.9rem; border-radius: 999px; border: 1px solid rgb(253 230 138 / 0.8); background: linear-gradient(180deg, #86efac, #16a34a); color: #052e16; font: inherit; font-weight: 700; cursor: var(--ct-chi); box-shadow: 0 4px 14px rgb(0 0 0 / 0.4); }
 #xin-di[hidden], #loi-xin-di[hidden] { display: none; }

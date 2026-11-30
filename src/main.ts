@@ -142,6 +142,7 @@ import type { NguCanh } from './tro-choi/ngu-canh';
 import { khoiTaiKhoanOffline } from './tro-choi/tai-khoan-offline';
 import { khoiNhieuNguoi } from './tro-choi/nhieu-nguoi';
 import { khoiDiChungXe } from './tro-choi/di-chung-xe';
+import { khoiCapTreoVe } from './tro-choi/cap-treo-ve';
 import { khoiSuCo } from './tro-choi/su-co';
 import { khoiBangDiaDanh } from './tro-choi/bang-dia-danh';
 import { khoiCaiDat } from './tro-choi/cai-dat';
@@ -280,6 +281,7 @@ const khoiDong = async (): Promise<void> => {
     get dungTheoKhach() { return dungTheoKhach; }, set dungTheoKhach(v) { dungTheoKhach = v; },
     get diChung() { return diChung; },
     get suCo() { return suCo; },
+    get capTreoVe() { return capTreoVe; },
     get nutXinDi() { return nutXinDi; },
     get bongToi() { return bongToi; }, set bongToi(v) { bongToi = v; },
     get may() { return may; },
@@ -368,7 +370,6 @@ const khoiDong = async (): Promise<void> => {
     get BAN_KINH_RAC() { return BAN_KINH_RAC; },
     get quanCho() { return quanCho; }, set quanCho(v) { quanCho = v; },
     get diCap() { return diCap; }, set diCap(v) { diCap = v; },
-    get nutLenCap() { return nutLenCap; },
     get lanSau() { return lanSau; }, set lanSau(v) { lanSau = v; },
     get henVang() { return henVang; }, set henVang(v) { henVang = v; },
     get mauDuoiNuoc() { return mauDuoiNuoc; },
@@ -947,19 +948,8 @@ const khoiDong = async (): Promise<void> => {
     canh.add(quanCho.nhom);
   }).catch(() => undefined);
   xeCo.datGhe(dsQuan.map((q) => ({ x: q.x - Math.sin(q.huong) * (q.sau / 2 + 7), z: q.z - Math.cos(q.huong) * (q.sau / 2 + 7) })), (x, z) => quanCho?.ghe(x, z) ?? false);
-  let diCap: { k: number } | null = null;
-  const nutLenCap = hoi('#len-cap');
-  nutLenCap.addEventListener('click', () => {
-    if (!capTreo || diCap) return;
-    // Lên cabin sắp tới ga gần nhất theo đúng chiều rời ga đó.
-    const q = vl.viTri();
-    const tg0 = (window as any).__tg as number;
-    let tot = 0; let kc = Infinity;
-    for (let k = 0; k < 18; k += 1) { const c = capTreo.sanCabin(k, tg0); const dd = Math.hypot(c.x - q.x, c.z - q.z); if (dd < kc) { kc = dd; tot = k; } }
-    diCap = { k: tot };
-    xuongXe();
-    bao(t('Đang đi cáp treo'));
-  });
+  // CT1: luồng vé + chuyến đi của khách nằm ở `tro-choi/cap-treo-ve.ts` (nút nổi, hộp vé, thanh tiến độ, bước ra ở ga đích).
+  let diCap: NguCanh['diCap'] = null;
   let lanSau = 0;
   let henVang = 0;
   const mauDuoiNuoc = new THREE.Color('#1f5f6b');
@@ -1223,6 +1213,8 @@ const khoiDong = async (): Promise<void> => {
   const diChung = khoiDiChungXe(nc);
   // NPC2: điều phối sự cố + đội NPC dịch vụ (đồ thị đường + lớp hình dựng TRỄ ở sự cố đầu tiên).
   const suCo = khoiSuCo(nc);
+  // CT1: nút nổi "Đi cáp treo?" + hộp vé + thanh tiến độ (vòng lặp gọi `capTreoVe.capNhat()` mỗi khung).
+  const capTreoVe = khoiCapTreoVe(nc);
 
   /*
    * U4 (b) (c) DI ĐỘNG BỀN (`giao-dien/ben-di-dong.ts`). Wake Lock xin NGAY ở đây - trước U4 chỉ xin sau khi tải xong nên màn tắt

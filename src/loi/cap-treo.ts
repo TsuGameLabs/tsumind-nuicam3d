@@ -10,6 +10,12 @@ export const CAO_TRU = 20;
 export const LECH_CAP = 2.6;
 export const VONG = 0.035;
 export const TOC_CABIN = 5;
+/**
+ * CT1: khoảng cách từ SÀN cabin lên trục cáp - HỢP ĐỒNG với mô hình `cap-treo-cabin` của CT1m (mốc rỗng `kep`, xem
+ * `docs/tham-khao/CAP_TREO.md` mục 5; vitest `ct1m-cap-treo` canh lại số này trên tệp `.glb`). Treo cabin = điểm trên cáp trừ đi
+ * `CAO_KEP` theo trục đứng; sàn ga (`san-len`) nằm đúng cao độ đó nên khách bước NGANG vào cabin.
+ */
+export const CAO_KEP = 3.9;
 
 export interface DiemTua { x: number; z: number; y: number; loai: 'ga' | 'tru' | 'diem'; ten: string | null }
 
@@ -75,4 +81,43 @@ export const datDoc = (diem: Array<[number, number]>, cach: number, lech: number
     du = s - L;
   }
   return ra;
+};
+
+// ------------------------------------------------------------------------------------------------ CT1: chuyến đi của khách
+/** Ga THẤP hơn = ga chân núi (Ga Lâm Viên); ga còn lại là ga trên núi (Ga Ông Bướm). Chỉ số trong danh sách ga. THUẦN. */
+export const gaChanNui = (ga: readonly DiemTua[]): number => {
+  let tot = 0;
+  for (let i = 1; i < ga.length; i += 1) if (ga[i].y < ga[tot].y) tot = i;
+  return tot;
+};
+
+/**
+ * Cabin để khách lên ở ga đầu tuyến (`tuDau`) hoặc ga cuối tuyến: cabin ĐÚNG CHIỀU rời ga đó GẦN ĐÂY NHẤT (quãng đã đi nhỏ nhất)
+ * - khách được đi gần hết tuyến thay vì lên một cabin sắp tới ga đích rồi bị cho xuống ngay. `null` = không cabin nào đúng chiều.
+ * THUẦN (nơi gọi truyền sẵn vị trí 18 cabin của thời điểm hiện tại).
+ */
+export const chonCabinRoiGa = (ds: ReadonlyArray<{ chieu: 1 | -1; s: number }>, tuDau: boolean, tong: number): number | null => {
+  let tot: number | null = null;
+  let it = Infinity;
+  for (let k = 0; k < ds.length; k += 1) {
+    const c = ds[k];
+    if (c.chieu !== (tuDau ? 1 : -1)) continue;
+    const daDi = tuDau ? c.s : tong - c.s;
+    if (daDi < it) { it = daDi; tot = k; }
+  }
+  return tot;
+};
+
+/** Tiến độ chuyến: `phan` 0..1 của quãng đã đi và số GIÂY còn lại tới ga đích (theo `TOC_CABIN`). THUẦN. */
+export const tienDoCap = (s: number, tong: number, chieu: 1 | -1): { phan: number; giay: number } => {
+  const L = Math.max(1, tong);
+  const daDi = Math.min(L, Math.max(0, chieu === 1 ? s : L - s));
+  return { phan: daDi / L, giay: Math.max(0, (L - daDi) / TOC_CABIN) };
+};
+
+/** 'còn 7 phút 20 giây' - thời gian còn lại trên thanh tiến độ. THUẦN. */
+export const chuConLai = (giay: number): string => {
+  const g = Math.max(0, Math.round(giay));
+  const p = Math.floor(g / 60);
+  return p > 0 ? `${p} phút ${g % 60} giây` : `${g} giây`;
 };

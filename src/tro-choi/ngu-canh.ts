@@ -89,6 +89,8 @@ export interface NguCanh {
   readonly diChung: ReturnType<typeof import('./di-chung-xe').khoiDiChungXe>;
   /** NPC2: điều phối sự cố + đội NPC dịch vụ (modal tông cột, bảng sự cố, xe dịch vụ). */
   readonly suCo: ReturnType<typeof import('./su-co').khoiSuCo>;
+  /** CT1: luồng vé cáp treo + chuyến đi của khách. */
+  readonly capTreoVe: ReturnType<typeof import('./cap-treo-ve').khoiCapTreoVe>;
   readonly nutXinDi: HTMLButtonElement;
   bongToi: { s: import('three').Sprite<import('three').Object3DEventMap>; luc: number; song: number; } | null;
   readonly may: import('three').PerspectiveCamera;
@@ -145,7 +147,7 @@ export interface NguCanh {
   readonly mauMoi: boolean;
   readonly heSoHH: (x: number, z: number) => number;
   readonly luoiVatCan: import('../loi/ne-vat-can').LuoiVatCan;
-  readonly capTreo: { nhom: import('three').Group<import('three').Object3DEventMap>; diemTua: import('../loi/cap-treo').DiemTua[]; ga: import('../loi/cap-treo').DiemTua[]; capNhat(t: number): void; sanCabin(k: number, t: number): { x: number; y: number; z: number; huong: number; s: number; chieu: 1 | -1; tong: number; }; } | null;
+  readonly capTreo: ReturnType<typeof import('../the-gioi/ha-tang').dungCapTreo> | null;
   readonly lomHH: (x: number, z: number) => number;
   readonly vlNuoc: import('../the-gioi/gio-nuoc').VatLieuNuoc;
   readonly ruong: import('../the-gioi/ruong-lua').LopLua;
@@ -176,10 +178,10 @@ export interface NguCanh {
   duoiNuoc: import('../the-gioi/duoi-nuoc').LopDuoiNuoc | null;
   readonly BAN_KINH_RAC: Record<import('../loi/chat-luong').MucDoHoa, number>;
   quanCho: { nhom: import('three').Group<import('three').Object3DEventMap>; soNguoi: () => number; ghe(x: number, z: number): boolean; capNhat(dt: number, t: number, tam: import('three').Vector3, maxThat: number): void; } | null;
-  diCap: { k: number; } | null;
+  /** CT1: đang đi cáp treo - cabin thứ `k`, vé đã chọn, ga xuất phát (`dau` = đầu tuyến theo dữ liệu OSM). */
+  diCap: { k: number; ve: import('../loi/ve-cap-treo').LoaiVe; tuDau: boolean } | null;
   /** U3: trạng thái điều khiển của khung TRƯỚC (`loi/trang-thai-dieu-khien.ts`) - đổi là nhả sạch đầu vào. */
   ttDieuKhien: import('../loi/trang-thai-dieu-khien').TrangThaiDK;
-  readonly nutLenCap: HTMLElement;
   lanSau: number;
   henVang: number;
   readonly mauDuoiNuoc: import('three').Color;

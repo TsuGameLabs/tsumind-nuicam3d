@@ -579,7 +579,12 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
   await nghi();
   // ---- HẠ TẦNG (Phase 13): cáp treo, đèn đường + cột điện, bảng tên địa danh, lan can Hồ Thủy Liêm.
   const capTreo = dlCapTreo.diem.length >= 2 ? dungCapTreo(dlCapTreo.diem, (x, z) => caoTai(d, x, z)) : null;
-  if (capTreo) { canh.add(capTreo.nhom); danhDauBong(capTreo.nhom, true, false); }
+  if (capTreo) {
+    canh.add(capTreo.nhom);
+    danhDauBong(capTreo.nhom, true, false);
+    // CT1: mô hình thật (ga, trụ, cabin của CT1m) nạp TRỄ rồi thay vào chỗ hình khối tạm - đánh dấu bóng LẠI cho lưới mới.
+    if (v.mauMoi) void capTreo.napMoHinh().then((ok) => { if (ok) danhDauBong(capTreo.nhom, true, false); }).catch(() => undefined);
+  }
   // Đợt 5 P5: số đèn chiếu thật + bóng đổ theo mức đồ họa LÚC KHỞI ĐỘNG (cố định - đổi số đèn là biên dịch lại shader).
   // Cột đèn ở NGÃ BA / NGÃ TƯ: đầu cần gần đường khác hơn đường của mình (cần chĩa vào giữa giao lộ hoặc quay về hè đường kia) - bỏ.
   const denHopLe = (x: number, z: number, tx: number, tz: number) => { const a = matDuong.gan(x, z, 30); const b = matDuong.gan(tx, tz, 30); return Boolean(a && b && b.kc < a.kc); };

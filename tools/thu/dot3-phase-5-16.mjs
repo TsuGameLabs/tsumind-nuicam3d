@@ -92,9 +92,12 @@ await chay({
     console.log('CÁP TREO');
     const p = await moi('/tham-quan.html?gio=10&x=-2388&z=-2379&dong=0', { kho: KHO });
     await choTg(p, 1);
-    kiem(await p.evaluate(() => !document.querySelector('#len-cap').hidden), 'đứng ở ga Lâm Viên: hiện nút "Lên cáp treo"');
+    kiem(await p.evaluate(() => !document.querySelector('#len-cap').hidden), 'đứng ở ga Lâm Viên: hiện nút nổi "Đi cáp treo?"');
     const d0 = await doLai(p);
+    // CT1 (30/11/2026): bấm nút mở HỘP VÉ (mô tả + loại vé theo giá studio) rồi mới lên cabin - xem `tools/thu/dot-ct1.mjs`.
     await p.click('#len-cap');
+    await p.waitForFunction(() => document.querySelector('#hop-cap-treo').open, null, { timeout: 60000 });
+    await p.click('#hcp-nut button[data-ve="len-mot-chieu"]');
     await choTg(p, 6);
     const d1 = await doLai(p);
     kiem(d1.diCap === true && cach(d1, d0) > 10, 'lên cabin, cabin chở đi', `${cach(d1, d0).toFixed(0)} m`);
