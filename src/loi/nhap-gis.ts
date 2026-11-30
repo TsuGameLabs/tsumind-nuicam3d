@@ -1,9 +1,12 @@
 /**
  * NHẬP DỮ LIỆU BẢN ĐỒ (đợt 9 Q19 - W4.3 "GeoJSON / KML / Shapefile / GPKG", DXF) - phần THUẦN, không DOM: GeoJSON, KML, GPX,
- * Shapefile (.shp + .dbf), DXF (ASCII: LINE, LWPOLYLINE, POLYLINE / VERTEX, POINT). Ra danh sách đối tượng chung (điểm / đường /
+ * Shapefile (.shp + .dbf), DXF (ASCII: LINE, LWPOLYLINE, POLYLINE / VERTEX, POINT; E4 thêm 3DFACE + INSERT / BLOCK). Ra danh
+ * sách đối tượng chung (điểm / đường /
  * vùng + thuộc tính + lớp) theo tọa độ GỐC của tệp; người gọi đổi hệ tọa độ (proj4) rồi `sangThaoTac` thành thao tác studio.
  * GPKG (SQLite) không đọc - xuất GeoJSON từ QGIS rồi nhập.
  */
+import { noiVao } from './mang';
+
 export type P = [number, number];
 export interface DoiTuongGis { kieu: 'diem' | 'duong' | 'vung'; toaDo: P[]; lo?: P[][]; thuocTinh: Record<string, unknown>; lop?: string }
 
@@ -115,34 +118,119 @@ export const docShp = (b: Uint8Array, dbf?: Uint8Array): DoiTuongGis[] => {
   return ra;
 };
 
-/** DXF ASCII: LINE, LWPOLYLINE (cờ 70 bit 1 = khép -> vùng), POLYLINE + VERTEX, POINT; mỗi đối tượng mang tên LỚP (mã 8). */
-export const docDxf = (chu: string): DoiTuongGis[] => {
-  const dong = chu.split(/\r?\n/);
-  const cap: Array<[number, string]> = [];
-  for (let i = 0; i + 1 < dong.length; i += 2) cap.push([Number(dong[i].trim()), dong[i + 1].trim()]);
-  const ra: DoiTuongGis[] = [];
-  let i = cap.findIndex(([c, v]) => c === 2 && v === 'ENTITIES');
-  if (i < 0) i = 0;
-  while (i < cap.length) {
-    const [c, v] = cap[i];
-    if (c !== 0) { i += 1; continue; }
-    if (v === 'ENDSEC' || v === 'EOF') break;
-    let j = i + 1; const nhom: Array<[number, string]> = [];
-    while (j < cap.length && cap[j][0] !== 0) { nhom.push(cap[j]); j += 1; }
-    const lop = nhom.find(([k]) => k === 8)?.[1] ?? '0';
-    const so = (k: number) => nhom.filter(([q]) => q === k).map(([, s]) => Number(s));
-    if (v === 'LINE') { const [x1] = so(10); const [y1] = so(20); const [x2] = so(11); const [y2] = so(21); ra.push({ kieu: 'duong', toaDo: [[x1, y1], [x2, y2]], thuocTinh: { lop }, lop }); }
-    else if (v === 'POINT') ra.push({ kieu: 'diem', toaDo: [[so(10)[0], so(20)[0]]], thuocTinh: { lop }, lop });
-    else if (v === 'LWPOLYLINE') { const xs = so(10); const ys = so(20); const pts = xs.map((x, k): P => [x, ys[k]]); const khep = ((so(70)[0] ?? 0) & 1) === 1; if (pts.length >= 2) ra.push({ kieu: khep && pts.length >= 3 ? 'vung' : 'duong', toaDo: pts, thuocTinh: { lop }, lop }); }
-    else if (v === 'POLYLINE') {
-      const khep = ((so(70)[0] ?? 0) & 1) === 1; const pts: P[] = [];
-      while (j < cap.length && !(cap[j][0] === 0 && cap[j][1] === 'SEQEND')) {
-        if (cap[j][0] === 0 && cap[j][1] === 'VERTEX') { let k = j + 1; let x = NaN; let y = NaN; while (k < cap.length && cap[k][0] !== 0) { if (cap[k][0] === 10) x = Number(cap[k][1]); if (cap[k][0] === 20) y = Number(cap[k][1]); k += 1; } pts.push([x, y]); j = k; } else j += 1;
+/**
+ * DXF ASCII -> đối tượng chung. Thực thể đọc được: LINE, LWPOLYLINE (cờ 70 bit 1 = khép -> vùng), POLYLINE + VERTEX, POINT,
+ * 3DFACE (E4: tam giác / tứ giác -> vùng, cao độ trung bình ở `thuocTinh.z`), INSERT (E4: tham chiếu BLOCK - bung thực thể của
+ * block theo điểm chèn 10/20 + tỉ lệ 41/42 + góc xoay 50, lồng tối đa 4 cấp để không lặp vô hạn).
+ * Mỗi đối tượng mang tên LỚP (mã 8); thực thể trong block có lớp `0` thì THEO LỚP của INSERT (đúng quy ước DXF).
+ */
+type Cap = [number, string];
+/** Một thực thể đã cắt khỏi dòng cặp: tên + nhóm cặp của chính nó + các đỉnh con (chỉ POLYLINE). */
+interface ThucThe { ten: string; nhom: Cap[]; dinh: Cap[][] }
+interface Block { goc: P; ds: ThucThe[] }
+
+/** Cắt [tu, den) thành danh sách thực thể; dừng ở ENDSEC / EOF / ENDBLK. */
+const catThucThe = (cap: Cap[], tu: number, den: number): ThucThe[] => {
+  const ra: ThucThe[] = [];
+  let i = tu;
+  while (i < den) {
+    if (cap[i][0] !== 0) { i += 1; continue; }
+    const ten = cap[i][1];
+    if (ten === 'ENDSEC' || ten === 'EOF' || ten === 'ENDBLK') break;
+    let j = i + 1; const nhom: Cap[] = [];
+    while (j < den && cap[j][0] !== 0) { nhom.push(cap[j]); j += 1; }
+    const dinh: Cap[][] = [];
+    if (ten === 'POLYLINE') {
+      while (j < den && !(cap[j][0] === 0 && cap[j][1] === 'SEQEND')) {
+        if (cap[j][0] === 0 && cap[j][1] === 'VERTEX') {
+          let k = j + 1; const v: Cap[] = [];
+          while (k < den && cap[k][0] !== 0) { v.push(cap[k]); k += 1; }
+          dinh.push(v); j = k;
+        } else j += 1;
       }
-      if (pts.length >= 2) ra.push({ kieu: khep && pts.length >= 3 ? 'vung' : 'duong', toaDo: pts, thuocTinh: { lop }, lop });
+      if (j < den) j += 1;
     }
+    ra.push({ ten, nhom, dinh });
     i = j;
   }
+  return ra;
+};
+
+const docThucThe = (ds: readonly ThucThe[], block: Map<string, Block>, lopNgoai: string | null, bd: ((p: P) => P) | null, sau: number): DoiTuongGis[] => {
+  const ra: DoiTuongGis[] = [];
+  const doi = bd ?? ((p: P): P => p);
+  for (const { ten, nhom, dinh } of ds) {
+    const so = (k: number) => nhom.filter(([q]) => q === k).map(([, s]) => Number(s));
+    const lopGoc = nhom.find(([k]) => k === 8)?.[1] ?? '0';
+    const lop = lopGoc === '0' && lopNgoai ? lopNgoai : lopGoc;
+    const tt = { lop };
+    if (ten === 'LINE') ra.push({ kieu: 'duong', toaDo: [doi([so(10)[0], so(20)[0]]), doi([so(11)[0], so(21)[0]])], thuocTinh: tt, lop });
+    else if (ten === 'POINT') ra.push({ kieu: 'diem', toaDo: [doi([so(10)[0], so(20)[0]])], thuocTinh: tt, lop });
+    else if (ten === 'LWPOLYLINE') {
+      const xs = so(10); const ys = so(20);
+      const pts = xs.map((x, k): P => doi([x, ys[k]]));
+      const khep = ((so(70)[0] ?? 0) & 1) === 1;
+      if (pts.length >= 2) ra.push({ kieu: khep && pts.length >= 3 ? 'vung' : 'duong', toaDo: pts, thuocTinh: tt, lop });
+    } else if (ten === 'POLYLINE') {
+      const khep = ((so(70)[0] ?? 0) & 1) === 1;
+      const pts = dinh.map((v): P => {
+        const g = (k: number) => Number(v.find(([q]) => q === k)?.[1] ?? NaN);
+        return doi([g(10), g(20)]);
+      });
+      if (pts.length >= 2) ra.push({ kieu: khep && pts.length >= 3 ? 'vung' : 'duong', toaDo: pts, thuocTinh: tt, lop });
+    } else if (ten === '3DFACE') {
+      const goc: P[] = [];
+      for (const [mx, my] of [[10, 20], [11, 21], [12, 22], [13, 23]] as const) {
+        const x = so(mx)[0]; const y = so(my)[0];
+        if (Number.isFinite(x) && Number.isFinite(y)) goc.push([x, y]);
+      }
+      // Góc 4 trùng góc 3 = tam giác (quy ước DXF); bỏ cả đỉnh trùng liền nhau và đỉnh cuối trùng đỉnh đầu.
+      const v = boLap(goc.filter((p, k) => k === 0 || p[0] !== goc[k - 1][0] || p[1] !== goc[k - 1][1]));
+      const z = [30, 31, 32, 33].map((k) => so(k)[0]).filter((x) => Number.isFinite(x));
+      if (v.length >= 3) ra.push({ kieu: 'vung', toaDo: v.map(doi), thuocTinh: z.length ? { lop, z: z.reduce((a, b) => a + b, 0) / z.length } : tt, lop });
+    } else if (ten === 'INSERT') {
+      const b = block.get((nhom.find(([k]) => k === 2)?.[1] ?? '').toUpperCase());
+      if (!b || sau >= 4) continue;
+      const ix = so(10)[0] ?? 0; const iy = so(20)[0] ?? 0;
+      const sx = so(41)[0] || 1; const sy = so(42)[0] || 1;
+      const g = ((so(50)[0] ?? 0) * Math.PI) / 180;
+      const cs = Math.cos(g); const sn = Math.sin(g);
+      const tai = (p: P): P => {
+        const x = (p[0] - b.goc[0]) * sx; const y = (p[1] - b.goc[1]) * sy;
+        return doi([ix + x * cs - y * sn, iy + x * sn + y * cs]);
+      };
+      noiVao(ra, docThucThe(b.ds, block, lop, tai, sau + 1));   // block lớn -> KHÔNG trải mảng vào đối số (tràn ngăn xếp)
+    }
+  }
+  return ra;
+};
+
+export const docDxf = (chu: string): DoiTuongGis[] => {
+  const dong = chu.split(/\r?\n/);
+  const cap: Cap[] = [];
+  for (let i = 0; i + 1 < dong.length; i += 2) cap.push([Number(dong[i].trim()), dong[i + 1].trim()]);
+  // BLOCKS: mỗi 0/BLOCK ... 0/ENDBLK = một block (tên mã 2, điểm gốc 10/20) -> cắt thực thể bên trong.
+  const block = new Map<string, Block>();
+  const dauBlocks = cap.findIndex(([c, v]) => c === 2 && v === 'BLOCKS');
+  if (dauBlocks >= 0) {
+    let i = dauBlocks;
+    while (i < cap.length) {
+      if (cap[i][0] === 0 && cap[i][1] === 'ENDSEC') break;
+      if (!(cap[i][0] === 0 && cap[i][1] === 'BLOCK')) { i += 1; continue; }
+      let j = i + 1; const nhom: Cap[] = [];
+      while (j < cap.length && cap[j][0] !== 0) { nhom.push(cap[j]); j += 1; }
+      const ten = (nhom.find(([k]) => k === 2)?.[1] ?? '').toUpperCase();
+      const gx = Number(nhom.find(([k]) => k === 10)?.[1] ?? 0);
+      const gy = Number(nhom.find(([k]) => k === 20)?.[1] ?? 0);
+      let het = j;
+      while (het < cap.length && !(cap[het][0] === 0 && (cap[het][1] === 'ENDBLK' || cap[het][1] === 'ENDSEC'))) het += 1;
+      if (ten) block.set(ten, { goc: [Number.isFinite(gx) ? gx : 0, Number.isFinite(gy) ? gy : 0], ds: catThucThe(cap, j, het) });
+      i = het;   // dừng ngay tại ENDBLK / ENDSEC để vòng ngoài kiểm lại
+    }
+  }
+  let dau = cap.findIndex(([c, v]) => c === 2 && v === 'ENTITIES');
+  if (dau < 0) dau = 0;
+  const ra = docThucThe(catThucThe(cap, dau, cap.length), block, null, null, 0);
   return ra.filter((d) => d.toaDo.every(([a, b]) => Number.isFinite(a) && Number.isFinite(b)));
 };
 
