@@ -1,11 +1,12 @@
-/** Khối của bảng ĐƯỜNG (đợt 7 + đợt 9): mặt cắt ngang, đường song song, công cụ hình học, vạch kẻ / gạch, tốc độ, cột dốc, biển, heightmap. Tách từ closure `khoiDong` của main.ts (phase T1) - biến dùng chung qua `nc` (ngu-canh.ts). */
+/** Khối của bảng ĐƯỜNG (đợt 7 + đợt 9): mặt cắt ngang, đường song song, công cụ hình học, vạch kẻ / gạch, tốc độ, cột dốc, biển, heightmap, thả nước. Tách từ closure `khoiDong` của main.ts (phase T1) - biến dùng chung qua `nc` (ngu-canh.ts). */
 import { NHAN_PHAN_CACH, THONG_SO_PC, type KieuPhanCach } from '../loi/dai-phan-cach';
 import { NHAN_GACH, NHAN_VACH_TIM, VACH_MAC_DINH, type KieuGach, type VachKe } from '../loi/vach-gach';
 import { catmullRom } from '../loi/ha-tang-tuyen';
 import { NHAN_BIEN, type CotDoc, type KieuBien } from '../loi/bien-bao';
 import { type CapDuong, type SuaDuong, type ThaoTac } from '../loi/the-gioi-patch';
 import { type Duong } from '../the-gioi/duong-nha';
-import { apLuoiNhap, docAsc, docDauPng, boLocPng, docRaw16, dongGoiPng, hangPng16, maHoaLuoi, worldFile } from '../loi/co-dia-hinh';
+import { apLuoiNhap, caoLuoi, docAsc, docDauPng, boLocPng, docRaw16, dongGoiPng, hangPng16, maHoaLuoi, worldFile } from '../loi/co-dia-hinh';
+import { thaNuoc } from '../loi/tha-nuoc';
 import { chieuDai, tamDaGiac, type Diem } from '../loi/kiem-the-gioi';
 import { donGian, duongSongSong, lamMuot, noiDuong, xoayHinh } from '../loi/hinh-hoc-duong';
 import { matCatCua } from '../loi/mat-duong';
@@ -116,6 +117,36 @@ export const khoiKhoiDuong = (nc: NguCanh) => {
       tao('p', { lop: 'tam', textContent: '.asc / .tif có tọa độ thì đặt đúng chỗ; PNG / RAW đặt giữa khung nhìn hiện tại.' }),
       tao('div', { lop: 'hang' }, nut('Nhập', () => void nhap(), 'chinh'), nut('Xuất PNG 16-bit + .pgw', () => void xuatPng()), nut('Xuất .asc', xuatAsc)));
   };
+  /**
+   * E5 (TER-09 "mặt nước tự cắt theo địa hình"): THẢ NƯỚC từ TÂM KHUNG NHÌN - mực = cao độ tâm + độ sâu, nước lan trên lưới cao độ
+   * của bản nháp (đã gồm mọi nét bút / heightmap đã nhập) rồi thành một vùng `mat-nuoc` có `muc` + vòng lỗ cho đảo nhô lên.
+   * Dùng tâm khung nhìn như khối Heightmap ngay trên, không thêm công cụ bấm chuột mới.
+   */
+  const khoiThaNuoc = () => {
+    const o = { sau: 1.5 };
+    const bao = tao('p', { lop: 'tam' });
+    const tha = (chiXem: boolean) => {
+      const d = nc.d;
+      const [x, z] = [nc.dk.target.x, nc.dk.target.z];
+      const muc = caoLuoi(d, x, z) + o.sau;
+      const mat = (ax: number, az: number) => d.cao[Math.round((az - d.z0) / d.buoc) * d.cot + Math.round((ax - d.x0) / d.buoc)] ?? Infinity;
+      const r = thaNuoc(mat, { x0: d.x0, z0: d.z0, buoc: d.buoc, cot: d.cot, hang: d.hang }, [x, z], muc);
+      if (!r) { bao.textContent = 'Không ngập được từ tâm khung nhìn - dời khung nhìn tới chỗ thấp hơn hoặc tăng độ sâu.'; return; }
+      const ha = (r.dienTich / 10000).toFixed(2);
+      const viTran = r.lyDo === 'bien' ? ' - TRÀN tới biên bản đồ' : r.lyDo === 'han' ? ' - TRÀN quá hạn vùng ngập' : '';
+      bao.textContent = `Ngập ${r.soMat} mắt lưới (~${ha} ha), mực ${r.muc.toFixed(2)} m, viền ${r.vong.length} đỉnh${r.lo.length ? `, ${r.lo.length} đảo` : ''}${viTran ? `${viTran}: hạ độ sâu rồi thả lại.` : ''}`;
+      if (chiXem) return;
+      if (r.tran) { nc.bao(`Nước tràn (${r.lyDo === 'bien' ? 'tới biên bản đồ' : 'quá hạn vùng ngập'}) - hạ độ sâu rồi thả lại (không tạo vùng nửa vời).`); return; }
+      const ds = TS.themVung(nc.ds, 'mat-nuoc', r.vong);
+      nc.apLenh(TS.suaThuocTinh(ds, ds[ds.length - 1].id, { muc: r.muc, ...(r.lo.length ? { lo: r.lo } : {}) }));
+      nc.bao(`Đã thả nước: mặt nước ~${ha} ha, mực ${r.muc.toFixed(2)} m - một bước hoàn tác.`);
+    };
+    return tao('div', { lop: 'o' }, tao('h3', { textContent: 'Thả nước theo mực' }),
+      oSo('Độ sâu ở tâm khung nhìn (m)', o.sau, (v) => { o.sau = Math.max(0.1, Math.min(50, v)); }, { min: 0.1, max: 50, buoc: 0.5 }),
+      tao('p', { lop: 'tam', textContent: 'Nước lan từ tâm khung nhìn ra mọi mắt lưới thấp hơn mực (cao độ tâm + độ sâu), tự cắt theo địa hình; đảo nhô lên thành lỗ của vùng.' }),
+      tao('div', { lop: 'hang' }, nut('Xem trước', () => tha(true)), nut('Thả nước', () => tha(false), 'chinh')), bao);
+  };
+
   /** Đợt 9 Q14 (TER-07): san nền dưới đối tượng có mặt bằng. */
   const nutSanNen = (vong: Diem[] | undefined) => (vong && vong.length >= 3 ? nut('San nền dưới đối tượng', () => { nc.apLenh(TS.themSuaDat(nc.ds, { loai: 'san-nen', vong, le: 15 }).ds); nc.bao('Đã san nền (dải 15 m quanh viền vuốt về đất cũ).'); }, '', 'TER-07: đất dưới đối tượng về một cao độ') : '');
   /** Đợt 9 Q10 (Z11): CỘT ĐÈN / CỘT ĐIỆN hàng loạt dọc tuyến (thay cột tự sinh của tuyến) + đặt biển ở hai đầu tuyến. */
@@ -252,5 +283,5 @@ export const khoiKhoiDuong = (nc: NguCanh) => {
     ra.append(tao('div', { lop: 'hang' }, oGoc, nut('Xoay', () => doi(xoayHinh(h, (goc * Math.PI) / 180, tamDaGiac(h))))));
     return ra;
   };
-  return { khoiTocDo, khoiHeightmap, nutSanNen, khoiCotDoc, khoiVachGach, khoiDatBien, khoiMatCat, khoiSongSong, khoiCongCu };
+  return { khoiTocDo, khoiHeightmap, khoiThaNuoc, nutSanNen, khoiCotDoc, khoiVachGach, khoiDatBien, khoiMatCat, khoiSongSong, khoiCongCu };
 };

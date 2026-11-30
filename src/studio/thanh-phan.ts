@@ -401,7 +401,7 @@ export const khoiThanhPhan = (nc: NguCanh) => {
           oChon('Mờ biên', o.falloff, NHAN_FALLOFF, (v) => { o.falloff = v; }),
           o.kieu === 'phang' ? oSo('Cao độ san (m, 0 = điểm bấm đầu)', o.muc ?? 0, (v) => { o.muc = v || null; }, { buoc: 0.5 }) : ''),
           oTich('Bút cảm ứng: theo áp lực', o.apLuc, (v) => { o.apLuc = v; }));
-        ra.push(tao('p', { lop: 'tam', textContent: o.kieu === 'cham' ? 'Lưới độ cao 30 m mỗi ô. Mỗi nét là một thao tác hoàn tác được.' : 'Kéo giữ chuột trên bản đồ để vẽ nét; thả ra = một thao tác (Ctrl+Z hoàn tác). Lưới độ cao 30 m mỗi ô.' }), nc.khoiHeightmap());
+        ra.push(tao('p', { lop: 'tam', textContent: o.kieu === 'cham' ? 'Lưới độ cao 30 m mỗi ô. Mỗi nét là một thao tác hoàn tác được.' : 'Kéo giữ chuột trên bản đồ để vẽ nét; thả ra = một thao tác (Ctrl+Z hoàn tác). Lưới độ cao 30 m mỗi ô.' }), nc.khoiHeightmap(), nc.khoiThaNuoc());
       }
       if (nc.cc === 'diem') ra.push(tao('p', { lop: 'tam', textContent: nc.quyen.sua ? 'Địa danh lưu thẳng vào máy chủ trò chơi (không qua bản nháp). Chọn một ghim rồi kéo để dời.' : 'Cần vai trò Biên tập.' }));
       if (nc.cc === 'mo-hinh') {

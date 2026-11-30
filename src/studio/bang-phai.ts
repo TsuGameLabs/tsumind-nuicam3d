@@ -2,7 +2,7 @@
 import { ldCua } from '../loi/luoc-do-form';
 import * as THREE from 'three';
 import { diTruPatch, type ThaoTac } from '../loi/the-gioi-patch';
-import { soSanhPhienBan } from '../loi/phien-ban';
+import { demDoi, dsThaoTac, soSanhPhienBan, truongDoi, type DoiTuongDoi } from '../loi/phien-ban';
 import { GOC_TRO_CHOI, NGUON_STUDIO } from '../loi/ten-mien';
 import * as CN from '../loi/chon-nhieu';
 import { kiemDeXuat } from '../loi/vung-the-gioi';
@@ -50,25 +50,55 @@ export const khoiBangPhai = (nc: NguCanh) => {
       });
     } else if (nc.bangPhai === 'phien-ban') {
       // ---- Đợt 9 Q18 (W4.5): PHIÊN BẢN đánh số - so sánh theo đối tượng (với nháp / với bản đang dùng), khôi phục (quản trị).
+      // ---- E5 (29/11): tích HAI bản bất kỳ để so trực tiếp + mở từng đối tượng xem TRƯỚC / SAU theo trường.
       t.replaceChildren(tao('p', { lop: 'tam', textContent: 'Đang tải...' }));
       void (async () => {
         const r = await api<Array<{ bam: string; so: number | null; luc: string; nguoi: string; ghiChu: string | null; moiNhat: number; co: number }>>('/api/studio/the-gioi');
         if (!r.ok || !r.data) { t.replaceChildren(tao('p', { lop: 'loi', textContent: r.message ?? 'Không đọc được danh sách phiên bản.' })); return; }
         const ketQua = tao('div', { lop: 'o' });
-        const soSanh = async (bam: string, voi: 'nhap' | 'dang-dung') => {
-          const g = await api<{ patch: unknown }>(`/api/studio/the-gioi/${bam}`);
-          const dsCu = Object.values(diTruPatch(g.data?.patch)?.patch.o ?? {}).flat();
-          const dsMoi = voi === 'nhap' ? nc.ds : nc.banPhat?.ds ?? [];
-          const doi = soSanhPhienBan(dsCu, dsMoi);
-          const nhan = { them: 'Thêm', xoa: 'Xóa', sua: 'Sửa' } as const;
-          ketQua.replaceChildren(tao('h3', { textContent: `So với ${voi === 'nhap' ? 'bản NHÁP' : 'bản ĐANG DÙNG'}: ${doi.length} đối tượng đổi` }),
-            tao('ul', { lop: 'ds-cay' }, ...doi.slice(0, 200).map((x) => { const li = tao('li', {}, tao('span', { lop: `nhan-doi ${x.kieu}`, textContent: nhan[x.kieu] }), tao('span', { lop: 'ten-cay', textContent: `${TS.NHAN_LOAI[x.loai as ThaoTac['loai']] ?? x.loai} ${x.ma}` })); li.addEventListener('click', () => { if (nc.opCua(x.ma)) nc.datChon({ kieu: 'tao', id: x.ma }, true); }); return li; })));
+        const ds = r.data;
+        const nhanBan = (bam: string) => { const g = ds.find((x) => x.bam === bam); return g ? `#${g.so ?? '?'}` : bam.slice(0, 8); };
+        const dsCua = async (bam: string) => { const g = await api<{ patch: unknown }>(`/api/studio/the-gioi/${bam}`); return dsThaoTac(diTruPatch(g.data?.patch)?.patch); };
+        const nhan = { them: 'Thêm', xoa: 'Xóa', sua: 'Sửa' } as const;
+        /** E5: một kết quả so sánh - đếm theo kiểu + mở từng đối tượng xem TRƯỚC / SAU theo trường. */
+        const veDoi = (tieuDe: string, doi: readonly DoiTuongDoi[]) => {
+          const d = demDoi(doi);
+          ketQua.replaceChildren(
+            tao('h3', { textContent: `${tieuDe}: ${doi.length} đối tượng đổi (${d.them} thêm, ${d.sua} sửa, ${d.xoa} xóa)` }),
+            tao('ul', { lop: 'ds-cay' }, ...doi.slice(0, 200).map((x) => {
+              const li = tao('li', {}, tao('span', { lop: `nhan-doi ${x.kieu}`, textContent: nhan[x.kieu] }), tao('span', { lop: 'ten-cay', textContent: `${TS.NHAN_LOAI[x.loai as ThaoTac['loai']] ?? x.loai} ${x.ma}` }));
+              const td = truongDoi(x);
+              if (td.length) li.append(tao('details', {}, tao('summary', { textContent: `${td.length} trường đổi` }),
+                tao('table', { lop: 'bang' }, tao('tr', {}, tao('th', { textContent: 'Trường' }), tao('th', { textContent: 'Trước' }), tao('th', { textContent: 'Sau' })),
+                  ...td.map((f) => tao('tr', {}, tao('td', { textContent: f.khoa }), tao('td', { textContent: f.truoc ?? '(không có)' }), tao('td', { textContent: f.sau ?? '(không có)' }))))));
+              li.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('details')) return; if (nc.opCua(x.ma)) nc.datChon({ kieu: 'tao', id: x.ma }, true); });
+              return li;
+            })),
+            doi.length > 200 ? tao('p', { lop: 'tam', textContent: `... còn ${doi.length - 200} đối tượng nữa (mở "Thay đổi" để xem theo nhóm).` }) : '');
         };
+        const soSanh = async (bam: string, voi: 'nhap' | 'dang-dung') => veDoi(`${nhanBan(bam)} so với bản ${voi === 'nhap' ? 'NHÁP' : 'ĐANG DÙNG'}`, soSanhPhienBan(await dsCua(bam), voi === 'nhap' ? nc.ds : nc.banPhat?.ds ?? []));
+        // E5 (W4.5 "so sánh hai phiên bản"): tích HAI bản bất kỳ rồi so trực tiếp - trước đây chỉ so được với nháp / bản đang dùng.
+        const daChon = new Set<string>();
+        // Luôn so theo THỨ TỰ THỜI GIAN (bản cũ -> bản mới) bất kể tích bản nào trước, để "thêm / xóa" đọc đúng chiều.
+        const nutHai = nut('So sánh hai bản đã tích', () => {
+          const [a, b] = [...daChon].map((x) => ds.find((g) => g.bam === x)!).sort((x, y) => (x.so ?? 0) - (y.so ?? 0));
+          void (async () => { const [x, y] = await Promise.all([dsCua(a.bam), dsCua(b.bam)]); veDoi(`${nhanBan(a.bam)} -> ${nhanBan(b.bam)}`, soSanhPhienBan(x, y)); })();
+        }, 'nho');
+        nutHai.disabled = true;
         t.replaceChildren(
-          tao('table', { lop: 'bang' }, ...r.data.map((g) => tao('tr', {},
-            tao('td', { textContent: `#${g.so ?? '?'}` }), tao('td', { textContent: `${g.luc} · ${g.nguoi}${g.ghiChu ? ` · ${g.ghiChu}` : ''}${g.moiNhat ? ' · ĐANG DÙNG' : ''}` }),
-            tao('td', {}, nut('So với nháp', () => void soSanh(g.bam, 'nhap'), 'nho'), g.moiNhat ? '' : nut('So với bản đang dùng', () => void soSanh(g.bam, 'dang-dung'), 'nho'),
-              !g.moiNhat && nc.vaiTro.includes('quan-tri') ? nut('Khôi phục', async () => { if (!window.confirm(`Đưa trò chơi về phiên bản #${g.so}? (Bản hiện tại vẫn giữ, khôi phục lại được.)`)) return; const k = await api(`/api/studio/the-gioi/${g.bam}/moi-nhat`, 'POST', {}); nc.bao(k.ok ? `Đã khôi phục phiên bản #${g.so}.` : k.message ?? 'Không khôi phục được.'); nc.veBangPhai(); }, 'nho nguy') : '')))),
+          tao('table', { lop: 'bang' }, ...ds.map((g) => {
+            const tich = tao('input', { type: 'checkbox', title: `Tích hai bản rồi bấm "So sánh hai bản đã tích"` });
+            tich.addEventListener('change', () => {
+              if (tich.checked && daChon.size >= 2) { tich.checked = false; nc.bao('Chỉ so hai bản một lượt - bỏ tích một bản trước.'); return; }
+              if (tich.checked) daChon.add(g.bam); else daChon.delete(g.bam);
+              nutHai.disabled = daChon.size !== 2;
+            });
+            return tao('tr', {}, tao('td', {}, tich),
+              tao('td', { textContent: `#${g.so ?? '?'}` }), tao('td', { textContent: `${g.luc} · ${g.nguoi}${g.ghiChu ? ` · ${g.ghiChu}` : ''}${g.moiNhat ? ' · ĐANG DÙNG' : ''}` }),
+              tao('td', {}, nut('So với nháp', () => void soSanh(g.bam, 'nhap'), 'nho'), g.moiNhat ? '' : nut('So với bản đang dùng', () => void soSanh(g.bam, 'dang-dung'), 'nho'),
+                !g.moiNhat && nc.vaiTro.includes('quan-tri') ? nut('Khôi phục', async () => { if (!window.confirm(`Đưa trò chơi về phiên bản #${g.so}? (Bản hiện tại vẫn giữ, khôi phục lại được.)`)) return; const k = await api(`/api/studio/the-gioi/${g.bam}/moi-nhat`, 'POST', {}); nc.bao(k.ok ? `Đã khôi phục phiên bản #${g.so}.` : k.message ?? 'Không khôi phục được.'); nc.veBangPhai(); }, 'nho nguy') : ''));
+          })),
+          tao('div', { lop: 'hang' }, nutHai),
           ketQua);
       })();
     } else if (nc.bangPhai === 'luoc-do') {
