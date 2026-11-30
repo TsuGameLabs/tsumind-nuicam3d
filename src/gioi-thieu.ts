@@ -6,13 +6,54 @@
  * - Dải nền tảng: 7 nút KHOÁ -> hộp "đang nỗ lực" -> biểu mẫu nhận tin (`POST /api/dang-ky-phat-hanh`); nút THẬT "Cài như ứng dụng"
  *   (`beforeinstallprompt`; iOS: hướng dẫn Chia sẻ > Thêm vào MH chính; đã cài thì ẩn).
  * - Hộp = `dialog` gốc (`showModal`: trơ phần còn lại, Esc đóng) + trả tiêu điểm về nút đã mở hộp.
+ * Kế hoạch G4 (21/11/2026): bố cục ảnh bìa + lưới thẻ. Thêm MỤC LỤC DÍNH (dựng từ `MUC_TRANG`, tô sáng mục đang xem bằng hàm
+ * thuần `mucDangXem`) và THƯ VIỆN ẢNH (lưới ảnh 640 px; bản 1280 px chỉ tải khi mở hộp xem lớn).
  */
 import { docNgonNgu, luuNgonNgu, type NgonNgu } from './loi/ngon-ngu';
 import { laNenTang, TEN_NEN_TANG, type NenTang } from './loi/dang-ky';
+import { anhKe, mucDangXem, MUC_TRANG, THU_VIEN } from './loi/gioi-thieu-muc';
 
 declare const __PHIEN_BAN__: string;
 const hoi = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
 const tuDien = () => import('./loi/gioi-thieu-chu');
+
+// ---------------------------------------------------------------- mục lục dính (G4)
+// Mỗi liên kết mang `data-chu` của chính tiêu đề mục -> khối "ngôn ngữ" bên dưới dịch luôn, không chép chữ hai nơi.
+const mucLuc = hoi('#muc-luc');
+for (const m of MUC_TRANG) {
+  const khoi = document.getElementById(m.ma);
+  const td = khoi?.querySelector(`[data-chu="${m.khoa}"]`);
+  if (!m.mucLuc || !khoi || !td) continue;
+  const a = document.createElement('a');
+  a.href = `#${m.ma}`;
+  a.dataset.chu = m.khoa;
+  a.textContent = td.textContent ?? '';
+  mucLuc.append(a);
+}
+const neo = [...mucLuc.querySelectorAll('a')];
+mucLuc.hidden = neo.length < 2;
+const moc: { ma: string; dinh: number }[] = [];
+const doMoc = () => {
+  moc.length = 0;
+  for (const a of neo) {
+    const k = document.getElementById(a.hash.slice(1));
+    if (k) moc.push({ ma: k.id, dinh: k.getBoundingClientRect().top + window.scrollY });
+  }
+};
+let choKhung = false;
+const toMuc = () => {
+  choKhung = false;
+  const ma = mucDangXem(moc, window.scrollY, window.innerHeight);
+  for (const a of neo) if (a.hash.slice(1) === ma) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+};
+if (!mucLuc.hidden) {
+  addEventListener('scroll', () => { if (!choKhung) { choKhung = true; requestAnimationFrame(toMuc); } }, { passive: true });
+  addEventListener('resize', () => { doMoc(); toMuc(); }, { passive: true });
+  // Mở / đóng khối thu gọn làm đổi chiều cao -> đo lại mốc.
+  for (const d of document.querySelectorAll('details')) d.addEventListener('toggle', doMoc);
+  doMoc();
+  toMuc();
+}
 
 // ---------------------------------------------------------------- ngôn ngữ
 let nn: NgonNgu = docNgonNgu(window.localStorage ?? null, location.search);
@@ -139,6 +180,41 @@ if (ios && !daCai()) oCai.hidden = false;
 hoi('#cai-pwa').addEventListener('click', async () => {
   if (hoiCai) { const h = hoiCai; hoiCai = null; await h.prompt(); if ((await h.userChoice).outcome === 'accepted') oCai.hidden = true; return; }
   if (ios) moHop(hoi<HTMLDialogElement>('#hop-ios'));
+});
+
+// ---------------------------------------------------------------- thư viện ảnh (G4)
+// Vite băm tên tệp ảnh: lấy đường dẫn thật qua glob (chỉ là chuỗi URL, không kéo byte ảnh vào gói).
+const ANH_LON: Record<string, string> = Object.fromEntries(
+  Object.entries(import.meta.glob<string>('./anh/gioi-thieu/*.webp', { eager: true, query: '?url', import: 'default' }))
+    .map(([d, u]) => [d.slice(d.lastIndexOf('/') + 1, -'.webp'.length), u]),
+);
+const hopAnh = hoi<HTMLDialogElement>('#hop-anh');
+const haAnh = hoi<HTMLImageElement>('#ha-anh');
+const nutAnh = [...document.querySelectorAll<HTMLButtonElement>('#luoi-anh [data-anh]')];
+let iAnh = 0;
+const xemAnh = (i: number) => {
+  iAnh = anhKe(i, 0, THU_VIEN.length);
+  haAnh.src = ANH_LON[THU_VIEN[iAnh].ten] ?? '';
+  // Chú thích lấy ngay từ thẻ trong lưới -> theo đúng ngôn ngữ đang hiện.
+  hoi('#ha-chu').textContent = nutAnh[iAnh]?.querySelector('span')?.textContent ?? '';
+  moHop(hopAnh);
+};
+for (const [i, b] of nutAnh.entries()) b.addEventListener('click', () => xemAnh(i));
+hoi('#ha-truoc').addEventListener('click', () => xemAnh(anhKe(iAnh, -1, THU_VIEN.length)));
+hoi('#ha-sau').addEventListener('click', () => xemAnh(anhKe(iAnh, 1, THU_VIEN.length)));
+hopAnh.addEventListener('keydown', (e) => {
+  const buoc = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (buoc === undefined) return;
+  e.preventDefault();
+  xemAnh(anhKe(iAnh, buoc, THU_VIEN.length));
+});
+
+// Khối "Mới trong bản này": số hiệu bản + lối tắt sang biểu mẫu nhận tin.
+hoi('#moi-ban').textContent = __PHIEN_BAN__.split(' ')[0];
+hoi('#moi-nhan-tin').addEventListener('click', () => {
+  tt.textContent = ''; tt.className = 'trang-thai';
+  moHop(hopDk);
+  form.querySelector<HTMLInputElement>('input[name="email"]')?.focus();
 });
 
 // ---------------------------------------------------------------- bảo vệ (B1 / B2)

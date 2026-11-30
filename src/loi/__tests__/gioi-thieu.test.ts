@@ -32,12 +32,13 @@ describe('chữ song ngữ', () => {
     expect(lienKetVao('vi')).toBe('/tham-quan.html');
   });
   it('trang: tiếng Việt sẵn trong HTML, nút English là liên kết thật (không JS vẫn dùng được), 7 nền tảng + Cài, hộp là dialog', () => {
-    expect(html).toContain('<html lang="vi" data-chu-de="toi">');
+    // G4 (21/11/2026): trang bỏ ghim chủ đề, theo máy (soát ở `g4-gioi-thieu.test.ts`).
+    expect(html).toContain('<html lang="vi">');
     expect(than).toMatch(/id="doi-ngon-ngu" href="\/\?lang=en"/);
     expect([...than.matchAll(/data-nen-tang="([a-z-]+)"/g)].map((m) => m[1])).toEqual([...NEN_TANG]);
     expect([...than.matchAll(/name="nenTang" value="([a-z-]+)"/g)].map((m) => m[1])).toEqual([...NEN_TANG]);
     expect(than).toContain('id="cai-pwa"');
-    expect((than.match(/<dialog /g) ?? []).length).toBe(3);
+    expect((than.match(/<dialog /g) ?? []).length).toBe(4);
     expect(than).toMatch(/class="bay" aria-hidden="true">Web<input type="text" name="web" tabindex="-1"/);
     expect(than).not.toMatch(/[\u2013\u2014]/);
   });

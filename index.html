@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" data-chu-de="toi">
+<html lang="vi">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -12,7 +12,9 @@
     <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#0f172a" />
+    <!-- G4: trang theo chủ đề của máy (token X1) - thanh trình duyệt đổi màu theo. -->
+    <meta name="theme-color" content="#f4f7f8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -59,13 +61,34 @@
         "contentLocation": { "@type": "Place", "name": "Xã Núi Cấm", "address": { "@type": "PostalAddress", "addressLocality": "Xã Núi Cấm", "addressRegion": "An Giang", "addressCountry": "VN" } }
       }
     </script>
+    <!-- G4: Hỏi đáp dạng dữ liệu có cấu trúc. Chữ PHẢI trùng khối #hoi-dap bên dưới - phép thử `g4-gioi-thieu.test.ts` so từng cặp. -->
+    <script type="application/ld+json" id="ld-hoi-dap">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "Có phải cài đặt gì không?", "acceptedAnswer": { "@type": "Answer", "text": "Không. Trò chơi chạy thẳng trong trình duyệt, bấm \"Bắt đầu khám phá\" là vào. Nếu muốn mở nhanh như một ứng dụng, bạn có thể bấm \"Cài như ứng dụng\" để lưu ra màn hình chính." } },
+          { "@type": "Question", "name": "Có tốn tiền hay phải đăng ký tài khoản không?", "acceptedAnswer": { "@type": "Answer", "text": "Không tốn tiền, không cần tài khoản. Bạn vào chơi ngay, không phải điền thông tin cá nhân nào." } },
+          { "@type": "Question", "name": "Máy yếu hoặc điện thoại cũ chơi được không?", "acceptedAnswer": { "@type": "Answer", "text": "Được. Trong Cài đặt có mức đồ họa Thấp / Vừa / Cao; mức Thấp giảm cây cối, bóng đổ và hiệu ứng để máy yếu vẫn chạy mượt. Trò chơi cần trình duyệt có WebGL 2 - Chrome, Edge, Safari, Firefox bản mới đều có." } },
+          { "@type": "Question", "name": "Tốn bao nhiêu dung lượng mạng?", "acceptedAnswer": { "@type": "Answer", "text": "Lượt vào đầu tiên tải khoảng vài chục MB dữ liệu địa hình và mô hình; những lần sau trình duyệt dùng lại bản đã lưu nên nhẹ hơn nhiều." } },
+          { "@type": "Question", "name": "Dữ liệu chơi của tôi lưu ở đâu?", "acceptedAnswer": { "@type": "Answer", "text": "Lưu ngay trên máy bạn (bộ nhớ của trình duyệt). Ảnh và video bạn chụp trong trò chơi cũng chỉ nằm trên máy bạn, không tải lên máy chủ." } },
+          { "@type": "Question", "name": "Bản đồ này có phải dữ liệu chính thức của chính quyền không?", "acceptedAnswer": { "@type": "Answer", "text": "Chưa. Đây là bản thử kỹ thuật: địa hình, đường và ranh giới dựng từ dữ liệu mở (Copernicus, OpenStreetMap), chưa được cơ quan có thẩm quyền duyệt nên không có giá trị pháp lý." } }
+        ]
+      }
+    </script>
   </head>
   <body>
+    <a class="bo-qua" href="#noi-dung" data-chu="bo-qua">Tới nội dung chính</a>
     <div class="nen-hat" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <!-- G2 (26/10/2026): chữ tiếng Việt nằm sẵn trong HTML (máy tìm kiếm, không JS vẫn đọc được); mỗi nút chữ dịch được mang
-         thuộc tính data-chu (khóa) -> bản tiếng Anh ở src/loi/gioi-thieu-chu.ts (phép thử soát đủ khóa hai chiều). -->
-    <main>
-      <header class="dau khung-hop">
+         thuộc tính data-chu (khóa) -> bản tiếng Anh ở src/loi/gioi-thieu-chu.ts (phép thử soát đủ khóa hai chiều).
+         G4 (21/11/2026): bố cục ảnh bìa lớn + lưới thẻ; thứ tự khối theo MUC_TRANG (src/loi/gioi-thieu-muc.ts). -->
+    <header class="bia">
+      <picture>
+        <source media="(max-width: 48rem)" srcset="/src/anh/gioi-thieu/bia-800.webp" width="800" height="450" />
+        <img class="bia-anh" src="/src/anh/gioi-thieu/bia.webp" alt="" width="1366" height="768" fetchpriority="high" decoding="async" />
+      </picture>
+      <div class="bia-chu">
         <p class="nhan" data-chu="nhan">Bản thử kỹ thuật</p>
         <h1><span class="chao" data-chu="chao">Xin chào Nhà khám phá!</span> Núi Cấm 3D</h1>
         <p class="mo-dau" data-chu="mo-dau">Chào mừng bạn đến với xã Núi Cấm, tỉnh An Giang - vùng Thất Sơn huyền thoại, nơi có đỉnh núi Cấm cao khoảng 700 m, Tượng Phật Di Lặc, Chùa Vạn Linh, Hồ Thủy Liêm và những phum sóc Khmer bên chân núi. Ở đây bạn tự do đi bộ, lái xe, đi cáp treo, bay lượn và trò chuyện với người dân trong một thế giới 3D dựng từ địa hình thật.</p>
@@ -73,25 +96,21 @@
           <a class="nut" id="bat-dau" href="/tham-quan.html" data-chu="bat-dau">Bắt đầu khám phá</a>
           <a class="nut phu" id="doi-ngon-ngu" href="/?lang=en" hreflang="en" lang="en">English version</a>
         </p>
-      </header>
-
-      <section class="khung-hop" id="tai-ve" aria-labelledby="td-tai-ve">
-        <h2 id="td-tai-ve" data-chu="td-tai-ve">Chơi trên thiết bị của bạn</h2>
-        <p data-chu="tai-ve-mo">Trò chơi chạy ngay trên trình duyệt, không cần cài. Bản cài riêng cho từng nền tảng đang được chuẩn bị - bấm vào nền tảng để nhận tin khi phát hành.</p>
-        <ul class="nen-tang">
-          <li><button type="button" data-nen-tang="windows"><span class="ten">Windows</span><span class="khoa" data-chu="sap-ra">Sắp ra mắt</span></button></li>
-          <li><button type="button" data-nen-tang="macos"><span class="ten">macOS</span><span class="khoa" data-chu="sap-ra">Sắp ra mắt</span></button></li>
-          <li><button type="button" data-nen-tang="linux"><span class="ten">Linux</span><span class="khoa" data-chu="sap-ra">Sắp ra mắt</span></button></li>
-          <li><button type="button" data-nen-tang="google-play"><span class="ten">Google Play</span><span class="khoa" data-chu="sap-ra">Sắp ra mắt</span></button></li>
-          <li><button type="button" data-nen-tang="app-store"><span class="ten">App Store</span><span class="khoa" data-chu="sap-ra">Sắp ra mắt</span></button></li>
-          <li><button type="button" data-nen-tang="steam"><span class="ten">Steam</span><span class="khoa" data-chu="sap-ra">Sắp ra mắt</span></button></li>
-          <li><button type="button" data-nen-tang="microsoft-store"><span class="ten">Microsoft Store</span><span class="khoa" data-chu="sap-ra">Sắp ra mắt</span></button></li>
-          <li id="o-cai" hidden><button type="button" id="cai-pwa" class="cai"><span class="ten" data-chu="cai-pwa">Cài như ứng dụng</span><span class="khoa" data-chu="cai-pwa-mo">Ngay trên máy này</span></button></li>
+        <ul class="diem-nhanh">
+          <li data-chu="dn1">Miễn phí, không cần tài khoản</li>
+          <li data-chu="dn2">Chạy thẳng trong trình duyệt</li>
+          <li data-chu="dn3">Máy tính, điện thoại và tay cầm</li>
         </ul>
-      </section>
+      </div>
+    </header>
 
-      <section class="khung-hop" aria-labelledby="nhiem-vu">
-        <h2 id="nhiem-vu" data-chu="td-nhiem-vu">Nhiệm vụ đang chờ bạn</h2>
+    <!-- Mục lục dính: dựng bằng mã từ MUC_TRANG (lấy lại chính chữ tiêu đề của mục, không dịch hai nơi). -->
+    <nav class="muc-luc" id="muc-luc" aria-label="Mục của trang" hidden></nav>
+
+    <main id="noi-dung">
+      <section class="khung-hop" id="nhiem-vu" aria-labelledby="td-nhiem-vu">
+        <h2 id="td-nhiem-vu" data-chu="td-nhiem-vu">Nhiệm vụ đang chờ bạn</h2>
+        <p class="mo-muc" data-chu="nhiem-vu-mo">Sáu mạch nội dung đan vào nhau trong cùng một thế giới - bạn chọn đi theo mạch nào trước cũng được.</p>
         <ul class="the-nv">
           <li><strong data-chu="nv1">Du lịch</strong> <span data-chu="nv1-mo">Ghé thăm các địa danh, nghe hướng dẫn viên kể chuyện, chụp ảnh lưu niệm và đánh dấu những nơi đã đến trong sổ tay.</span></li>
           <li><strong data-chu="nv2">Trụ sở công vụ</strong> <span data-chu="nv2-mo">Tìm đến Ủy ban nhân dân xã, Công an xã, trạm y tế, trường học; xem địa chỉ, giờ làm việc và cách liên hệ.</span></li>
@@ -102,54 +121,167 @@
         </ul>
       </section>
 
-      <section class="khung-hop" aria-labelledby="dieu-khien">
-        <h2 id="dieu-khien" data-chu="td-dieu-khien">Điều khiển</h2>
-        <div class="the-dk" role="tablist" aria-labelledby="dieu-khien">
-          <button type="button" role="tab" id="dk-the-may" aria-controls="dk-may" aria-selected="true" data-chu="dk-may">Máy tính</button>
-          <button type="button" role="tab" id="dk-the-dt" aria-controls="dk-dt" aria-selected="false" tabindex="-1" data-chu="dk-dt">Điện thoại</button>
-          <button type="button" role="tab" id="dk-the-tc" aria-controls="dk-tc" aria-selected="false" tabindex="-1" data-chu="dk-tc">Tay cầm</button>
-        </div>
-        <div class="bang-dk" role="tabpanel" id="dk-may" aria-labelledby="dk-the-may" tabindex="0">
-          <ul>
-            <li data-chu="dk-may-1">W A S D hoặc phím mũi tên để đi, Shift để chạy, phím cách để nhảy.</li>
-            <li data-chu="dk-may-2">Kéo chuột để xoay góc nhìn, lăn chuột để thu phóng.</li>
-            <li data-chu="dk-may-3">Phím X đổi phương tiện, phím V đổi góc nhìn, phím F ẩn giao diện, phím M mở bản đồ, phím Tab mở danh sách địa danh.</li>
+      <section class="khung-hop" id="thu-vien" aria-labelledby="td-anh">
+        <h2 id="td-anh" data-chu="td-anh">Ảnh trong trò chơi</h2>
+        <p class="mo-muc" data-chu="anh-mo">Ảnh chụp thẳng từ trò chơi đang chạy, không chỉnh sửa. Bấm một ảnh để xem lớn.</p>
+        <ul class="luoi-anh" id="luoi-anh">
+          <li>
+            <button type="button" data-anh="0">
+              <img src="/src/anh/gioi-thieu/tru-so-640.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" />
+              <span data-chu="anh1">Trụ sở Ủy ban nhân dân xã Núi Cấm bên tỉnh lộ</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-anh="1">
+              <img src="/src/anh/gioi-thieu/ho-thuy-liem-640.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" />
+              <span data-chu="anh2">Hồ Thủy Liêm và Tượng Phật Di Lặc trên đỉnh núi</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-anh="2">
+              <img src="/src/anh/gioi-thieu/cap-treo-640.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" />
+              <span data-chu="anh3">Ga cáp treo dưới chân núi Cấm</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-anh="3">
+              <img src="/src/anh/gioi-thieu/phum-soc-640.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" />
+              <span data-chu="anh4">Phum sóc Khmer bên chân núi, chiều muộn</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-anh="4">
+              <img src="/src/anh/gioi-thieu/dem-640.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" />
+              <span data-chu="anh5">Núi Cấm về đêm, đèn đường và bảng tên địa danh</span>
+            </button>
+          </li>
+        </ul>
+      </section>
+
+      <div class="hai-cot">
+        <section class="khung-hop" id="dieu-khien" aria-labelledby="td-dieu-khien">
+          <h2 id="td-dieu-khien" data-chu="td-dieu-khien">Điều khiển</h2>
+          <div class="the-dk" role="tablist" aria-labelledby="td-dieu-khien">
+            <button type="button" role="tab" id="dk-the-may" aria-controls="dk-may" aria-selected="true" data-chu="dk-may">Máy tính</button>
+            <button type="button" role="tab" id="dk-the-dt" aria-controls="dk-dt" aria-selected="false" tabindex="-1" data-chu="dk-dt">Điện thoại</button>
+            <button type="button" role="tab" id="dk-the-tc" aria-controls="dk-tc" aria-selected="false" tabindex="-1" data-chu="dk-tc">Tay cầm</button>
+          </div>
+          <div class="bang-dk" role="tabpanel" id="dk-may" aria-labelledby="dk-the-may" tabindex="0">
+            <ul>
+              <li data-chu="dk-may-1">W A S D hoặc phím mũi tên để đi, Shift để chạy, phím cách để nhảy.</li>
+              <li data-chu="dk-may-2">Kéo chuột để xoay góc nhìn, lăn chuột để thu phóng.</li>
+              <li data-chu="dk-may-3">Phím X đổi phương tiện, phím V đổi góc nhìn, phím F ẩn giao diện, phím M mở bản đồ, phím Tab mở danh sách địa danh.</li>
+            </ul>
+          </div>
+          <div class="bang-dk" role="tabpanel" id="dk-dt" aria-labelledby="dk-the-dt" tabindex="0" hidden>
+            <ul>
+              <li data-chu="dk-dt-1">Cần điều khiển ở góc trái để đi.</li>
+              <li data-chu="dk-dt-2">Nút Nhảy và Chạy ở góc phải.</li>
+              <li data-chu="dk-dt-3">Kéo một ngón trên màn hình để xoay góc nhìn, chụm hai ngón để thu phóng.</li>
+            </ul>
+          </div>
+          <div class="bang-dk" role="tabpanel" id="dk-tc" aria-labelledby="dk-the-tc" tabindex="0" hidden>
+            <ul>
+              <li data-chu="dk-tc-1">Cần trái để đi, cần phải để xoay góc nhìn.</li>
+              <li data-chu="dk-tc-2">Nút A nhảy, nút B chạy.</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="khung-hop" id="tai-ve" aria-labelledby="td-tai-ve">
+          <h2 id="td-tai-ve" data-chu="td-tai-ve">Chơi trên thiết bị của bạn</h2>
+          <p data-chu="tai-ve-mo">Trò chơi chạy ngay trên trình duyệt, không cần cài. Bản cài riêng cho từng nền tảng đang được chuẩn bị - bấm vào nền tảng để nhận tin khi phát hành.</p>
+          <ul class="nen-tang">
+            <li><button type="button" data-nen-tang="windows"><span class="ten">Windows</span><span class="khoa" data-chu="sap-ra">Sắp ra mắt</span></button></li>
+            <li><button type="button" data-nen-tang="macos"><span class="ten">macOS</span><span class="khoa" data-chu="sap-ra">Sắp ra mắt</span></button></li>
+            <li><button type="button" data-nen-tang="linux"><span class="ten">Linux</span><span class="khoa" data-chu="sap-ra">Sắp ra mắt</span></button></li>
+            <li><button type="button" data-nen-tang="google-play"><span class="ten">Google Play</span><span class="khoa" data-chu="sap-ra">Sắp ra mắt</span></button></li>
+            <li><button type="button" data-nen-tang="app-store"><span class="ten">App Store</span><span class="khoa" data-chu="sap-ra">Sắp ra mắt</span></button></li>
+            <li><button type="button" data-nen-tang="steam"><span class="ten">Steam</span><span class="khoa" data-chu="sap-ra">Sắp ra mắt</span></button></li>
+            <li><button type="button" data-nen-tang="microsoft-store"><span class="ten">Microsoft Store</span><span class="khoa" data-chu="sap-ra">Sắp ra mắt</span></button></li>
+            <li id="o-cai" hidden><button type="button" id="cai-pwa" class="cai"><span class="ten" data-chu="cai-pwa">Cài như ứng dụng</span><span class="khoa" data-chu="cai-pwa-mo">Ngay trên máy này</span></button></li>
           </ul>
-        </div>
-        <div class="bang-dk" role="tabpanel" id="dk-dt" aria-labelledby="dk-the-dt" tabindex="0" hidden>
-          <ul>
-            <li data-chu="dk-dt-1">Cần điều khiển ở góc trái để đi.</li>
-            <li data-chu="dk-dt-2">Nút Nhảy và Chạy ở góc phải.</li>
-            <li data-chu="dk-dt-3">Kéo một ngón trên màn hình để xoay góc nhìn, chụm hai ngón để thu phóng.</li>
-          </ul>
-        </div>
-        <div class="bang-dk" role="tabpanel" id="dk-tc" aria-labelledby="dk-the-tc" tabindex="0" hidden>
-          <ul>
-            <li data-chu="dk-tc-1">Cần trái để đi, cần phải để xoay góc nhìn.</li>
-            <li data-chu="dk-tc-2">Nút A nhảy, nút B chạy.</li>
-          </ul>
+        </section>
+      </div>
+
+      <section class="khung-hop" id="ban-moi" aria-labelledby="td-moi">
+        <h2 id="td-moi" data-chu="td-moi">Mới trong bản này</h2>
+        <p class="mo-muc"><span data-chu="moi-mo">Những thứ vừa được thêm vào bản thử</span> <span id="moi-ban" class="moi-ban"></span></p>
+        <ul class="the-moi">
+          <li data-chu="moi1">Mặt bằng bãi xe, sân bê tông, lối đất và vạch kẻ đường do biên tập viên vẽ trong studio nay hiện đúng trong trò chơi, có va chạm thật.</li>
+          <li data-chu="moi2">Cầu thang, nền móng, cột và sàn dựng theo kích thước đặt ở studio; cỏ rải bám đúng mặt đất và lay theo gió.</li>
+          <li data-chu="moi3">Đội NPC dịch vụ (thợ điện, công nhân, CSGT, Công an xã) đi đúng làn, đặt biển cảnh báo khi sửa chữa rồi mới rời đi.</li>
+          <li data-chu="moi4">Đi chung xe nhiều người: mời bạn lên xe, đổi tay lái, đổi ghế và xin dừng ngay trong lúc đang chạy.</li>
+        </ul>
+        <p class="hang-nut"><button type="button" class="nut phu" id="moi-nhan-tin" data-chu="moi-tin">Nhận tin khi có bản mới</button></p>
+      </section>
+
+      <section class="khung-hop" id="hoi-dap" aria-labelledby="td-hoi-dap">
+        <h2 id="td-hoi-dap" data-chu="td-hoi-dap">Câu hỏi thường gặp</h2>
+        <div class="hoi">
+          <details class="hoi-1">
+            <summary><h3 data-chu="hd1-h">Có phải cài đặt gì không?</h3></summary>
+            <p data-chu="hd1-d">Không. Trò chơi chạy thẳng trong trình duyệt, bấm "Bắt đầu khám phá" là vào. Nếu muốn mở nhanh như một ứng dụng, bạn có thể bấm "Cài như ứng dụng" để lưu ra màn hình chính.</p>
+          </details>
+          <details class="hoi-1">
+            <summary><h3 data-chu="hd2-h">Có tốn tiền hay phải đăng ký tài khoản không?</h3></summary>
+            <p data-chu="hd2-d">Không tốn tiền, không cần tài khoản. Bạn vào chơi ngay, không phải điền thông tin cá nhân nào.</p>
+          </details>
+          <details class="hoi-1">
+            <summary><h3 data-chu="hd3-h">Máy yếu hoặc điện thoại cũ chơi được không?</h3></summary>
+            <p data-chu="hd3-d">Được. Trong Cài đặt có mức đồ họa Thấp / Vừa / Cao; mức Thấp giảm cây cối, bóng đổ và hiệu ứng để máy yếu vẫn chạy mượt. Trò chơi cần trình duyệt có WebGL 2 - Chrome, Edge, Safari, Firefox bản mới đều có.</p>
+          </details>
+          <details class="hoi-1">
+            <summary><h3 data-chu="hd4-h">Tốn bao nhiêu dung lượng mạng?</h3></summary>
+            <p data-chu="hd4-d">Lượt vào đầu tiên tải khoảng vài chục MB dữ liệu địa hình và mô hình; những lần sau trình duyệt dùng lại bản đã lưu nên nhẹ hơn nhiều.</p>
+          </details>
+          <details class="hoi-1">
+            <summary><h3 data-chu="hd5-h">Dữ liệu chơi của tôi lưu ở đâu?</h3></summary>
+            <p data-chu="hd5-d">Lưu ngay trên máy bạn (bộ nhớ của trình duyệt). Ảnh và video bạn chụp trong trò chơi cũng chỉ nằm trên máy bạn, không tải lên máy chủ.</p>
+          </details>
+          <details class="hoi-1">
+            <summary><h3 data-chu="hd6-h">Bản đồ này có phải dữ liệu chính thức của chính quyền không?</h3></summary>
+            <p data-chu="hd6-d">Chưa. Đây là bản thử kỹ thuật: địa hình, đường và ranh giới dựng từ dữ liệu mở (Copernicus, OpenStreetMap), chưa được cơ quan có thẩm quyền duyệt nên không có giá trị pháp lý.</p>
+          </details>
         </div>
       </section>
 
-      <section class="khung-hop" aria-labelledby="muc-dich">
-        <h2 id="muc-dich" data-chu="td-muc-dich">Mục đích</h2>
+      <section class="khung-hop" id="muc-dich" aria-labelledby="td-muc-dich">
+        <h2 id="td-muc-dich" data-chu="td-muc-dich">Mục đích</h2>
         <p data-chu="muc-dich">Trò chơi là cầu nối giữa người dân, du khách và chính quyền địa phương: vừa giải trí, vừa giới thiệu quê hương Núi Cấm, vừa giúp mọi người làm quen với dịch vụ công, kỹ năng an toàn và kỹ năng số - miễn phí, không cần đăng ký.</p>
       </section>
 
-      <details class="khung-hop thu-gon dieu-khoan">
+      <details class="khung-hop thu-gon dieu-khoan" id="dieu-khoan">
         <summary><h2 data-chu="td-dieu-khoan">Điều khoản sử dụng tài nguyên</h2></summary>
         <p><span data-chu="dk1a">Mô hình 3D, hình ảnh, âm thanh, dữ liệu địa danh và mã nguồn của trò chơi là tài sản của dự án, chỉ dùng để tham quan trực tuyến tại trang này. Bạn</span> <strong data-chu="dk1b">không được sao chép, tải xuống để phát tán, đăng lại (reup), chỉnh sửa rồi phát hành, hay dùng vào mục đích thương mại</strong> <span data-chu="dk1c">bất kỳ tài nguyên nào khi chưa có văn bản đồng ý của đơn vị quản lý.</span></p>
         <p data-chu="dk2">Ảnh và video bạn tự chụp trong trò chơi được chia sẻ cho mục đích cá nhân, giới thiệu quê hương, kèm ghi nguồn "Núi Cấm 3D". Dữ liệu mở của bên thứ ba (bên dưới) tuân theo giấy phép riêng của từng nguồn.</p>
       </details>
 
-      <details class="khung-hop thu-gon" id="ma-thiet-bi">
-        <summary><h2 data-chu="td-rieng-tu">Mã thiết bị và chặn tự động</h2></summary>
+      <!-- G4 (21/11/2026): chính sách quyền riêng tư đầy đủ (kế hoạch 11/11 mục 5 dòng G4 "Thêm: chính sách quyền riêng tư (AN-A)").
+           Viết theo Nghị định 13/2023/NĐ-CP: thu gì, vì sao, giữ bao lâu, quyền của người dùng, cách liên hệ. -->
+      <details class="khung-hop thu-gon" id="rieng-tu">
+        <summary><h2 data-chu="td-rieng-tu">Chính sách quyền riêng tư</h2></summary>
+        <p data-chu="rt-mo">Trò chơi không có tài khoản, không hỏi tên, số điện thoại hay địa chỉ của bạn, không gắn mã theo dõi quảng cáo và không dùng dịch vụ thống kê của bên thứ ba. Dưới đây là toàn bộ dữ liệu có đi qua máy chủ và lý do.</p>
+        <h3 data-chu="rt-td-may">Dữ liệu chỉ nằm trên máy bạn</h3>
+        <p data-chu="rt-may">Cài đặt (đồ họa, âm thanh, điều khiển, ngôn ngữ), nhân vật bạn tạo, tiến độ nhiệm vụ, sổ tay địa danh, ảnh và video bạn chụp trong trò chơi đều lưu trong bộ nhớ của trình duyệt trên chính máy bạn. Chúng không được tải lên máy chủ. Xóa dữ liệu trang web trong trình duyệt là xóa sạch những thứ này.</p>
+        <h3 data-chu="rt-td-nhat-ky">Nhật ký truy cập</h3>
+        <p data-chu="rt-nhat-ky">Mỗi lượt tải trang để lại một dòng nhật ký kỹ thuật: thời điểm, đường dẫn, mã phản hồi, địa chỉ IP, quốc gia và nhà mạng do hạ tầng Cloudflare cung cấp, loại trình duyệt. Mục đích là vận hành, tìm lỗi và chống tấn công. Nhật ký giữ 90 ngày rồi tự xóa; chỉ quản trị viên của dự án xem được, không bán, không chia sẻ cho ai ngoài khi cơ quan nhà nước có thẩm quyền yêu cầu bằng văn bản.</p>
+        <h3 data-chu="rt-td-ma">Mã thiết bị và chặn tự động</h3>
         <p data-chu="rt1">Để bảo vệ trò chơi khỏi phần mềm gửi yêu cầu hàng loạt, máy chủ tính một MÃ THIẾT BỊ dạng #XXXX-XXXX từ đặc điểm phần cứng chung giữa các trình duyệt (tên card đồ họa, độ phân giải màn hình, số luồng xử lý, múi giờ, hệ điều hành, ngôn ngữ) cộng với phần đầu địa chỉ mạng. Máy chủ chỉ lưu mã đã băm, không lưu các đặc điểm trên. Mã nằm trong một cookie bảo mật mà trang không đọc được.</p>
         <p data-chu="rt2">Thiết bị gửi quá nhiều yêu cầu trong một phút bị tạm chặn: 15 phút, tái phạm trong 24 giờ 1 giờ, lặp lại nhiều lần 7 ngày, tái phạm sau đó 30 ngày. Nhật ký vi phạm và địa chỉ IP được giữ 90 ngày rồi tự xóa. Mã chỉ dùng để chặn và chống lạm dụng, không dùng để quảng cáo hay xác định danh tính.</p>
-        <p data-chu="rt3">Bị chặn nhầm (ví dụ dùng chung mạng trường học, quán): gửi góp ý trong trò chơi hoặc qua trang Liên hệ của TsuDEV kèm mã thiết bị hiện trên trang chặn; quản trị viên tra mã và mở khóa. Xử lý dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP.</p>
+        <p data-chu="rt3">Bị chặn nhầm (ví dụ dùng chung mạng trường học, quán): gửi góp ý trong trò chơi hoặc qua trang Liên hệ của tsudev kèm mã thiết bị hiện trên trang chặn; quản trị viên tra mã và mở khóa. Xử lý dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP.</p>
+        <h3 data-chu="rt-td-email">Email nhận tin phát hành</h3>
+        <p data-chu="rt-email">Chỉ khi bạn tự điền vào ô "Nhận tin khi phát hành": chúng tôi lưu email, tên gọi (nếu có), nền tảng bạn chọn và ngôn ngữ, để báo bạn đúng một lần khi bản cài phát hành. Không quảng cáo, không chuyển cho ai khác. Dữ liệu tự xóa sau khi đã báo hoặc sau 12 tháng, tùy mốc nào đến trước; muốn rút sớm thì gửi yêu cầu theo mục bên dưới.</p>
+        <h3 data-chu="rt-td-nguoi">Ai giữ dữ liệu</h3>
+        <p data-chu="rt-nguoi">Bên kiểm soát dữ liệu là dự án Núi Cấm 3D (tsudev). Hạ tầng chạy trên Cloudflare (máy chủ biên, cơ sở dữ liệu) với vai trò bên xử lý dữ liệu theo hợp đồng dịch vụ; không có bên thứ ba nào khác nhận dữ liệu của bạn.</p>
+        <h3 data-chu="rt-td-quyen">Quyền của bạn</h3>
+        <p data-chu="rt-quyen">Theo Nghị định 13/2023/NĐ-CP, bạn có quyền biết, xem, sửa, xóa, hạn chế hoặc rút lại sự đồng ý với dữ liệu cá nhân của mình, và quyền khiếu nại. Gửi yêu cầu qua trang Liên hệ của tsudev ở chân trang; chúng tôi trả lời trong 72 giờ. Vì trò chơi không có tài khoản, yêu cầu về nhật ký cần kèm khoảng thời gian và mã thiết bị để tra đúng dòng dữ liệu.</p>
+        <h3 data-chu="rt-td-tre">Trẻ em</h3>
+        <p data-chu="rt-tre">Trò chơi dành cho mọi lứa tuổi và không thu thập dữ liệu cá nhân của người chơi, nên trẻ em chơi được mà không cần cung cấp thông tin. Riêng ô nhận tin phát hành, người dưới 16 tuổi cần cha mẹ hoặc người giám hộ đồng ý trước khi điền email.</p>
+        <p class="tam" data-chu="rt-ngay">Chính sách này có hiệu lực từ ngày 21/11/2026. Thay đổi sẽ được ghi ngay tại đây kèm ngày cập nhật.</p>
       </details>
 
-      <details class="khung-hop thu-gon">
+      <details class="khung-hop thu-gon" id="nguon">
         <summary><h2 data-chu="td-nguon">Nguồn dữ liệu</h2></summary>
         <ul>
           <li data-chu="ng1">Độ cao: Copernicus DEM GLO-30 - © DLR e.V. 2010-2014 và © Airbus Defence and Space GmbH 2014-2018, cung cấp theo chương trình COPERNICUS bởi Liên minh châu Âu và ESA.</li>
@@ -163,9 +295,9 @@
       <p data-chu="chu-thich">Ranh giới hành chính trên trang này chưa phải dữ liệu chính thức và không có giá trị pháp lý. Mọi dữ liệu chơi của bạn chỉ lưu trên thiết bị của bạn; ảnh / video không tải lên máy chủ.</p>
       <p class="phien-ban"><span data-chu="ban-thu">Bản thử kỹ thuật</span> · <span id="so-ban"></span></p>
       <!-- Chân trang hệ sinh thái tsudev (ECOSYSTEM_IDENTITY.md mục 4) - bản tĩnh theo mẫu tsudev-game-kit/khung/web/shared/tsudev-chan-trang. -->
-      <nav class="tsudev-chan-trang" aria-label="TsuDEV">
-        <a class="tsudev-hieu" href="https://tsudev.com" target="_blank" rel="noopener noreferrer" aria-label="TsuDEV - trang chủ hệ sinh thái"><img src="/tsudev-logo-64.webp" alt="" width="16" height="16" /><span class="tsu">tsu</span><span class="dev">dev</span></a>
-        <span>© 2026 TsuDEV</span>
+      <nav class="tsudev-chan-trang" aria-label="tsudev">
+        <a class="tsudev-hieu" href="https://tsudev.com" target="_blank" rel="noopener noreferrer" aria-label="tsudev - trang chủ hệ sinh thái"><img src="/tsudev-logo-64.webp" alt="" width="16" height="16" /><span class="tsu">tsu</span><span class="dev">dev</span></a>
+        <span>© 2026 tsudev</span>
         <a href="https://tsudev.com/apps" target="_blank" rel="noopener noreferrer" data-chu="tsu-sp">Sản phẩm khác</a>
         <a href="https://tsudev.com/terms" target="_blank" rel="noopener noreferrer" data-chu="tsu-dk">Điều khoản</a>
         <a href="https://tsudev.com/privacy" target="_blank" rel="noopener noreferrer" data-chu="tsu-rt">Riêng tư</a>
@@ -184,8 +316,14 @@
     <dialog id="hop-dang-ky" class="khung-hop" aria-labelledby="hdk-td">
       <form id="dang-ky" novalidate>
         <h2 id="hdk-td" data-chu="hdk-td">Nhận tin khi phát hành</h2>
-        <label class="o"><span data-chu="o-email">Email (bắt buộc)</span><input type="email" name="email" required maxlength="254" autocomplete="email" inputmode="email" /></label>
-        <label class="o"><span data-chu="o-ten">Tên gọi (tùy chọn)</span><input type="text" name="ten" maxlength="60" autocomplete="nickname" /></label>
+        <fieldset class="o">
+          <legend><label for="dk-email" data-chu="o-email">Email (bắt buộc)</label></legend>
+          <input type="email" id="dk-email" name="email" autocomplete="email" required />
+        </fieldset>
+        <fieldset class="o">
+          <legend><label for="dk-ten" data-chu="o-ten">Tên gọi (không bắt buộc)</label></legend>
+          <input type="text" id="dk-ten" name="ten" autocomplete="name" maxlength="60" />
+        </fieldset>
         <fieldset class="o">
           <legend data-chu="o-nen-tang">Nền tảng bạn muốn chơi</legend>
           <div class="chon-nt">
@@ -198,12 +336,16 @@
             <label><input type="checkbox" name="nenTang" value="microsoft-store" /> Microsoft Store</label>
           </div>
         </fieldset>
-        <label class="o"><span data-chu="o-ngon-ngu">Ngôn ngữ thư báo</span>
-          <select name="ngonNgu"><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
-        </label>
-        <label class="bay" aria-hidden="true">Web<input type="text" name="web" tabindex="-1" autocomplete="off" /></label>
+        <fieldset class="o">
+          <legend><label for="dk-ngon-ngu" data-chu="o-ngon-ngu">Ngôn ngữ thư</label></legend>
+          <select id="dk-ngon-ngu" name="ngonNgu">
+            <option value="vi">Tiếng Việt</option>
+            <option value="en">English</option>
+          </select>
+        </fieldset>
         <label class="dong-y"><input type="checkbox" name="dongY" required /> <span data-chu="o-dong-y">Tôi đồng ý để Núi Cấm 3D lưu email này.</span></label>
-        <p class="tam" data-chu="muc-dich-luu">Chỉ dùng để báo khi bản cài của nền tảng bạn chọn phát hành; không gửi quảng cáo, không chia sẻ cho bên khác. Tự xóa sau khi đã báo hoặc sau 12 tháng.</p>
+        <p class="tam" data-chu="muc-dich-luu">Chỉ dùng để báo bạn khi bản cài cho nền tảng bạn chọn phát hành; không quảng cáo, không chuyển cho bên nào khác. Tự xóa sau khi đã báo hoặc sau 12 tháng.</p>
+        <label class="bay" aria-hidden="true">Web<input type="text" name="web" tabindex="-1" autocomplete="off" /></label>
         <p class="trang-thai" id="dk-tt" role="status" aria-live="polite"></p>
         <p class="hang-nut">
           <button type="submit" class="nut" id="dk-gui" data-chu="dk-gui">Đăng ký nhận tin</button>
@@ -214,9 +356,22 @@
 
     <dialog id="hop-ios" class="khung-hop" aria-labelledby="hios-td">
       <h2 id="hios-td" data-chu="cai-pwa">Cài như ứng dụng</h2>
-      <p data-chu="hios-1">Trên iPhone / iPad: bấm nút Chia sẻ của Safari, chọn "Thêm vào MH chính", rồi bấm "Thêm".</p>
+      <p data-chu="hios-1">Trên iPhone / iPad: bấm nút Chia sẻ của Safari, chọn "Thêm vào MH chính" rồi bấm "Thêm".</p>
       <p class="hang-nut"><button type="button" class="nut phu" data-dong data-chu="dong">Đóng</button></p>
     </dialog>
+
+    <!-- G4: xem ảnh lớn. Ảnh 1280 chỉ tải khi mở hộp (lưới ngoài trang dùng bản 640). -->
+    <dialog id="hop-anh" class="khung-hop hop-anh" aria-labelledby="ha-td">
+      <h2 id="ha-td" class="bay" data-chu="td-anh">Ảnh trong trò chơi</h2>
+      <img id="ha-anh" alt="" width="1280" height="720" />
+      <p class="ha-chu" id="ha-chu"></p>
+      <p class="hang-nut">
+        <button type="button" class="nut phu" id="ha-truoc" data-chu="ha-truoc">Ảnh trước</button>
+        <button type="button" class="nut phu" id="ha-sau" data-chu="ha-sau">Ảnh sau</button>
+        <button type="button" class="nut phu" data-dong data-chu="dong">Đóng</button>
+      </p>
+    </dialog>
+
     <script type="module" src="/src/gioi-thieu.ts"></script>
   </body>
 </html>

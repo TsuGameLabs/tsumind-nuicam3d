@@ -123,7 +123,8 @@ describe('trang giới thiệu (Y11)', () => {
     expect(h).toMatch(/không được sao chép[\s\S]{0,80}đăng lại \(reup\)/);
     expect(h).toContain('<meta name="robots" content="noindex, nofollow" />');
     // B1 (23/10/2026) + G2: trang vẫn là chữ tĩnh; chỉ thêm ĐÚNG một gói nhỏ `src/gioi-thieu.ts` (thủy vân, sau này song ngữ).
-    expect(h.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, '').replace('<script type="module" src="/src/gioi-thieu.ts"></script>', '')).not.toContain('<script');
+    // G4: thêm khối dữ liệu có cấu trúc Hỏi đáp (vẫn là DỮ LIỆU, không phải mã chạy).
+    expect(h.replace(/<script type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/g, '').replace('<script type="module" src="/src/gioi-thieu.ts"></script>', '')).not.toContain('<script');
     expect(h).not.toMatch(/[\u2013\u2014]/);
   });
 });

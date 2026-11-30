@@ -62,8 +62,10 @@ describe('X1 (a) token thiết kế - tương phản AA cả hai chủ đề', (
       const goc = /:root \{([^}]*)\}/.exec(readFileSync(f, 'utf8'))![1];
       expect(goc, f).not.toMatch(/#[0-9a-f]{3,6}\b|color-scheme/);
     }
-    // Trò chơi + trang giới thiệu: HUD trên cảnh 3D -> chủ đề tối cố định (chỉ đổi token, không đổi bố cục).
-    for (const f of ['tham-quan.html', 'index.html']) expect(readFileSync(f, 'utf8'), f).toContain('<html lang="vi" data-chu-de="toi">');
+    // Trò chơi: HUD trên cảnh 3D -> chủ đề tối cố định (chỉ đổi token, không đổi bố cục).
+    expect(readFileSync('tham-quan.html', 'utf8')).toContain('<html lang="vi" data-chu-de="toi">');
+    // G4 (21/11/2026): trang giới thiệu KHÔNG ghim chủ đề nữa - theo máy (`g4-gioi-thieu.test.ts`).
+    expect(readFileSync('index.html', 'utf8')).toContain('<html lang="vi">');
   });
 });
 

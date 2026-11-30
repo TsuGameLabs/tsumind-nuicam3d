@@ -127,3 +127,16 @@ chung giữa trò chơi và bản đồ nhúng -> xem cổng này trước khi p
 - Chuyển sang Org làm MẤT quyền cộng tác viên trực tiếp cũ (chỉ còn người chuyển). Mời lại bằng tay; auto mode CHẶN agent cấp quyền (`PUT collaborators`).
 - URL cũ `github.com/xanuicam/ban-do-3d` được GitHub chuyển hướng - KHÔNG tạo repo trùng tên dưới `xanuicam` (gãy chuyển hướng im lặng). Remote mới: `https://github.com/TsuGameLabs/ban-do-3d.git`.
 - Pages `ubnd-3d` / `ubnd-3d-studio` tải thẳng, không nối Git - chuyển repo không ảnh hưởng phát hành.
+
+## G4 - TRANG GIOI THIEU LAM LAI BO CUC (21/11/2026)
+- **Ảnh chụp từ trò chơi DÍNH THỦY VÂN**: `tools/thu/chup-nen.mjs` chỉ ẩn lớp giao diện trong `#vung`, nhưng thủy vân B1 / B2 là
+  một `canvas` gắn thẳng vào `body` và TỰ DỰNG LẠI khi bị ẩn bằng CSS (`giuLop` trong `src/giao-dien/ve-thuy-van.ts`). Muốn ảnh
+  sạch thì tắt từ CẤU HÌNH: chặn tuyến `/api/cau-hinh-bao-mat` trả `{"thuyVan":{"cheDo":"tat"}}` (xem `tools/thu/anh-gioi-thieu.mjs`).
+  Ảnh `src/anh/nen-tai/*.webp` chụp ở đợt 9 (TRƯỚC B1) nên không dính - chụp lại bây giờ mà quên tắt là hỏng cả bộ.
+- Chụp ảnh trên máy KHÔNG có card đồ hoạ: ~6-10 phút MỘT cảnh ở 1280x720 (SwiftShader), khổ 1600x900 còn lâu hơn. Chạy nền rồi
+  làm việc khác, đừng đặt hạn 10 phút cho cả lượt.
+- Trang giới thiệu bỏ ghim `data-chu-de="toi"` (G4) -> phép thử `x1-thiet-ke.test.ts` và `gioi-thieu.test.ts` có khẳng định chuỗi
+  `<html lang="vi" data-chu-de="toi">` cho CẢ hai trang: sửa luôn cả hai khi đổi chính sách chủ đề của một trang.
+- Khung vàng `giao-dien/khung.css` là nền ĐÊM (gradient tối + hoa văn nét trắng): trang nào theo `prefers-color-scheme` phải đổi
+  cả bốn token `--nen-hop` / `--vien-hop` / `--bong-hop` / `--hoa-van` và hạ tông `--vang*` xuống nâu-vàng, nếu không chữ tiêu đề
+  (`--vang-nhat`) nằm trên nền sáng sẽ không đạt AA.
