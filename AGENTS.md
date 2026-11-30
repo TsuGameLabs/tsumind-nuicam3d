@@ -34,7 +34,7 @@ xuất tại repo `tsudev-standards` theo `.standards/docs/SYNC.md` mục 1.
 ### B.1. Repo này là gì
 
 - **Sản phẩm**: Núi Cấm 3D - trò chơi khám phá thế giới 3D dựng từ địa hình thật (DEM, OpenStreetMap, ảnh vệ
-  tinh), chạy trong trình duyệt, có studio World Editor để sửa thế giới. Repo private `TsuGameLabs/tsudev-nuicam3d`
+  tinh), chạy trong trình duyệt, có studio World Editor để sửa thế giới. Repo private `TsuGameLabs/tsumind-nuicam3d`
   (đổi tên từ `TsuGameLabs/ban-do-3d` rồi `TsuGameLabs/tsudev-ban-do-3d` ngày 12/11/2026; KHÔNG BAO GIỜ tạo lại repo mang
   một trong hai tên cũ - GitHub bỏ chuyển hướng). Slug sản phẩm: `nuicam3d` (thư mục `~/projects/tsugamelabs/tsudev-nuicam3d`).
 - **Loại**: website (game web + studio quản trị + Worker máy chủ).
@@ -113,8 +113,8 @@ npm run kiem-tra-phat-hanh      # CỔNG DUY NHẤT trước phát hành: tsc + 
 | `workers/phong/` | làn `phong` |
 | `tools/blender/`, `tools/tai-nguyen/`, `public/models/` | làn `tai-nguyen` |
 | `docs/`, `tools/kiem-tra/`, `agents.sh`, `logs/` | làn `tai-lieu` |
-| `.standards/`, `scripts/*-standards.sh`, `.standards-version` | `tsudev-org/tsudev-standards` - chỉ đồng bộ |
-| `.githooks/pre-commit`, `.github/workflows/standards.yml` | mẫu từ `TsuGameLabs/tsudev-game-kit` (khung/) - phần riêng repo ghi chú trong tệp |
+| `.standards/`, `scripts/*-standards.sh`, `.standards-version` | `tsumind-org/tsumind-standards` - chỉ đồng bộ |
+| `.githooks/pre-commit`, `.github/workflows/standards.yml` | mẫu từ `TsuGameLabs/tsumind-game-kit` (khung/) - phần riêng repo ghi chú trong tệp |
 | `public/favicon.ico`, `public/favicon-*x*.png`, `public/apple-touch-icon.png`, `public/android-chrome-*`, `public/og-image.png`, `public/tsudev-logo-64.webp` | sinh bởi `tsudev-game-kit/tools/sinh-thuong-hieu.mjs nuicam3d --dich public` (id danh mục; trước 12/11/2026 là `ban-do-3d`) - không sửa tay. Kiểm: thêm `--check` (chỉ báo thiếu `site.webmanifest` - đúng, repo dùng `manifest.webmanifest`). Sinh lại: chạy KHÔNG `--check` rồi xóa `public/site.webmanifest` (giữ `manifest.webmanifest`) |
 | `public/manifest.webmanifest` | của repo (PWA toàn màn hình nằm ngang) - tên + bộ icon theo tsudev |
 
@@ -123,7 +123,7 @@ npm run kiem-tra-phat-hanh      # CỔNG DUY NHẤT trước phát hành: tsc + 
 | Lệch ở đâu | Vì sao | Kế hoạch |
 | --- | --- | --- |
 | Tên NỘI BỘ còn `ban-do-3d` sau khi đổi slug sang `nuicam3d` (12/11/2026): khóa `localStorage` `ban-do-3d.*`, Worker `ban-do-3d-api` / `ban-do-3d-phong`, D1 `ban-do-3d`, R2 `ban-do-3d-tep`, bộ đệm service worker | Người dùng không thấy; đổi khóa làm người chơi mất cài đặt / tiến độ, đổi Worker / D1 / R2 phải chuyển dữ liệu + secret lần nữa | Giữ. Tên CÔNG KHAI (repo, thư mục, Pages, tên miền, tên hiển thị) đều là `nuicam3d` / "Núi Cấm 3D" |
-| Repo ở org `TsuGameLabs`, không ở `tsudev-org` (`.standards/AGENTS.md` mục 4) | Chủ project chọn org riêng cho mảng game (12/11/2026) | Giữ; ghi nhận ở `tsudev-game-kit/README.md` |
+| Repo ở org `TsuGameLabs`, không ở `tsumind-org` (`.standards/AGENTS.md` mục 4) | Chủ project chọn org riêng cho mảng game (12/11/2026) | Giữ; ghi nhận ở `tsudev-game-kit/README.md` |
 | Điều phối dùng `agents.sh` + `AGENTS_LOG.md` / `AGENTS_BOARD.md` / `AGENTS_KICKOFF.md` (khoá làn trên origin) song song `logs/` | Nhiều máy chạy phase song song; khoá theo tệp trong `logs/LOCKS.md` không nguyên tử giữa các máy | `logs/STATE.md` tóm tắt + trỏ; chuyển hẳn khi `tsudev-standards` có giao thức nhiều máy |
 | Kế hoạch / nhật ký cũ (`docs/ke-hoach/*`, `AGENTS_LOG.md`, `QUYET_DINH.md`) còn ngày `YYYY-MM-DD` và nhắc hệ thống cũ | Hồ sơ lịch sử, không phải văn bản hiển thị | Giữ nguyên (cổng dấu vết miễn trừ đúng các tệp hồ sơ, danh sách trong `tools/kiem-tra/dau-vet.mjs`) |
 | Migration D1 đã áp dụng còn chuỗi cũ / gạch dài | Migration BẤT BIẾN (mã băm `MA_BAM.txt`) | Giữ; thay đổi chỉ bằng migration mới |
