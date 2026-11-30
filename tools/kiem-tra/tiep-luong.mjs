@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
- * K2 (11/11/2026): tính PHASE KẾ của một luồng song song - gọi qua `./agents.sh tiep <A|B|C> [phase]`.
- * Đầu vào: khối HANG-DOI trong docs/LAM_VIEC_SONG_SONG.md mục 6, bảng Tiến độ của kế hoạch trên origin/main, khoá làn trên origin
- * (stdin: mỗi dòng = thông điệp khoá "khoa <làn> | <phase> | <máy:thư mục> | <lúc>"), CHO = máy:thư mục của terminal này.
+ * K2 (11/11/2026): tính PHASE KẾ của một luồng song song - gọi qua `./agents.sh tiep <luồng> [phase]`.
+ * K3 (29/11/2026): luồng KHÔNG còn ghim A/B/C - nhận mọi chữ cái có dòng `LUONG <X>:` trong khối HANG-DOI, và mỗi luồng đọc
+ * bảng Tiến độ của ĐÚNG kế hoạch của nó (dòng `KEHOACH <X>: <đường dẫn>`; thiếu thì dùng kế hoạch mặc định).
+ * Đầu vào: khối HANG-DOI trong docs/LAM_VIEC_SONG_SONG.md mục 6, bảng Tiến độ của các kế hoạch trên origin/main, khoá làn trên
+ * origin (stdin: mỗi dòng = thông điệp khoá "khoa <làn> | <phase> | <máy:thư mục> | <lúc>"), CHO = máy:thư mục của terminal này.
  * Ra: một khối chữ cho agent đọc + mã thoát (0 = có việc / tiếp tục dở, 3 = hết việc, 4 = phase chỉ định không làm được).
  */
 import { readFileSync } from 'node:fs';
@@ -11,29 +13,41 @@ import { execFileSync } from 'node:child_process';
 const [luongArg = '', phaseArg = ''] = process.argv.slice(2);
 const CHO = process.env.CHO ?? '';
 const luong = luongArg.toUpperCase();
-if (!['A', 'B', 'C'].includes(luong)) { console.error('Cần: ./agents.sh tiep <A|B|C> [phase]'); process.exit(2); }
 
 const docTep = readFileSync('docs/LAM_VIEC_SONG_SONG.md', 'utf8');
 const khoi = docTep.split('<!-- HANG-DOI -->')[1]?.split('<!-- /HANG-DOI -->')[0];
 if (!khoi) { console.error('Thiếu khối <!-- HANG-DOI --> trong docs/LAM_VIEC_SONG_SONG.md'); process.exit(2); }
 const dong = khoi.split('\n').map((d) => d.trim()).filter((d) => /^[A-Z]/.test(d));
 const tachDs = (s) => s.trim().split(/\s+/).filter(Boolean);
-const hang = {}; const can = {}; const lan = {};
+const hang = {}; const can = {}; const lan = {}; const keHoachCua = {};
 for (const d of dong) {
   const [k, v = ''] = d.split(/:(.*)/s);
   if (k.startsWith('LUONG ')) hang[k.slice(6).trim()] = tachDs(v);
+  else if (k.startsWith('KEHOACH ')) keHoachCua[k.slice(8).trim()] = v.trim();
   else if (k === 'SAU') hang.SAU = tachDs(v);
   else if (k === 'CAN') for (const c of tachDs(v)) { const [p, ds] = c.split('<'); can[p] = ds.split(','); }
   else if (k.startsWith('LAN ')) for (const p of tachDs(v)) lan[p] = k.slice(4).trim().split(',');
 }
+if (!hang[luong]) {
+  console.error(`Cần: ./agents.sh tiep <${Object.keys(hang).filter((x) => x !== 'SAU').join('|')}> [phase]`);
+  process.exit(2);
+}
 
-// Tiến độ: đọc bản kế hoạch TRÊN origin/main (nhánh cục bộ có thể cũ); lỗi mạng thì dùng bản cục bộ.
-const KH = 'docs/ke-hoach/KE_HOACH_NANG_CAP_11_11.md';
-let keHoach;
-try { keHoach = execFileSync('git', ['show', `origin/main:${KH}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); }
-catch { keHoach = readFileSync(KH, 'utf8'); }
-const tienDo = keHoach.slice(keHoach.lastIndexOf('## 6. Tiến độ'));
-const xong = new Set([...tienDo.matchAll(/^\|\s*([A-Za-z0-9-]+)\s*\|\s*XONG/gm)].map((m) => m[1]));
+// Tiến độ: đọc các bản kế hoạch TRÊN origin/main (nhánh cục bộ có thể cũ); lỗi mạng thì dùng bản cục bộ.
+const KH_MAC_DINH = 'docs/ke-hoach/KE_HOACH_NANG_CAP_11_11.md';
+const KH = keHoachCua[luong] ?? KH_MAC_DINH;
+const docKeHoach = (tep) => {
+  try { return execFileSync('git', ['show', `origin/main:${tep}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); }
+  catch { try { return readFileSync(tep, 'utf8'); } catch { return ''; } }
+};
+// Phase của luồng khác có thể nằm ở kế hoạch khác (CAN đi chéo luồng) -> gộp Tiến độ của MỌI kế hoạch được khai.
+const xong = new Set();
+for (const tep of [...new Set([KH_MAC_DINH, ...Object.values(keHoachCua)])]) {
+  const kh = docKeHoach(tep);
+  const vt = [...kh.matchAll(/^## \d+\. Tiến độ\s*$/gm)].pop();
+  if (!vt) continue;
+  for (const m of kh.slice(vt.index).matchAll(/^\|\s*([A-Za-z0-9-]+)\s*\|\s*XONG/gm)) xong.add(m[1]);
+}
 
 const khoa = readFileSync(0, 'utf8').split('\n').map((d) => d.split('|').map((x) => x.trim())).filter((x) => x.length >= 3 && x[0].startsWith('khoa '))
   .map(([l, p, c, luc]) => ({ lan: l.slice(5), phase: p, cho: c, luc }));
@@ -43,7 +57,7 @@ const nhanh = (p) => `${p.toLowerCase()}-luong-${luong.toLowerCase()}`;
 const lenhBatDau = (p, wt) => `./agents.sh bat-dau ${p} ${nhanh(p)} ${(lan[p] ?? ['?']).join(' ')}${wt ? ' --worktree' : ''}`;
 const inPhase = (p, tieuDe, wt) => {
   console.log(`${tieuDe}: ${p}  (luồng ${luong}, làn ${(lan[p] ?? ['CHƯA KHAI - xem kế hoạch cũ']).join(' + ')})`);
-  console.log(`  Đọc: ${KH} mục 0-4 + dòng phase chứa **${p}** ở mục 5 (dòng gộp như "ST4g / ST5g" cũng tính; + "đọc thêm" nếu dòng ghi).`);
+  console.log(`  Đọc: ${KH} (mục đầu "cách làm việc" + chốt kỹ thuật) + dòng phase chứa **${p}** ở bảng các phase (dòng gộp như "ST4g / ST5g" cũng tính; + "đọc thêm" nếu dòng ghi).`);
   console.log(`  Bắt đầu: ${lenhBatDau(p, wt)}`);
 };
 

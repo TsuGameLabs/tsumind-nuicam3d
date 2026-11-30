@@ -18,7 +18,7 @@ chen_sau() { # chen_sau <mẫu tiêu đề> <dòng>: chèn ngay dưới tiêu đ
 MAY="${AGENT_MAY:-$(hostname -s)}"
 CHO="$MAY:$(basename "$PWD")"
 KHOA_NANG=/tmp/ban-do-3d-nang.lock   # một hàng đợi việc nặng (vitest / build / Chromium / Blender) cho MỌI terminal trên cùng máy
-LAN_HOP_LE='^(tro-choi|studio|api|phong|tai-nguyen|tai-lieu|deploy-game|deploy-studio|tep-[a-z0-9._-]+)$'
+LAN_HOP_LE='^(tro-choi|studio|api|phong|tai-nguyen|tai-lieu|native|deploy-game|deploy-studio|tep-[a-z0-9._-]+)$'
 NONG='src/main.ts src/tro-choi/vong-lap.ts src/the-gioi/dung-the-gioi.ts tham-quan.html src/tham-quan.css studio.html src/studio/main.ts src/studio/ngu-canh.ts src/loi/the-gioi-patch.ts src/loi/tu-dien-en.ts package.json public/_routes.json public/_headers studio-pages/_routes.json workers/api/src/index.ts workers/phong/src/index.ts vite.config.ts'
 khoa_chu() { git log -1 --format=%s "refs/remotes/origin/khoa/$1" 2>/dev/null || true; }   # cần `git fetch --prune` trước
 khoa_lay() { # khoa_lay <làn> <phase>: 0 = lấy được (hoặc đã là của chính chỗ này)
@@ -94,11 +94,12 @@ case "${1:-help}" in
     else echo "⏳ ĐANG CHẠY (xếp hàng, đừng chạy chồng - máy không card đồ hoạ):"; printf '%s\n' "$ds" | sed 's/^/  /'; fi
     ss -ltn 2>/dev/null | grep -qE ':30(1[0-9]|2[0-9]|3[01]) ' && echo "ℹ️  Có dev server 3010-3031 đang chạy ($(ss -ltn | grep -oE ':30(1[0-9]|2[0-9]|3[01]) ' | tr -d ' ' | sort -u | tr '\n' ' ')) - đừng sửa src/ hoặc public/ giữa lượt thử trình duyệt." || true ;;
   tiep)
-    # tiep <A|B|C> [phase]: phase KẾ của luồng (hoặc phase dở của chính chỗ này) - đọc docs/LAM_VIEC_SONG_SONG.md mục 6.
-    [ -n "${2:-}" ] || { echo 'Cần: ./agents.sh tiep <A|B|C> [phase]' >&2; exit 2; }
+    # tiep <luồng> [phase]: phase KẾ của luồng (hoặc phase dở của chính chỗ này) - đọc docs/LAM_VIEC_SONG_SONG.md mục 6.
+    # Luồng hợp lệ = mọi dòng `LUONG <X>:` trong khối HANG-DOI (A / B / C trò chơi-studio-mô hình, D bộ cài native).
+    [ -n "${2:-}" ] || { echo 'Cần: ./agents.sh tiep <A|B|C|D> [phase]' >&2; exit 2; }
     git fetch -q --prune origin 2>/dev/null || echo '⚠️  Không fetch được origin - kết quả có thể cũ.'
     if [ "$(git branch --show-current)" = main ] && [ -z "$(git status --porcelain --untracked-files=no -- . ":!AGENTS_BOARD.md")" ]; then git pull -q --ff-only 2>/dev/null || true; fi
-    l=$(tr 'ABC' 'abc' <<<"${2^^}")
+    l=$(tr 'A-Z' 'a-z' <<<"$2")   # K3: mọi chữ cái luồng, không chỉ A/B/C
     echo "## Phiếu mở cho luồng ${2^^}:"; "$0" inbox "agent-luong-$l" | sed 's/^/  /'
     git for-each-ref refs/remotes/origin/khoa --format='%(subject)' | CHO="$CHO" node tools/kiem-tra/tiep-luong.mjs "$2" "${3:-}" ;;
   claims) echo "Chỗ này: $CHO"; khoa_ds ;;
@@ -170,7 +171,7 @@ case "${1:-help}" in
 ./agents.sh log '<nội dung>'                 |  note '<cảnh báo>'   |  find '<từ khoá>'
 ./agents.sh handoff <từ> <đến> "<vùng>" "<việc>"  |  inbox <agent>  |  handoff-done <mã>
 NHIỀU MÁY (docs/LAM_VIEC_SONG_SONG.md):
-./agents.sh tiep <A|B|C> [phase]  |  bat-dau <phase> <nhánh> <làn>... [--worktree]  |  claims  |  claim <làn> <phase>  |  release <làn> [--ep]  |  xong
+./agents.sh tiep <A|B|C|D> [phase]  |  bat-dau <phase> <nhánh> <làn>... [--worktree]  |  claims  |  claim <làn> <phase>  |  release <làn> [--ep]  |  xong
 ./agents.sh cong   (eval "$(./agents.sh cong)")  |  chay <lệnh nặng...>  |  truoc-merge  |  phat-hanh <game|studio> [--xem-truoc]
 EOF
     ;;

@@ -1,0 +1,230 @@
+# Kế hoạch BỘ CÀI NATIVE + KIẾN TRÚC HỆ THỐNG TRÒ CHƠI (K3, 29/11/2026)
+
+> BỔ SUNG cho `KE_HOACH_NANG_CAP_11_11.md` - KHÔNG thay. Hàng đợi 11/11 (luồng A / B / C) chạy nguyên; kế hoạch này mở
+> **LUỒNG D** (làn `native`) chạy SONG SONG, theo đúng `docs/LAM_VIEC_SONG_SONG.md`.
+> Nguồn: yêu cầu người dùng 29/11/2026 (`/luong B`, hai lượt hỏi trong phiên) - "bộ cài mã hóa chống dịch ngược, phát hành
+> Android trước, rồi Windows, rồi iOS / macOS; tốc độ nhanh trên mọi thiết bị; kiến trúc hệ thống trò chơi đầy đủ".
+> Người dùng ỦY QUYỀN agent tự chọn nền tảng / công nghệ / công cụ (lượt hỏi 29/11). Người dùng ĐÃ CÓ tài khoản Google Play
+> ($25 đã trả). Kênh mong muốn: website + `winget` + Google Play trước; iOS / macOS dự kiến giữa 2027.
+
+## 0. Cách làm việc
+Giống `KE_HOACH_NANG_CAP_11_11.md` mục 0 (một phase một phiên, nhánh mới từ `origin/main`, PR base `main`, cổng
+`npm run kiem-tra-phat-hanh`, SemVer +1 MINOR mỗi phase, ghi mục 10 Tiến độ của tệp này). Khác hai điểm:
+- **Web vẫn là kênh chính và không được xấu đi.** Mọi phase của luồng D phải giữ gói khởi động web <= 300 kB gzip
+  (`tools/kiem-tra/ngan-sach.mjs`) - mã chỉ dành cho native nằm sau cờ build và bị tree-shake khỏi bản web. Phase nào làm
+  gói web tăng là phase SAI.
+- **Bộ cài KHÔNG deploy bằng `./agents.sh phat-hanh`** (đó là Pages). Bộ cài là hiện vật (artifact) tải lên R2 / Play
+  Console; lệnh ở mục 4 của tệp này. `phat-hanh game` chỉ chạy khi phase đụng `dist/`.
+
+## 1. Chốt công nghệ (29/11/2026)
+| Hạng mục | Chốt | Vì sao chọn cái này |
+|---|---|---|
+| Vỏ ứng dụng | **Tauri 2.x** cho CẢ Android + Windows + iOS + macOS | Một chuỗi công cụ Rust cho 4 nền. Giữ 100% mã TS / three.js / Rapier hiện có (không viết lại). Bộ cài 10-25 MB (Electron ~150 MB). Quan trọng nhất: có TIẾN TRÌNH RUST riêng - chỗ duy nhất giữ được khóa giải mã tài nguyên và kiểm toàn vẹn mà JS không đọc được. Bộ cập nhật ký Ed25519 có sẵn, tự host trên R2 (0 đồng). |
+| Bị loại | Capacitor | Chín hơn trên store nhưng chỉ có Android / iOS -> phải nuôi HAI chuỗi công cụ + hai cách nhúng tài nguyên mã hóa. Không có tiến trình native để giữ khóa. |
+| Bị loại | TWA Android / Electron | TWA chỉ là Chrome bọc lại: KHÔNG mã hóa được tài nguyên, không chống dịch ngược, không chạy offline đầy đủ. Electron nặng gấp 8 lần và tự mang Chromium phải tự vá lỗi bảo mật. |
+| Bị loại | Viết lại Godot / Unity | Hiệu năng cao nhất nhưng bỏ gần hết mã: 3 lõi `src/loi/` (166 tệp test), studio World Editor, Worker + D1. Không tương xứng. |
+| Kết xuất | three.js WebGL2 là nền; **WebGPU là đường tùy chọn** (dò khả năng lúc chạy, không mặc định) | WebView2 trên Windows (Edge >= 113) đã có WebGPU; WebView Android đang mở dần. Dò được thì dùng, không thì WebGL2 - MỘT mã nguồn. |
+| Nén texture | **BẬT KTX2 / Basis trong vỏ native** (web vẫn TẮT) | Lý do web tắt là CSP thật của Pages (16/10/2026 treo production 10 phút - `docs/BAY_DA_GAP.md`). Trong vỏ Tauri, CSP do CHÍNH ta đặt ở `tauri.conf.json` -> hết rào. Lợi: VRAM giảm ~4 lần, thời gian nạp texture giảm mạnh trên Android. |
+| Ngôn ngữ vỏ | Rust stable, ghim phiên bản trong `rust-toolchain.toml` + sha256 trong `tools/kiem-tra/cong-cu.json` | Đúng khuôn đã dùng cho gitleaks (SEC5): công cụ ngoài PHẢI ghim mã băm, không `latest`. |
+| WebView Windows | WebView2 **Evergreen bootstrapper** (mặc định) + tùy chọn fixed-version | Bootstrapper ~2 MB, tự tải runtime nếu máy chưa có; fixed-version (~120 MB) chỉ cho bản offline. |
+| Mã hóa tài nguyên | AES-256-GCM theo khối 1 MB, khóa = `HKDF(băm phần mã của chính nhị phân || muối nhúng lúc build)` | Vá nhị phân là ĐỔI băm phần mã -> khóa sai -> không giải mã được. Toàn vẹn và mã hóa khóa vào nhau bằng một cơ chế, không phải hai lớp rời. |
+| Toàn vẹn | Cây Merkle BLAKE3 của mọi tệp đóng gói, gốc nhúng vào nhị phân lúc build | BLAKE3 nhanh hơn SHA-256 nhiều lần -> kiểm cả gói lúc khởi động mà không làm chậm vào game. |
+| Làm rối JS | `javascript-obfuscator` với bộ tùy chọn AN TOÀN CSP | Bẫy đã ghi (`KE_HOACH_BAO_MAT_GIAM_SAT_STUDIO_23_10.md` mục 5): `selfDefending`, `debugProtection`, `stringArrayEncoding: rc4` sinh `Function(...)` -> CSP chặn -> trắng màn. Dùng: đổi tên định danh, gộp chuỗi (base64), làm phẳng luồng ĐK ở mức vừa, CHỪA tên của three.js / Rapier. |
+| Lõi nhạy cảm | Chuyển dần sang **Rust -> WASM**, dùng CHUNG trò chơi và Worker (NT10) | Rust biên dịch WASM khó đọc hơn JS rút gọn rất nhiều. Dùng chung một nguồn cho máy khách + máy chủ nên không có nguy cơ hai bản logic lệch nhau. |
+| Chứng thực thiết bị | Android: **Play Integrity API** (bậc miễn phí) nối vào `src/loi/ma-thiet-bi.ts` đã có; iOS sau: App Attest; Windows: không có -> dựa vào ký số + toàn vẹn + chấm điểm hành vi ở máy chủ | Đúng nguyên tắc SPEC-SEC 1.4: quyết định cuối ở máy chủ. |
+| Pin chứng thư | Pin SPKI theo TẬP (pin đang dùng + pin dự phòng) trong lớp HTTP Rust, CÓ hạn hết hiệu lực | Pin sai = gạch chết ứng dụng đã cài. Tập pin + hạn tự hết là cách duy nhất không tự bắn vào chân mình. |
+| Cập nhật | Bộ cập nhật Tauri, manifest trên R2, ký Ed25519, khóa riêng do NGƯỜI DÙNG giữ ngoài repo | 0 đồng, không phụ thuộc store cho bản sửa nóng. |
+| Kênh Android | **Google Play (AAB)** là nguồn chữ ký duy nhất; APK trên website là **bản universal Play đã ký** tải từ Play Console | Xem bẫy BC-1 mục 9: APK tự ký + bản Play = hai chữ ký khác nhau trên cùng `applicationId` -> Android TỪ CHỐI cập nhật chéo. Lấy APK đã ký từ Play Console là cách duy nhất giữ MỘT kênh dữ liệu. |
+| Kênh Windows | MSI (WiX) tải thẳng + **`winget install TsuGameLabs.NuiCam3D`** (PR manifest vào `microsoft/winget-pkgs`, miễn phí) | winget là cách cài bằng lệnh mà người dùng yêu cầu; không cần trả phí, chỉ cần URL HTTPS ổn định + SHA256. |
+
+## 2. Điều KHÔNG thể làm đúng nghĩa đen - chỉ tiêu ĐO ĐƯỢC thay thế
+Mục này theo đúng khuôn `KE_HOACH_NANG_CAP_11_11.md` mục 2.1 (đã báo người dùng).
+- **"Đảm bảo tuyệt đối bộ cài không có lỗ hổng"**: không ai chứng minh được điều này - không có phương pháp nào chứng minh
+  một chương trình không còn lỗ hổng. Thay bằng CỔNG PHÁT HÀNH đo được, bản nào không đạt thì KHÔNG phát hành:
+  `osv-scanner` + `cargo-audit` 0 lỗ hổng mức Critical / High; `cargo-deny` 0 giấy phép / nguồn bị cấm; Semgrep 0 ERROR;
+  OWASP ZAP baseline 0 High; bảng kiểm OWASP MASVS-L2 (Android) + ASVS L2 (lớp web) đủ mục; SBOM CycloneDX kèm mỗi bản phát
+  hành; build tái lập được (hai máy ra cùng mã băm).
+- **"Chống dịch ngược tuyệt đối"**: mọi mã chạy trên máy người khác đều đọc được nếu họ đủ kiên trì (gắn trình gỡ lỗi là
+  đọc được tài nguyên đã giải mã trong RAM). Thay bằng: (a) dịch ngược TOÀN BỘ bộ cài cũng KHÔNG lấy được quyền gì -
+  mọi quyết định có giá trị ở Worker / DO; (b) chi phí rip tài nguyên tăng từ "giải nén APK" lên "phải gắn trình gỡ lỗi và
+  dump RAM"; (c) vá nhị phân là mất khóa giải mã (mục 1); (d) máy khách bị vá bị máy chủ phát hiện và chặn (Play Integrity +
+  chấm điểm rủi ro đã có từ SEC2-SEC5).
+- **"Không xung đột"**: đo bằng MA TRẬN XUNG ĐỘT bắt buộc xanh ở mục 6.3 (cài đè bản cũ, hạ cấp bị chặn, hai kênh cùng
+  chữ ký, dữ liệu lưu di trú đúng, chạy hai bản cùng lúc bị chặn, thiếu WebView2, thiếu quyền).
+- **"Nhanh trên bất kỳ thiết bị"**: thiết bị quá yếu thì không có phép màu. Thay bằng NGƯỠNG THIẾT BỊ TỐI THIỂU công bố +
+  tự hạ mức đồ họa + chỉ tiêu FPS theo hạng máy (mục 6).
+
+## 3. Kiến trúc hệ thống trò chơi
+### 3.1 Các lớp (một chiều phụ thuộc, từ trong ra ngoài)
+```
+                    workers/api (D1, R2, cron)   workers/phong (Durable Objects)
+                                 \                      /
+                                  \  chỉ qua HTTP / WS  /
+src/loi/          LÕI THUẦN: luật chơi, kiểm đầu vào, mã thiết bị, URL ký, đồng bộ, lược đồ
+                  (không three.js, không DOM, không nền tảng - 166 tệp vitest)
+src/nen-tang/     MỚI (NT1): LỚP NỀN TẢNG - một giao diện, hai hiện thực (web / tauri)
+                  tep.ts (nguồn tài nguyên: fetch | tg://) · luu.ts (lưu trữ) · mang.ts (mạng + pin)
+                  he-dieu-hanh.ts (hạng máy, WebView, màn hình) · chung-thuc.ts (Play Integrity)
+                  cap-nhat.ts (bộ cập nhật) · kha-nang.ts (dò WebGPU / KTX2 / bộ nhớ)
+src/the-gioi/ src/giao-dien/ src/dieu-khien/ src/am-thanh/ src/tai-nguyen/   LỚP TRÌNH DIỄN
+src/main.ts       vòng lặp + nối dây
+native/           MỚI (NT2): crate Rust Tauri - tai-nguyen.rs (giao thức tg://, giải mã)
+                  toan-ven.rs (Merkle BLAKE3) · mang.rs (pin SPKI) · cap-nhat.rs · android/ · windows/
+tools/dong-goi/   MỚI (NT3): đóng gói + mã hóa tài nguyên, sinh manifest winget, ma trận build
+```
+Luật phụ thuộc (cổng vitest NT1 kiểm): `src/loi/` KHÔNG nhập `src/nen-tang/`; `src/nen-tang/` KHÔNG nhập three.js;
+lớp trình diễn gọi nền tảng qua giao diện, KHÔNG gọi `window.__TAURI__` trực tiếp ở bất cứ đâu ngoài `src/nen-tang/`.
+
+### 3.2 Chọn hiện thực lúc build (không làm nặng gói web)
+`vite.config.ts` định nghĩa `__NEN_TANG__` = `'web' | 'tauri'`; `src/nen-tang/index.ts` chỉ là `export * from './<nền>'`
+được chọn bằng alias -> bản web KHÔNG chứa một byte nào của nhánh tauri (cổng `ngan-sach.mjs` + một phép thử đếm chuỗi
+`__TAURI__` trong `dist/` = 0).
+
+### 3.3 Đường đi của tài nguyên
+| Nền | Đường đi |
+|---|---|
+| Web | `fetch('/models/<ten>.<hash>.glb')` -> CDN Pages (như hiện nay, không đổi) |
+| Native | `tg://tn/<ten>.glb` -> giao thức riêng trong Rust -> đọc khối từ `tn.pak` -> giải mã AES-256-GCM -> trả bytes qua luồng (KHÔNG ghi tệp tạm, KHÔNG có tệp rõ trên đĩa) |
+
+### 3.4 Thẩm quyền (giữ nguyên nguyên tắc đã có)
+Máy khách chỉ là màn hình + đầu vào. Giá vé, nhiệm vụ, tài sản, điểm rủi ro, chặn thiết bị, xuất bản thế giới: đã ở Worker
+từ ST7-ST9 / SEC1-SEC5. Bộ cài native KHÔNG thêm quyền nào cho máy khách.
+
+## 4. Giai đoạn phát hành
+### GĐ 1 - ANDROID (phase NT1 -> NT8, mục tiêu quý 1/2027)
+1. Play Console: ứng dụng mới, `applicationId` = `vn.tsudev.nuicam3d`, bật **Play App Signing** (Google giữ khóa ký app,
+   ta chỉ giữ khóa UPLOAD trong keystore ngoài repo).
+2. Build: `cd native && npx tauri android build --aab` -> tải AAB lên luồng **closed test** -> open test -> production.
+3. APK website: Play Console > App bundle explorer > tải **universal APK đã ký** -> lên R2 -> trang tải trên website.
+   KHÔNG tự ký APK riêng (bẫy BC-1).
+4. Bắt buộc của Play: biểu mẫu Data safety, chính sách riêng tư (đã có trang Riêng tư của trò chơi - nêu rõ nhật ký truy cập
+   D2: IP, quốc gia, nhà mạng), phân loại nội dung IARC, targetSdk trong hạn Play yêu cầu.
+
+### GĐ 2 - WINDOWS (phase NT9, mục tiêu quý 2/2027)
+1. `cd native && npx tauri build` -> MSI (WiX) + NSIS, cài **theo người dùng** (không cần quyền admin, không ghi được vào
+   thư mục cài -> chặn kiểu tấn công thay DLL).
+2. Tải thẳng từ website (URL ổn định trên R2) + công bố SHA256 ngay cạnh liên kết.
+3. `winget`: PR manifest (`TsuGameLabs.NuiCam3D`, phiên bản, InstallerUrl, InstallerSha256, ProductCode) vào
+   `microsoft/winget-pkgs`; `tools/dong-goi/winget.mjs` sinh manifest từ hiện vật build để không gõ tay sai mã băm.
+4. Ký số: chưa có chứng thư thì bản đầu KHÔNG ký -> SmartScreen cảnh báo (ghi rõ trên trang tải + hướng dẫn kiểm SHA256).
+   Khi người dùng mở Azure Trusted Signing (~$10/tháng) thì bật ký trong `tauri.conf.json` -> hết cảnh báo.
+
+### GĐ 3 - iOS / macOS (phase NT11, giữa 2027 theo ý người dùng)
+Cần Apple Developer Program ($99/năm) + một máy macOS để build / notarize. Trước khi có: NT11 chỉ làm phần chạy được không
+cần Apple (cấu hình `tauri ios`, App Attest trong `src/nen-tang/chung-thuc.ts`, bảng kiểm App Store, kiểm WKWebView trên
+Safari Technology Preview). KHÔNG hứa ngày phát hành khi chưa có tài khoản + máy.
+
+## 5. Phòng thủ nhiều lớp cho bộ cài
+| # | Lớp | Nội dung | Phase |
+|---|---|---|---|
+| L1 | Thẩm quyền máy chủ | Mọi quyết định có giá trị ở Worker / DO. Dịch ngược hết bộ cài cũng không lấy được quyền. | đã có (SEC1-SEC5) |
+| L2 | Tài nguyên mã hóa khi nằm yên | `tn.pak` AES-256-GCM theo khối; khóa dẫn từ băm phần mã của nhị phân; giải mã trong Rust, trả qua `tg://`, không có tệp rõ trên đĩa | NT3 |
+| L3 | Toàn vẹn | Merkle BLAKE3 toàn bộ gói, gốc nhúng lúc build; lệch -> từ chối khởi động + báo sự kiện an ninh về Worker | NT3 |
+| L4 | Làm rối JS | Bộ tùy chọn an toàn CSP (mục 1); đo FPS trước / sau, tùy chọn nào làm tụt > 3% thì bỏ | NT5 |
+| L5 | Siết vỏ Android | `debuggable=false`, `allowBackup=false`, cấm cleartext, R8 full mode cho phần Kotlin, không component nào `exported` ngoài launcher | NT5 |
+| L6 | Chứng thực nền tảng | Play Integrity -> Worker kiểm, gắn vào mã thiết bị HMAC đã có. BẬT CHẾ ĐỘ MỀM TRƯỚC (chỉ ghi nhật ký) 14 ngày rồi mới chặn - đúng bài học dương tính giả của B2 | NT5 |
+| L7 | Mạng | Pin SPKI theo tập + hạn hết hiệu lực; TLS 1.3; không cleartext; mọi tuyến ghi vẫn qua URL ký (AN-B) | NT5 |
+| L8 | Cập nhật có ký | Manifest + hiện vật ký Ed25519; khóa riêng ngoài repo; hạ cấp bị chặn; có đường lùi bản | NT6 |
+| L9 | Chuỗi cung ứng | `cargo-deny` + `cargo-audit` + SBOM native + ghim mã băm mọi công cụ ngoài + build tái lập | NT7 |
+| L10 | Lõi nhạy cảm sang WASM | Rust một nguồn, dùng chung trò chơi + Worker | NT10 |
+
+## 6. Hiệu năng và chỉ tiêu ĐO ĐƯỢC
+### 6.1 Hạng máy và ngưỡng tối thiểu công bố
+| Hạng | Máy mẫu | Mức đồ họa tự chọn | FPS p95 phải đạt |
+|---|---|---|---|
+| Android tối thiểu | 4 GB RAM, WebView >= 110, GLES 3.0 | Thấp | >= 30 |
+| Android phổ thông | chip tầm trung 2022 (vd Snapdragon 695), 6 GB RAM | Vừa | >= 45 |
+| Android cao | chip cờ đầu 2023+ | Cao | >= 58 |
+| Windows tối thiểu | Win 10 21H2, 8 GB RAM, iGPU 2019+ | Vừa | >= 50 |
+| Windows phổ thông | Win 11, GPU rời 2020+ | Cao | >= 60 |
+
+### 6.2 Chỉ tiêu bắt buộc của bản native (cổng NT7 đo, `npm run kpi` mở rộng)
+- Khởi động LẠNH tới lúc chơi được: Android phổ thông <= 4,0 s; Windows phổ thông <= 2,5 s (tài nguyên nằm trong máy, KHÔNG
+  gọi mạng để vào game - mạng chỉ cần cho phòng nhiều người).
+- Thời gian khung p99 <= 33 ms; KHÔNG khung nào > 100 ms sau 10 s đầu (đo bằng `window.__tg`, không theo đồng hồ thật).
+- Bộ nhớ: Android <= 900 MB RSS; Windows <= 1,6 GB.
+- Kích thước: AAB nền <= 60 MB (tài nguyên lớn qua Play Asset Delivery); MSI <= 120 MB.
+- Trễ đầu-cuối phòng nhiều người p95 < 150 ms trong nước (giữ nguyên chỉ tiêu mục 2.1 kế hoạch 11/11).
+- Gói khởi động WEB không đổi: <= 300 kB gzip, và `dist/` không chứa chuỗi `__TAURI__`.
+
+### 6.3 Ma trận xung đột (NT9 bắt buộc xanh trước GĐ2; phần Android ở NT8)
+| # | Tình huống | Kết quả phải đạt |
+|---|---|---|
+| X1 | Cài bản mới đè bản cũ (MSI cùng UpgradeCode, ProductCode mới) | Nâng cấp tại chỗ, giữ cài đặt + ảnh đã lưu |
+| X2 | Cài bản CŨ hơn lên bản mới | Bị chặn với thông báo rõ, không làm hỏng dữ liệu |
+| X3 | APK website + bản Play | CÙNG chữ ký -> cập nhật chéo được (bẫy BC-1) |
+| X4 | Lược đồ dữ liệu lưu đổi giữa hai phiên bản | Di trú có phiên bản, bản cũ đọc được hoặc nâng cấp êm; không mất tiến độ người chơi |
+| X5 | Chạy hai bản cùng lúc | Khóa một bản (single instance), không tranh tệp lưu |
+| X6 | Máy thiếu WebView2 | Bootstrapper tự tải; không mạng -> thông báo rõ + liên kết bản fixed-version |
+| X7 | Người chơi từ chối quyền (mạng / lưu trữ) | Vào được chế độ một người, không treo |
+| X8 | WebView Android quá cũ (< 110) | Chặn sớm với hướng dẫn cập nhật qua Play, không trắng màn |
+
+## 7. Các phase (LUỒNG D, làn `native`)
+Hậu tố: không có. Thứ tự: NT1 -> NT2 -> NT3 -> NT4 -> NT5 -> NT6 -> NT7 -> NT8 -> NT9 -> NT10 -> NT11.
+
+| Phase | Nội dung | Làn | Kiểm / hiện vật |
+|---|---|---|---|
+| **NT1** | LỚP NỀN TẢNG. Tạo `src/nen-tang/` (mục 3.1) với hiện thực `web/` đúng hành vi hiện tại + `tauri/` còn rỗng có kiểu đầy đủ; dò khả năng `kha-nang.ts` (WebGL2 / WebGPU / KTX2 / số luồng / RAM gần đúng / hạng máy theo mục 6.1) là hàm THUẦN trong `src/loi/hang-may.ts`; alias build `__NEN_TANG__` ở `vite.config.ts` + `vite.studio.config.ts`. CHƯA đụng `src/main.ts`. | `native` (+ `tep-vite-config`) | vitest: luật phụ thuộc mục 3.1 (quét `import`), bảng hạng máy, `dist/` không có `__TAURI__`, `ngan-sach.mjs` không tăng |
+| **NT2** | VỎ TAURI + ANDROID CHẠY ĐƯỢC. `native/` (crate Rust + `tauri.conf.json` có CSP riêng), `rust-toolchain.toml` ghim phiên bản + sha256 vào `cong-cu.json`; `npm run native:dev`, `native:android`; kiểm WebView tối thiểu (X8); APK gỡ lỗi chạy trên máy thật, vào được game với tài nguyên CHƯA mã hóa. | `native` | vitest (cấu hình + CSP vỏ) + chạy tay trên điện thoại thật (ghi model, WebView, FPS vào nhật ký phase) |
+| **NT3** | GÓI TÀI NGUYÊN MÃ HÓA + TOÀN VẸN. `tools/dong-goi/goi-tai-nguyen.mjs` -> `tn.pak`; Rust `tai-nguyen.rs` (giao thức `tg://`, giải mã theo khối, trả luồng) + `toan-ven.rs` (Merkle BLAKE3, gốc nhúng lúc build, lệch -> từ chối khởi động + báo Worker); `src/nen-tang/tauri/tep.ts` nối vào `AssetManager`. | `native` (+ `tep-asset-manager`) | vitest (bộ đóng gói + chỉ mục + lỗi khối hỏng) + test Rust (`cargo test`) + APK: không tệp `.glb` rõ nào trong gói (phép thử liệt kê) |
+| **NT4** | HIỆU NĂNG NATIVE. Bật KTX2 trong vỏ (web vẫn tắt); mức đồ họa tự chọn theo hạng máy; tỉ lệ phân giải động theo thời gian khung; nhịp khung; đường WebGPU tùy chọn sau cờ. Đo và ghi bảng mục 6.2. | `native` (+ `tep-chat-luong`, `tep-tai-nguyen`) | `npm run kpi` mở rộng (ghi JSON mốc) + bài thử `tools/thu/dot-nt4.mjs` + đo tay trên hai điện thoại thật |
+| **NT5** | CHỐNG DỊCH NGƯỢC + SIẾT VỎ. Làm rối JS bộ an toàn CSP (L4, đo FPS trước/sau); siết Android (L5); pin SPKI + hạn (L7); Play Integrity nối `ma-thiet-bi` + tuyến Worker kiểm verdict, CHẾ ĐỘ MỀM 14 ngày (công tắc trong `cau_hinh`, không cần deploy để tắt). | `native` + `api` | vitest (lõi chấm verdict, công tắc mềm, tập pin + hạn) + bản APK thử: không đọc được chuỗi lộ, Play Integrity trả verdict trong studio |
+| **NT6** | CẬP NHẬT CÓ KÝ. Bộ cập nhật Tauri + manifest trên R2; ký Ed25519 (khóa riêng NGƯỜI DÙNG giữ); chặn hạ cấp; lùi bản; màn hình cập nhật trong game. | `native` + `api` | vitest (so phiên bản, chặn hạ cấp, manifest sai chữ ký bị từ chối) + thử nâng cấp thật từ bản N-1 |
+| **NT7** | CỔNG PHÁT HÀNH NATIVE. `npm run kiem-tra-native` = `cargo-deny` + `cargo-audit` + SBOM native nối vào `chuoi-cung-ung.mjs` + đối chiếu chỉ tiêu mục 6.2 + build tái lập (hai lượt ra cùng mã băm). Bảng kiểm MASVS-L2 / ASVS L2 + báo cáo nghiệm thu. | `native` + `tai-lieu` | chính cổng này + `docs/NGHIEM_THU_NATIVE.md` |
+| **NT8** | GĐ1 PHÁT HÀNH ANDROID. AAB release, Play App Signing, closed -> open -> production; APK universal đã ký của Play lên R2 + trang tải trên website; Data safety + chính sách riêng tư + IARC; ma trận xung đột phần Android (X3, X4, X7, X8). | `native` (+ `tep-index-html` cho trang tải) | ma trận xanh + bản production trên Play; VIỆC NGƯỜI DÙNG: mục 8 |
+| **NT9** | GĐ2 PHÁT HÀNH WINDOWS. MSI + NSIS cài theo người dùng; WebView2 bootstrapper; `tools/dong-goi/winget.mjs` sinh manifest + PR `winget-pkgs`; trang tải + SHA256; ma trận xung đột X1-X6. | `native` | ma trận xanh + `winget install TsuGameLabs.NuiCam3D` chạy được trên máy sạch |
+| **NT10** | LÕI NHẠY CẢM SANG RUST -> WASM. Chuyển kiểm vé / giá, chấm điểm rủi ro thiết bị, chống gian lận sang một crate Rust; build WASM dùng CHUNG trò chơi + Worker; binding TS mỏng để vitest vẫn phủ được logic. | `native` + `api` | vitest qua binding (giữ nguyên bộ test cũ, đổi hiện thực) + đo kích thước WASM vào ngân sách |
+| **NT11** | GĐ3 iOS / macOS. Phần không cần Apple làm trước (cấu hình `tauri ios`, App Attest, bảng kiểm, kiểm WKWebView); phần cần tài khoản + máy macOS: CHỜ NGƯỜI DÙNG. | `native` | vitest + bảng kiểm; phát hành khi có tài khoản |
+
+CAN (phải xong trước): NT2<NT1 · NT3<NT2 · NT4<NT3 · NT5<NT4 · NT6<NT5 · NT7<NT6 · NT8<NT7 · NT9<NT8 · NT10<NT7 · NT11<NT9.
+
+## 8. Việc NGƯỜI DÙNG phải làm (agent không làm được)
+| Khi nào | Việc |
+|---|---|
+| Trước NT2 | Cài Android SDK + NDK + JDK 17 trên máy build (agent cài được nếu được phép chạy, nhưng tải SDK cần chấp nhận giấy phép). Có MỘT điện thoại Android thật để thử. |
+| Trước NT5 | Bật Play Integrity API trong Google Cloud project của ứng dụng, lấy số project -> đặt secret `PLAY_INTEGRITY_PROJECT` ở `workers/api`. |
+| Trước NT6 | Sinh cặp khóa Ed25519 của bộ cập nhật (`npx tauri signer generate`), GIỮ khóa riêng ngoài repo (gitleaks sẽ chặn nếu lọt vào), đặt khóa công khai vào `tauri.conf.json`. |
+| Trước NT8 | Tạo keystore UPLOAD (giữ ngoài repo + sao lưu: mất là không cập nhật được ứng dụng nữa); tạo ứng dụng trên Play Console, bật Play App Signing; điền Data safety + IARC. |
+| NT8 | Tải AAB lên Play Console (agent không có quyền đăng nhập Play). |
+| Trước NT9 (tùy chọn) | Azure Trusted Signing (~$10/tháng) nếu muốn hết cảnh báo SmartScreen. |
+| Trước NT11 | Apple Developer Program $99/năm + một máy macOS. |
+| Mỗi phase | Merge PR + `wrangler deploy` Worker / D1 (auto mode của agent bị chặn). |
+
+## 9. Rủi ro và bẫy BIẾT TRƯỚC
+- **BC-1 (nghiêm trọng) hai chữ ký trên cùng `applicationId`**: APK tự ký trên website + bản Play (Google ký lại bằng khóa
+  Play App Signing) KHÔNG cập nhật chéo được - Android từ chối vì chữ ký khác. Cách duy nhất giữ một kênh: lấy universal
+  APK ĐÃ KÝ từ Play Console mà host. Đừng đổi `applicationId` cho website (sẽ tách dữ liệu người chơi thành hai).
+- **BC-2 CSP của vỏ**: `tauri.conf.json` có CSP riêng. Bẫy KTX2 16/10/2026 lặp lại được ở vỏ nếu quên khai `wasm-unsafe-eval`
+  cho WASM của Rapier / rhino3dm. Thử trên bản APK thật, không chỉ `tauri dev`.
+- **BC-3 làm rối JS làm tụt FPS**: làm phẳng luồng điều khiển ở vòng lặp khung là tự bắn vào chân. Chỉ làm rối module KHÔNG
+  nằm trong vòng lặp khung; đo FPS trước / sau, tụt > 3% thì bỏ tùy chọn đó.
+- **BC-4 pin chứng thư gạch chết ứng dụng**: pin một chứng thư duy nhất là lỗi kinh điển. Luôn tập pin + pin dự phòng + hạn
+  hết hiệu lực; viết sẵn quy trình xoay pin vào `docs/UNG_PHO_SU_CO.md`.
+- **BC-5 mất keystore upload** = không bao giờ cập nhật được ứng dụng trên Play nữa (Google có đường khôi phục nhưng chậm và
+  không chắc). Sao lưu hai nơi, ngoài repo.
+- **BC-6 Play Integrity dương tính giả**: máy root / ROM tùy biến / thiết bị Trung Quốc không có GMS trả verdict xấu dù người
+  chơi thật. Vì vậy L6 bắt buộc chế độ mềm 14 ngày + công tắc tắt không cần deploy (đúng bài học màn đen DevTools của B2).
+- **BC-7 WebView Android phân mảnh**: WebGL2 trên WebView cũ có lỗi driver. Ngưỡng WebView >= 110 + bảng thiết bị đã đo ghi
+  vào `docs/NGHIEM_THU_NATIVE.md`.
+- **BC-8 ngân sách web bị phá**: thêm `src/nen-tang/` sai cách là kéo mã native vào gói web. Cổng NT1 đếm chuỗi `__TAURI__`
+  trong `dist/` = 0 và `ngan-sach.mjs` phải không tăng.
+- **BC-9 targetSdk của Play hết hạn**: Play buộc nâng targetSdk hàng năm, quá hạn là bản cũ bị ẩn khỏi store. Ghi nhắc việc
+  hàng năm vào `logs/STATE.md` khi NT8 xong.
+- **BC-10 cron Workers đã hết hạn mức 5 cron / TÀI KHOẢN**: việc định kỳ mới của luồng D (vd dọn manifest cập nhật) phải chèn
+  vào cron `*/15` sẵn có theo `laLuotSec4`, KHÔNG thêm cron mới.
+
+## 10. Tiến độ
+| Phase | Trạng thái | Ghi chú |
+|---|---|---|
+| K3 | XONG 29/11/2026 (nhánh `k3-ke-hoach-native`, chỉ tài liệu + công cụ, không phát hành) | Kế hoạch này; LUỒNG D + làn `native` vào `docs/LAM_VIEC_SONG_SONG.md` mục 2 / 3 / 6; `agents.sh` nhận làn `native`; `tiep-luong.mjs` nhận luồng bất kỳ khai trong khối HANG-DOI; `.claude/commands/luong.md` nhận D; vitest `k3-hang-doi.test.ts` khóa tính nhất quán hàng đợi <-> làn hợp lệ. |
+| NT1 | chưa | |
+| NT2 | chưa | |
+| NT3 | chưa | |
+| NT4 | chưa | |
+| NT5 | chưa | |
+| NT6 | chưa | |
+| NT7 | chưa | |
+| NT8 | chưa | |
+| NT9 | chưa | |
+| NT10 | chưa | |
+| NT11 | chưa | |
