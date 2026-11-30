@@ -425,3 +425,19 @@ dialog.hop-dung[open] { width: min(90rem, calc(100vw - 1rem)); height: calc(100d
   .dung-than { grid-template-columns: 1fr; grid-template-rows: auto minmax(16rem, 1fr) auto; overflow-y: auto; }
   .dung-trai, .dung-phai { max-height: 14rem; }
 }
+
+/* E6: ô nhập số động cạnh con trỏ (chính xác kiểu AutoCAD) - đặt theo tọa độ màn hình trong `nhap-so-dong.ts`. */
+.nhap-so-dong {
+  position: fixed;
+  z-index: 60;
+  width: 11rem;
+  padding: 0.25rem 0.4rem;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: #0b1220;
+  background: #fffbe6;
+  border: 2px solid #b58900;
+  border-radius: 0.25rem;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 35%);
+}
+.nhap-so-dong.loi { margin: 0; color: #8b1a1a; background: #ffe8e8; border-color: #c62828; }   /* đè .loi dùng chung */
