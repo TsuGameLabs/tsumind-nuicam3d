@@ -7,76 +7,147 @@ import { venDuongDaSua, type BanTheGoi } from '../loi/ban-the-goi';
 import type { CotDoc } from '../loi/bien-bao';
 import * as THREE from 'three';
 import { LOP_XE_MINH } from '../loi/anh-sang';
-import { CAO_TRU, diemTrenCap, dungDiemTua, nhip, viTriCabin, type DiemTua } from '../loi/cap-treo';
+import { CAO_KEP, CAO_TRU, diemTrenCap, dungDiemTua, nhip, viTriCabin, type DiemTua } from '../loi/cap-treo';
 import { chonDenGan, type ThongSoDenDuong } from '../loi/den-duong';
 import { noiVao } from '../loi/mang';
 
 export const SO_CABIN = 18;
 
+/** CT1: ba màu sơn của đoàn cabin thật (khảo sát video - `docs/tham-khao/CAP_TREO.md` mục 2). */
+export const MAU_CABIN = ['#1faa4b', '#c62828', '#f4b400'] as const;
+
+/** Hình đã gộp của ba mô hình CT1m; `son` của cabin tách riêng để nhân màu từng cabin (lưới sơn màu đỉnh TRẮNG). */
+interface BoCapTreo { cabinSon: THREE.BufferGeometry; cabinKhac: THREE.BufferGeometry; tru: THREE.BufferGeometry; ga: THREE.BufferGeometry }
+
+/**
+ * Nạp ba tệp `.glb` của CT1m (`cap-treo-cabin` / `cap-treo-tru` / `cap-treo-ga`). Tệp hỏng hoặc thiếu lưới theo hợp đồng
+ * (`docs/tham-khao/CAP_TREO.md` mục 5) -> `null`: cảnh giữ hình khối tạm, không sập.
+ */
+const napBoCapTreo = async (): Promise<BoCapTreo | null> => {
+  // Bộ nạp .glb + bộ gộp hình NẠP TRỄ: `ha-tang.ts` nằm trong gói khởi động (sát trần 300 kB gzip), `tai-nguyen/quan-ly` kéo theo
+  // GLTFLoader + Meshopt nên KHÔNG được nhập tĩnh ở đây.
+  const [qly, bgu] = await Promise.all([import('../tai-nguyen/quan-ly'), import('three/examples/jsm/utils/BufferGeometryUtils.js')]).catch(() => [null, null] as const);
+  if (!qly || !bgu) return null;
+  const { hinhTheGioi, lay } = qly;
+  const { mergeGeometries } = bgu;
+  const [cabin, tru, ga] = await Promise.all(['cap-treo-cabin', 'cap-treo-tru', 'cap-treo-ga'].map((m) => lay(m, 4).catch(() => null)));
+  if (!cabin || !tru || !ga) return null;
+  const luoi = (g: { scene: THREE.Group }, ten?: string): THREE.BufferGeometry | null => {
+    const ds: THREE.Mesh[] = [];
+    g.scene.updateMatrixWorld(true);
+    g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && (!ten || o.name === ten)) ds.push(m); });
+    return ds.length ? mergeGeometries(ds.map((m) => hinhTheGioi(m)), false) : null;
+  };
+  const cabinSon = luoi(cabin, 'son');
+  const cabinKhac = luoi(cabin, 'khac');
+  const hTru = luoi(tru);
+  const hGa = luoi(ga);
+  return cabinSon && cabinKhac && hTru && hGa ? { cabinSon, cabinKhac, tru: hTru, ga: hGa } : null;
+};
+
+/**
+ * CÁP TREO: hai ga, các trụ, hai sợi cáp võng và `SO_CABIN` cabin chạy vòng.
+ *
+ * CT1 (30/11/2026): ga / trụ / cabin là MÔ HÌNH THẬT của CT1m (`tools/blender/cap-treo.py`) - nạp TRỄ qua `napMoHinh()` rồi thay
+ * vào chỗ hình khối tạm (tệp hỏng / `?mau-moi=0` thì giữ hình khối). Quy ước mô hình: gốc ở chân (cabin: tâm SÀN), mặt trước +Z =
+ * HƯỚNG CHẠY của tuyến nên chỉ xoay quanh trục đứng; cabin treo dưới trục cáp đúng `CAO_KEP` mét.
+ */
 export const dungCapTreo = (ds: Array<{ x: number; z: number; loai: string; ten: string | null }>, caoTai: (x: number, z: number) => number) => {
   const nhom = new THREE.Group();
   nhom.name = 'cap-treo';
   const td: DiemTua[] = dungDiemTua(ds, caoTai);
   const thep = new THREE.MeshLambertMaterial({ color: '#7d858c' });
   const son = new THREE.MeshLambertMaterial({ color: '#d84315' });
-  // Ga: nhà mái vòm thấp + bệ.
-  for (const p of td.filter((q) => q.loai === 'ga')) {
-    const y0 = caoTai(p.x, p.z);
+  /** Hướng tuyến tại điểm tựa `i` (dùng hai điểm kề) - mặt trước của mô hình quay theo hướng này. */
+  const huongTai = (i: number): number => {
+    const a = td[Math.max(0, i - 1)];
+    const b = td[Math.min(td.length - 1, i + 1)];
+    return Math.atan2(b.x - a.x, b.z - a.z);
+  };
+  // Ga: mỗi ga một nhóm đặt ở MẶT ĐẤT, xoay theo hướng tuyến. Hình tạm = nhà mái vòm thấp + bệ.
+  const gaNhom: THREE.Group[] = [];
+  td.forEach((p, i) => {
+    if (p.loai !== 'ga') return;
     const g = new THREE.Group();
     const than = new THREE.Mesh(new THREE.BoxGeometry(16, 6, 12).translate(0, 3, 0), new THREE.MeshLambertMaterial({ color: '#e7e2d6' }));
     const mai = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 18, 16, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).scale(1, 0.32, 1).translate(0, 6, 0), new THREE.MeshLambertMaterial({ color: '#1565c0', side: THREE.DoubleSide }));
     g.add(than, mai);
-    g.position.set(p.x, y0, p.z);
+    g.position.set(p.x, caoTai(p.x, p.z), p.z);
+    g.rotation.y = huongTai(i);
     nhom.add(g);
-  }
-  // Trụ: thân thép thuôn + xà ngang đỡ hai sợi cáp.
-  const hTru = new THREE.CylinderGeometry(0.45, 1.1, CAO_TRU, 8).translate(0, CAO_TRU / 2, 0);
-  const hXa = new THREE.BoxGeometry(6.4, 0.5, 0.5);
-  for (let i = 0; i < td.length; i += 1) {
-    const p = td[i];
-    if (p.loai !== 'tru') continue;
-    const a = td[Math.max(0, i - 1)];
-    const b = td[Math.min(td.length - 1, i + 1)];
-    const huong = Math.atan2(b.x - a.x, b.z - a.z);
-    const tru = new THREE.Mesh(hTru, thep);
-    tru.position.set(p.x, caoTai(p.x, p.z), p.z);
-    const xa = new THREE.Mesh(hXa, son);
-    xa.position.set(p.x, p.y + 0.3, p.z);
-    xa.rotation.y = huong;
-    nhom.add(tru, xa);
-  }
-  // Hai sợi cáp: mỗi nhịp 12 đoạn (võng).
+    gaNhom.push(g);
+  });
+  // Trụ: mỗi trụ một nhóm ở mặt đất, xoay theo hướng tuyến (xà nằm ngang tuyến). Hình tạm = thân thuôn + xà ngang.
+  const hTruTam = new THREE.CylinderGeometry(0.45, 1.1, CAO_TRU, 8).translate(0, CAO_TRU / 2, 0);
+  const hXaTam = new THREE.BoxGeometry(6.4, 0.5, 0.5).translate(0, CAO_TRU + 0.3, 0);
+  const truNhom: THREE.Group[] = [];
+  td.forEach((p, i) => {
+    if (p.loai !== 'tru') return;
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(hTruTam, thep), new THREE.Mesh(hXaTam, son));
+    g.position.set(p.x, caoTai(p.x, p.z), p.z);
+    g.rotation.y = huongTai(i);
+    nhom.add(g);
+    truNhom.push(g);
+  });
+  // Hai sợi cáp: mỗi 6 m một điểm (võng theo nhịp).
   const L = nhip(td).reduce((x, y) => x + y, 0);
   for (const ben of [1, -1]) {
     const pts: THREE.Vector3[] = [];
     for (let s = 0; s <= L; s += 6) { const q = diemTrenCap(td, s, ben); pts.push(new THREE.Vector3(q.x, q.y, q.z)); }
     nhom.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#2b2b2b' })));
   }
-  // Cabin: thân bo tròn (khối 8 cạnh kéo dài) + kính + móc treo.
-  const hCabin = new THREE.CylinderGeometry(1.0, 1.0, 2.0, 8).rotateY(Math.PI / 8).scale(1, 1.05, 1).translate(0, -3.0, 0);
-  const hMoc = new THREE.CylinderGeometry(0.06, 0.06, 2.0, 5).translate(0, -1.0, 0);
-  const vlCabin = new THREE.MeshLambertMaterial({ color: '#fbc02d' });
+  // Cabin: nhóm NGOÀI đặt tại điểm trên cáp (xoay theo hướng chạy), nhóm TRONG hạ xuống `CAO_KEP` nên gốc mô hình = SÀN cabin.
+  // Hình tạm = khối 8 cạnh + băng kính + móc treo.
+  const hCabinTam = new THREE.CylinderGeometry(1.0, 1.0, 2.0, 8).rotateY(Math.PI / 8).scale(1, 1.05, 1).translate(0, 1.0, 0);
+  const hKinhTam = new THREE.CylinderGeometry(1.03, 1.03, 0.75, 8).rotateY(Math.PI / 8).translate(0, 1.4, 0);
+  const hMocTam = new THREE.CylinderGeometry(0.06, 0.06, 2.0, 5).translate(0, 2.9, 0);
+  const vlCabinTam = new THREE.MeshLambertMaterial({ color: '#fbc02d' });
   const cabins = Array.from({ length: SO_CABIN }, () => {
-    const g = new THREE.Group();
-    const than = new THREE.Mesh(hCabin, vlCabin);
-    const kinh = new THREE.Mesh(new THREE.CylinderGeometry(1.03, 1.03, 0.75, 8).rotateY(Math.PI / 8).translate(0, -2.6, 0), new THREE.MeshLambertMaterial({ color: '#263238' }));
-    g.add(than, kinh, new THREE.Mesh(hMoc, thep));
-    nhom.add(g);
-    return g;
+    const ngoai = new THREE.Group();
+    const trong = new THREE.Group();
+    trong.position.y = -CAO_KEP;
+    trong.add(new THREE.Mesh(hCabinTam, vlCabinTam), new THREE.Mesh(hKinhTam, new THREE.MeshLambertMaterial({ color: '#263238' })), new THREE.Mesh(hMocTam, thep));
+    ngoai.add(trong);
+    nhom.add(ngoai);
+    return { ngoai, trong };
   });
+  /** Thay hình khối tạm bằng mô hình thật (giữ nguyên vị trí / phép xoay của từng nhóm). */
+  const thayHinh = (bo: BoCapTreo): void => {
+    const vlKhac = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const thoi = (g: THREE.Group) => { for (const o of [...g.children]) { if ((o as THREE.Mesh).isMesh) { o.removeFromParent(); } } };
+    for (const g of gaNhom) { thoi(g); g.add(new THREE.Mesh(bo.ga, vlKhac)); }
+    for (const g of truNhom) { thoi(g); g.add(new THREE.Mesh(bo.tru, vlKhac)); }
+    const vlSon = MAU_CABIN.map((m) => new THREE.MeshLambertMaterial({ vertexColors: true, color: m }));
+    cabins.forEach((c, k) => { thoi(c.trong); c.trong.add(new THREE.Mesh(bo.cabinSon, vlSon[k % vlSon.length]), new THREE.Mesh(bo.cabinKhac, vlKhac)); });
+  };
+  let coMoHinh = false;
   return {
     nhom,
     diemTua: td,
     ga: td.filter((q) => q.loai === 'ga'),
+    /** CT1: đã thay được mô hình thật của CT1m hay còn hình khối tạm (bài thử `dot-ct1.mjs`). */
+    coMoHinh: () => coMoHinh,
+    /** CT1: nạp mô hình thật rồi thay vào. Gọi một lần sau khi thêm nhóm vào cảnh; `false` = không nạp được (giữ hình khối). */
+    async napMoHinh(): Promise<boolean> {
+      const bo = await napBoCapTreo();
+      if (!bo) return false;
+      thayHinh(bo);
+      coMoHinh = true;
+      return true;
+    },
     capNhat(t: number) {
-      cabins.forEach((g, k) => {
+      cabins.forEach((c, k) => {
         const p = viTriCabin(td, k, SO_CABIN, t);
-        g.position.set(p.x, p.y, p.z);
-        g.rotation.y = p.huong;
+        c.ngoai.position.set(p.x, p.y, p.z);
+        // `huong` của lõi quay mặt +Z về PHÍA SAU chiều chạy; mặt trước mô hình là hướng chạy nên cộng nửa vòng.
+        c.ngoai.rotation.y = p.huong + Math.PI;
       });
     },
     /** Vị trí SÀN cabin thứ k (người chơi đứng ở đây khi đi cáp treo). */
-    sanCabin(k: number, t: number) { const p = viTriCabin(td, k, SO_CABIN, t); return { x: p.x, y: p.y - 4.0, z: p.z, huong: p.huong, s: p.s, chieu: p.chieu, tong: L }; },
+    sanCabin(k: number, t: number) { const p = viTriCabin(td, k, SO_CABIN, t); return { x: p.x, y: p.y - CAO_KEP, z: p.z, huong: p.huong, s: p.s, chieu: p.chieu, tong: L }; },
+    /** CT1: vị trí + chiều của MỌI cabin lúc `t` (lõi `chonCabinRoiGa` chọn cabin để khách lên). */
+    moiCabin(t: number) { return cabins.map((_c, k) => viTriCabin(td, k, SO_CABIN, t)); },
   };
 };
 

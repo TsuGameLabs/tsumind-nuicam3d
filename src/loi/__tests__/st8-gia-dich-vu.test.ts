@@ -165,7 +165,11 @@ describe.skipIf(!coPython())('ST8 - tuyến giá dịch vụ / nhân sự trên 
     const m = 'dich-vu/cap-treo-len-mot-chieu/gia';
     const a = await goi('bt@xa.vn', m, 'POST', { gia: '280.000', ngayApDung: '2026-11-13', ghiChu: 'Giá niêm yết tại quầy' });
     expect(a.s).toBe(201); expect(a.b.data.apDungNgay).toBe(true);
-    const b = await goi('bt@xa.vn', m, 'POST', { gia: 300000, ngayApDung: '2026-12-01' });
+    // Ngày "sắp áp dụng" phải ở tương lai của ĐỒNG HỒ THẬT, không được viết cứng: tuyến studio chạy theo ngày mock `BAY_GIO`
+    // (2026-11-13) nhưng tuyến CÔNG KHAI `xuLy` đọc đồng hồ thật, nên ngày cứng '2026-12-01' biến thành "đang áp dụng" kể từ
+    // 01/12/2026 và làm phép thử đỏ (đo 01/12/2026, phase CT1). +30 ngày: vẫn trong hạn đặt trước 1 năm của ngày mock.
+    const SAP = congNgay(ngayVN(Date.now()), 30);
+    const b = await goi('bt@xa.vn', m, 'POST', { gia: 300000, ngayApDung: SAP });
     expect(b.s).toBe(201); expect(b.b.data.apDungNgay).toBe(false);
     expect((await goi('bt@xa.vn', m, 'POST', { gia: 300000, ngayApDung: '2028-12-01' })).b.message).toMatch(/một năm/);
     expect((await goi('bt@xa.vn', 'dich-vu/khong-co/gia', 'POST', { gia: 1, ngayApDung: '2026-11-13' })).s).toBe(404);

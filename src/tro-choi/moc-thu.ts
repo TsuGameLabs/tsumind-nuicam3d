@@ -50,6 +50,8 @@ export const khoiMocThu = (nc: NguCanh) => {
     diCung: nc.diCung?.id ?? null, nv: [nc.nv.position.x, nc.nv.position.z], dongHo: nhieuNguoi.dongHo(), lech: nhieuNguoi.dongHo() - Date.now() / 1000, npc: nc.nguoi?.soDo().gan ?? [],
     xinDen: nc.diChung.tt().den?.id ?? null, nutXin: !nutXinDi.hidden,
   });
+  // Phép thử CT1 (tools/thu/dot-ct1.mjs): nút nổi ở ga, hộp vé (nhãn + thời điểm giá), chuyến đi trong cabin.
+  (window as any).__ct1 = () => nc.capTreoVe.soDo();
   // Phép thử MP2 (tools/thu/dot-mp2.mjs): trạng thái đi chung xe của máy này + nhãn nút / hộp đếm ngược.
   (window as any).__mp2 = () => {
     const tt = nc.diChung.tt();

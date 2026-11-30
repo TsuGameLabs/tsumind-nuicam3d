@@ -59,7 +59,7 @@ export const DANH_MUC_SINH: readonly MucDanhMuc[] = [
   { ma: 'ruong-lua', nhan: 'Khóm lúa đồng bằng', nguon: N('src/loi/ruong-lua.ts', 'sinhKhom'), sua: 'tham-so', cach: 'Vùng "Ruộng lúa" (mực nước) - khóm lúa sinh trong vùng.' },
   { ma: 'tham-co', nhan: 'Thảm cỏ tự sinh', nguon: N('src/the-gioi/tham-co.ts', 'dungThamCo'), sua: 'tham-so', cach: 'Rải cỏ (`co-rai`) / sơn đất thêm; thảm tự sinh chưa ẩn được từng đám.' },
   { ma: 'dai-phan-cach', nhan: 'Dải phân cách', nguon: N('src/loi/dai-phan-cach.ts', 'dungDaiPhanCach'), sua: 'doi-tuong', cach: 'Thuộc tính đường (`sua-duong.phanCach`).' },
-  { ma: 'cap-treo', nhan: 'Cáp treo (trụ, cabin)', nguon: N('src/the-gioi/ha-tang.ts', 'dungCapTreo'), sua: 'chua', cach: 'Dữ liệu tuyến cố định (`public/data`) - CHƯA sửa ở studio.' },
+  { ma: 'cap-treo', nhan: 'Cáp treo (ga, trụ, cabin)', nguon: N('src/the-gioi/ha-tang.ts', 'dungCapTreo'), sua: 'chua', cach: 'Tuyến cố định (`public/data/cap-treo.json`) + mô hình `cap-treo-*` (CT1m); GIÁ VÉ sửa ở trang Giá dịch vụ.' },
   { ma: 'lan-can-ho', nhan: 'Lan can hồ Thủy Liêm', nguon: N('src/the-gioi/ha-tang.ts', 'dungLanCan'), sua: 'chua', cach: 'Theo viền hồ OSM - CHƯA sửa ở studio.' },
 ];
 

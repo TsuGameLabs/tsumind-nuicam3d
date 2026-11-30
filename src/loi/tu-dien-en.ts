@@ -248,7 +248,18 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Âm thanh (gió, nước, bước chân, xe, chợ, chùa)': 'Sound (wind, water, footsteps, vehicles, market, pagoda)', 'Nhạc nền nhẹ': 'Soft background music',
   'Âm lượng hiệu ứng': 'Effects volume', 'Âm lượng nhạc nền': 'Music volume',
   // --- Đợt 3 ngày 14/10/2026, Phase 13
-  'Lên cáp treo': 'Ride the cable car', 'Đang đi cáp treo': 'Riding the cable car', 'Đã tới ga': 'Arrived at the station',
+  'Đang đi cáp treo': 'Riding the cable car', 'Đã tới ga': 'Arrived at the station', 'Đã tới': 'Arrived at',
+  // CT1 (01/12/2026) - luồng vé cáp treo (nút nổi ở ga, hộp vé, thanh tiến độ).
+  'Đi cáp treo?': 'Ride the cable car?', 'Mua vé và lên cabin cáp treo': 'Buy a ticket and board a cable car cabin',
+  'Đi cáp treo lên núi?': 'Ride the cable car up the mountain?', 'Đi cáp treo xuống núi?': 'Ride the cable car down the mountain?',
+  'Cabin chỉ để NGẮM CẢNH: lên cabin là khóa điều khiển, nhân vật không tự di chuyển. Tới ga đích mới bước ra và đi tiếp.':
+    'The cabin is for SIGHTSEEING only: boarding locks the controls and your character cannot move. You step out at the far station.',
+  'Giá do xã niêm yết, trò chơi không thu tiền. Tới ga đích cabin mới mở cửa.':
+    'Prices are those posted by the commune; the game charges nothing. The cabin opens only at the far station.',
+  'Mục giá chưa niêm yết ở studio - vẫn đi được, không thu tiền.': 'No price posted in the studio - you can still ride, free of charge.',
+  'Chưa có cabin nào đi chiều này - chờ một chút': 'No cabin is heading this way yet - wait a moment',
+  'Một chiều': 'One way', 'Khứ hồi': 'Round trip', 'Cáp treo xuống núi': 'Cable car down the mountain',
+  'Đi lượt về (vé khứ hồi)': 'Take the return leg (round-trip ticket)', 'còn': 'about',
   // --- Đợt 3 ngày 14/10/2026, Phase 12
   'Album ảnh Checkin': 'Check-in photo album', 'Album': 'Album', 'Checkin - chụp ảnh lưu vào Album': 'Check in - take a photo into the Album', 'Checkin': 'Check in',
   'Cảnh sát khu vực': 'Local police officer', 'Tiếp theo': 'Next', 'Album Checkin': 'Check-in album',
