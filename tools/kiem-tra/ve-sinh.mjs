@@ -3,6 +3,7 @@
  * 0 `console.` / `debugger` trong JS, 0 chú thích giữ lại (`/*!`, `/**`, `//# sourceMappingURL`), 0 tệp `.map`, 0 chú thích HTML / CSS,
  * 0 đường dẫn máy dev, 0 chuỗi trông như bí mật; có `LICENSES.md` đi kèm.
  * B2: chunk làm rối đúng danh sách + không `Function(` / `eval(` (an toàn CSP).
+ * NT1: 0 dấu vết vỏ native (`__TAURI__`, `tg://tn/`, `nenTangTauri`) - nhánh Tauri phải bị gập khỏi gói web.
  * 23/10: mọi `import` tương đối trỏ tới tệp CÓ trong bản build (chunk rối từng gọi `bao-ve-!~{005}~.js` -> 404). Đối số = thư mục
  * (mặc định `dist`; `build:studio` chạy `dist-studio`, có thêm chunk rối `quan-tri`).
  * Ngoại lệ: thư viện giải mã Basis (`dist/basis/`) - mã bên thứ ba nạp động, không qua esbuild, không nằm trong gói khởi động.
@@ -38,6 +39,11 @@ const dev = chu.filter((f) => DEV.some((r) => r.test(readFileSync(f, 'utf8'))));
 kiem(dev.length === 0, '0 đường dẫn máy dev', dev.join(', '));
 const bm = chu.filter((f) => BI_MAT.some((r) => r.test(readFileSync(f, 'utf8'))));
 kiem(bm.length === 0, '0 chuỗi trông như bí mật', bm.join(', '));
+// NT1 (30/11/2026): bản WEB không được chứa một byte nào của vỏ native. `src/nen-tang/index.ts` gập hằng `__NEN_TANG__` nên nhánh
+// `import('./tauri')` bị bỏ lúc build - nếu lọt (define sai / ai đó nhập tĩnh) thì thấy `__TAURI__` hoặc `tg://` ở đây.
+const NATIVE = [/__TAURI__/, /tg:\/\/tn\//, /nenTangTauri/];
+const nt = chu.filter((f) => NATIVE.some((r) => r.test(readFileSync(f, 'utf8'))));
+kiem(nt.length === 0, '0 dấu vết vỏ native trong bản web (NT1)', nt.join(', '));
 // Kế hoạch B2: chunk LÀM RỐI đúng danh sách (vite config `CHUNK_LAM_ROI`) - nhận bằng hàm giải mảng chuỗi xoay vòng của
 // javascript-obfuscator - và KHÔNG có `Function(` / `eval(` (CSP không `unsafe-eval`: có là trắng trang trên Pages).
 const LAM_ROI = ['bao-ve', 've-thuy-van', ...(GOC.replace(/\\/g, '/').endsWith('dist-studio') ? ['quan-tri'] : [])];
