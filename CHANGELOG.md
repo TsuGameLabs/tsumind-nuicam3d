@@ -3,6 +3,15 @@
 Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs/VERSIONING.md` mục 3). Nhật ký kỹ thuật từng phase
 (trước 12/11/2026 và về sau) ở `AGENTS_LOG.md`; số phiên bản trong `package.json`.
 
+## 30/11/2026
+
+- Studio (v0.86.0) > **Nhập bản vẽ CAD đầy đủ hơn**: tệp DXF từ AutoCAD nay đọc thêm mặt 3DFACE (mái / sàn, mang theo cao độ) và
+  INSERT - tức là các cụm "block" lặp lại như cột đèn, trụ, ghế đá được bung ra thành từng đối tượng đúng vị trí, tỉ lệ và góc
+  xoay thay vì bị bỏ qua. Bảng Nhập có thêm lựa chọn "Nhà (cao = cao độ của mặt 3DFACE)" nên nhập mái nhà từ bản vẽ ra đúng chiều
+  cao thật, không còn mặc định 6 m. Chữ hướng dẫn ghi rõ thực thể đọc được và cách đưa bản vẽ DWG / SketchUp về định dạng nhập được.
+- Nội bộ (v0.85.0) > **Kế hoạch bộ cài native**: chốt công nghệ và lộ trình đưa trò chơi thành ứng dụng cài được (Android trước,
+  rồi Windows, rồi iOS / macOS), kèm chỉ tiêu đo được về tốc độ và bảo mật của từng giai đoạn. Chưa có gì đổi với người chơi.
+
 ## 24/11/2026
 
 - Nội bộ (v0.84.0) > **Mô hình Công viên nước Thanh Long**: dựng xong mười mô hình 3D theo hai video tham khảo - tháp trượt thép
