@@ -45,9 +45,15 @@ sach() { [ -z "$(git status --porcelain --untracked-files=no -- . ":!AGENTS_BOAR
 
 # Tên Pages project đang phục vụ: MỘT nguồn src/loi/ten-mien.ts (DU_AN_DANG_PHUC_VU).
 du_an() { (cd "$(git rev-parse --show-toplevel)" && node -e "import('./src/loi/ten-mien.ts').then((m) => console.log(m.DU_AN_DANG_PHUC_VU['$1']))"); }
-# Hạ tầng ở tài khoản Cloudflare tsudev (phiếu 20261112-02); wrangler OAuth trên máy có thể là tài khoản khác -> LUÔN nạp token tsudev.
-CF_TSUDEV="${CF_TSUDEV:-$HOME/.config/tsudev/cloudflare.env}"
-tai_khoan_tsudev() { [ -r "$CF_TSUDEV" ] || { echo "✗ Thiếu $CF_TSUDEV (CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID của tài khoản tsudev) - AGENTS.md B.2" >&2; exit 1; }; set -a; . "$CF_TSUDEV"; set +a; }
+# Deploy chỉ cần token Pages tầng 1 (TK1, 01/12/2026): Account API token CHỈ Pages Edit; wrangler OAuth trên máy có thể là tài khoản
+# khác -> LUÔN nạp token này và ghim account. Token cũ ~/.config/tsudev/cloudflare.env đã hết hạn - không dùng nữa.
+CF_PAGES_ENV="${CF_PAGES_ENV:-${CF_TSUDEV:-$HOME/.config/tsumind/cloudflare-tsumind-pages.env}}"
+CF_ACCOUNT_GHIM=9541f44e84433a32b013ec31bae14848
+tai_khoan_tsudev() {
+  [ -r "$CF_PAGES_ENV" ] || { echo "✗ Thiếu $CF_PAGES_ENV (token Pages tầng 1: CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID) - AGENTS.md B.2" >&2; exit 1; }
+  set -a; . "$CF_PAGES_ENV"; set +a
+  [ "${CLOUDFLARE_ACCOUNT_ID:-}" = "$CF_ACCOUNT_GHIM" ] || { echo "✗ $CF_PAGES_ENV trỏ sai tài khoản Cloudflare (cần $CF_ACCOUNT_GHIM) - dừng" >&2; exit 1; }
+}
 case "${1:-help}" in
   brief) sed -n '/^## LOCKS/,/^> /p' "$BOARD"; echo; echo "## KHOÁ LÀN trên origin (nhiều máy) - chỗ này: $CHO"; khoa_ds ;;
   status) cat "$BOARD" ;;
