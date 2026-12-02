@@ -11,6 +11,13 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
   tự di chuyển, tới ga đích mới bước ra - rồi chọn vé Một chiều / Khứ hồi ở ga chân núi (Ga Lâm Viên) hoặc Cáp treo xuống núi ở
   ga trên núi (Ga Ông Bướm); vé khứ hồi giữ lại lượt về. Giá và ngày áp dụng lấy từ trang Giá dịch vụ của studio, kèm dòng "Giá
   niêm yết tham khảo tại ngày ..." - trò chơi không thu tiền. Trong cabin có thanh tiến độ và thời gian còn lại của chuyến.
+- Nội bộ (v0.93.0) > **Đo và giữ độ mượt theo THỜI GIAN TỪNG KHUNG**: trước đây trò chơi chỉ nhìn số khung/giây trung bình mỗi
+  giây - cách đó bỏ sót đúng thứ tay người chơi cảm thấy, vì một khung dài lẫn trong ba mươi khung nhanh vẫn ra số đẹp. Nay có bộ
+  đo thời gian từng khung (p95 / p99) và bộ hạ / nâng độ phân giải chạy theo ngân sách thời gian khung của đúng hạng máy, cộng bộ
+  giữ nhịp khung mới: nhịp cũ trừ cứng 1,5 ms nên trên máy có nhịp vẽ dao động thì cứ vài giây lại bỏ khung - nhịp mới đo nhịp
+  màn hình thật nên vẽ đủ khung mà vẫn không vượt mức đã khóa. Trong bộ cài native bật được texture nén (giảm bộ nhớ đồ họa, nạp
+  nhanh hơn trên điện thoại) và mô hình 3D đọc thẳng từ gói mã hóa trong máy; bản web KHÔNG đổi gì, lại bớt được một bộ giải mã
+  ảnh mà trước đây tải về nhưng không bao giờ dùng tới.
 
 ## 30/11/2026
 

@@ -6,6 +6,7 @@
  * phút, `docs/BAY_DA_GAP.md`), còn trong vỏ Tauri thì CSP do CHÍNH ta đặt ở `tauri.conf.json` nên hết rào.
  */
 import { docNenTuUa, docHangMay, type KetQuaHang, type TinHieuMay } from '../loi/hang-may';
+import { duocDungKtx2 } from './do-hoa';
 import type { Nen } from './kieu';
 
 export interface KhaNang {
@@ -59,7 +60,7 @@ export const tinhKhaNang = (nen: Nen, mt: MoiTruongDo): KhaNang => {
   return {
     webgl2,
     webgpu: Boolean(mt.coWebGpu),
-    ktx2: nen === 'tauri' && webgl2,
+    ktx2: duocDungKtx2(nen, webgl2),
     soLoi: mt.soLoi ?? 4,
     boNhoGb: mt.boNhoGb ?? null,
     camUng,

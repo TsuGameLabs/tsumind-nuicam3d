@@ -40,13 +40,30 @@ node tools/dong-goi/cau-hinh-tauri.mjs > /dev/null
 la_build=0
 for x in "$@"; do [ "$x" = build ] && la_build=1; done
 if [ "$la_build" = 1 ]; then
-  echo "[1/3] npm run build (dist)"
+  echo "[1/4] npm run build (dist)"
   npm run build
   # Làm trên THƯ MỤC DÀN RIÊNG `dist-native/`: lệnh native KHÔNG được sửa `dist/` của bản web, kẻo ai deploy web ngay sau đó
   # mà không build lại thì bản phát hành THIẾU models / data.
   rm -rf dist-native
   cp -r dist dist-native
-  echo "[2/3] đóng gói tài nguyên mã hóa -> dist-native/tn.pak"
+  # NT4: TEXTURE NÉN KTX2 CHỈ CHO BẢN NATIVE. Chạy lại đúng pipeline tài nguyên của repo (`tools/tai-nguyen/dung.mjs`) với
+  # TN_KTX2=1 và đầu ra là `dist-native/models` - `public/models` của bản web KHÔNG đụng tới (web vẫn WebP, mục 1 kế hoạch).
+  # Ba điều kiện, thiếu bất kỳ cái nào thì GIỮ ảnh WebP và nói rõ vì sao, không im lặng:
+  echo "[2/4] texture KTX2 cho bản native"
+  ktx2=1
+  node tools/dong-goi/kiem-basis.mjs --im || { echo "  - BỎ QUA: cổng kiem-basis.mjs chưa đạt (chạy không --im để xem)"; ktx2=0; }
+  BASISU_TIM="${BASISU:-}"
+  if [ -z "$BASISU_TIM" ]; then
+    for c in "$HOME/tools/basisu/usr/bin/basisu" /usr/bin/basisu; do [ -x "$c" ] && BASISU_TIM="$c" && break; done
+  fi
+  [ -n "$BASISU_TIM" ] || { echo "  - BỎ QUA: thiếu bộ mã hóa basisu (đặt BASISU=<đường dẫn>, xem tools/tai-nguyen/dung.mjs)"; ktx2=0; }
+  [ -d "${TN_GOC:-tai-nguyen-goc/models}" ] || { echo "  - BỎ QUA: thiếu mô hình thô ${TN_GOC:-tai-nguyen-goc/models} (npm run mo-hinh)"; ktx2=0; }
+  if [ "$ktx2" = 1 ]; then
+    TN_KTX2=1 BASISU="$BASISU_TIM" TN_RA="$PWD/dist-native/models" node tools/tai-nguyen/dung.mjs
+  else
+    echo "  -> bản native lần này dùng ảnh WebP như bản web (vẫn chạy, chỉ là VRAM / thời gian nạp chưa được lợi)."
+  fi
+  echo "[3/4] đóng gói tài nguyên mã hóa -> dist-native/tn.pak"
   # Bí mật build 32 byte, SINH MỖI LƯỢT: nhúng vào nhị phân lúc biên dịch và truyền y nguyên cho bộ đóng gói.
   TN_PAK_BAM="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d " \n")"
   export TN_PAK_BAM
@@ -58,7 +75,7 @@ if [ "$la_build" = 1 ]; then
   export TN_PAK_GOC
   # Tài nguyên nặng giờ nằm TRONG gói -> bỏ bản rõ khỏi thư mục dàn để Tauri không nhúng hai lần.
   rm -rf dist-native/models dist-native/data
-  echo "[3/3] biên dịch vỏ (gốc Merkle ${TN_PAK_GOC:0:16}...)"
+  echo "[4/4] biên dịch vỏ (gốc Merkle ${TN_PAK_GOC:0:16}...)"
 fi
 
 cd native

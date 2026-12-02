@@ -8,9 +8,19 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { docManifest, duongTaiNguyen, maTaiNguyen, taoDemThamChieu, taoHangDoi, thuLai, type Manifest } from '../loi/tai-nguyen';
+import { NEN, layNenTang, type NguonTep } from '../nen-tang';
+import { DUONG_BASIS, duocDungKtx2 } from '../nen-tang/do-hoa';
 
 let boNap: GLTFLoader | null = null;
 let manifest: Manifest | null = null;
+/**
+ * NT4 (30/11/2026): nguồn tài nguyên của NỀN đang chạy (`src/nen-tang/`). Web = URL công khai như trước; vỏ native = giao
+ * thức `tg://` đọc khối đã mã hóa trong Rust (NT3). Chỗ NỐI duy nhất là `duongNen` bên dưới.
+ */
+let nguon: NguonTep | null = null;
+/** CHỈ `models/` và `data/` nằm trong `tn.pak`. `/basis/` (bộ giải mã) và `/api/tep/` (mô hình người dùng nhập, ở R2) thì không. */
+const TRONG_GOI = /^\/(models|data)\//;
+const duongNen = (d: string): string => (nguon?.trongMay && TRONG_GOI.test(d) ? nguon.duong(d.replace(/^\/+/, '')) : d);
 const hangDoi = taoHangDoi(6);
 const daNap = new Map<string, Promise<GLTF | null>>();
 /** Đợt 9 Q12: mô hình người dùng nhập (mã `tn-...`) -> đường dẫn tệp R2 qua `/api/tep/` (danh mục `/api/tai-nguyen`). */
@@ -75,19 +85,27 @@ const dem = taoDemThamChieu((ma) => {
 let dangKhoiTao: Promise<void> | null = null;
 export const khoiTao = (ve: THREE.WebGLRenderer): Promise<void> => (dangKhoiTao ??= khoiTaoMot(ve));
 const khoiTaoMot = async (ve: THREE.WebGLRenderer): Promise<void> => {
-  // Đợt 8 P3: bộ nạp KTX2 (+ bộ giải zstd, ~55 kB thô) nạp TRỄ song song với manifest - trước đây nằm trong gói khởi động dù ảnh
-  // KTX2 đang tắt (`TN_KTX2`). Hỏng thì vẫn nạp được mô hình ảnh WebP.
+  nguon = await layNenTang().then((n) => n.tep).catch(() => null);
+  // NT4: KTX2 chỉ bật trong vỏ native (`duocDungKtx2`). Bản web giờ KHÔNG nạp bộ nạp KTX2 nữa - trước đây vẫn nạp (+ bộ giải
+  // zstd, ~55 kB thô) dù ảnh KTX2 đang tắt ở `TN_KTX2`, tức là tải một bộ giải mã không bao giờ dùng tới. Hỏng thì vẫn nạp
+  // được mô hình ảnh WebP như cũ.
+  const coKtx2 = duocDungKtx2(NEN, ve.capabilities.isWebGL2 !== false);
   const [ktx2] = await Promise.all([
-    import('three/examples/jsm/loaders/KTX2Loader.js').then((m) => new m.KTX2Loader().setTranscoderPath('/basis/').detectSupport(ve)).catch(() => null),
+    coKtx2
+      ? import('three/examples/jsm/loaders/KTX2Loader.js').then((m) => new m.KTX2Loader().setTranscoderPath(DUONG_BASIS).detectSupport(ve)).catch(() => null)
+      : Promise.resolve(null),
     (async () => {
       try {
-        const tl = await fetch('/models/manifest.json', { cache: 'no-cache' });
+        // Giữ `cache: 'no-cache'` của bản web (manifest cache ngắn ở `_headers`); native thì `duongNen` đổi sang `tg://`.
+        const tl = await fetch(duongNen('/models/manifest.json'), { cache: 'no-cache' });
         manifest = tl.ok ? docManifest(await tl.json()) : null;
       } catch { manifest = null; }
     })(),
   ]);
   const nap = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   boNap = ktx2 ? nap.setKTX2Loader(ktx2) : nap;
+  // Móc cho bài thử `tools/thu/dot-nt4.mjs` (và gỡ lỗi): nền đang chạy, tài nguyên lấy ở đâu, KTX2 bật hay tắt.
+  (globalThis as unknown as Record<string, unknown>).__taiNguyen = () => ({ ...soDo(), nen: NEN, trongMay: Boolean(nguon?.trongMay), ktx2: Boolean(ktx2) });
 };
 
 /**
@@ -100,7 +118,7 @@ export const lay = (vao: string, uuTien = 5): Promise<GLTF | null> => {
   let p = daNap.get(ma);
   if (!p) {
     const nap = boNap ?? new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    p = hangDoi.them(() => thuLai(() => nap.loadAsync(ngoai.get(ma)?.duong ?? duongTaiNguyen(manifest, ma))), uuTien);
+    p = hangDoi.them(() => thuLai(() => nap.loadAsync(ngoai.get(ma)?.duong ?? duongNen(duongTaiNguyen(manifest, ma)))), uuTien);
     daNap.set(ma, p);
   }
   return p;

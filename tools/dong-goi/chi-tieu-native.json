@@ -1,0 +1,23 @@
+{
+  "_ghiChu": [
+    "NT4 (30/11/2026) - CHỈ TIÊU ĐO ĐƯỢC của bản native, mục 6.2 docs/ke-hoach/KE_HOACH_NATIVE_29_11.md.",
+    "MỘT nguồn cho: tools/kiem-tra/kpi.mjs (phần byte + mốc JSON), tools/thu/dot-nt4.mjs (phần chạy thật),",
+    "và vitest nt4-hieu-nang.test.ts (đối chiếu với src/loi/hang-may.ts + src/loi/nhip-khung.ts - lệch là đỏ cổng).",
+    "Sửa số ở ĐÂY, không rải vào mã."
+  ],
+  "khoiDongMs": { "android-pho-thong": 4000, "windows-pho-thong": 2500 },
+  "khungP99Ms": 33,
+  "khungToiDaMs": 100,
+  "giayBoQua": 10,
+  "boNhoMb": { "android": 900, "windows": 1600 },
+  "coHienVatMb": { "aab": 60, "msi": 120 },
+  "goiWebKb": 300,
+  "treNhieuNguoiMs": 150,
+  "fpsP95": {
+    "android-toi-thieu": 30,
+    "android-pho-thong": 45,
+    "android-cao": 58,
+    "windows-toi-thieu": 50,
+    "windows-pho-thong": 60
+  }
+}
