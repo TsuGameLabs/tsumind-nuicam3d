@@ -159,7 +159,7 @@ export const kiemSanSang = async (db: CsdlGhi, goi: GoiMang = (u, i) => fetch(u,
   try {
     await db.chayLo([
       ...mau.map((x) => ({ sql: 'INSERT INTO san_sang (muc, tt, ma, ms, luc) VALUES (?1, ?2, ?3, ?4, ?5)', thamSo: [x.muc, x.tt, x.ma, x.ms, luc] })),
-      { sql: "DELETE FROM san_sang WHERE luc < datetime('now', '-35 days')", thamSo: [] },
+      { sql: 'DELETE FROM san_sang WHERE luc < ?1', thamSo: [lucD1(bayGio - 35 * 86_400_000)] },
     ]);
     const gan = await db.tatCa<{ muc: MucTieuSanSang; tt: string; ma: number | null }>(
       'SELECT muc, tt, ma FROM (SELECT muc, tt, ma, ROW_NUMBER() OVER (PARTITION BY muc ORDER BY id DESC) AS h FROM san_sang WHERE luc > ?1) WHERE h <= 3 ORDER BY muc, h',
@@ -188,7 +188,7 @@ export const xuLyNiemPhongStudio = async (p: string[], m: string, c: NguCanh): P
   if (!c.anNinh.xem) return c.loi(403, 'Vai trò của bạn không xem được mục An ninh này.');
   try {
     if (laXm) return c.ok(await xacMinhKiemToan(c.db, c.kho, c.url.searchParams.get('r2') === '1', c.bayGio));
-    const ds = await c.db.tatCa<MauSanSang>("SELECT muc, tt, ma, ms, luc FROM san_sang WHERE luc > datetime('now', '-30 days') ORDER BY id DESC LIMIT 9000");
+    const ds = await c.db.tatCa<MauSanSang>('SELECT muc, tt, ma, ms, luc FROM san_sang WHERE luc > ?1 ORDER BY id DESC LIMIT 9000', lucD1(c.bayGio - 30 * 86_400_000));
     return c.ok({ tomTat: tomTatSanSang(ds, c.bayGio), gan: MUC_TIEU_SAN_SANG.map((muc) => ({ muc, mau: ds.filter((x) => x.muc === muc).slice(0, 96) })) });
   } catch (e) {
     if (thieuBang(e)) return c.loi(503, 'Máy chủ chưa áp migration 0032 (niêm phong / sẵn sàng).');
