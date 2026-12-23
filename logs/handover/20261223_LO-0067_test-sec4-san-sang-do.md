@@ -12,14 +12,14 @@
 `src/loi/__tests__/sec4-niem-phong-san-sang.test.ts:222` đỏ trên CI: `expected [] to deeply equal [['chan','hong'], ...]` (1 trên 2133 bài). PR chỉ thêm tệp phiếu
 cũng đỏ, PR ngày 22/12/2026 cũng đỏ (chưa đọc log của lượt đó), nên nguyên nhân không nằm ở diff.
 
-## Nghi vấn, CHƯA kiểm chứng
+## Nguyên nhân (đọc mã và lịch sử CI; chưa chạy lại với giờ giả)
 
-Bài thử dùng mốc cố định `BAY = 2026-11-16T10:07Z`. Nếu mã so mốc này với giờ thật
-(`datetime('now')`, dọn dữ liệu cũ) thì bài thử tự đỏ sau một khoảng thời gian.
+Bài thử dùng mốc cố định `BAY = 2026-11-16T10:07Z`. `workers/api/src/niem-phong.ts:162` xoá mẫu cũ
+bằng `datetime('now', '-35 days')`, tức theo giờ thật. Mốc này quá 35 ngày từ 10:07Z ngày 21/12/2026: `main` xanh lúc 01:18Z ngày 21/12, đỏ từ 22/12.
 
 ## Việc cụ thể
 
-- [ ] Tìm nguyên nhân gốc, sửa cho bài thử không phụ thuộc giờ thật. Không bỏ qua hay nới bài thử.
+- [ ] Tính hạn xoá từ `bayGio` truyền vào thay cho `datetime('now')`; tìm các chỗ tương tự. Không bỏ qua hay nới bài thử.
 - [ ] Chạy lại CI của các PR phiếu đang mở rồi gộp.
 
 ## Kết quả (phiên nhận điền)
