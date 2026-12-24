@@ -105,6 +105,8 @@ export default defineConfig({
   optimizeDeps: { include: ['maplibre-gl', 'three/examples/jsm/exporters/GLTFExporter.js', 'meshoptimizer', '@gltf-transform/core', '@gltf-transform/extensions', '@gltf-transform/functions', 'three/examples/jsm/loaders/FBXLoader.js', 'three/examples/jsm/loaders/ColladaLoader.js', 'three/examples/jsm/loaders/OBJLoader.js', 'three/examples/jsm/loaders/MTLLoader.js', 'geotiff', 'proj4', 'rhino3dm/rhino3dm.module.js'] },
   preview: { port: Number(process.env.CONG_DEV ?? 3010) },
   build: {
+    // Giữ mức trình duyệt như khi còn Vite 5: Vite 7 mặc định Chrome 107 / Safari 16, máy và WebView Android cũ sẽ không chạy.
+    target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
     sourcemap: false,
     // Studio KHÔNG vào bản phát hành của trò chơi: nó có cấu hình build riêng `vite.studio.config.ts` -> `dist-studio/` (Pages project
     // studio sau Cloudflare Access - đợt 4 C3). Máy dev vẫn mở được http://localhost:3010/studio.html và /quan-tri.html.
