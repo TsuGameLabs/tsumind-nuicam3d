@@ -22,7 +22,7 @@
   },
   "ghiChuNative": "NT2 (30/11/2026): chuoi cong cu cua VO NATIVE. Doi phien ban Rust = doi CA day va channel trong rust-toolchain.toml (vitest nt2-vo-native doi chieu hai cho). NDK / JDK cai duoc KHONG CAN root.",
   "rust": {
-    "phienBan": "1.97.1",
+    "phienBan": "1.100.1",
     "ghim": "rust-toolchain.toml (channel)",
     "ghiChu": "rustup tu cai dung ban + 3 target Android khi chay trong repo"
   },
