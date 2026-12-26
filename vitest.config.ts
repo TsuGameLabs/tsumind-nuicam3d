@@ -10,7 +10,7 @@
  * Vì vậy chừa lõi cho tiến trình chính thay vì chạy hết công suất.
  */
 import { availableParallelism, cpus } from 'node:os';
-import { defineConfig, mergeConfig } from 'vitest/config';
+import { configDefaults, defineConfig, mergeConfig } from 'vitest/config';
 import cauHinhVite from './vite.config';
 
 const soLoi = typeof availableParallelism === 'function' ? availableParallelism() : cpus().length;
@@ -19,6 +19,8 @@ export const SO_WORKER = Math.max(1, soLoi - 2);
 
 export default mergeConfig(cauHinhVite, defineConfig({
   test: {
+    // `.standards/` là bản sao chỉ đọc: tệp test trong đó là MẪU cho repo khác, không phải phép thử của repo này.
+    exclude: [...configDefaults.exclude, '.standards/**'],
     maxWorkers: SO_WORKER,
     minWorkers: 1,
   },

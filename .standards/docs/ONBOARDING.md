@@ -147,8 +147,8 @@ kiểm tra và khóa file trong LOCKS.md trước khi sửa.
 ```
 <mô tả thay đổi giao diện>. Bắt buộc dùng token trong .standards/tokens/tokens.css +
 .standards/tokens/products.css với <html data-product="<id>"> (hoặc đọc design-tokens.json +
-products/<id>.json), theo docs/DESIGN_SYSTEM.md mục 1. Giữ bố cục, bo góc, hoạ tiết, font tiêu đề
-đã khai cho sản phẩm ở mục 1.2.
+products/<id>.json), theo docs/DESIGN_SYSTEM.md mục 1. Website: giữ bố cục, bo góc, hoạ tiết,
+font tiêu đề đã khai ở mục 1.2. App: theo chuẩn chung mục 5.1.
 Cấm hard-code màu, cỡ chữ, radius. Ngày hiển thị dạng số DD/MM/YYYY.
 Kiểm tra tương phản ở cả hai chế độ Sáng, Tối.
 ```
@@ -250,7 +250,7 @@ Agent làm việc            ->  giao thêm việc: lệnh 2.3a
    |                      ->  trước commit:   lệnh 2.3c
    |                      ->  file bị khóa:   lệnh 2.3d
    v
-Hết task, hoặc muốn dừng, hoặc ngữ cảnh sắp cạn
+Hết việc làm được, hoặc chủ dự án muốn dừng
    |
    v
 Dán LỆNH KẾT THÚC PHIÊN (2.2)  ->  ghi STATE + phiếu bàn giao + nhả khóa + dọn dẹp
