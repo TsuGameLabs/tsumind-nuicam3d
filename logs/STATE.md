@@ -10,6 +10,11 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
+- [ ] Phase cổng cập nhật APK (`app-integrity.json` khai `update_gate: {}`): làm TRƯỚC bản APK đầu tiên, theo `.standards/docs/APP_INTEGRITY.md` mục 2, 6, 8.1.
+  Chưa có thì cổng chặn thẻ phát hành. Hướng Android chờ kết quả đo của phiếu HD-TZZDR.
+- [ ] Việc có hạn sau khi nâng bộ quy ước 13.172.0 (27/12/2026):
+  - trước 01/02/2027: mã gói còn `tsudev` (`native/tauri.conf.json` `identifier`, 2 dòng `AGENTS_LOG.md`). Đổi `identifier` là tách dữ liệu người chơi (bẫy BC-1), quyết trước khi có APK.
+  - trước 01/03/2027: `agents.sh:50` đọc thẳng tệp token Cloudflare Pages, đổi sang `tsu-kv chay <bó> -- <lệnh>`.
 - [ ] MÁY KHÁC: phiếu `logs/handover/20261112-03_*.md` - đổi remote, chuyển thư mục sang `~/projects/tsugamelabs/tsudev-nuicam3d`,
   token tsudev, danh tính git.
 - [ ] Phase kế của từng luồng: `./agents.sh tiep <A|B|C>` (luồng B: ST4, phiếu mở mới nhất của `agent-luong-b`).

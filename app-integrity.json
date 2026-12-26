@@ -1,0 +1,20 @@
+{
+  "v": 1,
+  "product": "nuicam3d",
+  "channels": [
+    "github"
+  ],
+  "platforms": [
+    "android"
+  ],
+  "ghi_chu": "Chưa phát hành bản cài nào. Vỏ Tauri ở native/ đóng băng theo phiếu HD-TZZDR; chỉ còn hướng Android.",
+  "update_gate": {},
+  "legacy_mechanism": null,
+  "install_scope": "sandbox",
+  "silent_update": {
+    "na": "Chưa phát hành bản cài nào; chọn luồng cập nhật khi làm bản APK đầu tiên"
+  },
+  "version_raise": {
+    "na": "Chưa phát hành bản cài nào nên chưa có phiên bản để nâng trong bản kê; khai khi có APK đầu tiên"
+  }
+}

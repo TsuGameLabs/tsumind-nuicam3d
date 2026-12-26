@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read # mục 5o đọc mô tả PR ở repo riêng tư (chỉ đọc)
 
 jobs:
   quy-uoc:
@@ -23,6 +24,8 @@ jobs:
           persist-credentials: false
       - name: Cổng kiểm quy ước cục bộ
         run: ./scripts/check-standards.sh
+        env:
+          GH_TOKEN: ${{ github.token }} # chỉ đọc: mục 5o đọc mô tả PR
       - name: Đối chiếu với bộ quy ước trung tâm
         run: ./scripts/sync-standards.sh --check
       - name: Dấu vết hệ thống cũ / tên miền rải

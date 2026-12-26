@@ -14,15 +14,17 @@
 | --- | --- | --- |
 | Tài khoản (cổng `id.`) | email, tên hiển thị, ảnh đại diện, nhà cung cấp đăng nhập | Khi bạn tự bấm đăng nhập |
 | Kỹ thuật | địa chỉ IP, loại thiết bị, hệ điều hành, phiên bản ứng dụng, nhật ký lỗi | Khi dùng website, cập nhật, chứng thực ứng dụng |
-| Giao dịch (gói Pro) | mã đơn, gói, trạng thái; **không lưu số thẻ**, xử lý qua [OWNER: đối tác thanh toán] | Khi bạn mua |
 | Liên hệ hỗ trợ | nội dung thư, tệp bạn gửi | Khi bạn liên hệ |
 | Người đóng góp mã nguồn | tên, email trong lịch sử git, issue, PR | Khi bạn đóng góp công khai |
 
 **Dữ liệu trong ứng dụng ở lại trên thiết bị của bạn** và không đồng bộ lên đám mây của TsuMIND. Đồng bộ giữa thiết bị (nếu có) đi
 trực tiếp qua mạng nội bộ, Bluetooth hoặc mã QR. [OWNER: giữ nguyên nếu đúng với từng sản phẩm.]
 
-Chúng tôi **không chủ động thu thập dữ liệu cá nhân nhạy cảm** (sinh trắc học, vị trí chính xác, sức khoẻ, tài chính chi tiết...).
+Ngoài lịch sử đăng nhập và nhật ký hoạt động nêu dưới đây, chúng tôi **không chủ động thu thập dữ liệu cá nhân nhạy cảm** (sinh trắc học, vị trí chính xác, sức khoẻ, tài chính chi tiết...).
 Sản phẩm nào cần sẽ thông báo và xin đồng ý riêng, nêu rõ đó là dữ liệu nhạy cảm (NĐ 356 Điều 6 khoản 4).
+
+Lịch sử đăng nhập và nhật ký hoạt động của tài khoản có thể được coi là dữ liệu nhạy cảm (NĐ 356 Điều 4 khoản 1 điểm l). Chúng tôi chỉ dùng để
+bảo vệ tài khoản và xoá sau [OWNER: số ngày]. [OWNER: bỏ đoạn này nếu sản phẩm không có tài khoản.]
 
 ## 3. Mục đích và cơ sở
 
@@ -62,7 +64,8 @@ cầu bồi thường (Luật 91/2025 Điều 4). Gửi yêu cầu tới privacy
 
 | Yêu cầu | Phản hồi | Thực hiện |
 | --- | --- | --- |
-| Rút đồng ý, hạn chế, phản đối, yêu cầu biện pháp bảo vệ | 2 ngày làm việc | 15 ngày |
+| Rút đồng ý, hạn chế, phản đối | 2 ngày làm việc | 15 ngày (cần bên xử lý hoặc bên thứ ba cùng ngừng: 20 ngày) |
+| Yêu cầu biện pháp bảo vệ | 2 ngày làm việc | 15 ngày |
 | Xem, sửa, cung cấp dữ liệu | 2 ngày làm việc | 10 ngày (sửa qua bên thứ ba: 15 ngày) |
 | Xoá | 2 ngày làm việc | 20 ngày (qua bên thứ ba: 30 ngày) |
 

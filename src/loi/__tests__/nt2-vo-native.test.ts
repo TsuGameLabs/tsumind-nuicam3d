@@ -19,7 +19,7 @@ const cf = JSON.parse(tho) as {
   identifier: string; version: string; productName: string;
   build: { frontendDist: string; devUrl: string; beforeBuildCommand?: string };
   app: { security: { csp: string; freezePrototype?: boolean }; windows: Array<{ title: string }> };
-  bundle: { targets: string[]; windows?: { webviewInstallMode?: { type: string } } };
+  bundle: { targets: string[]; windows?: { webviewInstallMode?: { type: string }; nsis?: { installMode: string; startMenuFolder: string } } };
 };
 const goi = JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string>; devDependencies: Record<string, string> };
 const congCu = JSON.parse(readFileSync('tools/kiem-tra/cong-cu.json', 'utf8')) as Record<string, { phienBan?: string; sha256?: string; ban?: string }>;
@@ -67,7 +67,9 @@ describe('NT2 - cấu hình vỏ Tauri', () => {
 
   it('Windows: bộ nạp WebView2 tự tải (ma trận X6 - máy thiếu WebView2 vẫn cài được)', () => {
     expect(cf.bundle.windows?.webviewInstallMode?.type).toBe('downloadBootstrapper');
-    expect(cf.bundle.targets).toContain('msi');
+    // Chỉ NSIS, cài theo người dùng: MSI của Tauri cài theo máy, trái INSTALL_LOCATIONS.md mục 3 (bộ quy ước từ 13.22.0).
+    expect(cf.bundle.targets).toEqual(['nsis']);
+    expect(cf.bundle.windows?.nsis).toEqual({ installMode: 'currentUser', startMenuFolder: 'TsuMIND' });
   });
 
   it('mức SDK Android của dự án sinh ra KHỚP cong-cu.json (Play buộc nâng targetSdk hàng năm - bẫy BC-9)', () => {

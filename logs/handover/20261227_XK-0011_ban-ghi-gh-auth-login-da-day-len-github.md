@@ -2,7 +2,7 @@
 
 > Mẫu `SECURITY_BASELINE.md` 12.3. KHÔNG ghi giá trị bí mật vào phiếu.
 
-- **Mã phiếu**: 20261222-XK1 · **Trạng thái**: ĐÓNG (22/12/2026) · **Mức độ**: Cao cho tới khi thu hồi
+- **Mã phiếu**: XK-0011 (mã cũ 20261222-XK1) · **Trạng thái**: ĐÓNG (22/12/2026) · **Mức độ**: Cao cho tới khi thu hồi
 - **Nguyên nhân**: phiên `qlld` (22/12/2026 ~20:40) chụp thay đổi chưa commit lên nhánh `luu/20261222-may` của `TsuGameLabs/tsumind-nuicam3d`
   (riêng tư), gồm tệp `log` ở gốc repo (5.989 byte). gitleaks không báo, agent rà danh sách tên tệp đã bỏ sót. Phiên `ubnd` phát hiện đó là bản
   ghi terminal `gh auth login`, đã xoá nhánh trên GitHub và xoá tệp ở máy. `noleak-inspect` trên bản trong commit `4dffa72`: MIXED_RAW ⇒ HARD
