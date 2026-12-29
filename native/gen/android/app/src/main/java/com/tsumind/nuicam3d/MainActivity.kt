@@ -1,4 +1,4 @@
-package vn.tsudev.nuicam3d
+package com.tsumind.nuicam3d
 
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge

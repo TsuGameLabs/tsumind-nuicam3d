@@ -90,13 +90,13 @@ describe('Báo sai (Y15)', () => {
   it('tuyến: chỉ POST đúng nguồn, ghi D1, có giới hạn tần suất, Pages Function chuyển tuyến', async () => {
     const ghi: unknown[][] = [];
     const db: CsdlGhi = { tatCa: async (_s: string, ...a: unknown[]) => { ghi.push(a); return [{ id: 7 }] as never; }, chayLo: async () => {} };
-    const goi = (origin: string, method = 'POST') => xuLyBaoSai(new Request('https://nuicam3d.tsudev.com/api/bao-sai', { method, headers: { origin, 'content-type': 'application/json' }, body: method === 'POST' ? JSON.stringify({ loai: 'leo-via-he', lyDo: 'Tôi đi dưới lòng đường', x: 1, z: 2 }) : undefined }), db, { PHIEN_KHOA: 'k'.repeat(40) } as never);
+    const goi = (origin: string, method = 'POST') => xuLyBaoSai(new Request('https://nuicam3d.tsumind.com/api/bao-sai', { method, headers: { origin, 'content-type': 'application/json' }, body: method === 'POST' ? JSON.stringify({ loai: 'leo-via-he', lyDo: 'Tôi đi dưới lòng đường', x: 1, z: 2 }) : undefined }), db, { PHIEN_KHOA: 'k'.repeat(40) } as never);
     expect((await goi('https://la.example'))!.status).toBe(403);
-    expect((await goi('https://nuicam3d.tsudev.com', 'GET'))!.status).toBe(405);
-    const r = await goi('https://nuicam3d.tsudev.com');
+    expect((await goi('https://nuicam3d.tsumind.com', 'GET'))!.status).toBe(405);
+    const r = await goi('https://nuicam3d.tsumind.com');
     expect(r!.status).toBe(201);
     expect(ghi[0]).toEqual([null, 'leo-via-he', null, 'Tôi đi dưới lòng đường', 1, 2, null, null]);
-    expect(await xuLyBaoSai(new Request('https://nuicam3d.tsudev.com/api/khac'), db, {} as never)).toBeNull();
+    expect(await xuLyBaoSai(new Request('https://nuicam3d.tsumind.com/api/khac'), db, {} as never)).toBeNull();
     expect(TRAN_PHUT['/api/bao-sai']).toBeDefined();
     expect(readFileSync('functions/api/[[path]].js', 'utf8')).toContain("'bao-sai'");
     expect(readFileSync('workers/api/src/index.ts', 'utf8')).toContain('xuLyBaoSai(req, db, env)');

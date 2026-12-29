@@ -14,7 +14,7 @@ info:
     - ETag = mã băm bản đang phục vụ + hệ tọa độ; gửi `If-None-Match` để nhận 304. Bộ đệm: `max-age=60, s-maxage=120`.
     - Đổi phá vỡ (bỏ / đổi tên thuộc tính, đổi đơn vị) = `/api/ban-do/v2`, v1 giữ nguyên.
 servers:
-  - url: https://nuicam3d.tsudev.com
+  - url: https://nuicam3d.tsumind.com
 paths:
   /api/ban-do/v1/ap:
     get:

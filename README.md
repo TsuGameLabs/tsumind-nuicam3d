@@ -7,7 +7,7 @@ Trò chơi khám phá xã Núi Cấm, An Giang trong thế giới 3D dựng từ
 Một sản phẩm của [TsuDEV](https://tsudev.com).
 
 - **Hạng sản phẩm**: A - web có tài khoản (studio quản trị đăng nhập; người chơi không cần đăng ký) - `AUTH_AND_ACCOUNT.md` mục 1.
-- **Tên miền**: `https://nuicam3d.tsudev.com` (trò chơi), `https://studio-nuicam3d.tsudev.com` (studio) - nguồn duy nhất
+- **Tên miền**: `https://nuicam3d.tsumind.com` (trò chơi), `https://studio-nuicam3d.tsumind.com` (studio) - nguồn duy nhất
   `src/loi/ten-mien.ts`; chuyển đổi từ tên miền cũ: `docs/CHUYEN_TEN_MIEN_TSUDEV.md`.
 - Luật cho agent / người phát triển: `AGENTS.md`. Quyết định đã chốt: `QUYET_DINH.md`. **CHƯA được công bố**: ranh giới còn là dữ
   liệu tạm, mọi trang mang `noindex`.

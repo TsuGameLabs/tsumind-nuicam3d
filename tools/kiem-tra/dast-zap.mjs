@@ -15,7 +15,7 @@ const congCu = JSON.parse(readFileSync('tools/kiem-tra/cong-cu.json', 'utf8'));
 const dich = process.argv[2] || `http://localhost:${process.env.CONG_DEV || 3010}/`;
 const thuBaoCao = 'bao-cao-bao-mat';
 console.log(`DAST - OWASP ZAP baseline: ${dich}`);
-if (/nuicam3d\.tsudev\.com/.test(dich)) {
+if (/nuicam3d\.(tsumind|tsudev)\.com/i.test(dich)) {
   console.log('  ❌ KHÔNG quét production - dùng bản xem trước Pages (`./agents.sh phat-hanh game --xem-truoc`) hoặc máy dev.');
   process.exit(1);
 }

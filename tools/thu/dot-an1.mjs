@@ -115,9 +115,9 @@ export const nhom = {
   async bien() {
     console.log('PRODUCTION - Access chặn ở biên');
     try {
-      const r = await fetch('https://studio-nuicam3d.tsudev.com/api/studio/toi', { redirect: 'manual', signal: AbortSignal.timeout(15000) });
+      const r = await fetch('https://studio-nuicam3d.tsumind.com/api/studio/toi', { redirect: 'manual', signal: AbortSignal.timeout(15000) });
       kiem(r.status !== 200, 'GET /api/studio/toi không phiên Access -> không phải 200', String(r.status));
-      const g = await fetch('https://studio-nuicam3d.tsudev.com/api/studio/chan-ip', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/json', 'x-studio': '1', origin: 'https://evil.vn' }, body: '{"muc":"1.2.3.4"}', signal: AbortSignal.timeout(15000) });
+      const g = await fetch('https://studio-nuicam3d.tsumind.com/api/studio/chan-ip', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/json', 'x-studio': '1', origin: 'https://evil.vn' }, body: '{"muc":"1.2.3.4"}', signal: AbortSignal.timeout(15000) });
       kiem(g.status !== 200 && g.status !== 201, 'POST chặn IP từ nguồn lạ không phiên -> bị từ chối', String(g.status));
     } catch (e) { console.log(`  - bỏ qua (không có mạng: ${e.message})`); }
   },

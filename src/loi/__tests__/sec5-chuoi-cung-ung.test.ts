@@ -109,11 +109,13 @@ describe('cổng chuỗi cung ứng (INF-04 / INF-06)', () => {
     for (const id of ['csp-eval', 'sql-noi-chuoi', 'trai-mang-vao-doi-so', 'import-meta-env-tran-trong-loi']) expect(yml).toContain(`id: ${id}`);
   });
   it('DAST từ chối quét production (ZAP spider sẽ tự kích hoạt bộ chặn của chính trò chơi)', () => {
-    let ma = 0;
-    let ra = '';
-    try { ra = execFileSync('node', ['tools/kiem-tra/dast-zap.mjs', 'https://nuicam3d.tsudev.com/'], { encoding: 'utf8' }); } catch (e) { ma = 1; ra = String((e as { stdout?: string }).stdout ?? ''); }
-    expect(ma).toBe(1);
-    expect(ra).toMatch(/KHÔNG quét production/);
+    for (const dich of ['https://nuicam3d.tsumind.com/', 'https://studio-nuicam3d.tsumind.com/', 'https://nuicam3d.tsudev.com/']) {
+      let ma = 0;
+      let ra = '';
+      try { ra = execFileSync('node', ['tools/kiem-tra/dast-zap.mjs', dich], { encoding: 'utf8' }); } catch (e) { ma = 1; ra = String((e as { stdout?: string }).stdout ?? ''); }
+      expect(ma, dich).toBe(1);
+      expect(ra, dich).toMatch(/KHÔNG quét production/);
+    }
   }, 30_000);
   it('báo cáo nghiệm thu theo SPEC mục 9 có đủ 10 hạng mục', () => {
     const d = 'docs/20261123-SEC5-bao-cao-nghiem-thu-SPEC-muc-9.md';

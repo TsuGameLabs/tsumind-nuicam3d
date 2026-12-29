@@ -59,7 +59,7 @@ export const moi = async (duong, { kho = DA_QUA_MAN_DAU, mayChu = null, khung = 
   p.on('pageerror', (e) => { hong += 1; console.log('  ❌ lỗi JS trên trang:', e.message); });
   // `mayChu: 'that'` (G1): chuyển tiếp sang Worker THẬT (`API_THAT`, mặc định production) - địa danh D1 + gói thế giới đang phục vụ.
   if (mayChu === 'that') {
-    const API_THAT = process.env.API_THAT ?? 'https://nuicam3d.tsudev.com';
+    const API_THAT = process.env.API_THAT ?? 'https://nuicam3d.tsumind.com';
     await p.route(/\/api\/(ban-do-3d\/public|the-gioi)(\?|$)/, async (r) => { const u = new URL(r.request().url()); await r.fulfill({ response: await r.fetch({ url: API_THAT + u.pathname + u.search }) }); });
   } else await p.route('**/api/ban-do-3d/public*', (r) => (mayChu ? r.fulfill({ path: mayChu, contentType: 'application/json' }) : r.fulfill({ status: 502, body: '{}' })));
   // `tuyen` (B1): [mẫu, xử lý] giả lập tuyến máy chủ khác, đặt TRƯỚC khi mở trang (trang gọi ngay lúc khởi động).

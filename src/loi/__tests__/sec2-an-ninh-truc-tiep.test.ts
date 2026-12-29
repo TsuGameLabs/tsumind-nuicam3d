@@ -254,7 +254,7 @@ describe.skipIf(!coPython())('Worker SEC2 trên SQLite thật (đủ migration 0
     expect((await goi(['an-ninh', 've-truc-tiep'], 'GET', '', { phienKhoa: 'k'.repeat(40) })).s).toBe(405);
     const r = await goi(['an-ninh', 've-truc-tiep'], 'POST', '', { phienKhoa: 'k'.repeat(40), giamSat: true });
     expect(r.s).toBe(200);
-    expect(r.d.url).toBe('wss://phong-nuicam3d.tsudev.com/tram-an-ninh');
+    expect(r.d.url).toBe('wss://phong-nuicam3d.tsumind.com/tram-an-ninh');
     expect(await docVeTram('k'.repeat(40), r.d.ve)).toEqual({ email: 'qt@xa.vn', quanTri: false });
   });
   it('dong?sau=<con trỏ>: chỉ dòng MỚI hơn, cũ -> mới', async () => {

@@ -3,6 +3,14 @@
 Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs/VERSIONING.md` mục 3). Nhật ký kỹ thuật từng phase
 (trước 12/11/2026 và về sau) ở `AGENTS_LOG.md`; số phiên bản trong `package.json`.
 
+## 30/12/2026
+
+- Trò chơi > **Sửa chế độ nhiều người và báo lỗi ở địa chỉ mới**: từ khi `nuicam3d.tsudev.com` chuyển hướng sang `nuicam3d.tsumind.com`
+  (04/12/2026), máy chủ phòng và API vẫn chỉ nhận yêu cầu từ địa chỉ cũ nên từ chối người chơi ở địa chỉ mới. Nay địa chỉ chính là
+  `nuicam3d.tsumind.com`, phòng nhiều người ở `phong-nuicam3d.tsumind.com`; trang cũ còn mở vẫn dùng được.
+- Nội bộ > mã gói app Android đổi thành `com.tsumind.nuicam3d` (chưa phát hành bản nào nên không ảnh hưởng ai); cổng DAST chặn quét
+  production ở cả hai tên miền.
+
 ## 01/12/2026
 
 - Trò chơi (v0.92.0) > **Đi cáp treo Núi Cấm**: ga, trụ và cabin của tuyến cáp treo giờ là mô hình dựng theo video thật (cabin ba

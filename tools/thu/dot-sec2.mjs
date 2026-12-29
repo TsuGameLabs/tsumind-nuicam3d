@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { br, kiem, chay, moi } from './chung.mjs';
 
-const GOC_STUDIO = 'https://studio-nuicam3d.tsudev.com';
+const GOC_STUDIO = 'https://studio-nuicam3d.tsumind.com';
 const KHOA = 'khoa-thu-sec2-0123456789abcdef0123';
 const cho = async (dk, lan = 240, ms = 250) => { for (let i = 0; i < lan; i += 1) { if (await dk()) return true; await new Promise((x) => setTimeout(x, ms)); } return false; };
 const tra = (r, data, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(status < 400 ? { status: 'success', data } : data) });

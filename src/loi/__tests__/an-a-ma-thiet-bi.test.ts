@@ -113,7 +113,7 @@ describe('lõi: bậc chặn + cấu hình + cửa sổ trượt', () => {
 
 const KHOA = 'khoa-thu-an-a-0123456789';
 const ENV = { PHIEN_KHOA: KHOA };
-const GOC = 'https://nuicam3d.tsudev.com';
+const GOC = 'https://nuicam3d.tsumind.com';
 const BAY = Date.parse('2026-11-12T10:00:00Z');
 const hoan = () => {};
 const yc = (duong: string, o: { ip?: string; cookie?: string; m?: string; body?: unknown; khach?: boolean } = {}) => {
