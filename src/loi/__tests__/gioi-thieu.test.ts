@@ -53,7 +53,7 @@ describe('chữ song ngữ', () => {
 
 describe('kiểm biểu mẫu (lõi)', () => {
   it('email', () => {
-    expect(laEmail('ten.ho+tag@tsudev.com')).toBe(true);
+    expect(laEmail('ten.ho+tag@tsumind.com')).toBe(true);
     for (const x of ['', 'a', 'a@b', 'a b@c.vn', 'a@-b.vn', `${'a'.repeat(65)}@b.vn`, 'a@b.vn<script>']) expect(laEmail(x)).toBe(false);
   });
   it('chuẩn hóa: email thường, tên bỏ ký tự lạ, nền tảng lọc + đúng thứ tự, bẫy', () => {

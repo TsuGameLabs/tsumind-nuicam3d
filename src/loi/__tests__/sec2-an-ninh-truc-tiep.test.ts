@@ -218,6 +218,18 @@ describe.skipIf(!coPython())('Worker SEC2 trên SQLite thật (đủ migration 0
     const [m] = await db.tatCa<{ moc: string }>("SELECT moc FROM an_ninh_tong WHERE buoc = '5p' LIMIT 1");
     expect(Number(m.moc.slice(14, 16)) % 5).toBe(0);
   });
+  it('giây đầu của khung 5 phút: sự kiện vừa ghi có trong biểu đồ; khung bắt đầu đúng `den` thì không', async () => {
+    const dau = Date.parse('2026-01-02T03:05:00Z');
+    await db.chayLo([{ sql: "INSERT INTO an_ninh_tong (buoc, moc, nguon, muc, so) VALUES ('5p', '2026-01-02 03:05:00', 'may-chu', 'chan', 7)", thamSo: [] }]);
+    const dem = async (den: number) => {
+      const l = { khung: '1h' as const, tu: den - 3_600_000, den, nguon: ['may-chu' as const], muc: [], loai: null, quocGia: null, ip: null };
+      const q = sqlTongHop(l, '5p');
+      const dong = await db.tatCa<{ moc: string; muc: string; so: number }>(q.sql, ...q.thamSo);
+      return cotTheoBuoc(dong, l.tu, l.den, '5p', ['chan']).so.chan.reduce((x, y) => x + y, 0);
+    };
+    expect(await dem(dau + 400)).toBe(7);
+    expect(await dem(dau)).toBe(0);
+  });
   it('tuyến tong-hop: bảng tổng + KPI; lọc IP / quốc gia đọc bảng thô; nguồn máy khách', async () => {
     const a = await goi(['an-ninh', 'tong-hop'], 'GET', '?khung=1h');
     expect(a.s).toBe(200);

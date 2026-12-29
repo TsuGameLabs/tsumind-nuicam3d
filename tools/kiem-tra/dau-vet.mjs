@@ -1,10 +1,10 @@
 /**
  * CỔNG DẤU VẾT (phiếu 20261112-01 bước 5, 12/11/2026): chặn tên miền / tổ chức của hệ thống cũ quay lại repo. Mẫu: mục 8 của
- * `tsudev-game-kit/khung/tools/kiem-tra.mjs`. Chạy trong `npm run kiem-tra-phat-hanh`, hook pre-commit và CI.
+ * `tsumind-game-kit/khung/tools/kiem-tra.mjs`. Chạy trong `npm run kiem-tra-phat-hanh`, hook pre-commit và CI.
  *
  * Luật:
  *  - Tên miền / tên Pages project / tài khoản cũ KHÔNG được viết ở đâu trong mã - kể cả `src/loi/ten-mien.ts` (từ 12/11/2026 chỉ còn
- *    tên miền tsudev, không khách nhúng ngoài).
+ *    tên miền tsumind, không khách nhúng ngoài).
  *  - Không nhắc tổ chức cũ như một hệ thống / repo / máy chủ liên quan ("repo ubnd", "máy chủ UBND"...).
  *  - ĐƯỢC: tên địa danh công khai "UBND xã ..." / "Ủy ban nhân dân xã ..." (trụ sở xã là một địa điểm trên bản đồ, dữ liệu OSM) -
  *    AGENTS.md B.4.
@@ -17,10 +17,10 @@ const MIEN = [
   'workers/api/migrations/', '.standards/', 'logs/handover/',
   'AGENTS_LOG.md', 'QUYET_DINH.md', 'docs/ke-hoach/', 'docs/dac-ta/', 'docs/BAY_DA_GAP.md', 'docs/KIEN_TRUC_DOT_9.md',
   'docs/BAO_CAO_HIEU_NANG.md', 'docs/BAO_CAO_RA_SOAT_26_10.md',
-  // Hướng dẫn dựng studio lần đầu (17/10/2026) trên tên miền cũ - hồ sơ; cách làm cho tên miền tsudev: docs/CHUYEN_TEN_MIEN_TSUDEV.md.
+  // Hướng dẫn dựng studio lần đầu (17/10/2026) trên tên miền cũ - hồ sơ; cách làm cho tên miền tsumind: docs/CHUYEN_TEN_MIEN_TSUDEV.md.
   'docs/HUONG_DAN_STUDIO_C3.md',
 ];
-/** Dòng được phép ngoài MIEN (hết từ phiếu 20261112-02: project phục vụ đã mang tên tsudev). */
+/** Dòng được phép ngoài MIEN (hết từ phiếu 20261112-02: project phục vụ mang tên `tsudev-nuicam3d`, giữ nguyên). */
 const DONG_DUOC = [];
 const MAU = [
   { ten: 'tên miền cũ', re: /xanuicam/i },
@@ -40,7 +40,7 @@ for (const d of ra) {
   if (trung) loi.push(`${tep}:${so} [${trung.ten}] ${noi.trim().slice(0, 140)}`);
 }
 if (loi.length) {
-  console.error(`❌ Dấu vết hệ thống cũ (${loi.length} dòng) - tên miền TsuDEV duy nhất ở src/loi/ten-mien.ts:`);
+  console.error(`❌ Dấu vết hệ thống cũ (${loi.length} dòng) - tên miền TsuMIND duy nhất ở src/loi/ten-mien.ts:`);
   for (const l of loi.slice(0, 60)) console.error(`  ${l}`);
   if (loi.length > 60) console.error(`  ... còn ${loi.length - 60} dòng`);
   process.exit(1);

@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Hook pre-commit của tsudev-nuicam3d (bật: npm run prepare -> git config core.hooksPath .githooks).
+# Hook pre-commit của tsumind-nuicam3d (bật: npm run prepare -> git config core.hooksPath .githooks).
 # Repo private ở org gói Free KHÔNG có secret scanning / push protection phía GitHub: hook này + CI là lớp chặn.
 # Không bỏ qua bằng --no-verify. Mẫu: TsuGameLabs/tsumind-game-kit (khung/.githooks/pre-commit); bước 3 là riêng repo này.
 set -eu

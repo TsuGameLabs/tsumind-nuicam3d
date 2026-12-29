@@ -1,5 +1,5 @@
 /**
- * ⚠️ Từ 12/11/2026 biểu tượng / favicon / og-image của TRÒ CHƠI theo bộ nhận diện tsudev (`tsudev-game-kit/tools/sinh-thuong-hieu.mjs`) -
+ * ⚠️ Từ 12/11/2026 biểu tượng / favicon / og-image của TRÒ CHƠI theo bộ nhận diện TsuMIND (`tsumind-game-kit/tools/sinh-thuong-hieu.mjs`) -
  * công cụ này CHỈ còn dùng cho favicon STUDIO; chạy vào thư mục nháp rồi chép đúng hai tệp favicon-studio*.
  * BIỂU TƯỢNG "Núi Cấm 3D" (U2 23/10/2026, đổi theo bộ nhận diện L1 cùng ngày): dấu logo `dau-logo.mjs` (hình xã cắt theo ranh giới từ
  * ảnh vệ tinh + viền trắng + quầng sáng + bóng).

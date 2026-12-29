@@ -4,7 +4,7 @@ Tài liệu Giai đoạn 4 của kế hoạch (`20261011-ke-hoach-ban-do-3d-game
 
 ## 1. Người tham quan
 
-Vào `https://nuicam3d.tsudev.com` -> "Vào tham quan 3D". Không cần đăng ký.
+Vào `https://nuicam3d.tsumind.com` -> "Vào tham quan 3D". Không cần đăng ký.
 
 | Việc | Máy tính | Điện thoại / máy tính bảng | Tay cầm game |
 |---|---|---|---|
@@ -72,13 +72,13 @@ Vào `https://nuicam3d.tsudev.com` -> "Vào tham quan 3D". Không cần đăng k
 
 ## 2. Màn hình kiosk (trụ sở, điểm du lịch)
 
-Mở `https://nuicam3d.tsudev.com/tham-quan.html?kiosk=1`. Không ai chạm 60 giây thì tự chạy tham quan vòng lặp; có người chạm là
+Mở `https://nuicam3d.tsumind.com/tham-quan.html?kiosk=1`. Không ai chạm 60 giây thì tự chạy tham quan vòng lặp; có người chạm là
 dừng để họ tự điều khiển. Đổi thời gian chờ bằng `&cho=<giây>` (3 - 600). Ở chế độ này trang không mở hướng dẫn và màn tạo
 nhân vật lúc vào, và không ghi nhớ vị trí (người sau luôn bắt đầu ở trụ sở). Thêm `&lang=en` cho giao diện tiếng Anh.
 
-## 3. Người quản trị nội dung - studio-nuicam3d.tsudev.com
+## 3. Người quản trị nội dung - studio-nuicam3d.tsumind.com
 
-Từ 17/10/2026 trò chơi là project ĐỘC LẬP: mọi nội dung sửa ở **studio-nuicam3d.tsudev.com** (đăng nhập bằng mã gửi qua email -
+Từ 17/10/2026 trò chơi là project ĐỘC LẬP: mọi nội dung sửa ở **studio-nuicam3d.tsumind.com** (đăng nhập bằng mã gửi qua email -
 Cloudflare Access; cấp quyền ở mục Người dùng). Trang quản trị bản đồ ở hệ thống nguồn cũ ĐÃ GỠ. Dựng / cấp
 quyền studio: `docs/HUONG_DAN_STUDIO_C3.md`.
 
@@ -137,5 +137,5 @@ bộ) · `npm run duong` (đường, nhà). Sau khi dựng lại phải chạy `
 2. Rà soát xong toàn bộ địa danh ở quantri.
 3. Gỡ ba chỗ chặn máy tìm kiếm: `<meta name="robots">` ở `index.html` và `tham-quan.html`, dòng `X-Robots-Tag` trong
    `public/_headers`, và `public/robots.txt`.
-4. Tên miền: `docs/CHUYEN_TEN_MIEN_TSUDEV.md`; thêm liên kết từ trang danh mục ở tsudev.com.
+4. Tên miền: `docs/CHUYEN_TEN_MIEN_TSUDEV.md`; thêm liên kết từ trang danh mục ở tsumind.com.
 5. Đo trên bộ thiết bị thật của mục 13.5 và ghi kết quả vào README.
