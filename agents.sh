@@ -45,14 +45,18 @@ sach() { [ -z "$(git status --porcelain --untracked-files=no -- . ":!AGENTS_BOAR
 
 # Tên Pages project đang phục vụ: MỘT nguồn src/loi/ten-mien.ts (DU_AN_DANG_PHUC_VU).
 du_an() { (cd "$(git rev-parse --show-toplevel)" && node -e "import('./src/loi/ten-mien.ts').then((m) => console.log(m.DU_AN_DANG_PHUC_VU['$1']))"); }
-# Deploy chỉ cần token Pages tầng 1 (TK1, 01/12/2026): Account API token CHỈ Pages Edit; wrangler OAuth trên máy có thể là tài khoản
-# khác -> LUÔN nạp token này và ghim account. Token cũ ~/.config/tsudev/cloudflare.env đã hết hạn - không dùng nữa.
-CF_PAGES_ENV="${CF_PAGES_ENV:-${CF_TSUDEV:-$HOME/.config/tsumind/cloudflare-tsumind-pages.env}}"
+# Deploy chỉ cần token Pages tầng 1 (TK1), lấy từ kho (ADR-0058 bộ quy ước): chạy lại chính lệnh này qua `tsu-kv chay`, token chỉ nằm trong
+# môi trường tiến trình con, không có tệp trên máy. LUÔN lấy từ kho dù môi trường đã có sẵn token: token đó có thể là loại khác.
+CF_BO=cloudflare-tsumind-pages
 CF_ACCOUNT_GHIM=9541f44e84433a32b013ec31bae14848
-tai_khoan_tsudev() {
-  [ -r "$CF_PAGES_ENV" ] || { echo "✗ Thiếu $CF_PAGES_ENV (token Pages tầng 1: CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID) - AGENTS.md B.2" >&2; exit 1; }
-  set -a; . "$CF_PAGES_ENV"; set +a
-  [ "${CLOUDFLARE_ACCOUNT_ID:-}" = "$CF_ACCOUNT_GHIM" ] || { echo "✗ $CF_PAGES_ENV trỏ sai tài khoản Cloudflare (cần $CF_ACCOUNT_GHIM) - dừng" >&2; exit 1; }
+token_tu_kho() { # token_tu_kho <đối số của lệnh đang chạy...>
+  if [ "${CF_TU_KHO:-}" != "$CF_BO" ]; then
+    command -v tsu-kv >/dev/null || { echo '✗ Thiếu tsu-kv (lấy token Cloudflare Pages từ kho) - AGENTS.md mục Tài khoản Cloudflare' >&2; exit 1; }
+    export CF_TU_KHO="$CF_BO"
+    exec tsu-kv --tai-khoan may-agent-ghi chay "$CF_BO" -- bash ./agents.sh "$@"
+  fi
+  [ -n "${CLOUDFLARE_API_TOKEN:-}" ] || { echo "✗ Bó $CF_BO trong kho thiếu CLOUDFLARE_API_TOKEN - dừng" >&2; exit 1; }
+  [ "${CLOUDFLARE_ACCOUNT_ID:-}" = "$CF_ACCOUNT_GHIM" ] || { echo "✗ Bó $CF_BO trỏ sai tài khoản Cloudflare (cần $CF_ACCOUNT_GHIM) - dừng" >&2; exit 1; }
 }
 case "${1:-help}" in
   brief) sed -n '/^## LOCKS/,/^> /p' "$BOARD"; echo; echo "## KHOÁ LÀN trên origin (nhiều máy) - chỗ này: $CHO"; khoa_ds ;;
@@ -165,7 +169,7 @@ case "${1:-help}" in
     dich=$2; git fetch -q --prune origin; sach
     if [ "${3:-}" = --xem-truoc ]; then nb=$(git branch --show-current | tr -c 'a-z0-9-\n' '-')
     else nb=main; [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo '✗ Production chỉ deploy từ ĐÚNG origin/main: git switch main && git pull --ff-only (merge PR trước)' >&2; exit 1; }; fi
-    tai_khoan_tsudev
+    token_tu_kho "$@"
     khoa_lay "deploy-$dich" "$(git rev-parse --short HEAD)" || { echo "✗ Máy khác đang deploy $dich: $(khoa_chu "deploy-$dich") - chờ rồi chạy lại" >&2; exit 1; }
     trap 'khoa_tra "deploy-$dich" >/dev/null' EXIT
     if [ "$dich" = game ]; then flock -w 7200 "$KHOA_NANG" npm run kiem-tra-phat-hanh && npx wrangler pages deploy dist --project-name "$(du_an troChoi)" --branch "$nb"
