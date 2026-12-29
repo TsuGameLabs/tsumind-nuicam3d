@@ -24,7 +24,7 @@ Ngoài lịch sử đăng nhập và nhật ký hoạt động nêu dưới đâ
 Sản phẩm nào cần sẽ thông báo và xin đồng ý riêng, nêu rõ đó là dữ liệu nhạy cảm (NĐ 356 Điều 6 khoản 4).
 
 Lịch sử đăng nhập và nhật ký hoạt động của tài khoản có thể được coi là dữ liệu nhạy cảm (NĐ 356 Điều 4 khoản 1 điểm l). Chúng tôi chỉ dùng để
-bảo vệ tài khoản và xoá sau [OWNER: số ngày]. [OWNER: bỏ đoạn này nếu sản phẩm không có tài khoản.]
+bảo vệ tài khoản và xoá sau [OWNER: số ngày]. [OWNER: bỏ đoạn này nếu sản phẩm không có tài khoản; khi đó bỏ cả cụm "Ngoài lịch sử đăng nhập... nêu dưới đây," ở đầu mục]
 
 ## 3. Mục đích và cơ sở
 
@@ -51,8 +51,8 @@ Nhà cung cấp hiện dùng: [OWNER: Cloudflare (hạ tầng, DNS), Resend (ema
 
 ## 6. Chuyển ra nước ngoài và lưu trữ
 
-Một số nhà cung cấp đặt máy chủ ngoài Việt Nam. Trước khi chuyển dữ liệu cá nhân, chúng tôi lập hồ sơ đánh giá tác động chuyển dữ
-liệu xuyên biên giới theo Luật 91/2025 Điều 20, 22 và NĐ 356/2025 Điều 17, 18. Thời hạn lưu: [OWNER: ví dụ tài khoản đóng + 30 ngày;
+Một số nhà cung cấp đặt máy chủ ngoài Việt Nam. [OWNER: chỉ thêm câu "Chúng tôi đã lập hồ sơ đánh giá tác động chuyển dữ liệu
+xuyên biên giới theo Luật 91/2025 Điều 20, 22 và NĐ 356/2025 Điều 17, 18" khi hồ sơ đã lập thật.] Thời hạn lưu: [OWNER: ví dụ tài khoản đóng + 30 ngày;
 nhật ký an ninh theo thời hạn luật; chứng từ giao dịch theo luật kế toán]. Thời hạn lưu theo Luật An ninh mạng Điều 25: cần xác minh
 theo nghị định hướng dẫn khi ban hành.
 
