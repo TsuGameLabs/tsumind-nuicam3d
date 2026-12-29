@@ -96,7 +96,7 @@ npm run kiem-tra-phat-hanh      # CỔNG DUY NHẤT trước phát hành: tsc + 
 - Đo bản đang phục vụ bằng tệp CHỈ có ở bản mới (`curl -sL -H 'Accept: */*' <gốc trò chơi>/tham-quan`), đừng tin mã 200.
 - Studio: `./agents.sh phat-hanh studio`. Tên Pages project của game / studio: `DU_AN_DANG_PHUC_VU` ở `src/loi/ten-mien.ts`.
 - TÀI KHOẢN CLOUDFLARE: mọi hạ tầng (Pages, Worker, D1, R2, Access) ở tài khoản tsudev (phiếu 20261112-02). Lệnh wrangler
-  Pages (`phat-hanh`, tự nạp + ghim account) dùng token Pages tầng 1 `~/.config/tsumind/cloudflare-tsumind-pages.env` (TK1, CHỈ Pages Edit). Worker/D1/R2 cần token Workers theo ADR-0003 TK1 (👤 chưa cấp) - KHÔNG dùng token hạ tầng `~/.config/tsumind/cloudflare.env`, KHÔNG dùng `~/.config/tsudev/cloudflare.env` (hết hạn) - phiên `wrangler login` trên máy là
+  Pages (`phat-hanh`, tự lấy từ kho + ghim account) dùng bó `cloudflare-tsumind-pages` qua `tsu-kv chay` (TK1, CHỈ Pages Edit; ADR-0058). Worker/D1/R2 cần token Workers theo ADR-0003 TK1 (👤 chưa cấp) - KHÔNG dùng token hạ tầng `~/.config/tsumind/cloudflare.env`, KHÔNG dùng `~/.config/tsudev/cloudflare.env` (hết hạn) - phiên `wrangler login` trên máy là
   tài khoản khác, KHÔNG đăng nhập lại.
 - Worker: từ `workers/api` `npx wrangler d1 migrations apply ban-do-3d --remote && npx wrangler deploy`; `workers/phong`
   `npx wrangler deploy` (deploy `phong` TRƯỚC `api`). Bí mật `PHIEN_KHOA` dùng CHUNG hai Worker.
