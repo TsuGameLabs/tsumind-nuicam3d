@@ -18,7 +18,7 @@ duyet(GOC);
 let hong = 0;
 const kiem = (dung, ten, ct = '') => { if (!dung) hong += 1; console.log(`${dung ? '  ✓' : '  ❌'} ${ten}${ct ? ` - ${ct}` : ''}`); };
 // Khóa kiểu AWS / Google chỉ tính khi đứng TRONG dấu nháy: khối WASM base64 của Rapier chứa chuỗi trông giống (dương tính giả đo 16/10).
-const BI_MAT = [/["'`]AKIA[0-9A-Z]{16}["'`]/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bghp_[A-Za-z0-9]{36}\b/, /\bxox[baprs]-[A-Za-z0-9-]{10,}/, /GOOGLE_CLIENT_SECRET\s*[:=]\s*["'][^"']+/, /PHIEN_KHOA\s*[:=]\s*["'][^"']+/, /["'`]AIza[0-9A-Za-z_-]{35}["'`]/];
+const BI_MAT = [/["'`]AKIA[0-9A-Z]{16}["'`]/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bghp_[A-Za-z0-9]{36}\b/, /\bxox[baprs]-[A-Za-z0-9-]{10,}/, /GOOGLE_CLIENT_SECRET\s*[:=]\s*["'`][^"'`]+/, /PHIEN_KHOA\s*[:=]\s*["'`][^"'`]+/, /["'`]AIza[0-9A-Za-z_-]{35}["'`]/];
 const DEV = [/\/home\/[a-z0-9_-]+\//i, /[A-Z]:\\Users\\/, /localhost:30(08|10)/];
 
 const js = tep.filter((f) => extname(f) === '.js');
@@ -34,6 +34,10 @@ const html = tep.filter((f) => extname(f) === '.html').filter((f) => /<!--(?!\[i
 kiem(html.length === 0, '0 chú thích HTML', html.join(', '));
 const css = tep.filter((f) => extname(f) === '.css').filter((f) => /\/\*/.test(readFileSync(f, 'utf8')));
 kiem(css.length === 0, '0 chú thích CSS', css.join(', '));
+// 31/12/2026: lightningcss (Vite 8) BỎ dạng chuẩn khi nguồn viết `-webkit-` SAU nó -> Chrome / Firefox mất mờ nền. Viết `-webkit-` TRƯỚC.
+const khoiMo = tep.filter((f) => extname(f) === '.css').flatMap((f) => readFileSync(f, 'utf8').match(/\{[^{}]*-webkit-backdrop-filter:[^{}]*\}/g) ?? []);
+const moThieu = khoiMo.filter((k) => !/[{;]\s*backdrop-filter:/.test(k));
+kiem(moThieu.length === 0, 'mọi -webkit-backdrop-filter có dạng chuẩn đi kèm', moThieu.length ? `${moThieu.length} khối thiếu` : `${khoiMo.length} khối`);
 const chu = tep.filter((f) => ['.js', '.html', '.css', '.json', '.webmanifest', '.txt', '.md'].includes(extname(f)));
 const dev = chu.filter((f) => DEV.some((r) => r.test(readFileSync(f, 'utf8'))));
 kiem(dev.length === 0, '0 đường dẫn máy dev', dev.join(', '));

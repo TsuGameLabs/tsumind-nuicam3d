@@ -34,6 +34,13 @@ const LAM_ROI = {
   reservedStrings: ['!~\\{', '^\\.{1,2}/', 'assets/', '__VITE'],
 };
 
+// Vite 8 (Rolldown) KHÔNG còn đọc `esbuild.drop` / `legalComments` (bỏ qua, không báo) - khai ở đầu ra Rolldown, dùng chung cho gói chính,
+// worker và bản studio. Chỉ có tác dụng khi build.
+export const DAU_RA_SACH = {
+  minify: { compress: { dropConsole: true, dropDebugger: true }, mangle: true, codegen: { removeWhitespace: true } },
+  comments: false,
+};
+
 // Hai trang: trang giới thiệu TĨNH (index.html - chữ + JSON-LD cho máy tìm kiếm, mục 4.3) và trang tham quan 3D.
 export default defineConfig({
   // NT1: `__NEN_TANG__` = nền đang build ('web' | 'tauri'). `src/nen-tang/index.ts` gập hằng số này để nhánh vỏ native bị bỏ
@@ -41,7 +48,6 @@ export default defineConfig({
   define: { __KICH_THUOC__: JSON.stringify(kichThuoc), __PHIEN_BAN__: JSON.stringify(phienBan), __NEN_TANG__: JSON.stringify(process.env.NEN_TANG === 'tauri' ? 'tauri' : 'web') },
   // Đợt 4 Phase G1 (vệ sinh bản build): bỏ console / debugger, bỏ chú thích giấy phép trong mã nén - ghi công đầy đủ phát hành kèm ở
   // `/LICENSES.md` (plugin bên dưới), không xoá khỏi phân phối. Không sourcemap. Kiểm bằng `tools/kiem-tra/ve-sinh.mjs`.
-  esbuild: process.env.NODE_ENV === 'production' || process.argv.includes('build') ? { drop: ['console', 'debugger'], legalComments: 'none' } : {},
   plugins: [
     // Kế hoạch P4 (22/10/2026): `/nhung-choi` = CHÍNH trang trò chơi (main.ts tự nhận chế độ theo đường dẫn). Pages: `_redirects` viết lại
     // (200) sang /tham-quan.html, `_headers` đặt CSP riêng theo đường; máy dev: viết lại ở đây.
@@ -104,6 +110,7 @@ export default defineConfig({
   // nạp lại trang (mất hộp nhập, bài thử treo).
   optimizeDeps: { include: ['maplibre-gl', 'three/examples/jsm/exporters/GLTFExporter.js', 'meshoptimizer', '@gltf-transform/core', '@gltf-transform/extensions', '@gltf-transform/functions', 'three/examples/jsm/loaders/FBXLoader.js', 'three/examples/jsm/loaders/ColladaLoader.js', 'three/examples/jsm/loaders/OBJLoader.js', 'three/examples/jsm/loaders/MTLLoader.js', 'geotiff', 'proj4', 'rhino3dm/rhino3dm.module.js'] },
   preview: { port: Number(process.env.CONG_DEV ?? 3010) },
+  worker: { rolldownOptions: { output: DAU_RA_SACH } },
   build: {
     // Giữ mức trình duyệt như khi còn Vite 5: Vite 7 mặc định Chrome 107 / Safari 16, máy và WebView Android cũ sẽ không chạy.
     target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
@@ -114,9 +121,10 @@ export default defineConfig({
     // Kế hoạch P2 (22/10/2026): mô-đun nhân vật dùng chung giữa trò chơi (nạp tĩnh) và `mo-hinh` (nạp trễ, cả bản đồ nhúng dùng) -> chunk
     // RIÊNG. Không thì Rollup gom chúng vào chunk ĐIỂM VÀO `tham-quan`, và trang nhúng nạp `mo-hinh` = chạy cả main.ts của trò chơi (hỏng,
     // mô hình không hiện). Cổng `ngan-sach.mjs` cấm chunk nào khác phụ thuộc chunk điểm vào.
-    rollupOptions: {
+    rolldownOptions: {
       input: { index: resolve(__dirname, 'index.html'), 'tham-quan': resolve(__dirname, 'tham-quan.html'), nhung: resolve(__dirname, 'nhung.html') },
       output: {
+        ...DAU_RA_SACH,
         manualChunks: (id: string) => (/\/src\/(loi\/(chi-tay|nhan-vat|nhan-vat-v2|nhan-vat-that|ik)|the-gioi\/vua-mu)\.ts$/.test(id) ? 'nhan-vat-chung' : undefined),
       },
     },

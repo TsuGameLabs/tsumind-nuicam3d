@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 import { copyFileSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { thayChoGiu } from './src/loi/ten-mien';
-import goc from './vite.config';
+import goc, { DAU_RA_SACH } from './vite.config';
 
 /**
  * BẢN BUILD CỦA STUDIO (đợt 4, Phase C3) -> `dist-studio/`, Pages project studio (đứng sau Cloudflare Access).
@@ -14,7 +14,7 @@ const ra = resolve(__dirname, 'dist-studio');
 const g = goc as Record<string, any>;
 export default defineConfig({
   define: g.define,
-  esbuild: g.esbuild,
+  worker: g.worker,
   // Bỏ plugin danh mục offline của trò chơi (ghi vào dist/); giữ ghi công giấy phép + bỏ chú thích HTML.
   plugins: [
     ...(g.plugins as Array<{ name: string }>).filter((p) => p.name !== 'danh-muc-offline'),
@@ -37,6 +37,6 @@ export default defineConfig({
     outDir: ra,
     emptyOutDir: true,
     sourcemap: false,
-    rollupOptions: { input: { 'quan-tri': resolve(__dirname, 'quan-tri.html'), studio: resolve(__dirname, 'studio.html'), 'ranh-gioi': resolve(__dirname, 'ranh-gioi.html'), 'tham-quan': resolve(__dirname, 'tham-quan.html') } },
+    rolldownOptions: { output: DAU_RA_SACH, input: { 'quan-tri': resolve(__dirname, 'quan-tri.html'), studio: resolve(__dirname, 'studio.html'), 'ranh-gioi': resolve(__dirname, 'ranh-gioi.html'), 'tham-quan': resolve(__dirname, 'tham-quan.html') } },
   },
 });

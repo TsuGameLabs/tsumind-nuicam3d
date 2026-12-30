@@ -55,14 +55,17 @@ kiem(!tep.some((f) => f.endsWith('.map')), 'không có tệp .map trong bản ph
     const m = /<script[^>]*\ssrc="\/assets\/([A-Za-z0-9_.-]+\.js)"/.exec(readFileSync(join('dist', h), 'utf8'));
     if (m) vao[h.replace(/\.html$/, '')] = m[1];
   }
-  const con = (t) => { try { return [...readFileSync(join('dist/assets', t), 'utf8').matchAll(/["'(]\.\/([A-Za-z0-9_.-]+\.js)["')]/g)].map((m) => m[1]); } catch { return []; } };
-  const sai = [];
+  const con = (t) => { try { return [...readFileSync(join('dist/assets', t), 'utf8').matchAll(/["'`(]\.\/([A-Za-z0-9_.-]+\.js)["'`)]/g)].map((m) => m[1]); } catch { return []; } };
+  const sai = []; const soChunk = {};
   for (const [trang, goc] of Object.entries(vao)) {
     const da = new Set([goc]); const hang = [goc];
     while (hang.length) for (const c of con(hang.pop())) if (!da.has(c)) { da.add(c); hang.push(c); }
+    soChunk[trang] = da.size;
     for (const [khac, t] of Object.entries(vao)) if (khac !== trang && da.has(t)) sai.push(`${trang} -> ${khac}`);
   }
   kiem(sai.length === 0, 'không trang nào nạp chunk điểm vào của trang khác', sai.join(', '));
+  // 31/12/2026: Rolldown in `import()` bằng dấu huyền; mẫu dò cũ chỉ nhận nháy nên duyệt 12 thay vì 56 chunk mà vẫn báo đạt.
+  kiem((soChunk['tham-quan'] ?? 0) >= 30, 'phép duyệt chunk không mù (trang trò chơi >= 30 chunk)', String(soChunk['tham-quan'] ?? 0));
 }
 // Kế hoạch R2: vành đai 5 km (tải TRỄ, chỉ khi xem bản đồ 3D) - trần cả ba tệp đã nén.
 {

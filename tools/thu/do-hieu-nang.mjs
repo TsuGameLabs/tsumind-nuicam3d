@@ -14,7 +14,7 @@
  * ⚠️ Chromium không đầu dựng hình bằng PHẦN MỀM - khung/giây và mốc thời gian ở đây không đại diện cho máy thật.
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { transform } from 'esbuild';
+import { transformWithOxc } from 'vite';
 import { br, GOC } from './chung.mjs';
 import { byteCloudflare } from '../kiem-tra/nen-cloudflare.mjs';
 
@@ -23,7 +23,7 @@ const thamSo = process.argv.slice(2);
 const iJson = thamSo.indexOf('--json');
 const raJson = iJson >= 0 ? thamSo.splice(iJson, 2)[1] : null;
 const chon = thamSo.length ? thamSo : ['tro-choi', 'studio'];
-const loi = await import('data:text/javascript,' + encodeURIComponent((await transform(readFileSync(new URL('../../src/loi/bo-nho-gpu.ts', import.meta.url), 'utf8'), { loader: 'ts', format: 'esm' })).code));
+const loi = await import('data:text/javascript,' + encodeURIComponent((await transformWithOxc(readFileSync(new URL('../../src/loi/bo-nho-gpu.ts', import.meta.url), 'utf8'), 'bo-nho-gpu.ts')).code));
 
 const CHO = [['tru-so', ''], ['ruong', '&x=-1812&z=-679'], ['cap-treo', '&x=-2388&z=-2379']];
 const choTg = (p, giay) => p.evaluate(() => window.__tg).then((t0) => p.waitForFunction(([a, g]) => window.__tg - a >= g, [t0, giay], { timeout: 240000 }));
