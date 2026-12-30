@@ -9,6 +9,20 @@ updates:
       day: monday
       timezone: Asia/Ho_Chi_Minh
     open-pull-requests-limit: 5
+    # Rapier 0.21 bật bộ giải vật mềm làm gói tải vào game tăng 766 -> 1.655 kB gzip (rà PR #162, 30/12/2026): nâng theo phase N1b
+    # (docs/ke-hoach/KE_HOACH_NANG_CAP_TOAN_DIEN_22_10.md), không để Dependabot nâng lẻ.
+    ignore:
+      - dependency-name: "@dimforge/rapier3d-compat"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+    # three và gói đi kèm cũng thuộc N1b (đổi bóng, cần xem trước trên máy thật). Bản vá bảo mật không bị chặn bởi update-types.
+      - dependency-name: "three"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "@types/three"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "three-bvh-csg"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "three-mesh-bvh"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
