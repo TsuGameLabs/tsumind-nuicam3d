@@ -211,7 +211,7 @@ describe('ranh giới hai Pages Function + giao diện', () => {
     const { onRequest } = await import('../../../functions/api/[[path]].js');
     let goi = 0;
     const env = { API: { fetch: async () => { goi += 1; return new Response('{}'); } } };
-    const r = await onRequest({ request: new Request('https://nuicam3d.tsudev.com/api/studio/toi', { headers: { 'cf-access-jwt-assertion': 'x' } }), params: { path: ['studio', 'toi'] }, env });
+    const r = await onRequest({ request: new Request('https://nuicam3d.tsumind.com/api/studio/toi', { headers: { 'cf-access-jwt-assertion': 'x' } }), params: { path: ['studio', 'toi'] }, env });
     expect(r.status).toBe(404);
     expect(goi).toBe(0);
   });
@@ -220,7 +220,7 @@ describe('ranh giới hai Pages Function + giao diện', () => {
     const { onRequest } = await import('../../../studio-pages/functions/api/[[path]].js');
     const nhan: Request[] = [];
     const env = { API: { fetch: async (q: Request) => { nhan.push(q); return new Response('{"status":"success","data":1}', { headers: { 'content-type': 'application/json' } }); } } };
-    const req = new Request('https://studio-nuicam3d.tsudev.com/api/studio/dia-danh?x=1', { method: 'POST', headers: { 'cf-access-jwt-assertion': 'jwt', 'x-studio': '1', 'content-type': 'application/json', cookie: 'CF_Authorization=bi-mat' }, body: '{"ten":"A"}' });
+    const req = new Request('https://studio-nuicam3d.tsumind.com/api/studio/dia-danh?x=1', { method: 'POST', headers: { 'cf-access-jwt-assertion': 'jwt', 'x-studio': '1', 'content-type': 'application/json', cookie: 'CF_Authorization=bi-mat' }, body: '{"ten":"A"}' });
     expect((await onRequest({ request: req, params: { path: ['studio', 'dia-danh'] }, env })).status).toBe(200);
     expect(nhan[0].url).toBe('https://api.noi-bo/api/studio/dia-danh?x=1');
     expect(nhan[0].headers.get('cf-access-jwt-assertion')).toBe('jwt');

@@ -14,8 +14,8 @@ import { join } from 'node:path';
 import { br, chay, kiem, moi } from './chung.mjs';
 
 const BIEN = (process.env.BIEN ?? '').replace(/\/$/, '');
-const GOC_GAME = 'https://nuicam3d.tsudev.com';
-const GOC_STUDIO = 'https://studio-nuicam3d.tsudev.com';
+const GOC_GAME = 'https://nuicam3d.tsumind.com';
+const GOC_STUDIO = 'https://studio-nuicam3d.tsumind.com';
 const cho = async (dk, lan = 240) => { for (let i = 0; i < lan && !(await dk()); i += 1) await new Promise((x) => setTimeout(x, 250)); };
 const tra = (r, data, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(status < 400 ? { status: 'success', data } : data) });
 const wr = (args) => spawnSync('npx', ['wrangler', ...args], { cwd: 'workers/api', encoding: 'utf8', env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });

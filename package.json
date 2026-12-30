@@ -1,9 +1,9 @@
 {
-  "name": "tsudev-nuicam3d",
+  "name": "tsumind-nuicam3d",
   "version": "0.93.0",
   "private": true,
   "type": "module",
-  "description": "Núi Cấm 3D - trò chơi khám phá thế giới 3D dựng từ địa hình thật, chạy trong trình duyệt | tsudev.com",
+  "description": "Núi Cấm 3D - trò chơi khám phá thế giới 3D dựng từ địa hình thật, chạy trong trình duyệt | tsumind.com",
   "scripts": {
     "dev": "vite",
     "prepare": "git config core.hooksPath .githooks || true",

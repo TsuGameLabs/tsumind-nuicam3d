@@ -41,7 +41,7 @@ export const kiemCauHinh = async () => {
     if (!chapNhan.has(g)) loi.push(`CSP có gốc "${g}" KHÔNG khai trong src/loi/ten-mien.ts (một nguồn - AGENTS.md B.5).`);
   }
   if (c.version !== '../package.json') loi.push('`version` phải là "../package.json" để phiên bản vỏ không lệch phiên bản phase.');
-  if (c.identifier !== 'vn.tsudev.nuicam3d') loi.push(`\`identifier\` lạ: ${c.identifier} - đổi applicationId là TÁCH dữ liệu người chơi (bẫy BC-1).`);
+  if (c.identifier !== 'com.tsumind.nuicam3d') loi.push(`\`identifier\` lạ: ${c.identifier} - đổi applicationId là TÁCH dữ liệu người chơi (bẫy BC-1).`);
   return { loi, csp };
 };
 

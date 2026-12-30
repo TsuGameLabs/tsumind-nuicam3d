@@ -92,7 +92,7 @@ export const taoSbom = (t: ThamSoSbom): Record<string, unknown> => ({
   version: 1,
   metadata: {
     timestamp: t.luc,
-    tools: [{ vendor: 'tsudev', name: t.congCu ?? 'tools/kiem-tra/chuoi-cung-ung.mjs', version: t.phienBan }],
+    tools: [{ vendor: 'tsumind', name: t.congCu ?? 'tools/kiem-tra/chuoi-cung-ung.mjs', version: t.phienBan }],
     component: { type: 'application', 'bom-ref': purlNpm(t.ten, t.phienBan), name: t.ten, version: t.phienBan, purl: purlNpm(t.ten, t.phienBan) },
   },
   components: t.goi.map((g) => ({

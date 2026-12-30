@@ -1,6 +1,6 @@
 # Khởi động phiên - repo trò chơi 3D
 
-Luật kỹ thuật ở `AGENTS.md` (Phần A = bộ quy ước tsudev `.standards/`, Phần B = riêng repo; `CLAUDE.md` chỉ trỏ về đó). Tệp này chỉ
+Luật kỹ thuật ở `AGENTS.md` (Phần A = bộ quy ước TsuMIND `.standards/`, Phần B = riêng repo; `CLAUDE.md` chỉ trỏ về đó). Tệp này chỉ
 nói BƯỚC KHỞI ĐỘNG và LUẬT PHỐI HỢP nhiều máy. Nhật ký: `AGENTS_LOG.md` (cả phần chép từ trước 17/10/2026).
 
 ## 1. Vai

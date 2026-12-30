@@ -82,12 +82,12 @@ ul { padding-left: 1.2rem; margin: 0; }
 /* ---- Chân trang */
 .chan { padding: 1.5rem 1rem 2.5rem; color: var(--phu); font-size: 0.88rem; }
 .chan p { margin: 0 0 0.5rem; }
-/* Chân trang tsudev (ECOSYSTEM_IDENTITY.md mục 4). */
-.tsudev-chan-trang { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid rgba(148, 163, 184, 0.25); }
-.tsudev-chan-trang a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
-.tsudev-chan-trang a:hover, .tsudev-chan-trang a:focus-visible { color: #fff; }
-.tsudev-chan-trang .tsudev-hieu { display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; font-weight: 700; }
-.tsudev-chan-trang .tsudev-hieu .dev { color: #60a5fa; }
+/* Chân trang TsuMIND (ECOSYSTEM_IDENTITY.md mục 4). */
+.tsumind-chan-trang { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid rgba(148, 163, 184, 0.25); }
+.tsumind-chan-trang a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.tsumind-chan-trang a:hover, .tsumind-chan-trang a:focus-visible { color: #fff; }
+.tsumind-chan-trang .tsumind-hieu { display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; font-weight: 700; }
+.tsumind-chan-trang .tsumind-hieu .mind { color: #60a5fa; }
 .phien-ban { opacity: 0.55; font-size: 0.8rem; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
 
 /* ---- Hộp thoại (dialog gốc) */

@@ -55,7 +55,7 @@ describe('Worker xu-ly', () => {
 });
 
 describe('Pages Function', () => {
-  const ctx = (env: unknown, duong = 'ban-do-3d/public', q = '?kem=don-vi') => ({ request: new Request(`https://nuicam3d.tsudev.com/api/${duong}${q}`), params: { path: duong.split('/') }, env });
+  const ctx = (env: unknown, duong = 'ban-do-3d/public', q = '?kem=don-vi') => ({ request: new Request(`https://nuicam3d.tsumind.com/api/${duong}${q}`), params: { path: duong.split('/') }, env });
   it('Worker có dữ liệu: phục vụ từ D1, không gọi máy chủ cũ', async () => {
     const f = vi.spyOn(globalThis, 'fetch');
     const env = { API: { fetch: (req: Request) => xuLy(req, csdl()) } };

@@ -45,7 +45,7 @@ export interface DongCanhBao {
   telegram: string; luc: string; xacNhanBoi: string | null; xacNhanLuc: string | null;
 }
 
-/** Email cán bộ trong tin nhắn ra ngoài: `ng***@tsudev.com`. */
+/** Email cán bộ trong tin nhắn ra ngoài: `ng***@tsumind.com`. */
 export const anEmail = (e: string): string => {
   const [ten, mien] = e.split('@');
   return mien ? `${ten.slice(0, 2)}***@${mien}` : '***';

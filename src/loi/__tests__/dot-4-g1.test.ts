@@ -36,7 +36,7 @@ describe('tín hiệu trình duyệt tự động', () => {
     };
     return { db, ghi };
   };
-  const yc = (body: unknown, origin = 'https://nuicam3d.tsudev.com') => new Request('https://nuicam3d.tsudev.com/api/tin-hieu', { method: 'POST', body: JSON.stringify(body), headers: { origin } });
+  const yc = (body: unknown, origin = 'https://nuicam3d.tsumind.com') => new Request('https://nuicam3d.tsumind.com/api/tin-hieu', { method: 'POST', body: JSON.stringify(body), headers: { origin } });
   it('chỉ ghi nhận, tối đa một dòng / thiết bị / loại / giờ; loại lạ 400; nguồn lạ 403', async () => {
     const { db, ghi } = csdl();
     expect((await xuLyDiem(yc({ loai: 'webdriver' }), db, { PHIEN_KHOA: 'k'.repeat(40) }))!.status).toBe(200);

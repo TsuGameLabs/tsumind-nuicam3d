@@ -53,7 +53,7 @@ describe('chữ song ngữ', () => {
 
 describe('kiểm biểu mẫu (lõi)', () => {
   it('email', () => {
-    expect(laEmail('ten.ho+tag@tsudev.com')).toBe(true);
+    expect(laEmail('ten.ho+tag@tsumind.com')).toBe(true);
     for (const x of ['', 'a', 'a@b', 'a b@c.vn', 'a@-b.vn', `${'a'.repeat(65)}@b.vn`, 'a@b.vn<script>']) expect(laEmail(x)).toBe(false);
   });
   it('chuẩn hóa: email thường, tên bỏ ký tự lạ, nền tảng lọc + đúng thứ tự, bẫy', () => {
@@ -98,7 +98,7 @@ const taoDb = () => {
   };
   return db;
 };
-const goi = (b: unknown, origin = 'https://nuicam3d.tsudev.com', method = 'POST') => new Request('https://api.noi-bo/api/dang-ky-phat-hanh', { method, headers: { origin, 'content-type': 'application/json' }, body: method === 'POST' ? JSON.stringify(b) : undefined });
+const goi = (b: unknown, origin = 'https://nuicam3d.tsumind.com', method = 'POST') => new Request('https://api.noi-bo/api/dang-ky-phat-hanh', { method, headers: { origin, 'content-type': 'application/json' }, body: method === 'POST' ? JSON.stringify(b) : undefined });
 const HOP_LE = { email: 'an@mail.vn', ten: 'An', nenTang: ['windows'], ngonNgu: 'vi', dongY: true, web: '' };
 
 describe('Worker POST /api/dang-ky-phat-hanh', () => {

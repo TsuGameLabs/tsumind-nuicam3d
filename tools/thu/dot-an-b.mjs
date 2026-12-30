@@ -17,7 +17,7 @@ import { chay, kiem, moi } from './chung.mjs';
 
 const tra = (r, data, status = 200, them = {}) => r.fulfill({ status, contentType: 'application/json', headers: them, body: JSON.stringify(status < 400 ? { status: 'success', data } : data) });
 const cho = async (dk, lan = 240) => { for (let i = 0; i < lan && !(await dk()); i += 1) await new Promise((x) => setTimeout(x, 250)); };
-const GOC_GAME = 'https://nuicam3d.tsudev.com';
+const GOC_GAME = 'https://nuicam3d.tsumind.com';
 const TOKEN = `${'7'.repeat(26)}.${(Date.now() + 86_400_000).toString(36)}.${'A'.repeat(22)}`;
 const wr = (args, o = {}) => spawnSync('npx', ['wrangler', ...args], { cwd: 'workers/api', encoding: 'utf8', env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' }, ...o });
 

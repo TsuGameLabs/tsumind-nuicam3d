@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { docDanhMuc, taoQuanLyGoi, type Goi } from '../../giao-dien/goi-offline';
 
-const GOC = 'https://nuicam3d.tsudev.com';
+const GOC = 'https://nuicam3d.tsumind.com';
 const cachesGia = () => {
   const m = new Map<string, Response>();
   const c = {

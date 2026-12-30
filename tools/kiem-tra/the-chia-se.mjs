@@ -1,8 +1,8 @@
 /**
  * THẺ CHIA SẺ + BIỂU TƯỢNG (kế hoạch U2, 23/10/2026) - quét `dist/` sau `vite build`, chạy trong `npm run kiem-tra-phat-hanh`:
- * mỗi trang công khai theo nhận diện tsudev (ECOSYSTEM_IDENTITY.md mục 2.2, từ 12/11/2026): `<title>` "{Trang} - Núi Cấm 3D | TsuDEV",
- * `og:site_name` = tsudev, canonical, đủ thẻ og / twitter (Zalo đọc HTML TĨNH), `og:image` URL TUYỆT ĐỐI trên gốc trò chơi
- * (`src/loi/ten-mien.ts`) trỏ tới `og-image.png` CÓ trong dist, PNG đúng 1200x630 và <= 300 kB; đủ bộ biểu tượng tsudev đúng cỡ.
+ * mỗi trang công khai theo nhận diện TsuMIND (ECOSYSTEM_IDENTITY.md mục 2.2, từ 12/11/2026): `<title>` "{Trang} - Núi Cấm 3D | TsuMIND",
+ * `og:site_name` = tsumind, canonical, đủ thẻ og / twitter (Zalo đọc HTML TĨNH), `og:image` URL TUYỆT ĐỐI trên gốc trò chơi
+ * (`src/loi/ten-mien.ts`) trỏ tới `og-image.png` CÓ trong dist, PNG đúng 1200x630 và <= 300 kB; đủ bộ biểu tượng TsuMIND đúng cỡ.
  */
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import sharp from 'sharp';
@@ -21,8 +21,8 @@ const anhDaKiem = new Set();
 for (const trang of ['index.html', 'tham-quan.html', 'nhung.html']) {
   const h = readFileSync(`${GOC}/${trang}`, 'utf8');
   const td = /<title>([^<]*)<\/title>/.exec(h)?.[1] ?? '';
-  kiem(td.includes(TEN) && td.endsWith(' | TsuDEV'), `${trang}: tiêu đề "... ${TEN} | TsuDEV"`, td);
-  kiem(the(h, 'property', 'og:site_name') === 'TsuDEV', `${trang}: og:site_name = TsuDEV`);
+  kiem(td.includes(TEN) && td.endsWith(' | TsuMIND'), `${trang}: tiêu đề "... ${TEN} | TsuMIND"`, td);
+  kiem(the(h, 'property', 'og:site_name') === 'TsuMIND', `${trang}: og:site_name = TsuMIND`);
   kiem((/<link rel="canonical" href="([^"]*)"/.exec(h)?.[1] ?? '').startsWith(MIEN), `${trang}: canonical tuyệt đối trên ${MIEN}`);
   kiem(!/__[A-Z_]+__/.test(h), `${trang}: không sót chỗ giữ __TEN__`);
   const thieu = BAT_BUOC.filter((k) => !the(h, 'property', k));
@@ -58,7 +58,7 @@ const svgStudio = existsSync(`${GOC}/favicon-studio.svg`) ? statSync(`${GOC}/fav
 kiem(svgStudio > 0 && svgStudio <= 6144 && existsSync(`${GOC}/favicon-studio-32.png`), 'favicon-studio.svg <= 6 kB + favicon-studio-32.png', `${svgStudio} B`);
 for (const trang of ['quan-tri.html', 'studio.html', 'ranh-gioi.html']) kiem(readFileSync(trang, 'utf8').includes('href="/favicon-studio.svg"'), `${trang}: favicon studio`);
 const mf = JSON.parse(readFileSync(`${GOC}/manifest.webmanifest`, 'utf8'));
-kiem(mf.name === `${TEN} | TsuDEV` && mf.short_name === 'Núi Cấm 3D', `manifest tên "${TEN} | TsuDEV"`);
+kiem(mf.name === `${TEN} | TsuMIND` && mf.short_name === 'Núi Cấm 3D', `manifest tên "${TEN} | TsuMIND"`);
 kiem(mf.icons.every((i) => existsSync(`${GOC}${i.src}`)), 'manifest: mọi biểu tượng có trong dist');
 console.log(hong ? `❌ ${hong} mục hỏng.` : '✓ Đủ thẻ chia sẻ.');
 process.exit(hong ? 1 : 0);

@@ -4,7 +4,7 @@
 # Vì sao có: `gitleaks dir .` quét cả `node_modules` (277 MB) + mô hình / dữ liệu địa hình nhị phân -> 2 phút 20 giây mỗi lượt cổng
 # (đo 23/11/2026). Bỏ các thư mục KHÔNG phải mã nguồn của repo xuống còn ~15 giây. Mọi tệp nguồn, cấu hình, tài liệu, migration,
 # tệp của Worker vẫn bị quét; lịch sử git vẫn bị quét đủ ở CI.
-title = "tsudev-nuicam3d - quét bí mật cây làm việc"
+title = "tsumind-nuicam3d - quét bí mật cây làm việc"
 
 [extend]
 useDefault = true

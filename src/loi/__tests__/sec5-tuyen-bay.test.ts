@@ -15,7 +15,7 @@ import { onRequest as moiTuyen } from '../../../functions/api/[[path]].js';
 import { onRequest as giuaTrang } from '../../../functions/_middleware.js';
 import { coPython, taoCsdlThat } from './tro-giup/sqlite-python';
 
-const GOC = 'https://nuicam3d.tsudev.com';
+const GOC = 'https://nuicam3d.tsumind.com';
 const KHOA = 'khoa-thu-sec5-0123456789';
 const ENV = { PHIEN_KHOA: KHOA };
 const BAY = Date.parse('2026-11-23T10:00:00Z');

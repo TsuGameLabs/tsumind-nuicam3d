@@ -14,8 +14,8 @@ info:
     Vai trò: quan-tri, bien-tap, tham-dinh, xuat-ban, giam-sat, agent, nguoi-xem, an-ninh-xem, an-ninh-chan, an-ninh-nguong (AN1: Xem /
     Chặn / Đổi ngưỡng tách nhau; Quản trị đủ cả ba, Giám sát chỉ Xem). Chi tiết kiểm dữ liệu: workers/api/src/studio.ts.
 servers:
-  - url: https://nuicam3d.tsudev.com
-  - url: https://studio-nuicam3d.tsudev.com
+  - url: https://nuicam3d.tsumind.com
+  - url: https://studio-nuicam3d.tsumind.com
 components:
   schemas:
     KetQua: { type: object, properties: { status: { type: string }, data: {}, message: { type: string } } }

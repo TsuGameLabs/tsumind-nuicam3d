@@ -17,7 +17,7 @@ import { chay, kiem, moi } from './chung.mjs';
 
 const tra = (r, data, status = 200, them = {}) => r.fulfill({ status, contentType: 'application/json', headers: them, body: JSON.stringify(status < 400 ? { status: 'success', data } : data) });
 const cho = async (dk, lan = 240) => { for (let i = 0; i < lan && !(await dk()); i += 1) await new Promise((x) => setTimeout(x, 250)); };
-const GOC_GAME = 'https://nuicam3d.tsudev.com';
+const GOC_GAME = 'https://nuicam3d.tsumind.com';
 
 const CHAN_DS = [
   { ma: 'K7Q2M9XA', muc: 1, hetHan: '2099-01-01 00:00:00', chiQuanTri: 0, lyDo: 'Vượt 301 request / phút', boi: 'tu-dong', taoLuc: '2026-11-12 10:00:00', capNhatLuc: '2026-11-12 10:00:00', moBoi: null, moLyDo: null, moLuc: null },

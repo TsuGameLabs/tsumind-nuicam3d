@@ -15,7 +15,7 @@ import { coPython, taoCsdlThat } from './tro-giup/sqlite-python';
 
 const KHOA = 'khoa-thu-an-b-0123456789abcdef';
 const ENV = { PHIEN_KHOA: KHOA };
-const GOC = 'https://nuicam3d.tsudev.com';
+const GOC = 'https://nuicam3d.tsumind.com';
 const BAY = Date.parse('2026-11-12T10:00:00Z');
 const hoan = () => {};
 

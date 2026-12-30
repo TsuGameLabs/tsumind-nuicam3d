@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Nui Cam 3D",
   "version": "../package.json",
-  "identifier": "vn.tsudev.nuicam3d",
+  "identifier": "com.tsumind.nuicam3d",
   "build": {
     "frontendDist": "../dist-native",
     "devUrl": "http://localhost:3010",
@@ -21,7 +21,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: tg:; media-src 'self' blob: tg:; connect-src 'self' blob: tg: ipc: http://ipc.localhost https://nuicam3d.tsudev.com wss://phong-nuicam3d.tsudev.com; worker-src 'self' blob:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: tg:; media-src 'self' blob: tg:; connect-src 'self' blob: tg: ipc: http://ipc.localhost https://nuicam3d.tsumind.com wss://phong-nuicam3d.tsumind.com; worker-src 'self' blob:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
       "freezePrototype": true
     }
   },

@@ -57,7 +57,7 @@ Xem `BAO_MAT_SPEC_SEC_V2.md` mục 4.7. Tin Telegram KHÔNG chứa IP / mã thi�
 >   `allowed_idps` = [Email OTP, Google] và `auto_redirect_to_identity` = **false** - trang đăng nhập hiện CẢ HAI
 >   lựa chọn. Cố ý GIỮ Email OTP: nếu Google lỗi cấu hình thì vẫn không ai bị khoá ngoài studio.
 > - Bước 3 (chính sách `include` = ĐÚNG MỘT email chủ project, không "mọi @gmail.com") và bước 4 (session 8 giờ)
->   **đã đúng sẵn**; destinations đã gồm `studio-nuicam3d.tsudev.com` + Pages project mới. Đối chiếu trước / sau
+>   **đã đúng sẵn**; destinations đã gồm `studio-nuicam3d.tsumind.com` + Pages project mới. Đối chiếu trước / sau
 >   khi sửa: `aud`, 6 destinations, cookie `strict`, session 8h, chính sách đều KHÔNG đổi (quan trọng - Worker
 >   kiểm JWT Access theo `aud`).
 > - **CÒN LẠI, chỉ chủ thiết bị làm được**: bước 2 - passkey trên tài khoản Google (`myaccount.google.com` >
@@ -96,7 +96,7 @@ Khi đã bật, KHÔNG ai (kể cả token của Worker, kể cả quản trị 
 
 ### 3.5 Giám sát ngoài (khuyên dùng, 0 đồng)
 Cron SEC4 tự kiểm sẵn sàng nhưng KHÔNG thể báo khi chính Worker api chết. Thêm một máy giám sát ngoài miễn phí (vd. gói free của một
-dịch vụ uptime) gọi `GET https://nuicam3d.tsudev.com/api/suc-khoe` mỗi 5 phút, báo về email / Telegram khi khác 200. Tuyến này chỉ
+dịch vụ uptime) gọi `GET https://nuicam3d.tsumind.com/api/suc-khoe` mỗi 5 phút, báo về email / Telegram khi khác 200. Tuyến này chỉ
 đọc, không dữ liệu, không bị chấm "khách lạ".
 
 > **PHẢI đặt phương thức GET, KHÔNG dùng HEAD** (đo 22/11/2026 trên production): `GET` trả 200 +

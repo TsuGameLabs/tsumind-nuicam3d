@@ -3,12 +3,18 @@
  * phòng, Pages Function, `vite.config.ts` (thẻ `<head>`, `_headers`) đều đọc từ đây. Cổng `tools/kiem-tra/dau-vet.mjs` chặn chuỗi tên
  * miền / tổ chức cũ rải ở nơi khác. THUẦN: không DOM, không `import.meta.env` (tệp vào cả Worker).
  *
- * Từ phiếu 20261112-02 (12/11/2026) chỉ còn MỘT thế hệ tên miền (tsudev); tên miền cũ chỉ còn chuyển hướng 301 ở phía Cloudflare,
- * mã không nhận origin cũ nữa.
+ * Từ 30/12/2026 (phiếu HD-0007) gốc là `tsumind.com`. `nuicam3d.tsudev.com` đã chuyển hướng 301 từ 04/12/2026, nhưng trang còn mở / nằm
+ * trong bộ đệm ngoại tuyến vẫn gọi từ origin cũ, nên origin tsudev CÒN ĐƯỢC NHẬN (`GOC_CU`), không bao giờ được SINH RA (canonical, link).
  */
 
-export const GOC_TRO_CHOI = 'https://nuicam3d.tsudev.com';
-export const GOC_STUDIO = 'https://studio-nuicam3d.tsudev.com';
+export const GOC_TRO_CHOI = 'https://nuicam3d.tsumind.com';
+export const GOC_STUDIO = 'https://studio-nuicam3d.tsumind.com';
+
+/** Origin thế hệ trước: chỉ để NHẬN yêu cầu (trang cũ còn mở, studio còn phục vụ ở cả hai tên). */
+export const GOC_CU = {
+  troChoi: 'https://nuicam3d.tsudev.com', // TMNC-EXCEPTION: nhận origin cũ trong lúc chuyển tên miền (HD-0007)
+  studio: 'https://studio-nuicam3d.tsudev.com', // TMNC-EXCEPTION: studio còn mở được ở tên cũ sau Cloudflare Access (HD-0007)
+} as const;
 
 /** Pages project (bản xem trước `<id>.<du-an>.pages.dev` cũng là nguồn hợp lệ). Phần tử đầu = project chính. */
 export const DU_AN_PAGES = { troChoi: ['tsudev-nuicam3d'], studio: ['tsudev-nuicam3d-studio'] } as const;
@@ -18,8 +24,8 @@ export const DU_AN_PAGES = { troChoi: ['tsudev-nuicam3d'], studio: ['tsudev-nuic
  */
 export const DU_AN_DANG_PHUC_VU = { troChoi: DU_AN_PAGES.troChoi[0], studio: DU_AN_PAGES.studio[0] } as const;
 
-export const NGUON_TRO_CHOI: readonly string[] = [GOC_TRO_CHOI];
-export const NGUON_STUDIO: readonly string[] = [GOC_STUDIO];
+export const NGUON_TRO_CHOI: readonly string[] = [GOC_TRO_CHOI, GOC_CU.troChoi];
+export const NGUON_STUDIO: readonly string[] = [GOC_STUDIO, GOC_CU.studio];
 
 /**
  * KHÁCH NHÚNG NGOÀI của `/nhung` + API ranh giới (CORS): KHÔNG CÓ (chủ project 12/11/2026 - giữ quyền sở hữu, không website nào ngoài
@@ -28,8 +34,8 @@ export const NGUON_STUDIO: readonly string[] = [GOC_STUDIO];
  */
 export const NGUON_NHUNG_NGOAI: readonly string[] = [];
 
-/** Máy chủ phòng nhiều người: Worker `ban-do-3d-phong` ở tài khoản Cloudflare tsudev, Custom Domain (`workers/phong/wrangler.toml`). */
-export const PHONG_WSS = 'wss://phong-nuicam3d.tsudev.com';
+/** Máy chủ phòng nhiều người: Worker `ban-do-3d-phong`, Custom Domain (`workers/phong/wrangler.toml`, giữ cả tên cũ cho trang cũ còn mở). */
+export const PHONG_WSS = 'wss://phong-nuicam3d.tsumind.com';
 
 const thoat = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const xemTruoc = (dsDuAn: readonly string[]): RegExp => new RegExp(`^https://([a-z0-9-]{1,63}\\.)?(${dsDuAn.map(thoat).join('|')})\\.pages\\.dev$`);

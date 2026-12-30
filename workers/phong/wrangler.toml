@@ -6,7 +6,11 @@ compatibility_date = "2026-09-01"
 # Tai khoan Cloudflare tsudev (phieu 20261112-02): trinh duyet noi WebSocket qua ten mien rieng - PHONG_WSS o src/loi/ten-mien.ts.
 workers_dev = false
 preview_urls = false
-routes = [{ pattern = "phong-nuicam3d.tsudev.com", custom_domain = true }]
+# Khai DU ca hai ten: `wrangler deploy` GO custom domain nao khong co trong `routes`. Ten cu cho trang cu con mo (CSP cu chi cho noi ten cu).
+routes = [
+  { pattern = "phong-nuicam3d.tsumind.com", custom_domain = true },
+  { pattern = "phong-nuicam3d.tsudev.com", custom_domain = true }, # TMNC-EXCEPTION: trang cu con mo (HD-0007)
+]
 
 [[durable_objects.bindings]]
 name = "PHONG"

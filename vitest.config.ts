@@ -24,7 +24,9 @@ export default mergeConfig(cauHinhVite, defineConfig({
     maxWorkers: SO_WORKER,
     minWorkers: 1,
     // beforeAll của nhóm SQLite thật chạy đủ migration và sinh khoá RSA: quá 10 s mặc định khi máy CI đang tải (29/12/2026, 6 tệp trượt,
-    // không phép so nào sai). Chỉ nới bước chuẩn bị, hạn của từng phép thử giữ nguyên.
+    // không phép so nào sai).
     hookTimeout: 60_000,
+    // Phép dò hình học trên dữ liệu thật mất gần 6 s khi máy tải nặng (30/12/2026), quá 5 s mặc định dù kết quả đúng.
+    testTimeout: 30_000,
   },
 }));

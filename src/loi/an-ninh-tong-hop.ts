@@ -141,7 +141,8 @@ export const sqlTongHop = (l: BoLocBieuDo, buoc: Buoc): { sql: string; thamSo: u
   const mucDk = (cot: string) => (l.muc.length ? ` AND ${cot} IN (${l.muc.map(them).join(', ')})` : '');
   if (!canDocTho(l)) {
     const nguon = l.nguon.map(them).join(', ');
-    const sql = `SELECT moc, muc, SUM(so) AS so FROM an_ninh_tong WHERE buoc = ${them(b)} AND moc >= ${them(tu)} AND moc < ${them(den)} AND nguon IN (${nguon})${mucDk('muc')} GROUP BY moc, muc`;
+    // `<=`: `den` cắt theo giây, nên ở đúng giây đầu của khung mới thì `moc` = `den` (khung ngoài khoảng do `cotTheoBuoc` bỏ).
+    const sql = `SELECT moc, muc, SUM(so) AS so FROM an_ninh_tong WHERE buoc = ${them(b)} AND moc >= ${them(tu)} AND moc <= ${them(den)} AND nguon IN (${nguon})${mucDk('muc')} GROUP BY moc, muc`;
     return { sql, thamSo };
   }
   const khung = b === '5p' ? KHUNG_5P : KHUNG_GIO;

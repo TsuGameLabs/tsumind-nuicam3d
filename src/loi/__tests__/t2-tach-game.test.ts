@@ -90,7 +90,7 @@ describe('T2 - OWASP A04: localhost chỉ ở máy dev', () => {
     expect(cho3dTheoNguon(true, 'http://localhost:3010', false)).toBe(false);
     expect(nguonHopLe(KHACH_NGOAI, false)).toBe(false);
     expect(nguonHopLe(GOC_STUDIO, false)).toBe(true);
-    expect(cho3dTheoNguon(true, 'https://studio-nuicam3d.tsudev.com', false)).toBe(true);
+    expect(cho3dTheoNguon(true, 'https://studio-nuicam3d.tsumind.com', false)).toBe(true);
     expect(nguonHopLe('http://localhost:3010', true)).toBe(true);
     expect(cho3dTheoNguon(true, 'http://localhost:3010', true)).toBe(true);
   });

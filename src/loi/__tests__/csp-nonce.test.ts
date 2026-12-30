@@ -42,7 +42,7 @@ describe('nonce CSP', () => {
     expect(canNonce('text/html', null)).toBe(false);
   });
   it('middleware trò chơi + studio: HTML có CSP -> nonce mới mỗi lượt, giữ tiêu đề khác + thân + mã; JSON / không CSP trả NGUYÊN', async () => {
-    const request = new Request('https://studio-nuicam3d.tsudev.com/');
+    const request = new Request('https://studio-nuicam3d.tsumind.com/');
     for (const tg0 of [trungGianTroChoi, trungGianStudio]) {
       const tg = (o: { next: (r?: Request) => Promise<Response> }) => tg0({ request, ...o });
       const html = () => new Response('<p>x</p>', { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': CSP, 'strict-transport-security': 'max-age=1', 'x-frame-options': 'DENY' } });
@@ -64,7 +64,7 @@ describe('nonce CSP', () => {
     const goi: string[] = [];
     const next = async (r?: Request) => { goi.push(r ? new URL(r.url).pathname : '-'); return new Response('<p>qt</p>', { headers: { 'content-type': 'text/html', 'content-security-policy': CSP } }); };
     for (const d of ['/an-ninh', '/an-ninh/chan-ip', '/nguoi-choi', '/', '/studio', '/api/studio/toi', '/an-ninh/la']) {
-      const r = await trungGianStudio({ request: new Request(`https://studio-nuicam3d.tsudev.com${d}`), next });
+      const r = await trungGianStudio({ request: new Request(`https://studio-nuicam3d.tsumind.com${d}`), next });
       expect(r.headers.get('content-security-policy')).toMatch(/'nonce-/);
     }
     expect(goi).toEqual(['/', '/', '/', '-', '-', '-', '-']);

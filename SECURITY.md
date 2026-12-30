@@ -1,6 +1,6 @@
 # Chính sách bảo mật
 
-Repo này thuộc hệ sinh thái [TsuDEV](https://tsudev.com) và tuân theo chính sách chung tại
+Repo này thuộc hệ sinh thái [TsuMIND](https://tsumind.com) và tuân theo chính sách chung tại
 [`.standards/SECURITY.md`](.standards/SECURITY.md) cùng chuẩn
 [`.standards/docs/SECURITY_BASELINE.md`](.standards/docs/SECURITY_BASELINE.md).
 
@@ -20,7 +20,7 @@ hoặc kênh nêu trong `.standards/SECURITY.md`. Kèm mô tả, bước tái hi
 - Bí mật (`PHIEN_KHOA`, khoá Access) chỉ ở `wrangler secret`, không bao giờ vào repo. Org gói Free nên repo private
   KHÔNG có secret scanning / push protection phía GitHub: lớp chặn là hook `.githooks/pre-commit` (gitleaks
   `--staged --ignore-gitleaks-allow`) + CI (gitleaks binary ghim sha256). Bật hook: `npm run prepare`.
-- Bí mật của người dùng (tài khoản Cloudflare) ở `~/.config/tsudev/cloudflare.env` - KHÔNG trong repo.
+- Token Cloudflare ở kho Bitwarden, lấy bằng `tsu-kv chay` (ADR-0058 bộ quy ước) - KHÔNG trong repo.
 - Phụ thuộc npm ghim bằng lockfile, cài bằng `npm ci`; `npm audit` trước phát hành.
 - Chuỗi cung ứng (phase SEC5, 23/11/2026) - `npm run kiem-tra-phat-hanh` bước cuối `tools/kiem-tra/chuoi-cung-ung.mjs`:
   - gitleaks phải ĐÚNG mã băm ghim ở `tools/kiem-tra/cong-cu.json` (sha256 của CẢ tarball và binary, trùng với

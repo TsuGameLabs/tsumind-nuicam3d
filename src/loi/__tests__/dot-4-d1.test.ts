@@ -79,7 +79,7 @@ describe('tuyến gói thế giới', async () => {
     expect((await xuLy(new Request('https://x/api/the-gioi'), db([]))).status).toBe(404);
   });
   it('Pages: chuyển tới Worker; không có binding -> 404 (không lùi về máy chủ nguồn cũ)', async () => {
-    const ctx = (env: unknown) => ({ request: new Request('https://nuicam3d.tsudev.com/api/the-gioi'), params: { path: ['the-gioi'] }, env });
+    const ctx = (env: unknown) => ({ request: new Request('https://nuicam3d.tsumind.com/api/the-gioi'), params: { path: ['the-gioi'] }, env });
     const r = await onRequest(ctx({ API: { fetch: (q: Request) => xuLy(q, db([{ bam: 'h', noiDung: '{"v":1,"o":{}}' }])) } }));
     expect(r.status).toBe(200);
     expect((await onRequest(ctx({}))).status).toBe(404);

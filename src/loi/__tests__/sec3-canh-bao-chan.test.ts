@@ -52,8 +52,8 @@ describe('ngưỡng mở rộng (AN3)', () => {
 
 describe('Telegram + đăng nhập lạ', () => {
   it('tin nhắn không có IP, email đã che, có liên kết studio', () => {
-    const t = noiDungTelegram({ loai: 'dang-nhap-la', muc: 'nghi', so: 0, nguong: 0, cuaSo: 0, chiTiet: JSON.stringify({ email: 'nguyen@tsudev.com', quocGia: 'US' }), luc: '2026-11-15 10:00:00' }, 'https://studio.vd');
-    expect(t).toContain('ng***@tsudev.com');
+    const t = noiDungTelegram({ loai: 'dang-nhap-la', muc: 'nghi', so: 0, nguong: 0, cuaSo: 0, chiTiet: JSON.stringify({ email: 'nguyen@tsumind.com', quocGia: 'US' }), luc: '2026-11-15 10:00:00' }, 'https://studio.vd');
+    expect(t).toContain('ng***@tsumind.com');
     expect(t).toContain('17:00');
     expect(t).toContain('https://studio.vd/an-ninh/su-kien');
     expect(t).not.toMatch(/\d+\.\d+\.\d+\.\d+/);

@@ -16,10 +16,10 @@ val tauriProperties = Properties().apply {
 
 android {
     compileSdk = 37
-    namespace = "vn.tsudev.nuicam3d"
+    namespace = "com.tsumind.nuicam3d"
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
-        applicationId = "vn.tsudev.nuicam3d"
+        applicationId = "com.tsumind.nuicam3d"
         minSdk = 24
         targetSdk = 37
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()

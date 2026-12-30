@@ -39,7 +39,7 @@ export const hienKetNoiBiChan = (tt: ThongTinChan, t: (s: string) => string = (s
     dong('p', tt.thietBi ? t('Thiết bị này gửi quá nhiều yêu cầu tới máy chủ trong thời gian ngắn nên tạm bị chặn.') : t('Máy chủ trò chơi đang từ chối kết nối từ mạng của bạn.'), 'margin:0;max-width:30em'),
     dong('p', `${tt.thietBi ? t('Mã thiết bị') : t('Mã')}: ${tt.ma}`, 'margin:0;font:600 20px/1.4 ui-monospace,monospace;letter-spacing:.06em'),
     dong('p', den ? `${t('Tự gỡ lúc')}: ${den}` : t('Chặn không thời hạn.'), 'margin:0;opacity:.8'),
-    dong('p', t('Nếu bạn cho rằng đây là nhầm lẫn (ví dụ dùng chung mạng của trường, quán), hãy liên hệ TsuDEV qua https://tsudev.com và báo mã ở trên.'), 'margin:0;max-width:30em;opacity:.8'),
+    dong('p', t('Nếu bạn cho rằng đây là nhầm lẫn (ví dụ dùng chung mạng của trường, quán), hãy liên hệ TsuMIND qua https://tsumind.com và báo mã ở trên.'), 'margin:0;max-width:30em;opacity:.8'),
   );
   document.body.append(el);
   window.dispatchEvent(new CustomEvent('ket-noi-bi-chan', { detail: tt }));

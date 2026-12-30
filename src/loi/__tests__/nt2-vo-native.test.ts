@@ -27,7 +27,7 @@ const toolchain = readFileSync('rust-toolchain.toml', 'utf8');
 
 describe('NT2 - cấu hình vỏ Tauri', () => {
   it('danh tính ứng dụng + phiên bản lấy từ package.json (không chép tay, không lệch)', () => {
-    expect(cf.identifier).toBe('vn.tsudev.nuicam3d');
+    expect(cf.identifier).toBe('com.tsumind.nuicam3d');
     expect(cf.version).toBe('../package.json');
     // NT3: build native chạy trên THƯ MỤC DÀN RIÊNG (gói mã hóa + xóa bản rõ) nên KHÔNG được sửa `dist/` của bản web.
     expect(cf.build.frontendDist).toBe('../dist-native');

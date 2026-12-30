@@ -14,11 +14,11 @@ describe('V1 - thu hồi 3D khỏi bên nhúng', () => {
   });
   it('3D chỉ khi mở trực tiếp hoặc khung của studio / localhost; nguồn lạ / không rõ = 2D', () => {
     expect(cho3dTheoNguon(false, undefined)).toBe(true);
-    expect(cho3dTheoNguon(true, 'https://studio-nuicam3d.tsudev.com')).toBe(true);
+    expect(cho3dTheoNguon(true, 'https://studio-nuicam3d.tsumind.com')).toBe(true);
     expect(cho3dTheoNguon(true, 'http://localhost:3010')).toBe(true);
     expect(cho3dTheoNguon(true, KHACH_NGOAI)).toBe(false);
     expect(cho3dTheoNguon(true, 'null')).toBe(false);
     expect(cho3dTheoNguon(true, undefined)).toBe(false);
-    expect(cho3dTheoNguon(true, 'https://studio-nuicam3d.tsudev.com.evil.com')).toBe(false);
+    expect(cho3dTheoNguon(true, 'https://studio-nuicam3d.tsumind.com.evil.com')).toBe(false);
   });
 });

@@ -1,13 +1,13 @@
-<img src="public/tsudev-logo-64.webp" alt="" width="32" height="32" />
+<img src="public/tsumind-logo-64.webp" alt="" width="32" height="32" />
 
 # Núi Cấm 3D
 
 Trò chơi khám phá xã Núi Cấm, An Giang trong thế giới 3D dựng từ địa hình thật (DEM, OpenStreetMap, ảnh vệ tinh), chạy ngay trong trình duyệt.
 
-Một sản phẩm của [TsuDEV](https://tsudev.com).
+Một sản phẩm của [TsuMIND](https://tsumind.com).
 
 - **Hạng sản phẩm**: A - web có tài khoản (studio quản trị đăng nhập; người chơi không cần đăng ký) - `AUTH_AND_ACCOUNT.md` mục 1.
-- **Tên miền**: `https://nuicam3d.tsudev.com` (trò chơi), `https://studio-nuicam3d.tsudev.com` (studio) - nguồn duy nhất
+- **Tên miền**: `https://nuicam3d.tsumind.com` (trò chơi), `https://studio-nuicam3d.tsumind.com` (studio) - nguồn duy nhất
   `src/loi/ten-mien.ts`; chuyển đổi từ tên miền cũ: `docs/CHUYEN_TEN_MIEN_TSUDEV.md`.
 - Luật cho agent / người phát triển: `AGENTS.md`. Quyết định đã chốt: `QUYET_DINH.md`. **CHƯA được công bố**: ranh giới còn là dữ
   liệu tạm, mọi trang mang `noindex`.
@@ -183,7 +183,7 @@ pháp lý, đo trên thiết bị thật).** Máy chủ riêng của trò chơi:
 tham quan soạn tay và vùng cấm ở quantri. (tour đang tự xếp theo khoảng cách).
 
 **Chờ người quản lý dự án** (không tự làm được từ mã):
-1. Trỏ DNS + gắn tên miền TsuDEV (`docs/CHUYEN_TEN_MIEN_TSUDEV.md`).
+1. Trỏ DNS + gắn tên miền TsuMIND (`docs/CHUYEN_TEN_MIEN_TSUDEV.md`).
 2. Rà soát 26 địa danh và viết giới thiệu ở studio.
 3. Tệp ranh giới chính thức + người có thẩm quyền duyệt bản đồ -> mới gỡ `noindex` (HUONG_DAN.md mục 5).
 4. Đo trên thiết bị thật (mục 13.5) để chỉnh ngưỡng ba mức đồ hoạ.
@@ -233,7 +233,7 @@ Bí mật Worker (KHÔNG có trong repo, đặt bằng `npx wrangler secret put 
 `workers/phong` - xoay thì đặt lại cả hai, cookie thiết bị cũ mất hiệu lực), `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (khi có).
 Migration D1 BẤT BIẾN: thêm tệp `000N_...sql` mới + một dòng mã băm vào `workers/api/migrations/MA_BAM.txt`.
 
-1. Chuyển tên miền sang TsuDEV (việc người dùng): `docs/CHUYEN_TEN_MIEN_TSUDEV.md`.
+1. Chuyển tên miền sang TsuMIND (việc người dùng): `docs/CHUYEN_TEN_MIEN_TSUDEV.md`.
 2. Mọi trang đang mang `noindex` + `robots.txt` chặn. Gỡ CHỈ khi bản đồ đã được người có thẩm quyền duyệt (`QUYET_DINH.md`).
 
 ## Nguồn dữ liệu và giấy phép (hiển thị ở trang giới thiệu, mục 3.4)

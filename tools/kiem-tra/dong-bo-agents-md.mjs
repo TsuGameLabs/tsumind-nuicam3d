@@ -1,5 +1,5 @@
 /**
- * Từ 12/11/2026 (chuẩn hoá tsudev) `AGENTS.md` là NGUỒN DUY NHẤT (Phần A trỏ `.standards/`, Phần B riêng repo); `CLAUDE.md` chỉ
+ * Từ 12/11/2026 (chuẩn hoá TsuMIND) `AGENTS.md` là NGUỒN DUY NHẤT (Phần A trỏ `.standards/`, Phần B riêng repo); `CLAUDE.md` chỉ
  * trỏ về nó (`@AGENTS.md`). Cổng phát hành kiểm: CLAUDE.md có lời trỏ + AGENTS.md có đủ hai phần.
  */
 import { readFileSync } from 'node:fs';
