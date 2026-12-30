@@ -7,7 +7,7 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 
 - Trò chơi > **Sửa chế độ nhiều người và báo lỗi ở địa chỉ mới**: từ khi `nuicam3d.tsudev.com` chuyển hướng sang `nuicam3d.tsumind.com`
   (04/12/2026), máy chủ phòng và API vẫn chỉ nhận yêu cầu từ địa chỉ cũ nên từ chối người chơi ở địa chỉ mới. Nay địa chỉ chính là
-  `nuicam3d.tsumind.com`, phòng nhiều người ở `phong-nuicam3d.tsumind.com`; trang cũ còn mở vẫn dùng được.
+  `nuicam3d.tsumind.com`, phòng nhiều người ở `phong-nuicam3d.tsumind.com`; trang mở từ trước ở địa chỉ cũ cần tải lại một lần.
 - Trang giới thiệu, trò chơi > **Tên hệ sinh thái nay là TsuMIND**: tiêu đề trang, chân trang, ảnh khi chia sẻ liên kết và thư báo lỗ hổng
   bảo mật đều trỏ về `tsumind.com`.
 - Studio > biểu đồ An ninh không còn bỏ sót sự kiện vừa ghi trong giây đầu của mỗi khung 5 phút.
