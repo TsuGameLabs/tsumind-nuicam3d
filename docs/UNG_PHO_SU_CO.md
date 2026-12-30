@@ -25,7 +25,7 @@ Nghi ngờ thì nâng mức. Có dữ liệu cá nhân bị lộ (IP, email, mã
 ## 3. Kênh liên lạc
 - Chính: nhóm Telegram trực (cùng nhóm nhận cảnh báo của bot). Dự phòng: gọi điện cho chủ project.
 - KHÔNG gửi IP / mã thiết bị / email người chơi / bí mật vào nhóm chat - ghi mã sự kiện (`#id`) để tra trong studio.
-- Báo cáo lỗ hổng từ bên ngoài: `security@tsudev.com` (`/.well-known/security.txt` - MON-08), xác nhận đã nhận trong 72 giờ.
+- Báo cáo lỗ hổng từ bên ngoài: `security@tsumind.com` (`/.well-known/security.txt` - MON-08), xác nhận đã nhận trong 72 giờ.
 
 ## 4. Các bước (Phát hiện -> Cô lập -> Loại bỏ -> Khôi phục -> Rút kinh nghiệm)
 

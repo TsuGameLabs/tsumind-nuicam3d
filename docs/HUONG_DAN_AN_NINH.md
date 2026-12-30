@@ -57,7 +57,7 @@ Xem `BAO_MAT_SPEC_SEC_V2.md` mục 4.7. Tin Telegram KHÔNG chứa IP / mã thi�
 >   `allowed_idps` = [Email OTP, Google] và `auto_redirect_to_identity` = **false** - trang đăng nhập hiện CẢ HAI
 >   lựa chọn. Cố ý GIỮ Email OTP: nếu Google lỗi cấu hình thì vẫn không ai bị khoá ngoài studio.
 > - Bước 3 (chính sách `include` = ĐÚNG MỘT email chủ project, không "mọi @gmail.com") và bước 4 (session 8 giờ)
->   **đã đúng sẵn**; destinations đã gồm `studio-nuicam3d.tsumind.com` + Pages project mới. Đối chiếu trước / sau
+>   **đã đúng sẵn**; destinations đã gồm `studio-nuicam3d.tsudev.com` + Pages project mới. Đối chiếu trước / sau
 >   khi sửa: `aud`, 6 destinations, cookie `strict`, session 8h, chính sách đều KHÔNG đổi (quan trọng - Worker
 >   kiểm JWT Access theo `aud`).
 > - **CÒN LẠI, chỉ chủ thiết bị làm được**: bước 2 - passkey trên tài khoản Google (`myaccount.google.com` >

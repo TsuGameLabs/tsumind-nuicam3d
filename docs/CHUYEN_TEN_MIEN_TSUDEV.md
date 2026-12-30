@@ -1,6 +1,10 @@
 # Chuyển tên miền + tài khoản Cloudflare sang TsuDEV (phiếu 20261112-01 bước 5, phiếu 20261112-02)
 
-> **12/11/2026 tối - đổi slug sang `nuicam3d`**: gốc hiện hành là `https://nuicam3d.tsudev.com`, studio
+> **30/12/2026 - gốc hiện hành là `tsumind.com`** (phiếu HD-0007, PR #166): trò chơi `https://nuicam3d.tsumind.com`, studio
+> `https://studio-nuicam3d.tsumind.com`, phòng `wss://phong-nuicam3d.tsumind.com`. `nuicam3d.tsudev.com` trả 301 từ 04/12/2026; phòng
+> và studio còn mở ở tên cũ. Tường lửa ở zone `tsumind.com` đã chặn đường quét (đo `/.env`, `/.git/config`: 403). Từ đây trở xuống là hồ sơ.
+>
+> **12/11/2026 tối - đổi slug sang `nuicam3d`**: gốc lúc đó là `https://nuicam3d.tsudev.com`, studio
 > `https://studio-nuicam3d.tsudev.com`, phòng `wss://phong-nuicam3d.tsudev.com`, Pages `tsudev-nuicam3d(-studio)` (cùng tài
 > khoản TsuDEV, cùng ứng dụng Access). Thế hệ `ban-do-3d.tsudev.com` chỉ còn trả 301. Phần dưới là hồ sơ lần chuyển trước.
 

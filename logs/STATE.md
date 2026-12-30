@@ -13,8 +13,7 @@
 - [ ] Phase cổng cập nhật APK (`app-integrity.json` khai `update_gate: {}`): làm TRƯỚC bản APK đầu tiên, theo `.standards/docs/APP_INTEGRITY.md` mục 2, 6, 8.1.
   Chưa có thì cổng chặn thẻ phát hành. Hướng Android chờ kết quả đo của phiếu HD-TZZDR.
 - [ ] Việc có hạn sau khi nâng bộ quy ước 13.172.0 (27/12/2026):
-  - trước 01/02/2027: mã gói còn `tsudev` (`native/tauri.conf.json` `identifier`, 2 dòng `AGENTS_LOG.md`). Đổi `identifier` là tách dữ liệu người chơi (bẫy BC-1), quyết trước khi có APK.
-  - trước 01/03/2027: `agents.sh:50` đọc thẳng tệp token Cloudflare Pages, đổi sang `tsu-kv chay <bó> -- <lệnh>`.
+  - XONG 30/12/2026: mã gói đổi thành `com.tsumind.nuicam3d` (#166); `agents.sh` lấy token Cloudflare từ kho (#165).
 - [ ] MÁY KHÁC: phiếu `logs/handover/20261112-03_*.md` - đổi remote, chuyển thư mục sang `~/projects/tsugamelabs/tsudev-nuicam3d`,
   token tsudev, danh tính git.
 - [ ] Phase kế của từng luồng: `./agents.sh tiep <A|B|C>` (luồng B: ST4, phiếu mở mới nhất của `agent-luong-b`).
@@ -28,6 +27,11 @@
 | Xem `./agents.sh claims` (khoá làn trên origin) | | |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 30/12/2026 - Chuyển gốc sang `tsumind.com` (HD-0007, PR #166, làn C: bản quyền, cấu hình deploy; rà độc lập: không chặn). Production đã lên
+  từ `c1e97aa`: `ban-do-3d-phong` 1b0d5c01, `ban-do-3d-api` da22939d, trò chơi de87e520, studio 3db3a0d3. Bản để lùi: phòng 6af05f4f, api
+  dbb2e3e8, trò chơi d67a3902. Đo trên web: các lệnh ghi API từ 403 thành 200/201; nhật ký phòng không còn `phong-nguon-la` với gốc mới.
+  CHƯA đo được một lượt vào phòng trọn vẹn: trình duyệt headless bị lớp chống bot từ chối (`phong-khach-la`), cần thử bằng hai máy thật.
 
 - 13/11/2026 - Luồng B phase ST6 (v0.64.0): studio NPC / câu hỏi / văn bản luật (`/noi-dung/npc|cau-hoi|luat|cho-duyet`) -
   trình soạn cây hội thoại (kiểm mồ côi / vòng không lối ra), tạo hình hồ sơ v2, Chơi thử NPC, CSV câu hỏi lên D1, quy trình duyệt
