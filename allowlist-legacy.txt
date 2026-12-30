@@ -1,0 +1,38 @@
+# Tên cũ (tsudev/TsuDEV) được giữ có chủ đích - phiếu HD-0007, phân loại 30/12/2026.
+# Mẫu là GNU grep BRE khớp "<tệp>:<số dòng>:". Mỗi nhóm khai theo tệp, không khai theo thư mục rộng ngoài hồ sơ lịch sử.
+
+# A. Hồ sơ lịch sử, giữ nguyên văn (NAMING_CONVENTION.md mục 21.2).
+^logs/
+^CHANGELOG\.md:
+^AGENTS_LOG\.md:
+^AGENTS_BOARD\.md:
+^QUYET_DINH\.md:
+^docs/20261122-nhac-viec-
+^docs/ke-hoach/
+^docs/CHUYEN_TEN_MIEN_TSUDEV\.md:
+
+# B. Tên tệp hồ sơ chuyển tên miền (tệp giữ tên cũ vì phiếu và liên kết cũ trỏ vào).
+^README\.md:
+^HUONG_DAN\.md:
+^docs/HUONG_DAN_STUDIO_C3\.md:
+^tools/kiem-tra/dau-vet\.mjs:
+
+# C. Hạ tầng đang chạy mang tên cũ: tài khoản Cloudflare tsudev, zone tsudev.com, tệp cấu hình ~/.config/tsudev,
+#    Pages project (Pages không đổi tên được project đang chạy).
+^docs/BAO_MAT_SPEC_SEC_V2\.md:
+^docs/HUONG_DAN_AN_NINH\.md:
+^wrangler\.toml:
+^studio-pages/wrangler\.toml:
+^workers/phong/wrangler\.toml:
+^workers/api/wrangler\.toml:
+^workers/api/src/niem-phong\.ts:
+
+# D. Mã nhận origin/tên cũ có chủ đích (GOC_CU, tên project Pages, nhóm Cloudflare Access) và bài thử chốt hành vi đó.
+^src/loi/ten-mien\.ts:
+^src/loi/__tests__/
+^tools/kiem-tra/dast-zap\.mjs:
+
+# E. Tệp đồng bộ từ bộ quy ước, không sửa tay ở repo con.
+^scripts/check-standards\.sh:
+^AGENTS\.md:
+^\.gitignore:[23]:
