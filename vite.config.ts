@@ -39,7 +39,6 @@ const LAM_ROI = {
 export const DAU_RA_SACH = {
   minify: { compress: { dropConsole: true, dropDebugger: true }, mangle: true, codegen: { removeWhitespace: true } },
   comments: false,
-  legalComments: 'none' as const,
 };
 
 // Hai trang: trang giới thiệu TĨNH (index.html - chữ + JSON-LD cho máy tìm kiếm, mục 4.3) và trang tham quan 3D.

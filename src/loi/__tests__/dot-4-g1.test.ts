@@ -9,7 +9,7 @@ describe('cấu hình bản phát hành', () => {
   it('Rolldown bỏ console / debugger / chú thích giấy phép; không sourcemap; LICENSES.md phát hành kèm; bỏ chú thích HTML', () => {
     const v = readFileSync('vite.config.ts', 'utf8');
     expect(v).toContain('dropConsole: true, dropDebugger: true');
-    expect(v).toContain("legalComments: 'none'");
+    expect(v).toContain('comments: false');
     expect(v).toContain('worker: { rolldownOptions: { output: DAU_RA_SACH } }');
     expect(readFileSync('vite.studio.config.ts', 'utf8')).toContain('output: DAU_RA_SACH');
     expect(v).toContain('sourcemap: false');

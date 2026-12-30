@@ -140,7 +140,7 @@ describe('U2 (a) - kẹp vị trí popover trong visualViewport + vùng an toàn
 
 describe('U2 (b) - vùng nhân vật không bị mờ + đèn mặt', () => {
   it('`#tao-nhan-vat::backdrop` tắt CẢ màu lẫn bộ lọc làm mờ', () => {
-    expect(css).toContain('#tao-nhan-vat::backdrop { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }');
+    expect(css).toContain('#tao-nhan-vat::backdrop { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }');
   });
 
   it('đèn mặt thêm vào cảnh lúc khởi động (cường độ 0), chỉ bật khi hộp mở', () => {
