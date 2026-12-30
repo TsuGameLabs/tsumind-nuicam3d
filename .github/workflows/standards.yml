@@ -1,4 +1,4 @@
-# Cổng kiểm CI của tsudev-nuicam3d. Mẫu: TsuGameLabs/tsumind-game-kit (khung/.github/workflows/standards.yml).
+# Cổng kiểm CI của tsumind-nuicam3d. Mẫu: TsuGameLabs/tsumind-game-kit (khung/.github/workflows/standards.yml).
 # Cổng phát hành thật là `npm run kiem-tra-phat-hanh` chạy trên máy (Actions có thể bị chặn vì billing - AGENTS.md B.4).
 name: Cổng kiểm
 
@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   quy-uoc:
-    name: Kiểm quy ước tsudev
+    name: Kiểm quy ước TsuMIND
     # Máy chạy CI dự phòng (ADR-0064 của bộ quy ước): đặt biến repo CI_RUNNER=tsu-ci khi hết phút, xoá biến là về máy GitHub.
     runs-on: ${{ (vars.CI_RUNNER != '' && github.event.pull_request.head.repo.fork != true && github.actor != 'dependabot[bot]' && github.event_name != 'release' && !startsWith(github.ref, 'refs/tags/')) && vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 10
@@ -34,6 +34,8 @@ jobs:
           GH_TOKEN: ${{ github.token }} # chỉ đọc: mục 5o đọc mô tả PR
       - name: Đối chiếu với bộ quy ước trung tâm
         run: ./scripts/sync-standards.sh --check
+      - name: Tên thương hiệu cũ ngoài phần khai ở allowlist-legacy.txt (HD-0007)
+        run: NAMING_LEGACY=full NAMING_STRICT=1 ./.standards/scripts/check-naming.sh
       - name: Dấu vết hệ thống cũ / tên miền rải
         run: node tools/kiem-tra/dau-vet.mjs
 
