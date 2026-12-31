@@ -1,6 +1,6 @@
 {
   "name": "tsumind-nuicam3d",
-  "version": "0.93.0",
+  "version": "0.94.0",
   "private": true,
   "type": "module",
   "description": "Núi Cấm 3D - trò chơi khám phá thế giới 3D dựng từ địa hình thật, chạy trong trình duyệt | tsumind.com",
@@ -23,6 +23,7 @@
     "kiem-tra-phat-hanh": "tsc --noEmit && node tools/kiem-tra/mau-nguy-hiem.mjs && vitest run && vite build && node tools/kiem-tra/ngan-sach.mjs && node tools/kiem-tra/ve-sinh.mjs && node tools/kiem-tra/the-chia-se.mjs && node tools/kiem-tra/dong-bo-agents-md.mjs && node tools/kiem-tra/dau-vet.mjs && node tools/kiem-tra/chuoi-cung-ung.mjs",
     "kpi": "node tools/kiem-tra/kpi.mjs",
     "build:studio": "tsc --noEmit && vite build --config vite.studio.config.ts && node tools/kiem-tra/ve-sinh.mjs dist-studio",
+    "build:app": "tsc --noEmit && vite build --config vite.app.config.ts",
     "sbom": "node tools/kiem-tra/chuoi-cung-ung.mjs",
     "sast": "node tools/kiem-tra/sast-semgrep.mjs",
     "dast": "node tools/kiem-tra/dast-zap.mjs",

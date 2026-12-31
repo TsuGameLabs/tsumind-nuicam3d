@@ -284,6 +284,7 @@
           <fieldset>
           <legend>Dữ liệu và riêng tư</legend>
           <p class="tam" id="rieng-tu-ip"><b>Máy chủ ghi gì:</b> mã thiết bị ngẫu nhiên, tên bạn tự đặt, và với mỗi lần mở trò chơi / vào phòng nhiều người một mã truy vết (in trên thủy vân) cùng lịch sử truy cập theo ngày: địa chỉ IP, quốc gia, nhà mạng, hệ điều hành, trình duyệt, phiên bản trò chơi. Mục đích: chống sao chép, xử lý vi phạm (tố cáo, khóa, chặn), biết ai đang chơi. Chỉ quản trị / giám sát của trò chơi xem được. IP được giữ 90 ngày rồi xóa (chỉ giữ dạng đã mã hóa một chiều). Bạn có quyền yêu cầu xem hoặc xóa dữ liệu của thiết bị mình: liên hệ TsuMIND qua https://tsumind.com (kèm tên thiết bị trong thẻ Tài khoản) - xóa xong thiết bị cũ không dùng được nữa.</p>
+          <p class="tam" id="rieng-tu-app">Trò chơi chạy hoàn toàn trên máy của bạn: không có tài khoản và không gửi dữ liệu chơi đi đâu. Ứng dụng chỉ kết nối mạng để kiểm tra bản cập nhật.</p>
           <p class="hang-nut" id="cai-ung-dung-hang" hidden><button type="button" id="cai-ung-dung">Cài ứng dụng lên máy</button></p>
           <p class="tam" id="cai-ios" hidden>Trên iPhone / iPad: bấm nút Chia sẻ của Safari rồi chọn "Thêm vào Màn hình chính" để cài như ứng dụng.</p>
           <div id="du-lieu-offline">
@@ -434,12 +435,12 @@
       <dialog id="huong-dan" aria-labelledby="huong-dan-td">
         <h2 id="huong-dan-td">Hướng dẫn nhanh</h2>
         <ul>
-          <li>Đi: W A S D hoặc phím mũi tên. Chạy: Shift. Nhảy: phím cách. Nằm trườn: giữ C.</li>
-          <li>Phím B hoặc nút "Đi bộ / Bay tự do": đổi chế độ. Thôi bay ở trên cao thì nhân vật bung dù hạ xuống đúng chỗ đang bay.</li>
-          <li>Lái xe: W ga, S phanh rồi lùi, A D bẻ lái, phím cách phanh tay, Q bóp còi, E xuống xe. Xe phải chạy mới rẽ được - quay đầu thì tiến, lùi như xe thật.</li>
-          <li>Xoay góc nhìn: kéo chuột. Thu phóng: lăn chuột.</li>
-          <li>Phím X đổi phương tiện. Phím V đổi góc nhìn (thứ ba / thứ nhất - dùng cho cả đi bộ lẫn bay). Phím F ẩn giao diện.</li>
-          <li>Phím M mở bản đồ. Phím Tab mở danh sách địa danh. Phím H mở hướng dẫn này.</li>
+          <li class="ban-phim">Đi: W A S D hoặc phím mũi tên. Chạy: Shift. Nhảy: phím cách. Nằm trườn: giữ C.</li>
+          <li class="ban-phim">Phím B hoặc nút "Đi bộ / Bay tự do": đổi chế độ. Thôi bay ở trên cao thì nhân vật bung dù hạ xuống đúng chỗ đang bay.</li>
+          <li class="ban-phim">Lái xe: W ga, S phanh rồi lùi, A D bẻ lái, phím cách phanh tay, Q bóp còi, E xuống xe. Xe phải chạy mới rẽ được - quay đầu thì tiến, lùi như xe thật.</li>
+          <li class="ban-phim">Xoay góc nhìn: kéo chuột. Thu phóng: lăn chuột.</li>
+          <li class="ban-phim">Phím X đổi phương tiện. Phím V đổi góc nhìn (thứ ba / thứ nhất - dùng cho cả đi bộ lẫn bay). Phím F ẩn giao diện.</li>
+          <li class="ban-phim">Phím M mở bản đồ. Phím Tab mở danh sách địa danh. Phím H mở hướng dẫn này.</li>
           <li>Điện thoại: cần điều khiển ở góc trái, nút Nhảy và Chạy ở góc phải, kéo một ngón để xoay góc nhìn. Giữ cần rồi vuốt lên tới dấu khóa để chạy tự động; chạm lại cần để dừng. Đang lái xe: nút Còi thay nút Nhảy; Cài đặt có kiểu lái bằng nút mũi tên + chân ga, chân phanh.</li>
           <li>Tay cầm game: cần trái đi, cần phải xoay góc nhìn, nút A nhảy, nút B chạy.</li>
           <li>Tới gần cột mốc địa danh để xem giới thiệu. Mỗi địa danh đã ghé được ghi vào sổ tay của bạn.</li>

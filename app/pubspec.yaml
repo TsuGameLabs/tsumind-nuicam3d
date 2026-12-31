@@ -1,0 +1,30 @@
+name: nuicam3d
+description: "Núi Cấm 3D - khám phá xã Núi Cấm dựng từ địa hình thật (TsuMIND, TsuGameLabs)."
+publish_to: 'none'
+
+# versionName = `version` của package.json gốc (test/giao_dien_test.dart giữ khớp). Tăng versionCode mỗi bản phát hành Android.
+version: 0.94.0+1
+
+environment:
+  sdk: ^3.14.3
+  flutter: 3.50.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+  # Khung chung, chép một chiều từ TsuGameLabs/tsumind-game-kit (tools/dong-bo-goi-flutter.mjs) - không sửa bản sao.
+  tsumind_game_kit:
+    path: goi/tsumind_game_kit
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+# Bản web của trò chơi KHÔNG khai ở đây: `npm run build:app` dựng ra goi-web/web, Gradle gói thẳng vào APK (android/app/build.gradle.kts).
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/logo.png
+    - assets/nen.webp

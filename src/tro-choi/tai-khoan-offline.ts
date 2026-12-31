@@ -4,6 +4,7 @@ import { nenTaiNgam } from '../loi/thiet-bi';
 import { maChiaSe } from '../loi/nhan-vat-v2';
 import { taoNhieuNguoi } from '../giao-dien/nhieu-nguoi';
 import { t } from '../loi/ngon-ngu';
+import { LA_APP } from '../nen-tang';
 import type { NguCanh } from './ngu-canh';
 declare const __PHIEN_BAN__: string;
 
@@ -27,7 +28,8 @@ export const khoiTaiKhoanOffline = (nc: NguCanh) => {
   }
   // ---- Dữ liệu offline (đợt 4 Phase E3): gói trong Cache API (bộ đệm riêng `ban-do-3d-goi`, sw.js tìm thấy qua caches.match). Module nạp trễ khi mở thẻ; đã cài gói thì
   // tự cập nhật nền (sau khi trang chạy ổn) khi có bản phát hành mới - áp dụng ở lần mở trang sau, không tráo mã giữa ván.
-  if ('caches' in window && !kiosk) {
+  // App Android: mọi tệp đã nằm trong APK, không có gói nào để tải.
+  if ('caches' in window && !kiosk && !LA_APP) {
     const nap = () => Promise.all([import('../giao-dien/goi-offline'), fetch('/offline-manifest.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)]);
     // Giao diện thẻ "Dữ liệu và riêng tư" ở module nạp trễ (giữ gói khởi động dưới trần 300 kB).
     const theDuLieu = () => import('../giao-dien/the-du-lieu').then((m) => m.ganTheDuLieu({ hoi, t, bao: nc.bao, kho, nap }));
@@ -81,7 +83,7 @@ export const khoiTaiKhoanOffline = (nc: NguCanh) => {
     const nutGg = hoi<HTMLButtonElement>('#tk-google');
     const nutRa = hoi<HTMLButtonElement>('#tk-dang-xuat');
     // B3: 403 có `x-chan` = IP / quốc gia bị chặn ở studio -> màn "Kết nối bị chặn" (module nạp trễ). AN-A: `x-chan-tb` = mã thiết bị.
-    const goi = (duong: string, init: RequestInit = {}) => fetch(duong, { credentials: 'same-origin', ...init, headers: { 'content-type': 'application/json', ...(init.headers ?? {}) } })
+    const goi = (duong: string, init: RequestInit = {}): Promise<any> => LA_APP ? Promise.resolve(null) : fetch(duong, { credentials: 'same-origin', ...init, headers: { 'content-type': 'application/json', ...(init.headers ?? {}) } })
       .then(async (r) => {
         if (r.status === 403 && (r.headers.get('x-chan') || r.headers.get('x-chan-tb'))) { const j: unknown = await r.json().catch(() => null); void import('../giao-dien/ket-noi-bi-chan').then((m) => { const tt = m.docThongTinChan(j); if (tt) m.hienKetNoiBiChan(tt, t); }); return null; }
         return r.ok ? ((await r.json()) as { data?: any }).data ?? null : null;
@@ -118,8 +120,8 @@ export const khoiTaiKhoanOffline = (nc: NguCanh) => {
     // ---- Outbox sự kiện (nạp trễ). `ghiSuKien` gọi trước khi Outbox sẵn sàng thì xếp tạm trong bộ nhớ.
     let outbox: Awaited<ReturnType<typeof import('../giao-dien/outbox')['taoOutbox']>> | null = null;
     const choGhi: Array<Record<string, unknown>> = [];
-    nc.ghiSuKien = (s) => { if (kiosk) return; if (outbox) void outbox.them(s as never); else choGhi.push(s); };
-    if (!kiosk) void import('../giao-dien/outbox').then(({ taoOutbox }) => {
+    nc.ghiSuKien = (s) => { if (kiosk || LA_APP) return; if (outbox) void outbox.them(s as never); else choGhi.push(s); };
+    if (!kiosk && !LA_APP) void import('../giao-dien/outbox').then(({ taoOutbox }) => {
       outbox = taoOutbox(async (lo) => goi('/api/su-kien', { method: 'POST', body: JSON.stringify({ suKien: lo }) }));
       for (const s of choGhi.splice(0)) void outbox.them(s as never);
       const guiNgay = () => { void outbox?.gui(); };

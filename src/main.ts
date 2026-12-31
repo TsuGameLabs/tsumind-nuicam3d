@@ -160,8 +160,9 @@ import { khoiVongLap } from './tro-choi/vong-lap';
 import { PHONG_WSS } from './loi/ten-mien';
 import { caiKyYeuCau } from './giao-dien/ve-thuy-van';
 import { docThamSoLk, moLienKetKy } from './loi/url-ky';
-// AN-B: chữ ký URL cho tuyến động - TRƯỚC lượt tải dữ liệu đầu tiên.
-caiKyYeuCau();
+import { LA_APP, caiCauNoiApp } from './nen-tang';
+// AN-B: chữ ký URL cho tuyến động - TRƯỚC lượt tải dữ liệu đầu tiên. App Android không có tuyến động nào.
+if (LA_APP) void caiCauNoiApp(); else caiKyYeuCau();
 declare const __KICH_THUOC__: Record<string, number>;
 declare const __PHIEN_BAN__: string;
 // Màn tải: phần trăm theo byte thật của dữ liệu + mô hình (ảnh vệ tinh nạp bằng thẻ img nên không tính).
@@ -203,8 +204,9 @@ const anToan = new URLSearchParams(window.location.search).get('an-toan') === '1
 // xe tự động, không phòng nhiều người, ban ngày cố định, không lưu / đọc vị trí, không màn hướng dẫn / tạo nhân vật; vào điểm người dùng thả.
 const nhungChoi = laCheDoNhung(window.location.pathname, window.location.search);
 if (nhungChoi) document.documentElement.dataset.cheDo = 'nhung-choi';
+else if (LA_APP) document.documentElement.dataset.cheDo = 'app';
 // Kế hoạch U1 (23/10/2026): thủy vân màn tải LUÔN HIỆN + xin mã truy vết sớm (lớp B1 sau khi vào cảnh dùng lại mã này).
-const tvTai = ganThuyVanTai(hoi('#tai'), { trang: nhungChoi ? 'nhung' : 'tro-choi', phienBan: __PHIEN_BAN__ });
+const tvTai: ReturnType<typeof ganThuyVanTai> = LA_APP ? { ma: Promise.resolve(null), datGpu: () => {}, go: () => {} } : ganThuyVanTai(hoi('#tai'), { trang: nhungChoi ? 'nhung' : 'tro-choi', phienBan: __PHIEN_BAN__ });
 const xongTai = (): void => { manTai.xong(); tvTai.go(); };
 const KHOA_DA_THU_AN_TOAN = 'ban-do-3d.da-thu-an-toan';
 let giaiDoan: GiaiDoan = 'tai-du-lieu';
@@ -219,7 +221,7 @@ const guiBaoLoi = (e: unknown, khongChan = false, gd: GiaiDoan = giaiDoan): void
     const b = taoBaoLoi(e, { giaiDoan: gd, ban: BAN, ua: navigator.userAgent, anToan, khongChan });
     if (!choBaoLoi(chuoiKhoaLoi(b))) return;
     (window as any).__baoLoi = [...((window as any).__baoLoi ?? []), b];
-    if (!import.meta.env.PROD) return; // máy dev không có Worker
+    if (!import.meta.env.PROD || LA_APP) return; // máy dev và app Android không có Worker
     void fetch('/api/bao-loi', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).catch(() => undefined);
   } catch { /* báo lỗi không bao giờ được làm hỏng thêm */ }
 };
@@ -1163,7 +1165,7 @@ const khoiDong = async (): Promise<void> => {
   const laMayDev = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
   // MP1: máy dev thử với phòng CỤC BỘ (`wrangler dev` ở workers/phong): `?nhieu=1&phong=ws://localhost:<cổng>` - chỉ localhost.
   const phongDev = laMayDev ? /^ws:\/\/localhost:\d+$/.exec(thamSo.get('phong') ?? '')?.[0] : undefined;
-  const PHONG_URL = kiosk || nhungChoi || thamSo.get('nhieu') === '0' || (laMayDev && thamSo.get('nhieu') !== '1') ? null : phongDev ?? PHONG_WSS;
+  const PHONG_URL = LA_APP || kiosk || nhungChoi || thamSo.get('nhieu') === '0' || (laMayDev && thamSo.get('nhieu') !== '1') ? null : phongDev ?? PHONG_WSS;
   const cauMau = (): string[] => {
     return noiDungMayChu.cauMau ?? CAU_MAU_MAC_DINH;
   };
@@ -1172,7 +1174,7 @@ const khoiDong = async (): Promise<void> => {
   hoi('#vung').addEventListener('contextmenu', (e) => { if (!(e.target as HTMLElement).closest('input, textarea, [contenteditable], #dia-danh-mo-ta, #dia-danh-don-vi')) e.preventDefault(); });
   hoi('#vung').addEventListener('dragstart', (e) => { if ((e.target as HTMLElement).tagName === 'IMG' || (e.target as HTMLElement).tagName === 'CANVAS') e.preventDefault(); });
   try {
-    if (navigator.webdriver && !kiosk && !sessionStorage.getItem('ban-do-3d.tin-hieu')) {
+    if (navigator.webdriver && !kiosk && !LA_APP && !sessionStorage.getItem('ban-do-3d.tin-hieu')) {
       sessionStorage.setItem('ban-do-3d.tin-hieu', '1');
       setTimeout(() => { void fetch('/api/tin-hieu', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ loai: 'webdriver' }) }).catch(() => null); }, 8000);
     }
@@ -1436,7 +1438,7 @@ const khoiDong = async (): Promise<void> => {
     // /api/toi thường trả TRƯỚC mốc này: màn đã có thì dừng ngay.
     addEventListener('ket-noi-bi-chan', () => khiManDen(true));
     if (document.getElementById('ket-noi-bi-chan')) khiManDen(true);
-    void import('./bao-ve/bao-ve').then((m) => m.ganBaoMat({ trang: trangBm, phienBan: __PHIEN_BAN__, nguon: m.nguonCongKhai(trangBm), maSan: tvTai.ma, khiManDen, guiTinHieu: true }))
+    if (!LA_APP) void import('./bao-ve/bao-ve').then((m) => m.ganBaoMat({ trang: trangBm, phienBan: __PHIEN_BAN__, nguon: m.nguonCongKhai(trangBm), maSan: tvTai.ma, khiManDen, guiTinHieu: true }))
       .then((b) => { thuyVan = b.thuyVan; }).catch(() => undefined);
   }, 1200);
   try { sessionStorage.removeItem(KHOA_DA_THU_AN_TOAN); } catch { /* riêng tư */ }
@@ -1463,7 +1465,7 @@ const khoiDong = async (): Promise<void> => {
   (window as any).__vanh = () => soVanh;
   if (nhungChoi) void import('./tro-choi/choi-nhung').then((m) => m.khoiChoiNhung(nc)).catch((e) => baoLop('choi-nhung', e));
   // Bộ đệm ngoại tuyến (mục 10.1): chỉ ở bản phát hành - ở máy dev nó giữ lại mô-đun cũ của Vite.
-  if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { /* không có cũng chạy */ });
+  if (import.meta.env.PROD && !LA_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { /* không có cũng chạy */ });
 };
 
 khoiDong().catch((e) => {

@@ -12,6 +12,18 @@ Một sản phẩm của [TsuMIND](https://tsumind.com).
 - Luật cho agent / người phát triển: `AGENTS.md`. Quyết định đã chốt: `QUYET_DINH.md`. **CHƯA được công bố**: ranh giới còn là dữ
   liệu tạm, mọi trang mang `noindex`.
 
+## App Android
+
+`app/` là vỏ Flutter; trò chơi là bản web đóng sẵn trong APK. Dựng thử:
+
+```bash
+npm ci && npm run build:app                     # bản web -> app/goi-web/web
+cd app && flutter pub get && flutter test
+flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
+```
+
+Trước mỗi bản phát hành, nếu Studio vừa xuất bản: `CHROME=<chrome> node tools/dong-goi/chup-du-lieu-app.mjs`.
+
 ## Chạy
 
 ```bash

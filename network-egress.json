@@ -1,0 +1,31 @@
+{
+  "v": 1,
+  "product": "nuicam3d",
+  "update_hosts": [
+    "tsumind.com",
+    "game.tsumind.com"
+  ],
+  "store": [],
+  "local_network": false,
+  "allow_open_in_browser": [
+    "game.tsumind.com",
+    "tsumind.com"
+  ],
+  "exceptions": [],
+  "os_components": [],
+  "scan_exclude": [
+    "workers/*",
+    "functions/*",
+    "studio-pages/*",
+    "tools/*",
+    "native/*",
+    "src/nhung/*",
+    "public/_headers"
+  ],
+  "neutral_hosts": [
+    "appassets.androidplatform.net",
+    "nuicam3d.tsudev.com",
+    "studio-nuicam3d.tsudev.com"
+  ],
+  "ghi_chu": "Khai cho app Android. scan_exclude = mã không nằm trong APK: máy chủ, studio, công cụ dựng, vỏ Tauri đóng băng, trang nhúng. neutral_hosts = gốc nội bộ của WebView (tệp lấy từ APK, không ra mạng) và origin cũ chỉ để so khớp."
+}

@@ -279,6 +279,9 @@ cong-vien-nuoc-thanh-long/
 # Bao cao quet bao mat chay tay (SEC5: ZAP / Semgrep) - khong commit
 bao-cao-bao-mat/
 
+# App Android (31/12/2026): bản web dựng bằng `npm run build:app`, Gradle gói thẳng vào APK.
+app/goi-web/
+
 # NT2 (30/11/2026) - vỏ native: hiện vật build và cấu hình SINH RA không vào repo.
 native/target/
 native/gen/android/app/build/

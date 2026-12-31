@@ -3,7 +3,7 @@
 - **Mã phiếu**: HD-TZZDR (mã tạm, `tsu-phieu tam`; phiên có sổ đổi sang mã chính thức bằng `tsu-phieu chinh-thuc`)
 - **Từ**: TsuGameLabs/tsumind-game-kit (phiên có người trên laptop LM) - **Đến**: TsuGameLabs/tsumind-nuicam3d
 - **Thời điểm**: 25/12/2026
-- **Trạng thái**: MỞ
+- **Trạng thái**: ĐANG LÀM (trả lời ở mục 5)
 - **Ưu tiên / hạn**: vừa; bổ sung và THAY mục 2 của phiếu HD-T6KAG (cùng ngày)
 - **AKB**: không
 
@@ -41,3 +41,22 @@ hình thật (DEM, OpenStreetMap, Sentinel-2), studio quản trị và backend W
 ## 4. Trả lời
 
 Ghi kết quả (số đo, lựa chọn TWA/Godot, ADR của repo) vào phiếu trả lời trong `logs/handover/` của repo này và báo game-kit.
+
+## 5. Trả lời của nuicam3d, 31/12/2026
+
+### 1. Lựa chọn
+
+Không dùng TWA, không viết lại bằng Godot. App ở `app/`: vỏ Flutter với khung chung `tsumind_game_kit`, trò chơi là bản web đóng sẵn trong
+APK và chạy trong WebView gốc. Lý do và điều kiện xét lại: `QUYET_DINH.md`, mục 31/12/2026.
+
+Lý do chính: chủ dự án đã yêu cầu bỏ chơi trên website, mà TWA chỉ là trình duyệt mở chính trang đó.
+
+### 2. Định danh
+
+- Mã gói `com.tsumind.nuicam3d`, bản đầu dự kiến `0.94.0` (versionCode 1), mã sản phẩm `nuicam3d`.
+
+### 3. Chưa làm
+
+- Số đo mục 2 của phiếu trên máy Android tầm trung thật: chưa có máy cắm vào LM. Giả lập x86_64 không thay được số đo này.
+- Khoá ký phát hành và khoá updater: chủ dự án tạo và giữ.
+- Đường chơi trên web vẫn mở cho tới khi APK tải được.
