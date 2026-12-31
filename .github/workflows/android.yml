@@ -30,8 +30,9 @@ env:
 jobs:
   android:
     name: App Android - phân tích, test, dựng
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # Máy chạy CI dự phòng (ADR-0064 của bộ quy ước): máy GitHub không nhận job khi hết phút hay lỗi thanh toán (31/12/2026).
+    runs-on: ${{ (vars.CI_RUNNER != '' && github.event.pull_request.head.repo.fork != true && github.actor != 'dependabot[bot]' && github.event_name != 'release' && !startsWith(github.ref, 'refs/tags/')) && vars.CI_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: app
@@ -64,6 +65,20 @@ jobs:
             app/android/gradle.properties
             app/android/gradle/wrapper/gradle-wrapper.properties
             app/pubspec.lock
+
+      # Máy GitHub có sẵn Android SDK; máy tự host thì tải bản công cụ ghim SHA-256, các gói còn lại do Gradle tự tải.
+      - name: Android SDK trên máy tự host
+        if: runner.environment == 'self-hosted'
+        working-directory: .
+        run: |
+          SDK="$RUNNER_TEMP/android-sdk"
+          mkdir -p "$SDK/cmdline-tools"
+          curl -fsSL -o "$RUNNER_TEMP/cong-cu.zip" https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip
+          echo "c71a5ad028f8cd0ed744b0876beb0007f93d082a7ba3e215685bb2b6420da9d3  $RUNNER_TEMP/cong-cu.zip" | sha256sum -c -
+          (cd "$SDK/cmdline-tools" && jar xf "$RUNNER_TEMP/cong-cu.zip" && mv cmdline-tools latest && chmod +x latest/bin/*)
+          (yes || true) | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;36.0.0" > /dev/null
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
 
       # Cài Flutter bằng git, không qua subosito/flutter-action: action đó có bước con `actions/cache@v5` theo thẻ, mà org
       # TsuGameLabs buộc MỌI action (kể cả action con) ghim SHA - job bị chặn ngay lúc dựng, dù đặt `cache: false`.

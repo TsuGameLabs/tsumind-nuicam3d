@@ -29,6 +29,7 @@
 
 # D. Mã nhận origin/tên cũ có chủ đích (GOC_CU, tên project Pages, nhóm Cloudflare Access) và bài thử chốt hành vi đó.
 ^src/loi/ten-mien\.ts:
+^network-egress\.json:.*"\(studio-\)\?nuicam3d\.tsudev\.com"
 ^src/loi/__tests__/
 ^tools/kiem-tra/dast-zap\.mjs:
 
