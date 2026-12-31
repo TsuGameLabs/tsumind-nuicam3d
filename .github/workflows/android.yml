@@ -1,6 +1,6 @@
 name: App Android
 
-# ADR-0002 game-kit mục 3.3-3.4: dựng bản web, phân tích, test, dựng APK tách ABI + AAB ở mọi PR, kiểm quyền và kích thước.
+# ADR-0002 game-kit mục 3.3-3.4: dựng bản web, phân tích, test, dựng APK tách ABI, kiểm quyền và kích thước ở mọi PR; AAB khi chạy tay.
 on:
   workflow_dispatch:
   pull_request:
@@ -110,7 +110,9 @@ jobs:
       - name: Dựng APK release tách ABI
         run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/ky-hieu --dart-define=TSU_APK_CERT_SHA256=$TSU_APK_CERT_SHA256 "--dart-define=TSU_UPDATER_KEY=$TSU_UPDATER_KEY"
 
+      # Giai đoạn đầu chỉ phát hành APK: AAB dựng khi chạy tay, để mỗi PR không tốn thêm một lượt dựng.
       - name: Dựng AAB cho Google Play
+        if: github.event_name == 'workflow_dispatch'
         run: flutter build appbundle --release --obfuscate --split-debug-info=build/ky-hieu-aab --dart-define=TSU_APK_CERT_SHA256=$TSU_APK_CERT_SHA256 "--dart-define=TSU_UPDATER_KEY=$TSU_UPDATER_KEY"
 
       # Rà manifest ĐÃ GỘP trong APK, không phải tệp nguồn: plugin có thể tự chèn quyền (LANGUAGE_SELECTION.md 5.4).
