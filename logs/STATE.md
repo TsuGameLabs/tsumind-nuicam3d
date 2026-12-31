@@ -11,7 +11,7 @@
 ## Hàng đợi task (làm từ trên xuống)
 
 - [ ] App Android `app/` (0.94.0, `QUYET_DINH.md` 31/12/2026), còn lại: (1) khoá ký + khoá updater chủ dự án
-  đã tạo, khoá công khai updater đã ghim vào `.github/workflows/android.yml` 01/01/2027; còn điền vân tay `TSU_APK_CERT_SHA256`; (2) đo trên điện thoại thật theo
+  đã tạo, khoá công khai updater đã ghim vào `.github/workflows/android.yml` và vân tay `TSU_APK_CERT_SHA256` 01/01/2027; (2) đo trên điện thoại thật theo
   phiếu HD-TZZDR mục 2; (3) ký, đăng APK, trang `game.tsumind.com/nuicam3d/`; (4) khi APK tải được mới gỡ chơi trên web:
   `public/_redirects` chuyển 301 `/`, `/index.html`, `/tham-quan`, `/tham-quan.html`, `/nhung-choi` về `https://game.tsumind.com/nuicam3d/`; giữ
   `/nhung`, `/data/*`, `/models/*` và `/api/*` vì Studio và bản đồ nhúng còn dùng. Trang HTML hỏi mạng trước (`public/sw.js`) nên máy đã mở

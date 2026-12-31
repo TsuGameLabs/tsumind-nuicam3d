@@ -22,8 +22,7 @@ env:
   TRAN_TAI: 18874368
   TRAN_THO: 25165824
   # Vân tay SHA-256 của chứng chỉ ký phát hành (khoá ngoại tuyến của chủ dự án): app tự so với chứng chỉ của chính nó (APP_INTEGRITY.md 2.3).
-  # Trống tới khi chủ dự án tạo khoá ký phát hành cho com.tsumind.nuicam3d.
-  TSU_APK_CERT_SHA256: ''
+  TSU_APK_CERT_SHA256: d6f2c370fab2dae6bffefbe1285c2b89ca062ab1e52eb5f202d84cd550a90466
   # Khoá CÔNG KHAI updater '<kid>:<base64url>' (tsumind-game-kit docs/PHAT_HANH.md 2.3). Trống = app chỉ có 'Tải thủ công'.
   TSU_UPDATER_KEY: 'nuicam3d-updater-1:4R8KLmOyjxBdbuj52i4cxX-78GlLY7hvWWhKtlJi4LI'
 
