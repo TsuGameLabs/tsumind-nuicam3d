@@ -60,6 +60,8 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
+          # Máy tự host tải bộ đệm 890 MB lên GitHub mất hơn nửa giờ và làm trượt job đã đạt (31/12/2026): ở đó chỉ đọc.
+          cache-read-only: ${{ runner.environment == 'self-hosted' }}
           cache-dependency-path: |
             app/android/**/*.gradle*
             app/android/gradle.properties
