@@ -25,7 +25,7 @@ env:
   # Trống tới khi chủ dự án tạo khoá ký phát hành cho com.tsumind.nuicam3d.
   TSU_APK_CERT_SHA256: ''
   # Khoá CÔNG KHAI updater '<kid>:<base64url>' (tsumind-game-kit docs/PHAT_HANH.md 2.3). Trống = app chỉ có 'Tải thủ công'.
-  TSU_UPDATER_KEY: ''
+  TSU_UPDATER_KEY: 'nuicam3d-updater-1:4R8KLmOyjxBdbuj52i4cxX-78GlLY7hvWWhKtlJi4LI'
 
 jobs:
   android:

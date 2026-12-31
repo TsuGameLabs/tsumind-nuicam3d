@@ -10,13 +10,13 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
-- [ ] App Android `app/` (0.94.0, `QUYET_DINH.md` 31/12/2026), còn lại: (1) chủ dự án tạo khoá ký + khoá updater
-  (`tsumind-game-kit/docs/PHAT_HANH.md`), điền vân tay và khoá công khai vào `.github/workflows/android.yml`; (2) đo trên điện thoại thật theo
+- [ ] App Android `app/` (0.94.0, `QUYET_DINH.md` 31/12/2026), còn lại: (1) khoá ký + khoá updater chủ dự án
+  đã tạo, khoá công khai updater đã ghim vào `.github/workflows/android.yml` 01/01/2027; còn điền vân tay `TSU_APK_CERT_SHA256`; (2) đo trên điện thoại thật theo
   phiếu HD-TZZDR mục 2; (3) ký, đăng APK, trang `game.tsumind.com/nuicam3d/`; (4) khi APK tải được mới gỡ chơi trên web:
   `public/_redirects` chuyển 301 `/`, `/index.html`, `/tham-quan`, `/tham-quan.html`, `/nhung-choi` về `https://game.tsumind.com/nuicam3d/`; giữ
   `/nhung`, `/data/*`, `/models/*` và `/api/*` vì Studio và bản đồ nhúng còn dùng. Trang HTML hỏi mạng trước (`public/sw.js`) nên máy đã mở
-  trò chơi cũng nhận chuyển hướng; (5) khi có APK đã ký: Environment `versions`, chép `kenh-phat-hanh.yml` từ game-kit và bỏ
-  `version_raise.na` trong `app-integrity.json`.
+  trò chơi cũng nhận chuyển hướng; (5) Environment `versions` và `kenh-phat-hanh.yml` đã có
+  01/01/2027: sau khi APK tải được thì chạy tay workflow đó một lần để nâng bản kê.
 - [ ] Nội dung 3D: Tượng Phật Di Lặc, khu Chùa Vạn Linh và ga cáp treo Lâm Viên đang lộ khối hộp trơn dựng từ mặt bằng nhà OpenStreetMap
   (`public/data/nha.json`), người chơi đi xuyên vào trong được. Dựng mô hình thật hoặc ẩn khối ở Studio (thấy khi chụp ảnh trang 31/12/2026).
 - [ ] Việc có hạn sau khi nâng bộ quy ước 13.172.0 (27/12/2026):
