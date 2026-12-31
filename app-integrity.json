@@ -7,7 +7,7 @@
   "platforms": [
     "android"
   ],
-  "ghi_chu": "App Android ở app/ (vỏ Flutter + bản web trong WebView). Chưa phát hành bản nào: chờ khoá ký của chủ dự án. native/ (Tauri) đóng băng theo phiếu HD-TZZDR.",
+  "ghi_chu": "App Android ở app/ (vỏ Flutter + bản web trong WebView). Chưa phát hành bản nào: khoá ký và khoá updater đã có (01/01/2027), chờ ký APK. native/ (Tauri) đóng băng theo phiếu HD-TZZDR.",
   "update_gate": {
     "since": "0.94.0",
     "test": "app/goi/tsumind_game_kit/test/cap_nhat_test.dart",
@@ -29,6 +29,7 @@
   "install_scope": "sandbox",
   "silent_update": true,
   "version_raise": {
-    "na": "Chưa phát hành bản cài nào nên chưa có phiên bản để nâng trong bản kê; khai khi có APK đầu tiên"
+    "environment": "versions",
+    "workflow": ".github/workflows/kenh-phat-hanh.yml"
   }
 }
