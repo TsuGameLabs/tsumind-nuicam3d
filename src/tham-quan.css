@@ -1042,6 +1042,10 @@ html.giam-hu #tai .tai-khoi { -webkit-backdrop-filter: none; backdrop-filter: no
 /* Ke hoach P4 (22/10/2026): CHOI NHUNG trong khung ban do (/nhung-choi) - menu RUT GON (nguoi dung chot): bo album, chup / che do anh,
    tour, cau mau + xin di nho (nhieu nguoi), chon thoi tiet, tai khoan / du lieu ngoai tuyen / cai ung dung. Nut "Ve ban do" o goc trai. */
 :root[data-che-do="nhung-choi"] :is(#mo-album, #checkin, #chup-anh, #che-do-anh, #tour, #tour-tien-do, #cau-mau, #doi-thoi-tiet, #xin-di, #mo-di-chung, #mo-su-co, #cd-the-tai-khoan, #cd-the-du-lieu, #cai-ung-dung-hang) { display: none !important; }
+/* App Android (31/12/2026): khong co may chu nen an moi nut can mang - nhieu nguoi, tai khoan, goi ngoai tuyen, cai PWA, lien ket chia se, gui gop y. */
+:root[data-che-do="app"] :is(#cau-mau, #mo-nguoi-dang-choi, #xin-di, #mo-di-chung, .hud-mang, label:has(> #cho-di-cung), #cd-the-tai-khoan, #cai-ung-dung-hang, #cai-ios, #du-lieu-offline, #chep-vi-tri, #dd-chia-se, #nhac-vp-sai, #rieng-tu-ip) { display: none !important; }
+:root[data-che-do="app"] #huong-dan .ban-phim { display: none; }
+:root:not([data-che-do="app"]) #rieng-tu-app { display: none; }
 .nut-ve-ban-do { position: absolute; z-index: 30; left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); padding: 8px 14px; border: 1px solid rgba(253, 230, 138, 0.6); border-radius: 10px; background: rgba(15, 23, 42, 0.88); color: #fff8e7; font: 700 14px/1.2 system-ui, sans-serif; cursor: var(--ct-chi); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
 .nut-ve-ban-do::before { content: "\2190  "; }
 .nut-ve-ban-do:hover, .nut-ve-ban-do:focus-visible { background: rgba(30, 41, 59, 0.95); outline: 2px solid #38bdf8; }

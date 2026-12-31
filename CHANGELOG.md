@@ -3,6 +3,12 @@
 Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs/VERSIONING.md` mục 3). Nhật ký kỹ thuật từng phase
 (trước 12/11/2026 và về sau) ở `AGENTS_LOG.md`; số phiên bản trong `package.json`.
 
+## 31/12/2026
+
+- App Android (v0.94.0, chưa phát hành) > **Núi Cấm 3D thành ứng dụng cài trên điện thoại**: toàn bộ xã Núi Cấm nằm sẵn trong app nên chơi
+  được khi không có mạng. Màn chính có nút Chơi, Cách chơi, Cài đặt; phím Quay lại của máy mở Cài đặt của trò chơi; ảnh và phim chụp
+  trong trò chơi lưu thẳng vào thư viện của máy. App không có phòng nhiều người và không gửi dữ liệu người chơi đi đâu.
+
 ## 30/12/2026
 
 - Trò chơi > **Sửa chế độ nhiều người và báo lỗi ở địa chỉ mới**: từ khi `nuicam3d.tsudev.com` chuyển hướng sang `nuicam3d.tsumind.com`

@@ -7,7 +7,8 @@
  *   - `src/nen-tang/` KHÔNG được nhập three.js (đây là lớp nền tảng, không dựng hình).
  *   - `window.__TAURI__` chỉ được xuất hiện trong `src/nen-tang/tauri/`.
  */
-export type Nen = 'web' | 'tauri';
+/** `android` (31/12/2026) = bản web đóng gói TRONG app Android (WebView gốc, `app/`): cùng hiện thực với `web`, chỉ khác là không có máy chủ. */
+export type Nen = 'web' | 'tauri' | 'android';
 
 /** NGUỒN TÀI NGUYÊN. Web: URL công khai qua CDN. Native (NT3): giao thức `tg://` đọc khối đã mã hóa trong Rust, không có tệp rõ. */
 export interface NguonTep {

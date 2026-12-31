@@ -10,8 +10,9 @@
 
 ## Hàng đợi task (làm từ trên xuống)
 
-- [ ] Phase cổng cập nhật APK (`app-integrity.json` khai `update_gate: {}`): làm TRƯỚC bản APK đầu tiên, theo `.standards/docs/APP_INTEGRITY.md` mục 2, 6, 8.1.
-  Chưa có thì cổng chặn thẻ phát hành. Hướng Android chờ kết quả đo của phiếu HD-TZZDR.
+- [ ] App Android `app/` (0.94.0, `QUYET_DINH.md` 31/12/2026), còn lại: (1) chủ dự án tạo khoá ký + khoá updater
+  (`tsumind-game-kit/docs/PHAT_HANH.md`), điền vân tay và khoá công khai vào `.github/workflows/android.yml`; (2) đo trên điện thoại thật theo
+  phiếu HD-TZZDR mục 2; (3) ký, đăng APK, trang `game.tsumind.com/nuicam3d/`; (4) khi APK tải được mới gỡ chơi trên web.
 - [ ] Việc có hạn sau khi nâng bộ quy ước 13.172.0 (27/12/2026):
   - XONG 30/12/2026: mã gói đổi thành `com.tsumind.nuicam3d` (#166); `agents.sh` lấy token Cloudflare từ kho (#165).
 - [ ] MÁY KHÁC: phiếu `logs/handover/20261112-03_*.md` - đổi remote, chuyển thư mục sang `~/projects/tsugamelabs/tsudev-nuicam3d`,

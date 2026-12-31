@@ -91,3 +91,15 @@ Bảng đầy đủ (Q1-Q14), kiến trúc đích và 38 phase: `KE_HOACH_TONG_T
 | Bấm để đi | 11/11: ĐẢO quyết định H3 - chỉ Góc nhìn thứ BA (phase CAM1). ĐÃ LÀM 12/11 (`bamDiDuoc` trong `tro-choi/bang-dia-danh.ts`, cổng hủy trong `vong-lap.ts`, con trỏ "đi tới" đi theo). Lý do đảo: ở ngôi thứ nhất người chơi không thấy chân mình nên bấm xuống đất là đoán mò; ở ngôi thứ ba thấy rõ chỗ sẽ tới. |
 | Tiết kiệm pin | 11/11: Wake Lock khi tải; rảnh 15 phút phủ tối + giảm khung; 30 phút dừng vẽ + nhả Wake Lock (trình duyệt không đổi được độ sáng / khoá máy). |
 | Làm song song (K1) | 11/11: khoá làn TOÀN CỤC = nhánh `khoa/<làn>` trên origin (commit mồ côi, push không force = nguyên tử); làn `tro-choi` / `studio` / `api` / `phong` / `tai-nguyen` / `tai-lieu` / `tep-*`; production CHỈ deploy từ `origin/main` sau merge (`./agents.sh phat-hanh`); phase chéo làn tách phần studio / trò chơi (`g`) / mô hình (`m`). Người dùng uỷ quyền agent tự merge PR. |
+
+## Quyết định ngày 31/12/2026 - app Android (chủ dự án uỷ quyền agent chọn phương án)
+
+| Mục | Chốt 31/12/2026 |
+|---|---|
+| Phát hành (THAY dòng "PWA trước; APK + Tauri" và phần TWA của phiếu HD-TZZDR) | Giai đoạn đầu CHỈ có app Android `com.tsumind.nuicam3d` ở `app/`: vỏ Flutter dùng khung chung `tsumind_game_kit` (cổng cập nhật ký, kiểm chứng chỉ, màn Cài đặt / Giới thiệu), trò chơi là bản web đóng sẵn trong APK, chạy trong WebView gốc. |
+| Vì sao không TWA | TWA là trình duyệt mở trang web thật, nên trái yêu cầu bỏ chơi trên website, cần mạng, và không đặt được cổng cập nhật bắt buộc trước trò chơi. |
+| Vì sao không viết lại (Godot / Flame) | Lõi 3D, địa hình và studio đã chạy; viết lại là nhiều tháng cho cùng một kết quả. Điều kiện xét lại: đo trên điện thoại thật không đạt mức của phiếu HD-TZZDR mục 2.3. |
+| Dữ liệu trong app | `app/du-lieu/` là bản chụp dữ liệu công khai đã xuất bản từ Studio (`tools/dong-goi/chup-du-lieu-app.mjs`). Sửa thế giới ở Studio thì chụp lại và phát hành bản app mới. |
+| Studio | GIỮ là trang web sau Cloudflare Access: công cụ của người quản trị, luôn đúng bản mới, không phải cài. |
+| Chơi trên website | BỎ, nhưng chỉ gỡ đường chơi khi APK đã tải được, để không có lúc nào người chơi mất cả hai. |
+| Số phiên bản | Một số cho cả `package.json`, `app/pubspec.yaml` và màn Giới thiệu (có test giữ khớp). |

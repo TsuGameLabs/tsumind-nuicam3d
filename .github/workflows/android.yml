@@ -1,0 +1,130 @@
+name: App Android
+
+# ADR-0002 game-kit mục 3.3-3.4: dựng bản web, phân tích, test, dựng APK tách ABI + AAB ở mọi PR, kiểm quyền và kích thước.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['app/**', 'src/**', 'public/**', 'tham-quan.html', 'package-lock.json', 'vite*.config.ts', '.github/workflows/android.yml']
+  push:
+    branches: [main]
+    paths: ['app/**', 'src/**', 'public/**', 'tham-quan.html', 'package-lock.json', 'vite*.config.ts', '.github/workflows/android.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Ngân sách mỗi APK tách ABI: engine Flutter ~11 MB cộng bản web ~12 MB (địa hình, mô hình, Rapier). APK thô phải dưới 25 MiB vì đó là
+  # trần một tệp của Cloudflare Pages, nơi APK được tải về.
+  TRAN_TAI: 18874368
+  TRAN_THO: 25165824
+  # Vân tay SHA-256 của chứng chỉ ký phát hành (khoá ngoại tuyến của chủ dự án): app tự so với chứng chỉ của chính nó (APP_INTEGRITY.md 2.3).
+  # Trống tới khi chủ dự án tạo khoá ký phát hành cho com.tsumind.nuicam3d.
+  TSU_APK_CERT_SHA256: ''
+  # Khoá CÔNG KHAI updater '<kid>:<base64url>' (tsumind-game-kit docs/PHAT_HANH.md 2.3). Trống = app chỉ có 'Tải thủ công'.
+  TSU_UPDATER_KEY: ''
+
+jobs:
+  android:
+    name: App Android - phân tích, test, dựng
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Không bước nào đẩy git: không để token nằm trong .git/config suốt job (rà làn C 25/12/2026).
+          persist-credentials: false
+
+      - name: Node (ghim)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.0'
+
+      - name: Dựng bản web của trò chơi vào app/goi-web
+        working-directory: .
+        run: |
+          npm ci --ignore-scripts
+          npm run build:app
+
+      # Cache Gradle (TESTING_QUALITY.md mục 6.1): không cache thì Maven Central dễ trả 429.
+      - name: JDK 21 (Temurin) + cache Gradle
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            app/android/**/*.gradle*
+            app/android/gradle.properties
+            app/android/gradle/wrapper/gradle-wrapper.properties
+            app/pubspec.lock
+
+      # Cài Flutter bằng git, không qua subosito/flutter-action: action đó có bước con `actions/cache@v5` theo thẻ, mà org
+      # TsuGameLabs buộc MỌI action (kể cả action con) ghim SHA - job bị chặn ngay lúc dựng, dù đặt `cache: false`.
+      - name: Flutter 3.50.3 (ghim thẻ, cùng TsuLich - ADR-0002 mục 3.2)
+        working-directory: .
+        run: |
+          git clone --quiet --depth 1 --branch 3.50.3 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          # Thẻ của flutter/flutter là thẻ nhẹ, dời được: chốt đúng commit của 3.50.3 (rà làn C 25/12/2026).
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = 493b58a7f990b9f69491a0116208c713946ece77
+          "$RUNNER_TEMP/flutter/bin/flutter" --disable-analytics
+          "$RUNNER_TEMP/flutter/bin/flutter" --version
+
+      - name: Cài phụ thuộc
+        run: flutter pub get --enforce-lockfile
+
+      - name: Bản sao gói khung có ghi nguồn (NGUON.txt)
+        run: test -f goi/tsumind_game_kit/NGUON.txt
+
+      - name: Phân tích (cảnh báo và info đều chặn)
+        run: flutter analyze --fatal-infos
+
+      - name: Test (màn chính, mở và đóng trò chơi, khớp số phiên bản)
+        run: flutter test
+
+      - name: Test cổng cập nhật (gói chung, APP_INTEGRITY.md 2.2, 2.3, 2.7)
+        run: flutter test goi/tsumind_game_kit/test/cap_nhat_test.dart goi/tsumind_game_kit/test/mo_lai_test.dart goi/tsumind_game_kit/test/mo_ta_goi_cong_cu_test.dart
+
+      - name: Dựng APK release tách ABI
+        run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/ky-hieu --dart-define=TSU_APK_CERT_SHA256=$TSU_APK_CERT_SHA256 "--dart-define=TSU_UPDATER_KEY=$TSU_UPDATER_KEY"
+
+      - name: Dựng AAB cho Google Play
+        run: flutter build appbundle --release --obfuscate --split-debug-info=build/ky-hieu-aab --dart-define=TSU_APK_CERT_SHA256=$TSU_APK_CERT_SHA256 "--dart-define=TSU_UPDATER_KEY=$TSU_UPDATER_KEY"
+
+      # Rà manifest ĐÃ GỘP trong APK, không phải tệp nguồn: plugin có thể tự chèn quyền (LANGUAGE_SELECTION.md 5.4).
+      - name: Chỉ quyền được phép (mạng chỉ cho cổng cập nhật)
+        run: |
+          AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          for apk in build/app/outputs/flutter-apk/app-*-release.apk; do
+            quyen=$("$AAPT2" dump permissions "$apk" | awk '/uses-permission/ {print $2}' | sed "s/name='//; s/'//")
+            echo "$apk: ${quyen:-(không quyền)}"
+            for q in $quyen; do
+              case "$q" in
+                android.permission.VIBRATE|android.permission.INTERNET|android.permission.REQUEST_INSTALL_PACKAGES|android.permission.POST_NOTIFICATIONS|*.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION) ;;
+                *) echo "::error::$apk xin quyền ngoài danh sách: $q"; exit 1 ;;
+              esac
+            done
+          done
+
+      - name: Kích thước APK trong ngân sách
+        run: |
+          for apk in build/app/outputs/flutter-apk/app-*-release.apk; do
+            tho=$(stat -c %s "$apk"); tai=$(gzip -9 -c "$apk" | wc -c)
+            echo "$apk: thô $((tho / 1024)) KiB, tải $((tai / 1024)) KiB"
+            [ "$tai" -le "$TRAN_TAI" ] || { echo "::error::$apk tải vượt $((TRAN_TAI / 1048576)) MiB"; exit 1; }
+            [ "$tho" -le "$TRAN_THO" ] || { echo "::error::$apk thô vượt $((TRAN_THO / 1048576)) MiB"; exit 1; }
+          done
+
+      - name: Lưu APK để chơi thử (ký debug, không phải bản phát hành)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nuicam3d-apk-thu
+          path: app/build/app/outputs/flutter-apk/app-*-release.apk
+          retention-days: 14

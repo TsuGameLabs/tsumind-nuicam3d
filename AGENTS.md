@@ -37,7 +37,8 @@ xuất tại repo `tsumind-standards` theo `.standards/docs/SYNC.md` mục 1.
   tinh), chạy trong trình duyệt, có studio World Editor để sửa thế giới. Repo private `TsuGameLabs/tsumind-nuicam3d`
   (đổi tên từ `TsuGameLabs/ban-do-3d` rồi `TsuGameLabs/tsudev-ban-do-3d` ngày 12/11/2026; KHÔNG BAO GIỜ tạo lại repo mang
   một trong hai tên cũ - GitHub bỏ chuyển hướng). Slug sản phẩm: `nuicam3d` (thư mục `~/projects/TsuGameLabs/tsumind-nuicam3d`).
-- **Loại**: website (game web + studio quản trị + Worker máy chủ).
+- **Loại**: app Android (`app/`: vỏ Flutter, trò chơi là bản web đóng trong APK; `QUYET_DINH.md` 31/12/2026) + studio quản trị web +
+  Worker máy chủ. Trang web còn chơi được cho tới khi APK tải được.
 - **Hạng sản phẩm**: A - có studio đăng nhập (xem B.4 về danh tính). **Mức phân loại dữ liệu cao nhất**: D2 (nhật ký
   truy cập theo thiết bị: IP, quốc gia, nhà mạng - hiện ở trang Riêng tư của trò chơi).
 - **Tên miền**: MỘT nguồn `src/loi/ten-mien.ts` (mọi nơi khác đọc từ đó, cổng `tools/kiem-tra/dau-vet.mjs` chặn chuỗi rải).
@@ -108,6 +109,7 @@ npm run kiem-tra-phat-hanh      # CỔNG DUY NHẤT trước phát hành: tsc + 
 | Vùng | Chủ sở hữu |
 | --- | --- |
 | `src/tro-choi/`, `src/the-gioi/`, `src/giao-dien/`, `src/dieu-khien/`, `src/am-thanh/`, `src/main.ts`, trang HTML game, `public/` | làn `tro-choi` |
+| `app/` (trừ `app/goi/`: bản chép ghim của game-kit, không sửa tay), `src/nen-tang/`, `vite.app.config.ts` | làn `tro-choi` |
 | `src/studio/`, `studio.html`, `quan-tri.html`, `studio-pages/`, `vite.studio.config.ts` | làn `studio` |
 | `workers/api/`, `functions/`, `public/_headers`, `public/_routes.json` | làn `api` |
 | `workers/phong/` | làn `phong` |
