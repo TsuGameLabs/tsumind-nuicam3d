@@ -164,3 +164,10 @@ describe('studio /api/studio/dang-ky-phat-hanh', () => {
     expect(await xuLyDangKyStudio(['bao-loi'], 'GET', ngu(db))).toBeNull();
   });
 });
+
+describe('lời giới thiệu không dùng ba cụm chủ dự án đã bỏ (01/01/2027)', () => {
+  const BA_CUM = /nguồn\s+mở|quảng\s+cáo|miễn\s+phí|open[\s-]source|advertis|free of charge|- free\b|isAccessibleForFree|"offers"/iu;
+  it.each(['index.html', 'tham-quan.html', 'nhung.html', 'src/loi/gioi-thieu-chu.ts', 'src/loi/tu-dien-en.ts'])('%s', (tep) => {
+    expect(readFileSync(tep, 'utf8')).not.toMatch(BA_CUM);
+  });
+});
