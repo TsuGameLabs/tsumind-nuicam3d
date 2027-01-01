@@ -91,6 +91,9 @@ GPU và khử răng cưa (E), số hạt mưa (F), chụp khung 2 giây (H). Ph�
 - **Thử độ bền** (`tools/thu/app-ben.mjs`, 12 mục đạt): một khung lỗi vẫn chạy tiếp, lỗi liền nhiều khung, mất rồi khôi phục ngữ cảnh, mất hẳn ngữ
   cảnh, mở lại ở Thấp.
 - **Ngày**: 01/01/2027
+- **Bổ sung 01/01/2027, thử trên máy thật**: bản `nuicam3d-apk-thu` cài lên SM-M325FV báo "Phiên bản không chính thức", không vào chơi được. Lý do: CI ký
+  debug nhưng bản dựng ghim vân tay khoá thật, nên app tự khoá đúng như thiết kế. `android.yml` nay có thêm artifact `nuicam3d-apk-choi-duoc` (debug,
+  arm64, không ghim vân tay) để chơi thử và đo bằng `tools/thu/app-may-that.mjs`. Chưa có số đo nào trên máy thật.
 - **Ghi chú cho phiên gửi**: phiếu còn MỞ vì mục 6 đòi số đo trên điện thoại Android thật, chưa có máy. Chưa kiểm: FPS, p95, bộ nhớ, chơi 30 phút,
   lỗi trong logcat trên máy thật. Chưa sửa, chỉ làm nếu số đo cần: nhiều `themLuoi` dựng đồng bộ và `nhieu-nguoi.ts:84-130` (C); đổi mức đồ họa
   không biên dịch trước (D); mức bắt đầu, khử răng cưa, `frustumCulled`, trần 30 khung (E); `cay.ts` `doiBe` mỗi 12 m (G); bản đồ nhỏ (H);
