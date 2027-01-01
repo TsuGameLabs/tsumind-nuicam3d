@@ -85,7 +85,11 @@ void main() {
   mua.frustumCulled = false;
   mua.visible = false;
   canh.add(mua);
-  let daGieo = false;
+  // LO-0130: gieo một hạt có thể dò va chạm vài lần (`doBeMat`) nên mỗi khung chỉ gieo tối đa chừng này hạt; hạt chưa gieo nằm khuất.
+  const GIEO_MOI_KHUNG = 120;
+  const chuaGieo = new Uint8Array(SO_HAT).fill(1);
+  const giauHat = () => { chuaGieo.fill(1); for (let i = 0; i < SO_HAT; i += 1) vt[i * 3 + 1] = -1e5; };
+  giauHat();
   const nguoiDang = { x: 0, y: 0, z: 0, cao: 1.6 };
   const gieo = (i: number, cx: number, cy: number, cz: number, caoBatDau: number) => {
     const x = cx + (Math.random() * 2 - 1) * BAN_KINH;
@@ -162,7 +166,7 @@ void main() {
   const s3 = new THREE.Vector3();
   return {
     dang: () => tt,
-    dat(t) { tt = t; mua.visible = t === 'mua'; if (t !== 'mua') daGieo = false; },
+    dat(t) { tt = t; mua.visible = t === 'mua'; if (t !== 'mua') giauHat(); },
     chiTiet(bat) { coChiTiet = bat; },
     ban(x, y, z, manh) {
       if (!coChiTiet || manh <= 0.02) return;
@@ -241,18 +245,22 @@ void main() {
       matTroi.intensity *= tt === 'mua' ? 0.45 : 0.6;
       moiTruong.intensity *= tt === 'mua' ? 0.75 : 0.85;
       if (tt !== 'mua') return;
-      if (!daGieo) { for (let i = 0; i < SO_HAT; i += 1) gieo(i, may.x, may.y, may.z, Math.random() * CAO - 10); daGieo = true; }
+      let conGieo = GIEO_MOI_KHUNG;
       const soHat = coChiTiet ? SO_HAT : SO_HAT / 3;
       for (let i = 0; i < SO_HAT; i += 1) {
         const o = i * 3;
-        if (i >= soHat) { vt[o + 1] = -1e5; continue; }
+        if (i >= soHat) { vt[o + 1] = -1e5; chuaGieo[i] = 1; continue; }
+        if (chuaGieo[i]) {
+          if (conGieo > 0) { conGieo -= 1; chuaGieo[i] = 0; gieo(i, may.x, may.y, may.z, Math.random() * CAO - 10); }
+          continue;
+        }
         // Ra khỏi vùng quanh camera (người chơi đi xa) -> gieo lại phía trên.
-        if (Math.abs(vt[o] - may.x) > BAN_KINH * 1.2 || Math.abs(vt[o + 2] - may.z) > BAN_KINH * 1.2) { gieo(i, may.x, may.y, may.z, 10 + Math.random() * CAO); continue; }
+        if (Math.abs(vt[o] - may.x) > BAN_KINH * 1.2 || Math.abs(vt[o + 2] - may.z) > BAN_KINH * 1.2) { vt[o + 1] = -1e5; chuaGieo[i] = 1; continue; }
         const y = vt[o + 1] - TOC_ROI * dt;
         if (y <= dich[i]) {
           // Chạm: chỉ bắn tia cho hạt GẦN camera (xa quá không thấy, đỡ tốn).
           if (coChiTiet && Math.abs(vt[o] - may.x) < 22 && Math.abs(vt[o + 2] - may.z) < 22) batVu(vt[o], dich[i] + 0.01, vt[o + 2], DS_BE_MAT[loai[i]]);
-          gieo(i, may.x, may.y, may.z, 18 + Math.random() * CAO * 0.6);
+          if (conGieo > 0) { conGieo -= 1; gieo(i, may.x, may.y, may.z, 18 + Math.random() * CAO * 0.6); } else { vt[o + 1] = -1e5; chuaGieo[i] = 1; }
           continue;
         }
         vt[o + 1] = y;

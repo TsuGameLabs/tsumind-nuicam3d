@@ -23,7 +23,7 @@ import { chonDiemVao, diemMacDinh, docViTri, luuViTri, timTruSo } from './loi/vi
 import { taoVatLy } from './loi/vat-ly';
 import { HE_SO_TOC_MAT } from './loi/loai-mat';
 import { dungDaiPhanCach } from './loi/dai-phan-cach';
-import { boKhung, cheDoPin, giamHieuUngMacDinh, mucSauDoDau, nenTaiLaiSauMat, nenTaiNgam, nenToanManHinh, phanHang } from './loi/thiet-bi';
+import { boKhung, cheDoPin, giamHieuUngMacDinh, mucSauDoDau, nenTaiNgam, nenToanManHinh, phanHang } from './loi/thiet-bi';
 import { nguoiDuocNhin } from './loi/npc-tat-dinh';
 import { heSoTocSauVa, kieuDo, loaiCuaMa } from './loi/pha-huy';
 import { CHO_TRA_LOI, aiChoXin, laXe, ptDiCung, viTriGhe, xuLyXin } from './loi/di-cung';
@@ -157,6 +157,10 @@ import { khoiChupQuay } from './tro-choi/chup-quay';
 import { khoiCanhSat } from './tro-choi/canh-sat';
 import { khoiDieuKhienPhim } from './tro-choi/dieu-khien-phim';
 import { khoiVongLap } from './tro-choi/vong-lap';
+import { taoVongBen } from './loi/vong-ben';
+import { layMoNhe } from './loi/mo-nhe';
+import { hienMoLai } from './giao-dien/mo-lai';
+import { ganMatDoHoa } from './giao-dien/mat-do-hoa';
 import { PHONG_WSS } from './loi/ten-mien';
 import { caiKyYeuCau } from './giao-dien/ve-thuy-van';
 import { docThamSoLk, moLienKetKy } from './loi/url-ky';
@@ -221,7 +225,8 @@ const guiBaoLoi = (e: unknown, khongChan = false, gd: GiaiDoan = giaiDoan): void
     const b = taoBaoLoi(e, { giaiDoan: gd, ban: BAN, ua: navigator.userAgent, anToan, khongChan });
     if (!choBaoLoi(chuoiKhoaLoi(b))) return;
     (window as any).__baoLoi = [...((window as any).__baoLoi ?? []), b];
-    if (!import.meta.env.PROD || LA_APP) return; // máy dev và app Android không có Worker
+    if (LA_APP) { (window as any).TsuApp?.ghiLoi?.(JSON.stringify(b)); return; } // app: chỉ ghi logcat của máy, không gửi đi đâu
+    if (!import.meta.env.PROD) return; // máy dev không có Worker
     void fetch('/api/bao-loi', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).catch(() => undefined);
   } catch { /* báo lỗi không bao giờ được làm hỏng thêm */ }
 };
@@ -230,6 +235,9 @@ window.addEventListener('unhandledrejection', (ev) => guiBaoLoi(ev.reason, true,
 /** Lớp TUỲ CHỌN (dữ liệu studio): hỏng thì ghi tên, báo về máy chủ, trả `macDinh` - không bao giờ chặn khởi động. */
 const baoLop = (ten: string, e: unknown): void => { lopHong.push(ten); guiBaoLoi(e, true, 'lop-studio'); };
 const thuLop = <T,>(ten: string, fn: () => T, macDinh: T): T => { try { return fn(); } catch (e) { baoLop(ten, e); return macDinh; } };
+
+/** Nhường luồng chính một lượt: màn tải vẽ được, app còn nhận phím Quay lại. */
+const nhuongLuong = (): Promise<void> => new Promise((xong) => { setTimeout(xong, 0); });
 
 const khoiDong = async (): Promise<void> => {
   // Phase T2: ngữ cảnh cho các module tách ra (xem ngu-canh.ts).
@@ -763,10 +771,11 @@ const khoiDong = async (): Promise<void> => {
   const hang = phanHang({ gpu: tenGpu, soLoi, boNhoGb, diDong, dpr: window.devicePixelRatio, mang: (navigator as any).connection, webgl2: true },
     doanMuc({ soLoi, boNhoGb, camUng: diDong }));
   const boTuDong = taoBoThichUng(hang.muc, hang.tran);
+  // LO-0130: phiên trước chết vì đồ họa -> phiên này bắt đầu ở Thấp (không ghi đè lựa chọn đã lưu).
+  if (layMoNhe(window.location.search, kho)) { boTuDong.datTran('thap'); luaChon = 'tu-dong'; }
   let muc: MucDoHoa = luaChon === 'tu-dong' ? boTuDong.trangThai().muc : luaChon;
   let heSoPhanGiai = 1;
   let khoaFps = 0;
-  let soLanMatNguCanh = 0;
 
   giaiDoan = 'dung-canh';
   const khung = hoi<HTMLCanvasElement>('#canh');
@@ -781,31 +790,13 @@ const khoiDong = async (): Promise<void> => {
   const ve0 = taoVe();
   if (!ve0) { moDuPhong(); return; }
   const ve = ve0;
+  // LO-0130: hỏi nhật ký shader bắt luồng chính chờ GPU biên dịch xong từng chương trình; bản phát hành không in ra đâu cả.
+  ve.debug.checkShaderErrors = !import.meta.env.PROD;
   tvTai.datGpu(tenGpu ?? docTenGpu(ve.getContext()));
-  // Mất ngữ cảnh đồ họa (GPU reset, máy hết bộ nhớ, tab nền lâu trên iOS): three.js tự giữ + khôi phục; báo người chơi + máy chủ.
-  // O2: trả ngữ cảnh thì về Thấp (thường là hết bộ nhớ GPU) - chọn tay cũng hạ trong phiên (không ghi đè lựa chọn đã lưu); mất nhiều lần
-  // hoặc chờ lâu thì mời tải lại.
-  let lucMatNguCanh = 0;
-  let henMat = 0;
-  const moiTaiLai = () => { hoi('#thong-bao').textContent = t('Đồ họa không khôi phục được - hãy tải lại trang.'); hoi('#thong-bao').hidden = false; };
-  khung.addEventListener('webglcontextlost', (e) => {
-    e.preventDefault();
-    soLanMatNguCanh += 1;
-    lucMatNguCanh = performance.now();
-    guiBaoLoi(new Error('WebGL context lost'), true, 'chay');
-    hoi('#thong-bao').textContent = t('Mất kết nối đồ họa - đang khôi phục...');
-    hoi('#thong-bao').hidden = false;
-    clearTimeout(henMat);
-    if (nenTaiLaiSauMat(soLanMatNguCanh, 0)) moiTaiLai();
-    else henMat = window.setTimeout(moiTaiLai, 10500);
-  });
-  khung.addEventListener('webglcontextrestored', () => {
-    clearTimeout(henMat);
-    if (nenTaiLaiSauMat(soLanMatNguCanh, (performance.now() - lucMatNguCanh) / 1000)) return;
-    hoi('#thong-bao').hidden = true;
-    apThayDoi(boTuDong.matNguCanh());
-    luaChon = 'tu-dong';
-    chonMucUi?.();
+  const soLanMatNguCanh = ganMatDoHoa({
+    khung, thongBao: hoi('#thong-bao'), vung: hoi('#vung'), kho, boTuDong, muc: () => muc,
+    baoLoi: (e) => guiBaoLoi(e, true, 'chay'),
+    haMuc: (d) => { apThayDoi(d); luaChon = 'tu-dong'; chonMucUi?.(); },
   });
   const { canh, matTroi, moiTruong } = dungCanh();
   const bauTroi = taoBauTroi(canh, matTroi, moiTruong);
@@ -824,8 +815,12 @@ const khoiDong = async (): Promise<void> => {
   const thamVom = { trang: new THREE.Vector3(0, 1, 0), tam: new THREE.Vector3(), chanTroi: new THREE.Color(), nen: new THREE.Color(), matTroi: new THREE.Vector3(), tg: 0, may: 0, lopMay: 0, mayToi: 0, duc: 0, choi: 0, sao: 0, sang: 1, phaTrang: 0.5, cauVong: 0 };
   // Mức Thấp (máy yếu) giữ trời cũ (màu nền + đĩa mặt trời / sao) - shader mây phủ cả màn hình tốn nhất ở GPU yếu.
   if (muc !== 'thap') setTimeout(() => {
-    void import('./the-gioi/vom-troi').then((m) => { vomTroi = m.dungVomTroi(muc === 'cao'); canh.add(vomTroi.luoi); troiSao.nhom.visible = false; }).catch(() => null);
+    void import('./the-gioi/vom-troi').then(async (m) => { const v = m.dungVomTroi(muc === 'cao'); await bienDichLop(v.luoi); vomTroi = v; canh.add(v.luoi); troiSao.nhom.visible = false; }).catch(() => null);
   }, 1500);
+  /** Biên dịch trước shader của một lớp nạp trễ (vòm trời, vành đai) rồi mới cho vào cảnh. Máy ảnh riêng: gọi được cả khi cảnh chưa dựng xong. */
+  const bienDichLop = async (vat: THREE.Object3D): Promise<void> => {
+    await import('./tai-nguyen/quan-ly').then((q) => q.bienDichTruoc(ve, vat, new THREE.PerspectiveCamera(), canh)).catch(() => undefined);
+  };
   const vHuongTroi = new THREE.Vector3();
   // Đợt 8 P5: hướng mặt trời THẬT (đêm ở dưới đất) cho bầu trời; `vHuongTroi` là hướng nguồn sáng (đêm = trăng) cho bóng / nắng.
   const vMatTroiThat = new THREE.Vector3();
@@ -850,7 +845,7 @@ const khoiDong = async (): Promise<void> => {
     apMuc(d.muc, d.heSo);
     (window as any).__chatLuong.doi.push(`${d.lyDo}:${d.muc}:${d.heSo}`);
   };
-  (window as any).__chatLuong = { hang, doi: [] as string[], trangThai: () => ({ luaChon, muc, heSo: heSoPhanGiai, tiLe: ve.getPixelRatio(), tran: boTuDong.tran(), khoaFps, matNguCanh: soLanMatNguCanh }) };
+  (window as any).__chatLuong = { hang, doi: [] as string[], trangThai: () => ({ luaChon, muc, heSo: heSoPhanGiai, tiLe: ve.getPixelRatio(), tran: boTuDong.tran(), khoaFps, matNguCanh: soLanMatNguCanh() }) };
   apMuc(muc);
   // O2: TIẾT KIỆM PIN (chỉ Chromium khai) - pin <= 20 % không sạc: khóa 30 khung/giây + trần Vừa; cắm sạc thì mở khóa (trần giữ).
   void (navigator as any).getBattery?.().then((pin: any) => {
@@ -1159,7 +1154,7 @@ const khoiDong = async (): Promise<void> => {
     },
   };
   // Lan can Hồ Thủy Liêm (Phase 13) là vật cản.
-  if (coVaCham) for (const l of lanCan) vl.themLuoi(l.vaCham, Uint32Array.from({ length: l.vaCham.length / 3 }, (_, i) => i));
+  if (coVaCham) for (const l of lanCan) { await nhuongLuong(); vl.themLuoi(l.vaCham, Uint32Array.from({ length: l.vaCham.length / 3 }, (_, i) => i)); }
   // ---- NHIỀU NGƯỜI CHƠI (Phase 16): phòng chơi Durable Objects (`workers/phong`); kiosk thì không nối. Câu mẫu: máy chủ CMS hoặc mặc định.
   // Máy dev (localhost) không tự nối máy chủ thật - máy chủ từ chối nguồn lạ và mỗi lượt thử lại tốn hạn mức; `?nhieu=1` thì nối.
   const laMayDev = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
@@ -1423,6 +1418,8 @@ const khoiDong = async (): Promise<void> => {
   // Chế độ an toàn / lớp studio hỏng: nói cho người chơi biết vì sao thiếu đồ vật (đã báo đội phát triển).
   if (anToan) window.setTimeout(() => bao(t('Chế độ an toàn: tạm ẩn các thay đổi mới của bản đồ do gặp lỗi. Đội phát triển đã được báo.')), 1500);
   else if (lopHong.length) window.setTimeout(() => bao(t('Một vài lớp bản đồ chưa hiển thị được và đã được báo cho đội phát triển.')), 1500);
+  // LO-0130: biên dịch shader trong lúc màn tải còn hiện, trình duyệt làm ở luồng khác - vào cảnh không khựng từng vật liệu.
+  if (mauMoi) await import('./tai-nguyen/quan-ly').then((q) => q.bienDichTruoc(ve, canh, may)).catch(() => undefined);
   xongTai();
   giaiDoan = 'chay';
   // ---- THỦY VÂN + MÃ TRUY VẾT (B1) + CHỐNG SAO CHÉP / DEVTOOLS (B2): nạp trễ sau khi vào cảnh; cấu hình ở studio thẻ Bảo mật.
@@ -1442,7 +1439,12 @@ const khoiDong = async (): Promise<void> => {
       .then((b) => { thuyVan = b.thuyVan; }).catch(() => undefined);
   }, 1200);
   try { sessionStorage.removeItem(KHOA_DA_THU_AN_TOAN); } catch { /* riêng tư */ }
-  requestAnimationFrame(vong);
+  requestAnimationFrame(taoVongBen({
+    motKhung: vong,
+    datLich: (v) => { requestAnimationFrame(v); },
+    khiLoi: (e) => guiBaoLoi(e, true, 'chay'),
+    khiHong: () => hienMoLai(vung, 'Trò chơi gặp lỗi và không chạy tiếp được.', () => undefined),
+  }));
   // Lần đầu vào: hướng dẫn nhanh (bỏ qua được) rồi tới màn tạo nhân vật (mục 5.1, 7.3).
   const KHOA_HD = 'ban-do-3d.da-xem-huong-dan';
   const daXemHd = (() => { try { return kho?.getItem(KHOA_HD) === '1'; } catch { return true; } })();
@@ -1458,6 +1460,7 @@ const khoiDong = async (): Promise<void> => {
     void import('./ban-do/vanh-dai').then(async (m) => {
       const v = await m.napVanhDai(d, false, tg?.suaDat ?? []);
       if (!v) return;
+      await bienDichLop(v.diaHinh);
       canh.add(v.diaHinh);
       soVanh = v.diaHinh.children.length;
     }).catch((e) => baoLop('vanh-dai', e));

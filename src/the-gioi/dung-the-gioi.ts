@@ -208,8 +208,8 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
   const { d, ranh, tg, tgMod, dlNuoc, dlDuongTho, dlPoi, thuLop, baoLop, canh, anh, dlNha, dlCapTreo, muc } = v;
   const { htLop, ctLop, mbLop, kcLop, trongCtts, trongRuong, dlDuong, matDuong, nuoc, poi, poiGoc } = v.cb;
   void tgMod; void dlPoi;
-  // Bản đồ (P2 mục 3.2): nhường luồng chính giữa các lớp nặng - bản đồ vẫn kéo / phóng mượt trong lúc dựng. Trò chơi (màn tải) không nhường.
-  const nghi = (): Promise<void> => (v.dong === false ? new Promise((xong) => { setTimeout(xong, 0); }) : Promise.resolve());
+  // Bản đồ (P2 mục 3.2): nhường luồng chính giữa các lớp nặng. LO-0130: trò chơi cũng nhường - màn tải không đứng.
+  const nghi = (): Promise<void> => new Promise((xong) => { setTimeout(xong, 0); });
   // ---- BẢN THỂ SINH TỪ MÃ (ST10g): studio ẩn / dời / xoay / co từng cột đèn, cột điện, thùng rác, biển thi công, cây rừng mà trò
   // chơi TỰ SINH. Một gói cho mọi bộ dựng dưới (`loi/ban-the-goi.ts` áp `apBanThe` của ST10); không có gói thì rỗng = không tốn gì.
   const btSinh: BanTheGoi = tg ? { an: tg.anSinh, sua: tg.suaSinh } : GOI_RONG;

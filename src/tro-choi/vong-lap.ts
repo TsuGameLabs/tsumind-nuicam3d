@@ -94,21 +94,22 @@ export const khoiVongLap = (nc: NguCanh) => {
   const nhatKy: Array<[number, number, number]> = [];
 
   const htmlGoc = document.documentElement;
-  const vong = (bayGio: number) => {
+  /** Một khung. Việc đặt lịch khung kế ở `loi/vong-ben.ts` (main.ts nối) - KHÔNG gọi requestAnimationFrame ở đây. */
+  const vong = (bayGio: number): boolean => {
     // T2: nhân vật / hồ sơ chỉ đổi theo thao tác giao diện (không đổi giữa một khung) - đọc getter MỘT lần mỗi khung.
     const nv = nc.nv, nvThat = nc.nvThat, cauHinhNv = nc.cauHinhNv;
     // O2: khóa 30 khung/giây khi pin yếu - bỏ khung TRƯỚC khi tính bước thời gian (khung sau nhận đủ dt).
     const tranKhung = nc.tranFpsRanh > 0 ? (nc.khoaFps > 0 ? Math.min(nc.khoaFps, nc.tranFpsRanh) : nc.tranFpsRanh) : nc.khoaFps;
-    if (boKhung(bayGio, nc.truoc, tranKhung)) { requestAnimationFrame(vong); return; }
-    if (nc.manDen) { nc.truoc = -1; requestAnimationFrame(vong); return; }
+    if (boKhung(bayGio, nc.truoc, tranKhung)) return false;
+    if (nc.manDen) { nc.truoc = -1; return false; }
     const dt = nc.truoc < 0 ? 0 : Math.min(0.1, Math.max(0, (bayGio - nc.truoc) / 1000));
     nc.truoc = bayGio;
     // U4 (c): rảnh 15 phút phủ tối + hạ trần khung hình, 30 phút DỪNG VẼ + nhả Wake Lock (`loi/ranh-roi.ts`).
     const phaRoi = nc.benDiDong.apRanh(dt);
     nc.tranFpsRanh = phaRoi.tranFps;
-    if (phaRoi.dungVe) { requestAnimationFrame(vong); return; }
+    if (phaRoi.dungVe) return false;
     // Chế độ chụp ảnh (F1): THẾ GIỚI ĐÓNG BĂNG - chỉ camera của chế độ ảnh chạy, vẽ rồi sang khung sau.
-    if (nc.cheDoAnh) { nc.cheDoAnh.khung(dt); nc.cheDoAnh.veKhung(); requestAnimationFrame(vong); return; }
+    if (nc.cheDoAnh) { nc.cheDoAnh.khung(dt); nc.cheDoAnh.veKhung(); return true; }
     // Đồng hồ TRÒ CHƠI (giây đã mô phỏng) - phép thử trình duyệt chờ theo nó: máy không card đồ họa chỉ 1-3 khung/giây, mỗi khung
     // tối đa 0,1 giây, nên chờ theo đồng hồ thật là đo sai.
     (window as any).__tg = ((window as any).__tg ?? 0) + dt;
@@ -166,8 +167,9 @@ export const khoiVongLap = (nc: NguCanh) => {
     const dangDu = !nc.tour && nc.du !== null;
     // Nằm trườn (giữ C): chỉ khi đi bộ trên mặt đất.
     const truon = dk.truon && !bay && !dangDu && nc.phuongTien === 'di-bo' && !vl.dangBoi();
-    if (nc.cheDoGio !== 'co-dinh') { nc.gio = buocGio(nc.cheDoGio, nc.gio, dt, new Date()); oGio.value = nc.gio.toFixed(2); }
-    nhanGio.textContent = chuGio(nc.gio);
+    if (nc.cheDoGio !== 'co-dinh') { nc.gio = buocGio(nc.cheDoGio, nc.gio, dt, new Date()); const v = nc.gio.toFixed(2); if (v !== hudToaDo.oGio) { hudToaDo.oGio = v; oGio.value = v; } } else hudToaDo.oGio = '';
+    const chuGioNay = chuGio(nc.gio);
+    if (chuGioNay !== hudToaDo.nhanGio) { hudToaDo.nhanGio = chuGioNay; nhanGio.textContent = chuGioNay; }
     // Đang bay tự do thì phím đi điều khiển CAMERA, nhân vật đứng yên.
     let huong = dung || bay ? { x: 0, z: 0 } : { x: vao.ngang * cos - vao.doc * sin, z: -vao.ngang * sin - vao.doc * cos };
     // U3 (f) KHÓA CHẠY: hướng đi bám góc camera MỖI KHUNG - chạm-kéo xoay góc nhìn là nhân vật vòng theo (hướng thân cũng đọc từ
@@ -1389,7 +1391,7 @@ export const khoiVongLap = (nc: NguCanh) => {
         gio: nc.gio, cheDoGio: nc.cheDoGio, phanTramTai: manTai.daTai(), nhanVat: cauHinhNv, soKhoiNhanVat: nv.children[0]?.children.length ?? 0,
       };
     }
-    requestAnimationFrame(vong);
+    return true;
   };
   return { vCamThu, nhatKyTuThe, nhatKy, vong };
 };

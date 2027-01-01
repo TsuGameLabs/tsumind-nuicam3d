@@ -182,8 +182,11 @@ describe('U4 (b) - quay lại từ app khác', () => {
   });
 
   it('mất / khôi phục ngữ cảnh WebGL vẫn được xử lý (đã có từ trước, không được bỏ)', () => {
-    expect(main).toContain("khung.addEventListener('webglcontextlost'");
-    expect(main).toContain("khung.addEventListener('webglcontextrestored'");
+    // Từ LO-0130 (01/01/2027) phần này ở module riêng; main chỉ nối.
+    const mat = readFileSync('src/giao-dien/mat-do-hoa.ts', 'utf8');
+    expect(main).toContain('ganMatDoHoa({');
+    expect(mat).toContain("khung.addEventListener('webglcontextlost'");
+    expect(mat).toContain("khung.addEventListener('webglcontextrestored'");
   });
 });
 
@@ -219,7 +222,7 @@ describe('U4 (c) - Wake Lock + tiết kiệm pin khi rảnh', () => {
 
   it('vòng lặp: trần khung hình lấy mức NGẶT hơn giữa trần pin và trần rảnh; rảnh 30 phút thì DỪNG vẽ', () => {
     expect(vongLap).toContain('const tranKhung = nc.tranFpsRanh > 0 ? (nc.khoaFps > 0 ? Math.min(nc.khoaFps, nc.tranFpsRanh) : nc.tranFpsRanh) : nc.khoaFps;');
-    expect(vongLap).toContain('if (phaRoi.dungVe) { requestAnimationFrame(vong); return; }');
+    expect(vongLap).toContain('if (phaRoi.dungVe) return false;');
     // Đồng hồ rảnh do module giữ và TỰ đặt lại khi người chơi thao tác.
     expect(ben).toContain("for (const sk of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'gamepadconnected'] as const) {");
     expect(ben).toContain('giayRoi = 0;');

@@ -26,7 +26,7 @@ export const nenToanManHinh = (tb: { coKhoaHuong: boolean; choToanManHinh: boole
   tb.coKhoaHuong && tb.choToanManHinh && tb.camUng && !tb.dangToanManHinh && !tb.kiosk;
 
 /** GPU yếu (đồ họa tích hợp đời cũ / điện thoại tầm thấp) - đọc từ chuỗi bộ dựng hình WebGL. */
-const GPU_YEU = /(mali-(?:4|t[67])\d{2}|mali-g(?:3[1-9]|5[1-2])\b|adreno \(tm\) (?:[1-4]\d{2}|50\d|51\d|60\d)\b|powervr|sgx|intel\(r\) (?:hd|uhd) graphics(?: [1-6]\d{2})?\b|swiftshader|llvmpipe|software|microsoft basic render)/i;
+const GPU_YEU = /(mali-(?:4|t[67])\d{2}|mali-g(?:3[1-9]|5[1-7]|68)\b|adreno \(tm\) (?:[1-4]\d{2}|50\d|51\d|60\d|61\d)\b|powervr|sgx|intel\(r\) (?:hd|uhd) graphics(?: [1-6]\d{2})?\b|swiftshader|llvmpipe|software|microsoft basic render)/i;
 const GPU_MANH = /(nvidia|geforce|rtx|radeon (?:rx|pro)|apple m[1-9]|apple gpu|adreno \(tm\) (?:7[3-9]\d|8\d{2})|mali-g7[1-9]|mali-g[6-9]1\d|immortalis|iris xe|arc)/i;
 
 /**

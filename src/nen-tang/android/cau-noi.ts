@@ -9,6 +9,8 @@ interface VoApp {
   thoat: () => void;
   /** Ghi một tệp vào thư viện của máy. `du` là base64 không có tiền tố `data:`. */
   luuTep: (ten: string, mime: string, du: string) => void;
+  /** LO-0130: ghi một dòng lỗi vào nhật ký của máy (logcat); `guiBaoLoi` ở main.ts gọi. */
+  ghiLoi?: (chu: string) => void;
 }
 
 const vo = (): VoApp | null => (window as unknown as { TsuApp?: VoApp }).TsuApp ?? null;

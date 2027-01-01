@@ -84,7 +84,7 @@ export const khoiBangDiaDanh = (nc: NguCanh) => {
   const trangThai = hoi('#trang-thai');
   const banDo = taoBanDoNho(hoi<HTMLCanvasElement>('#ban-do'), d, ranh, dlNuoc.ho, poi);
   const [tdLl, tdXz, dhGio, dhBuoi] = [hoi('#toa-do .td-ll'), hoi('#toa-do .td-xz'), hoi('#dong-ho .dh-gio'), hoi('#dong-ho .dh-buoi')];
-  const hudToaDo = { ll: '', xz: '', gio: '' };
+  const hudToaDo = { ll: '', xz: '', gio: '', oGio: '', nhanGio: '' };
   const [dongHoTocEl, dhTocSo, dhTocKim, dhTocDen] = [hoi('#dong-ho-toc'), hoi('#dong-ho-toc .dht-so'), hoi('#dong-ho-toc .dht-kim'), hoi('#dong-ho-toc .dht-den')];
   const dongHoToc = { hien: false, kmh: -1, den: '', bien: '-', giu: '-', min: '-' };
   const [dhTocBien, dhTocGiu, dhTocMin] = [hoi('#dong-ho-toc .dht-bien'), hoi('#dong-ho-toc .dht-giu'), hoi('#dong-ho-toc .dht-min')];

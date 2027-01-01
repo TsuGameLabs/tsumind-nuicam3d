@@ -4,11 +4,13 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.graphics.Color
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Base64
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
@@ -53,10 +55,13 @@ class TroChoiWeb(private val man: Activity, private val khiThoat: (String) -> Un
 
     fun mo() {
         val w = web ?: return
+        // Soi bằng chrome://inspect chỉ ở bản debug.
+        WebView.setWebContentsDebuggingEnabled(man.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
         val day = ViewGroup.LayoutParams.MATCH_PARENT
         man.addContentView(w, ViewGroup.LayoutParams(day, day))
         w.requestFocus()
-        w.loadUrl("$GOC/")
+        w.loadUrl(if (moNhe) "$GOC/?nhe=1" else "$GOC/")
+        moNhe = false
     }
 
     /** Trang chưa nạp xong thì chưa có hàm xử lý phím: thoát luôn ra màn chính. */
@@ -65,6 +70,9 @@ class TroChoiWeb(private val man: Activity, private val khiThoat: (String) -> Un
             if (r != "1" && web != null) khiThoat("nguoi-choi")
         }
     }
+
+    /** Máy sắp hết bộ nhớ: trò chơi hạ một mức đồ hoạ trước khi hệ điều hành giết tiến trình vẽ. */
+    fun itNho() { web?.evaluateJavascript("window.__tsuItNho && window.__tsuItNho()", null) }
 
     fun tam() { web?.onPause() }
 
@@ -82,6 +90,10 @@ class TroChoiWeb(private val man: Activity, private val khiThoat: (String) -> Un
     private inner class Cau {
         @JavascriptInterface
         fun thoat() { man.runOnUiThread { if (web != null) khiThoat("nguoi-choi") } }
+
+        /** Lỗi trong trò chơi chỉ ghi vào nhật ký của máy (adb logcat -s NuiCam3D), không gửi đi đâu. */
+        @JavascriptInterface
+        fun ghiLoi(chu: String) { Log.e("NuiCam3D", chu.take(3900)) }
 
         @JavascriptInterface
         fun luuTep(ten: String, mime: String, du: String) {
@@ -153,12 +165,18 @@ class TroChoiWeb(private val man: Activity, private val khiThoat: (String) -> Un
 
         /** Máy hết bộ nhớ giết tiến trình vẽ: về màn chính thay vì để cả app sập. */
         override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean {
-            if (web != null) khiThoat("het-bo-nho")
+            Log.e("NuiCam3D", "tiến trình vẽ đã chết, sập=${d.didCrash()}")
+            if (v === web) {
+                moNhe = true
+                khiThoat("het-bo-nho")
+            }
             return true
         }
     }
 
     companion object {
+        /** Lần chơi trước chết vì hết bộ nhớ: lần mở kế bắt đầu ở đồ hoạ Thấp. */
+        private var moNhe = false
         private const val GOC = "https://appassets.androidplatform.net"
         private val MO_NGOAI = setOf("tsumind.com", "game.tsumind.com")
         private const val WEBVIEW_TOI_THIEU = 110

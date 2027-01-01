@@ -74,11 +74,13 @@ export const sinhCay = (v: DauVaoCay, c0: number, r0: number, c1: number, r1: nu
       for (let k = 0; k < MOI_O; k += 1) {
         const x = d.x0 + (c + bam(c, r, k * 7 + 1)) * d.buoc;
         const z = d.z0 + (r + bam(c, r, k * 7 + 2)) * d.buoc;
+        // Lọc RẺ trước: đa số ô không mọc cây theo số băm, khỏi hỏi ranh giới / hồ / mặt đường (01/01/2027, LO-0130). Kết quả không đổi.
+        const rung = v.rung(x, z);
+        const xs = bam(c, r, k * 7 + 3);
+        if (xs >= 0.012 && !(rung > 0 && xs < rung)) continue;
         if (!v.trongXa(x, z) || v.trongNuoc(x, z) || v.cam?.(x, z)) continue;
         if (docTai(d, x, z) > 40) continue;
         const cao = caoTai(d, x, z);
-        const rung = v.rung(x, z);
-        const xs = bam(c, r, k * 7 + 3);
         let loai: LoaiCay | null = null;
         if (rung > 0 && xs < rung) {
           const t = bam(c, r, k * 7 + 4);
