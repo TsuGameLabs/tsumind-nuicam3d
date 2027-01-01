@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { hienCoTre } from '../loi/quan-ly-o';
+import { dungYen } from './luoi-o';
 import { ganGio } from './gio-nuoc';
 import { CAC_LOAI, sinhCay, soCayTheoMatDo, xepThua, type Cay, type DauVaoCay, type LoaiCay } from '../loi/cay';
 import { cayDaSua, type BanTheGoi } from '../loi/ban-the-goi';
@@ -115,8 +116,8 @@ export const dungCay = (v: DauVaoCay, that: Partial<Record<LoaiCay, THREE.Buffer
         const luoi = new THREE.InstancedMesh(hinh[loai], vl, ds.length);
         ds.forEach((c, i) => luoi.setMatrixAt(i, maTran(c)));
         luoi.instanceMatrix.needsUpdate = true;
-        // Hộp bao của InstancedMesh tính theo hình gốc ở gốc tọa độ -> bị loại nhầm khỏi tầm nhìn; ẩn/hiện do ta tự quản.
-        luoi.frustumCulled = false;
+        // Hình cầu bao tính MỘT lần theo đủ mọi bản (trước khi thưa / thu về 0) -> ô sau lưng không vẽ (LO-0130).
+        luoi.computeBoundingSphere();
         g.add(luoi);
         lo.push({ luoi, ds, loai });
       }
@@ -164,6 +165,7 @@ export const dungCay = (v: DauVaoCay, that: Partial<Record<LoaiCay, THREE.Buffer
     for (const b of be.values()) b.instanceMatrix.needsUpdate = true;
   };
   const nuaO = (CANH_O * d.buoc) / 2;
+  dungYen(nhom);
   return {
     nhom,
     tongCay: tong,

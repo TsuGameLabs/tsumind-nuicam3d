@@ -361,6 +361,7 @@ const khoiDong = async (): Promise<void> => {
     get diaDanh() { return diaDanh; },
     get cay() { return cay; },
     get khuDanCu() { return khuDanCu; },
+    get theoTam() { return theoTam; },
     get vatLieuUot() { return vatLieuUot; },
     get ganNha() { return ganNha; },
     get trongCongTrinh() { return trongCongTrinh; },
@@ -893,7 +894,7 @@ const khoiDong = async (): Promise<void> => {
   const {
     caoMat, vatLieuUot, vlNuoc, hinhDuongVl, hinhPcVl, hinhHtVl, hinhMbVl, hinhKcVl, hopKc, dungCoKc, hinhBacVl, lomHH, heSoHH, capNhatChay, viTriCongTrinh, soCongTrinhDoi, trongCongTrinh,
     nhaOsm, luoiNhaOsm, congTrinh, hinhCongTrinh, kichNha, nhaMauTho, nhaMau, ganNha, cay, vaoRuong, thamCo, ruong, thungRac, rac, camRac, dsQuan,
-    capTreo, venDuong, luoiVatCan, poiBang, huongBangTen, diaDanh, khuDanCu, lanCan,
+    capTreo, venDuong, luoiVatCan, poiBang, huongBangTen, diaDanh, khuDanCu, lanCan, theoTam,
   } = tgw;
   datCotDiaDanh = diaDanh.datCot;
   datCotDiaDanh(hienCotDiaDanh(muc));
