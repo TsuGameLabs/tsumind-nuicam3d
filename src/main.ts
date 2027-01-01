@@ -27,7 +27,7 @@ import { boKhung, cheDoPin, giamHieuUngMacDinh, mucSauDoDau, nenTaiNgam, nenToan
 import { nguoiDuocNhin } from './loi/npc-tat-dinh';
 import { heSoTocSauVa, kieuDo, loaiCuaMa } from './loi/pha-huy';
 import { CHO_TRA_LOI, aiChoXin, laXe, ptDiCung, viTriGhe, xuLyXin } from './loi/di-cung';
-import { KHOA_TEN_TREN_KHONG, NHAN_MUC, THAM_SO, doanMuc, hienCotDiaDanh, hopLe, tamNhanTrenKhong, taoBoThichUng, tiLeDiemAnhThat, type LuaChon, type MucDoHoa, type ThayDoi } from './loi/chat-luong';
+import { KHOA_TEN_TREN_KHONG, NHAN_MUC, THAM_SO, doanMuc, giaoDienNhe, hienCotDiaDanh, hopLe, tamNhanTrenKhong, taoBoThichUng, tiLeDiemAnhThat, type LuaChon, type MucDoHoa, type ThayDoi } from './loi/chat-luong';
 import { datHeSoLod, dungCanh, dungDiaHinh, dungMatNuoc, dungRanhGioi, napAnhVeTinh, taoBoLayMau } from './the-gioi/canh';
 import { dungCay } from './the-gioi/cay';
 import { dungDuong, dungNha, type Duong, type Nha } from './the-gioi/duong-nha';
@@ -841,6 +841,7 @@ const khoiDong = async (): Promise<void> => {
     if (canh.fog instanceof THREE.Fog) { canh.fog.far = ts.tamNhin; canh.fog.near = ts.tamNhin * 0.1; }
     // U1 (f): đồ họa Thấp ẩn cột màu địa danh (mây ẩn trong vòng lặp - `heSoMay`).
     datCotDiaDanh?.(hienCotDiaDanh(m));
+    document.documentElement.classList.toggle('gd-nhe', giaoDienNhe(m, window.matchMedia('(pointer: coarse)').matches));
   };
   const apThayDoi = (d: ThayDoi) => {
     apMuc(d.muc, d.heSo);

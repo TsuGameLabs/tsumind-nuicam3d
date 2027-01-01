@@ -43,6 +43,11 @@ export const NHAN_MUC: Record<LuaChon, string> = { 'tu-dong': 'Tự động', th
  */
 export const hienCotDiaDanh = (muc: MucDoHoa): boolean => muc !== 'thap';
 export const heSoMay = (muc: MucDoHoa): number => (muc === 'thap' ? 0 : 1);
+/**
+ * LO-0130: giao diện NHẸ - bỏ kính mờ (`backdrop-filter`) và dải sáng chạy liên tục. Hai thứ này bắt GPU ghép lại cả màn hình mỗi
+ * khung: điện thoại tầm trung từ 14,5 lên 32,1 khung/giây khi bỏ cả hai. Máy cảm ứng thì ở mọi mức, máy khác thì ở mức Thấp. THUẦN.
+ */
+export const giaoDienNhe = (muc: MucDoHoa, camUng: boolean): boolean => camUng || muc === 'thap';
 
 const THU_TU: MucDoHoa[] = ['thap', 'vua', 'cao'];
 

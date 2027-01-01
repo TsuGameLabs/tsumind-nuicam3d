@@ -8,7 +8,7 @@
  *
  * Rapier (WASM, ~1,5 MB) được nạp ĐỘNG ở `taoVatLy` để tách khỏi gói tải đầu của trang.
  */
-import { caoTai, maTranRapier, type DiaHinh } from './dia-hinh';
+import { caoTai, datChamCau, maTranRapier, type DiaHinh } from './dia-hinh';
 import { SAU_BOI, type LopNuoc } from './nuoc';
 
 export const CAO_NHAN_VAT = 1.7;
@@ -95,9 +95,11 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
   // FIX_INTERNAL_EDGES (đợt 3 ngày 15/10/2026): viên nang trượt trên mặt phẳng ghép từ nhiều tam giác bị "vấp" ở cạnh chung giữa hai tam
   // giác (pháp tuyến tiếp xúc nghiêng) - nhân vật / xe nảy vài cm. Cờ này tính tiếp xúc theo các tam giác kề nên hết vấp.
   const dat = RAPIER.ColliderDesc.heightfield(d.hang - 1, d.cot - 1, maTranRapier(d), { x: d.rong, y: 1, z: d.dai }, RAPIER.HeightFieldFlags.FIX_INTERNAL_EDGES);
-  world.createCollider(dat);
+  const maDat = world.createCollider(dat).handle;
+  /** Phép dò quả cầu của `camTai` bỏ qua tấm địa hình (dò hình với nó rất đắt - xem `datChamCau`). */
+  const khongPhaiDat = (c: { handle: number }) => c.handle !== maDat;
 
-  const than = world.createRigidBody(
+  const than= world.createRigidBody(
     RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(batDau.x, batDau.cao + CAO_NHAN_VAT / 2 + 0.5, batDau.z)
   );
   const nang = world.createCollider(RAPIER.ColliderDesc.capsule(NUA_THAN, BAN_KINH), than);
@@ -329,7 +331,8 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       }
       // Tâm cầu cao hơn mặt 0,95 m: đáy cầu 0,5 m - gờ / bậc thấp hơn (tự bước 0,45 m) không tính là cấm.
       viDo.x = x; viDo.y = mat + 0.95; viDo.z = z;
-      return world.intersectionWithShape(viDo, quayDo, cauDo, undefined, undefined, nang) !== null;
+      return datChamCau(d, x, viDo.y, z, BAN_KINH_DO)
+        || world.intersectionWithShape(viDo, quayDo, cauDo, undefined, undefined, nang, undefined, khongPhaiDat) !== null;
     },
   };
 };

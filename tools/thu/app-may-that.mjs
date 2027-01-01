@@ -52,6 +52,12 @@ try {
   // Mốc 0 là lúc trang bắt đầu nạp. Số này là CHẶN TRÊN: nối muộn thì cảnh có thể đã hiện từ trước.
   console.log('vào cảnh, chặn trên (giây):', await tinh('(performance.now() / 1000).toFixed(1)'), '; đã chơi (giây):', await tinh('window.__tg.toFixed(1)'));
   console.log('GPU:', await tinh("(() => { const g = document.createElement('canvas').getContext('webgl2'); const e = g?.getExtension('WEBGL_debug_renderer_info'); const r = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'không rõ'; g?.getExtension('WEBGL_lose_context')?.loseContext(); return r; })()"));
+  // Hộp hướng dẫn lần đầu phủ lớp mờ toàn màn hình: để mở thì đo sai.
+  await tinh("document.querySelector('#dong-huong-dan')?.click()");
+  // Sau đó lần đầu chơi còn hộp "Nhân vật của bạn": che HUD và giữ nhân vật đứng yên, để mở thì số đo đẹp giả.
+  await ngu(1500);
+  await tinh("document.querySelectorAll('dialog[open]').forEach((h) => h.close())");
+  const noiDau = await tinh('window.__viTriNv?.()');
   if (process.env.MUA) await tinh("(() => { const c = document.querySelector('#thoi-tiet'); if (c) { c.value = 'mua'; c.dispatchEvent(new Event('change')); } })()");
   await tinh("(() => { window.__doKhung = []; let t = performance.now(); const f = (n) => { window.__doKhung.push(n - t); t = n; window.__doMa = requestAnimationFrame(f); }; window.__doMa = requestAnimationFrame((n) => { t = n; window.__doMa = requestAnimationFrame(f); }); })()");
   await goi('Input.dispatchKeyEvent', { type: 'keyDown', key: 'w', code: 'KeyW', windowsVirtualKeyCode: 87 });
@@ -64,6 +70,9 @@ try {
       k.sort((a, b) => a - b);
       const phanVi = (p) => (k.length ? k[Math.min(k.length - 1, Math.floor(k.length * p))].toFixed(0) : '-');
       console.log(`${qua + BUOC} giây: ${tong ? ((k.length * 1000) / tong).toFixed(1) : '0'} khung/giây, p50 ${phanVi(0.5)} ms, p95 ${phanVi(0.95)} ms, dài nhất ${phanVi(1)} ms, bộ nhớ ${boNho() ?? '-'} MB`);
+      const noi = await tinh('window.__viTriNv?.()');
+      console.log('  cách chỗ xuất phát (m):', noi && noiDau ? Math.hypot(noi.x - noiDau.x, noi.z - noiDau.z).toFixed(0) : 'không rõ', '; hộp đang mở:', await tinh("document.querySelectorAll('dialog[open]').length"));
+      console.log('  chất lượng:', JSON.stringify(await tinh('window.__chatLuong?.trangThai()')));
     }
   } finally {
     if (ws.readyState === WebSocket.OPEN) {

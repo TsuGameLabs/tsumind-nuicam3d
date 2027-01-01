@@ -1178,6 +1178,11 @@ html.giam-hu #dia-danh h2 { background: rgb(255 255 255 / 0.9); -webkit-backdrop
 #nhac-vp button { border: 0; background: none; box-shadow: none; padding: 0.2rem 0.4rem; color: var(--vp-mau); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-shadow: inherit; }
 #nhac-vp button:hover, #nhac-vp button:focus-visible { color: #fff; }
 
+/* LO-0130 (01/01/2027): giao diện NHẸ trên điện thoại / đồ họa Thấp (`giaoDienNhe`) - không kính mờ, không dải sáng chạy liên tục. */
+html.gd-nhe *, html.gd-nhe ::backdrop { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.gd-nhe #dia-danh h2 { background: rgb(255 255 255 / 0.9); }
+html.gd-nhe #dia-danh h2::after { animation: none; background-position: 145% 0, 0 0; }
+
 /* LO-0130 (01/01/2027): hộp "Mở lại" khi đồ họa không khôi phục được - trên mọi lớp của vùng chơi. */
 #mo-lai { pointer-events: auto; position: absolute; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1.5rem; background: rgb(15 23 42 / 0.92); color: #fff; text-align: center; }
 #mo-lai p { margin: 0; max-width: 26rem; font-weight: 600; font-size: 1.05rem; }
