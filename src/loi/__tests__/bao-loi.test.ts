@@ -126,6 +126,7 @@ describe('trò chơi: khởi động an toàn', () => {
   it('thông báo lỗi không còn đổ cho WebGL; renderer hỏng -> bản đồ 2D', () => {
     expect(m).not.toContain("t('Trình duyệt cần hỗ trợ WebGL 2.')");
     expect(m).toContain('if (!ve0) { moDuPhong(); return; }');
-    expect(m).toContain("addEventListener('webglcontextlost'");
+    expect(m).toContain('ganMatDoHoa({');
+    expect(readFileSync('src/giao-dien/mat-do-hoa.ts', 'utf8')).toContain("addEventListener('webglcontextlost'");
   });
 });

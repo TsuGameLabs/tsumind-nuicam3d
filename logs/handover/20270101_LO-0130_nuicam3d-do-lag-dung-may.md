@@ -17,10 +17,10 @@ Chủ dự án yêu cầu khắc phục triệt để lỗi đơ/lag/đứng má
 
 Xếp theo thứ tự nên làm.
 
-- [ ] **A. Đứng hẳn: một ngoại lệ làm dừng vòng lặp.** `src/tro-choi/vong-lap.ts` (khoảng dòng 1392) chỉ gọi `requestAnimationFrame(vong)` ở
+- [x] **A. Đứng hẳn: một ngoại lệ làm dừng vòng lặp.** `src/tro-choi/vong-lap.ts` (khoảng dòng 1392) chỉ gọi `requestAnimationFrame(vong)` ở
       cuối thân hàm, nên lỗi ở giữa khung có thể làm hình đứng mãi. `src/main.ts:224` bỏ qua việc báo lỗi khi `LA_APP`, nên không để lại dấu vết.
       Sửa: đặt lịch khung kế trong `finally`; lỗi nhiều khung liên tiếp thì hiện nút "Mở lại"; ghi lỗi ra logcat (không gửi mạng).
-- [ ] **B. Mất ngữ cảnh WebGL.** `src/main.ts` (khoảng dòng 790) mời "tải lại trang", nhưng app không có nút tải lại; `TroChoiWeb.kt` (khoảng
+- [x] **B. Mất ngữ cảnh WebGL.** `src/main.ts` (khoảng dòng 790) mời "tải lại trang", nhưng app không có nút tải lại; `TroChoiWeb.kt` (khoảng
       dòng 155) thoát với `het-bo-nho`. Sửa: thêm nút "Mở lại", lần mở sau tự hạ mức đồ họa, xử lý `onTrimMemory`.
 - [ ] **C. Màn tải đứng.** `nghi()` ở `src/the-gioi/dung-the-gioi.ts:212` chỉ nhường luồng khi `v.dong === false`; lời gọi ở `src/main.ts:895`
       không truyền `dong`, nên chỉ là microtask. Lưới va chạm Rapier dựng đồng bộ (`src/loi/vat-ly.ts:266-272`).
@@ -32,7 +32,7 @@ Xếp theo thứ tự nên làm.
       cưa cố định từ lúc tạo (`main.ts:777`); nhiều lưới đặt `frustumCulled = false` (cây, ruộng lúa, thảm cỏ, khu dân cư).
       Sửa: app bắt đầu ở mức Thấp rồi nâng theo số đo, bổ sung danh sách, tắt khử răng cưa trên điện thoại, đặt hộp bao cho từng ô cây,
       vẽ lại bóng 2-3 khung một lần, thử trần 30 khung/giây.
-- [ ] **F. Khựng khi bắt đầu mưa.** `src/the-gioi/thoi-tiet.ts:244` gieo cả 1500 hạt trong một khung, kể cả mức chỉ dùng 500; mỗi hạt có thể dò
+- [x] **F. Khựng khi bắt đầu mưa.** `src/the-gioi/thoi-tiet.ts:244` gieo cả 1500 hạt trong một khung, kể cả mức chỉ dùng 500; mỗi hạt có thể dò
       va chạm. Sửa: chỉ gieo số hạt cần dùng, rải qua nhiều khung.
 - [ ] **G. Giật theo nhịp khi di chuyển.** Cập nhật mỗi 6 m (`vong-lap.ts:1184-1189`, `vat-ly.ts:273-284`) và mỗi 12 m (`cay.ts:144-165`) làm đồng
       bộ. Sửa: rải qua nhiều khung, tái dùng collider.
@@ -72,6 +72,26 @@ GPU và khử răng cưa (E), số hạt mưa (F), chụp khung 2 giây (H). Ph�
 
 ## 7. Kết quả (phiên nhận điền)
 
-- **Đã làm**:
-- **Ngày**:
-- **Ghi chú cho phiên gửi**:
+- **Đã làm** (phần còn mở của C, D, E, G, H ghi ở dưới nên để nguyên ô trống):
+  - **Tìm thêm ngoài phiếu, là khối nặng nhất lúc tải**: `trongXa` dò hết mọi cạnh ranh giới cho khoảng 190 nghìn ô khi gieo cây, chiếm 25,5 giây
+    JavaScript thuần khi đo ở máy LM. Nay `src/loi/ranh-gioi.ts` có chỉ mục dải ngang và `src/loi/cay.ts` lọc số băm trước. Test đối chiếu
+    `trongXa` trùng cách dò hết trên ranh giới thật.
+  - A: `src/loi/vong-ben.ts` giữ vòng lặp qua khung lỗi, lỗi liền nhiều khung thì hiện "Mở lại"; lỗi ghi ra logcat thẻ `NuiCam3D`.
+  - B: mất ngữ cảnh thì chờ khôi phục, không được thì "Mở lại" và lần sau mở ở Thấp; có `onTrimMemory` và xử lý khi tiến trình vẽ chết.
+  - C: `nghi()` nhường luồng thật bằng `setTimeout(0)`; nhường giữa các lan can.
+  - D: biên dịch trước ở màn tải và cho vòm trời, vành đai. Khung đầu chỉ còn 3 chương trình mới so với 56 chương trình đã có sẵn.
+  - E: bổ sung danh sách GPU yếu (Mali-G53 tới G57, G68, Adreno 610 tới 619).
+  - F: gieo tối đa 120 hạt mỗi khung.
+  - G: tái dùng trụ va chạm bằng `setShape`.
+  - H: tái dùng `Ray`, app không chụp khung mỗi 2 giây, chỉ ghi giờ khi đổi.
+  - Gỡ lỗi WebView chỉ bật ở bản debug.
+- **Số đo** (`tools/thu/app-do.mjs`, máy LM vẽ bằng CPU, mỗi bản một lượt, có bật đo hồ sơ từ lúc tải): trước và sau khi sửa `trongXa`, vào cảnh
+  69,0 giây còn 36,4 giây; tác vụ dài nhất 30,8 giây còn 15,4 giây. Các sửa A-H khác không làm thời gian tải đổi đo được (102,4 và
+  102,2 giây khi máy đang bận). Tác vụ 15,4 giây còn lại là khung vẽ đầu, nhiều khả năng do vẽ bằng CPU; điện thoại thật chưa biết.
+- **Thử độ bền** (`tools/thu/app-ben.mjs`, 12 mục đạt): một khung lỗi vẫn chạy tiếp, lỗi liền nhiều khung, mất rồi khôi phục ngữ cảnh, mất hẳn ngữ
+  cảnh, mở lại ở Thấp.
+- **Ngày**: 01/01/2027
+- **Ghi chú cho phiên gửi**: phiếu còn MỞ vì mục 6 đòi số đo trên điện thoại Android thật, chưa có máy. Chưa kiểm: FPS, p95, bộ nhớ, chơi 30 phút,
+  lỗi trong logcat trên máy thật. Chưa sửa, chỉ làm nếu số đo cần: nhiều `themLuoi` dựng đồng bộ và `nhieu-nguoi.ts:84-130` (C); đổi mức đồ họa
+  không biên dịch trước (D); mức bắt đầu, khử răng cưa, `frustumCulled`, trần 30 khung (E); `cay.ts` `doiBe` mỗi 12 m (G); bản đồ nhỏ (H);
+  `Cache-Control: no-store`.

@@ -41,7 +41,7 @@ describe('T2 - tách src/main.ts theo miền (src/tro-choi/)', () => {
 
   it('vòng lặp khung đọc nv / nvThat / cauHinhNv MỘT lần mỗi khung (getter là lời gọi hàm)', () => {
     const v = doc(`${DIR}/vong-lap.ts`);
-    const than = v.slice(v.indexOf('const vong = (bayGio: number) => {'));
+    const than = v.slice(v.indexOf('const vong = (bayGio: number): boolean => {'));
     expect(than).toContain('const nv = nc.nv, nvThat = nc.nvThat, cauHinhNv = nc.cauHinhNv;');
     expect(than.replace('const nv = nc.nv, nvThat = nc.nvThat, cauHinhNv = nc.cauHinhNv;', '')).not.toMatch(/\bnc\.(nv|nvThat|cauHinhNv)\b/);
   });

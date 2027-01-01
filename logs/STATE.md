@@ -35,6 +35,9 @@
 
 ## Đã hoàn thành (mới nhất trên cùng)
 
+- 01/01/2027 - Phiếu LO-0130 (đơ, lag, đứng máy), phần sửa mã: vòng lặp sống qua khung lỗi, nút "Mở lại", hạ mức khi thiếu bộ nhớ, biên dịch
+  shader trước, bỏ 25 giây dò ranh giới lúc gieo cây (số đo máy LM). Phiếu còn MỞ: chưa đo trên điện thoại thật. Công cụ đo:
+  `tools/thu/app-do.mjs`, thử độ bền: `tools/thu/app-ben.mjs`.
 - 30/12/2026 - Chuyển gốc sang `tsumind.com` (HD-0007, PR #166, làn C: bản quyền, cấu hình deploy; rà độc lập: không chặn). Production đã lên
   từ `c1e97aa`: `ban-do-3d-phong` 1b0d5c01, `ban-do-3d-api` da22939d, trò chơi de87e520, studio 3db3a0d3. Bản để lùi: phòng 6af05f4f, api
   dbb2e3e8, trò chơi d67a3902. Đo trên web: các lệnh ghi API từ 403 thành 200/201; nhật ký phòng không còn `phong-nguon-la` với gốc mới.

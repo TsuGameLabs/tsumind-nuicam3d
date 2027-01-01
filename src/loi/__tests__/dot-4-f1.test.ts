@@ -28,6 +28,6 @@ describe('khung cắt', () => {
     const m = nguonGame();
     expect(m).toContain("import('./giao-dien/che-do-anh')");
     expect(m).not.toMatch(/^import .*che-do-anh/m);
-    expect(m).toContain('if (cheDoAnh) { cheDoAnh.khung(dt); cheDoAnh.veKhung(); requestAnimationFrame(vong); return; }');
+    expect(m).toContain('if (cheDoAnh) { cheDoAnh.khung(dt); cheDoAnh.veKhung(); return true; }');
   });
 });

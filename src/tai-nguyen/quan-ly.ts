@@ -126,9 +126,15 @@ export const lay = (vao: string, uuTien = 5): Promise<GLTF | null> => {
 
 export const tra = (vao: string): void => dem.tra(maTaiNguyen(vao));
 
-/** Biên dịch trước vật liệu của các cảnh vừa nạp - không giật khung hình khi chúng hiện lần đầu. */
-export const bienDichTruoc = async (ve: THREE.WebGLRenderer, canh: THREE.Scene, may: THREE.Camera): Promise<void> => {
-  try { await ve.compileAsync(canh, may); } catch { /* trình duyệt cũ: bỏ qua */ }
+/**
+ * Biên dịch trước vật liệu của `vat` - không giật khung hình khi chúng hiện lần đầu. `dich` = cảnh sẽ chứa nó (đèn, sương mù quyết
+ * định shader). Chờ tối đa `toiDa` ms: máy biên dịch chậm thì vào cảnh trước, phần còn lại xong sau.
+ */
+export const bienDichTruoc = async (ve: THREE.WebGLRenderer, vat: THREE.Object3D, may: THREE.Camera, dich: THREE.Scene | null = null, toiDa = 8000): Promise<void> => {
+  let hen: ReturnType<typeof setTimeout> | undefined;
+  const het = new Promise<void>((xong) => { hen = setTimeout(xong, toiDa); });
+  try { await Promise.race([ve.compileAsync(vat, may, dich as THREE.Scene), het]); } catch { /* trình duyệt cũ: bỏ qua */ }
+  clearTimeout(hen);
 };
 
 export const soDo = () => ({ dangChay: hangDoi.dangChay(), dangCho: hangDoi.dangCho(), daNap: daNap.size, coManifest: Boolean(manifest) });

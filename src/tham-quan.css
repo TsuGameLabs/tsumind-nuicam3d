@@ -1177,3 +1177,8 @@ html.giam-hu #dia-danh h2 { background: rgb(255 255 255 / 0.9); -webkit-backdrop
 #nhac-vp .hang-nut { justify-content: center; }
 #nhac-vp button { border: 0; background: none; box-shadow: none; padding: 0.2rem 0.4rem; color: var(--vp-mau); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-shadow: inherit; }
 #nhac-vp button:hover, #nhac-vp button:focus-visible { color: #fff; }
+
+/* LO-0130 (01/01/2027): hộp "Mở lại" khi đồ họa không khôi phục được - trên mọi lớp của vùng chơi. */
+#mo-lai { pointer-events: auto; position: absolute; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1.5rem; background: rgb(15 23 42 / 0.92); color: #fff; text-align: center; }
+#mo-lai p { margin: 0; max-width: 26rem; font-weight: 600; font-size: 1.05rem; }
+#mo-lai button { min-height: 2.75rem; padding: 0.5rem 1.6rem; border-radius: 999px; border: 1px solid #f8d27a; background: #f8d27a; color: #1f1503; font: inherit; font-weight: 700; cursor: var(--ct-chi); }

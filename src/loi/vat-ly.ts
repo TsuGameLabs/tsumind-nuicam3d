@@ -117,6 +117,9 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
   const viDo = { x: 0, y: 0, z: 0 };
   const quayDo = { x: 0, y: 0, z: 0, w: 1 };
   const tiaDo = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+  /** Tia dùng lại cho các phép dò mỗi khung (Rapier chép số vào WASM ngay trong lời gọi). */
+  const tiaChung = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+  const datTia = (o: { x: number; y: number; z: number }, h: { x: number; y: number; z: number }) => { tiaChung.origin = o; tiaChung.dir = h; return tiaChung; };
   const dk = world.createCharacterController(0.02);
   dk.setUp({ x: 0, y: 1, z: 0 });
   dk.setMaxSlopeClimbAngle((45 * Math.PI) / 180);
@@ -275,8 +278,8 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
         const v = ds[i];
         let t = beTru[i];
         if (!v) { if (t) t.c.setTranslation({ x: 0, y: XA, z: 0 }); continue; }
-        // Trụ đổi cỡ (loài cây khác): tạo lại; cùng cỡ thì chỉ dời chỗ.
-        if (t && (Math.abs(t.r - v.r) > 0.02 || Math.abs(t.cao - v.cao) > 0.1)) { laTru.delete(t.c.handle); laVen.delete(t.c.handle); world.removeCollider(t.c, false); t = undefined as never; }
+        // Trụ đổi cỡ (loài cây khác): thay HÌNH của chính nó, không xóa rồi tạo lại (LO-0130 - khựng mỗi 6 m trong rừng).
+        if (t && (Math.abs(t.r - v.r) > 0.02 || Math.abs(t.cao - v.cao) > 0.1)) { t.c.setShape(new RAPIER.Cylinder(v.cao / 2, v.r)); t.r = v.r; t.cao = v.cao; }
         if (!t) { t = { c: world.createCollider(RAPIER.ColliderDesc.cylinder(v.cao / 2, v.r)), r: v.r, cao: v.cao }; beTru[i] = t; laTru.add(t.c.handle); soVatCan += 1; }
         t.c.setTranslation({ x: v.x, y: v.y + v.cao / 2, z: v.z });
         if (v.ven) laVen.add(t.c.handle); else laVen.delete(t.c.handle);
@@ -295,21 +298,22 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
     },
     soVatCan: () => soVatCan,
     tia(o, h, xa) {
-      const t = world.castRay(new RAPIER.Ray(o, h), xa, true, undefined, undefined, nang);
+      const t = world.castRay(datTia(o, h), xa, true, undefined, undefined, nang);
       return t ? t.timeOfImpact : null;
     },
     tiaTuong(o, h, xa, boVen = false) {
-      const t = world.castRayAndGetNormal(new RAPIER.Ray(o, h), xa, true, undefined, undefined, nang, undefined, boVen ? (c) => !laVen.has(c.handle) : undefined);
+      const t = world.castRayAndGetNormal(datTia(o, h), xa, true, undefined, undefined, nang, undefined, boVen ? (c) => !laVen.has(c.handle) : undefined);
       return t && Math.abs(t.normal.y) < 0.5 ? t.timeOfImpact : null;
     },
     tiaTuongTinh(o, h, xa) {
-      const t = world.castRayAndGetNormal(new RAPIER.Ray(o, h), xa, true, undefined, undefined, nang, undefined, (c) => !laTru.has(c.handle));
+      const t = world.castRayAndGetNormal(datTia(o, h), xa, true, undefined, undefined, nang, undefined, (c) => !laTru.has(c.handle));
       return t && Math.abs(t.normal.y) < 0.5 ? t.timeOfImpact : null;
     },
     matDuoi(x, z, y) {
       const dat = caoTai(d, x, z);
       if (y <= dat) return dat;
-      const t = world.castRay(new RAPIER.Ray({ x, y, z }, { x: 0, y: -1, z: 0 }), y - dat + 1, true, undefined, undefined, nang);
+      tiaDo.origin.x = x; tiaDo.origin.y = y; tiaDo.origin.z = z;
+      const t = world.castRay(tiaDo, y - dat + 1, true, undefined, undefined, nang);
       return t ? y - t.timeOfImpact : dat;
     },
     camTai(x, z, yRef) {

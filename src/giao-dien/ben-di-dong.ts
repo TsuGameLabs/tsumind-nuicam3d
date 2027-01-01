@@ -12,10 +12,11 @@
  */
 import { doToi, giuWakeLock, phaRanh, tranFpsRanh, type PhaRanh } from '../loi/ranh-roi';
 import type { GiuManHinh } from './toan-man-hinh';
+import { LA_APP } from '../nen-tang';
 
 /** Bề rộng ảnh chụp khung cuối (px) - nhỏ để `drawImage` gần như không tốn gì trên máy yếu. */
 const RONG_CHUP = 384;
-/** Chụp lại khung cuối mỗi bao nhiêu giây (đồng hồ thật). */
+/** Chụp lại khung cuối mỗi bao nhiêu giây (đồng hồ thật). App không chụp: chép khung WebGL bắt GPU điện thoại dừng chờ (LO-0130), vỏ có màu nền sẵn. */
 const GIAY_CHUP = 2;
 
 export interface BenDiDong {
@@ -68,6 +69,7 @@ export const ganBenDiDong = (
 
   const sauKhiVe = () => {
     hienNen(false);
+    if (LA_APP) return;
     const t = performance.now();
     if (t - chupLuc >= GIAY_CHUP * 1000) { chupLuc = t; chup(); }
   };

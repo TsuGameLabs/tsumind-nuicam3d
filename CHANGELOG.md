@@ -3,6 +3,12 @@
 Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs/VERSIONING.md` mục 3). Nhật ký kỹ thuật từng phase
 (trước 12/11/2026 và về sau) ở `AGENTS_LOG.md`; số phiên bản trong `package.json`.
 
+## 01/01/2027
+
+- Trò chơi, app Android (v0.94.0, chưa phát hành) > **Vào cảnh nhanh hơn và khó bị đứng hơn**: phần dựng cây lúc tải được tính gọn lại.
+  Gặp lỗi giữa chừng thì trò chơi chạy tiếp; không chạy tiếp được thì hiện nút "Mở lại", và nếu do máy thiếu bộ nhớ thì lần mở sau dùng đồ họa
+  Thấp. Trời bắt đầu mưa không còn dồn việc vào một khung hình.
+
 ## 31/12/2026
 
 - App Android (v0.94.0, chưa phát hành) > **Núi Cấm 3D thành ứng dụng cài trên điện thoại**: toàn bộ xã Núi Cấm nằm sẵn trong app nên chơi

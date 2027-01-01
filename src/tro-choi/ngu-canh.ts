@@ -274,7 +274,7 @@ export interface NguCanh {
   readonly tdXz: HTMLElement;
   readonly dhGio: HTMLElement;
   readonly dhBuoi: HTMLElement;
-  readonly hudToaDo: { ll: string; xz: string; gio: string; };
+  readonly hudToaDo: { ll: string; xz: string; gio: string; oGio: string; nhanGio: string; };
   readonly dongHoTocEl: HTMLElement;
   readonly dhTocSo: HTMLElement;
   readonly dhTocKim: HTMLElement;
