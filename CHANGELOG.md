@@ -8,6 +8,7 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
 - Trò chơi, app Android (v0.94.0, chưa phát hành) > **Vào cảnh nhanh hơn và khó bị đứng hơn**: phần dựng cây lúc tải được tính gọn lại.
   Gặp lỗi giữa chừng thì trò chơi chạy tiếp; không chạy tiếp được thì hiện nút "Mở lại", và nếu do máy thiếu bộ nhớ thì lần mở sau dùng đồ họa
   Thấp. Trời bắt đầu mưa không còn dồn việc vào một khung hình.
+- Nội bộ > CI có thêm bản app chơi thử cài là chơi được, và công cụ đo tốc độ trên điện thoại thật.
 
 ## 31/12/2026
 
