@@ -93,8 +93,18 @@ GPU và khử răng cưa (E), số hạt mưa (F), chụp khung 2 giây (H). Ph�
 - **Ngày**: 01/01/2027
 - **Bổ sung 01/01/2027, thử trên máy thật**: bản `nuicam3d-apk-thu` cài lên SM-M325FV báo "Phiên bản không chính thức", không vào chơi được. Lý do: CI ký
   debug nhưng bản dựng ghim vân tay khoá thật, nên app tự khoá đúng như thiết kế. `android.yml` nay có thêm artifact `nuicam3d-apk-choi-duoc` (debug,
-  arm64, không ghim vân tay) để chơi thử và đo bằng `tools/thu/app-may-that.mjs`. Chưa có số đo nào trên máy thật.
-- **Ghi chú cho phiên gửi**: phiếu còn MỞ vì mục 6 đòi số đo trên điện thoại Android thật, chưa có máy. Chưa kiểm: FPS, p95, bộ nhớ, chơi 30 phút,
-  lỗi trong logcat trên máy thật. Chưa sửa, chỉ làm nếu số đo cần: nhiều `themLuoi` dựng đồng bộ và `nhieu-nguoi.ts:84-130` (C); đổi mức đồ họa
+  arm64, không ghim vân tay) để chơi thử và đo bằng `tools/thu/app-may-that.mjs`.
+- **Số đo trên máy thật 01/01/2027** (SM-M325FV, Mali-G52 MC2, mức Thấp, bản debug, PR #180). CHƯA ĐẠT mục 6:
+
+  | Bản | Khung/giây | p95 | Vào cảnh (chặn trên) | Bộ nhớ |
+  | --- | --- | --- | --- | --- |
+  | Trước khi sửa | 4,5 | 467 ms | - | 1181 MB |
+  | Chia ô lưới (1,8 triệu còn 444 nghìn tam giác mỗi khung) | 14,8 | 80-87 ms | 30,6 giây | 881 MB |
+  | Thêm: bỏ kính mờ và dải sáng ở HUD, `camTai` không dò tấm địa hình (43-49 ms mỗi lần) | 26,3 | 57 ms | 29,3 giây | 865 MB |
+
+  Dòng cuối đo 60 giây ngay sau khi vào cảnh, nhân vật chỉ đi được 12 m rồi bị chặn, máy 39,9 độ C. Khi đứng yên đã ổn định: 33 khung/giây, p95 33 ms.
+  Thời gian tải rải khắp việc dựng thế giới trên máy (cây, đường, hạ tầng, vùng, biên dịch shader), không có một thủ phạm: muốn tới 5 giây
+  thì phải dựng sẵn hình lúc build. Còn phải đo: đi xa, mưa, 30 phút, đưa app ra nền rồi quay lại.
+- **Ghi chú cho phiên gửi**: phiếu còn MỞ vì số đo trên máy thật chưa đạt mục 6 và chưa chơi thử 30 phút. Chưa sửa, chỉ làm nếu số đo cần: nhiều `themLuoi` dựng đồng bộ và `nhieu-nguoi.ts:84-130` (C); đổi mức đồ họa
   không biên dịch trước (D); mức bắt đầu, khử răng cưa, `frustumCulled`, trần 30 khung (E); `cay.ts` `doiBe` mỗi 12 m (G); bản đồ nhỏ (H);
   `Cache-Control: no-store`.

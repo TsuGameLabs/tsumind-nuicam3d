@@ -3,7 +3,7 @@ description: "Núi Cấm 3D - khám phá xã Núi Cấm dựng từ địa hình
 publish_to: 'none'
 
 # versionName = `version` của package.json gốc (test/giao_dien_test.dart giữ khớp). Tăng versionCode mỗi bản phát hành Android.
-version: 0.94.0+1
+version: 0.94.1+2
 
 environment:
   sdk: ^3.14.3
