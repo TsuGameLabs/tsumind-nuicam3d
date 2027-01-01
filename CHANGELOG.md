@@ -9,6 +9,7 @@ Website: ghi theo đợt thay đổi, mới nhất trên cùng (`.standards/docs
   Gặp lỗi giữa chừng thì trò chơi chạy tiếp; không chạy tiếp được thì hiện nút "Mở lại", và nếu do máy thiếu bộ nhớ thì lần mở sau dùng đồ họa
   Thấp. Trời bắt đầu mưa không còn dồn việc vào một khung hình.
 - Trang giới thiệu > Viết lại lời giới thiệu và phần quyền riêng tư cho gọn, bỏ giá khỏi dữ liệu gửi máy tìm kiếm.
+- Trò chơi, app Android > Phần quyền riêng tư viết gọn lại: tiến độ lưu ở đâu, kết nối mạng để làm gì.
 - Nội bộ > CI có thêm bản app chơi thử cài là chơi được, và công cụ đo tốc độ trên điện thoại thật.
 
 ## 31/12/2026

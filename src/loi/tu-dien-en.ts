@@ -61,7 +61,7 @@ export const TU_DIEN_EN: Record<string, string> = {
   'Ảnh chụp có khung "Núi Cấm - An Giang"': 'Add the "Núi Cấm - An Giang" banner to photos',
   'Ngôn ngữ': 'Language', 'Tiếng Việt': 'Tiếng Việt', 'English': 'English',
   'Hướng dẫn': 'Help', 'Thoát kẹt': 'Unstuck', 'Chép liên kết vị trí': 'Copy location link', 'Xóa dữ liệu của tôi': 'Delete my data',
-  'Trò chơi chạy hoàn toàn trên máy của bạn: không có tài khoản và không gửi dữ liệu chơi đi đâu. Ứng dụng chỉ kết nối mạng để kiểm tra bản cập nhật.': 'The game runs entirely on your device: no account, and no play data is sent anywhere. The app only goes online to check for updates.',
+  'Trò chơi chạy trên máy của bạn và lưu tiến độ ngay trên máy. Ứng dụng kết nối mạng để kiểm tra bản cập nhật.': 'The game runs on your device and saves your progress there. The app goes online to check for updates.',
   'Trang không yêu cầu đăng ký. Nhân vật, cài đặt, vị trí gần nhất và sổ tay địa danh chỉ lưu trên thiết bị này, không gửi về máy chủ.':
     'No sign-up is required. Your character, settings, last position and place notebook are stored only on this device and are never sent to a server.',
   'Đã chép liên kết vị trí.': 'Location link copied.', 'Liên kết tới vị trí này:': 'Link to this location:',
