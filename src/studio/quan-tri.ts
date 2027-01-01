@@ -389,7 +389,7 @@ const veDangKy = async (khung: HTMLElement) => {
     tao('div', { lop: 'hang' }, tao('h2', { textContent: `Nhận tin phát hành (${d.ds.length})` }),
       nut('Xuất CSV', () => taiVe(`nhan-tin-phat-hanh-${new Date().toISOString().slice(0, 10)}.csv`,
         taoCsv([['email', 'Email'], ['ten', 'Tên gọi'], ['nt', 'Nền tảng'], ['ngonNgu', 'Ngôn ngữ'], ['taoLuc', 'Đăng ký (UTC)'], ['suaLuc', 'Lần cuối (UTC)']], d.ds.map((x) => ({ ...x, nt: tenDs(x.nenTang) }))), 'text/csv;charset=utf-8'))),
-    tao('p', { lop: 'tam', textContent: 'Email người chơi để lại ở trang giới thiệu (nút nền tảng đang khóa). Dữ liệu cá nhân: chỉ dùng để báo phát hành, không gửi quảng cáo, tệp CSV chỉ lưu trên máy cơ quan. Gửi thư xong thì bấm "Đã báo" của nền tảng đó. Dòng không đăng ký lại sau 12 tháng tự xóa.' }),
+    tao('p', { lop: 'tam', textContent: 'Email người chơi để lại ở trang giới thiệu (nút nền tảng đang khóa). Dữ liệu cá nhân: chỉ dùng để báo phát hành, không gửi thư tiếp thị, tệp CSV chỉ lưu trên máy cơ quan. Gửi thư xong thì bấm "Đã báo" của nền tảng đó. Dòng không đăng ký lại sau 12 tháng tự xóa.' }),
     tao('div', { lop: 'hang' }, ...NEN_TANG.map((n) => nut(`${TEN_NEN_TANG[n]}: ${d.dem[n]} - Đã báo`, () => { if (d.dem[n]) daBao(n); }))),
     bang(['Email', 'Tên gọi', 'Nền tảng', 'Ngôn ngữ', 'Lần cuối (UTC)', ''], d.ds.map((x) => [
       x.email, x.ten || '-', tenDs(x.nenTang), x.ngonNgu === 'en' ? 'English' : 'Tiếng Việt', x.suaLuc,

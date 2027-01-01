@@ -257,7 +257,7 @@ export const TU_DIEN_EN: Record<string, string> = {
     'The cabin is for SIGHTSEEING only: boarding locks the controls and your character cannot move. You step out at the far station.',
   'Giá do xã niêm yết, trò chơi không thu tiền. Tới ga đích cabin mới mở cửa.':
     'Prices are those posted by the commune; the game charges nothing. The cabin opens only at the far station.',
-  'Mục giá chưa niêm yết ở studio - vẫn đi được, không thu tiền.': 'No price posted in the studio - you can still ride, free of charge.',
+  'Mục giá chưa niêm yết ở studio - vẫn đi được, không thu tiền.': 'No price posted in the studio - you can still ride and no fare is taken.',
   'Chưa có cabin nào đi chiều này - chờ một chút': 'No cabin is heading this way yet - wait a moment',
   'Một chiều': 'One way', 'Khứ hồi': 'Round trip', 'Cáp treo xuống núi': 'Cable car down the mountain',
   'Đi lượt về (vé khứ hồi)': 'Take the return leg (round-trip ticket)', 'còn': 'about',
