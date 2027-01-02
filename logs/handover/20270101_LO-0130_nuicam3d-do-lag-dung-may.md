@@ -105,6 +105,16 @@ GPU và khử răng cưa (E), số hạt mưa (F), chụp khung 2 giây (H). Ph�
   Dòng cuối đo 60 giây ngay sau khi vào cảnh, nhân vật chỉ đi được 12 m rồi bị chặn, máy 39,9 độ C. Khi đứng yên đã ổn định: 33 khung/giây, p95 33 ms.
   Thời gian tải rải khắp việc dựng thế giới trên máy (cây, đường, hạ tầng, vùng, biên dịch shader), không có một thủ phạm: muốn tới 5 giây
   thì phải dựng sẵn hình lúc build. Còn phải đo: đi xa, mưa, 30 phút, đưa app ra nền rồi quay lại.
+- **Số đo trên máy thứ hai 02/01/2027** (OPPO CPH1989, Helio P70, Mali-G72 MP3, mức Thấp, bản debug; KHÔNG so thẳng với bảng trên). VẪN CHƯA ĐẠT mục 6:
+
+  | Bản | 60 giây đầu | p95 | Đi được | Vào cảnh (chặn trên) |
+  | --- | --- | --- | --- | --- |
+  | `ba7ac3a` | 16,0 khung/giây | 85 ms | 6 m | 30,3 giây |
+  | `9a4d7c7`: bỏ bước vật lý thừa, bỏ ma trận của vật ẩn | 24,5 khung/giây | 68 ms | 161 m | 45,0 giây |
+
+  Lấy hồ sơ 8 giây ngay sau đó: 41,0 khung/giây (bản cũ 24,5). Mỗi bản mới đo một lượt, quãng đi khác nhau. Chưa rõ vì sao lần này vào cảnh lâu hơn.
+  Bộ nhớ: công cụ cũ bỏ sót tiến trình vẽ của WebView nên MỌI số bộ nhớ ở bảng trên thấp hơn thật. Đo lại ở bản `ba7ac3a`: 851 và 945 MB. Ở lượt
+  `9a4d7c7` công cụ trả `-` (chưa rõ vì sao). Việc kế: sửa chỗ đó, tìm nguyên nhân tải lâu, rồi đo mưa, 30 phút, ra nền và quay lại.
 - **Ghi chú cho phiên gửi**: phiếu còn MỞ vì số đo trên máy thật chưa đạt mục 6 và chưa chơi thử 30 phút. Chưa sửa, chỉ làm nếu số đo cần: nhiều `themLuoi` dựng đồng bộ và `nhieu-nguoi.ts:84-130` (C); đổi mức đồ họa
   không biên dịch trước (D); mức bắt đầu, khử răng cưa, `frustumCulled`, trần 30 khung (E); `cay.ts` `doiBe` mỗi 12 m (G); bản đồ nhỏ (H);
   `Cache-Control: no-store`.
