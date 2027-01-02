@@ -62,6 +62,21 @@ export const doanMuc = (m: CauHinhMay): MucDoHoa => {
   return loi >= 8 && nho >= 8 ? 'cao' : 'vua';
 };
 
+/**
+ * LO-0130: NHỚ mức mà "Tự động" đã phải đổi tới trên máy này. Không nhớ thì lần mở nào cũng dựng cảnh ở mức đoán (nặng hơn), chơi vài
+ * giây lại hạ và biên dịch lại shader. Chỉ dùng để BẮT ĐẦU THẤP HƠN mức đoán; bộ thích ứng vẫn tự nâng lại tới trần khi máy dư sức.
+ */
+export const KHOA_MUC_MAY = 'ban-do-3d.muc-may';
+export const nhoMucMay = (kho: Pick<Storage, 'setItem'> | null, muc: MucDoHoa): void => {
+  try { kho?.setItem(KHOA_MUC_MAY, muc); } catch { /* riêng tư: bỏ qua */ }
+};
+export const mucBatDau = (kho: Pick<Storage, 'getItem'> | null, doan: MucDoHoa): MucDoHoa => {
+  let cu: string | null = null;
+  try { cu = kho?.getItem(KHOA_MUC_MAY) ?? null; } catch { /* riêng tư: theo mức đoán */ }
+  const i = THU_TU.indexOf(cu as MucDoHoa);
+  return i >= 0 && i < THU_TU.indexOf(doan) ? THU_TU[i] : doan;
+};
+
 export const hopLe = (x: unknown): x is LuaChon => x === 'tu-dong' || x === 'thap' || x === 'vua' || x === 'cao';
 
 /** Ngưỡng hạ bậc: trung bình dưới 24 khung/giây trong 4 giây liền. */

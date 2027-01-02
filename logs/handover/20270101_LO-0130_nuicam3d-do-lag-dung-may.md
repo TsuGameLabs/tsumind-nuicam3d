@@ -135,6 +135,10 @@ GPU và khử răng cưa (E), số hạt mưa (F), chụp khung 2 giây (H). Ph�
   Trước khi mở: 35,3 độ C, 1989 / 2106 MHz; sau mở lạnh 36,2 độ, 1989 / 1417 MHz; cuối lượt 36,6 độ, 1989 / 1508 MHz. CHƯA đạt mục 6 và chậm hơn lượt `4c1f585`;
   chưa tách được do bản mới, do bộ đệm shader trống sau khi cài, hay do hạ xung. Việc kế: mở lạnh lần hai cùng bản, đo lại khi rút sạc, rồi so `4c1f585` cùng điều kiện.
   CHƯA đo: mưa, 30 phút, ra nền rồi mở lại.
+- **Mức đồ họa lúc mở, 02/01/2027** (CHƯA đo lại trên điện thoại): bảng GPU coi mọi Mali-G72 là mạnh nên OPPO (Mali-G72 MP3) lần nào cũng dựng cảnh ở mức Vừa, chơi vài giây
+  mới hạ xuống Thấp; mức đã hạ không được nhớ. Các số đo OPPO ở trên ghi "mức Thấp" là mức SAU khi hạ. Nay Mali-G71 / G72 / G76 bản 1-4 nhân bắt đầu (và giữ trần) ở Thấp;
+  mọi máy nhớ mức đã tự đổi (`ban-do-3d.muc-may`), chỉ dùng để bắt đầu thấp hơn mức đoán. Trên máy LM ở mức Thấp: 51 chương trình shader, không cái nào biên dịch sau khi vào cảnh
+  (OPPO lượt trước 97). Chưa biết phần này giải thích bao nhiêu của tác vụ 25,2 giây.
 - **Ghi chú cho phiên gửi**: phiếu còn MỞ vì số đo trên máy thật chưa đạt mục 6 và chưa chơi thử 30 phút. Chưa sửa, chỉ làm nếu số đo cần: nhiều `themLuoi` dựng đồng bộ và `nhieu-nguoi.ts:84-130` (C); đổi mức đồ họa
   không biên dịch trước (D); mức bắt đầu, khử răng cưa, `frustumCulled`, trần 30 khung (E); `cay.ts` `doiBe` mỗi 12 m (G); bản đồ nhỏ (H);
   `Cache-Control: no-store`.

@@ -27,7 +27,7 @@ import { boKhung, cheDoPin, giamHieuUngMacDinh, mucSauDoDau, nenTaiNgam, nenToan
 import { nguoiDuocNhin } from './loi/npc-tat-dinh';
 import { heSoTocSauVa, kieuDo, loaiCuaMa } from './loi/pha-huy';
 import { CHO_TRA_LOI, aiChoXin, laXe, ptDiCung, viTriGhe, xuLyXin } from './loi/di-cung';
-import { KHOA_TEN_TREN_KHONG, NHAN_MUC, THAM_SO, doanMuc, giaoDienNhe, hienCotDiaDanh, hopLe, tamNhanTrenKhong, taoBoThichUng, tiLeDiemAnhThat, type LuaChon, type MucDoHoa, type ThayDoi } from './loi/chat-luong';
+import { KHOA_TEN_TREN_KHONG, NHAN_MUC, THAM_SO, doanMuc, giaoDienNhe, hienCotDiaDanh, hopLe, mucBatDau, nhoMucMay, tamNhanTrenKhong, taoBoThichUng, tiLeDiemAnhThat, type LuaChon, type MucDoHoa, type ThayDoi } from './loi/chat-luong';
 import { datHeSoLod, dungCanh, dungDiaHinh, dungMatNuoc, dungRanhGioi, napAnhVeTinh, taoBoLayMau } from './the-gioi/canh';
 import { dungCay } from './the-gioi/cay';
 import { dungDuong, dungNha, type Duong, type Nha } from './the-gioi/duong-nha';
@@ -771,7 +771,7 @@ const khoiDong = async (): Promise<void> => {
   const boNhoGb = (navigator as any).deviceMemory;
   const hang = phanHang({ gpu: tenGpu, soLoi, boNhoGb, diDong, dpr: window.devicePixelRatio, mang: (navigator as any).connection, webgl2: true },
     doanMuc({ soLoi, boNhoGb, camUng: diDong }));
-  const boTuDong = taoBoThichUng(hang.muc, hang.tran);
+  const boTuDong = taoBoThichUng(mucBatDau(kho, hang.muc), hang.tran);
   // LO-0130: phiên trước chết vì đồ họa -> phiên này bắt đầu ở Thấp (không ghi đè lựa chọn đã lưu).
   if (layMoNhe(window.location.search, kho)) { boTuDong.datTran('thap'); luaChon = 'tu-dong'; }
   let muc: MucDoHoa = luaChon === 'tu-dong' ? boTuDong.trangThai().muc : luaChon;
@@ -844,7 +844,7 @@ const khoiDong = async (): Promise<void> => {
     document.documentElement.classList.toggle('gd-nhe', giaoDienNhe(m, window.matchMedia('(pointer: coarse)').matches));
   };
   const apThayDoi = (d: ThayDoi) => {
-    apMuc(d.muc, d.heSo);
+    apMuc(d.muc, d.heSo); nhoMucMay(kho, d.muc);
     (window as any).__chatLuong.doi.push(`${d.lyDo}:${d.muc}:${d.heSo}`);
   };
   (window as any).__chatLuong = { hang, doi: [] as string[], trangThai: () => ({ luaChon, muc, heSo: heSoPhanGiai, tiLe: ve.getPixelRatio(), tran: boTuDong.tran(), khoaFps, matNguCanh: soLanMatNguCanh() }) };
