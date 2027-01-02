@@ -115,6 +115,10 @@ GPU và khử răng cưa (E), số hạt mưa (F), chụp khung 2 giây (H). Ph�
   Lấy hồ sơ 8 giây ngay sau đó: 41,0 khung/giây (bản cũ 24,5). Mỗi bản mới đo một lượt, quãng đi khác nhau. Chưa rõ vì sao lần này vào cảnh lâu hơn.
   Bộ nhớ: công cụ cũ bỏ sót tiến trình vẽ của WebView nên MỌI số bộ nhớ ở bảng trên thấp hơn thật. Đo lại ở bản `ba7ac3a`: 851 và 945 MB. Ở lượt
   `9a4d7c7` công cụ trả `-` (chưa rõ vì sao). Việc kế: sửa chỗ đó, tìm nguyên nhân tải lâu, rồi đo mưa, 30 phút, ra nền và quay lại.
+- **Giảm việc lúc vào cảnh 02/01/2027** (đo trên máy LM, mỗi bản một lượt, CHƯA đo lại trên điện thoại): khối dựng thế giới 8.478 ms còn 5.639 ms
+  khi cánh đồng pin (294 tuyến, khoảng 30.800 tấm) vẽ từ một khuôn thay cho 740 nghìn tam giác gộp sẵn; còn 2.685 ms khi ô cây rừng chỉ sinh
+  lúc lọt vào tầm vẽ. Cây ra đúng từng cây như trước (có bài thử so). Tổng thời gian vào cảnh trên LM không so được vì vẽ bằng CPU chiếm
+  phần lớn. `app-may-that.mjs` nay thử lại khi `dumpsys` thiếu tiến trình vẽ.
 - **Ghi chú cho phiên gửi**: phiếu còn MỞ vì số đo trên máy thật chưa đạt mục 6 và chưa chơi thử 30 phút. Chưa sửa, chỉ làm nếu số đo cần: nhiều `themLuoi` dựng đồng bộ và `nhieu-nguoi.ts:84-130` (C); đổi mức đồ họa
   không biên dịch trước (D); mức bắt đầu, khử răng cưa, `frustumCulled`, trần 30 khung (E); `cay.ts` `doiBe` mỗi 12 m (G); bản đồ nhỏ (H);
   `Cache-Control: no-store`.

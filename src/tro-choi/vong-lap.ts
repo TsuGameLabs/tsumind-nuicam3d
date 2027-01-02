@@ -1388,7 +1388,7 @@ export const khoiVongLap = (nc: NguCanh) => {
         daGhe: docTap(kho, KHOA_DA_GHE).size,
         phuongTien: ptDung, lai: dangLaiDo(), vatCan: vl.soVatCan(), nangMat: Math.round((nv.position.y - vl.chan()) * 100) / 100, trenDuong: matDuong.tren(p.x, p.z), soNhaTho: nhaMauTho.length, thoiTiet: thoiTiet.dang(), tour: nc.tour ? nc.tour.viTri() : null, soNguoi: nc.nguoi?.soNguoi ?? 0, nguoi: nc.nguoi?.soDo() ?? null, xe: xeCo.soDo(), biChanTruoc: nc.biChanTruoc, demVaCham: nc.demVaCham, demCoiNpc: nc.demCoiNpc, chiTay: nc.chiTayDang, tranXe: nc.tranXeY, manhVo: nc.manhVo?.dangBay() ?? 0, tocNguoiChoi: Math.round(nc.tocNguoiChoi * 10) / 10, soNhaMau: khuDanCu?.soNha ?? 0, congTrinh: viTriCongTrinh.map((c) => `${c.mau}:${c.ma}`), soCongTrinh: congTrinh.soCongTrinh, soXe: xeCo.soXe, soCo: thamCo.dangVe(), soLua: ruong.soKhom(), denHau: nc.denHauCuoi, nhieuNguoi: { noi: nhieuNguoi.dangKetNoi(), khac: nguoiKhac.so(), that: nguoiKhac.soThat() }, dongTac: nc.dongTac, diCap: Boolean(nc.diCap), soDen: venDuong.soDen, soCotDien: venDuong.soCot, denCotDangVe: venDuong.dangVe(), soNguoiQuan: nc.quanCho?.soNguoi() ?? 0, soCa: nc.duoiNuoc?.soCa() ?? 0, soThung: rac.soThung, lanSau: Math.round(nc.lanSau * 10) / 10, bong: ve.shadowMap.enabled,
         soHinh: ve.info.memory.geometries, soKetCau: ve.info.memory.textures,
-        soCay: cay?.tongCay ?? 0, soCayThat: cay?.dangVeThat() ?? 0, soDuong: dlDuong.duong.length, soNha: dlNha.nha.length,
+        soCay: cay?.soDaDung() ?? 0, soCayThat: cay?.dangVeThat() ?? 0, soDuong: dlDuong.duong.length, soNha: dlNha.nha.length,
         gio: nc.gio, cheDoGio: nc.cheDoGio, phanTramTai: manTai.daTai(), nhanVat: cauHinhNv, soKhoiNhanVat: nv.children[0]?.children.length ?? 0,
       };
     }

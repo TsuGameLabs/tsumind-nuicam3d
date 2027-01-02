@@ -18,12 +18,15 @@ if (quaAdb) {
 }
 // Cộng cả tiến trình VẼ của WebView (tên riêng, `dumpsys meminfo <gói>` không thấy): bỏ sót nó thì số chỉ còn khoảng một nửa. Máy có
 // nhiều tiến trình vẽ của app khác thì lấy tiến trình lớn nhất - trò chơi đang mở trước mặt luôn là tiến trình lớn nhất.
-const boNho = () => {
+/* `dumpsys meminfo` có lượt hết giờ giữa chừng và thiếu tiến trình: thử lại, không báo số thiếu tiến trình vẽ. */
+const boNho = (lan = 3) => {
   if (!quaAdb) return null;
   const pss = adb('shell', 'dumpsys meminfo').split('Total PSS by process:')[1]?.split('Total PSS by OOM')[0] ?? '';
   const lon = (ten) => Math.max(0, ...pss.split('\n').filter((d) => d.includes(ten)).map((d) => Number(d.trim().split('K')[0].replaceAll(',', ''))));
   const chinh = lon(`K: ${GOI_APP} `);
-  return chinh ? Math.round((chinh + lon('webview:sandboxed_process')) / 1024) : null;
+  const ve = lon('webview:sandboxed_process');
+  if (!chinh || !ve) return lan > 1 ? boNho(lan - 1) : null;
+  return Math.round((chinh + ve) / 1024);
 };
 
 try {

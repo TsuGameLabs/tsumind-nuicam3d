@@ -189,22 +189,14 @@ export const dungHaTang = (t: { kieu: KieuHt; diem: ReadonlyArray<[number, numbe
     return h;
   }
   if (t.kieu === 'pin-mat-troi') {
-    // Tấm 1 x `rong` m mỗi 1,1 m dọc tuyến, nghiêng 15 độ, mép THẤP quay về phía NAM (+z) - đúng hướng nắng ở bắc bán cầu; hai chân.
-    const ds = diemCach(t.diem, 1.1);
-    for (let i = 0; i + 1 < ds.length; i += 1) {
-      const [a, b] = [ds[i], ds[i + 1]];
-      const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-      const [tx, tz] = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
-      let [nx, nz] = [-tz, tx];
-      if (nz < 0) { nx = -nx; nz = -nz; }
-      const [cx, cz] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      const y0 = caoTai(cx, cz) + cao;
-      const doc = w * Math.sin((15 * Math.PI) / 180);
-      const P = (u: number, o: number): D3 => [cx + tx * u + nx * o, y0 + (o < 0 ? doc : -doc) + 0.0, cz + tz * u + nz * o];
-      const [A, B, C, D] = [P(-0.48, w), P(0.48, w), P(0.48, -w), P(-0.48, -w)];
-      tu(h, A, B, C, D, [0.1, 0.16, 0.32]);
-      tu(h, B, A, D, C, [0.55, 0.57, 0.6]);
-      for (const o of [w * 0.6, -w * 0.6]) hop(h, cx + nx * o, cz + nz * o, y0 - cao - 0.2, y0 + (o < 0 ? doc * 0.6 : -doc * 0.6), 0.04, [0.55, 0.57, 0.6]);
+    // Cùng một nguồn hình với trò chơi (`khuonPin` + `viTriPin`), trải ra thành tam giác liền.
+    const k = khuonPin(rong, cao);
+    for (const q of viTriPin(t.diem, caoTai)) {
+      const [c, sn] = [Math.cos(q.goc), Math.sin(q.goc)];
+      for (const g of [k.tam, k.chan]) for (let i = 0; i < g.vt.length; i += 3) {
+        h.vt.push(q.x + g.vt[i] * c + g.vt[i + 2] * sn, q.y + g.vt[i + 1], q.z - g.vt[i] * sn + g.vt[i + 2] * c);
+        h.mau.push(g.mau[i], g.mau[i + 1], g.mau[i + 2]);
+      }
     }
     return h;
   }
@@ -232,6 +224,39 @@ export const dungHaTang = (t: { kieu: KieuHt; diem: ReadonlyArray<[number, numbe
     return h;
   }
   return h;
+};
+
+/** Chỗ đặt một tấm pin: gốc ở MẶT ĐẤT giữa tấm, `goc` quay quanh trục đứng (rad) để +z của khuôn quay về phía nam. */
+export interface ChoPin { x: number; y: number; z: number; goc: number }
+
+/** Mỗi 1,1 m dọc tuyến một tấm pin. THUẦN. */
+export const viTriPin = (diem: ReadonlyArray<[number, number]>, caoTai: (x: number, z: number) => number): ChoPin[] => {
+  if (diem.length < 2) return [];
+  const ds = diemCach(diem, 1.1);
+  const ra: ChoPin[] = [];
+  for (let i = 0; i + 1 < ds.length; i += 1) {
+    const [a, b] = [ds[i], ds[i + 1]];
+    // Khuôn đối xứng theo chiều dọc tuyến nên tuyến vẽ ngược chiều chỉ cần đảo hướng cho mép thấp vẫn về nam (+z).
+    const s = b[0] - a[0] < 0 ? -1 : 1;
+    const [x, z] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    ra.push({ x, y: caoTai(x, z), z, goc: Math.atan2(-(b[1] - a[1]) * s, (b[0] - a[0]) * s) });
+  }
+  return ra;
+};
+
+/**
+ * KHUÔN một tấm pin: 0,96 x `rong` m nghiêng 15 độ, mép THẤP về +z (nam - đúng hướng nắng ở bắc bán cầu), tâm cao `cao`; hai chân cột.
+ * Trò chơi vẽ hàng chục nghìn tấm từ một khuôn (LO-0130) nên phần `tam` và `chan` tách riêng: ở xa chỉ vẽ mặt tấm. THUẦN.
+ */
+export const khuonPin = (rong: number, cao: number): { tam: HinhHt; chan: HinhHt } => {
+  const [tam, chan] = [moi(), moi()];
+  const w = rong / 2; const doc = w * Math.sin((15 * Math.PI) / 180);
+  const P = (u: number, o: number): D3 => [u, cao + (o < 0 ? doc : -doc), o];
+  const [A, B, C, D] = [P(-0.48, w), P(0.48, w), P(0.48, -w), P(-0.48, -w)];
+  tu(tam, A, B, C, D, [0.1, 0.16, 0.32]);
+  tu(tam, B, A, D, C, [0.55, 0.57, 0.6]);
+  for (const o of [w * 0.6, -w * 0.6]) hop(chan, 0, o, -0.2, cao + (o < 0 ? doc * 0.6 : -doc * 0.6), 0.04, [0.55, 0.57, 0.6]);
+  return { tam, chan };
 };
 
 /** Các điểm cách đều `cach` m dọc tuyến (gồm hai đầu). THUẦN. */

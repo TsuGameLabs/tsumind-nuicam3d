@@ -25,7 +25,7 @@ const di = (o: THREE.Object3D, ep: boolean): void => {
 
 /** Gắn vào cảnh: từ đây mọi lượt vẽ (`renderer.render`) chỉ tính ma trận cho vật đang hiện. */
 export const boQuaVatAn = (canh: THREE.Scene): void => {
-  // Cảnh đứng yên ở gốc toạ độ: không tính lại mỗi khung, nếu không mọi con đều bị ép tính theo.
+  // Cảnh đứng yên ở gốc tọa độ: không tính lại mỗi khung, nếu không mọi con đều bị ép tính theo.
   canh.updateMatrix();
   canh.matrixAutoUpdate = false;
   canh.updateMatrixWorld = (ep = false) => {

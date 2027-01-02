@@ -1420,6 +1420,8 @@ const khoiDong = async (): Promise<void> => {
   // Chế độ an toàn / lớp studio hỏng: nói cho người chơi biết vì sao thiếu đồ vật (đã báo đội phát triển).
   if (anToan) window.setTimeout(() => bao(t('Chế độ an toàn: tạm ẩn các thay đổi mới của bản đồ do gặp lỗi. Đội phát triển đã được báo.')), 1500);
   else if (lopHong.length) window.setTimeout(() => bao(t('Một vài lớp bản đồ chưa hiển thị được và đã được báo cho đội phát triển.')), 1500);
+  // Cây quanh chỗ vào cảnh dựng trước bước biên dịch, không thì vật liệu cây biên dịch ở khung đầu.
+  cay?.capNhat(new THREE.Vector3(bx, 0, bz), THAM_SO[nc.muc].tamCay);
   // LO-0130: biên dịch shader trong lúc màn tải còn hiện, trình duyệt làm ở luồng khác - vào cảnh không khựng từng vật liệu.
   if (mauMoi) await import('./tai-nguyen/quan-ly').then((q) => q.bienDichTruoc(ve, canh, may)).catch(() => undefined);
   xongTai();
