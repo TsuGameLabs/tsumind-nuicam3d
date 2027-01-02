@@ -119,6 +119,14 @@ GPU và khử răng cưa (E), số hạt mưa (F), chụp khung 2 giây (H). Ph�
   khi cánh đồng pin (294 tuyến, khoảng 30.800 tấm) vẽ từ một khuôn thay cho 740 nghìn tam giác gộp sẵn; còn 2.685 ms khi ô cây rừng chỉ sinh
   lúc lọt vào tầm vẽ. Cây ra đúng từng cây như trước (có bài thử so). Tổng thời gian vào cảnh trên LM không so được vì vẽ bằng CPU chiếm
   phần lớn. `app-may-that.mjs` nay thử lại khi `dumpsys` thiếu tiến trình vẽ.
+- **Đo OPPO CPH1989, bản `4c1f585`, mức Thấp, 02/01/2027**: 60 giây 30,3 khung/giây (bản trước 24,5), p95 51 ms (68), khung dài nhất 10.086 ms, bộ nhớ 876 MB,
+  vào cảnh 35,1 giây, máy 38,5 độ C. CHƯA đạt: p95 50 ms, bộ nhớ 600 MB, vào cảnh 5 giây.
+  **Nhiệt làm lệch số đo**: máy cắm sạc đứng yên vẫn 40-42 độ C, hệ thống hạ xung CPU (`scaling_max_freq` có lúc 910 / 793 MHz, đủ xung là 1989 / 2106 MHz).
+  Cùng một bản, mở lạnh 18,05 giây khi CPU được 1326 MHz và 59-86 giây khi bị ép xuống 910 / 793 MHz. Từ nay số đo phải kèm nhiệt độ và xung; muốn số sạch phải rút sạc.
+  Biên dịch shader KHÔNG phải nguyên nhân (69 chương trình, chờ tổng cộng 585 ms). Cài bằng `adb install` kiểu tăng dần cũng làm chậm: dùng `--no-incremental`.
+- **Sửa tiếp 02/01/2027** (CHƯA đo lại trên điện thoại): hai khối CPU lớn đo được lúc vào cảnh trên OPPO. (1) Mặt đường va chạm 73.128 tam giác dựng một lượt, khoảng 2,7 giây:
+  nay chia 1.090 mảnh (`src/loi/o-mat-di.ts`), chỉ dựng mảnh quanh người chơi hoặc có tia dò tới. Bài thử so với cách cũ: mặt đứng và tia bằng nhau ở 400 điểm, chạy xe
+  3.600 khung không nảy thêm ở ranh mảnh. (2) Nền bản đồ 1,26 giây: bỏ cấp phát trong vòng, nền bản đồ lớn chỉ dựng khi người chơi mở.
 - **Ghi chú cho phiên gửi**: phiếu còn MỞ vì số đo trên máy thật chưa đạt mục 6 và chưa chơi thử 30 phút. Chưa sửa, chỉ làm nếu số đo cần: nhiều `themLuoi` dựng đồng bộ và `nhieu-nguoi.ts:84-130` (C); đổi mức đồ họa
   không biên dịch trước (D); mức bắt đầu, khử răng cưa, `frustumCulled`, trần 30 khung (E); `cay.ts` `doiBe` mỗi 12 m (G); bản đồ nhỏ (H);
   `Cache-Control: no-store`.

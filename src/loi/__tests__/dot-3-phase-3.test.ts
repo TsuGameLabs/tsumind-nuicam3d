@@ -149,7 +149,7 @@ describe('xe', () => {
     expect(ma).toContain('vl.tiaTuong(vGoc, vTam, can, true)');
     expect(ma).toContain('x.nhom.rotation.set(xePitch, huongNv, nghieng + xeRoll);');
     expect(readFileSync('src/the-gioi/xe-co.ts', 'utf8')).toContain('x.hinh.rotation.set(Math.atan2(hT - hS, 2 * L)');
-    expect(ma).toContain('if (hinhDuongVl) vl.themLuoi(...luoiCua(hinhDuongVl), null, true);');
+    expect(ma).toContain('if (hinhDuongVl) vl.themMatDi(');
     expect(readFileSync('src/loi/vat-ly.ts', 'utf8')).toContain('RAPIER.HeightFieldFlags.FIX_INTERNAL_EDGES');
   });
 });
