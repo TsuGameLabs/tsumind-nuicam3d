@@ -16,10 +16,14 @@ if (quaAdb) {
   if (!pid) throw new Error('App chưa chạy: mở app và bấm Chơi trước');
   cong = adb('forward', 'tcp:0', `localabstract:webview_devtools_remote_${pid}`).trim();
 }
+// Cộng cả tiến trình VẼ của WebView (tên riêng, `dumpsys meminfo <gói>` không thấy): bỏ sót nó thì số chỉ còn khoảng một nửa. Máy có
+// nhiều tiến trình vẽ của app khác thì lấy tiến trình lớn nhất - trò chơi đang mở trước mặt luôn là tiến trình lớn nhất.
 const boNho = () => {
   if (!quaAdb) return null;
-  const m = adb('shell', `dumpsys meminfo ${GOI_APP}`).match(/TOTAL PSS:\s+(\d+)/);
-  return m ? Math.round(Number(m[1]) / 1024) : null;
+  const pss = adb('shell', 'dumpsys meminfo').split('Total PSS by process:')[1]?.split('Total PSS by OOM')[0] ?? '';
+  const lon = (ten) => Math.max(0, ...pss.split('\n').filter((d) => d.includes(ten)).map((d) => Number(d.trim().split('K')[0].replaceAll(',', ''))));
+  const chinh = lon(`K: ${GOI_APP} `);
+  return chinh ? Math.round((chinh + lon('webview:sandboxed_process')) / 1024) : null;
 };
 
 try {

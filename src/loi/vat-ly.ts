@@ -54,6 +54,8 @@ export interface TheGioiVatLy {
   datVatDong: (ma: number, x: number, y: number, z: number, huong: number) => void;
   /** Số vật động đang có (bài thử đọc). */
   soVatDong: () => number;
+  /** Số bước mô phỏng ĐỦ đã chạy (bài thử và bài đo đọc): đi chỗ vắng thì số này đứng yên. */
+  soBuocDu: () => number;
   /** Bể trụ đứng (thân cây, cột) quanh người chơi: thay TOÀN BỘ danh sách. Trụ thừa bị cất đi. */
   /** `ven` (đợt 9 Q6): trụ của vật VEN ĐƯỜNG (cột, thùng rác) - tia mũi xe bỏ qua (xe tông được, xử lý ở `main.ts`). */
   datTru: (ds: ReadonlyArray<{ x: number; y: number; z: number; r: number; cao: number; ven?: boolean }>) => void;
@@ -83,6 +85,9 @@ export const BAN_KINH_DO = 0.45;
 
 /** Số trụ tối đa trong bể (thân cây quanh người chơi). */
 export const SO_TRU = 48;
+
+/** Người chơi cách tâm một vật động dưới ngần này (m, cộng quãng đi trong khung) thì mới chạy bước mô phỏng đủ. */
+const GAN_VAT_DONG = 2.5;
 
 let daKhoiDong = false;
 
@@ -137,12 +142,50 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
   world.timestep = 1 / 60;
   world.step();
 
+  /**
+   * BƯỚC YÊN (LO-0130): đo trên điện thoại, `world.step()` tốn khoảng 9 ms dù mọi vật động đều ngủ (1.237 vật cản, 339 thùng rác). Khi
+   * không vật động nào thức, không có vật nào sát người chơi và không vật cản nào vừa đổi thì chỉ cần dời chính người chơi: các phép
+   * dò (tia, quả cầu) đều bỏ qua thân người chơi nên không cần dựng lại bộ dò. Ngược lại thì chạy bước đủ như cũ.
+   */
+  let canBuocDu = true;
+  let soBuocDu = 0;
+  /** Chỗ của vật động (x, y, z) lúc nó còn thức lần cuối; `maVatDong` đổi từ thân Rapier sang mã. */
+  const choVatDong: number[] = [];
+  const maVatDong = new Map<number, number>();
+  const ganVatDong = (p: { x: number; y: number; z: number }, kc: number): boolean => {
+    for (let i = 0; i < choVatDong.length; i += 3) {
+      if (Math.abs(choVatDong[i] - p.x) < kc && Math.abs(choVatDong[i + 2] - p.z) < kc && Math.abs(choVatDong[i + 1] - p.y) < kc + 1) return true;
+    }
+    return false;
+  };
+  const diToi = (x: number, y: number, z: number, t: number) => {
+    const p = than.translation();
+    if (!canBuocDu && !ganVatDong(p, GAN_VAT_DONG + Math.hypot(x - p.x, z - p.z))) {
+      than.setTranslation({ x, y, z }, true);
+      world.propagateModifiedBodyPositionsToColliders();
+      return;
+    }
+    than.setNextKinematicTranslation({ x, y, z });
+    world.timestep = t;
+    world.step();
+    soBuocDu += 1;
+    canBuocDu = false;
+    world.forEachActiveRigidBody((b) => {
+      const ma = maVatDong.get(b.handle);
+      if (ma === undefined) return;
+      canBuocDu = true;
+      const q = b.translation();
+      choVatDong[ma * 3] = q.x; choVatDong[ma * 3 + 1] = q.y; choVatDong[ma * 3 + 2] = q.z;
+    });
+  };
+
   /** Lưới an toàn: vì lý do gì đó nhân vật lọt xuống dưới mặt đất hơn 1,5 m thì đưa trở lại lên trên. */
   const cuuNeuLot = () => {
     const p = than.translation();
     const dat = caoTai(d, p.x, p.z);
     if (p.y - nuaCao < dat - 1.5) {
       than.setTranslation({ x: p.x, y: dat + nuaCao + 0.3, z: p.z }, true);
+      canBuocDu = true;
       vY = 0;
     }
   };
@@ -165,11 +208,9 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
         const dy = (muc - CHAN_DUOI_NUOC - Math.max(0, lan) - chanHienTai) * Math.min(1, (lan > 0 ? 2.5 : 6) * t);
         dk.computeColliderMovement(nang, { x: bx * TOC_DO_BOI * t, y: dy, z: bz * TOC_DO_BOI * t });
         const mb = dk.computedMovement();
-        than.setNextKinematicTranslation({ x: p0.x + mb.x, y: p0.y + mb.y, z: p0.z + mb.z });
         vY = 0;
         dungDat = false;
-        world.timestep = t;
-        world.step();
+        diToi(p0.x + mb.x, p0.y + mb.y, p0.z + mb.z, t);
         return;
       }
       const toc = (chay ? TOC_DO_CHAY : TOC_DO_DI) * Math.min(4, Math.max(0.2, heSoToc));
@@ -183,9 +224,7 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       dungDat = dk.computedGrounded();
       if (dungDat && vY < 0) vY = 0;
       const p = than.translation();
-      than.setNextKinematicTranslation({ x: p.x + m.x, y: p.y + m.y, z: p.z + m.z });
-      world.timestep = t;
-      world.step();
+      diToi(p.x + m.x, p.y + m.y, p.z + m.z, t);
       cuuNeuLot();
     },
     viTri: () => than.translation(),
@@ -201,6 +240,7 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
         if (tia) dinh = Math.max(y, y + 80 - tia.timeOfImpact);
       }
       than.setTranslation({ x, y: dinh + nuaCao + 0.5, z }, true);
+      canBuocDu = true;
       vY = 0;
     },
     buocVanToc(dt, vx, vz) {
@@ -212,9 +252,7 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       dungDat = dk.computedGrounded();
       if (dungDat && vY < 0) vY = 0;
       const p = than.translation();
-      than.setNextKinematicTranslation({ x: p.x + m.x, y: p.y + m.y, z: p.z + m.z });
-      world.timestep = t;
-      world.step();
+      diToi(p.x + m.x, p.y + m.y, p.z + m.z, t);
       cuuNeuLot();
       const p1 = than.translation();
       const muc = nuoc?.mucTai(p1.x, p1.z) ?? null;
@@ -223,6 +261,7 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
     themHop(v) {
       world.createCollider(RAPIER.ColliderDesc.cuboid(v.nuaX, v.nuaY, v.nuaZ).setTranslation(v.x, v.y, v.z).setRotation(quay(v.huong)));
       soVatCan += 1;
+      canBuocDu = true;
     },
     themVatDong(v) {
       const than0 = world.createRigidBody(
@@ -235,8 +274,11 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
         RAPIER.ColliderDesc.cuboid(v.nuaX, v.nuaY, v.nuaZ).setMass(v.khoiLuong ?? 12).setRestitution(0.28).setFriction(0.8),
         than0,
       );
+      maVatDong.set(than0.handle, vatDong.length);
+      choVatDong.push(v.x, v.y, v.z);
       vatDong.push(than0);
       soVatCan += 1;
+      canBuocDu = true;
       return vatDong.length - 1;
     },
     doVatDong(ma, ra) {
@@ -252,6 +294,7 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       const b = vatDong[ma];
       if (!b) return;
       b.wakeUp();
+      canBuocDu = true;
       b.setLinvel({ x: vx, y: vy, z: vz }, true);
       if (xoay) b.setAngvel({ x: 0, y: xoay, z: 0 }, true);
     },
@@ -262,11 +305,14 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       b.setAngvel({ x: 0, y: 0, z: 0 }, false);
       b.setTranslation({ x, y, z }, true);
       b.setRotation(quay(huong), true);
+      canBuocDu = true;
     },
     soVatDong: () => vatDong.length,
+    soBuocDu: () => soBuocDu,
     themTruTinh(v) {
       world.createCollider(RAPIER.ColliderDesc.cylinder(v.cao / 2, v.r).setTranslation(v.x, v.y + v.cao / 2, v.z));
       soVatCan += 1;
+      canBuocDu = true;
     },
     themLuoi(dinh, chiSo, dat, phang) {
       // `phang` = mặt đi được ghép từ nhiều tam giác (đường, hè): gộp đỉnh trùng + sửa cạnh trong (xem heightfield ở trên).
@@ -274,8 +320,10 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       if (dat) mt.setTranslation(dat.x, dat.y, dat.z).setRotation(quay(dat.huong));
       world.createCollider(mt);
       soVatCan += 1;
+      canBuocDu = true;
     },
     datTru(ds) {
+      canBuocDu = true;
       for (let i = 0; i < SO_TRU; i += 1) {
         const v = ds[i];
         let t = beTru[i];
@@ -296,6 +344,7 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       const p = than.translation();
       than.setTranslation({ x: p.x, y: p.y - nuaCao + moi, z: p.z }, true);
       nang.setShape(new RAPIER.Capsule(nua, bk));
+      canBuocDu = true;
       nuaCao = moi;
     },
     soVatCan: () => soVatCan,
