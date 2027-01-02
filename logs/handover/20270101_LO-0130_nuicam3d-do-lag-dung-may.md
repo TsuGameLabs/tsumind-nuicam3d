@@ -127,6 +127,9 @@ GPU và khử răng cưa (E), số hạt mưa (F), chụp khung 2 giây (H). Ph�
 - **Sửa tiếp 02/01/2027** (CHƯA đo lại trên điện thoại): hai khối CPU lớn đo được lúc vào cảnh trên OPPO. (1) Mặt đường va chạm 73.128 tam giác dựng một lượt, khoảng 2,7 giây:
   nay chia 1.090 mảnh (`src/loi/o-mat-di.ts`), chỉ dựng mảnh quanh người chơi hoặc có tia dò tới. Bài thử so với cách cũ: mặt đứng và tia bằng nhau ở 400 điểm, chạy xe
   3.600 khung không nảy thêm ở ranh mảnh. (2) Nền bản đồ 1,26 giây: bỏ cấp phát trong vòng, nền bản đồ lớn chỉ dựng khi người chơi mở.
+- **Dựng hình đường 02/01/2027** (đo thời gian CPU của luồng bằng Node trên máy LM đang tải nặng, CHƯA đo trên điện thoại): tìm mặt cắt bằng nhị phân, nhớ màu đỉnh liền kề,
+  trò chơi không tính pháp tuyến hai lần, khóa ô bằng số. Vị trí và màu đỉnh giống bản cũ từng số (so mã băm). Từ lượt dựng thứ hai 545-830 ms còn 272-434 ms;
+  lượt ĐẦU (lượt người chơi phải chờ) 707-739 ms và 662-832 ms: chưa thấy nhanh hơn.
 - **Ghi chú cho phiên gửi**: phiếu còn MỞ vì số đo trên máy thật chưa đạt mục 6 và chưa chơi thử 30 phút. Chưa sửa, chỉ làm nếu số đo cần: nhiều `themLuoi` dựng đồng bộ và `nhieu-nguoi.ts:84-130` (C); đổi mức đồ họa
   không biên dịch trước (D); mức bắt đầu, khử răng cưa, `frustumCulled`, trần 30 khung (E); `cay.ts` `doiBe` mỗi 12 m (G); bản đồ nhỏ (H);
   `Cache-Control: no-store`.

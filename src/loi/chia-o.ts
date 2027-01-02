@@ -11,6 +11,9 @@ export interface OLuoi {
   x: number; y: number; z: number; r: number;
 }
 
+/** Khóa SỐ của ô chứa (x, z) - không tạo chuỗi cho từng tam giác. Đủ cho 2^20 ô về mỗi phía. */
+const khoaO = (x: number, z: number, canh: number): number => Math.floor(x / canh) * 2097152 + Math.floor(z / canh);
+
 /** Diện tích tam giác thứ `t` của mảng đỉnh liền (9 số mỗi tam giác). */
 const dienTich = (a: ArrayLike<number>, t: number): number => {
   const i = t * 9;
@@ -22,10 +25,10 @@ const dienTich = (a: ArrayLike<number>, t: number): number => {
 /** `vt`: tam giác liền (x, y, z); `canh`: cạnh ô (m); `nho`: tam giác có diện tích dưới mức này (m2) là chi tiết nhỏ. THUẦN. */
 export const chiaTamGiac = (vt: ArrayLike<number>, canh: number, nho = 0): { thuTu: Uint32Array; o: OLuoi[] } => {
   const n = Math.floor(vt.length / 9);
-  const theoO = new Map<string, { to: number[]; nho: number[] }>();
+  const theoO = new Map<number, { to: number[]; nho: number[] }>();
   for (let t = 0; t < n; t += 1) {
     const i = t * 9;
-    const k = `${Math.floor((vt[i] + vt[i + 3] + vt[i + 6]) / 3 / canh)}|${Math.floor((vt[i + 2] + vt[i + 5] + vt[i + 8]) / 3 / canh)}`;
+    const k = khoaO((vt[i] + vt[i + 3] + vt[i + 6]) / 3, (vt[i + 2] + vt[i + 5] + vt[i + 8]) / 3, canh);
     let o = theoO.get(k);
     if (!o) { o = { to: [], nho: [] }; theoO.set(k, o); }
     (nho > 0 && dienTich(vt, t) < nho ? o.nho : o.to).push(t);
@@ -58,9 +61,9 @@ export const xepTheo = (a: ArrayLike<number>, thuTu: Uint32Array): Float32Array 
 
 /** Gom các điểm (x, z) theo ô vuông `canh` mét, giữ thứ tự trong ô. THUẦN. */
 export const gomTheoO = <T extends { x: number; z: number }>(ds: readonly T[], canh: number): T[][] => {
-  const o = new Map<string, T[]>();
+  const o = new Map<number, T[]>();
   for (const p of ds) {
-    const k = `${Math.floor(p.x / canh)}|${Math.floor(p.z / canh)}`;
+    const k = khoaO(p.x, p.z, canh);
     const g = o.get(k);
     if (g) g.push(p); else o.set(k, [p]);
   }

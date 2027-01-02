@@ -76,16 +76,25 @@ if (kieu >= 0) {
   vl.customProgramCacheKey = () => 'gach-via-he-5';
 };
 
-export const dungDuong = (ds: Duong[], d: DiaHinh): THREE.Mesh => {
+/** `phap` = false: không tính pháp tuyến (trò chơi chia lại theo ô rồi mới tính ở `dungLuoiO`). */
+export const dungDuong = (ds: Duong[], d: DiaHinh, phap = true): THREE.Mesh => {
   const h = dungHinhDuong(ds, (x, z) => caoTai(d, x, z));
-  // Màu trong `MAU` là sRGB; thuộc tính màu đỉnh của three.js là màu TUYẾN TÍNH.
+  // Màu trong `MAU` là sRGB; thuộc tính màu đỉnh của three.js là màu TUYẾN TÍNH. Đỉnh liền nhau gần như luôn cùng màu: chỉ đổi khi khác.
   const c = new THREE.Color();
-  const tuyenTinh = (m: number[]) => { const ra = new Float32Array(m.length); for (let k = 0; k < m.length; k += 3) { c.setRGB(m[k], m[k + 1], m[k + 2], THREE.SRGBColorSpace); ra[k] = c.r; ra[k + 1] = c.g; ra[k + 2] = c.b; } return ra; };
+  const tuyenTinh = (m: number[]) => {
+    const ra = new Float32Array(m.length);
+    let [r, g, b] = [NaN, NaN, NaN];
+    for (let k = 0; k < m.length; k += 3) {
+      if (m[k] !== r || m[k + 1] !== g || m[k + 2] !== b) { r = m[k]; g = m[k + 1]; b = m[k + 2]; c.setRGB(r, g, b, THREE.SRGBColorSpace); }
+      ra[k] = c.r; ra[k + 1] = c.g; ra[k + 2] = c.b;
+    }
+    return ra;
+  };
   const luoi = (kho: { vt: number[]; mau: number[] }, ten: string, lech: number) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(kho.vt, 3));
     g.setAttribute('color', new THREE.BufferAttribute(tuyenTinh(kho.mau), 3));
-    g.computeVertexNormals();
+    if (phap) g.computeVertexNormals();
     const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: lech, polygonOffsetUnits: lech * 2 }));
     m.name = ten;
     return m;

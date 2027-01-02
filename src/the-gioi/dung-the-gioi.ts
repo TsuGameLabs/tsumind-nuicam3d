@@ -238,7 +238,7 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
   if (v.ranhDo !== false) canh.add(dungRanhGioi(ranh, d));
   await nghi();
   if (dlDuong.duong.length) {
-    const luoiDuong = dungDuong(dlDuong.duong, d);
+    const luoiDuong = dungDuong(dlDuong.duong, d, false);
     noiVao(vatLieuUot, ([luoiDuong.material].flat() as THREE.Material[]).map((m) => ({ m: m as THREE.MeshStandardMaterial, mau: (m as THREE.MeshStandardMaterial).color?.clone(), nham: (m as THREE.MeshStandardMaterial).roughness ?? 1, k: 0.68, nhamUot: 0.22 })));
     // Vẽ theo ô 480 m (LO-0130): `luoiDuong` không vào cảnh, chỉ còn là nguồn vị trí cho vật lý và `taoMatDi`. Vạch sơn, miệng cống ẩn khi xa.
     const nhomDuong = new THREE.Group();
@@ -247,7 +247,7 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
       const l = dungLuoiO(m.geometry.attributes.position.array, m.geometry.attributes.color.array, { ten: m.name, vl: m.material as THREE.Material, canh: 480, xa: m === luoiDuong ? undefined : 2.5 });
       if (l.luoi.length) nhomDuong.add(...l.luoi);
       theoTam.push(l);
-      m.geometry.deleteAttribute('normal'); m.geometry.deleteAttribute('color');
+      m.geometry.deleteAttribute('color');
     }
     danhDauBong(nhomDuong, false, true);
     canh.add(nhomDuong);
