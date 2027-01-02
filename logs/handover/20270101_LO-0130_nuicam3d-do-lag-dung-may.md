@@ -130,6 +130,11 @@ GPU và khử răng cưa (E), số hạt mưa (F), chụp khung 2 giây (H). Ph�
 - **Dựng hình đường 02/01/2027** (đo thời gian CPU của luồng bằng Node trên máy LM đang tải nặng, CHƯA đo trên điện thoại): tìm mặt cắt bằng nhị phân, nhớ màu đỉnh liền kề,
   trò chơi không tính pháp tuyến hai lần, khóa ô bằng số. Vị trí và màu đỉnh giống bản cũ từng số (so mã băm). Từ lượt dựng thứ hai 545-830 ms còn 272-434 ms;
   lượt ĐẦU (lượt người chơi phải chờ) 707-739 ms và 662-832 ms: chưa thấy nhanh hơn.
+- **Đo OPPO CPH1989, bản `38491d8`, mức Thấp, 02/01/2027, một lượt, còn cắm sạc**: 60 giây 17,2 khung/giây, p50 51 ms, p95 85 ms, khung dài nhất 102 ms, bộ nhớ 815 MB.
+  Mở lạnh 59,1 giây từ lúc bấm Chơi (lượt mở ĐẦU sau khi cài, có gắn mã đo), tác vụ dài nhất 25,2 giây, chờ chương trình shader cộng 10,3 giây (97 chương trình).
+  Trước khi mở: 35,3 độ C, 1989 / 2106 MHz; sau mở lạnh 36,2 độ, 1989 / 1417 MHz; cuối lượt 36,6 độ, 1989 / 1508 MHz. CHƯA đạt mục 6 và chậm hơn lượt `4c1f585`;
+  chưa tách được do bản mới, do bộ đệm shader trống sau khi cài, hay do hạ xung. Việc kế: mở lạnh lần hai cùng bản, đo lại khi rút sạc, rồi so `4c1f585` cùng điều kiện.
+  CHƯA đo: mưa, 30 phút, ra nền rồi mở lại.
 - **Ghi chú cho phiên gửi**: phiếu còn MỞ vì số đo trên máy thật chưa đạt mục 6 và chưa chơi thử 30 phút. Chưa sửa, chỉ làm nếu số đo cần: nhiều `themLuoi` dựng đồng bộ và `nhieu-nguoi.ts:84-130` (C); đổi mức đồ họa
   không biên dịch trước (D); mức bắt đầu, khử răng cưa, `frustumCulled`, trần 30 khung (E); `cay.ts` `doiBe` mỗi 12 m (G); bản đồ nhỏ (H);
   `Cache-Control: no-store`.
