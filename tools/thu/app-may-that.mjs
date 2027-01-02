@@ -80,6 +80,8 @@ try {
       const noi = await tinh('window.__viTriNv?.()');
       console.log('  cách chỗ xuất phát (m):', noi && noiDau ? Math.hypot(noi.x - noiDau.x, noi.z - noiDau.z).toFixed(0) : 'không rõ', '; hộp đang mở:', await tinh("document.querySelectorAll('dialog[open]').length"));
       console.log('  chất lượng:', JSON.stringify(await tinh('window.__chatLuong?.trangThai()')));
+      // Chọn tay (`cao`...) thì trò chơi bỏ qua hạng máy lúc dựng cảnh: số đo đó không đại diện cho người chơi để "Tự động".
+      console.log('  lựa chọn đã lưu:', JSON.stringify(await tinh("({ doHoa: localStorage.getItem('ban-do-3d.do-hoa') ?? 'tu-dong', hang: window.__chatLuong?.hang, doi: window.__chatLuong?.doi })")));
     }
   } finally {
     if (ws.readyState === WebSocket.OPEN) {

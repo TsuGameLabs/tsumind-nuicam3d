@@ -139,6 +139,13 @@ GPU và khử răng cưa (E), số hạt mưa (F), chụp khung 2 giây (H). Ph�
   mới hạ xuống Thấp; mức đã hạ không được nhớ. Các số đo OPPO ở trên ghi "mức Thấp" là mức SAU khi hạ. Nay Mali-G71 / G72 / G76 bản 1-4 nhân bắt đầu (và giữ trần) ở Thấp;
   mọi máy nhớ mức đã tự đổi (`ban-do-3d.muc-may`), chỉ dùng để bắt đầu thấp hơn mức đoán. Trên máy LM ở mức Thấp: 51 chương trình shader, không cái nào biên dịch sau khi vào cảnh
   (OPPO lượt trước 97). Chưa biết phần này giải thích bao nhiêu của tác vụ 25,2 giây.
+- **Đo OPPO CPH1989, bản `a477c74`, 02/01/2027, đã rút sạc**: mở lạnh lần đầu sau khi cài 35,2 giây, lần hai 16,1 giây (từ lúc bấm Chơi, có gắn mã đo). Lần đầu chờ
+  shader 13,9 giây (104 chương trình), lần hai 1,9 giây (97). 60 giây: 17,0 khung/giây, p50 51 ms, p95 85 ms, dài nhất 169 ms, 803 MB. Mưa 60 giây: 20,7 khung/giây, p95 68 ms,
+  dài nhất 102 ms, 781 MB. Trước khi đo 31,4 độ C, 1989 / 2106 MHz; sau lần đầu 32,0 độ, 1326 / 910 MHz; cuối lượt 34,0 độ, 1989 / 1508 MHz. CHƯA đạt mục 6.
+- **ĐÍNH CHÍNH, số đo OPPO bị lệch vì lựa chọn đồ họa**: bộ nhớ của app trên máy này lưu `ban-do-3d.do-hoa` = `cao` (chọn tay). Chọn tay thì trò chơi không đọc tên GPU và bỏ qua
+  mức đã nhớ, dựng cảnh ở mức Cao, rồi cảnh báo thiếu bộ nhớ của Android (`__tsuItNho`) mới kéo xuống. Nên mục "Mức đồ họa lúc mở" ở trên đoán SAI nguyên nhân cho máy này:
+  phần sửa bảng GPU vẫn đúng theo bài thử nhưng CHƯA chạy lần nào trên OPPO. Không rõ `cao` được đặt lúc nào trong ngày 02/01 nên không biết những lượt đo trước bị lệch tới đâu.
+  Việc kế: đo lại ở "Tự động". `app-may-that.mjs` nay in lựa chọn đã lưu, hạng máy và các lần đổi mức.
 - **Ghi chú cho phiên gửi**: phiếu còn MỞ vì số đo trên máy thật chưa đạt mục 6 và chưa chơi thử 30 phút. Chưa sửa, chỉ làm nếu số đo cần: nhiều `themLuoi` dựng đồng bộ và `nhieu-nguoi.ts:84-130` (C); đổi mức đồ họa
   không biên dịch trước (D); mức bắt đầu, khử răng cưa, `frustumCulled`, trần 30 khung (E); `cay.ts` `doiBe` mỗi 12 m (G); bản đồ nhỏ (H);
   `Cache-Control: no-store`.
