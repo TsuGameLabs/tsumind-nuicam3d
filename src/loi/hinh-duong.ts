@@ -308,11 +308,13 @@ export const dungHinhDuong = (ds: readonly DuongVao[], caoTai: (x: number, z: nu
     const NANG_VACH = 0.045;
     const dai = mc[mc.length - 1].s;
     const viTri = (s: number): { m: Mc; y: number } => {
+      // Đoạn đầu tiên có mút cuối >= s. Tìm nhị phân (`s` tăng dần): dò từ đầu tuyến cho từng vạch sơn là phần nặng nhất khi dựng đường (LO-0130).
       let i = 0;
-      while (i < mc.length - 2 && mc[i + 1].s < s) i += 1;
-      const [u, v] = [mc[i], mc[i + 1] ?? mc[i]];
+      let cuoi = Math.max(0, mc.length - 2);
+      while (i < cuoi) { const g = (i + cuoi) >> 1; if (mc[g + 1].s < s) i = g + 1; else cuoi = g; }
+      const u = mc[i]; const v = mc[i + 1] ?? u;
       const f = Math.max(0, Math.min(1, (s - u.s) / ((v.s - u.s) || 1)));
-      const m: Mc = { ...u, x: u.x + (v.x - u.x) * f, z: u.z + (v.z - u.z) * f, h: u.h + (v.h - u.h) * f };
+      const m: Mc = { x: u.x + (v.x - u.x) * f, z: u.z + (v.z - u.z) * f, nx: u.nx, nz: u.nz, s: u.s, hMax: u.hMax, h: u.h + (v.h - u.h) * f, nut: u.nut };
       return { m, y: Y(m) + NANG_VACH };
     };
     const dai2 = (s0: number, s1: number, o0: number, o1: number, mauV: Mau, kho = vach) => {

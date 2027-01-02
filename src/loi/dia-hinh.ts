@@ -53,6 +53,25 @@ export const caoTai = (d: DiaHinh, x: number, z: number): number => {
   return g(ix + 1, iz + 1) + (g(ix, iz + 1) - g(ix + 1, iz + 1)) * (1 - tx) + (g(ix + 1, iz) - g(ix + 1, iz + 1)) * (1 - tz);
 };
 
+/**
+ * Quả cầu tâm (x, yTam, z) bán kính `r` có CHẠM mặt đất không (LO-0130). Tính thẳng từ lưới độ cao thay cho phép dò hình của Rapier:
+ * với tấm địa hình lớn, mỗi lần dò đó mất 43-49 ms trên điện thoại (đo SM-M325FV 01/01/2027), phép này chỉ vài lần nội suy.
+ * Mặt phẳng dưới tâm cho kết quả đúng trong một tam giác; vòng 8 điểm bắt phần dốc lên ở tam giác kề.
+ */
+export const datChamCau = (d: DiaHinh, x: number, yTam: number, z: number, r: number): boolean => {
+  const e = 0.05;
+  const gx = (caoTai(d, x + e, z) - caoTai(d, x - e, z)) / (2 * e);
+  const gz = (caoTai(d, x, z + e) - caoTai(d, x, z - e)) / (2 * e);
+  if ((yTam - caoTai(d, x, z)) / Math.sqrt(1 + gx * gx + gz * gz) < r) return true;
+  const xa = r * 0.88;
+  const tran = yTam - Math.sqrt(r * r - xa * xa);
+  for (let i = 0; i < 8; i += 1) {
+    const g = (i * Math.PI) / 4;
+    if (caoTai(d, x + Math.cos(g) * xa, z + Math.sin(g) * xa) > tran) return true;
+  }
+  return false;
+};
+
 /** Độ dốc (độ) tại một điểm - từ chênh cao trên một bước lưới. */
 export const docTai = (d: DiaHinh, x: number, z: number): number => {
   const b = d.buoc;

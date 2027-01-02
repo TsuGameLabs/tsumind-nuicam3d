@@ -95,7 +95,7 @@ describe('Đợt 9 Q3 - bó vỉa', () => {
       if (L > 1e-6) ds.push([n.cx, n.cy, n.cz, n.nx / L, n.nz / L]);
     }
     const vl = await taoVatLy(d, { x: 0, z: 0, cao: caoTai(d, 0, 0) });
-    vl.themLuoi(new Float32Array(v), chiSo(v.length), null, true);
+    vl.themMatDi(v);
     let len = 0;
     for (let k = 0; k < 40; k += 1) {
       const [cx, cy, cz, nx, nz] = ds[(k * 7919) % ds.length];

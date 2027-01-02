@@ -104,6 +104,7 @@ export const dungTheGioiTinh = async (v: DauVaoTheGioiTinh): Promise<TheGioiTinh
       const tamCay = Math.min(Math.max(THAM_SO[v.muc].tamCay, kc * 1.4), TRAN_TAM[v.muc]);
       W.cay?.capNhat(tam, tamCay, 0, tam);
       W.khuDanCu?.capNhat(tam, tamCay * 1.8);
+      for (const l of W.theoTam) l.capNhat(tam, tamCay);
       W.congTrinh.capNhat(tam, Math.max(1500, tamCay * 3));
       W.diaDanh.capNhat(may, THAM_SO[v.muc].tamNhan + kc);
       const gan = kc < 1200;

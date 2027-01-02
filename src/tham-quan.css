@@ -1085,6 +1085,8 @@ dialog#xem-anh { padding: 0.1rem; }
 #vung.dang-lai #goi-y-tt { bottom: calc(1.15rem + 7.5rem + 0.5rem + var(--at-duoi)); max-width: min(44rem, calc(100% - 2rem)); }
 #vung.cham.dang-lai #goi-y-tt { bottom: calc(0.85rem + 5.6rem + 0.4rem + var(--at-duoi)); }
 #vung.an-gd #goi-y-tt, #vung.tao-nv #goi-y-tt, #vung.che-do-anh #goi-y-tt, #vung.dang-tour #goi-y-tt { display: none; }
+/* LO-0130: hộp nói chuyện cũng ở đáy giữa - dải gợi ý từng nằm đè lên nút "Tiếp theo" / "Đóng". */
+#vung:has(#hoi-thoai:not([hidden]), #hoi-dap-npc[open]) #goi-y-tt { display: none; }
 @media (max-width: 52rem) {
   #goi-y-tt { bottom: calc(2.9rem + var(--at-duoi)); max-width: calc(100% - 2rem); }
   #chip-goi-y { font-size: 0.74rem; }
@@ -1177,6 +1179,11 @@ html.giam-hu #dia-danh h2 { background: rgb(255 255 255 / 0.9); -webkit-backdrop
 #nhac-vp .hang-nut { justify-content: center; }
 #nhac-vp button { border: 0; background: none; box-shadow: none; padding: 0.2rem 0.4rem; color: var(--vp-mau); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-shadow: inherit; }
 #nhac-vp button:hover, #nhac-vp button:focus-visible { color: #fff; }
+
+/* LO-0130 (01/01/2027): giao diện NHẸ trên điện thoại / đồ họa Thấp (`giaoDienNhe`) - không kính mờ, không dải sáng chạy liên tục. */
+html.gd-nhe *, html.gd-nhe ::backdrop { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.gd-nhe #dia-danh h2 { background: rgb(255 255 255 / 0.9); }
+html.gd-nhe #dia-danh h2::after { animation: none; background-position: 145% 0, 0 0; }
 
 /* LO-0130 (01/01/2027): hộp "Mở lại" khi đồ họa không khôi phục được - trên mọi lớp của vùng chơi. */
 #mo-lai { pointer-events: auto; position: absolute; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1.5rem; background: rgb(15 23 42 / 0.92); color: #fff; text-align: center; }

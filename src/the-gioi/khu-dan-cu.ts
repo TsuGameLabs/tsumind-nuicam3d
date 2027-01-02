@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { hienCoTre } from '../loi/quan-ly-o';
+import { dungYen } from './luoi-o';
 import type { MauNha, NhaMau } from '../loi/khu-dan-cu';
 
 export interface LopNha { nhom: THREE.Group; soNha: number; capNhat: (may: THREE.Vector3, tam: number) => void }
@@ -33,11 +34,12 @@ export const dungKhuDanCu = (ds: NhaMau[], hinh: Partial<Record<MauNha, THREE.Bu
       luoi.setMatrixAt(i, mt);
       luoi.setColorAt(i, mau.set(SON[n.son % SON.length]));
     });
-    luoi.frustumCulled = false;
+    luoi.computeBoundingSphere(); // theo từng bản -> cắt đúng theo khung nhìn (LO-0130)
     nhom.add(luoi);
     o.push({ luoi, x: (Number(cx) + 0.5) * CANH_O, z: (Number(cz) + 0.5) * CANH_O });
     tong += nha.length;
   }
+  dungYen(nhom);
   return {
     nhom,
     soNha: tong,

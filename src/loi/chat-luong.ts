@@ -43,6 +43,11 @@ export const NHAN_MUC: Record<LuaChon, string> = { 'tu-dong': 'Tự động', th
  */
 export const hienCotDiaDanh = (muc: MucDoHoa): boolean => muc !== 'thap';
 export const heSoMay = (muc: MucDoHoa): number => (muc === 'thap' ? 0 : 1);
+/**
+ * LO-0130: giao diện NHẸ - bỏ kính mờ (`backdrop-filter`) và dải sáng chạy liên tục. Hai thứ này bắt GPU ghép lại cả màn hình mỗi
+ * khung: điện thoại tầm trung từ 14,5 lên 32,1 khung/giây khi bỏ cả hai. Máy cảm ứng thì ở mọi mức, máy khác thì ở mức Thấp. THUẦN.
+ */
+export const giaoDienNhe = (muc: MucDoHoa, camUng: boolean): boolean => camUng || muc === 'thap';
 
 const THU_TU: MucDoHoa[] = ['thap', 'vua', 'cao'];
 
@@ -55,6 +60,21 @@ export const doanMuc = (m: CauHinhMay): MucDoHoa => {
   if (loi <= 2 || nho <= 2) return 'thap';
   if (m.camUng) return loi >= 8 && nho >= 6 ? 'vua' : 'thap';
   return loi >= 8 && nho >= 8 ? 'cao' : 'vua';
+};
+
+/**
+ * LO-0130: NHỚ mức mà "Tự động" đã phải đổi tới trên máy này. Không nhớ thì lần mở nào cũng dựng cảnh ở mức đoán (nặng hơn), chơi vài
+ * giây lại hạ và biên dịch lại shader. Chỉ dùng để BẮT ĐẦU THẤP HƠN mức đoán; bộ thích ứng vẫn tự nâng lại tới trần khi máy dư sức.
+ */
+export const KHOA_MUC_MAY = 'ban-do-3d.muc-may';
+export const nhoMucMay = (kho: Pick<Storage, 'setItem'> | null, muc: MucDoHoa): void => {
+  try { kho?.setItem(KHOA_MUC_MAY, muc); } catch { /* riêng tư: bỏ qua */ }
+};
+export const mucBatDau = (kho: Pick<Storage, 'getItem'> | null, doan: MucDoHoa): MucDoHoa => {
+  let cu: string | null = null;
+  try { cu = kho?.getItem(KHOA_MUC_MAY) ?? null; } catch { /* riêng tư: theo mức đoán */ }
+  const i = THU_TU.indexOf(cu as MucDoHoa);
+  return i >= 0 && i < THU_TU.indexOf(doan) ? THU_TU[i] : doan;
 };
 
 export const hopLe = (x: unknown): x is LuaChon => x === 'tu-dong' || x === 'thap' || x === 'vua' || x === 'cao';

@@ -8,7 +8,8 @@
  *
  * Rapier (WASM, ~1,5 MB) được nạp ĐỘNG ở `taoVatLy` để tách khỏi gói tải đầu của trang.
  */
-import { caoTai, maTranRapier, type DiaHinh } from './dia-hinh';
+import { caoTai, datChamCau, maTranRapier, type DiaHinh } from './dia-hinh';
+import { chiaMatDi, type OMatDi } from './o-mat-di';
 import { SAU_BOI, type LopNuoc } from './nuoc';
 
 export const CAO_NHAN_VAT = 1.7;
@@ -54,11 +55,20 @@ export interface TheGioiVatLy {
   datVatDong: (ma: number, x: number, y: number, z: number, huong: number) => void;
   /** Số vật động đang có (bài thử đọc). */
   soVatDong: () => number;
+  /** Số bước mô phỏng ĐỦ đã chạy (bài thử và bài đo đọc): đi chỗ vắng thì số này đứng yên. */
+  soBuocDu: () => number;
   /** Bể trụ đứng (thân cây, cột) quanh người chơi: thay TOÀN BỘ danh sách. Trụ thừa bị cất đi. */
   /** `ven` (đợt 9 Q6): trụ của vật VEN ĐƯỜNG (cột, thùng rác) - tia mũi xe bỏ qua (xe tông được, xử lý ở `main.ts`). */
   datTru: (ds: ReadonlyArray<{ x: number; y: number; z: number; r: number; cao: number; ven?: boolean }>) => void;
   /** Bán kính thân va chạm: đi bộ 0,3 m; ngồi xe thì to theo bề ngang xe (không quá 0,8 m). */
   datBanKinh: (r: number) => void;
+  /**
+   * Mặt đi RỘNG (đường cả xã, tam giác liền x, y, z tọa độ thế giới): chia ô, chỉ dựng ô quanh người chơi hoặc ô có phép dò tới
+   * (LO-0130). Kết quả dò và va chạm như `themLuoi(..., null, true)` dựng hết một lượt.
+   */
+  themMatDi: (dinh: ArrayLike<number>) => void;
+  /** Số mảnh mặt đi đã dựng / tổng số (bài thử, công cụ đo). */
+  soMatDi: () => { dung: number; tong: number };
   soVatCan: () => number;
   /**
    * Thả tia từ `o` theo hướng ĐƠN VỊ `h`, tối đa `xa` mét, bỏ qua thân người chơi: khoảng cách tới vật đầu tiên (địa hình, nhà,
@@ -84,6 +94,14 @@ export const BAN_KINH_DO = 0.45;
 /** Số trụ tối đa trong bể (thân cây quanh người chơi). */
 export const SO_TRU = 48;
 
+/** Người chơi cách tâm một vật động dưới ngần này (m, cộng quãng đi trong khung) thì mới chạy bước mô phỏng đủ. */
+const GAN_VAT_DONG = 2.5;
+
+/** Mặt đi (m, nửa cạnh hình vuông quanh người chơi): phần phải có ngay, phần dựng dần, và quãng đầu của tia dò. */
+const GAN_MAT_DI = 15;
+const DON_MAT_DI = 120;
+const TIA_MAT_DI = 60;
+
 let daKhoiDong = false;
 
 export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: number }, nuoc?: LopNuoc): Promise<TheGioiVatLy> => {
@@ -95,9 +113,11 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
   // FIX_INTERNAL_EDGES (đợt 3 ngày 15/10/2026): viên nang trượt trên mặt phẳng ghép từ nhiều tam giác bị "vấp" ở cạnh chung giữa hai tam
   // giác (pháp tuyến tiếp xúc nghiêng) - nhân vật / xe nảy vài cm. Cờ này tính tiếp xúc theo các tam giác kề nên hết vấp.
   const dat = RAPIER.ColliderDesc.heightfield(d.hang - 1, d.cot - 1, maTranRapier(d), { x: d.rong, y: 1, z: d.dai }, RAPIER.HeightFieldFlags.FIX_INTERNAL_EDGES);
-  world.createCollider(dat);
+  const maDat = world.createCollider(dat).handle;
+  /** Phép dò quả cầu của `camTai` bỏ qua tấm địa hình (dò hình với nó rất đắt - xem `datChamCau`). */
+  const khongPhaiDat = (c: { handle: number }) => c.handle !== maDat;
 
-  const than = world.createRigidBody(
+  const than= world.createRigidBody(
     RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(batDau.x, batDau.cao + CAO_NHAN_VAT / 2 + 0.5, batDau.z)
   );
   const nang = world.createCollider(RAPIER.ColliderDesc.capsule(NUA_THAN, BAN_KINH), than);
@@ -120,6 +140,33 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
   /** Tia dùng lại cho các phép dò mỗi khung (Rapier chép số vào WASM ngay trong lời gọi). */
   const tiaChung = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
   const datTia = (o: { x: number; y: number; z: number }, h: { x: number; y: number; z: number }) => { tiaChung.origin = o; tiaChung.dir = h; return tiaChung; };
+  let canBuocDu = true;
+  const matDi: OMatDi[] = [];
+  const dungManh = (dinh: Float32Array) => {
+    const chiSo = new Uint32Array(dinh.length / 3);
+    for (let i = 0; i < chiSo.length; i += 1) chiSo[i] = i;
+    world.createCollider(RAPIER.ColliderDesc.trimesh(dinh, chiSo, RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES));
+  };
+  /** Bảo đảm mọi mặt đi trong hình chữ nhật đã có vật cản TRƯỚC khi dò / đi vào đó. */
+  const canMatDi = (x0: number, z0: number, x1: number, z1: number, toiDa?: number): number => {
+    let so = 0;
+    for (let i = 0; i < matDi.length; i += 1) so += matDi[i].dungTrong(x0, z0, x1, z1, dungManh, toiDa);
+    // Bộ dò chỉ thấy vật cản mới sau khi cập nhật.
+    if (so) { world.updateSceneQueries(); canBuocDu = true; }
+    return so;
+  };
+  /** Quanh người chơi: `GAN_MAT_DI` phải có ngay; `DON_MAT_DI` dựng dần mỗi khung một mảnh để không dồn lúc qua ranh ô. */
+  const matDiQuanh = (x: number, z: number) => {
+    if (!matDi.length) return;
+    if (!canMatDi(x - GAN_MAT_DI, z - GAN_MAT_DI, x + GAN_MAT_DI, z + GAN_MAT_DI)) canMatDi(x - DON_MAT_DI, z - DON_MAT_DI, x + DON_MAT_DI, z + DON_MAT_DI, 1);
+  };
+  /** Theo tia: tia dài (ngắm xa) chỉ cần đoạn đầu - xa hơn thì mặt đất ngay dưới đường đã chặn tia. */
+  const matDiTheoTia = (o: { x: number; z: number }, h: { x: number; z: number }, xa: number) => {
+    if (!matDi.length) return;
+    const k = Math.min(xa, TIA_MAT_DI);
+    const [x, z] = [o.x + h.x * k, o.z + h.z * k];
+    canMatDi(Math.min(o.x, x), Math.min(o.z, z), Math.max(o.x, x), Math.max(o.z, z));
+  };
   const dk = world.createCharacterController(0.02);
   dk.setUp({ x: 0, y: 1, z: 0 });
   dk.setMaxSlopeClimbAngle((45 * Math.PI) / 180);
@@ -135,12 +182,49 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
   world.timestep = 1 / 60;
   world.step();
 
+  /**
+   * BƯỚC YÊN (LO-0130): đo trên điện thoại, `world.step()` tốn khoảng 9 ms dù mọi vật động đều ngủ (1.237 vật cản, 339 thùng rác). Khi
+   * không vật động nào thức, không có vật nào sát người chơi và không vật cản nào vừa đổi thì chỉ cần dời chính người chơi: các phép
+   * dò (tia, quả cầu) đều bỏ qua thân người chơi nên không cần dựng lại bộ dò. Ngược lại thì chạy bước đủ như cũ.
+   */
+  let soBuocDu = 0;
+  /** Chỗ của vật động (x, y, z) lúc nó còn thức lần cuối; `maVatDong` đổi từ thân Rapier sang mã. */
+  const choVatDong: number[] = [];
+  const maVatDong = new Map<number, number>();
+  const ganVatDong = (p: { x: number; y: number; z: number }, kc: number): boolean => {
+    for (let i = 0; i < choVatDong.length; i += 3) {
+      if (Math.abs(choVatDong[i] - p.x) < kc && Math.abs(choVatDong[i + 2] - p.z) < kc && Math.abs(choVatDong[i + 1] - p.y) < kc + 1) return true;
+    }
+    return false;
+  };
+  const diToi = (x: number, y: number, z: number, t: number) => {
+    const p = than.translation();
+    if (!canBuocDu && !ganVatDong(p, GAN_VAT_DONG + Math.hypot(x - p.x, z - p.z))) {
+      than.setTranslation({ x, y, z }, true);
+      world.propagateModifiedBodyPositionsToColliders();
+      return;
+    }
+    than.setNextKinematicTranslation({ x, y, z });
+    world.timestep = t;
+    world.step();
+    soBuocDu += 1;
+    canBuocDu = false;
+    world.forEachActiveRigidBody((b) => {
+      const ma = maVatDong.get(b.handle);
+      if (ma === undefined) return;
+      canBuocDu = true;
+      const q = b.translation();
+      choVatDong[ma * 3] = q.x; choVatDong[ma * 3 + 1] = q.y; choVatDong[ma * 3 + 2] = q.z;
+    });
+  };
+
   /** Lưới an toàn: vì lý do gì đó nhân vật lọt xuống dưới mặt đất hơn 1,5 m thì đưa trở lại lên trên. */
   const cuuNeuLot = () => {
     const p = than.translation();
     const dat = caoTai(d, p.x, p.z);
     if (p.y - nuaCao < dat - 1.5) {
       than.setTranslation({ x: p.x, y: dat + nuaCao + 0.3, z: p.z }, true);
+      canBuocDu = true;
       vY = 0;
     }
   };
@@ -151,6 +235,7 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       const t = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 1 / 20) : 0;
       if (t === 0) return;
       const p0 = than.translation();
+      matDiQuanh(p0.x, p0.z);
       const muc = nuoc?.mucTai(p0.x, p0.z) ?? null;
       boi = muc !== null && muc - caoTai(d, p0.x, p0.z) > SAU_BOI;
       if (boi && muc !== null) {
@@ -163,11 +248,9 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
         const dy = (muc - CHAN_DUOI_NUOC - Math.max(0, lan) - chanHienTai) * Math.min(1, (lan > 0 ? 2.5 : 6) * t);
         dk.computeColliderMovement(nang, { x: bx * TOC_DO_BOI * t, y: dy, z: bz * TOC_DO_BOI * t });
         const mb = dk.computedMovement();
-        than.setNextKinematicTranslation({ x: p0.x + mb.x, y: p0.y + mb.y, z: p0.z + mb.z });
         vY = 0;
         dungDat = false;
-        world.timestep = t;
-        world.step();
+        diToi(p0.x + mb.x, p0.y + mb.y, p0.z + mb.z, t);
         return;
       }
       const toc = (chay ? TOC_DO_CHAY : TOC_DO_DI) * Math.min(4, Math.max(0.2, heSoToc));
@@ -181,9 +264,7 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       dungDat = dk.computedGrounded();
       if (dungDat && vY < 0) vY = 0;
       const p = than.translation();
-      than.setNextKinematicTranslation({ x: p.x + m.x, y: p.y + m.y, z: p.z + m.z });
-      world.timestep = t;
-      world.step();
+      diToi(p.x + m.x, p.y + m.y, p.z + m.z, t);
       cuuNeuLot();
     },
     viTri: () => than.translation(),
@@ -194,25 +275,27 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       // Có vật cản tĩnh (sân công trình cao hơn mặt đất, mái nhà): thả tia từ trên xuống để đặt chân lên MẶT TRÊN CÙNG - đặt theo
       // độ cao địa hình thì nhân vật kẹt trong móng nhà.
       let dinh = y;
+      canMatDi(x - GAN_MAT_DI, z - GAN_MAT_DI, x + GAN_MAT_DI, z + GAN_MAT_DI);
       if (soVatCan > 0) {
         const tia = world.castRay(new RAPIER.Ray({ x, y: y + 80, z }, { x: 0, y: -1, z: 0 }), 200, true, undefined, undefined, nang);
         if (tia) dinh = Math.max(y, y + 80 - tia.timeOfImpact);
       }
       than.setTranslation({ x, y: dinh + nuaCao + 0.5, z }, true);
+      canBuocDu = true;
       vY = 0;
     },
     buocVanToc(dt, vx, vz) {
       const t = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 1 / 20) : 0;
       if (t === 0) return;
+      const p0 = than.translation();
+      matDiQuanh(p0.x, p0.z);
       vY += TRONG_LUC * t;
       dk.computeColliderMovement(nang, { x: vx * t, y: vY * t, z: vz * t });
       const m = dk.computedMovement();
       dungDat = dk.computedGrounded();
       if (dungDat && vY < 0) vY = 0;
       const p = than.translation();
-      than.setNextKinematicTranslation({ x: p.x + m.x, y: p.y + m.y, z: p.z + m.z });
-      world.timestep = t;
-      world.step();
+      diToi(p.x + m.x, p.y + m.y, p.z + m.z, t);
       cuuNeuLot();
       const p1 = than.translation();
       const muc = nuoc?.mucTai(p1.x, p1.z) ?? null;
@@ -221,6 +304,7 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
     themHop(v) {
       world.createCollider(RAPIER.ColliderDesc.cuboid(v.nuaX, v.nuaY, v.nuaZ).setTranslation(v.x, v.y, v.z).setRotation(quay(v.huong)));
       soVatCan += 1;
+      canBuocDu = true;
     },
     themVatDong(v) {
       const than0 = world.createRigidBody(
@@ -233,8 +317,11 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
         RAPIER.ColliderDesc.cuboid(v.nuaX, v.nuaY, v.nuaZ).setMass(v.khoiLuong ?? 12).setRestitution(0.28).setFriction(0.8),
         than0,
       );
+      maVatDong.set(than0.handle, vatDong.length);
+      choVatDong.push(v.x, v.y, v.z);
       vatDong.push(than0);
       soVatCan += 1;
+      canBuocDu = true;
       return vatDong.length - 1;
     },
     doVatDong(ma, ra) {
@@ -250,6 +337,7 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       const b = vatDong[ma];
       if (!b) return;
       b.wakeUp();
+      canBuocDu = true;
       b.setLinvel({ x: vx, y: vy, z: vz }, true);
       if (xoay) b.setAngvel({ x: 0, y: xoay, z: 0 }, true);
     },
@@ -260,11 +348,14 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       b.setAngvel({ x: 0, y: 0, z: 0 }, false);
       b.setTranslation({ x, y, z }, true);
       b.setRotation(quay(huong), true);
+      canBuocDu = true;
     },
     soVatDong: () => vatDong.length,
+    soBuocDu: () => soBuocDu,
     themTruTinh(v) {
       world.createCollider(RAPIER.ColliderDesc.cylinder(v.cao / 2, v.r).setTranslation(v.x, v.y + v.cao / 2, v.z));
       soVatCan += 1;
+      canBuocDu = true;
     },
     themLuoi(dinh, chiSo, dat, phang) {
       // `phang` = mặt đi được ghép từ nhiều tam giác (đường, hè): gộp đỉnh trùng + sửa cạnh trong (xem heightfield ở trên).
@@ -272,8 +363,18 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       if (dat) mt.setTranslation(dat.x, dat.y, dat.z).setRotation(quay(dat.huong));
       world.createCollider(mt);
       soVatCan += 1;
+      canBuocDu = true;
+    },
+    themMatDi(dinh) {
+      matDi.push(chiaMatDi(dinh));
+      soVatCan += 1;
+    },
+    soMatDi() {
+      const tong = matDi.reduce((a, m) => a + m.soManh, 0);
+      return { dung: tong - matDi.reduce((a, m) => a + m.soCho(), 0), tong };
     },
     datTru(ds) {
+      canBuocDu = true;
       for (let i = 0; i < SO_TRU; i += 1) {
         const v = ds[i];
         let t = beTru[i];
@@ -294,24 +395,29 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       const p = than.translation();
       than.setTranslation({ x: p.x, y: p.y - nuaCao + moi, z: p.z }, true);
       nang.setShape(new RAPIER.Capsule(nua, bk));
+      canBuocDu = true;
       nuaCao = moi;
     },
     soVatCan: () => soVatCan,
     tia(o, h, xa) {
+      matDiTheoTia(o, h, xa);
       const t = world.castRay(datTia(o, h), xa, true, undefined, undefined, nang);
       return t ? t.timeOfImpact : null;
     },
     tiaTuong(o, h, xa, boVen = false) {
+      matDiTheoTia(o, h, xa);
       const t = world.castRayAndGetNormal(datTia(o, h), xa, true, undefined, undefined, nang, undefined, boVen ? (c) => !laVen.has(c.handle) : undefined);
       return t && Math.abs(t.normal.y) < 0.5 ? t.timeOfImpact : null;
     },
     tiaTuongTinh(o, h, xa) {
+      matDiTheoTia(o, h, xa);
       const t = world.castRayAndGetNormal(datTia(o, h), xa, true, undefined, undefined, nang, undefined, (c) => !laTru.has(c.handle));
       return t && Math.abs(t.normal.y) < 0.5 ? t.timeOfImpact : null;
     },
     matDuoi(x, z, y) {
       const dat = caoTai(d, x, z);
       if (y <= dat) return dat;
+      canMatDi(x, z, x, z);
       tiaDo.origin.x = x; tiaDo.origin.y = y; tiaDo.origin.z = z;
       const t = world.castRay(tiaDo, y - dat + 1, true, undefined, undefined, nang);
       return t ? y - t.timeOfImpact : dat;
@@ -320,6 +426,7 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       const dat = caoTai(d, x, z);
       const muc = nuoc?.mucTai(x, z) ?? null;
       if (muc !== null && muc - dat > SAU_BOI) return true;
+      canMatDi(x - BAN_KINH_DO, z - BAN_KINH_DO, x + BAN_KINH_DO, z + BAN_KINH_DO);
       const tren = yRef + 1.5;
       let mat = dat;
       if (tren > dat) {
@@ -329,7 +436,8 @@ export const taoVatLy = async (d: DiaHinh, batDau: { x: number; z: number; cao: 
       }
       // Tâm cầu cao hơn mặt 0,95 m: đáy cầu 0,5 m - gờ / bậc thấp hơn (tự bước 0,45 m) không tính là cấm.
       viDo.x = x; viDo.y = mat + 0.95; viDo.z = z;
-      return world.intersectionWithShape(viDo, quayDo, cauDo, undefined, undefined, nang) !== null;
+      return datChamCau(d, x, viDo.y, z, BAN_KINH_DO)
+        || world.intersectionWithShape(viDo, quayDo, cauDo, undefined, undefined, nang, undefined, khongPhaiDat) !== null;
     },
   };
 };

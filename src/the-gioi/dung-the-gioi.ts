@@ -31,6 +31,7 @@ import { KHOA_TEN_TREN_KHONG, NHAN_MUC, THAM_SO, doanMuc, hopLe, tamNhanTrenKhon
 import { datHeSoLod, dungCanh, dungDiaHinh, dungMatNuoc, dungRanhGioi, napAnhVeTinh, taoBoLayMau } from './canh';
 import { dungCay } from './cay';
 import { dungDuong, dungNha, type Duong, type Nha } from './duong-nha';
+import { dungLuoiO, type LopTheoTam } from './luoi-o';
 import { doRung, type LoaiCay } from '../loi/cay';
 import { taoAmThanh } from '../am-thanh/co-ban';
 import { buocMet, taoAmThanh2 } from '../am-thanh/mo-rong';
@@ -217,6 +218,8 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
   // Trên đường: độ cao của CHÍNH lưới mặt đường đã vẽ (`taoMatDi`) - bánh xe chạm đúng mặt đường. Ngoài mép: vát dần về mặt đất.
   let matDi: (x: number, z: number) => number | null = () => null;
   let hinhDuongVl: THREE.BufferGeometry | null = null;
+  // Các lớp tự ẩn theo khoảng cách (LO-0130); lớp nạp trễ tự thêm vào khi dựng xong.
+  const theoTam: LopTheoTam[] = [];
   let hinhPcVl: THREE.BufferGeometry | null = null;
   // Đợt 3 (14/10/2026): mặt đường + hè + ta luy là VẬT CẢN THẬT trong vật lý - ngoài lưới đường thì mặt đi chính là địa hình.
   // ST4g: MẶT BẰNG studio đặt (bãi xe, sân, lối đi, nền) NÂNG mặt đi lên - gán sau khi có mặt đường nên bãi xe trùm lên lòng
@@ -235,10 +238,19 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
   if (v.ranhDo !== false) canh.add(dungRanhGioi(ranh, d));
   await nghi();
   if (dlDuong.duong.length) {
-    const luoiDuong = dungDuong(dlDuong.duong, d);
-    canh.add(luoiDuong);
+    const luoiDuong = dungDuong(dlDuong.duong, d, false);
     noiVao(vatLieuUot, ([luoiDuong.material].flat() as THREE.Material[]).map((m) => ({ m: m as THREE.MeshStandardMaterial, mau: (m as THREE.MeshStandardMaterial).color?.clone(), nham: (m as THREE.MeshStandardMaterial).roughness ?? 1, k: 0.68, nhamUot: 0.22 })));
-    danhDauBong(luoiDuong, false, true);
+    // Vẽ theo ô 480 m (LO-0130): `luoiDuong` không vào cảnh, chỉ còn là nguồn vị trí cho vật lý và `taoMatDi`. Vạch sơn, miệng cống ẩn khi xa.
+    const nhomDuong = new THREE.Group();
+    nhomDuong.name = 'duong';
+    for (const m of [luoiDuong, ...luoiDuong.children as THREE.Mesh[]]) {
+      const l = dungLuoiO(m.geometry.attributes.position.array, m.geometry.attributes.color.array, { ten: m.name, vl: m.material as THREE.Material, canh: 480, xa: m === luoiDuong ? undefined : 2.5 });
+      if (l.luoi.length) nhomDuong.add(...l.luoi);
+      theoTam.push(l);
+      m.geometry.deleteAttribute('color');
+    }
+    danhDauBong(nhomDuong, false, true);
+    canh.add(nhomDuong);
     hinhDuongVl = luoiDuong.geometry;
     // Đợt 9 Q10 (Z4 / Y20): DẢI PHÂN CÁCH studio đặt (bồn hoa, bồn cây lớn, cây kiểng, rào sắt, rào di động) - lưới riêng, cũng là vật cản.
     const coPc = dlDuong.duong.filter((x) => (x as { phanCach?: unknown }).phanCach);
@@ -306,6 +318,7 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
     danhDauBong(l.nhom, true, true);
     canh.add(l.nhom);
     hinhHtVl = l.vc;
+    if (l.theoTam) theoTam.push(l.theoTam);
   }, undefined);
   if (ctLop) { danhDauBong(ctLop.nhom, true, true); canh.add(ctLop.nhom); }
   (window as any).__congTrinhTs = () => ({ so: tg?.congTrinhTs.length ?? 0, vatCan: ctLop?.vc ? ctLop.vc.attributes.position.count / 3 : 0 });
@@ -549,7 +562,7 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
     void Promise.all([import('./rai'), import('../tai-nguyen/quan-ly')]).then(async ([R, Q]) => {
       if (dsRai.some((r) => r.mau.some((m) => m.startsWith('tn-')))) { const dm = await layJson<{ data?: Array<{ ma: string; tep: string; tiLe?: number }> }>('/api/tai-nguyen', {}); Q.datNgoai(Array.isArray(dm.data) ? dm.data : []); }
       const l = await R.dungLopRai(dsRai, { caoMat, docTai: (x, z) => docTai(d, x, z), trenDuong: (x, z) => matDuong.tren(x, z, 1.5), ganNha: (x, z) => ganNha(x, z, 4) || trongCtts(x, z) }, (ma) => Q.lay(ma));
-      danhDauBong(l.nhom, true, false); canh.add(l.nhom); soRai = l.so;
+      danhDauBong(l.nhom, true, false); canh.add(l.nhom); theoTam.push(l); soRai = l.so;
     }).catch((e) => baoLop('rai', e));
   }
   (window as any).__rai = () => soRai;
@@ -701,7 +714,7 @@ export const dungTheGioi = async (v: DauVaoTheGioi) => {
     soThemInst: () => soThemInst, soRai: () => soRai, soVatVung: () => soVatVung,
     viTriCongTrinh, soCongTrinhDoi, trongCongTrinh, nhaOsm, luoiNhaOsm, congTrinh, hinhCongTrinh, hinhNha, kichNha, nhaMauTho, nhaMau, ganNha,
     cay, vaoRuong, thamCo, ruong, thungRac, rac, camRac, dsQuan, capTreo, venDuong, luoiVatCan, poiBang, huongBangTen,
-    diaDanh, khuDanCu, lanCan,
+    diaDanh, khuDanCu, lanCan, theoTam,
   };
 };
 export type TheGioi = Awaited<ReturnType<typeof dungTheGioi>>;

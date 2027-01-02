@@ -77,21 +77,29 @@ export const taoBanDoNho = (
 
   // Nền "Địa hình": màu theo độ cao + bóng đổ từ tây bắc (so độ cao với ô bên trái-trên). `nhat` = nền giấy cho kiểu Đường sá.
   const veNenDiaHinh = (b: CanvasRenderingContext2D, nhat: boolean) => {
-    const anh = b.createImageData(W * N, H * N);
+    const rong = W * N;
+    const anh = b.createImageData(rong, H * N);
+    const ra = anh.data;
+    // LO-0130: cột địa hình của từng điểm ảnh tính MỘT lần, không cấp phát trong vòng - vòng cũ tốn hơn 1 giây lúc vào cảnh trên điện thoại.
+    const cotCua = new Int32Array(rong);
+    for (let px = 0; px < rong; px += 1) cotCua[px] = Math.round((px / N - lx) / tl / d.buoc);
+    const [giuMau, gr, gg, gb] = nhat ? [0.22, 243 * 0.78, 241 * 0.78, 233 * 0.78] : [1, 0, 0, 0];
     for (let py = 0; py < H * N; py += 1) {
-      for (let px = 0; px < W * N; px += 1) {
-        const c = Math.round((px / N - lx) / tl / d.buoc);
-        const r = Math.round((py / N - lz) / tl / d.buoc);
-        const i = (py * W * N + px) * 4;
-        if (c < 1 || r < 1 || c >= d.cot || r >= d.hang) { anh.data[i + 3] = 0; continue; }
-        const h = d.cao[r * d.cot + c];
-        const bong = Math.max(-40, Math.min(40, (h - d.cao[(r - 1) * d.cot + c - 1]) * 2.2));
+      const r = Math.round((py / N - lz) / tl / d.buoc);
+      if (r < 1 || r >= d.hang) continue;
+      const hang = r * d.cot;
+      for (let px = 0; px < rong; px += 1) {
+        const c = cotCua[px];
+        if (c < 1 || c >= d.cot) continue;
+        const i = (py * rong + px) * 4;
+        const h = d.cao[hang + c];
+        const bong = Math.max(-40, Math.min(40, (h - d.cao[hang - d.cot + c - 1]) * 2.2));
         const t = Math.min(1, h / 700);
-        const rgb = [120 - 70 * t + bong, 160 - 50 * t + bong, 95 - 40 * t + bong];
         // Kiểu Đường sá: pha gần hết về màu giấy, chỉ còn bóng núi rất nhạt để đường và chữ nổi lên.
-        const giay = [243, 241, 233];
-        for (let j = 0; j < 3; j += 1) anh.data[i + j] = nhat ? rgb[j] * 0.22 + giay[j] * 0.78 : rgb[j];
-        anh.data[i + 3] = 255;
+        ra[i] = (120 - 70 * t + bong) * giuMau + gr;
+        ra[i + 1] = (160 - 50 * t + bong) * giuMau + gg;
+        ra[i + 2] = (95 - 40 * t + bong) * giuMau + gb;
+        ra[i + 3] = 255;
       }
     }
     b.putImageData(anh, 0, 0);
@@ -220,7 +228,8 @@ export const taoBanDoNho = (
     kho.set(k, c);
     return c;
   };
-  let nen = layNen('dia-hinh');
+  // LO-0130: bản đồ nhỏ hiện ngay nên dựng nền luôn; nền bản đồ lớn (gấp hàng chục lần số điểm ảnh) dựng ở lượt vẽ đầu, lúc người chơi mở.
+  let nen: HTMLCanvasElement | null = lon ? null : layNen(kieu);
 
   const ctx = khung.getContext('2d') as CanvasRenderingContext2D;
   ctx.imageSmoothingQuality = 'high';
@@ -232,7 +241,7 @@ export const taoBanDoNho = (
     datKieu(k) {
       if (!lon || k === kieu) return;
       kieu = phu.anh || k !== 've-tinh' ? k : 'dia-hinh';
-      nen = layNen(kieu);
+      nen = null;
     },
     phong(heSo, px, py) {
       const [x, z] = tuDiemAnh(px, py);
@@ -250,9 +259,9 @@ export const taoBanDoNho = (
         // Nền: cắt đúng phần đang nhìn của ảnh nền (tọa độ ảnh nền = tọa độ khung gốc x N).
         const [x0, z0] = tuDiemAnh(0, 0);
         const [x1, z1] = tuDiemAnh(W, H);
-        ctx.drawImage(nen, nx(x0), nz(z0), nx(x1) - nx(x0), nz(z1) - nz(z0), 0, 0, W, H);
+        ctx.drawImage(nen ??= layNen(kieu), nx(x0), nz(z0), nx(x1) - nx(x0), nz(z1) - nz(z0), 0, 0, W, H);
         veVecTo(ctx, sx, sz, hienNhanPoi(kv.k));
-      } else ctx.drawImage(nen, 0, 0);
+      } else ctx.drawImage(nen ??= layNen(kieu), 0, 0);
       ctx.save();
       ctx.translate(sx(x), sz(z));
       ctx.rotate(-huong);

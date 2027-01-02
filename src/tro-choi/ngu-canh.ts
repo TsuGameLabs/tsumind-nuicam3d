@@ -160,6 +160,7 @@ export interface NguCanh {
   readonly diaDanh: import('../the-gioi/dia-danh').LopDiaDanh;
   readonly cay: import('../the-gioi/cay').LopCay | null;
   readonly khuDanCu: import('../the-gioi/khu-dan-cu').LopNha | null;
+  readonly theoTam: readonly import('../the-gioi/luoi-o').LopTheoTam[];
   readonly vatLieuUot: { m: import('three').MeshStandardMaterial; mau?: import('three').Color | undefined; nham: number; k: number; nhamUot: number; }[];
   readonly ganNha: (x: number, z: number, r: number) => boolean;
   readonly trongCongTrinh: (x: number, z: number, le?: number) => boolean;

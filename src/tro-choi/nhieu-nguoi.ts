@@ -95,7 +95,7 @@ export const khoiNhieuNguoi = (nc: NguCanh) => {
     if (luoiNhaOsm) vl.themLuoi(...luoiCua(luoiNhaOsm.geometry));
     // Đường, hè, bó vỉa, ta luy, kè đá (đợt 3 ngày 14/10/2026, Phase 3): chân người / bánh xe đứng ĐÚNG mặt đường đã vẽ, bước lên
     // bó vỉa 15 cm, kè đá chặn lại - thay cho cách cũ "đứng trên đất rồi cộng độ nâng khi vẽ" (nguồn của nảy lên xuống).
-    if (hinhDuongVl) vl.themLuoi(...luoiCua(hinhDuongVl), null, true);
+    if (hinhDuongVl) vl.themMatDi((hinhDuongVl.attributes.position as THREE.BufferAttribute).array); // chia ô, dựng dần (LO-0130)
     if (hinhBacVl) vl.themLuoi(...luoiCua(hinhBacVl), null, true);
     if (hinhPcVl) vl.themLuoi(...luoiCua(hinhPcVl));
     if (hinhHtVl) vl.themLuoi(...luoiCua(hinhHtVl), null, true);

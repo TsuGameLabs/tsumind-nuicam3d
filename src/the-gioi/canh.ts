@@ -3,6 +3,7 @@
  *
  * Giai đoạn 1: địa hình chia ô nhiều mức chi tiết, phủ ảnh vệ tinh Sentinel-2; mặt hồ; cột mốc địa danh.
  */
+import { boQuaVatAn } from './ma-tran';
 import * as THREE from 'three';
 import { LOP_XE_MINH } from '../loi/anh-sang';
 import { caoTai, type DiaHinh } from '../loi/dia-hinh';
@@ -271,6 +272,7 @@ export const dungRanhGioi = (r: RanhGioi, d: DiaHinh): THREE.Group => {
 
 export const dungCanh = (): { canh: THREE.Scene; matTroi: THREE.DirectionalLight; moiTruong: THREE.HemisphereLight } => {
   const canh = new THREE.Scene();
+  boQuaVatAn(canh);
   const troi = new THREE.Color('#9fc7e8');
   canh.background = troi.clone();
   canh.fog = new THREE.Fog(troi.clone(), 900, 9000);

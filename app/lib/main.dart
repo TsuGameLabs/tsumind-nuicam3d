@@ -8,7 +8,7 @@ const thongTinGame = ThongTinGame(
   id: 'nuicam3d',
   ten: 'Núi Cấm 3D',
   moTa: 'Đi bộ, lái xe và bay khắp xã Núi Cấm dựng từ địa hình thật. Chơi được khi không có mạng.',
-  phienBan: '0.94.0',
+  phienBan: '0.94.1',
   logo: 'assets/logo.png',
   mauNhan: Color(0xFF2E7D4F),
   trangWeb: 'game.tsumind.com/nuicam3d/',

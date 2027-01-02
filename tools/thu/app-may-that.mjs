@@ -16,10 +16,17 @@ if (quaAdb) {
   if (!pid) throw new Error('App chưa chạy: mở app và bấm Chơi trước');
   cong = adb('forward', 'tcp:0', `localabstract:webview_devtools_remote_${pid}`).trim();
 }
-const boNho = () => {
+// Cộng cả tiến trình VẼ của WebView (tên riêng, `dumpsys meminfo <gói>` không thấy): bỏ sót nó thì số chỉ còn khoảng một nửa. Máy có
+// nhiều tiến trình vẽ của app khác thì lấy tiến trình lớn nhất - trò chơi đang mở trước mặt luôn là tiến trình lớn nhất.
+/* `dumpsys meminfo` có lượt hết giờ giữa chừng và thiếu tiến trình: thử lại, không báo số thiếu tiến trình vẽ. */
+const boNho = (lan = 3) => {
   if (!quaAdb) return null;
-  const m = adb('shell', `dumpsys meminfo ${GOI_APP}`).match(/TOTAL PSS:\s+(\d+)/);
-  return m ? Math.round(Number(m[1]) / 1024) : null;
+  const pss = adb('shell', 'dumpsys meminfo').split('Total PSS by process:')[1]?.split('Total PSS by OOM')[0] ?? '';
+  const lon = (ten) => Math.max(0, ...pss.split('\n').filter((d) => d.includes(ten)).map((d) => Number(d.trim().split('K')[0].replaceAll(',', ''))));
+  const chinh = lon(`K: ${GOI_APP} `);
+  const ve = lon('webview:sandboxed_process');
+  if (!chinh || !ve) return lan > 1 ? boNho(lan - 1) : null;
+  return Math.round((chinh + ve) / 1024);
 };
 
 try {
@@ -52,6 +59,12 @@ try {
   // Mốc 0 là lúc trang bắt đầu nạp. Số này là CHẶN TRÊN: nối muộn thì cảnh có thể đã hiện từ trước.
   console.log('vào cảnh, chặn trên (giây):', await tinh('(performance.now() / 1000).toFixed(1)'), '; đã chơi (giây):', await tinh('window.__tg.toFixed(1)'));
   console.log('GPU:', await tinh("(() => { const g = document.createElement('canvas').getContext('webgl2'); const e = g?.getExtension('WEBGL_debug_renderer_info'); const r = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'không rõ'; g?.getExtension('WEBGL_lose_context')?.loseContext(); return r; })()"));
+  // Hộp hướng dẫn lần đầu phủ lớp mờ toàn màn hình: để mở thì đo sai.
+  await tinh("document.querySelector('#dong-huong-dan')?.click()");
+  // Sau đó lần đầu chơi còn hộp "Nhân vật của bạn": che HUD và giữ nhân vật đứng yên, để mở thì số đo đẹp giả.
+  await ngu(1500);
+  await tinh("document.querySelectorAll('dialog[open]').forEach((h) => h.close())");
+  const noiDau = await tinh('window.__viTriNv?.()');
   if (process.env.MUA) await tinh("(() => { const c = document.querySelector('#thoi-tiet'); if (c) { c.value = 'mua'; c.dispatchEvent(new Event('change')); } })()");
   await tinh("(() => { window.__doKhung = []; let t = performance.now(); const f = (n) => { window.__doKhung.push(n - t); t = n; window.__doMa = requestAnimationFrame(f); }; window.__doMa = requestAnimationFrame((n) => { t = n; window.__doMa = requestAnimationFrame(f); }); })()");
   await goi('Input.dispatchKeyEvent', { type: 'keyDown', key: 'w', code: 'KeyW', windowsVirtualKeyCode: 87 });
@@ -64,6 +77,11 @@ try {
       k.sort((a, b) => a - b);
       const phanVi = (p) => (k.length ? k[Math.min(k.length - 1, Math.floor(k.length * p))].toFixed(0) : '-');
       console.log(`${qua + BUOC} giây: ${tong ? ((k.length * 1000) / tong).toFixed(1) : '0'} khung/giây, p50 ${phanVi(0.5)} ms, p95 ${phanVi(0.95)} ms, dài nhất ${phanVi(1)} ms, bộ nhớ ${boNho() ?? '-'} MB`);
+      const noi = await tinh('window.__viTriNv?.()');
+      console.log('  cách chỗ xuất phát (m):', noi && noiDau ? Math.hypot(noi.x - noiDau.x, noi.z - noiDau.z).toFixed(0) : 'không rõ', '; hộp đang mở:', await tinh("document.querySelectorAll('dialog[open]').length"));
+      console.log('  chất lượng:', JSON.stringify(await tinh('window.__chatLuong?.trangThai()')));
+      // Chọn tay (`cao`...) thì trò chơi bỏ qua hạng máy lúc dựng cảnh: số đo đó không đại diện cho người chơi để "Tự động".
+      console.log('  lựa chọn đã lưu:', JSON.stringify(await tinh("({ doHoa: localStorage.getItem('ban-do-3d.do-hoa') ?? 'tu-dong', hang: window.__chatLuong?.hang, doi: window.__chatLuong?.doi })")));
     }
   } finally {
     if (ws.readyState === WebSocket.OPEN) {
